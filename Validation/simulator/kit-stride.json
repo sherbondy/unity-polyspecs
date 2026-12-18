@@ -1,12 +1,12 @@
 {
   "label": "kit-stride",
   "runner": "Lens Studio Simulator",
-  "unity": "6000.2.6f2",
+  "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.consumer",
-  "packageSha256": "390b4f3ae969e71b7d5b213e7fa96e916a41bdc5796fed4034507530c0f7806e",
-  "scriptSha256": "bba020eea4465a462eb5d1be76d68b1e6d5d041a7c24391d067171b61551b47b",
-  "packageBytes": 1229488,
+  "packageSha256": "0e1666dce4fdac71ae9e67f6fe076a8793bd438c2b7cb715e30f51cd82b385cc",
+  "scriptSha256": "ea2b310a535e95bc906168d19990ea8f30ac9bfedc19b766ef7c8114c3316d2e",
+  "packageBytes": 1252352,
   "signatureVerified": true,
   "meshCount": 43,
   "triangles": 10942,
@@ -22,7 +22,7 @@
     "Stride Sync ready | 112 objects | 35 meshes | 23 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 112 objects",
-    "Stride Sync | 1976 root, hip and foot positions vs Unity, peak 0.0002860952069102973 m PASS",
+    "Stride Sync | 1972 root, hip and foot positions vs Unity, peak 0.00017546028675480163 m PASS",
     "Stride Sync | two Avatars, one clip, cancel, pinch, poke, finish and reset PASS"
   ]
 }

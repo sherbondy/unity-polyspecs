@@ -5,7 +5,7 @@ function polyGraphicMeshes(M,S){
     const fail=why=>{throw S.exception('VertexHelper: '+why)};
     const make=()=>({$type:'UI.VertexHelper',vertices:[],indices:[]});
     const blank=()=>({$type:'UIVertex',$struct:true,position:v(),normal:v(),tangent:q(0,0,0,0),
-        uv0:q(0,0,0,0),uv1:q(0,0,0,0),uv2:q(0,0,0,0),uv3:q(0,0,0,0),color:color(0,0,0,0)});
+        prevPosition:q(0,0,0,0),uv0:q(0,0,0,0),uv1:q(0,0,0,0),uv2:q(0,0,0,0),uv3:q(0,0,0,0),color:color(0,0,0,0)});
     const simple=()=>({...blank(),color:color(255,255,255,255),normal:v(0,0,-1),tangent:q(1,0,0,-1)});
     const vec4=a=>a?q(a.x,a.y,a.z??0,a.w??0):q(0,0,0,0);
     function room(h,n,i=0){
@@ -27,10 +27,12 @@ function polyGraphicMeshes(M,S){
         const [p,c,a,b]=args;
         const point=simple();
         point.position=copy(p);point.color=copy(c);point.uv0=vec4(a);point.uv1=vec4(b);
-        if(args.length===8){point.uv2=vec4(args[4]);point.uv3=vec4(args[5])}
+        if(args.length>=8){point.uv2=vec4(args[4]);point.uv3=vec4(args[5])}
+        if(args.length===9)point.prevPosition=vec4(args[8]);
         if(args.length>=6){
-            point.normal=copy(args[args.length-2]);
-            point.tangent=copy(args[args.length-1]);
+            const offset=args.length>=8?6:4;
+            point.normal=copy(args[offset]);
+            point.tangent=copy(args[offset+1]);
         }
         h.vertices.push(point);
     }
@@ -39,12 +41,13 @@ function polyGraphicMeshes(M,S){
         const points=read('get_vertices'),normals=read('get_normals'),tangents=read('get_tangents'),colors=read('get_colors32');
         room(h,points.length);
         for(let i=0;i<points.length;i++){
-            const vertex=blank();
+            const vertex=S.doc.ugui>=27?simple():blank();
             vertex.position=points[i];
             if(colors[i])vertex.color=colors[i];
             if(normals[i])vertex.normal=normals[i];
             if(tangents[i])vertex.tangent=tangents[i];
             for(let j=0;j<4;j++)vertex['uv'+j]=vec4(m[j?'uv'+(j+1):'uv'][i]);
+            if(S.doc.ugui>=27)vertex.prevPosition=vec4(m.uv5[i]);
             h.vertices.push(vertex);
         }
         h.indices=S.meshes.call('Mesh','GetIndices',m,[slice]);
@@ -57,6 +60,7 @@ function polyGraphicMeshes(M,S){
         write('Clear');write('set_vertices',values('position'));
         write('set_colors32',values('color'));
         for(let i=0;i<4;i++)write('SetUVs',i,values('uv'+i));
+        if(S.doc.ugui>=27)write('SetUVs',4,h.vertices.map(p=>vec4(p.prevPosition)));
         write('set_normals',values('normal'));write('set_tangents',values('tangent'));
         write('set_triangles',h.indices);write('RecalculateBounds');
     }
@@ -71,29 +75,37 @@ function polyGraphicMeshes(M,S){
             case 'get_currentVertCount':return vertices.length;
             case 'get_currentIndexCount':return indices.length;
             case 'AddVert':return append(h,args);
-            case 'AddTriangle':room(h,0,3);indices.push(a,b,c);return;
+            case 'AddTriangle':
+                room(h,0,3);
+                if(S.doc.ugui>=27)indices.push(a&65535,b&65535,c&65535);
+                else indices.push(a,b,c);
+                return;
             case 'AddUIVertexQuad':{
                 if(a.length<4)fail('expected four vertices');
                 const i=vertices.length;
                 room(h,4,6);
                 for(let j=0;j<4;j++){
                     const u=a[j];
-                    append(h,[u.position,u.color,u.uv0,u.uv1,u.normal,u.tangent]);
+                    if(S.doc.ugui>=27)vertices.push(copy(u));
+                    else append(h,[u.position,u.color,u.uv0,u.uv1,u.normal,u.tangent]);
                 }
                 indices.push(i,i+1,i+2,i+2,i+3,i);return;
             }
             case 'PopulateUIVertex':S.write(a,copy(at(h,b)));return;
             case 'SetUIVertex':at(h,b);vertices[b]=copy(a);return;
             case 'AddUIVertexStream':
-                // Unity 6 replaces attribute arrays but appends the supplied
-                // indices. A null vertex list leaves existing data intact.
-                if(a)vertices.length=0;
+                // uGUI 2.7 replaces each non-empty stream independently.
+                // Earlier versions append raw indices to the previous list.
+                if(S.doc.ugui>=27){
+                    if(a?.length)vertices.length=0;
+                    if(b?.length)indices.length=0;
+                }else if(a)vertices.length=0;
                 room(h,a?.length||0,b?.length||0);
                 if(a)for(const p of a)vertices.push(copy(p));
-                if(b)for(const i of b)indices.push(i);
+                if(b)for(const i of b)indices.push(S.doc.ugui>=27?i&65535:i);
                 return;
             case 'AddUIVertexTriangleStream':
-                if(!a)return;
+                if(!a||S.doc.ugui>=27&&!a.length)return;
                 vertices.length=indices.length=0;
                 room(h,a.length,a.length);
                 for(const p of a){indices.push(vertices.length);vertices.push(copy(p))}

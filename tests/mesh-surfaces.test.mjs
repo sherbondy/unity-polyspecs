@@ -3,6 +3,12 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {play,polyMath,loadExample} from '../tools/runtime.mjs';
 
+import {runtimeSource,fromMediaProject} from '../tools/runtime.mjs';
+import {mkdirSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+
 const path='../Validation/Fixtures/surfaces';
 const {rows,queries,verified}=JSON.parse(readFileSync('Validation/Fixtures/surfaces/reference.json','utf8'));
 const {v,vec,sub,len,scale,q,euler,dot}=polyMath();
@@ -126,4 +132,117 @@ test('3D hit values copy independently, use Unity setters and retain their colli
     assert.equal(call('get_colliderInstanceID'),0);
     assert.equal(call('get_triangleIndex'),0);
     assert.throws(()=>call('get_lightmapCoord'),e=>e.$type==='System.NullReferenceException');
+});
+
+// Repack the Unity fixture independently of SurfaceArchive.Encode.
+function archivedSurfaces(share=true){
+    const pair=loadExample(path),{doc}=pair;
+    doc.surfaceArchive=1;
+    doc.mutableMeshes=doc.mutableMeshes||[];
+    doc.collisionMeshes=doc.collisionMeshes.map(text=>{
+        const b=Buffer.from(text,'base64');
+        const flags=b.readUInt32LE(4),n=b.readUInt32LE(8),faces=b.readUInt32LE(12),cells=b.readUInt32LE(16);
+        const end=20+(12+(flags&2?8:0)+(flags&4?8:0))*n,start=end+32*cells,stride=(b.length-start)/faces;
+        const planes=Buffer.alloc(b.length-start);
+        for(let k=0;k<stride;k++)
+            for(let i=0;i<faces;i++)planes[k*faces+i]=b[start+i*stride+k];
+        const row={};
+        if(share&&!(flags&1)){
+            const skip=12*n,xyz=20+12*n;
+            const raw=Buffer.concat([b.subarray(20,xyz),Buffer.alloc(skip,33),b.subarray(xyz,end)]);
+            row.source=doc.mutableMeshes.length;
+            row.skip=skip;
+            doc.mutableMeshes.push({n,flags:25,bytes:raw.toString('base64')});
+        }
+        row.body=Buffer.concat([b.subarray(0,row.source==null?end:20),planes]).toString('base64');
+        return row;
+    });
+    return pair;
+}
+test('Archived convex and triangle colliders match all Unity casts, both shared and independent',()=>{
+    for(const share of [false,true]){
+        const app=play(path,new Map(),{},archivedSurfaces(share));
+        app.tick(3);
+        assert.equal(app.script('SurfaceProbe').passed,12);
+        for(const {o,d,yes,hit,reverse,label} of rows){
+            app.state.doc.queriesHitBackfaces=reverse;
+            const b=app.state.physics.raycast({origin:vec(o),direction:vec(d)},5,mask);
+            assert.equal(!!b,yes);
+            if(!yes)continue;
+            assert.equal(b.collider.$node.name,label);
+            assert.equal(b.triangleIndex,hit.tri);
+            assert(Math.abs(b.distance-hit.distance)<1e-4);
+            close(b.barycentricCoordinate,vec(hit.bary));
+            close(b.textureCoord,vec(hit.uv));close(b.textureCoord2,vec(hit.uv2));
+            close(b.normal,vec(hit.normal));close(b.point,vec(hit.point));
+        }
+    }
+});
+test('Signed-page representation loads archived, shared and inline collision surfaces and mutable render geometry',async t=>{
+    const root=mkdtempSync(join(tmpdir(),'ps-binary-'));
+    t.after(()=>rmSync(root,{recursive:true,force:true}));
+    const assets=join(root,'Project','Assets'),store=join(root,'Content');
+    mkdirSync(assets,{recursive:true});mkdirSync(store);
+    const loader=readFileSync('Playground/Packages/com.polyspecs.bridge/Runtime~/contentPages.js','utf8');
+    const program=readFileSync('Validation/Fixtures/surfaces/methods.js','utf8');
+    for(const kind of ['direct','archived','shared']){
+        const {doc}=kind==='direct'?loadExample(path):archivedSurfaces(kind==='shared');
+        const entries=[],chunks=[];
+        function field(type,key,row,property){
+            const b=Buffer.from(row[property],'base64');
+            chunks.push(b);entries.push([type,key,b.length]);row[property]=null;
+        }
+        doc.collisionMeshes.forEach((v,i)=>{
+            if(typeof v==='string')field('collider',i,doc.collisionMeshes,i);
+            else field('body',i,v,'body');
+        });
+        // Mesh data from a second asset. It also serves as the immutable
+        // drawing basis for the editable mesh's position and index residuals.
+        const packed=Buffer.alloc(40+14*3);
+        packed.writeFloatLE(2,20);packed.writeFloatLE(2,24);
+        packed.writeUInt16LE(32768,54);packed.writeUInt16LE(32768,70);
+        const draw={v:packed.toString('base64'),i:Buffer.from([0,0,1,0,2,0]).toString('base64')};
+        (doc.meshes??={}).grid=draw;
+        field('v','grid',draw,'v');field('i','grid',draw,'i');
+        (doc.mutableMeshes??=[]).push({name:'Grid',n:3,format:0,layout:[[0,0,3,0]],flags:0,parts:[[3,0]],
+            center:[.5,.5,0],size:[1,1,0],bytes:'AAAAAA==',basis:'grid'});
+        doc.mutableMeshes.forEach((v,i)=>field('mesh',i,v,'bytes'));
+        const payload=Buffer.concat(chunks),split=payload.length-29;
+        const pages=[payload.subarray(0,split),payload.subarray(split)].map(b=>{
+            const key=createHash('sha256').update(b).digest('hex');
+            writeFileSync(join(store,key+'.bin'),b);
+            return [key,b.length];
+        });
+        const index={version:1,base:'https://example.org/',pages,entries};
+        writeFileSync(join(assets,'PolyScene.json'),JSON.stringify(doc));
+        writeFileSync(join(assets,'Bridge.js'),runtimeSource+'\n'+loader+
+            "\nvar polyConfig={data:JSON.parse(requireAsset('./PolyScene.json').getString()),program:"+
+            program+',content:'+JSON.stringify(index)+'};\npolyHost(polyConfig,null);');
+        const app=await fromMediaProject(join(root,'Project'),{bytes:b=>{
+            if(typeof b==='string')return Buffer.from(b,'base64');
+            assert.equal(Object.prototype.toString.call(b),'[object Uint8Array]');
+            return b;
+        }});
+        app.tick(3);
+        assert.equal(app.script('SurfaceProbe').passed,verified,kind);
+        const idx=doc.mutableMeshes.length-1;
+        const mesh=app.state.meshes.load(idx);
+        assert.equal(mesh.vertices[1].x,1);assert.equal(mesh.vertices[2].y,1);
+        assert.deepEqual([...mesh.parts[0].indices],[0,1,2]);
+        mesh.vertices[1].x=9;app.state.meshes.unload(mesh);
+        assert.equal(app.state.meshes.load(idx).vertices[1].x,1);
+        assert.deepEqual([...app.doc.meshes.grid.i],[0,0,1,0,2,0]);
+    }
+});
+
+test('Archived colliders reject missing references, bad offsets, damaged partitions and short face data',()=>{
+    for(const change of [
+        r=>r.source=500000,r=>r.skip=4,r=>r.skip=-4,r=>r.body=r.body.slice(0,-4),
+        r=>{const b=Buffer.from(r.body,'base64');b.writeUInt32LE(1,16);r.body=b.toString('base64')},
+        r=>{const b=Buffer.from(r.body,'base64');b[20]=255;r.body=b.toString('base64')}
+    ]){
+        const pair=archivedSurfaces();
+        change(pair.doc.collisionMeshes[0]);
+        assert.throws(()=>play(path,new Map(),{},pair).tick(3),/Invalid mesh collider archive/);
+    }
 });

@@ -123,3 +123,48 @@ test('Collider mesh uses rigidbody origin flags and keeps holes across both tess
         }
     }
 });
+
+// Four masks for XYZ and indices. A clear mask reuses the original bits.
+function residualMesh(patch={}){
+    const row={name:'Grid',n:3,format:0,layout:[[0,0,3,0]],flags:0,parts:[[3,0]],
+        center:[.5,.5,0],size:[1,1,0],bytes:'AAAAAA==',basis:'grid',...patch};
+    const packed=Buffer.alloc(40+14*3);
+    packed.writeFloatLE(2,20);packed.writeFloatLE(2,24);
+    packed.writeUInt16LE(32768,54);packed.writeUInt16LE(32768,70);
+    const draw={v:packed.toString('base64'),i:Buffer.from([0,0,1,0,2,0]).toString('base64')};
+    const doc={v:1,mutableMeshes:[row],nodes:[],meshes:{grid:draw}};
+    return polyScene(doc,[],{bytes:s=>Buffer.from(s,'base64')});
+}
+test('Editable meshes restore original positions and index order independent of the draw buffer',()=>{
+    const s=residualMesh(),a=s.meshes.load(0);
+    assert.equal(a.vertices[1].x,1);assert.equal(a.vertices[2].y,1);
+    assert.deepEqual([...a.parts[0].indices],[0,1,2]);
+    a.vertices[1].x=400;
+    assert.equal(s.meshes.load(0).vertices[1].x,400);
+    s.meshes.unload(a);
+    assert.equal(s.meshes.load(0).vertices[1].x,1);
+    const encoded=Buffer.from([1,0,2,0,0,0,1,0,2,1]).toString('base64');
+    const m=residualMesh({bytes:encoded}).meshes.load(0);
+    assert.equal(m.vertices[1].x,1+2**-23);
+    assert.deepEqual([...m.parts[0].indices],[0,2,1]);
+});
+test('Editable meshes without a draw asset round-trip signed zero and raw legacy streams',()=>{
+    // X runs 0, -0, 0. Relative to the previous bits both sign flips fold to 0xffffffff.
+    const deltas=[15,...[0,255,255,0,255,255,0,255,255,0,255,255],0,0,1,0,2,2];
+    const legacy=Buffer.alloc(48);
+    legacy.writeFloatLE(-0,12);legacy.writeInt32LE(1,40);legacy.writeInt32LE(2,44);
+    for(const patch of [{basis:'',bytes:Buffer.from(deltas).toString('base64')},
+        {basis:undefined,bytes:legacy.toString('base64')}]){
+        const m=residualMesh(patch).meshes.load(0);
+        assert.equal(m.vertices[1].x,-0);assert.equal(m.vertices[2].x,0);
+        assert.deepEqual([...m.parts[0].indices],[0,1,2]);
+    }
+});
+test('Invalid draw references, channels, sizes, masks and truncated or trailing planes fail before caching',()=>{
+    for(const patch of [{basis:'gone'},{basis:0},{n:262145},{n:4},{flags:8},{parts:[[1572865,0]]},
+        ...[[0,0,0],[0,0,0,0,0],[16,0,0,0],[1,0,0,0]].map(data=>({bytes:Buffer.from(data).toString('base64')}))]){
+        const s=residualMesh(patch);
+        assert.throws(()=>s.meshes.load(0),/Invalid editable mesh residuals/);
+        assert.equal(s.meshes.pool[0],undefined);
+    }
+});

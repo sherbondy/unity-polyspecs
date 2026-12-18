@@ -1,13 +1,14 @@
 // Publish counts only. Private sample paths, diagnostics, user recordings,
 // Unity scenes, asset payloads and scripts must stay in the local checkout.
 import {readFileSync,writeFileSync} from 'node:fs';
+import {matchingPipeline} from './unity-version.mjs';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
 const [xr,gem,harvest]=process.argv.slice(2);
 if(!harvest)throw Error('Usage: node tools/sample-audits.mjs <XR survey directory> <Gem survey directory> <Harvest survey directory> [--write]');
 const load=(folder,name='results.json')=>JSON.parse(readFileSync(join(folder,name),'utf8'));
 const examples=['HandVisualizer','Gestures','Starter Assets','Hands Interaction Demo','World Space UI','Spatial Keyboard'];
-const rigs=load(xr),rows=[];
+const rigs=load(xr),rows=[],pipelines=[];
 const unity=rigs.unity;
 const release=load('Playground/Packages/com.polyspecs.bridge','package.json').version;
 assert.match(unity,/^\d+\.\d+\.\d+[abfp]\d+$/);
@@ -33,9 +34,10 @@ for(const [dir,name,scenes] of [[gem,'Gem Hunter Match',['Init','Main','Level1',
                               [harvest,'Happy Harvest',['Loader','MainMenu','Farm_Outdoor','House_Interior']]]){
     const project=load(dir);
     assert.equal(project.unity,unity);
-    assert.equal(project.urp,'17.2.0');
+    pipelines.push(project.urp);
     assert.deepEqual(project.results.map(i=>i.scene).sort(),scenes.sort());
     for(const level of project.results)add(name,level.scene,level.reports.find(q=>q.mode==='Standalone'),level.missing);
 }
-const summary={unity,release,mode:'Standalone',urp:'17.2.0',scope:'Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.',rows};
+const urp=matchingPipeline(unity,pipelines);
+const summary={unity,release,mode:'Standalone',urp,scope:'Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.',rows};
 if(process.argv.includes('--write'))writeFileSync('Validation/sample-audits.json',JSON.stringify(summary,null,2)+'\n');

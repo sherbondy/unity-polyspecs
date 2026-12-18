@@ -2,6 +2,15 @@
 
 Start with a scene you can play twice in the same way. Record the number of delivered frames, the time inside the bridge, and the most expensive named operation. Change one setting and run the same actions again.
 
+## Choose a representative interaction
+
+Aim for **at least 30 fps in the SPECS Simulator** during normal play. At 30 fps the entire frame has about **33.3 ms**. Leave room for rendering and tracking. A short run on the Mac helps you pick a scene to optimize. The [sustained performance check](Benchmark.md) requires separate measurements on glasses.
+
+1. Use one Simulator session. Let the scene load and record startup separately. Pick a repeatable action such as [swapping two gems](Projects.md#gem-hunter-match) or landing a flight.
+2. Divide completed frames by elapsed wall time. For example, 300 frames in 12 seconds gives 25 fps. A 30 Hz input recording sets the timing of the controls. It cannot tell you how many frames the Simulator rendered each second.
+3. Sort the intervals between consecutive frames from shortest to longest. At least 95% should take at most 33.3 ms at the 30 fps target. An average can hide stalls during a pinch or a scene change.
+4. If a short run misses the budget, profile that action before attempting a long replay. Compare the same build configuration, camera, resolution and input after each change.
+
 ## Read the frame meter
 
 1. Open [Updraft](https://polyspecs.dev/samples/updraft/) from the [starter](Arcade.md). Open **Tools / PolySpecs / Build and Preview** and select **Standalone game**.
@@ -13,12 +22,37 @@ Start with a scene you can play twice in the same way. Record the number of deli
 | Reading | What it measures | How to use it |
 | --- | --- | --- |
 | fps | Frames processed per second over the reporting window | Look for a repeatable drop when an interaction starts |
+| ms p95 | Elapsed time at the 95th percentile of the current window | Compare with the 33.3 ms budget for 30 fps |
 | ms tick | Average elapsed bridge time, including scene synchronization | Compare equivalent runs on the same host |
-| ms peak | Longest measured tick in that window | Check scene creation, texture uploads and the first interaction |
+| ms peak (log) | Longest measured tick in that window | Check scene creation, texture uploads and the first interaction |
 | Steps peak | Highest interpreter work count recorded for a tick | Look for script loops and bursts of callbacks |
 | Named samples | Call count and total elapsed time for the four largest labels in the logged window | Nested samples include their children. Adding them can count work twice |
 
-The meter updates about once a second. It logs the first window and then every fifth window. GPU rendering, display presentation and time spent outside the bridge remain unmeasured. A low tick time with a low frame rate is a reason to check render cost, the preview host and tracking separately.
+The meter measures elapsed time between completed game updates, including time outside the bridge. It updates about once a second. It logs the first window and then every fifth window. The meter cannot separate GPU work, tracking or presentation. Only the tick and named samples time the bridge directly. A low tick time with a low frame rate is a reason to check render cost, the preview host and tracking separately.
+
+## Record a gameplay window
+
+Enable **Development / Log frame intervals** for a standalone build. Leave **Profile frames** off to keep the display clear. From a script, set [recordFrameIntervals](https://polyspecs.dev/api/buildoptions/#recordFrameIntervals) or pass `-polyRecordFrameIntervals true` to [the batch builder](Build.md).
+
+Run the SPECS Simulator and repeat an interaction for at least 15 seconds. Save one uninterrupted log starting with `Frame intervals | begin`. For an embedded SDK, run the following command from the Unity project directory. When installing a local package from disk, use the bridge package folder you selected in Package Manager.
+
+```sh
+node Packages/com.polyspecs.bridge/Tools~/frame-times.mjs play.log \
+  --simulator --skip 60 --count 300 --target 30 --require
+```
+
+- `--simulator` selects Lens Studio’s numbered Simulator messages. Omit it for a single stream of copied messages without channel labels.
+- The command allows 60 intervals for startup, then measures the next 300. Choose these counts before the test. If you run out of samples, record longer. The logger writes blocks of up to 24 intervals, so the last partial block can be missing when you stop.
+- `frameMs` covers total elapsed time between updates. `tickMs` covers the bridge work inside each update. Compare their medians and 95th percentiles. `slowest` gives the first slowest interval number in the original recording, starting at 1.
+- `--require` exits with code 2 if the mean rate is below the target or more than 5% of intervals exceed the frame budget. It checks the original values before rounding. A missing start, gap, duplicate, clock error or incomplete requested window exits with code 1.
+
+The [Lens clock](https://developers.snap.com/lens-studio/api/lens-scripting/documents/Global_Methods_and_Properties) supplies real time independently of game time, replay inputs and fixed physics steps. The report identifies the timer as `ns` or `ms`. Both record integer nanosecond durations. Timing messages contain only counters and durations. Keep the rest of the log private. Turn off logging for the shipping build.
+
+## Inspect a flight
+
+This [Updraft recording](../Validation/simulator/intervals.json) follows two hands through a cancelled drag, a midair reset and three deliveries. It includes the first slow interval after startup and every complete log block before the finish. [Reproduce the route](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#time-an-updraft-flight) to compare a change.
+
+The frame interval includes the bridge update. A long frame with a short update leaves time outside PolySpecs to investigate. In a [separate comparison](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#compare-frame-pacing) after warmup, even one cube exceeded the frame budget in more than 5% of updates. Test a simple scene on the same Mac before drawing conclusions about rendering or tracking.
 
 ## Instrument one operation
 
@@ -37,13 +71,13 @@ if (flying)
 }
 ```
 
-The [marker binding](https://polyspecs.dev/bindings/unity-profiling/) implements scope lifetimes, including [Auto](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Unity.Profiling.ProfilerMarker.Auto.html). The [Profiler binding](https://polyspecs.dev/bindings/unityengine-profiling/) also handles explicit begin and end pairs. Keep the scopes within one frame. The meter tracks up to 64 levels of nesting and 63 individual labels per reporting window. Additional labels share an Other entry. Simply leaving the marker in the game does not enable frame timing in a release export.
+The [marker binding](https://polyspecs.dev/bindings/unity-profiling/) implements scope lifetimes, including [Auto](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Unity.Profiling.ProfilerMarker.Auto.html). The [Profiler binding](https://polyspecs.dev/bindings/unityengine-profiling/) also handles explicit begin and end pairs. Keep the scopes within one frame. The meter tracks up to 64 levels of nesting and 63 individual labels per reporting window. Additional labels share an Other entry. Simply leaving the marker in the game does not enable frame timing in a release export.
 
-For a script-controlled overlay, use [FrameTimingManager](https://polyspecs.dev/bindings/unityengine/#type-frametimingmanager). Calling `CaptureFrameTimings` schedules a record at the end of the tick. Read it on a later tick using [GetLatestTimings](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/FrameTimingManager.GetLatestTimings.html). Repeated captures in one tick produce one record. The buffer holds the latest 32, newest first. The CPU time fields cover the delivered interval and the measured bridge interval. Time stamps are relative to the current scene and use nanoseconds. GPU, present-wait and render-thread fields are zero. Importing these timing APIs can enable measurement without the on-screen meter.
+For a script-controlled overlay, use [FrameTimingManager](https://polyspecs.dev/bindings/unityengine/#type-frametimingmanager). Calling `CaptureFrameTimings` schedules a record at the end of the tick. Read it on a later tick using [GetLatestTimings](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/FrameTimingManager.GetLatestTimings.html). Repeated captures in one tick produce one record. The buffer holds the latest 32, newest first. The CPU time fields cover the delivered interval and the measured bridge interval. Time stamps are relative to the current scene and use nanoseconds. GPU, present-wait and render-thread fields are zero. Importing these timing APIs can enable measurement without the on-screen meter.
 
 ### Record a custom marker
 
-Use [ProfilerRecorder](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Unity.Profiling.ProfilerRecorder.html) to read the duration of a named operation from C#. Keep the marker alive, start the recorder before the work and dispose it on disable.
+Use [ProfilerRecorder](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Unity.Profiling.ProfilerRecorder.html) to read the duration of a named operation from C#. Keep the marker alive, start the recorder before the work and dispose it on disable.
 
 ```csharp
 using Unity.Profiling;
@@ -86,7 +120,7 @@ Open **Updraft / Balloon / Envelope**. The [LODGroup](https://polyspecs.dev/bind
 
 ![The last delivery in Unity. The distant balloon has switched to its smaller mesh above the center dock.](../docs/public/images/updraft-win.png)
 
-- Use [SetLODs](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/LODGroup.SetLODs.html) to assign renderers in descending height order. Keep each renderer inside the exported hierarchy, with one owner group. Up to eight levels are available.
+- Use [SetLODs](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/LODGroup.SetLODs.html) to assign renderers in descending height order. Keep each renderer inside the exported hierarchy, with one owner group. Up to eight levels are available.
 - The group uses its local reference point, size and largest world scale. Perspective cameras use distance and field of view. Orthographic cameras use the visible height. The physical view and secondary cameras can select different renderers in the same frame.
 - Adjust `QualitySettings.lodBias` to shift thresholds. Increase `maximumLODLevel` to skip the most detailed meshes. Use `ForceLOD(-1)` to return to automatic selection after inspecting a particular mesh.
 - Changing levels changes visibility. Scripts, animation and physics continue running, and the build still includes all referenced meshes. Measure the signed package again if you add levels.
@@ -96,7 +130,7 @@ The [detail comparison](../Validation/simulator/detail.json) checks 12 pixels ag
 
 ## Pick a quality tier
 
-[QualitySettings](https://polyspecs.dev/bindings/unityengine/#type-qualitysettings) reads the exported project’s names, active level and per-level pipeline references. Changing the level updates game-local values and sends a level-change event. Use [Unity’s SetQualityLevel reference](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/QualitySettings.SetQualityLevel.html) to check the source API.
+[QualitySettings](https://polyspecs.dev/bindings/unityengine/#type-qualitysettings) reads the exported project’s names, active level and per-level pipeline references. Changing the level updates game-local values and sends a level-change event. Use [Unity’s SetQualityLevel reference](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/QualitySettings.SetQualityLevel.html) to check the source API.
 
 **Settings with a rendering effect** include LOD bias, maximum level and the selected URP render scale for a game screen. The screen scale is limited to 0.1–1 of its base resolution. The Lens uses its own physical camera and display settings.
 
@@ -106,13 +140,13 @@ The [detail comparison](../Validation/simulator/detail.json) checks 12 pixels ag
 
 Select **Heading** in the Unity Hierarchy. Enable **Draw gizmos** before exporting. Its `OnDrawGizmosSelected` callback draws the dial area. Repeat with **Lift** selected and compare the straight guide. Selection is captured when you export. An ordinary `OnDrawGizmos` callback runs without that selection requirement.
 
-The [drawing bindings](https://polyspecs.dev/bindings/unityengine/#type-gizmos) cover transformed lines, rays, frusta, boxes, spheres, strips, line lists and [meshes](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Gizmos.DrawMesh.html). `Debug.DrawLine` and `DrawRay` support timed strokes and depth testing. A batch is bounded at 4,096 strokes or 4,096 solid triangles. Reduce debug geometry when Preview reports truncation. Gizmos are visible in the exported view while this option is enabled.
+The [drawing bindings](https://polyspecs.dev/bindings/unityengine/#type-gizmos) cover transformed lines, rays, frusta, boxes, spheres, strips, line lists and [meshes](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Gizmos.DrawMesh.html). `Debug.DrawLine` and `DrawRay` support timed strokes and depth testing. A batch is bounded at 4,096 strokes or 4,096 solid triangles. Reduce debug geometry when Preview reports truncation. Gizmos are visible in the exported view while this option is enabled.
 
 ## Understand the host
 
 The [host trial](../Validation/simulator/profile.json) compares 61 Unity settings, then checks timing, logging, focus, callback ordering and quit vetoes. The standalone host gives scripts a compatibility profile.
 
-- [Application.platform](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Application-platform.html) reports `EmbeddedLinuxArm64` as a compatibility value. A Lens has no Unity SPECS player target. Use [SystemInfo](https://polyspecs.dev/bindings/unityengine/#type-systeminfo) to branch on exposed capabilities. Hardware-specific counters and identifiers can be unavailable.
+- [Application.platform](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Application-platform.html) reports `EmbeddedLinuxArm64` as a compatibility value. A Lens has no Unity SPECS player target. Use [SystemInfo](https://polyspecs.dev/bindings/unityengine/#type-systeminfo) to branch on exposed capabilities. Hardware-specific counters and identifiers can be unavailable.
 - `Application.temporaryCachePath` maps to a session-local cache. [Persistent storage](Interop.md) is separate. A build cannot address arbitrary paths on the glasses.
 - Log callbacks run inline with recursion protection. A quit request may be vetoed. An accepted request shuts down the bridge simulation and sends a quit message. The OS controls Lens dismissal.
 

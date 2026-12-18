@@ -104,6 +104,14 @@ function polyMaterialOps(M,doc,S){
         m.queue=x.queue??data?.queue??(m.transparent?3000:2000);
         m.customQueue=x.customQueue;
         if(data?.values)Object.assign(m.values,data.values);
+        if(data?.numericLanes)for(const [key,index,kind] of data.numericLanes){
+            const value=kind===0?NaN:kind*Infinity;
+            if(index<0)m.values[key]=value;
+            else{
+                if(m.values[key]===data.values[key])m.values[key]=m.values[key].slice();
+                m.values[key][index]=value;
+            }
+        }
         if(m.lit&&(data||x.channels!==undefined||x.$type==='Shader'))features(m);
     }
     function field(m,name){

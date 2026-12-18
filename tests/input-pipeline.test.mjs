@@ -146,3 +146,29 @@ test('Native pinch bindings and separate controller triggers do not double-fire 
     s.actions.setController(2,null);s.tick(.01);
     assert(s.actions.at(1).pressed);assert(!s.actions.at(2).pressed);
 });
+
+test('named panel keys address matching actions independently of the pointer and physical devices',()=>{
+    const defs=['<Keyboard>/space','<Keyboard>/enter','<Keyboard>/digit3','<Keyboard>/numpadEnter',
+        '<Mouse>/rightButton','<Mouse>/middleButton','<Mouse>/leftButton'];
+    const keys=['space','return','3','keypadenter','mouse1','mouse2'];
+    const {s,tick,value}=fixture(defs,{}, {display:true,panelInput:{mode:'Adaptive',keys},
+        inputManager:{axes:[],keys:[],names:[]}});
+    tick();
+    s.primary(.45,.4,true);
+    tick();
+    assert.equal(value(0),0);assert.equal(value(1),0);assert.equal(value(6),1);
+    s.primary(.45,.4,false);tick();
+    for(let i=0;i<keys.length;i++){
+        const b=s.panel.buttons[i];
+        assert.equal(b.key,keys[i]);
+        if(i===1)s.actions.setKeys(['Other']);
+        if(i===4)s.actions.setMouse({click:false});
+        for(const held of [true,false]){
+            s.spatial.update({slot:2,x:.5+b.x/60,y:b.y/30,held});
+            tick();
+            for(let j=0;j<defs.length;j++)assert.equal(value(j),+(held&&j===i),b.key+' '+defs[j]);
+            const code=[32,13,51,271,324,325][i];
+            assert.equal(s.call('Input',held?'GetKeyDown':'GetKeyUp',null,[code]),1);
+        }
+    }
+});

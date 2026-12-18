@@ -257,7 +257,7 @@ function polyChoices(M,S,controls,fade,pictures){
         if(!item||item.parent===0||!item.rect||!at(item.parent)?.rect)return null;
         const data=optionRows(c);
         descendants(item,()=>count++);
-        if(S.nodes.length+nodes+data.length*count>16384)throw S.exception('Dropdown exceeds the scene object limit');
+        S.requireCapacity(nodes+data.length*count);
         let ids;
         const root=S.duplicate(template,[at(template.parent).components.Transform,false],(n,links)=>{
             ids=links;n.name='Dropdown List';

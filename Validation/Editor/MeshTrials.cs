@@ -51,7 +51,7 @@ try{
     var report=LensBuild.Build(dir,opts);
     if(report.Failed)return new{report.issues};
     probe.trace=false;
-    var old=new HashSet<int>(Resources.FindObjectsOfTypeAll<Mesh>().Select(m=>m.GetInstanceID()));
+    var old=new HashSet<Mesh>(Resources.FindObjectsOfTypeAll<Mesh>());
     try{
         typeof(MeshProbe).GetMethod("Start",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(probe,null);
         var contour=probe.outline.sharedMesh;
@@ -66,7 +66,7 @@ try{
                 tangent=V(wave.tangents[i]),color=new[]{wave.colors[i].r,wave.colors[i].g,wave.colors[i].b}})};
         File.WriteAllText(dir+"/reference.json",JsonConvert.SerializeObject(reference));
     }finally{
-        foreach(var m in Resources.FindObjectsOfTypeAll<Mesh>())if(!old.Contains(m.GetInstanceID())&&!EditorUtility.IsPersistent(m)&&
+        foreach(var m in Resources.FindObjectsOfTypeAll<Mesh>())if(!old.Contains(m)&&!EditorUtility.IsPersistent(m)&&
             (m.name.StartsWith(source.name)||m==probe.outline.sharedMesh||m==probe.editable.sharedMesh))keep.Add(m);
     }
     File.WriteAllText("Builds/latest-meshes.txt",dir);

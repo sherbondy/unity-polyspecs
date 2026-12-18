@@ -49,7 +49,7 @@ void Drag(PointerMoveEvent evt)
 - **Coordinates** are local to the receiving element, with positive Y down. The dial uses `Atan2` about its center. The panel adapter handles the conversion from the game camera’s bottom-left viewport.
 - **Propagation** can run through parents in the trickle and bubble phases. Use `target` to inspect the original hit and `currentTarget` to identify the element receiving the callback. Check which events bubble before moving a handler to a parent.
 
-Compare [PointerCaptureHelper in PolySpecs](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-pointercapturehelper) with [Unity’s pointer capture reference](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/UIElements.PointerCaptureHelper.html). The [world-space UI run](../Validation/simulator/xr-ui-input.json) exercises the XRI example. For Canvas buttons, use [Poke and Unity UI](UI.md).
+Compare [PointerCaptureHelper in PolySpecs](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-pointercapturehelper) with [Unity’s pointer capture reference](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/UIElements.PointerCaptureHelper.html). The [world-space UI run](../Validation/simulator/xr-ui-input.json) exercises the XRI example. For Canvas buttons, use [Poke and Unity UI](UI.md).
 
 ## Bind the score
 
@@ -79,7 +79,7 @@ The compiler records public instance fields and properties explicitly marked `[C
 
 The runtime also handles selected converter groups, property-change notifications, view hashes and update triggers. A model using both a view hash and notifications must update its hash and signal the changed property. Keep getters free of side effects. The [42-update comparison](../Validation/simulator/views.json) checks 630 values against Unity, including manual updates and edits through a control.
 
-Use the [UIElements binding table](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-databinding), [Unity.Properties table](https://polyspecs.dev/bindings/unity-properties/#type-unity-properties-propertypath) and [Unity runtime binding manual](https://docs.unity3d.com/6000.2/Documentation/Manual/UIE-runtime-binding.html) together.
+Use the [UIElements binding table](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-databinding), [Unity.Properties table](https://polyspecs.dev/bindings/unity-properties/#type-unity-properties-propertypath) and [Unity runtime binding manual](https://docs.unity3d.com/6000.7/Documentation/Manual/UIE-runtime-binding.html) together.
 
 ## Draw on demand
 
@@ -100,7 +100,7 @@ Get `p` from `context.painter2D` inside the callback. Each independent shape sta
 
 For custom triangles, use `MeshGenerationContext.Allocate` and fill the declared counts exactly. Choose sequential writes or a complete vertex and index array. Keep indices inside the allocation. A batch is limited to 65,535 vertices. Repeated texture switches, very large paths and expensive fills also have limits. Split complex art before reaching them. Do not keep the painter or mesh writer after the callback returns.
 
-See [Painter2D](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-painter2d), [MeshGenerationContext](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-meshgenerationcontext) and [Unity’s guide to drawing 2D content](https://docs.unity3d.com/6000.2/Documentation/Manual/UIE-generate-2d-visual-content.html).
+See [Painter2D](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-painter2d), [MeshGenerationContext](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-meshgenerationcontext) and [Unity’s guide to drawing 2D content](https://docs.unity3d.com/6000.7/Documentation/Manual/UIE-generate-2d-visual-content.html).
 
 ![The completed game in Lens Studio Simulator. The bound score reads 3 / 3 and both needles are in their target arcs.](../docs/public/images/sky-win.jpg)
 
@@ -150,7 +150,7 @@ public sealed class MenuReveal : MonoBehaviour
 
 Read `style.opacity.value` for the scripted target and `resolvedStyle.opacity` for the animated value. A reversal can cancel the outgoing transition and shorten the return. Code that waits for completion should handle cancellation, an unchanged target and a zero duration with no delay. These cases can leave a callback waiting indefinitely.
 
-PolySpecs reads [USS transitions](https://docs.unity3d.com/6000.0/Documentation/Manual/UIE-Transitions.html) and C# timing lists for supported properties. The [transition comparison](../Validation/simulator/transition.json) checks a scripted fade, a reversal, and a class change that animates opacity and background color. Compare the [Unity event lifecycle](https://docs.unity3d.com/6000.0/Documentation/Manual/UIE-Transition-Events.html) when debugging. Test changes between percentages and pixels, unsupported selectors and layout-dependent sizes in the target scene. PS195 identifies declarations that the exporter could not translate.
+PolySpecs reads [USS transitions](https://docs.unity3d.com/6000.7/Documentation/Manual/UIE-Transitions.html) and C# timing lists for supported properties. The [transition comparison](../Validation/simulator/transition.json) checks a scripted fade, a reversal, and a class change that animates opacity and background color. Compare the [Unity event lifecycle](https://docs.unity3d.com/6000.7/Documentation/Manual/UIE-Transition-Events.html) when debugging. Test changes between percentages and pixels, unsupported selectors and layout-dependent sizes in the target scene. PS195 identifies declarations that the exporter could not translate.
 
 ## Check a project before shipping
 

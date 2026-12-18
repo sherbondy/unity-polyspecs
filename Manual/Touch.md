@@ -112,7 +112,7 @@ The [Unity recording](../Validation/Fixtures/touches/reference.json) has 29 upda
 | `UnityEngine.Input` | Legacy code | Use `touchCount`, `GetTouch(i)`, `touches` and `fingerId`. A finger ID can be reused. Get the terminal phase before discarding a drag. |
 | `SpatialInput` or XRI | Handedness, ray and joint data | Use these when the identity of the hand matters. Contact ordering does not encode left or right. |
 
-See Unity’s [Touch guide](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/Touch.html) for how the two Input System APIs differ. Test your specific bindings. The event-level path targets simple single touch bindings without processors or interactions. Other action combinations use the frame sampler and can miss a sub-frame edge. Legacy input exposes the most recent state for each slot per update. Prefer Enhanced Touch for short taps.
+See Unity’s [Touch guide](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/touch-introduction.html) for how the two Input System APIs differ. Test your specific bindings. The event-level path targets simple single touch bindings without processors or interactions. Other action combinations use the frame sampler and can miss a sub-frame edge. Legacy input exposes the most recent state for each slot per update. Prefer Enhanced Touch for short taps.
 
 ## Test with Play to Lens
 

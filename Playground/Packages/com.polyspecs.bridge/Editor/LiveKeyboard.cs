@@ -95,7 +95,7 @@ namespace PolySpecs.Editor
         {
             if(!Active||!connection.Paired||!EventSystem.current){Reset(connection);return;}
             var go=EventSystem.current.currentSelectedGameObject;
-            Selectable c=go&&members.Contains(go.GetInstanceID())?go.GetComponent<Selectable>():null;
+            Selectable c=go&&members.Contains(LiveObjectIds.Get(go))?go.GetComponent<Selectable>():null;
             if(!Allowed(c))c=null;
             if(peer!=0&&(field!=c||epoch!=current||!field))Close(connection);
             if(peer!=0){Sync(connection);return;}

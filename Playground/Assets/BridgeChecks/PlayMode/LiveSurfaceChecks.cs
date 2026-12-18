@@ -87,7 +87,7 @@ namespace PolySpecs.Measurements
             while(LensBridge.Read("finish.ack")!=token){
                 Assert.Less(Time.realtimeSinceStartup,end,"No native pass acknowledgement for step "+step+
                     ", "+Read<string>("Status")+" (last reply "+LensBridge.Read("finish.progress")+")");
-                LensBridge.Send("finish.check",step+" "+(step>=17?mask:step>=14?paper.gameObject:step>=8?graphic.gameObject:step>=6?palm:card).GetInstanceID());
+                LensBridge.Send("finish.check",step+" "+LiveObjectIds.Get(step>=17?mask:step>=14?paper.gameObject:step>=8?graphic.gameObject:step>=6?palm:card));
                 yield return new WaitForSecondsRealtime(.16f);
             }
             yield return new WaitForSecondsRealtime(.25f);

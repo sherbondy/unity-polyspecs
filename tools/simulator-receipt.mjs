@@ -11,7 +11,7 @@ export function verifyReceiptTarget(previous,proof){
     assert.equal(client(previous),client(proof),'Choose a new label for this validation client');
 }
 
-export function requireComparison(proof,label,application){
+export function requireComparison(proof,label,application,entry='MonoBehaviour'){
     assert.equal(proof.label,label);
     assert.equal(proof.packageId,'dev.polyspecs.tests.'+application);
     assert.equal(proof.runner,'Lens Studio Simulator');
@@ -22,7 +22,20 @@ export function requireComparison(proof,label,application){
     assert.match(proof.unity,/^\d+\.\d+\.\d+[abfp]\d+/);
     for(const k of ['objects','methods','scripts','packageBytes','nativeBytes','meshCount','textures','triangles'])
         assert(Number.isSafeInteger(proof[k])&&proof[k]>=0,'Invalid '+k);
-    assert(proof.objects&&proof.methods&&proof.scripts);
+    assert(proof.objects&&proof.methods);
+    if(entry==='ScriptableRendererFeature'){
+        // Standalone renderer tests have no scene MonoBehaviours. Retain
+        // their actual managed render entry points and linked method IDs.
+        assert.equal(proof.scripts,0);
+        const slots=proof.comparison.renderer;
+        assert.deepEqual(Object.keys(slots),['Create','AddRenderPasses','RecordRenderGraph']);
+        const ids=Object.values(slots);
+        assert.equal(new Set(ids).size,ids.length);
+        assert(ids.every(i=>Number.isSafeInteger(i)&&i>=0&&i<proof.methods));
+    }else{
+        assert.equal(entry,'MonoBehaviour');
+        assert(proof.scripts);
+    }
     assert(proof.packageBytes>0&&proof.packageBytes<=25_000_000);
     for(const h of [proof.scriptSha256,proof.packageSha256]){
         assert.match(h,/^[a-f0-9]{64}$/);

@@ -34,10 +34,18 @@ function polySorting(M,S){
     const top=[];
     let pass=0,camera,axis,eye,out;
     function distance(n,group){
-        let p=S.world(n).p;
+        const pose=S.world(n);
+        let p=pose.p;
         if(!group&&!n.sortPivot&&n.bounds?.center){
             const c=n.bounds.center;
-            if(c[0]||c[1]||c[2])p=S.project(n,v(n.flipX?-c[0]:c[0],n.flipY?-c[1]:c[1],c[2]));
+            if(c[0]||c[1]||c[2]){
+                const x=n.flipX?-c[0]:c[0],y=n.flipY?-c[1]:c[1],z=c[2],entry=n.sortCenter;
+                if(entry?.pose===pose&&entry.x===x&&entry.y===y&&entry.z===z)p=entry.p;
+                else{
+                    p=S.project(n,v(x,y,z));
+                    n.sortCenter={x,y,z,pose,p};
+                }
+            }
         }
         if(axis)return dot(axis,p);
         return (p.x-eye.x)**2+(p.y-eye.y)**2+(p.z-eye.z)**2;

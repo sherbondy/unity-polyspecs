@@ -9,6 +9,8 @@ import {verifyRendering} from '../tools/scene-evidence.mjs';
 
 const proof=name=>JSON.parse(readFileSync('Validation/simulator/'+name+'.json','utf8'));
 for(const [name,expected,pixels=0,limit=0] of [
+    ['handpad',12],['gate',99],['rootstep',9000],['capacity',42],['discovery',24],['mediapages',13],['packedgrid',30],['rayfield',212],['channels',144],['wake',14],['steps',1912],['signals',237],
+    ['crosswind',0,16384,1],['vista',0,16384,0],
     ['arithmetic',773],['extent',26],['libraryapi',31],['highvolume',30],['probebox',110],
     ['residentcopy',40],['scalescreen',37],['scenecopies',25],['spritegrid',120],
     ['streamdata',43],['cubecapture',9,65,2],['mirrorview',0,30,4],['waterview',0,30,4]
@@ -27,6 +29,32 @@ test('a stale or incomplete experiment cannot replace a Unity comparison',()=>{
         mutate(p.comparison,p);
         assert.throws(()=>verifyRendering(p,name),{name:'AssertionError'});
     }
+    rejects('handpad',c=>c.reference.checks=56);
+    rejects('handpad',c=>c.profile.axes[0].snap=false);
+    rejects('handpad',c=>c.profile.axes=c.profile.axes.filter(d=>d.type!==2));
+    rejects('gate',c=>c.reference.test='Other');
+    rejects('gate',c=>c.sources['PlayMode/Gate38.cs']='old');
+    rejects('rootstep',c=>c.samples.splice(30,1));
+    rejects('rootstep',c=>c.reference.samples[30][7]+=.001);
+    rejects('rootstep',c=>c.samples[109][48]*=-1);
+    rejects('rootstep',c=>c.samples[149][57]=c.reference.samples[149][57]=0);
+    rejects('rootstep',c=>c.samples[40][58]=null);
+    rejects('capacity',c=>c.loadSteps.pop());
+    rejects('capacity',c=>c.reference.test='SceneCopies37.Loads');
+    rejects('discovery',c=>c.reference.checks=0);
+    rejects('mediapages',c=>c.media.entries[3][2]--);
+    rejects('mediapages',c=>c.media.pages[0]=c.media.pages[1]);
+    rejects('packedgrid',c=>c.sources['Editor/PackedGridTrials.cs']='unknown');
+    rejects('rayfield',(c,p)=>p.scripts=0);
+    rejects('channels',(c,p)=>p.scripts=0);
+    rejects('wake',(c,p)=>p.scripts=0);
+    rejects('steps',(c,p)=>p.scripts=0);
+    rejects('signals',(c,p)=>p.scripts=0);
+    rejects('crosswind',c=>c.samples[1].state[2]=1);
+    rejects('crosswind',c=>c.renderer.RecordRenderGraph=c.renderer.Create);
+    rejects('vista',c=>c.samples[2].maximum++);
+    rejects('vista',c=>c.samples[3].pixels=c.samples[2].pixels);
+    rejects('vista',c=>c.reference.images[3]=c.reference.images[0]);
     rejects('arithmetic',c=>c.kernels--);
     rejects('arithmetic',c=>c.reference.sum++);
     rejects('extent',c=>c.sources['Runtime/ExtentTrial.cs']='1'.repeat(64));
@@ -60,6 +88,17 @@ function capture(t,label){
     const run=(option,source)=>execFileSync('python3',['-B','tools/scene-reference.py',root,option,source],{stdio:'pipe'});
     return {root,configure,run,unity};
 }
+
+test('a large-scene reference must include every scene change and initialization check in Unity Play Mode',t=>{
+    const {root,run}=capture(t,'capacity');
+    const xml=join(root,'play.xml');
+    const save=count=>writeFileSync(xml,'<test-run result="Passed"><test-case fullname="Capacity38.Loads" result="Passed">'+
+        '<output>MEASURE: Capacity PASS '+count+'</output></test-case></test-run>');
+    save(41);
+    assert.throws(()=>run('--play',xml),/inconsistent Play Mode/);
+    save(42);run('--play',xml);
+    assert.deepEqual(JSON.parse(readFileSync(join(root,'reference.json'))),{test:'Capacity38.Loads',checks:42,summary:'Capacity PASS'});
+});
 
 test('only a passing, isolated and current Unity run can supply a scene reference',t=>{
     const {root,configure,run}=capture(t,'scenecopies');

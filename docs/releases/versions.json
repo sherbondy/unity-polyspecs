@@ -176,9 +176,14 @@
   },
   "0.36.0": {
     "title": "Camera effects, rendering passes and vertex streams",
-    "source": "2ac9b0f5bfc7729e613ce0e4ce1abb45adc95502"
+    "source": "2ac9b0f5bfc7729e613ce0e4ce1abb45adc95502",
+    "archive": "d29e86c2cb67179af1c9f7baf8f4788b3eda7c6c"
   },
   "0.37.0": {
-    "title": "Reflection probes, mesh data and C# jobs"
+    "title": "Reflection probes, mesh data and C# jobs",
+    "source": "d29e86c2cb67179af1c9f7baf8f4788b3eda7c6c"
+  },
+  "0.38.0": {
+    "title": "Unity 6.7 LTS, input controls and hosted media"
   }
 }

@@ -1,6 +1,6 @@
 # Audio sources
 
-Keep game logic on [AudioSource](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/AudioSource.html). A standalone Lens can play music, one-shots and sounds made in C#. [Play to Lens](Player.md) keeps the sound on the Unity host.
+Keep game logic on [AudioSource](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AudioSource.html). A standalone Lens can play music, one-shots and sounds made in C#. [Play to Lens](Player.md) keeps the sound on the Unity host.
 
 ## Play Echo Keys
 
@@ -55,7 +55,7 @@ A [three-track test](../Validation/music.json) used just over five minutes of mu
 
 ## Generate and edit clips
 
-Use [AudioClip.Create](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/AudioClip.Create.html) with a frame count per channel. In `GetData` and `SetData`, offsets count frames. Buffers contain interleaved floats. A stereo buffer with 2,400 floats holds 1,200 frames. A read or write can wrap to the beginning of a clip.
+Use [AudioClip.Create](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AudioClip.Create.html) with a frame count per channel. In `GetData` and `SetData`, offsets count frames. Buffers contain interleaved floats. A stereo buffer with 2,400 floats holds 1,200 frames. A read or write can wrap to the beginning of a clip.
 
 - **Imported samples.** Set **Load Type** to **Decompress On Load** for clips you need to read or edit. When scripts access sample data, the exporter keeps those clips as full-rate floats. A stereo second at 48 kHz costs 384,000 bytes before packaging. Watch the [asset report](Build.md#reduce-the-largest-contributions).
 - **Generated samples.** Use a non-streaming clip for random access. Keep each writable clip within eight channels, 192 kHz and 16,777,216 interleaved values. Split large writes across frames to avoid delaying input.

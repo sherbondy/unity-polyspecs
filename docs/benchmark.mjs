@@ -11,7 +11,10 @@ export function scoreboard(data){
     const sections=Object.entries(groups).map(([title,cases])=>{
         const n=cases.filter(selected).length;
         const list=cases.map(item=>{
-            const refs=item.reports.map(file=>`<a data-report="${file}" href="${repository}main/Validation/${file}.json">${esc(file.split('/').at(-1))}</a>`);
+            // A pending scenario can name a future receipt. Only generate links
+            // for visible evidence, including releases selectable in the page.
+            const linked=item.id==='box'||ordered.some(v=>releases[v].passed.includes(item.id));
+            const refs=(linked?item.reports:[]).map(file=>`<a data-report="${file}" href="${repository}main/Validation/${file}.json">${esc(file.split('/').at(-1))}</a>`);
             return `<li id="check-${item.id}" tabindex="-1" data-case="${item.id}" data-met="${selected(item)}">
                 <span>${selected(item)?'Met':'Open'}</span>
                 <div>${esc(item.name)}<div class="case-links" ${selected(item)||item.id==='box'?'':'hidden'}>${refs.join(' ')}</div></div>

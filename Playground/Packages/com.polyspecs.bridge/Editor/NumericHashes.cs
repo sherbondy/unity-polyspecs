@@ -16,7 +16,7 @@ namespace PolySpecs.Editor
         // Include only the coefficients of overloads reached in this scene.
         internal static JArray NumericHashTable(Type type,bool wide)
         {
-            if(ScriptCompiler.ModuleName(type.Assembly)!="Unity.Mathematics"||!NumericData(type)||type.Name=="Random")
+            if(ModuleName(type.Assembly) is not ("Unity.Mathematics" or "UnityEngine.MathematicsModule")||!NumericData(type)||type.Name=="Random")
                 throw new NotSupportedException("Use a Unity.Mathematics numeric type for hashing.");
             var math=type.Assembly.GetType("Unity.Mathematics.math",true);
             var hash=math.GetMethod(wide?"hashwide":"hash",BindingFlags.Public|BindingFlags.Static,

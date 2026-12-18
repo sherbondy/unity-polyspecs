@@ -94,9 +94,37 @@ Use [`ScriptableObject.CreateInstance<T>()`](https://polyspecs.dev/bindings/unit
 
 Clean up runtime objects you own. Bundled source assets and prefab templates are protected. Test custom serialization, polymorphic data, third-party asset subclasses and shared managed reference graphs separately.
 
+## Look up a live object
+
+Use [`GetEntityId()`](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Object.GetEntityId.html) when a callback needs to find an object later in the same game session. Keep the [`EntityId`](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/EntityId.html) as a value, including in dictionaries. Converting it to a 32-bit number can lose part of its identity.
+
+```csharp
+using UnityEngine;
+
+public sealed class FocusTarget : MonoBehaviour
+{
+    EntityId target;
+
+    public void Remember(GameObject selected)
+    {
+        target = selected ? selected.GetEntityId() : EntityId.None;
+    }
+
+    public void Highlight()
+    {
+        var selected = Resources.EntityIdToObject(target) as GameObject;
+        if (selected) selected.SetActive(true);
+    }
+}
+```
+
+`id.IsValid()` only checks that the ID is nonzero. Use [`Resources.EntityIdIsValid`](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Resources.EntityIdIsValid.html) to check whether the object still exists. After destruction, lookup returns null. Assign your own stable keys for save files and messages between devices.
+
+For bulk queries use [`EntityIdsToObjectList`](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Resources.EntityIdsToObjectList.html) with a native array or `EntityIdsToValidArray` with native arrays or spans. The [Simulator check](../Validation/simulator/entity.json) covers 64-bit conversions, formatting, sorting, hash codes, repeated IDs and destruction.
+
 ## Preserve shared data when cloning
 
-Use [SerializeReference](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/SerializeReference.html) for polymorphic fields or links inside a graph. A node can refer to itself, to a different subclass or to another node already present in a list. The reference IDs belong to one serialized host.
+Use [SerializeReference](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/SerializeReference.html) for polymorphic fields or links inside a graph. A node can refer to itself, to a different subclass or to another node already present in a list. The reference IDs belong to one serialized host.
 
 ```csharp
 using System;

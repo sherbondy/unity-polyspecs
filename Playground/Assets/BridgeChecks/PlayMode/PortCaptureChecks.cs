@@ -95,10 +95,16 @@ namespace PolySpecs.Measurements
                     if(!game.falling)break;
                     physics.Simulate(result.dt);
                     row.contact++;
+                    // Measure the last simulated pose, before FixedUpdate
+                    // deactivates a successful delivery. An inactive body can
+                    // report a zero position and identity rotation in 6.7.
+                    Assert.IsTrue(game.cargo.gameObject.activeInHierarchy);
+                    row.arrival=game.cargo.position;
+                    row.finalAngle=game.cargo.rotation.eulerAngles.z;
                 }
+                Assert.Greater(row.contact,0);
+                Assert.Greater(row.arrival.sqrMagnitude,0);
                 row.score=game.count;
-                row.arrival=game.cargo.position;
-                row.finalAngle=game.cargo.rotation.eulerAngles.z;
                 Assert.IsFalse(game.falling);
                 Assert.AreEqual(1,game.attempts);
                 Object.Destroy(go);

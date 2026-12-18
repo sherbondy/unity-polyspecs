@@ -1,0 +1,50 @@
+{
+  "label": "basin",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.basin",
+  "packageSha256": "e20dbf0490c43c9f148e0cc127cf3100c8a9b105f33acb3e9ac4f7236818a937",
+  "scriptSha256": "35c56be330bd976166add4ef654cbafbfef6a2b9fdb5d07d23c3d1712332b3b7",
+  "packageBytes": 1535399,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 2202632,
+  "objects": 5,
+  "scripts": 1,
+  "methods": 4,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 5 objects | 0 meshes | 4 methods | NDK | PhysX 4.1.2",
+    "Basins | 47 overloads, 56 buffered queries, 3 null buffers, 147 counters and layers, peak 0 um PASS",
+    "60 frames | 5 objects"
+  ],
+  "comparison": {
+    "name": "Basins",
+    "sources": {
+      "Runtime/BasinTrial.cs": "911f0eca49444d641a2f7f69c78da3e996f242115b7fdff1b3849bfc18071d14",
+      "Editor/BasinTrials.cs": "ac3f14d96a70920d52d4abac72bc80f788bcd3db23d0c51ca331ba24ad01cb48",
+      "Interop/BasinTrace.js": "000c07476e6354bd881555c2e57fb18be1d135547f8f9bfbe1f3a085f4bf2091"
+    },
+    "reference": "77ab515498c33725e826d022598ca120e2754ed834ecc9b755f40f6a243d02cb",
+    "overloads": 47,
+    "count": 56,
+    "used": 147,
+    "peakMicrons": 0
+  },
+  "usage": {
+    "id": "d98dc07cd38fb9987bc46eb1f714989b202fae378cd8f0e0e401cd39fb6617af",
+    "slots": 69,
+    "methods": 4,
+    "bits": "////////////AQ==",
+    "siteDeclarations": 69,
+    "reached": 69,
+    "emittedMethods": 4,
+    "entered": 4,
+    "enteredPublicDeclarations": 2
+  }
+}

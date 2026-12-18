@@ -172,6 +172,9 @@ async function render(browser,width,height){
         await go('/#how-it-works');
         const summary=one('#how-it-works');
         assert.equal(await summary.locator('.pathways h3').count(),3);
+        const run=benchmark.releases[current];
+        assert.equal((await summary.locator('a.stage-check').textContent()).trim(),
+            'Benchmark · '+run.passed.length+' of '+benchmark.total+' checks ('+run.score+'%)');
         await snap('how-it-works',summary);
         await summary.locator('a.stage-check').click();
         await chosen.waitFor();
@@ -365,6 +368,10 @@ async function render(browser,width,height){
     assert.equal(await row.locator('.usage-links a').getAttribute('href'),reference(...splitCall(gap[0]))[1]);
     await snap('missing');
     await pick('presence').selectOption('listed');
+    await pick('member').fill('UnityException');
+    const sourceLink=row.locator('.usage-links a').last();
+    assert.equal(await sourceLink.innerText(),'Unity source ↗');
+    assert.match(await sourceLink.getAttribute('href'),/StackTrace\.cs#L62$/);
     await pick('member').fill('Texture2DArray.Apply');
     assert.equal(await row.locator('.usage-links a').count(),2);
     assert.match(await row.locator('.usage-links a').last().getAttribute('href'),/Texture2DArray\.Apply\.html/);
@@ -840,6 +847,57 @@ async function render(browser,width,height){
     assert.equal(await one('#type-uielements-painter2d').evaluate(el=>el.closest('details.ns-topic').querySelector('summary h2').firstChild.textContent),'Custom drawing');
     assert.match(await one('#type-uielements-painter2d--Arc a').first().getAttribute('href'),/UIElements\.Painter2D\.Arc\.html$/);
     await snap('painter');
+    {
+        await go('/performance/#inspect-a-flight');
+        const plot=one('[data-flight]'),slider=plot.locator('input');
+        const {entries,summary}=JSON.parse(readFileSync('Validation/simulator/intervals.json')).comparison;
+        await slider.waitFor();
+        const check=async n=>{
+            const [wall,cost]=entries[n-1].map(v=>(v/1e6).toFixed(2)+' ms');
+            assert.equal(await slider.inputValue(),String(n));
+            assert.equal(await plot.locator('[data-index]').textContent(),'Interval '+n);
+            assert.equal(await plot.locator('[data-ms]').textContent(),wall);
+            assert.equal(await plot.locator('[data-cost]').textContent(),cost);
+            assert.equal(await slider.getAttribute('aria-valuetext'),n+' of '+entries.length+', frame '+wall+', bridge '+cost);
+        };
+        await check(summary.slowest);
+        await slider.press('End');
+        await check(entries.length);
+        await slider.press('ArrowLeft');
+        await check(entries.length-1);
+        await slider.press('Home');
+        await check(1);
+        const rect=await slider.boundingBox();
+        await slider.click({position:{x:Math.floor(rect.width*.43),y:40}});
+        assert(Math.abs(Number(await slider.inputValue())/entries.length-.43)<.02);
+        await check(Number(await slider.inputValue()));
+        await snap('intervals-',plot);
+        await plot.locator('button').click();
+        await check(summary.slowest);
+        assert(await slider.evaluate(x=>document.activeElement===x));
+        assert.equal(await one('a[href="/reports/intervals.json"]').count(),1);
+    }
+    {
+        await go('/text-input/#compare-the-two-text-modes');
+        const chart=one('[data-flight]'),slider=chart.locator('input');
+        await slider.waitFor();
+        const {entries,updates}=JSON.parse(readFileSync('Validation/simulator/scorecard.json')).comparison;
+        const verify=async(n,caption)=>{
+            assert.equal(await slider.inputValue(),String(n));
+            assert.equal(await chart.locator('[data-caption]').textContent(),caption);
+            const frame=entries[updates.skip+n-1][0];
+            assert.equal(await chart.locator('[data-ms]').textContent(),(frame/1e6).toFixed(2)+' ms');
+        };
+        await slider.press('Home');
+        await verify(1,'Score 0 / 210 · Standard · Label changed');
+        await slider.press('ArrowRight');
+        await verify(2,'Score 0 / 210 · Standard · Same label');
+        await slider.press('End');
+        await verify(300,'Score 203 / 210 · Advanced · Same label');
+        await chart.locator('button').click();
+        assert.equal(await slider.inputValue(),String(updates.slowest-updates.skip));
+        await snap('score-card-',chart);
+    }
     await go('/forms/');
     const desk=one('[data-ferry-desk]');
     const ctl=field=>desk.locator('[data-desk="'+field+'"]');

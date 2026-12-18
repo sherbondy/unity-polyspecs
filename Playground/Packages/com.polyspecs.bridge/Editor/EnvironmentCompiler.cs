@@ -104,7 +104,7 @@ namespace PolySpecs.Editor
                 int index=pipelines.Count;
                 var row=new JObject{{"name",asset.name},{"type",Format.TypeKey(asset.GetType())}};
                 foreach(string key in new[]{"renderScale","msaaSampleCount","shadowDistance","cascadeBorder",
-                        "shadowCascadeCount","supportsCameraDepthTexture","supportsCameraOpaqueTexture",
+                        "shadowCascadeCount","supportsMainLightShadows","supportsAdditionalLightShadows","supportsCameraDepthTexture","supportsCameraOpaqueTexture",
                         "supportsHDR","useSRPBatcher","upscalingFilter"}){
                     var value=PropertyOrField(asset,key);
                     if(value!=null)row[key]=JToken.FromObject(value);
@@ -136,7 +136,7 @@ namespace PolySpecs.Editor
         }
         void EnvironmentProfile()
         {
-            if(!scripts.UsesHost&&!options.profileFrames&&!scripts.UsesLOD&&data["lodGroups"]==null)return;
+            if(!scripts.UsesHost&&!options.profileFrames&&!options.recordFrameIntervals&&!scripts.UsesLOD&&data["lodGroups"]==null)return;
             var p=new JObject();
             data["host"]=p;
             if(scripts.ApplicationProperties.Contains("platform"))
@@ -148,6 +148,7 @@ namespace PolySpecs.Editor
                 p["fadeTime"]=LODGroup.crossFadeAnimationDuration;
             }
             if(options.profileFrames)p["measure"]=true;
+            if(options.recordFrameIntervals)p["intervals"]=true;
             if(scripts.UsesSampling)p["sampling"]=true;
             if(scripts.UsesRecorders)p["recorders"]=true;
             if(scripts.UsesQuality||data["lodGroups"]!=null)p["quality"]=QualityProfile();

@@ -127,6 +127,11 @@ namespace PolySpecs.Editor
             var key=TypeKey(t);
             if(types["$factory"]==null)types["$factory"]=new JObject();
             var table=(JObject)types["$factory"];
+            if(asset&&key is "TextCore.Text.TextSettings" or "TextCore.Text.TextStyleSheet"){
+                RequireTextCore();
+                table[key]=new JObject{{"kind","asset"}};
+                return;
+            }
             if(!asset&&CreatableComponents.Contains(key)){
                 if(key=="MeshFilter"||key=="MeshRenderer"||key=="Renderer")UsesMeshes=true;
                 t=EditorType(t);

@@ -48,7 +48,7 @@ async function load(){
         areas.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.area===location)));
         planes.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===mode)));
         if(image){
-            rows=[trials.paletteinput.images.unity[phase],images.unity[phase],images.simulator[phase]].map(unpackRGB);
+            rows=[trials.paletteinput.images.unity[phase],images.unity[phase],images.simulator[phase]].map(data=>unpackRGB(data,96));
             const pixels=context.createImageData(96,64);
             // Unity and the Lens report bottom-up scanlines.
             for(let i=0;i<96*64;i++){

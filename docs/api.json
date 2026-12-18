@@ -1,5 +1,5 @@
 {
-  "unity": "6000.2.6f2",
+  "unity": "6000.7.1f1",
   "types": [
     {
       "assembly": "PolySpecs",
@@ -809,6 +809,11 @@
           "signature": "long budgetBytes"
         },
         {
+          "name": "contentBaseUrl",
+          "kind": "Field",
+          "signature": "string contentBaseUrl"
+        },
+        {
           "name": "displayAspect",
           "kind": "Field",
           "signature": "float displayAspect"
@@ -834,6 +839,11 @@
           "signature": "bool fitTextures"
         },
         {
+          "name": "gameView",
+          "kind": "Field",
+          "signature": "bool gameView"
+        },
+        {
           "name": "includeAudio",
           "kind": "Field",
           "signature": "bool includeAudio"
@@ -842,6 +852,11 @@
           "name": "includeBuildScenes",
           "kind": "Field",
           "signature": "bool includeBuildScenes"
+        },
+        {
+          "name": "launchArguments",
+          "kind": "Field",
+          "signature": "string[] launchArguments"
         },
         {
           "name": "lensStudio",
@@ -857,6 +872,11 @@
           "name": "liveTextInput",
           "kind": "Field",
           "signature": "bool liveTextInput"
+        },
+        {
+          "name": "managedPackages",
+          "kind": "Field",
+          "signature": "string[] managedPackages"
         },
         {
           "name": "mode",
@@ -902,6 +922,11 @@
           "name": "profileFrames",
           "kind": "Field",
           "signature": "bool profileFrames"
+        },
+        {
+          "name": "recordFrameIntervals",
+          "kind": "Field",
+          "signature": "bool recordFrameIntervals"
         },
         {
           "name": "runUnityBuild",
@@ -1026,6 +1051,21 @@
           "name": "callSites",
           "kind": "Field",
           "signature": "readonly SortedDictionary<string, string> callSites"
+        },
+        {
+          "name": "contentBytes",
+          "kind": "Field",
+          "signature": "long contentBytes"
+        },
+        {
+          "name": "contentFiles",
+          "kind": "Field",
+          "signature": "int contentFiles"
+        },
+        {
+          "name": "contentSha256",
+          "kind": "Field",
+          "signature": "string contentSha256"
         },
         {
           "name": "debug",
@@ -1484,6 +1524,11 @@
           "name": "Adaptive",
           "kind": "Value",
           "signature": "Adaptive = 0"
+        },
+        {
+          "name": "Driving",
+          "kind": "Value",
+          "signature": "Driving = 3"
         },
         {
           "name": "Movement",

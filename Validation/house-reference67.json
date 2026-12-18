@@ -1,0 +1,39 @@
+{
+  "scope": "Isolated UpdateLight call, original fields followed by three cumulative controls",
+  "unity": "6000.7.1f1",
+  "sample": {
+    "scene": "8c78bb01d55942c379ebe12e4a7bc919a720e37ccb819b1383ea2d13fcb0b587",
+    "script": "4acaa80840f456bbfbca59b8fe4d3988d48af6413feac4458987fcdfad17027f"
+  },
+  "controls": [
+    "none",
+    "AmbientLight",
+    "SunRimLight",
+    "MoonRimLight"
+  ],
+  "editor": [
+    "completed",
+    "completed",
+    "completed",
+    "completed"
+  ],
+  "macOS": [
+    "System.NullReferenceException",
+    "System.NullReferenceException",
+    "System.NullReferenceException",
+    "completed"
+  ],
+  "simulator": [
+    "System.NullReferenceException",
+    "System.NullReferenceException",
+    "System.NullReferenceException",
+    "completed"
+  ],
+  "source": {
+    "Runtime/HouseReference.cs": "cef7a9564fde703eed5446c700de229aee666ac363af09bb20292cefb90cf9a3",
+    "Editor/HouseReferenceBuild.cs": "727e675ee353ebccfed6364ebe045cd5dbd1ec28ef0c7b8056b06e62c22609b6",
+    "Interop/HouseTrace.js": "440147104ffeba27e190075786a9d49cd4c7429c8a81317357693b195fdd23d7"
+  },
+  "packageSha256": "3b0ab373e47db5a1903baabf4cd4b29a91605d59afdedd57ec96aa6bc2a0ba14",
+  "scriptSha256": "36b704ceea5172e174dd3e60ddc93bfe3b53b73b7fa52e9fff011559912969a5"
+}

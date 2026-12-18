@@ -90,7 +90,7 @@ try{
             motor=hinge.GetMotorTorque(.02f)});
     }
     var names=bodies.Select(b=>b.name).ToArray();
-    File.WriteAllText(dir+"/reference.json",JsonConvert.SerializeObject(new{names,probe.checks,rows}));
+    File.WriteAllText(dir+"/reference.json",JsonConvert.SerializeObject(new{unity=Application.unityVersion,names,probe.checks,rows}));
     File.WriteAllText("Builds/latest-joints.txt",dir);
     return new{dir,report.Failed,report.methods,report.issues};
 }finally{

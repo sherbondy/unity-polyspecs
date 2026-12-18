@@ -4,7 +4,15 @@ Add PolySpecs to an existing Unity project. For a new project, use the [Arcade s
 
 ## Prepare the project
 
-Use **Unity 6000.2.6f2** with URP 17. To follow the first game tutorial, create a **Universal 3D** project. For export, install **Lens Studio 5.25.2** and **Node.js 22.12+** on an Apple silicon Mac. You can play the samples in Unity before connecting glasses.
+Use **Unity 6.7 LTS (6000.7.1f1)** with URP 17.7.0. Install the [Apple silicon Editor](https://unity.com/releases/editor/whats-new/6000.7.1f1) through Unity Hub. For the first game tutorial, create a **Universal 3D** project. For export, install **Lens Studio 5.25.2** and **Node.js 22.12+** on an Apple silicon Mac. You can play the samples in Unity before connecting glasses.
+
+### Bring an existing game to Unity 6.7
+
+Open a copy of the project in 6.7 and let Unity resolve packages and update scripts. Play a complete round in the Editor before adding PolySpecs. Save a screenshot and note the controls, camera position and any state you expect to persist. Use that round as your reference in Lens Studio.
+
+Replace calls to `GetInstanceID()` with [`GetEntityId()`](Objects.md#look-up-a-live-object) and change the corresponding fields and dictionary keys to `EntityId`. Use `EntityId.None` for an empty selection.
+
+For custom URP passes, check [Render Graph](RendererFeatures.md#adapt-a-custom-pass). For input, keep your action maps and choose [hand controls](Input.md) or a [2D panel](Panels.md) for the glasses. The [Arcade project manifest](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/manifest.json) lists the reference package versions.
 
 ## Add the packages
 

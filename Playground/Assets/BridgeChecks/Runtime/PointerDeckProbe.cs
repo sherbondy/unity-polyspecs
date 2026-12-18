@@ -47,12 +47,17 @@ namespace PolySpecs.Checks
                    vertices[1].color.b==202&&vertices[1].uv3==new Vector4(2,3,4,5))streams++;
                 helper.Clear();
                 helper.AddUIVertexTriangleStream(vertices);
-                // AddUIVertexStream replaces the attributes and appends
-                // raw indices. TriangleStream replaces both lists.
                 helper.AddUIVertexStream(vertices,new List<int>{0,2,1});
-                if(helper.currentVertCount==3&&helper.currentIndexCount==6)streams++;
+#if UNITY_6000_7_OR_NEWER
+                const int expected=3; // uGUI 2.7 replaces non-empty streams independently.
+#else
+                const int expected=6; // Earlier versions append raw indices.
+#endif
+                if(helper.currentVertCount==3&&helper.currentIndexCount==expected)streams++;
                 helper.FillMesh(mesh);
-                if(mesh.triangles[4]==2&&mesh.vertexCount==3&&mesh.vertices[0]==Vector3.down)streams++;
+                var indices=mesh.triangles;
+                if(indices.Length==expected&&indices[expected-3]==0&&indices[expected-2]==2&&indices[expected-1]==1&&
+                   mesh.vertexCount==3&&mesh.vertices[0]==Vector3.down)streams++;
             }
             Destroy(mesh);
         }

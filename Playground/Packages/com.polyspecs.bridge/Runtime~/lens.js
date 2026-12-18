@@ -30,6 +30,51 @@ function polyTouchRouter(dispatch){
     return {receive:routeTouch,reset};
 }
 
+// Renderer lists change order as the camera moves. Lens visuals retain
+// their Skin and MeshBuilder bindings even when hidden. Pool compatible
+// layouts separately while keeping command order and public IDs intact.
+function polyDrawPool(){
+    const pools=Array.from({length:5},()=>({items:[],end:0,next:0}));
+    let previous=0;
+    return function(draws,entries,create,doc,show){
+        for(const pool of pools)pool.next=0;
+        for(const n of draws){
+            const type=n.drawMesh?1:n.cloth?2:n.skin?3:n.morph?4:0;
+            const pool=pools[type],i=pool.next++;
+            const item=pool.items[i]||(pool.items[i]=create(n,doc));
+            entries[n.id]=item;
+            show(item,n);
+        }
+        // Retire only the tail of each layout. A shorter list can still
+        // leave a formerly used slot visible inside the new ID range.
+        for(const pool of pools){
+            for(let i=pool.next;i<pool.end;i++){
+                const item=pool.items[i];
+                item.obj.enabled=false;item.last[0]=false;
+            }
+            pool.end=pool.next;
+        }
+        for(let i=draws.length;i<previous;i++)delete entries[-1000000-i];
+        previous=draws.length;
+    };
+}
+
+// RenderMeshVisual has no clearSkin. A persistent renderer can drop its
+// rig (sprite swap, cloth activation) without changing its transform.
+// Replace each bound component on its actual owner. Never carry over a
+// cached builder, material pass, stencil or shadow flag to a new visual.
+function polyUnbindRig(e){
+    e.rig=null;e.reflect=false;
+    for(let i=0;i<e.visuals.length;i++){
+        const item=e.visuals[i];
+        if(!item.skin)continue;
+        const surface=item.visual.getSceneObject();
+        item.visual.destroy();
+        e.visuals[i]={materials:Object.create(null),t:item.t,last:[],
+            visual:surface.createComponent('Component.RenderMeshVisual')};
+    }
+}
+
 // Real Lens Studio backend. Geometry stays in Unity units under a centimeter-scaled stage.
 function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibrary,computeLibrary,pluginLibrary,archiveLibrary,clothLibrary) {
     let openCloth=null,bakeNavigation=null,openFace=null,compute=null,archive=null;
@@ -59,15 +104,20 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         if(parent){obj.setParent(parent);if(display)obj.layer=parent.layer}
         return obj;
     }
-    function vertices(doc,id,uv,plain=false,derive=false){
+    function vertices(doc,id,uv,plain=false,derive=false,compact=false){
         const mesh=doc.meshes[id];
-        const unpacked=mesh.runtime?{vertices:mesh.runtime.vertices.slice(),indices:mesh.runtime.indices.slice()}:polyDecode(plain?{v:mesh.v,i:mesh.i}:mesh,s=>Base64.decode(s),native);
+        const unpacked=mesh.runtime?{vertices:mesh.runtime.vertices.slice(),indices:mesh.runtime.indices.slice()}:polyDecode(plain?{v:mesh.v,i:mesh.i}:mesh,decodeBytes,native,compact);
         if(derive&&!unpacked.tangent)unpacked.tangent=polyTangents(unpacked.vertices,unpacked.indices);
         if(uv)for(let p=6;p<unpacked.vertices.length;p+=8){
             unpacked.vertices[p]=unpacked.vertices[p]*uv[0]+uv[2];
             unpacked.vertices[p+1]=unpacked.vertices[p+1]*uv[1]+uv[3];
         }
         return unpacked;
+    }
+    // Downloaded mesh buffers are already unpacked from the transport.
+    // Base64 remains the storage format for inline fields.
+    function decodeBytes(source){
+        return source instanceof Uint8Array?source:Base64.decode(source);
     }
     function matrix(values){
         const m=new mat4();
@@ -77,11 +127,14 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         m.column3=new vec4(values[12],values[13],values[14],values[15]);
         return m;
     }
-    function skinVertices(unpacked,positions=unpacked.vertices){
+    function skinVertices(unpacked,positions=unpacked.vertices,from=0,to=positions.length){
         const {tangent,skin}=unpacked;
-        if(!skin&&!tangent)return positions;
+        if(!skin&&!tangent){
+            if(!from&&to===positions.length&&Array.isArray(positions))return positions;
+            return Array.prototype.slice.call(positions,from,to);
+        }
         const output=[];
-        for(let i=0;i<positions.length;i+=8){
+        for(let i=from;i<to;i+=8){
             for(let j=i;j<i+8;j++)output.push(positions[j]);
             if(tangent)for(let j=i/2;j<i/2+4;j++)output.push(tangent[j]);
             // Lens encodes the joint index and weight in one float. Leave
@@ -90,38 +143,45 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         }
         return output;
     }
-    function updateSkin(builder,unpacked,positions=unpacked.vertices){
-        // setBones can expand indexed vertices to one record per corner.
-        // Never use a Unity vertex index to address that expanded buffer.
-        const count=builder.getVerticesCount(),expanded=count!==positions.length/8;
-        if(expanded&&count!==unpacked.indices.length)throw Error('Unexpected skinned mesh layout');
-        const {bones,weights}=unpacked.skin,offset=unpacked.tangent?12:8,row=Array(offset+4);
-        for(let k=0;k<count;k++){
-            const src=expanded?unpacked.indices[k]:k;
-            for(let j=0;j<8;j++)row[j]=positions[src*8+j];
-            if(unpacked.tangent)for(let j=0;j<4;j++)row[8+j]=unpacked.tangent[src*4+j];
-            for(let j=0;j<4;j++)row[offset+j]=bones[src*4+j]+Math.min(.99998,weights[src*4+j]);
-            builder.setVertexInterleaved(k,row);
-        }
+    // MeshBuilder accepts JavaScript number arrays. Bound both temporary
+    // arrays, preserve absolute indices and split only at full vertices or
+    // triangles. All batches must precede the skin palette conversion.
+    function appendGeometry(builder,source,positions=source.vertices,topology=true){
+        const limit=1024*8;
+        for(let i=0;i<positions.length;i+=limit)
+            builder.appendVerticesInterleaved(skinVertices(source,positions,i,Math.min(i+limit,positions.length)));
+        if(!topology)return;
+        const indices=source.indices,step=4096*3;
+        for(let i=0;i<indices.length;i+=step)
+            builder.appendIndices(Array.prototype.slice.call(indices,i,i+step));
+    }
+    function sameUV(a,b){
+        return a===b||!!(a&&b&&a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2]&&a[3]===b[3]);
     }
     function geometry(doc,id,uv,dynamic=false,plain=false,derive=false) {
         const key=(derive?'tangent:':'')+(plain?'static:':'')+(uv?id+'@'+uv.join(','):id);
         if(!dynamic&&meshes[key])return meshes[key];
-        const unpacked=vertices(doc,id,uv,plain,derive);
+        const builder=meshBuilder(id,vertices(doc,id,uv,plain,derive,true));
+        if(!dynamic)meshes[key]=builder;
+        return builder;
+    }
+    // setBones can split the index buffer and map global joints to
+    // draw-local palettes. Never write the original influence numbers
+    // into that converted buffer. Supply complete source data first.
+    function meshBuilder(id,unpacked,positions=unpacked.vertices){
         const layout=[{name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}];
         if(unpacked.tangent)layout.push({name:'tangent',components:4});
         if(unpacked.skin)layout.push({name:'boneData',components:4});
         const builder=new MeshBuilder(layout);
         builder.topology=MeshTopology.Triangles;
         builder.indexType=MeshIndexType.UInt16;
-        builder.appendVerticesInterleaved(skinVertices(unpacked));
-        builder.appendIndices(unpacked.indices);
+        appendGeometry(builder,unpacked,positions);
         if(unpacked.skin){
             const inverse=unpacked.skin.inverse;
             builder.setBones(inverse.map((_,i)=>'Joint'+i),inverse.map(matrix));
         }
         if(!builder.isValid())throw Error('MeshBuilder rejected '+id);
-        builder.updateMesh();if(!dynamic)meshes[key]=builder;
+        builder.updateMesh();
         return builder;
     }
     function editableSurface(state,item,draw){
@@ -174,39 +234,42 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         const doc=state.doc,def=doc.meshes[part.mesh]?.morph;
         if(!def)return;
         let m=item.morph;
-        if(!m||m.id!==part.mesh||m.uv!==part.uv){
-            const builder=geometry(doc,part.mesh,part.uv,true,false,item.derive);
-            const base=vertices(doc,part.mesh,part.uv,false,item.derive);
-            m=item.morph={builder,base,id:part.mesh,uv:part.uv,version:0,output:base.vertices.slice(),
+        if(!m||m.id!==part.mesh||!sameUV(m.uv,part.uv)){
+            const base=vertices(doc,part.mesh,part.uv,false,item.derive,true);
+            m=item.morph={builder:null,base,id:part.mesh,uv:part.uv?.slice(),version:0,output:base.vertices.slice(),
                 sets:state.morphs.prepare(def,base.vertices.length/8,s=>Base64.decode(s))};
-            item.visual.mesh=builder.getMesh();
-            item.skinMesh=null;
         }
-        if(m.version===n.morph.version)return;
+        if(m.source===n.morph&&m.version===n.morph.version)return;
+        m.source=n.morph;
         const data=state.morphs.deform(m.output,m.base.vertices,m.sets,n.morph.weights);
-        const builder=m.builder;
-        if(m.base.skin)updateSkin(builder,m.base,data);
-        else{
+        if(!m.builder||m.base.skin){
+            m.builder=meshBuilder(m.id,m.base,data);
+            item.visual.mesh=m.builder.getMesh();
+            item.skinMesh=null;
+        }else{
+            const builder=m.builder;
             builder.eraseVertices(0,builder.getVerticesCount());
-            builder.appendVerticesInterleaved(skinVertices(m.base,data));
+            appendGeometry(builder,m.base,data,false);
+            builder.updateMesh();
         }
-        builder.updateMesh();m.version=n.morph.version;
+        m.version=n.morph.version;
     }
     function clothSurface(state,n,item,part,index){
         const t=n.cloth.$fabric;
         let current=item.fabric;
         if(!current||current.id!==part.mesh||current.uv!==part.uv||current.derive!==item.derive){
             const builder=geometry(state.doc,part.mesh,part.uv,true,false,item.derive);
-            const base=vertices(state.doc,part.mesh,part.uv,false,item.derive);
+            const base=vertices(state.doc,part.mesh,part.uv,false,item.derive,true);
             current=item.fabric={id:part.mesh,uv:part.uv,derive:item.derive,builder,base,version:0};
             item.visual.mesh=builder.getMesh();
         }
-        if(current.version===t.version)return;
+        if(current.source===t&&current.part===index&&current.version===t.version)return;
+        current.source=t;current.part=index;
         const {base,builder}=current;
         const data=state.fabric.deform(t,index,base.vertices);
         if(base.tangent)base.tangent=polyTangents(data,base.indices);
         builder.eraseVertices(0,builder.getVerticesCount());
-        builder.appendVerticesInterleaved(skinVertices(base,data));
+        appendGeometry(builder,base,data,false);
         builder.updateMesh();
         current.version=t.version;
     }
@@ -666,26 +729,24 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         if(part.slice)return sliceSurface(state,item,part.slice,uv);
         item.slice=null;
         const derive=variant==='mappedNormal'&&!doc.meshes[part.mesh]?.tangent;
-        if(item.mesh!==part.mesh||item.plain!==plain||item.derive!==derive){
-            item.mesh=part.mesh;item.uv=uv;item.dynamic=null;item.plain=plain;
-            item.derive=derive;item.morph=null;item.skinMesh=null;
+        const morph=n?.morph&&state.morphs&&doc.meshes[part.mesh]?.morph;
+        if(item.mesh!==part.mesh||item.plain!==plain||item.derive!==derive||(item.morph&&!morph)){
+            item.mesh=part.mesh;item.uv=uv?.slice();item.dynamic=null;item.plain=plain;
+            item.derive=derive;item.morph=null;item.fabric=null;item.skinMesh=null;
             item.visual.mesh=geometry(doc,part.mesh,uv,false,plain,derive).getMesh();
-        }else if(item.uv!==uv){
-            // A scrolling texture changes UVs continuously. Do not put each
-            // distinct offset in the shared immutable mesh cache.
-            item.uv=uv;
-            if(!item.dynamic){
-                item.dynamic=geometry(doc,part.mesh,uv,true,plain,derive);
+        }else if(!morph&&!sameUV(item.uv,uv)){
+            // Draw lists can provide fresh arrays with identical values.
+            // Keep a single uncached dynamic builder for actual UV changes.
+            item.uv=uv?.slice();
+            const unpacked=vertices(doc,part.mesh,uv,plain,derive,true);
+            if(!item.dynamic||unpacked.skin){
+                item.dynamic=meshBuilder(part.mesh,unpacked);
                 item.visual.mesh=item.dynamic.getMesh();
+                item.skinMesh=null;
             }else{
                 const builder=item.dynamic;
-                const unpacked=vertices(doc,part.mesh,uv,plain,derive);
-                if(unpacked.skin){
-                    updateSkin(builder,unpacked);
-                }else{
-                    builder.eraseVertices(0,builder.getVerticesCount());
-                    builder.appendVerticesInterleaved(skinVertices(unpacked));
-                }
+                builder.eraseVertices(0,builder.getVerticesCount());
+                appendGeometry(builder,unpacked,unpacked.vertices,false);
                 builder.updateMesh();
             }
         }
@@ -959,7 +1020,8 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         }
         if(l[8]!==sx||l[9]!==sy||l[10]!==s.z){t.setLocalScale(new vec3(sx,sy,s.z));l[8]=sx;l[9]=sy;l[10]=s.z}
         const visible=n.visible&&n.sprite!==null&&!n.culled;
-        const vis=changed(l,11,visible);
+        const unbind=e.rig&&(!n.skin||n.cloth);
+        const vis=changed(l,11,visible)||!!unbind;
         const order=changed(l,18,drawOrder(n));
         const reflect=!!(e.sprite&&n.skin&&(n.flipX||n.flipY));
         if(n.skin&&!n.cloth&&(e.rig!==n.skin||e.reflect!==reflect)){
@@ -972,17 +1034,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 if(reflect&&!e.proxy[i])e.proxy[i]=child(e.sprite,'Reflected joint '+i);
                 e.skin.setSkinBone('Joint'+i,reflect?e.proxy[i]:bone.obj);
             }
-        }else if(!n.skin&&e.rig){
-            // RenderMeshVisual has no clearSkin operation. Drop the bound
-            // visual only for a transition from a rig to a static frame.
-            e.rig=null;e.reflect=false;
-            const item=e.visuals[0];
-            item.visual.destroy();
-            item.visual=e.sprite.createComponent('Component.RenderMeshVisual');
-            item.skin=item.mesh=item.variant=item.slice=undefined;
-            item.visual.enabled=visible;
-            item.visual.setRenderOrder(drawOrder(n));
-        }
+        }else if(unbind)polyUnbindRig(e);
         const draws=n.drawMesh?state.meshes.draws(n):null;
         const editing=n.ui?.editing,index=n.parts?.length||0;
         const required=draws?draws.length:n.line?1:editing?index+1:n.ui?.canvasGeometry?index:0;
@@ -1016,7 +1068,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 continue;
             }
             if(n.morph&&visible&&state.morphs)morphSurface(state,n,item,part);
-            if(n.cloth&&visible&&state.fabric)clothSurface(state,n,item,part,i);
+            if(n.cloth&&visible&&state.fabric)clothSurface(state,n,item,part,n.selectedSubmesh??i);
             if(n.skin&&!n.cloth&&(item.skin!==e.skin||item.skinMesh!==part.mesh)){
                 item.visual.setSkin(e.skin);item.skin=e.skin;item.skinMesh=part.mesh;
             }
@@ -1141,13 +1193,14 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         const entry=ensure(world,world.map[id]);
         return entry?entry.obj:null;
     }
-    let warmup=null,previousDrawCount=0;
+    let warmup=null,presentDraws;
     function sync(state){
         if(state.lamps){
             let choice=null;
             for(const n of state.lamps){
                 const l=n.light;
                 if(n.dead||n.prefab||!l.enabled||!l.shadows||!l.shadowStrength||!state.active(n))continue;
+                if(state.shadowRange(l.type==='Directional')===0)continue;
                 if(l.type==='Directional'){choice=n;break}
                 if(!choice&&l.type==='Spot')choice=n;
             }
@@ -1221,18 +1274,11 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         }
         state.sounds?.analysis?.flush();
         if(state.commands){
-            const draws=state.commands.draws;
-            for(const n of draws){
-                const e=entries[n.id]||create(n,state.doc);
+            presentDraws(state.commands.draws,entries,create,state.doc,(e,n)=>{
                 if(display)display.assign(n,e);
                 update(e,n,true,state.doc,state,null);
                 if(e.cuts?.length||e.slices)cameraSlices(state.doc,n,e);
-            }
-            for(let i=draws.length;i<previousDrawCount;i++){
-                const old=entries[-1000000-i];
-                if(old){old.obj.enabled=false;old.last[0]=false}
-            }
-            previousDrawCount=draws.length;
+            });
         }
         if(warmup&&!warmup())warmup=null;
         // A reflected sprite needs its bones mirrored about the sprite
@@ -1283,7 +1329,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         world?.physics?.close();
         if(comfort){comfort.close();comfort=null}
         if(stage&&!isNull(stage))stage.destroy();
-        entries=Object.create(null);meshes=Object.create(null);textures=Object.create(null);previousDrawCount=0;
+        entries=Object.create(null);meshes=Object.create(null);textures=Object.create(null);presentDraws=polyDrawPool();
         display=lightPass=forward=null;
         stage=child(null,'PolySpecs • '+doc.name);
         const canStencil=(doc.spriteMasks||doc.canvasMasks||doc.listState)&&Camera.depthStencilRenderTargetSupported();
@@ -1329,17 +1375,17 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             if(hits===1||hits%300===0)
                 log('ManagedException '+key+' | frame '+frame+' | occurrences '+hits+' | total '+count);
         }
-        world=polyScene(doc,program,{report,gizmos,unhandled,
+        world=polyScene(doc,program,{report,gizmos,unhandled,sceneSliceMs:bridge||layoutOnly?0:16,
             randomSeed:()=>Math.floor(Math.random()*4294967296),
             links:doc.deepLinks&&!layoutOnly?polyDeepLinks(log):null,
             viewer:()=>({eye:un(root.getTransform().getInvertedWorldTransform().multiplyPoint(camera.getTransform().getWorldPosition())),
                 image:{ortho:false,fov:camera.fov}}),
             nanos:typeof getRealTimeNanos==='function'?()=>Number(getRealTimeNanos()):null,
             webRead:doc.webOrigins?.length?polyLensRead:null,webImage:doc.webDecoders?polyLensWebImage:null,
-            clipData:id=>Base64.decode(JSON.parse(tracks[id].encoded.getString()).song),
+            clipData:id=>tracks[id].bytes?.slice()||Base64.decode(JSON.parse(tracks[id].encoded.getString()).song),
             unloadClip:id=>{if(tracks[id]?.decoded)tracks[id].decoded=null},
             webAudio:doc.webDecoders&&doc.voices?polyLensWebAudio:null,
-            online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,openCloth,bakeNavigation,openFace,compute,archive,openPlugins,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:s=>Base64.decode(s),log,sync,destroy,audio:doc.voices?null:audio,upload,readTexture,releaseCube,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
+            online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,openCloth,bakeNavigation,openFace,compute,archive,openPlugins,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:decodeBytes,log,sync,destroy,audio:doc.voices?null:audio,upload,readTexture,releaseCube,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
             shadowMesh:id=>vertices(doc,id,null,true),videoControl:id=>tracks[id]?.control,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
         if(layoutOnly){
             log(doc.name+' | Layout only. Choose Run Simulator to load required native libraries.');
@@ -1351,7 +1397,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         failed=false;return world;
     }
     function submit(data){
-        if(!world||layoutOnly)return;
+        if(!world||layoutOnly||world.loadingScene)return;
         if(display?.active()){
             data=display.pointer(data);
             // The hand captured by the virtual stick feeds the same
@@ -1396,6 +1442,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         }else world?.ui?.contact(slot,x,y,held,cancel);
     }
     function point(pos,pressed,slot=0,canceled=false){
+        if(world?.loadingScene)return;
         if(canceled){
             if(slot)additional(slot,0,0,false,true);
             else submit({slot:0,x:lastPoint.x,y:1-lastPoint.y,held:false,id:0,cancel:true});
@@ -1437,14 +1484,15 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     // Optional extensions can inject a normalized camera contact. Keep
     // synthetic IDs disjoint from the native TouchEvent ID space.
     function touch(id,x,y,phase){
-        if(!world||!Number.isInteger(id)||id<0||id>2147483647||
+        if(!world||world.loadingScene||!Number.isInteger(id)||id<0||id>2147483647||
             !Number.isFinite(x)||!Number.isFinite(y)||x<0||x>1||y<0||y>1||
             !['down','move','up','cancel'].includes(phase))return false;
         touchStream.receive({getTouchId:()=>id+4294967296,getTouchPosition:()=>({x,y:1-y}),
             isCancelled:()=>phase==='cancel'},phase==='down'?1:phase==='move'?2:3);
         return true;
     }
-    event('TouchStartEvent',e=>touchStream.receive(e,1));
+    let content=null;
+    event('TouchStartEvent',e=>content?content.retry?.():touchStream.receive(e,1));
     event('TouchMoveEvent',e=>touchStream.receive(e,2));
     event('TouchEndEvent',e=>touchStream.receive(e,3));
     try {
@@ -1467,7 +1515,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     event('OnPauseEvent',()=>{touchStream.reset();if(pad)pad.pause(true);if(tracking)tracking.pause();if(world)world.pause(true)});
     event('OnResumeEvent',()=>{if(pad)pad.pause(false);if(world)world.pause(false)});
     event('OnDestroyEvent',()=>{
-        disposed=true;
+        disposed=true;content?.close();
         try{world?.host?.close()}catch(error){log('OnApplicationQuit failed '+error)}
         if(meters&&!isNull(meters))meters.destroy();
         if(pad)pad.close();if(comfort)comfort.close();if(tracking)tracking.close();if(bridge)bridge.close();
@@ -1482,9 +1530,20 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         if(stage&&!isNull(stage))stage.destroy();
     });
     let frames=0,placementFrames=0;
+    function frameDone(){
+        if(world.apiUsage?.frame===world.time.frameCount)world.apiUsage.emit(log);
+        if(reset){reset=false;mount(config.data,config.program)}
+        if(++frames===60)log('60 frames | '+world.nodes.length+' objects');
+    }
     event('UpdateEvent',()=>{
         if(disposed||failed)return;
         try{
+            if(content){content.update?.(getDeltaTime());return}
+            if(world?.loadingScene){
+                world.tick(getDeltaTime());
+                if(!world.loadingScene)frameDone();
+                return;
+            }
             if(stage&&(placementFrames>0||world&&world.doc.followViewer)){
                 const viewer=camera.getTransform();
                 stage.getTransform().setWorldPosition(viewer.getWorldPosition());
@@ -1518,15 +1577,20 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 const dt=frame?.frameDelta??getDeltaTime();
                 if(!Number.isFinite(dt)||dt<0)throw Error('Invalid frame interval');
                 world.tick(dt);
-                if(world.apiUsage?.frame===world.time.frameCount)world.apiUsage.emit(log);
-                if(reset){reset=false;mount(config.data,config.program)}
-                if(++frames===60)log('60 frames | '+world.nodes.length+' objects');
+                if(!world.loadingScene)frameDone();
             }
         }catch(error){failed=true;log('FAULT '+error+' '+error.stack);throw error}
     });
     function start(){
         if(disposed)return;
-        try{startScene()}
+        try{
+            if(config.content){
+                content=polyContentStart(config.content,config.data,tracks,script.getSceneObject(),()=>{
+                    content=null;
+                    if(!disposed)startScene();
+                },log);
+            }else startScene();
+        }
         catch(error){failed=true;log('FAULT mounting '+error+' '+error.stack);throw error}
     }
     function startScene(){
@@ -1559,7 +1623,9 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         global.PolySpecs={receive,submit,surface,touch,gameToScreen:(x,y)=>display?.gameToScreen(x,y)??null,
             setController:(side,state)=>world?.actions?.setController(side,state),
             setMouse:state=>world?.actions?world.actions.setMouse(state):world?.screen.setMouse(state),setGaze:pose=>world?.actions?.setGaze(pose),
-            setGamepad:state=>world?.actions?.setGamepad(state),setKeys:names=>world?.actions?.setKeys(names),recenter:()=>{placementFrames=1},object};
+            setGamepad:state=>(world?.actions||world?.legacy)?.setGamepad(state),
+            setKeys:names=>(world?.actions||world?.legacy)?.setKeys(names),
+            setJoystick:(index,state)=>world?.legacy?.setJoystick(index,state),recenter:()=>{placementFrames=1},object};
     }
     function ready(){
         const stream=tracks.$stream;

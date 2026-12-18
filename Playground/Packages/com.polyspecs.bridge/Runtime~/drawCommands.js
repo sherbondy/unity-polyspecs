@@ -177,13 +177,16 @@ function polyDrawCommands(M,S){
     }
     function begin(){
         for(const draw of draws)S.visual.release(draw);
+        // Keep the latest working set. A one-frame reflection or cutscene
+        // must not pin borrowed meshes and cameras after it disappears.
+        if(pool.length>draws.length)pool.length=draws.length;
         draws.length=0;passes.clear();
         for(const n of attached.keys())if(n.dead)attached.delete(n);
     }
     function customView(context){
         const t=S.targets.active,cam=context.camera;
         const rect=context.viewport;
-        if(context.graph&&!rect&&!context.matrix&&!context.project)return cam;
+        if(context.graph&&(context.inlineView||!rect&&!context.matrix&&!context.project))return cam;
         if(!t){
             if(rect&&(rect.x||rect.y||rect.width!==S.screen.width||rect.height!==S.screen.height))
                 fail('Use a game RenderTexture for a partial command viewport');
@@ -212,13 +215,30 @@ function polyDrawCommands(M,S){
         }
         return pass.n;
     }
-    function submit(mesh,m,material,layer,camera,submesh,block,instance=-1,renderer=null){
+    // DrawRenderer can submit the same object through several queue
+    // ranges and cameras. Its world matrix already contains the exact
+    // float columns used by Transform.localToWorldMatrix. Decompose each
+    // immutable snapshot once. Never cache a mutable DrawMesh argument.
+    const poses=new WeakMap();
+    function rendererPose(node){
+        const columns=S.unityMatrix(node);
+        let result=poses.get(columns);
+        if(!result){
+            const [a,b,c,p]=columns;
+            result={p,q:M.matrixRotation(a,b,c),s:M.matrixScale(a,b,c)};
+            poses.set(columns,result);
+        }
+        return result;
+    }
+    function submit(mesh,m,material,layer,camera,submesh,block,instance=-1,renderer=null,pose=null){
         if(!material||material.$dead)fail('A material is required');
         if(!renderer&&(!mesh||mesh.$dead||!mesh.parts))fail('A readable triangle mesh is required');
         if(!Number.isInteger(layer)||layer<0||layer>31)fail('Invalid layer');
         if(!Number.isInteger(submesh)||submesh<0||submesh>=(renderer?renderer.parts.length:mesh.parts.length))
             fail('Invalid submesh');
-        if(draws.length>=1023)fail('Limit 1023 draw instances per frame exceeded');
+        // 1,023 is the maximum for one instanced command. Renderer lists,
+        // other cameras and later batches may each submit more geometry.
+        S.step();
         const index=draws.length;
         let n=pool[index];
         if(!n){
@@ -226,8 +246,18 @@ function polyDrawCommands(M,S){
                 tag:'Untagged',name:'Transient draw '+index,kind:'MeshRenderer',parts:[{}],components:Object.create(null),scripts:[]};
             S.attach(n,'MeshRenderer');
         }
-        n.p=matrix('GetPosition',m);n.q=matrix('get_rotation',m);n.s=matrix('get_lossyScale',m);
+        if(pose){
+            n.p=copy(pose.p);n.q=copy(pose.q);n.s=copy(pose.s);
+        }else{
+            n.p=matrix('GetPosition',m);n.q=matrix('get_rotation',m);n.s=matrix('get_lossyScale',m);
+        }
         n.graphDraw=false;n.stateBlock=null;n.drawOrder=undefined;n.onlyCamera=camera;n.layer=layer;n.selectedSubmesh=submesh;
+        // DrawRenderer shares the current rig and deformation buffers.
+        // Clear every borrowed reference when a pooled slot draws a static
+        // mesh or a different submesh on the next frame.
+        n.skin=renderer?.skin||null;
+        n.morph=renderer?.morph||null;
+        n.cloth=renderer?.cloth||null;
         if(renderer){
             n.drawMesh=null;n.parts[0]={...renderer.parts[submesh],material:null,overrides:null};
             n.bounds=renderer.bounds;
@@ -343,10 +373,11 @@ function polyDrawCommands(M,S){
                 if(d>0)fail('Use the first material pass');
                 const n=a?.$node;
                 if(!n||n.dead)return;
-                const m=S.call('Transform','get_localToWorldMatrix',n.components.Transform,[]);
-                if(n.drawMesh)return submit(S.meshes.renderMesh(n),m,b,n.layer,customView(context),c??0,null);
-                if(n.kind!=='MeshRenderer'||!n.parts?.length)fail('DrawRenderer requires a static or runtime MeshRenderer');
-                return submit(null,m,b,n.layer,customView(context),c??0,null,-1,n);
+                const pose=rendererPose(n);
+                if(n.drawMesh)return submit(S.meshes.renderMesh(n),null,b,n.layer,customView(context),c??0,null,-1,null,pose);
+                if((n.kind!=='MeshRenderer'&&n.kind!=='SkinnedMeshRenderer')||!n.parts?.length)
+                    fail('DrawRenderer requires a mesh or skinned mesh renderer');
+                return submit(null,null,b,n.layer,customView(context),c??0,null,-1,n,pose);
             }
             case 'DrawMeshInstanced':
                 if(d>0)fail('Use the first material pass');

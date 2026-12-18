@@ -4,7 +4,7 @@ Keep the async methods in your game and its dependencies. PolySpecs compiles the
 
 ## Advance a round
 
-Create `RoundGate.cs` and attach it to an active GameObject. This example checks two different continuations. A task first yields to its scheduler. Unity’s [Awaitable](https://docs.unity3d.com/6000.2/Documentation/Manual/async-await-support.html) then waits for a frame boundary. Both operations use the lifetime of the object.
+Create `RoundGate.cs` and attach it to an active GameObject. This example checks two different continuations. A task first yields to its scheduler. Unity’s [Awaitable](https://docs.unity3d.com/6000.7/Documentation/Manual/async-await-support.html) then waits for a frame boundary. Both operations use the lifetime of the object.
 
 ```csharp
 using System;

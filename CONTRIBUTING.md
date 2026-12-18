@@ -1,8 +1,10 @@
 # Develop PolySpecs
 
-Open **Playground** in Unity 6000.2.6f2 to work on the packages. Start from the [installation guide](https://polyspecs.dev/install/) for the export tools. Keep private Play to Lens projects, pairing keys, device captures and third-party project files outside the repository. See [security](SECURITY.md).
+Open **Playground** in Unity 6.7 LTS (6000.7.1f1) to work on the packages. Start from the [installation guide](https://polyspecs.dev/install/) for the export tools. Keep private Play to Lens projects, pairing keys, device captures and third-party project files outside the repository. See [security](SECURITY.md).
 
 ## Run the checks
+
+For the **Playground** Play Mode suite, choose **Window / TextMeshPro / Import TMP Essential Resources** once. The choice and focus tests use Unity’s TMP controls. Keep these files local. They come from Unity’s uGUI package and are excluded from the Arcade download.
 
 From the repository root with Node.js 22.12+ and Python 3.10+ installed, run the following.
 
@@ -40,6 +42,12 @@ For C# API changes, run [ApiCatalog.cs](Validation/Editor/ApiCatalog.cs) through
 2. Run `python3 -B tools/parity.py --history --write --all --open` from a full clone. Review [the result](Validation/parity.json). Each new pass needs an executable check against recorded evidence. Keep the v1 inputs, case definitions and weights fixed. Publish new criteria under a separate benchmark version.
 3. After rebuilding the package survey, run `npm run release:summary` to update the [release note](Manual/Releases.md). Confirm the workflow score, both scene references, open priorities and test scope. Review [the current gaps](Manual/Benchmark.md). Run the [release checks](#bound-temporary-storage).
 4. After the documentation checks, run `npm run test:manual` to extract the offline manual in temporary storage and run the browser tests. Run `npm run package:manual` to write the verified ZIP under `Builds/Manual`. Include that ZIP in the release checksums alongside the SDK, Arcade and all three tarballs. Its archive page loads the current release locally and links to older SDK ZIPs on GitHub.
+
+### Choose a playable test
+
+Use a real interaction with a clear outcome, such as a swap that spends one move or a handoff that changes the score. Aim for at least **30 fps in the SPECS Simulator**. Start with a short replay. Use one Simulator session, capture startup separately and measure the same interaction before and after a change. Report elapsed time, frame count, mean fps, the 95th percentile frame interval and time in the bridge. [Record and inspect frame intervals](Manual/Performance.md) with the signed build.
+
+If a game falls well below the target, keep its original project and a reproducible performance case. Move routine checks to a smaller game that exercises the same engine behavior. Profile the expensive step before attempting a full playthrough again. Keep the original game's result open until it passes its own checks. Report functional results, Simulator timing and measurements on glasses separately.
 
 ### Check real dependencies
 

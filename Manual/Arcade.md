@@ -5,7 +5,7 @@ Open 21 editable scenes in one Unity project. All three PolySpecs packages are i
 ## Open the project
 
 1. Download the **polyspecs-arcade** ZIP from [GitHub Releases](https://github.com/sherbondy/unity-polyspecs/releases/latest). Extract it into a new folder. In **Unity Hub / Add project from disk**, select **PolySpecsArcade**, the folder containing `Assets`, `Packages` and `ProjectSettings`.
-2. Open it with **Unity 6000.2.6f2**. Allow package resolution and shader import to finish. Enable the Input System and restart if prompted.
+2. Open it with **Unity 6.7 LTS (6000.7.1f1)**. Allow package resolution and shader import to finish. Enable the Input System and restart if prompted.
 3. Open **Assets / PolySpecs Arcade / Orbit Foundry / Orbit Foundry.unity**. Enter Play Mode. Choose **Tools / PolySpecs / XR / Hands Simulator**, enable the right hand and drag to aim. Pinch a planet and release it in a matching ring.
 
 ## Run in Lens Studio

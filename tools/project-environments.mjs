@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
+import {editorOf,matchingPipeline} from './unity-version.mjs';
 import {verifyProject} from './project-traces.mjs';
 
 const base=fileURLToPath(new URL('../',import.meta.url));
@@ -26,7 +27,7 @@ export function verifyEnvironment(data,load=read){
     assert.equal(data.probeSha256,sha('Validation/Editor/ProjectEnvironment.cs'));
     assert.equal(data.package,'com.unity.render-pipelines.high-definition');
     assert.equal(data.asset,'UnityEngine.Rendering.HighDefinition.HDRenderPipelineAsset');
-    assert.equal(data.version,'17.2.0');
+    matchingPipeline(data.unity,[data.version]);
     assert.deepEqual(data.scenes.map(row=>row.id),Object.keys(definitions));
     const rows=new Map();
     for(const row of data.scenes){
@@ -56,6 +57,8 @@ export function environments(){
 function record(){
     const data=read(lab+'Builds/project-environment.json');
     data.probeSha256=sha('Validation/Editor/ProjectEnvironment.cs');
+    assert.equal(data.unity,editorOf(lab));
+    assert.equal(data.unity,editorOf(main));
     verifyEnvironment(data);
     const packages=read(lab+'Packages/manifest.json').dependencies;
     assert.equal(packages[data.package],data.version);

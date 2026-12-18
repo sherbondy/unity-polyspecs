@@ -1,0 +1,40 @@
+{
+  "label": "gate",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.gate",
+  "packageSha256": "c516f3fc72e0b0a1321cfeb1978e0bd5adb352dab600372ec4d4937e837743ff",
+  "scriptSha256": "e8c2c6c5720a54113f871e77196d01f0481bcda742e2edd4ec6e992850e1909a",
+  "packageBytes": 1587540,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 2202632,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 9,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 9 methods | NDK | PhysX 4.1.2",
+    "60 frames | 2 objects",
+    "Gate | 99 C# checks PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/GateTrial.cs": "803ebd24e02c836890a2de0257208441f05efb729ec713eb5266bc85c6eada00",
+      "Editor/GateTrials.cs": "b000390588ea453d87d95473b2a1fde88827c972d294a1723c9e6b001d46281a",
+      "Interop/GateTrace.js": "2e632883b0b43be32f5d0fefd3c4ac26b15886ce99bbe211c286041a0f61bd70",
+      "PlayMode/Gate38.cs": "cecc1d81a79765edcc6a7157e00f1b87ff3dd14d392d50ce8a45a0605c3c1f2c"
+    },
+    "reference": {
+      "test": "Gate38.Crosses",
+      "summary": "Gate PASS",
+      "checks": 99
+    },
+    "samples": []
+  }
+}

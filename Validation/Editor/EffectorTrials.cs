@@ -100,7 +100,7 @@ try{
         rows.Add(new{step=i+1,poses=bodies.Select(State).ToArray()});
     }
     var names=bodies.Select(b=>b.name).ToArray();
-    File.WriteAllText(dir+"/reference.json",JsonConvert.SerializeObject(new{names,probe.checks,rows}));
+    File.WriteAllText(dir+"/reference.json",JsonConvert.SerializeObject(new{unity=Application.unityVersion,names,probe.checks,rows}));
     File.WriteAllText("Builds/latest-effectors.txt",dir);
     return new{dir,report.Failed,report.methods,report.issues};
 }finally{

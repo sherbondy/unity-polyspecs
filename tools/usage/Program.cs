@@ -6,11 +6,14 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 
-if (args.Length != 3) throw new ArgumentException("Usage: Usage <Unity Contents> <Playground Library/ScriptAssemblies> <input.json>");
+if (args.Length != 4) throw new ArgumentException("Usage: Usage <Unity Contents> <Playground Library/ScriptAssemblies> <input.json> <Unity version>");
 var contents = Path.GetFullPath(args[0]);
 var assemblyRoot = Path.GetFullPath(args[1]);
-var engine = Path.Combine(contents, "Managed/UnityEngine");
-var standard = Path.Combine(contents, "NetStandard");
+// Resolve both sets of references from the same installed Editor.
+var scripting = Path.Combine(contents, "Resources/Scripting");
+if (!Directory.Exists(Path.Combine(scripting, "Managed/UnityEngine"))) scripting = contents;
+var engine = Path.Combine(scripting, "Managed/UnityEngine");
+var standard = Path.Combine(scripting, "NetStandard");
 var modules = Directory.GetFiles(engine, "UnityEngine.*Module.dll").Append(Path.Combine(engine, "UnityEngine.dll"));
 string[] packages ={
     "UnityEngine.UI","UnityEngine.SpatialTracking","Unity.TextMeshPro","Unity.Mathematics","Unity.InputSystem","Unity.Cinemachine",
@@ -27,14 +30,20 @@ var platform = Directory.GetFiles(Path.Combine(standard, "compat/2.1.0/shims"), 
 var refs = references.Concat(platform).Distinct().OrderBy(p => p, StringComparer.Ordinal).Select(x => MetadataReference.CreateFromFile(x)).ToArray();
 if (!names.Contains("UnityEngine.CoreModule") || !names.Contains("Unity.InputSystem") || !names.Contains("UnityEngine.UI"))
     throw new ArgumentException("Compile Playground once to install the UnityEngine, Input System and uGUI metadata.");
-var defines = new List<string>{"UNITY_6000_2","UNITY_6000_2_OR_NEWER","UNITY_6000_1_OR_NEWER","UNITY_6000_0_OR_NEWER",
+var release = System.Text.RegularExpressions.Regex.Match(args[3], @"^6000\.(\d{1,2})\.(\d+)[a-z]\d+$");
+if (!release.Success) throw new ArgumentException("Expected a Unity 6 build number.");
+var minor = int.Parse(release.Groups[1].Value);
+var patch = int.Parse(release.Groups[2].Value);
+var defines = new List<string>{"UNITY_6000",$"UNITY_6000_{minor}",$"UNITY_6000_{minor}_{patch}",
     "UNITY_5_3_OR_NEWER","UNITY_5_4_OR_NEWER","UNITY_5_5_OR_NEWER","UNITY_5_6_OR_NEWER","ENABLE_INPUT_SYSTEM","ENABLE_LEGACY_INPUT_MANAGER"};
+for (int v = 0; v <= minor; v++) defines.Add($"UNITY_6000_{v}_OR_NEWER");
 for (int year = 2017; year <= 2023; year++) for (int v = 1; v <= (year == 2023 ? 2 : year < 2021 ? 4 : 3); v++) defines.Add($"UNITY_{year}_{v}_OR_NEWER");
 var parse = new CSharpParseOptions(LanguageVersion.CSharp9, preprocessorSymbols: defines);
 var options = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true, concurrentBuild: false);
 var projects = JsonSerializer.Deserialize<Dictionary<string, string[][]>>(File.ReadAllText(args[2]))!;
 Console.WriteLine(JsonSerializer.Serialize(new
 {
+    unity = args[3],
     runtime = Environment.Version.ToString(),
     roslyn = typeof(CSharpCompilation).Assembly.GetName().Version!.ToString(),
     packages = packages.Where(names.Contains).Order(StringComparer.Ordinal),

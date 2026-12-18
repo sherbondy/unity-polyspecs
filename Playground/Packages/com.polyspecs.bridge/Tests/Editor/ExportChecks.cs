@@ -17,6 +17,129 @@ namespace PolySpecs.Checks.Editor
     // opening sockets, reading a saved pairing key or producing a Lens.
     public sealed class ExportChecks
     {
+        [TestCase(null,null)]
+        [TestCase("",null)]
+        [TestCase("https://media.example.com","https://media.example.com/")]
+        [TestCase("https://media.example.com/assets/v1/","https://media.example.com/assets/v1/")]
+        [TestCase("https://media.example.com:8109/app","https://media.example.com:8109/app/")]
+        [TestCase("https://media.example.com/../secret",null)]
+        [TestCase("https://media.example.com/./app",null)]
+        [TestCase("https://media.example.com/app?x=1",null)]
+        [TestCase("https://media.example.com/app#drop",null)]
+        [TestCase("https://info@media.example.com/",null)]
+        [TestCase("http://media.example.com",null)]
+        [TestCase("https://localhost",null)]
+        [TestCase("http://127.0.0.1:8090",null)]
+        public void ContentDirectoryUsesAnExplicitCanonicalHttpsOrigin(string address,string expected)
+        {
+            var report=new BuildReport();
+            Assert.AreEqual(expected,ContentPages.Validate(new BuildOptions{contentBaseUrl=address},report));
+            Assert.AreEqual(expected==null&&!string.IsNullOrEmpty(address),report.issues.Any(i=>i.code=="PS455"));
+        }
+
+        [Test]
+        public void ImportedInlineRulesLockOnlyThePropertiesAuthoredOnEachElement()
+        {
+            string path="Assets/PolySpecsInline"+Guid.NewGuid().ToString("N")+".uxml";
+            const string markup="<ui:UXML xmlns:ui=\"UnityEngine.UIElements\">"+
+                "<ui:VisualElement style=\"color: red; padding: 5px;\">"+
+                "<ui:Label style=\"font-size: 32px; -unity-font-style: bold; margin: 0;\"/>"+
+                "<ui:Label/>"+
+                "</ui:VisualElement></ui:UXML>";
+            try{
+                File.WriteAllText(path,markup);
+                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+                var asset=AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(path);
+                Assert.IsNotNull(asset);
+                var panel=asset.CloneTree()[0];
+                CollectionAssert.AreEquivalent(new[]{"color","padding"},SceneCompiler.InlineRules(panel));
+                var label=panel[0];
+                label.style.color=Color.blue;
+                CollectionAssert.AreEquivalent(new[]{"fontSize","unityFontStyleAndWeight","margin"},
+                    SceneCompiler.InlineRules(label));
+                CollectionAssert.IsEmpty(SceneCompiler.InlineRules(panel[1]));
+            }finally{
+                AssetDatabase.DeleteAsset(path);
+            }
+        }
+
+        [Test]
+        public void LoopbackPreviewRequiresExperimentalHttpAndAStandaloneBuild()
+        {
+            var report=new BuildReport();
+            var option=new BuildOptions{contentBaseUrl="http://127.0.0.1:8888/media",allowInsecureWeb=true};
+            Assert.AreEqual("http://127.0.0.1:8888/media/",ContentPages.Validate(option,report));
+            Assert.IsTrue(report.issues.Any(i=>i.code=="PS456"));
+            option.contentBaseUrl="http://media.example.com";
+            Assert.IsNull(ContentPages.Validate(option,report));
+            option.contentBaseUrl="https://media.example.com";
+            foreach(var mode in new[]{BuildMode.Live,BuildMode.GeometryOnly}){
+                option.mode=mode;
+                Assert.IsNull(ContentPages.Validate(option,report));
+            }
+        }
+
+        [Test]
+        public void PageBoundariesRetainTheOrderedByteStreamAndShareIdenticalBlobs()
+        {
+            string dir=Path.Combine(Path.GetTempPath(),"PolySpecs-Content-"+Guid.NewGuid().ToString("N"));
+            try{
+                var report=new BuildReport();
+                var pages=new ContentPages(dir,"https://media.example.com/",report);
+                Assert.IsFalse(pages.Add("mesh",0,new byte[1023]));
+                var segment=new byte[ContentPages.PageSize];
+                segment[0]=1;segment[segment.Length-1]=127;
+                Assert.IsTrue(pages.Add("mesh",1,segment));
+                var joined=segment.Concat(new byte[1024]).ToArray();
+                Assert.IsTrue(pages.Add("mesh",2,joined));
+                var doc=pages.Finish(new Newtonsoft.Json.Linq.JObject());
+                Assert.AreEqual(2,report.contentFiles);
+                Assert.AreEqual(2*segment.Length+1024,report.contentBytes);
+                var chunks=doc["pages"].ToArray();
+                Assert.AreEqual(3,chunks.Length);
+                Assert.AreEqual(chunks[0][0],chunks[1][0]);
+                Assert.AreEqual(2,doc["entries"].Count());
+                var contents=chunks.SelectMany(c=>File.ReadAllBytes(Path.Combine(dir,c[0]+".bin"))).ToArray();
+                Assert.IsTrue(segment.Concat(joined).SequenceEqual(contents));
+            }finally{if(Directory.Exists(dir))Directory.Delete(dir,true);}
+        }
+
+        static bool ProceduralWrite(float[] data)
+        {
+            var generated=AudioClip.Create("Tone",128,1,44100,false);
+            return generated.SetData(data,0)&&generated;
+        }
+        static bool ImportedWrite(AudioClip music,float[] data)=>music.SetData(data,0);
+        static bool ImportedRead(AudioClip music,float[] data)=>music.GetData(data,0);
+        static bool MergedRead(AudioClip music,float[] data,bool imported)
+        {
+            var clip=AudioClip.Create("Tone",128,1,44100,false);
+            if(imported)clip=music;
+            return clip.GetData(data,0);
+        }
+        static bool SeparateProducers(AudioClip music,float[] data)
+        {
+            var tone=AudioClip.Create("Tone",128,1,44100,false);
+            tone.SetData(data,0);
+            return music.GetData(data,0);
+        }
+        [TestCase(nameof(ProceduralWrite),false)]
+        [TestCase(nameof(ImportedWrite),true)]
+        [TestCase(nameof(ImportedRead),true)]
+        [TestCase(nameof(MergedRead),true)]
+        [TestCase(nameof(SeparateProducers),true)]
+        public void AudioSampleStorageFollowsTheActualClipReceiver(string method,bool samples)
+        {
+            var report=new BuildReport();
+            var compiler=new PolySpecs.Editor.ScriptCompiler(report);
+            var caller=typeof(ExportChecks).GetMethod(method,
+                System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static);
+            compiler.RegisterCallback(caller);
+            compiler.Compile();
+            Assert.IsFalse(report.issues.Any(i=>i.severity=="error"),string.Join("\n",report.issues.Select(i=>i.message)));
+            Assert.AreEqual(samples,compiler.ReadsAudioData);
+        }
+
         [Test]
         public void SigningOnlyRetriesAnIsolatedTransientStudioDisconnect()
         {
@@ -223,7 +346,13 @@ namespace PolySpecs.Checks.Editor
 
         [TestCase("E Q F1 F12 9 Shift",1.75f,null)]
         [TestCase("E Q F1 F12 9 Shift Esc",0,"PS312")]
-        [TestCase("E F13",0,"PS312")]
+        [TestCase("Space E Mouse1 Mouse2 Backspace PageUp",0,null)]
+        [TestCase("Enter Return PgDown F15 Joystick8Button19 JoystickButton0 Mouse6",0,null)]
+        [TestCase("0 Alpha0 Comma RightControl LeftArrow Keypad0 KeypadPlus",0,null)]
+        [TestCase("E F16",0,"PS312")]
+        [TestCase("Joystick8Button20",0,"PS312")]
+        [TestCase("Mouse7",0,"PS312")]
+        [TestCase("None",0,"PS312")]
         [TestCase("",.01f,"PS311")]
         [TestCase("E Q",float.NaN,"PS311")]
         public void ChecksFlatPanelOptions(string keys,float aspect,string issue)

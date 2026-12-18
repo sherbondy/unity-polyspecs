@@ -35,7 +35,7 @@ public sealed class MoveMarker : MonoBehaviour, IDragHandler
 
 Attach this script to the board. Give the board a centered pivot. Parent the marker directly under it, center its anchors and clear its **Raycast Target** box.
 
-Use `pressEventCamera` throughout a drag. The event camera under the pointer can change when a hand leaves the control. A true return value from [ScreenPointToLocalPointInRectangle](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/RectTransformUtility.ScreenPointToLocalPointInRectangle.html) means the ray hit the plane. Use `RectangleContainsScreenPoint` for an explicit bounds test. A screen-space overlay uses a null camera. A spatial panel should use its assigned camera.
+Use `pressEventCamera` throughout a drag. The event camera under the pointer can change when a hand leaves the control. A true return value from [ScreenPointToLocalPointInRectangle](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/RectTransformUtility.ScreenPointToLocalPointInRectangle.html) means the ray hit the plane. Use `RectangleContainsScreenPoint` for an explicit bounds test. A screen-space overlay uses a null camera. A spatial panel should use its assigned camera.
 
 The browser demo runs the translated [C# drag probe](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Assets/BridgeChecks/Runtime/CanvasSpaceProbe.cs) against the exported transforms with a diagram for display. A [separate Lens Studio test](../Validation/simulator/canvas-space.json) reads the marker position from the native scene after a drag to **(110, 22)**. Test physical reach and tracking loss on glasses.
 
@@ -99,11 +99,11 @@ Set the fill method before its origin. A method change resets the origin. Connec
 
 For a nonrectangular hit area, set `image.alphaHitTestMinimumThreshold = 0.3f` on an Image with a readable sprite. The build can include a compressed alpha plane. Check its cost in the size report. PS232 means the source texture could not supply a usable plane, for example if **Read/Write** was off or the source exceeded 16,777,216 pixels. Ray and poke fall back to the rectangle. The [input test](https://github.com/sherbondy/unity-polyspecs/blob/main/tests/pictures.test.mjs) checks both paths against 7,904 Unity queries. A partial fill alone does not trim the hit area.
 
-Use **Advanced settings / Linear transparency** for a closer match in a linear project. [Check the cost of additional render passes](Rendering.md#compare-lit-materials) before using it on large translucent panels. See [Unity Image](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Image.html) for the source settings.
+Use **Advanced settings / Linear transparency** for a closer match in a linear project. [Check the cost of additional render passes](Rendering.md#compare-lit-materials) before using it on large translucent panels. See [Unity Image](https://docs.unity3d.com/Packages/com.unity.ugui@2.7/api/UnityEngine.UI.Image.html) for the source settings.
 
 ### Make focus and contact distinct
 
-Start with [Selectable transitions](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/script-SelectableTransition.html). Set **Transition** to **Sprite Swap** and assign separate Highlighted, Pressed, Selected and Disabled sprites. With **Animation**, keep the Animator next to the Selectable and match each trigger name to the controller. Animate `Image.fillAmount` or the sprite reference for a visible change. Release one hand while the other stays down. The second press should remain visible. A selected control can stay selected after hover ends.
+Start with [Selectable transitions](https://docs.unity3d.com/Packages/com.unity.ugui@2.7/manual/script-SelectableTransition.html). Set **Transition** to **Sprite Swap** and assign separate Highlighted, Pressed, Selected and Disabled sprites. With **Animation**, keep the Animator next to the Selectable and match each trigger name to the controller. Animate `Image.fillAmount` or the sprite reference for a visible change. Release one hand while the other stays down. The second press should remain visible. A selected control can stay selected after hover ends.
 
 The [transition replay](../Validation/simulator/transitions.json) follows the authored controller through 20 states with a ray and a tracked XRPokeInteractor. It checks the native image updates and the compiled controller. A controller must still fit the supported [animation subset](Compatibility.md).
 
@@ -262,9 +262,9 @@ public sealed class Signal : MaskableGraphic
 
 The [installed SDK test](../Validation/simulator/kit-pick.json) compiles both examples directly from this guide. Its probe queries the center of **Signal**, disables the graphic’s Raycast Target, then queries the same point again. Only the first call should return the triangle.
 
-Check the [VertexHelper operations](https://polyspecs.dev/bindings/unityengine-ui/#type-ui-vertexhelper) before combining streams. In the tested Unity version, `AddUIVertexStream` replaces supplied attributes and appends the supplied indices. `AddUIVertexTriangleStream` replaces both. Keep the result under 65,000 vertices. A clipped triangle can produce more vertices.
+Check the [VertexHelper operations](https://polyspecs.dev/bindings/unityengine-ui/#type-ui-vertexhelper) before combining streams. In uGUI 2.7, `AddUIVertexStream` replaces each nonempty input independently. To keep your vertices and update only the triangles, pass a null vertex list and the new index list. A nonempty `AddUIVertexTriangleStream` replaces both lists. Keep the result under 65,000 vertices. A clipped triangle can produce more vertices.
 
-Lens uses position, normal, UV0 and vertex color. The CPU helper also retains tangent and secondary UV data for supported reads and writes. Custom materials, general mesh modifiers and overriding Unity’s built-in Image or Text mesh generation need separate adapters. See the [gradient, mask and raycast check](../Validation/simulator/deck.json) and [text effects](Text.md#size-a-runtime-label).
+Lens uses position, normal, UV0 and vertex color. The CPU helper also retains tangents and secondary UVs. In uGUI 2.7 it round trips `prevPosition` in UV channel 4. Custom materials, general mesh modifiers and overriding Unity’s built-in Image or Text mesh generation need separate adapters. See the [gradient, mask and raycast check](../Validation/simulator/deck.json) and [text effects](Text.md#size-a-runtime-label).
 
 ## Focus and selection
 
@@ -297,7 +297,7 @@ Read [Scrolling and text input](Text.md) for nested rectangular masks, drag capt
 
 ## Layout at runtime
 
-Use Horizontal Layout Group, Vertical Layout Group or Grid Layout Group for a row, a column or a fixed-cell grid. A LayoutElement can supply minimum, preferred and flexible sizes. Set a Content Size Fitter on the appropriate axis only. Avoid asking a parent and its children to control the same dimension. Compare sibling reordering, stretching, padding, pivots and inactive items after changing a list. The [layout trial](../Validation/simulator/layout.json) exercises prefab insertion and reflow. See [Unity auto layout](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/UIAutoLayout.html).
+Use Horizontal Layout Group, Vertical Layout Group or Grid Layout Group for a row, a column or a fixed-cell grid. A LayoutElement can supply minimum, preferred and flexible sizes. Set a Content Size Fitter on the appropriate axis only. Avoid asking a parent and its children to control the same dimension. Compare sibling reordering, stretching, padding, pivots and inactive items after changing a list. The [layout trial](../Validation/simulator/layout.json) exercises prefab insertion and reflow. See [Unity auto layout](https://docs.unity3d.com/Packages/com.unity.ugui@2.7/manual/UIAutoLayout.html).
 
 ## UI Toolkit
 

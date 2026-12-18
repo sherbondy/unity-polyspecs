@@ -4,7 +4,7 @@ Use a private development Lens to try your game on SPECS while Unity runs your C
 
 Start in the simulator, then pair the glasses. Run **Analyze** and test a **Standalone game** separately to check which scripts can run on the glasses without Unity.
 
-![Live connection in the Unity Editor](../docs/public/images/polyspecs-live.png)
+![Start a Simulator session in the Play to Lens tab in Unity 6.7](../docs/public/images/polyspecs-live.png)
 
 ## Start locally
 

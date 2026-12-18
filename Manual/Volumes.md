@@ -1,6 +1,6 @@
 # Volumes and color grading
 
-Make a room cooler when a player steps inside it. Put a local [URP Volume](https://docs.unity3d.com/6000.2/Documentation/Manual/urp/Volumes.html) on the room and use the player's transform as the camera's volume trigger. The camera can stay still while the game changes color.
+Make a room cooler when a player steps inside it. Put a local [URP Volume](https://docs.unity3d.com/6000.7/Documentation/Manual/urp/Volumes.html) on the room and use the player's transform as the camera's volume trigger. The camera can stay still while the game changes color.
 
 ## Build a color zone
 
@@ -28,7 +28,7 @@ The grading runs use the same 96 × 64 target, three sample points per tile and 
 
 ## Change a profile in C#
 
-Use [Volume.profile](https://docs.unity3d.com/Packages/com.unity.render-pipelines.core@17.2/api/UnityEngine.Rendering.Volume.html) when a change belongs to one room. Accessing this property can create a local copy of the shared profile. Use `sharedProfile` for changes that should reach every volume still using the same asset. In the Editor those edits can persist after Play Mode.
+Use [Volume.profile](https://docs.unity3d.com/Packages/com.unity.render-pipelines.core@17.7/api/UnityEngine.Rendering.Volume.html) when a change belongs to one room. Accessing this property can create a local copy of the shared profile. Use `sharedProfile` for changes that should reach every volume still using the same asset. In the Editor those edits can persist after Play Mode.
 
 ```csharp
 using UnityEngine;
@@ -55,7 +55,7 @@ public class RoomLight : MonoBehaviour
 
 Call `Dim(true)` on entry and `Dim(false)` on exit. Disabling the override restores the influence of lower-priority volumes. Setting the exposure to zero would still contribute an override.
 
-Check [camera data](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.2/api/UnityEngine.Rendering.Universal.UniversalAdditionalCameraData.html) for the mask, trigger and update mode. In **Via Scripting** mode, call `camera.UpdateVolumeStack()` after a trigger or profile change. Inspect the effective values on the camera's stack. The [volume test](../Validation/simulator/viewstudio.json) checks profile ownership, priority, layer selection, local falloff and manual updates.
+Check [camera data](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.7/api/UnityEngine.Rendering.Universal.UniversalAdditionalCameraData.html) for the mask, trigger and update mode. In **Via Scripting** mode, call `camera.UpdateVolumeStack()` after a trigger or profile change. Inspect the effective values on the camera's stack. The [volume test](../Validation/simulator/viewstudio.json) checks profile ownership, priority, layer selection, local falloff and manual updates.
 
 ## Inspect an HDRP profile
 
@@ -68,7 +68,7 @@ The [HDRP profile test](../Validation/simulator/highvolume.json) compares 30 obs
 ## Choose effects
 
 - **Color and tone** · The [grading script](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/ColorRoomTrial.cs) combines exposure, contrast, hue, saturation, temperature, tint, channel mixing, lift, gamma, gain, split toning, shadows, midtones, highlights and vignette. Try the same camera with Neutral and ACES tonemapping.
-- **Curves and lookup textures** · The bridge exports authored curves and handles runtime key changes. For a [Color Lookup](https://docs.unity3d.com/6000.2/Documentation/Manual/urp/post-processing-color-lookup.html), match the active URP asset's lookup size. A size of 32 uses a 1024 × 32 strip. Keep the full resolution in the build and check the texture budget. Try a contribution of 0, 0.65 and 1.
+- **Curves and lookup textures** · The bridge exports authored curves and handles runtime key changes. For a [Color Lookup](https://docs.unity3d.com/6000.7/Documentation/Manual/urp/post-processing-color-lookup.html), match the active URP asset's lookup size. A size of 32 uses a 1024 × 32 strip. Keep the full resolution in the build and check the texture budget. Try a contribution of 0, 0.65 and 1.
 - **Optics** · The [optics script](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/LensOpticsTrial.cs) combines Panini projection, lens distortion and chromatic aberration. Verify the edges at the target field of view. Test pointer alignment separately if a distortion moves an interactive element.
 - **Bloom and film grain** · [PS448](https://polyspecs.dev/diagnostics/#PS448) identifies approximations. Bloom samples one neighborhood and grain uses animated noise. Compare the look in motion. Lens dirt, streaks and a particular noise texture can differ.
 - **Depth and time** · Depth of field, motion blur and screen-space lens flares can contribute settings to the stack without producing an image effect. Check [PS447](https://polyspecs.dev/diagnostics/#PS447). Temporal history, URP antialiasing and dithering need separate review. Custom volume components require explicit rendering and blending support.

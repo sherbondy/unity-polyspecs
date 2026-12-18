@@ -24,7 +24,9 @@ function polyProcedural(M,S){
         if(pool[id])return pool[id];
         const source=S.doc.mutableMeshes[id];
         if(!source)bad('missing editable asset');
-        return pool[id]=decode(source,S.adapter.bytes(source.bytes));
+        let bytes=S.adapter.bytes(source.bytes);
+        if(source.basis!=null)bytes=polyMeshResiduals(source,bytes,S.doc.meshes?.[source.basis],s=>S.adapter.bytes(s));
+        return pool[id]=decode(source,bytes);
     }
     function decode(source,bytes){
         if(!source||!Number.isInteger(source.n)||source.n<0||source.n>262144||!Array.isArray(source.parts)||source.parts.length>1024)

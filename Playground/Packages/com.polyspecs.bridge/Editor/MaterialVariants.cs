@@ -21,7 +21,7 @@ namespace PolySpecs.Editor
         }
         // Keep disabled textures out of static builds. A C# program that
         // switches shader variants can turn a previously unused map on.
-        internal void VariantInputs(JObject doc,bool change,bool info,bool lookup,bool readValues,bool readTextures,bool checksum)
+        internal void VariantInputs(JObject doc,bool change,bool info,bool lookup,bool readValues,bool readTextures,bool checksum,Shader[] lookups=null)
         {
             var defaults=new JObject();
             var schemas=new JObject();
@@ -47,6 +47,7 @@ namespace PolySpecs.Editor
                 }
                 schemas[shader.name]=schema;
             }
+            if(lookups!=null)foreach(var shader in lookups)Include(shader);
             foreach(var pair in materialIds){
                 var m=pair.Key;
                 if(!m||!m.shader)continue;
@@ -113,7 +114,30 @@ namespace PolySpecs.Editor
             }
             if(info)doc["shaderInfo"]=catalog;
             if(schemas.Count>0)doc["materialSchemas"]=schemas;
-            if(defaults.Count>0)doc["materialDefaults"]=defaults;
+            if(defaults.Count>0){
+                // Shaders can author reciprocal fade ranges with an infinite
+                // lane. Keep those numbers distinct from string labels and
+                // leave the scene-wide finite transform check in place.
+                foreach(var prop in defaults.Properties()){
+                    var entry=(JObject)prop.Value;
+                    if(!(entry["values"] is JObject values))continue;
+                    JArray specials=null;
+                    void Capture(string key,int lane,JToken token){
+                        if(token.Type!=JTokenType.Float)return;
+                        float value=token.Value<float>();
+                        if(float.IsFinite(value))return;
+                        if(specials==null)entry["numericLanes"]=specials=new JArray();
+                        specials.Add(new JArray(key,lane,float.IsNaN(value)?0:value>0?1:-1));
+                        token.Replace(new JValue(0));
+                    }
+                    foreach(var descriptor in values.Properties()){
+                        if(descriptor.Value is JArray lanes){
+                            for(int k=0;k<lanes.Count;k++)Capture(descriptor.Name,k,lanes[k]);
+                        }else Capture(descriptor.Name,-1,descriptor.Value);
+                    }
+                }
+                doc["materialDefaults"]=defaults;
+            }
             if(change){forward=true;mapped=true;normalMapped=true;transparentLit=true;}
         }
     }

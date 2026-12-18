@@ -12,7 +12,7 @@ Choose a bird with a click, tap or Enter. When **Shutter** lights up, take a por
 
 1. Open [Field Notes](https://polyspecs.dev/samples/field-notes/) in the [Arcade starter](Arcade.md). Select **Main Camera**. Its orthographic view and [PolyScreen](https://polyspecs.dev/api/polyscreen/) define the square game panel.
 2. Expand **Field Notes** and select **Viewfinder**. The camera is initially disabled. In Play Mode the sample gives it a 640 × 360 color texture and enables it. Its culling mask includes only layer 28, the forest and birds. The main camera excludes that layer.
-3. Select **Journal / Live**. Its [RawImage](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.RawImage.html) displays the texture. Select a bird and compare the camera’s orthographic size with the value under the browser demo. It moves from 3.375 to 1.42.
+3. Select **Journal / Live**. Its [RawImage](https://docs.unity3d.com/Packages/com.unity.ugui@2.7/api/UnityEngine.UI.RawImage.html) displays the texture. Select a bird and compare the camera’s orthographic size with the value under the browser demo. It moves from 3.375 to 1.42.
 4. Press **Shutter**. [FieldNotes.Shoot](https://polyspecs.dev/api/fieldnotes/#Shoot) blits the completed frame into a separate 256 × 144 texture. The live texture keeps changing. A second reference to it would change every photo too.
 5. Exit Play Mode. Choose **Tools / PolySpecs / Build and Preview**, select **Analyze**, build a standalone SPK and open the generated project in Lens Studio. Repeat the sequence in **Simulator**. Test the same SPK on glasses before judging frame time or target size.
 
@@ -55,7 +55,7 @@ public sealed class GameMonitor : MonoBehaviour
 }
 ```
 
-This component owns the dedicated camera and texture for its lifetime. Set the Raw Image rectangle to a 16∶9 aspect. For a one-shot feed, leave the camera disabled and call [Camera.Render](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Camera.Render.html) with its target assigned. PolySpecs snapshots the camera settings and schedules rendering at frame end. Leave at least one complete rendered frame before reading pixels. The [Aperture test](../Validation/simulator/aperture.json) compares two feeds with different projection, layer and update settings.
+This component owns the dedicated camera and texture for its lifetime. Set the Raw Image rectangle to a 16∶9 aspect. For a one-shot feed, leave the camera disabled and call [Camera.Render](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Camera.Render.html) with its target assigned. PolySpecs snapshots the camera settings and schedules rendering at frame end. Leave at least one complete rendered frame before reading pixels. The [Aperture test](../Validation/simulator/aperture.json) compares two feeds with different projection, layer and update settings.
 
 ## Put a control over an object
 
@@ -96,7 +96,7 @@ Use a Base camera on an orthographic game screen or explicit render texture. Set
 - Enable **Clear Depth** for an overlay that must draw in front. Leave it off when nearer objects in the base layer should occlude the overlay.
 - The runtime follows the stack list, camera enable state, masks and camera transforms. A detached Overlay camera has no independent output.
 - [The stack trial](../Validation/simulator/stack.json) compares six frames with Unity. It reverses the overlays, disables a camera, empties the stack, preserves depth for a foreground and background pair and restores both overlays.
-- Check [URP camera data](https://polyspecs.dev/bindings/unityengine-rendering-universal/#type-rendering-universal-universaladditionalcameradata) and [Unity’s Camera Stacking manual](https://docs.unity3d.com/6000.2/Documentation/Manual/urp/camera-stacking.html) for setup. For custom color passes, [configure a renderer feature](RendererFeatures.md). Check the stack order on each camera. For camera grading, [add a URP volume](Volumes.md). Deferred attachments need separate review.
+- Check [URP camera data](https://polyspecs.dev/bindings/unityengine-rendering-universal/#type-rendering-universal-universaladditionalcameradata) and [Unity’s Camera Stacking manual](https://docs.unity3d.com/6000.7/Documentation/Manual/urp/camera-stacking.html) for setup. For custom color passes, [configure a renderer feature](RendererFeatures.md). Check the stack order on each camera. For camera grading, [add a URP volume](Volumes.md). Deferred attachments need separate review.
 
 ## Render a camera on demand
 
@@ -130,18 +130,18 @@ The [request trial](../Validation/simulator/renderrequests.json) checks 28 value
 
 ## Capture a reflection
 
-For a glossy moving object, start with a baked probe on a small volume. Match the probe to the visible room, set **Importance** where volumes overlap and turn on **Box Projection** for a box-shaped interior. Walk the object across the boundary. Use [GetClosestReflectionProbes](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Renderer.GetClosestReflectionProbes.html) to inspect the chosen weights. PolySpecs uses the renderer bounds, overlap and priority to select up to two contributions. Edge blending and roughness can differ from Unity.
+For a glossy moving object, start with a baked probe on a small volume. Match the probe to the visible room, set **Importance** where volumes overlap and turn on **Box Projection** for a box-shaped interior. Walk the object across the boundary. Use [GetClosestReflectionProbes](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Renderer.GetClosestReflectionProbes.html) to inspect the chosen weights. PolySpecs uses the renderer bounds, overlap and priority to select up to two contributions. Edge blending and roughness can differ from Unity.
 
 ### Refresh a probe on demand
 
 1. Set the probe to **Realtime** and **Via Scripting**. Start at 64 pixels per face. Exclude the reflecting object's layer from the probe to avoid feedback.
-2. Call [RenderProbe](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/ReflectionProbe.RenderProbe.html) once after the scene changes. Keep the returned ID. A negative result means the capture could not start.
-3. In later frames check [IsFinishedRendering](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/ReflectionProbe.IsFinishedRendering.html) with that ID before reading the result. Keep the probe alive throughout the capture. Each face consumes a camera view. With room in the eight-view budget, PolySpecs draws up to three faces per frame. Individual Faces requests one at a time. A busy stack can delay the result.
+2. Call [RenderProbe](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/ReflectionProbe.RenderProbe.html) once after the scene changes. Keep the returned ID. A negative result means the capture could not start.
+3. In later frames check [IsFinishedRendering](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/ReflectionProbe.IsFinishedRendering.html) with that ID before reading the result. Keep the probe alive throughout the capture. Each face consumes a camera view. With room in the eight-view budget, PolySpecs draws up to three faces per frame. Individual Faces requests one at a time. A busy stack can delay the result.
 4. Check a moving object and compare the seams between faces. Dynamic captures use RGBA8 color and a solid sky fallback. Faces can come from different moments. Glossy filtering approximates Unity's output. Compare the [static environment](../Validation/simulator/mirrorview.json) and [camera capture](../Validation/simulator/waterview.json) experiments for six directions.
 
 ### Update a single face
 
-Create a square, single-sample render texture with `dimension = TextureDimension.Cube`. Call [Camera.RenderToCubemap](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Camera.RenderToCubemap.html) with a face mask. Use `1 << (int)CubemapFace.PositiveX` for just +X or `63` for all faces. Success queues the requested faces. Wait for the view to render before sampling or copying its pixels. If timing matters, use a probe and poll its ID.
+Create a square, single-sample render texture with `dimension = TextureDimension.Cube`. Call [Camera.RenderToCubemap](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Camera.RenderToCubemap.html) with a face mask. Use `1 << (int)CubemapFace.PositiveX` for just +X or `63` for all faces. Success queues the requested faces. Wait for the view to render before sampling or copying its pixels. If timing matters, use a probe and poll its ID.
 
 A 256 × 256 cube reserves 393,216 color pixels. Keep space for the main view and any intermediate images. For imported lighting that never needs CPU reads, the exporter can pack the faces with RGBM encoding. PS452 reports this path. Each packed face gets a quarter of the texture edge budget, clamped to 16–256 pixels. For a readable cube use RGBA32 or RGBAHalf and keep the uncompressed face data within 16 MiB.
 
@@ -149,7 +149,7 @@ The [capture comparison](../Validation/simulator/cubecapture.json) samples five 
 
 ### Keep uploaded pixels and CPU edits separate
 
-[Graphics.CopyTexture](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Graphics.CopyTexture.html) reads uploaded pixels. Call `Apply` first if the copy should include recent `SetPixel` changes. When both textures are readable, a copy can also update CPU storage. Avoid calling `Apply` on a destination with an older CPU copy because it can overwrite the GPU result. Specify face indices for a cube-to-2D copy. Use the base level as the destination of a GPU cubemap copy.
+[Graphics.CopyTexture](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Graphics.CopyTexture.html) reads uploaded pixels. Call `Apply` first if the copy should include recent `SetPixel` changes. When both textures are readable, a copy can also update CPU storage. Avoid calling `Apply` on a destination with an older CPU copy because it can overwrite the GPU result. Specify face indices for a cube-to-2D copy. Use the base level as the destination of a GPU cubemap copy.
 
 In the [copy trial](../Validation/simulator/residentcopy.json), Unity's Editor and macOS player differed on the CPU values after a copy. The Lens matched the Metal player across 40 checks. Keep a player comparison for pipelines that mix CPU edits and GPU copies.
 
@@ -165,7 +165,8 @@ The [mirror check](../Validation/simulator/looking.json) runs the Gamekit3D mirr
 
 Use [Graphics](https://polyspecs.dev/bindings/unityengine/#type-graphics) for a one-frame draw. Supply a readable triangle mesh and a supported material. An instance list can use a start offset. For repeatable groups, record a [CommandBuffer](https://polyspecs.dev/bindings/unityengine-rendering/#type-rendering-commandbuffer), attach it to a camera, then remove and release it when the owner disables.
 
-- The bridge replays draws using shared geometry and transient renderers. It accepts up to 1,023 submissions per frame. Each instance still incurs work. This count is independent of the number of GameObjects.
+- The bridge replays draws using shared geometry and transient renderers. Send up to 1,023 transforms in each [instanced call](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Graphics.DrawMeshInstanced.html). Split larger arrays across calls. Each batch, camera and renderer list adds work to the frame. Profile the combined result on SPECS.
+- When drawing a renderer list, check a skinned character entering and leaving the view alongside static geometry. The bridge reuses separate visuals for static meshes, skinned meshes, cloth, editable buffers and blend shapes. The order of the commands still controls the submission order.
 - Materials and textures remain references. Matrices, array contents and property block values are captured when recording. [The draw test](../Validation/simulator/batch.json) checks 50 pixels before and after draw retirement and buffer removal.
 - [RenderPipelineManager](https://polyspecs.dev/bindings/unityengine-rendering/#type-rendering-renderpipelinemanager) invokes context, frame and camera events. [The event test](../Validation/simulator/pipeline.json) executes a pooled command buffer. A rendering context expires when the callback sequence ends.
 - Use whole-texture copies and a single color destination. Camera events are grouped around the Lens draw. Check [render state and attachments](RendererFeatures.md#check-attachments). The bridge can replay instances as individual draws. Exact timing within a Unity render stage, indirect drawing and multiple simultaneous color attachments require separate validation.

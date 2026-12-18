@@ -1,8 +1,8 @@
 // Bind an exported clip's relative paths to the specific Animator selected
 // by an output. Assets are shared, pose defaults are per target and graph.
 function polyClipPlayables(M,S){
-    const {q,add,sub,scale,qnorm,product,inv,rotate,vec,clamp}=M;
-    const {prepare,bindClip,poseAt,assign,tween,events,humans}=S.animation;
+    const {q,add,sub,qnorm,product,inv,rotate,vec,clamp}=M;
+    const {prepare,bindClip,poseAt,reference,relative,contribute,continuous,assign,tween,events,humans}=S.animation;
     const library=S.doc.clipLibrary||[],assets=[];
     const fail=message=>{throw S.exception('Animation: '+message)};
     function asset(info){
@@ -114,17 +114,6 @@ function polyClipPlayables(M,S){
         return qnorm(q(a.x*(1-t)+b.x*k,a.y*(1-t)+b.y*k,a.z*(1-t)+b.z*k,a.w*(1-t)+b.w*k));
     }
     const interpolate=(prop,a,b,t)=>prop.key==='q'?rotation(a,b,t):tween(prop,a,b,t);
-    function contribution(prop,base,value,first,weight){
-        if(prop.key==='q'){
-            // The additive layer scales the imaginary part of the delta
-            // quaternion, preserving w before composing with the lower layer.
-            const d=product(inv(first),value);
-            return qnorm(product(base,q(d.x*weight,d.y*weight,d.z*weight,d.w)));
-        }
-        if(prop.key==='p'||prop.key==='s')return add(base,scale(sub(value,first),weight));
-        if(typeof value==='number')return base+weight*(value-first);
-        return interpolate(prop,base,value,weight);
-    }
     function mix(prop,entries){
         // Non-rotation channels retain the scale of the weights. If the
         // connected inputs contribute less than one, the rest pose fills it.
@@ -133,7 +122,7 @@ function polyClipPlayables(M,S){
         const axes=quat?'xyzw':prop.key==='p'||prop.key==='s'?'xyz':rest?.r!=null?'rgba':'';
         if(axes)vector=quat?q(0,0,0,0):axes==='xyz'?M.v():M.color(0,0,0,0);
         let sum=0;
-        const continuous=typeof rest==='number'&&/^(blend:|scalar:|cw:|imageFill|ik.*Weight|cine|planar|lamp)/.test(prop.key);
+        const scalar=continuous(prop);
         function addValue(value,w){
             if(w<=0)return;
             if(axes){
@@ -142,14 +131,14 @@ function polyClipPlayables(M,S){
                     if(value.x*anchor.x+value.y*anchor.y+value.z*anchor.z+value.w*anchor.w<0)w=-w;
                 }
                 for(const axis of axes)vector[axis]+=value[axis]*w;
-            }else if(continuous)sum+=value*w;
+            }else if(scalar)sum+=value*w;
             else if(w>largest){chosen=value;largest=w}
         }
         for(const e of entries)if(e.pose[prop.id]!==undefined){
             addValue(e.pose[prop.id],e.weight);total+=e.weight;
         }
         if(total<1)addValue(rest,1-total);
-        return quat?qnorm(vector):axes?vector:continuous?sum:chosen;
+        return quat?qnorm(vector):axes?vector:scalar?sum:chosen;
     }
     function offset(ctx,pose,clip,settings){
         if(!settings)return;
@@ -177,25 +166,29 @@ function polyClipPlayables(M,S){
             c.$node=root;
             const human=root.animator?.human;
             c.human=human?{index:human.index,rig:human.rig}:null;
+            c.motion=c.human||(root.animator?.motion?{}:null);
             prepare(c);
             c.parameters=parameters;
+            // Writes made before a playable's first evaluation supply its
+            // parameter defaults for subsequent unkeyed states.
+            for(const p of Object.values(c.props))if(p.parameter!=null)p.rest=parameters[p.parameter];
             for(let i=0;i<c.layers.length;i++){
                 const {weight,current,blend}=previous[i];
                 Object.assign(c.layers[i],{weight,current,blend});
             }
         }
-        for(const [id,p] of Object.entries(c.props))if(!ctx.props[id])ctx.props[id]=p;
+        for(const [id,p] of Object.entries(c.props))if(p.parameter==null&&!ctx.props[id])ctx.props[id]=p;
         if(initial){
             const rest=values();
-            for(const [id,p] of Object.entries(c.props))rest[id]=p.rest;
+            for(const [id,p] of Object.entries(c.props))if(p.parameter==null)rest[id]=p.rest;
             return rest;
         }
         const result=values();
         const dt=n.frame?.effectivePlayState===1&&n.controllerFrame!==n.g.frame?n.frame.deltaTime*n.frame.effectiveSpeed:0;
         n.controllerFrame=n.g.frame;
-        if(c.human)c.human.pending=null;
+        if(c.motion)c.motion.pending=null;
         S.animation.update(c,dt,result);
-        if(c.human?.pending)ctx.motion.set(n,c.human.pending);
+        if(c.motion?.pending)ctx.motion.set(n,c.motion.pending);
         return result;
     }
     function evaluate(o){
@@ -214,8 +207,8 @@ function polyClipPlayables(M,S){
                 const loop=n.settings?.loop;
                 const active=loop==='On'||loop==='Off'?{...k,loop:loop==='On'}:k;
                 const flags=n.foot?1:0;
-                pose=at(active,initial?0:n.time,flags);
-                if(!initial&&k.human&&k.time>0){
+                pose=initial?{...reference(k,flags)}:at(active,n.time,flags);
+                if(!initial&&(k.human||k.motionRoot)&&k.time>0){
                     const to=n.time/k.time;
                     const from=n.frame?.seekOccurred||n.frame?.effectivePlayState===0?to:n.previous/k.time;
                     ctx.motion.set(n,humans.step(k,flags,from,to,active.loop));
@@ -237,7 +230,7 @@ function polyClipPlayables(M,S){
                     entries.push({pose:values,weight,mask:excluded(ctx,n.masks?.get(i)),first:additive?read(src,true,depth+1):null,src});
                     for(const k of Object.keys(values))ids.add(k);
                 }
-                if(!initial&&rig.human){
+                if(!initial&&rig.motion){
                     let delta=null,total=0;
                     for(const e of entries){
                         if(e.weight<=0||e.mask?.has(root.id))continue;
@@ -255,7 +248,7 @@ function polyClipPlayables(M,S){
                     for(const e of entries){
                         const v=e.pose[id];
                         if(v===undefined||e.weight<=0||e.mask?.has(prop.n.id))continue;
-                        result=e.first?contribution(prop,result,v,e.first[id],e.weight):interpolate(prop,result,v,e.weight);
+                        result=e.first?contribute(prop,result,relative(prop,v,e.first[id]??prop.rest),e.weight):interpolate(prop,result,v,e.weight);
                     }
                     pose[id]=result;
                 }
@@ -269,8 +262,8 @@ function polyClipPlayables(M,S){
             const p=ctx.props[id],v=result[id];
             assign(p,o.weight>=1?v:interpolate(p,p.rest,v,o.weight));
         }
-        if(rig.human){
-            rig.human.pending=humans.blend(null,ctx.motion.get(o.source),clamp(o.weight));
+        if(rig.motion){
+            rig.motion.pending=humans.blend(null,ctx.motion.get(o.source),clamp(o.weight));
             humans.commit(rig,o.source.frame?.deltaTime||0);
         }
     }
@@ -311,7 +304,7 @@ function polyClipPlayables(M,S){
         // Binding an override must not replace rest values with the current pose.
         if(props)for(const key of Object.keys(rig.props)){
             const prior=props[key];
-            if(prior)rig.props[key].rest=prior.rest;
+            if(prior&&(keep||prior.parameter==null))rig.props[key].rest=prior.rest;
         }
     }
     function call(type,name,x,args){

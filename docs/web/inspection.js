@@ -163,7 +163,8 @@ async function usageExplorer(root){
                 const ref=direct||unityReference(docs,type);
                 if(ref){
                     const older=['xri26','xri31','urp12'].includes(docs.types[type]?.[0]);
-                    const link=node('a',older?ref[0]+' ↗':direct?'Unity docs ↗':'Unity type ↗');
+                    const link=node('a',ref[0]==='Unity C# reference'?'Unity source ↗':
+                        older?ref[0]+' ↗':direct?'Unity docs ↗':'Unity type ↗');
                     link.title=ref[0]+' · '+qualified(type)+(direct?'.'+method:'');
                     link.href=ref[1];
                     links.append(link);

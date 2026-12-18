@@ -10,7 +10,7 @@ The bridge writes `Licenses.txt` alongside the Lens and includes the notice text
 
 ## Font rendering
 
-The optional native text module uses [FreeType](https://github.com/freetype/freetype/tree/0a0221a1347e2f1e07c395263540026e9a0aa7c7). The [FreeType Project License](Playground/Packages/com.polyspecs.bridge/Tools~/freetype-LICENSE.txt) accompanies both binaries. Builds using this module include the notice. Check the embedding and distribution terms for your font files separately.
+The optional native text module uses [FreeType](https://github.com/freetype/freetype/tree/0a0221a1347e2f1e07c395263540026e9a0aa7c7). The [FreeType Project License](Playground/Packages/com.polyspecs.bridge/Tools~/freetype-LICENSE.txt) accompanies both binaries. The same module uses [HarfBuzz](https://github.com/harfbuzz/harfbuzz/tree/ed51d202cfd0c29372d3ee056eb0dc715688a410) for glyph shaping and [SheenBidi](https://github.com/Tehreer/SheenBidi/tree/ad1e91b4fc0f70480bd817931c05699837b1b7fb) for bidirectional text. It includes the [HarfBuzz notices](Playground/Packages/com.polyspecs.bridge/Tools~/harfbuzz-LICENSE.txt) and [SheenBidi license and notice](Playground/Packages/com.polyspecs.bridge/Tools~/sheenbidi-LICENSE.txt). Builds using this module include all three notices. Check the embedding and distribution terms for your font files separately.
 
 This software is based in part on the work of the FreeType Team.
 Portions of this software are copyright © 2026 The FreeType Project (www.freetype.org). All rights reserved.

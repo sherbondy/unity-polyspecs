@@ -75,6 +75,7 @@ public sealed class SurveyFeature:ScriptableRendererFeature
                 });
             }
         }
+#if !UNITY_6000_4_OR_NEWER
 #pragma warning disable CS0618,CS0672
         public override void OnCameraSetup(CommandBuffer cmd,ref RenderingData renderingData){owner.Add(300+id);}
         public override void Configure(CommandBuffer cmd,RenderTextureDescriptor desc){owner.Add(400+id);}
@@ -89,6 +90,7 @@ public sealed class SurveyFeature:ScriptableRendererFeature
         public override void OnCameraCleanup(CommandBuffer cmd){owner.Add(600+id);}
         public override void OnFinishCameraStackRendering(CommandBuffer cmd){owner.Add(700+id);}
 #pragma warning restore CS0618,CS0672
+#endif
     }
     Stage first,last,tied;
     public override void Create()
@@ -140,7 +142,9 @@ public sealed class SurveyFeature:ScriptableRendererFeature
         }
         renderer.EnqueuePass(last);renderer.EnqueuePass(first);renderer.EnqueuePass(tied);
     }
+#if !UNITY_6000_4_OR_NEWER
 #pragma warning disable CS0618,CS0672
     public override void SetupRenderPasses(ScriptableRenderer renderer,in RenderingData renderingData){Add(3);}
 #pragma warning restore CS0618,CS0672
+#endif
 }

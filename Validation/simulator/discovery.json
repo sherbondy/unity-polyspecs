@@ -1,0 +1,38 @@
+{
+  "label": "discovery",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.discovery",
+  "packageSha256": "4f2afc66344d4a9c31a35fdbc0ebc0c152e83ecefee89c9af21b2631993b939f",
+  "scriptSha256": "cc6aa20de33d01277dcbb490e50dec0b0bec529d7756896611cd1cbf68a47588",
+  "packageBytes": 801168,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 44,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 44 methods | NDK",
+    "60 frames | 2 objects",
+    "Discovery | 24 C# checks PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/DiscoveryTrial.cs": "6f4f4da7965c4c138d8b2957d171e0ea6c410e1a3867e3931a0f4c8cd774c14e",
+      "Editor/DiscoveryTrials.cs": "6f59d60a112a61b5c5e69cad708b3e5286442d72995f1c6e865a3672bdfdb5c9",
+      "Interop/DiscoveryTrace.js": "61da2e5267cfa35db943a8dcc12b11b635f57a505cca8aa74ebc06065074f298"
+    },
+    "reference": {
+      "checks": 24,
+      "summary": "Discovery PASS"
+    },
+    "samples": []
+  }
+}

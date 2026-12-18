@@ -1,6 +1,6 @@
 # Cloth simulation
 
-Use Unity’s [Cloth component](https://docs.unity3d.com/6000.0/Documentation/Manual/class-Cloth.html) for a hanging flag, a cape or fabric attached to an animated rig. A standalone Lens runs NVIDIA NvCloth locally. PolySpecs exports the physical mesh, skin weights and constraints, then updates the render positions and normals each frame. The native library is included only when the scene needs it.
+Use Unity’s [Cloth component](https://docs.unity3d.com/6000.7/Documentation/Manual/class-Cloth.html) for a hanging flag, a cape or fabric attached to an animated rig. A standalone Lens runs NVIDIA NvCloth locally. PolySpecs exports the physical mesh, skin weights and constraints, then updates the render positions and normals each frame. The native library is included only when the scene needs it.
 
 ## Play Wind Chimes
 
@@ -59,7 +59,7 @@ public sealed class Flag : MonoBehaviour
 
 Use the physical vertex index. UV seams can create several render vertices for one particle. Read `coefficients` once, edit the returned array and assign it back. Avoid reading `vertices` or `normals` every frame unless the game needs those arrays.
 
-To switch between simulation and skinning over time, call `fabric.SetEnabledFading(false, 0.25f)`. Pass `true` to bring simulation back. The [Unity API reference](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Cloth.html) lists the component’s members.
+To switch between simulation and skinning over time, call `fabric.SetEnabledFading(false, 0.25f)`. Pass `true` to bring simulation back. The [Unity API reference](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Cloth.html) lists the component’s members.
 
 ## Compare the meshes
 

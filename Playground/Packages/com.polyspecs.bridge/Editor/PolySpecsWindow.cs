@@ -28,13 +28,15 @@ namespace PolySpecs.Editor
         static readonly Color Ink=new Color(.067f,.087f,.166f);
         static readonly Color Gold=new Color(1,.788f,.383f);
         [SerializeField] int tab;
-        [SerializeField] bool advanced;
+        [SerializeField] bool simulation,inputs,content,sources,development,advanced;
         [SerializeField] int transport;
         [NonSerialized] string[] addresses;
         [NonSerialized] int network;
         [NonSerialized] string lensKey="",editorKey="",endpoint="wss://";
         [NonSerialized] string filter="",error,output;
         [NonSerialized] BuildReport report;
+        [NonSerialized] Hash128 reportSettings;
+        [NonSerialized] bool changed;
         [NonSerialized] Vector2 scroll;
         void LaunchPreview(string project)
         {
@@ -73,7 +75,7 @@ namespace PolySpecs.Editor
             var window=GetWindow<PolySpecsWindow>(false,"PolySpecs",true);
             window.minSize=new Vector2(418,390);
             if(!window.docked&&(window.position.width<460||window.position.height<550))
-                window.position=new Rect(window.position.position,new Vector2(510,676));
+                window.position=new Rect(window.position.position,new Vector2(530,690));
             window.Show();
         }
 
@@ -93,7 +95,13 @@ namespace PolySpecs.Editor
             if(report!=null&&report.mode!=nameof(BuildMode.Live)&&report.scene!=SceneManager.GetActiveScene().name)
             {report=null;output=null;Repaint();}
         }
-        void OnEnable(){minSize=new Vector2(418,390);}
+        [NonSerialized] string packageLabel;
+        void OnEnable()
+        {
+            minSize=new Vector2(418,390);
+            var package=UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(PolySpecsWindow).Assembly);
+            packageLabel=string.IsNullOrEmpty(package?.version)?"Preview":package.version+"   /   Preview";
+        }
         void OnGUI()
         {
             Header();
@@ -108,15 +116,21 @@ namespace PolySpecs.Editor
             float prev=EditorGUIUtility.labelWidth;
             EditorGUIUtility.labelWidth=Mathf.Min(170,position.width*.4f);
             EditorGUI.BeginChangeCheck();
-            if(tab==0)BuildPanel();
-            else if(tab==1)LivePanel();
+            int panel=tab;
+            if(panel==0)BuildPanel();
+            else if(panel==1)LivePanel();
             else Diagnostics();
-            if(EditorGUI.EndChangeCheck()&&tab==0)Settings.Persist();
+            if(EditorGUI.EndChangeCheck()&&panel==0)
+            {
+                Settings.Persist();
+                if(report!=null)changed=reportSettings!=Hash128.Compute(JsonUtility.ToJson(Options));
+            }
             if(!string.IsNullOrEmpty(error))EditorGUILayout.HelpBox(error,MessageType.Error);
-            if(tab!=2&&report!=null&&(tab==1)==(report.mode==nameof(BuildMode.Live)))Summary();
+            if(panel==1&&report!=null&&report.mode==nameof(BuildMode.Live))Summary();
             EditorGUIUtility.labelWidth=prev;
             GUILayout.Space(10);
             EditorGUILayout.EndScrollView();
+            if(panel==0)BuildActions();
             EditorGUILayout.EndVertical();
             GUILayout.Space(12);
             EditorGUILayout.EndHorizontal();
@@ -143,7 +157,7 @@ namespace PolySpecs.Editor
             GUI.Label(new Rect(61,9,r.width-180,27),"PolySpecs",Style(20,Color.white));
             GUI.Label(new Rect(62,35,r.width-128,18),"UNITY    /    SNAP SPECS",Style(10,new Color(.68f,.74f,.95f)));
             string state=PlayToLens.MountedDevices>0?"●  SPECS":PlayToLens.DeviceCount>0?"○  Loading":
-                PlayToLens.PreviewCount>0?"●  Studio":PlayToLens.Paired?"●  Paired":PlayToLens.Enabled?"○  Pairing":"0.1   /   Preview";
+                PlayToLens.PreviewCount>0?"●  Studio":PlayToLens.Paired?"●  Paired":PlayToLens.Enabled?"○  Pairing":packageLabel;
             GUI.Label(new Rect(r.width-175,16,158,30),state,
                 Style(11,PlayToLens.Enabled?Mint:new Color(.76f,.8f,.94f),TextAnchor.MiddleRight));
         }
@@ -173,6 +187,29 @@ namespace PolySpecs.Editor
             }
             return path;
         }
+        static bool Section(ref bool expanded,string label,string detail)
+        {
+            using(new EditorGUILayout.HorizontalScope())
+            {
+                expanded=EditorGUILayout.Foldout(expanded,label,true,EditorStyles.foldoutHeader);
+                var hint=new GUIContent(detail,detail);
+                var style=EditorStyles.miniLabel;
+                float width=Mathf.Min(225,EditorGUIUtility.currentViewWidth*.44f);
+                if(style.CalcSize(hint).x>width)
+                {
+                    int left=0,right=detail.Length;
+                    while(left+1<right)
+                    {
+                        int mid=(left+right)/2;
+                        hint.text=detail.Substring(0,mid)+"…";
+                        if(style.CalcSize(hint).x>width)right=mid;else left=mid;
+                    }
+                    hint.text=detail.Substring(0,left)+"…";
+                }
+                GUILayout.Label(hint,style,GUILayout.Width(width));
+            }
+            return expanded;
+        }
         void BuildPanel()
         {
             var scene=SceneManager.GetActiveScene();
@@ -182,6 +219,7 @@ namespace PolySpecs.Editor
                 EditorGUILayout.LabelField(string.IsNullOrEmpty(scene.name)?"Unsaved scene":scene.name+(scene.isDirty?"  •  Unsaved changes":""),EditorStyles.boldLabel);
                 if(GUILayout.Button("Scene volume",EditorStyles.miniButton,GUILayout.Width(104)))AddVolume();
             }
+            if(report!=null&&report.mode!=nameof(BuildMode.Live))Summary();
             GUILayout.Space(6);
             options.mode=EditorGUILayout.Popup("Runtime",options.mode==BuildMode.GeometryOnly?1:0,Modes)==1?BuildMode.GeometryOnly:BuildMode.Standalone;
             if(options.mode==BuildMode.GeometryOnly){
@@ -189,7 +227,7 @@ namespace PolySpecs.Editor
                 EditorGUILayout.HelpBox("Gameplay scripts are excluded. Use this to review art and placement.",MessageType.Info);
             }
             options.packageId=EditorGUILayout.TextField("Package ID",options.packageId);
-            options.version=EditorGUILayout.TextField("Version",options.version);
+            options.version=EditorGUILayout.TextField(new GUIContent("Lens version","Version of your game package, independent of the PolySpecs SDK."),options.version);
             Heading("Package budget");
             options.textureLimit=EditorGUILayout.IntPopup("Texture limit",options.textureLimit,Labels,Limits);
             options.budgetBytes=EditorGUILayout.IntSlider("Maximum size (MB)",(int)(options.budgetBytes/1000000),1,25)*1000000L;
@@ -197,65 +235,46 @@ namespace PolySpecs.Editor
                 options.fitTextures=EditorGUILayout.Toggle("Retry smaller textures",options.fitTextures);
             options.includeAudio=EditorGUILayout.Toggle("Include audio clips",options.includeAudio);
             if(options.includeAudio)options.audioEncoding=(AudioEncoding)EditorGUILayout.EnumPopup("Track encoding",options.audioEncoding);
-            if(options.mode==BuildMode.Standalone){
-                options.physics2D=(PhysicsBackend2D)EditorGUILayout.EnumPopup(new GUIContent("2D physics","Adaptive adds Box2D for dynamic or scripted bodies and joints. Compact omits the solver and rejects joints."),options.physics2D);
-                options.playerProfile=(PlayerProfile)EditorGUILayout.EnumPopup(new GUIContent("Player profile","Mobile reports Android for touch input. Embedded reports EmbeddedLinuxArm64. This changes Application.platform only."),options.playerProfile);
-                options.physics3D=(PhysicsBackend3D)EditorGUILayout.EnumPopup(new GUIContent("3D physics","Adaptive adds native PhysX for moving bodies and detailed physics queries. Compact uses portable contacts."),options.physics3D);
-                options.bluetoothGamepad=EditorGUILayout.Toggle(new GUIContent("Bluetooth gamepad","Standalone only. Requests Snap's experimental GameControllerModule for one connected pad and rumble."),options.bluetoothGamepad);
-                options.gameView=EditorGUILayout.Toggle(new GUIContent("Game view on screen","Use the game camera, including perspective or runtime cameras, on a spatial screen. An active PolyVolume keeps room placement."),options.gameView);
-                options.displayAspect=EditorGUILayout.FloatField(new GUIContent("Screen aspect","Width / height. 0 uses the camera or player defaults."),options.displayAspect);
-                options.screenDistance=EditorGUILayout.FloatField(new GUIContent("Screen distance (m)","0 uses 1.12 m. Try 0.5 for fingertip controls."),options.screenDistance);
-                options.screenWidth=EditorGUILayout.FloatField(new GUIContent("Screen width (m)","0 uses the camera’s PolyScreen width. If both are 0, fit the distance and aspect."),options.screenWidth);
-                options.screenPoke=EditorGUILayout.Toggle(new GUIContent("Screen poke","Press and drag directly with the tracked index tip."),options.screenPoke);
-                options.screenControls=(ScreenControls)EditorGUILayout.EnumPopup(new GUIContent("Screen controls","Adaptive follows movement bindings. Driving turns a left pinch into steering and two triggers. Pointer Only keeps both hands for pointing."),options.screenControls);
-                if(options.screenControls!=ScreenControls.PointerOnly)
-                    options.screenKeys=EditorGUILayout.TextField(new GUIContent("Screen keys","Up to six keys, for example Q E F5 F9. Leave empty to detect auxiliary keyboard controls."),options.screenKeys);
-                options.webOrigins=EditorGUILayout.TextField(new GUIContent("Web origins","Space-separated exact origins for UnityWebRequest, including optional ports. Leave empty to disable requests."), options.webOrigins);
-                options.addressableKeys=EditorGUILayout.TextField(new GUIContent("Addressable keys","Extra local keys for dynamic Addressables lookups, separated by semicolons. Literal keys and Inspector references are automatic."), options.addressableKeys);
-                if (!string.IsNullOrWhiteSpace(options.webOrigins))
-                {
-                    options.webAdapterOrigins=EditorGUILayout.TextField(new GUIContent("HTTP adapter origins","Optional subset of Web origins with the PolySpecs endpoint installed. Enables HEAD, OPTIONS and explicit redirect limits."),options.webAdapterOrigins);
-                    options.webResponseBytes=Math.Max(0,EditorGUILayout.IntField(new GUIContent("Response limit (bytes)","Zero uses the platform limit. Set a budget on memory-constrained hosts."),options.webResponseBytes));
-                    options.allowInsecureWeb=EditorGUILayout.Toggle(new GUIContent("Experimental HTTP","Private previews only. HTTP traffic is unencrypted."),options.allowInsecureWeb);
-                    EditorGUILayout.HelpBox(options.allowInsecureWeb?"Private preview only. HTTP requests are visible on the network. Never send credentials over HTTP.":"All game scripts share these destinations for reads and writes. Never embed secrets in the Lens.",options.allowInsecureWeb?MessageType.Warning:MessageType.Info);
-                }
-                else {options.allowInsecureWeb=false;options.webAdapterOrigins="";}
-                options.includeBuildScenes=EditorGUILayout.Toggle("Include build scenes",options.includeBuildScenes);
-                if(options.native)options.nativePluginRoots=EditorGUILayout.TextField(new GUIContent("Native source folders",
-                    "Leave empty to find reachable C/C++ sources under Plugins. Separate trusted project or package folders with semicolons."),options.nativePluginRoots);
-                options.runUnityBuild=EditorGUILayout.Toggle(new GUIContent("Unity build callbacks",
-                    "Run a temporary desktop player build to prepare generated assets before capture."),options.runUnityBuild);
-                if(options.runUnityBuild)EditorGUILayout.HelpBox(
-                    "Build and Export run Unity's desktop build first. Save all open scenes. Installed callbacks can change project assets or perform other build steps. PolySpecs removes the temporary player. Analyze reads the current Editor state.",
-                    MessageType.Warning);
-                EditorGUILayout.LabelField(new GUIContent("Additional source packages","Optional Unity package IDs, one per line. Compile their reachable player C# in standalone builds. Third-party packages are discovered automatically."));
-                string sourceIds=string.Join("\n",options.managedPackages??Array.Empty<string>());
-                string editedIds=EditorGUILayout.TextArea(sourceIds,GUILayout.MinHeight(36),GUILayout.MaxHeight(120));
-                if(sourceIds!=editedIds)options.managedPackages=editedIds.Replace("\r\n","\n").Split('\n');
-                EditorGUILayout.LabelField(new GUIContent("Launch arguments", "One public argument per line. The package ID is argument zero. Anyone with the Lens can read these values."));
-                string before=string.Join("\n",options.launchArguments??Array.Empty<string>());
-                string after=EditorGUILayout.TextArea(before,GUILayout.MinHeight(36),GUILayout.MaxHeight(120));
-                if(after!=before)options.launchArguments=string.IsNullOrEmpty(after)?Array.Empty<string>():after.Replace("\r\n","\n").Split('\n');
-                if(after.Length>0)EditorGUILayout.HelpBox("Arguments ship in the Lens. Keep secrets out of this field.",MessageType.Info);
-                options.profileFrames=EditorGUILayout.Toggle(new GUIContent("Profile frames","Measure delivered frames and bridge script time. Adds an on-screen counter and enables profiler markers."),options.profileFrames);
-                options.drawGizmos=EditorGUILayout.Toggle(new GUIContent("Draw gizmos","Compile OnDrawGizmos, selected object callbacks and Debug lines for this export."),options.drawGizmos);
-                options.apiUsageFrame=Math.Max(0,EditorGUILayout.IntField(new GUIContent("Log API use at frame","Standalone preview only. Enter a frame number to log executed API sites and method entries for Tools~/api-usage.mjs. Zero disables recording."),options.apiUsageFrame));
-                if(options.apiUsageFrame>0)EditorGUILayout.HelpBox("Recording adds code and runtime overhead. Set this to zero before shipping. Decode one complete API map with the matching report.json.",MessageType.Info);
-                if(options.profileFrames||options.drawGizmos)EditorGUILayout.HelpBox("Development preview. The meter excludes GPU time. Gizmos draw in the game view. Switch both options off before shipping.",MessageType.Info);
-                if(VfxBaker.Busy){
-                    EditorGUILayout.HelpBox(VfxBaker.Status,MessageType.Info);
-                    if(GUILayout.Button("Cancel effect bake"))VfxBaker.Cancel();
-                    Repaint();
-                }else{
-                    if(GUILayout.Button("Bake Visual Effect Graphs"))Try(()=>VfxBaker.Begin(options.includeBuildScenes));
-                    if(VfxBaker.Status!="Ready")EditorGUILayout.LabelField(VfxBaker.Status,EditorStyles.wordWrappedMiniLabel);
-                }
-                if(options.includeBuildScenes)EditorGUILayout.HelpBox("Starts in the active scene. Enabled Build Settings scenes share one package and size budget.",MessageType.Info);
-            }
             options.native=EditorGUILayout.Toggle("Include native module",options.native);
-            GUILayout.Space(4);
-            advanced=EditorGUILayout.Foldout(advanced,"Advanced settings",true);
-            if(advanced)
+            GUILayout.Space(8);
+            if(options.mode==BuildMode.Standalone)
+            {
+                if(Section(ref simulation,"Runtime and physics",
+                    options.physics2D.ToString()==options.physics3D.ToString()?
+                    $"{options.playerProfile}   /   2D + 3D {options.physics2D}":
+                    $"{options.playerProfile}   /   2D {options.physics2D}   /   3D {options.physics3D}"))
+                {
+                    options.playerProfile=(PlayerProfile)EditorGUILayout.EnumPopup(new GUIContent("Player profile","Mobile reports Android for touch input. Embedded reports EmbeddedLinuxArm64. This changes Application.platform only."),options.playerProfile);
+                    options.physics2D=(PhysicsBackend2D)EditorGUILayout.EnumPopup(new GUIContent("2D physics","Adaptive adds Box2D for dynamic or scripted bodies and joints. Compact omits the solver and rejects joints."),options.physics2D);
+                    options.physics3D=(PhysicsBackend3D)EditorGUILayout.EnumPopup(new GUIContent("3D physics","Adaptive adds native PhysX for moving bodies and detailed physics queries. Compact uses portable contacts."),options.physics3D);
+                }
+                string controls=ObjectNames.NicifyVariableName(options.screenControls.ToString());
+                if(Section(ref inputs,"Screen and input",options.bluetoothGamepad?controls+" + gamepad":controls))
+                {
+                    options.bluetoothGamepad=EditorGUILayout.Toggle(new GUIContent("Bluetooth gamepad","Standalone only. Requests Snap's experimental GameControllerModule for one connected pad and rumble."),options.bluetoothGamepad);
+                    options.gameView=EditorGUILayout.Toggle(new GUIContent("Game view on screen","Use the game camera, including perspective or runtime cameras, on a spatial screen. An active PolyVolume keeps room placement."),options.gameView);
+                    options.displayAspect=EditorGUILayout.FloatField(new GUIContent("Screen aspect","Width / height. 0 uses the camera or player defaults."),options.displayAspect);
+                    options.screenDistance=EditorGUILayout.FloatField(new GUIContent("Screen distance (m)","0 uses 1.12 m. Try 0.5 for fingertip controls."),options.screenDistance);
+                    options.screenWidth=EditorGUILayout.FloatField(new GUIContent("Screen width (m)","0 uses the camera’s PolyScreen width. If both are 0, fit the distance and aspect."),options.screenWidth);
+                    options.screenPoke=EditorGUILayout.Toggle(new GUIContent("Screen poke","Press and drag directly with the tracked index tip."),options.screenPoke);
+                    options.screenControls=(ScreenControls)EditorGUILayout.EnumPopup(new GUIContent("Screen controls","Adaptive follows movement bindings. Driving turns a left pinch into steering and two triggers. Pointer Only keeps both hands for pointing."),options.screenControls);
+                    if(options.screenControls!=ScreenControls.PointerOnly)
+                        options.screenKeys=EditorGUILayout.TextField(new GUIContent("Screen keys","Up to six KeyCode names, for example Space E Mouse1 Escape. Leave empty to detect controls."),options.screenKeys);
+                }
+                ContentOptions(options);
+                SourceOptions(options);
+                bool preview=options.profileFrames||options.recordFrameIntervals||options.drawGizmos||options.apiUsageFrame>0;
+                if(Section(ref development,"Development",preview?"Recording or drawing":"Off"))
+                {
+                    options.profileFrames=EditorGUILayout.Toggle(new GUIContent("Profile frames","Measure delivered frames and bridge script time. Adds an on-screen counter and enables profiler markers."),options.profileFrames);
+                    options.recordFrameIntervals=EditorGUILayout.Toggle(new GUIContent("Log frame intervals","Capture elapsed frame and script times in the Lens log for Tools~/frame-times.mjs. Works with the meter off."),options.recordFrameIntervals);
+                    options.drawGizmos=EditorGUILayout.Toggle(new GUIContent("Draw gizmos","Compile OnDrawGizmos, selected object callbacks and Debug lines for this export."),options.drawGizmos);
+                    options.apiUsageFrame=Math.Max(0,EditorGUILayout.IntField(new GUIContent("Log API use at frame","Standalone preview only. Enter a frame number to log executed API sites and method entries for Tools~/api-usage.mjs. Zero disables recording."),options.apiUsageFrame));
+                }
+                if(options.apiUsageFrame>0)EditorGUILayout.HelpBox("Recording adds code and runtime overhead. Set this to zero before shipping. Decode one complete API map with the matching report.json.",MessageType.Info);
+                if(options.profileFrames||options.drawGizmos||options.recordFrameIntervals)EditorGUILayout.HelpBox("Timing measures completed game updates. GPU and display times are unavailable. Turn off recordings and overlays before shipping.",MessageType.Info);
+            }
+            if(Section(ref advanced,"Advanced settings",options.warningsAsErrors?"Warnings as errors":""))
             {
                 options.warningsAsErrors=EditorGUILayout.Toggle("Warnings as errors",options.warningsAsErrors);
                 options.linearTransparency=EditorGUILayout.Toggle(new GUIContent("Linear transparency","Read the background for translucent Lit surfaces, wrist fades, default lines and uGUI images in linear projects. Profile overlapping layers on device."),options.linearTransparency);
@@ -272,7 +291,74 @@ namespace PolySpecs.Editor
                     if(path!="")Run(()=>LensBuild.Inspect(path,options),Path.GetDirectoryName(path));
                 }
             }
-            GUILayout.Space(11);
+            if(!File.Exists(options.lensStudio))
+                EditorGUILayout.HelpBox("Select the Lens Studio executable in Advanced settings.",MessageType.Warning);
+        }
+        void ContentOptions(BuildOptions options)
+        {
+            bool hasWeb=!string.IsNullOrWhiteSpace(options.webOrigins);
+            bool hosted=!string.IsNullOrEmpty(options.contentBaseUrl);
+            string status=hosted?(hasWeb?"Hosted + web":"Hosted"):(hasWeb?"Local + web":"Local");
+            if(Section(ref content,"Content and networking",status))
+            {
+                options.contentBaseUrl=EditorGUILayout.TextField(new GUIContent("Content URL","Optional HTTPS directory for binary media. Leave empty to package everything in the Lens."),options.contentBaseUrl);
+                options.webOrigins=EditorGUILayout.TextField(new GUIContent("Web origins","Space-separated exact origins for UnityWebRequest, including optional ports. Leave empty to disable requests."), options.webOrigins);
+                options.addressableKeys=EditorGUILayout.TextField(new GUIContent("Addressable keys","Extra local keys for dynamic Addressables lookups, separated by semicolons. Literal keys and Inspector references are automatic."), options.addressableKeys);
+                if (!string.IsNullOrWhiteSpace(options.webOrigins)||!string.IsNullOrEmpty(options.contentBaseUrl))
+                {
+                    options.webAdapterOrigins=EditorGUILayout.TextField(new GUIContent("HTTP adapter origins","Optional subset of Web origins with the PolySpecs endpoint installed. Enables HEAD, OPTIONS and explicit redirect limits."),options.webAdapterOrigins);
+                    options.webResponseBytes=Math.Max(0,EditorGUILayout.IntField(new GUIContent("Response limit (bytes)","Zero uses the platform limit. Set a budget on memory-constrained hosts."),options.webResponseBytes));
+                    options.allowInsecureWeb=EditorGUILayout.Toggle(new GUIContent("Experimental HTTP","Private previews only. HTTP traffic is unencrypted."),options.allowInsecureWeb);
+                }
+            }
+            if(!string.IsNullOrEmpty(options.contentBaseUrl))
+                EditorGUILayout.HelpBox("This Lens needs a connection at startup. Host the generated Content files at this URL. PolySpecs never uploads files. Use only assets you can distribute.",MessageType.Info);
+            if (!string.IsNullOrWhiteSpace(options.webOrigins)||!string.IsNullOrEmpty(options.contentBaseUrl))
+            {
+                EditorGUILayout.HelpBox(options.allowInsecureWeb?"Private preview only. HTTP requests are visible on the network. Never send credentials over HTTP.":"All game scripts share these destinations for reads and writes. Never embed secrets in the Lens.",options.allowInsecureWeb?MessageType.Warning:MessageType.Info);
+            }
+            else {options.allowInsecureWeb=false;options.webAdapterOrigins="";}
+        }
+        void SourceOptions(BuildOptions options)
+        {
+            string scenes=options.includeBuildScenes?"Build scenes":"Active scene";
+            if(Section(ref sources,"Scenes and code",options.runUnityBuild?scenes+" + callbacks":scenes))
+            {
+                options.includeBuildScenes=EditorGUILayout.Toggle("Include build scenes",options.includeBuildScenes);
+                if(options.native)options.nativePluginRoots=EditorGUILayout.TextField(new GUIContent("Native source folders",
+                    "Leave empty to find reachable C/C++ sources under Plugins. Separate trusted project or package folders with semicolons."),options.nativePluginRoots);
+                options.runUnityBuild=EditorGUILayout.Toggle(new GUIContent("Unity build callbacks",
+                    "Run a temporary desktop player build to prepare generated assets before capture."),options.runUnityBuild);
+                EditorGUILayout.LabelField(new GUIContent("Additional source packages","Optional Unity package IDs, one per line. Compile their reachable player C# in standalone builds. Third-party packages are discovered automatically."));
+                string sourceIds=string.Join("\n",options.managedPackages??Array.Empty<string>());
+                string editedIds=EditorGUILayout.TextArea(sourceIds,GUILayout.MinHeight(36),GUILayout.MaxHeight(120));
+                if(sourceIds!=editedIds)options.managedPackages=editedIds.Replace("\r\n","\n").Split('\n');
+                EditorGUILayout.LabelField(new GUIContent("Launch arguments", "One public argument per line. The package ID is argument zero. Anyone with the Lens can read these values."));
+                string before=string.Join("\n",options.launchArguments??Array.Empty<string>());
+                string after=EditorGUILayout.TextArea(before,GUILayout.MinHeight(36),GUILayout.MaxHeight(120));
+                if(after!=before)options.launchArguments=string.IsNullOrEmpty(after)?Array.Empty<string>():after.Replace("\r\n","\n").Split('\n');
+                if(!VfxBaker.Busy)
+                {
+                    if(GUILayout.Button("Bake Visual Effect Graphs"))Try(()=>VfxBaker.Begin(options.includeBuildScenes));
+                    if(VfxBaker.Status!="Ready")EditorGUILayout.LabelField(VfxBaker.Status,EditorStyles.wordWrappedMiniLabel);
+                }
+            }
+            if(VfxBaker.Busy)
+            {
+                EditorGUILayout.HelpBox(VfxBaker.Status,MessageType.Info);
+                if(GUILayout.Button("Cancel effect bake"))VfxBaker.Cancel();
+                Repaint();
+            }
+            if(options.runUnityBuild)EditorGUILayout.HelpBox(
+                "Build and Export run Unity's desktop build first. Save all open scenes. Installed callbacks can change project assets or perform other build steps. PolySpecs removes the temporary player. Analyze reads the current Editor state.",
+                MessageType.Warning);
+            if(options.launchArguments?.Any(value=>!string.IsNullOrEmpty(value))==true)
+                EditorGUILayout.HelpBox("Arguments ship in the Lens. Keep secrets out of this field.",MessageType.Info);
+            if(options.includeBuildScenes)EditorGUILayout.HelpBox("Starts in the active scene. Enabled Build Settings scenes share one package and size budget.",MessageType.Info);
+        }
+        void BuildActions()
+        {
+            GUILayout.Space(5);
             using(new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
             using(new EditorGUILayout.HorizontalScope())
             {
@@ -282,8 +368,7 @@ namespace PolySpecs.Editor
             }
             if(EditorApplication.isPlayingOrWillChangePlaymode)
                 EditorGUILayout.HelpBox("Exit Play Mode to package a scene. Use Play to Lens for live preview.",MessageType.Info);
-            if(!File.Exists(options.lensStudio))
-                EditorGUILayout.HelpBox("Select the Lens Studio executable in Advanced settings.",MessageType.Warning);
+            GUILayout.Space(9);
         }
         void LivePanel()
         {
@@ -371,11 +456,12 @@ namespace PolySpecs.Editor
         void Run(Func<BuildReport> action,string dir)
         {
             Try(()=>{
-                report=null;output=dir;scroll=Vector2.zero;
+                report=null;output=dir;scroll=Vector2.zero;changed=false;
                 try
                 {
                     EditorUtility.DisplayProgressBar("PolySpecs","Checking scene and package…",.45f);
                     report=action();
+                    reportSettings=Hash128.Compute(JsonUtility.ToJson(Options));
                 }
                 finally{EditorUtility.ClearProgressBar();}
             });
@@ -398,11 +484,13 @@ namespace PolySpecs.Editor
         {
             GUILayout.Space(8);
             var r=report;
+            if(changed)EditorGUILayout.HelpBox("Showing the previous result. Run Analyze or build again to apply your settings.",MessageType.Info);
             using(new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
                 Heading((r.Failed?"Needs attention":r.accepted?"Verified package":r.sourceBytes>0?"Project exported":"Analysis complete")+"    /    "+(r.scene??r.packageId));
                 if(r.objects>0)
                     EditorGUILayout.LabelField($"{r.objects:N0} objects    •    {r.meshes:N0} meshes    •    {r.triangles:N0} unique triangles    •    {r.methods} methods",EditorStyles.miniLabel);
+                if(r.contentFiles>0)EditorGUILayout.HelpBox("Host "+r.contentFiles+" files from Content. Download per launch "+Size(r.contentBytes)+".",MessageType.Info);
                 if(r.packageBytes>0)
                 {
                     EditorGUILayout.LabelField(Size(r.packageBytes)+"  /  "+Size(r.budgetBytes),
@@ -454,13 +542,14 @@ namespace PolySpecs.Editor
                     if(ActionButton("Analyze scene",true))Analyze();
                 return;
             }
+            if(changed)EditorGUILayout.HelpBox("These diagnostics use the previous settings. Analyze again to refresh them.",MessageType.Info);
             filter=EditorGUILayout.TextField(filter,EditorStyles.toolbarSearchField);
             bool Match(string value)=>string.IsNullOrEmpty(filter)||value.IndexOf(filter,StringComparison.OrdinalIgnoreCase)>=0;
             if(report.rendererFeatures.Count>0){
                 Heading("URP renderer features");
                 foreach(var feature in report.rendererFeatures)EditorGUILayout.LabelField(feature,EditorStyles.wordWrappedLabel);
             }
-            Heading(report.issues.Count+" diagnostics");
+            Heading(report.issues.Count==1?"1 diagnostic":report.issues.Count+" diagnostics");
             foreach(var issue in report.issues.Where(i=>Match(i.path+" "+i.message+" "+i.code)).OrderBy(i=>i.severity))
             {
                 using(new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
@@ -474,6 +563,15 @@ namespace PolySpecs.Editor
             }
             if(report.issues.Count==0)EditorGUILayout.LabelField("No known blockers. Test the Lens in Simulator.",EditorStyles.wordWrappedLabel);
             if(GUILayout.Button("Copy JSON report"))EditorGUIUtility.systemCopyBuffer=report.ToJson();
+            Heading("Assets before compression");
+            foreach(var entry in report.assets.OrderByDescending(x=>x.Value).Where(x=>Match(x.Key)).Take(60))
+            {
+                using(new EditorGUILayout.HorizontalScope())
+                {
+                    EditorGUILayout.LabelField(entry.Key,EditorStyles.miniLabel);
+                    GUILayout.Label(Size(entry.Value),EditorStyles.miniBoldLabel,GUILayout.Width(78));
+                }
+            }
             if(report.managedMethods.Count>0){
                 Heading("Reachable methods by assembly");
                 foreach(var row in report.managedMethods.Where(a=>Match(a.Key)))
@@ -486,15 +584,6 @@ namespace PolySpecs.Editor
                 foreach(var row in visible.Take(50))
                     EditorGUILayout.LabelField(row.Value+"   "+row.Key,EditorStyles.wordWrappedMiniLabel);
                 if(visible.Length>50)EditorGUILayout.LabelField("Showing 50 of "+visible.Length+". Search above or copy the JSON report.");
-            }
-            Heading("Assets before package compression");
-            foreach(var entry in report.assets.OrderByDescending(x=>x.Value).Where(x=>Match(x.Key)).Take(60))
-            {
-                using(new EditorGUILayout.HorizontalScope())
-                {
-                    EditorGUILayout.LabelField(entry.Key,EditorStyles.miniLabel);
-                    GUILayout.Label(Size(entry.Value),EditorStyles.miniBoldLabel,GUILayout.Width(78));
-                }
             }
         }
     }

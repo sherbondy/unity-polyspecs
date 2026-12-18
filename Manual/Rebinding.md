@@ -10,7 +10,7 @@ The example runs the exported C# component in your browser. Buttons supply simul
 
 ## Choose the owner
 
-- For an existing [project-wide action](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/ProjectWideActions.html), use [InputSystem.actions](https://polyspecs.dev/bindings/unityengine-inputsystem/#type-inputsystem-inputsystem--actions). Its maps start enabled. Guard against a missing project asset.
+- For an existing [project-wide action](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/about-project-wide-actions.html), use [InputSystem.actions](https://polyspecs.dev/bindings/unityengine-inputsystem/#type-inputsystem-inputsystem--actions). Its maps start enabled. Guard against a missing project asset.
 - With [PlayerInput](https://polyspecs.dev/bindings/unityengine-inputsystem/#type-inputsystem-playerinput), find the action on `playerInput.actions`. A player can have its own copy. Keep the settings action on a separate map so disabling gameplay does not disable the menu.
 - The example below owns one **Button** action for its lifetime. Use a separate asset if your game already manages a shared map.
 
@@ -130,11 +130,11 @@ public sealed class ControlPicker : MonoBehaviour
 | [Binding operations](https://polyspecs.dev/bindings/unityengine-inputsystem/#type-inputsystem-inputactionrebindingextensions) | Apply by action index, path or group. `AddBinding` returns a map index. `action.ChangeBinding` uses an index within that action. They can differ on interleaved maps. |
 | [RebindingOperation](https://polyspecs.dev/bindings/unityengine-inputsystem/#type-inputsystem-inputactionrebindingextensions-rebindingoperation) | Disable the target first. Dispose on completion and cancellation. Bind one part of a composite at a time. Use an explicit cancel path for a Button. |
 | [InputAction](https://polyspecs.dev/bindings/unityengine-inputsystem/#type-inputsystem-inputaction) | Check `enabled`, `activeControl` and `WasPerformedThisFrame()`. A captured button stays suppressed through release. A previously held button normally waits for a change when re-enabled. |
-| [Unity binding guide](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/ActionBindings.html) | Use the binding ID to find a saved override. Apply and remove it on the same action graph the player reads. |
+| [Unity binding guide](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/bindings.html) | Use the binding ID to find a saved override. Apply and remove it on the same action graph the player reads. |
 
 ## Route PlayerInput notifications
 
-A [PlayerInput component](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/PlayerInput.html) with **Send Messages** routes a **Move** action to `OnMove(InputValue value)` on that object. Read `value.Get<Vector2>()` inside the callback. The value expires when the callback returns. **Broadcast Messages** also reaches active descendants. Both message modes deliver performed actions and a final canceled value for a **Value** action.
+A [PlayerInput component](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/player-input-component.html) with **Send Messages** routes a **Move** action to `OnMove(InputValue value)` on that object. Read `value.Get<Vector2>()` inside the callback. The value expires when the callback returns. **Broadcast Messages** also reaches active descendants. Both message modes deliver performed actions and a final canceled value for a **Value** action.
 
 For **Invoke Unity Events**, assign the target and method in the Inspector. For **Invoke C Sharp Events**, subscribe to `player.onActionTriggered` and unsubscribe on disable. Both can observe started, performed and canceled phases. `DeactivateInput()` leaves the chosen map selected. Disabling the component ends that selection. Re-enabling starts the default map.
 
@@ -155,7 +155,7 @@ public static class Lobby
 }
 ```
 
-Check `player.devices`, `player.currentControlScheme` and `player.hasMissingRequiredDevices` after joining. To change the active map, call `SwitchCurrentActionMap`. Listen for device loss and recovery before offering a reconnect prompt. For direct pairing, see Unity’s [InputUser API](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/api/UnityEngine.InputSystem.Users.InputUser.html).
+Check `player.devices`, `player.currentControlScheme` and `player.hasMissingRequiredDevices` after joining. To change the active map, call `SwitchCurrentActionMap`. Listen for device loss and recovery before offering a reconnect prompt. For direct pairing, see Unity’s [InputUser API](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/api/UnityEngine.InputSystem.Users.InputUser.html).
 
 The [pairing test](../Validation/simulator/pairing.json) covers prefab joins, four notification modes, device changes, replacing an action asset at runtime and registered C# processors. Its two players use distinct logical devices. The host exposes one gamepad, one keyboard and one mouse. It cannot distinguish two physical gamepads through the same input channel. Use Play to Lens for a project that needs `PlayerInputManager`, separate per-player UI modules or vendor-specific device layouts.
 

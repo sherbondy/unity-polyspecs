@@ -176,7 +176,7 @@ function polyActions(M,S){
                 c[on?'down':'up']=frame();
             }
             if(touch)contacts().stamp(c);
-            else if(!consumed&&!c.physical&&!(c.device==='gamepad'&&sources.hasGamepad()||c.device==='keyboard'&&sources.hasKeys())&&
+            else if(!consumed&&!c.physical&&!S.panel?.assigned(c)&&!(c.device==='gamepad'&&sources.hasGamepad()||c.device==='keyboard'&&sources.hasKeys())&&
                 ['press','leftbutton','primarytouch/press','space','enter','anykey','buttonsouth'].includes(c.name)){
                 if(S.input.down)c.down=frame();
                 if(S.input.up)c.up=frame();

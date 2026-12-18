@@ -61,11 +61,11 @@ public sealed class PassengerCard : MonoBehaviour
 - Use `IntegerField` for seat counts. Signed and unsigned 32-bit and 64-bit fields, `FloatField` and `DoubleField` have distinct value types. Test signs, decimal input and formatting on your target keyboard.
 - Only one field owns the keyboard. Test changing focus and disabling the active field. Use short single-line text. Verify composition, locale-specific number formats and caret spacing separately. Masking a field only changes its display. Keep sensitive data out of previews.
 
-See [TextField in Unity](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/UIElements.TextField.html) and [PolySpecs field bindings](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-textfield). For Canvas projects use [uGUI and TMP input](Text.md).
+See [TextField in Unity](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/UIElements.TextField.html) and [PolySpecs field bindings](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-textfield). For Canvas projects use [uGUI and TMP input](Text.md).
 
 ## Reuse rows
 
-Give a [ListView](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/UIElements.ListView.html) a fixed row height, a factory and a bind callback. Each time a row becomes visible, replace all of its data. Keep selection on the list. A pooled row can represent a different sailing after a drag.
+Give a [ListView](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/UIElements.ListView.html) a fixed row height, a factory and a bind callback. Each time a row becomes visible, replace all of its data. Keep selection on the list. A pooled row can represent a different sailing after a drag.
 
 ```csharp
 // Inside OnEnable, given a ListView and a List<string> of departures.
@@ -80,7 +80,7 @@ view.verticalPageSize = routes.fixedItemHeight;
 
 Use `RefreshItem(i)` after editing one entry and `RefreshItems()` after changing the collection. Release row-specific subscriptions in `unbindItem`. With AutoAssign, a row gets the collection as its data source and an indexed property path.
 
-The [sample script](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.samples/Runtime/FerryDesk.cs) uses `view.verticalScroller.ScrollPageDown(5)` for **Later**. The large buttons and the small arrows share the same scroll position. Inspect [ScrollView](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/UIElements.ScrollView.html) and the [standalone list calls](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-listview).
+The [sample script](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.samples/Runtime/FerryDesk.cs) uses `view.verticalScroller.ScrollPageDown(5)` for **Later**. The large buttons and the small arrows share the same scroll position. Inspect [ScrollView](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/UIElements.ScrollView.html) and the [standalone list calls](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-listview).
 
 Use fixed heights for predictable paging. Dynamic heights use estimates until a row has been bound. Keep the visible pool, including spare rows, within 256 elements. Check nested scrolling, custom row controls and drag behavior in Simulator. Reordering, built-in headers and footers, and horizontal ListView scrolling need separate handling.
 

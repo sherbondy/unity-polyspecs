@@ -1,0 +1,37 @@
+{
+  "label": "conversion",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.conversion",
+  "packageSha256": "59551bf59bbc816335e80ea1637108716f745eb200b9dfe55d8e47395fb548eb",
+  "scriptSha256": "a5ef967168cdfce26a5f6f8515bdd81a5b465f24a6a5165f749e9976565e1548",
+  "packageBytes": 544305,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 3,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 3 methods | NDK",
+    "Mathematics | 14 conversions and 72 values matched Unity PASS",
+    "60 frames | 2 objects"
+  ],
+  "usage": {
+    "id": "f70a39ac3eba1f9afea1149805cacee89098ff72b2c62379c0dabb8ea9400df5",
+    "slots": 73,
+    "methods": 3,
+    "bits": "////////////Dw==",
+    "siteDeclarations": 73,
+    "reached": 73,
+    "emittedMethods": 3,
+    "entered": 3,
+    "enteredPublicDeclarations": 2
+  }
+}

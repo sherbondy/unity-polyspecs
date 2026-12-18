@@ -247,11 +247,17 @@ function polyCameras(M,S){
     }
     let current=null;
     const available=n=>!!n?.components.Camera?.$enabled&&S.active(n)&&!n.prefab&&!n.dead;
-    const enabled=()=>S.nodes.filter(available).sort((a,b)=>(a.projection.depth||0)-(b.projection.depth||0));
+    // Preserve scene order for equal depths. Camera creation, destruction
+    // and changes in root order invalidate membership. Every read still
+    // checks enablement, depth, tags and the current target.
+    let instances=null;
+    function invalidate(){instances=null}
+    function all(){return instances||(instances=S.nodes.filter(n=>n.projection&&!n.dead))}
+    const enabled=()=>all().filter(available).sort((a,b)=>(a.projection.depth||0)-(b.projection.depth||0));
     function main(){
         const primary=S.map[S.doc.camera];
         if(available(primary)&&primary.tag==='MainCamera')return primary.components.Camera;
-        const tagged=S.nodes.find(n=>n.tag==='MainCamera'&&available(n));
+        const tagged=all().find(n=>n.tag==='MainCamera'&&available(n));
         return (tagged||available(primary)&&primary)?.components?.Camera||null;
     }
     const fields={orthographic:'ortho',orthographicSize:'size',fieldOfView:'fov',nearClipPlane:'near',
@@ -475,6 +481,7 @@ function polyCameras(M,S){
         }
     }
     function init(n,l){
+        invalidate();
         if(n.raw?.universal)additional(n);
         if(n.raw?.pixelCamera)attachGrid(n,n.raw.pixelCamera);
         n.projection=Object.assign({aspect:S.doc.aspect||1.5,fov:S.doc.fov||40,ortho:!!S.doc.ortho,size:S.doc.ortho||5,
@@ -668,5 +675,5 @@ function polyCameras(M,S){
         if(name.startsWith('get_'))return x[name.slice(4)]||0;
         x[name.slice(4)]=args[0];
     }
-    return {grid,attachGrid,gridCall,call,init,enabled,xr,scaleCall,scales,obscurance,prepareViews,extension,additional,automatic,hydrate,snapshot,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels};
+    return {grid,attachGrid,gridCall,call,init,all,invalidate,enabled,xr,scaleCall,scales,obscurance,prepareViews,extension,additional,automatic,hydrate,snapshot,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels};
 }

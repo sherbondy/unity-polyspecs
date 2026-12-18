@@ -17,7 +17,7 @@ namespace PolySpecs.Editor
         readonly List<(JObject node,UIE.StyleSheet[] sheets,string[] locks)> sheetNodes =
             new List<(JObject,UIE.StyleSheet[],string[])>();
         const BindingFlags StyleMembers=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
-        static string[] InlineRules(UIE.VisualElement element)
+        internal static string[] InlineRules(UIE.VisualElement element)
         {
             // UXML inline declarations have higher priority than USS. The
             // public IStyle getter only exposes overrides written by a script.
@@ -27,10 +27,24 @@ namespace PolySpecs.Editor
             var rule=field.GetValue(style);
             if(rule==null)return Array.Empty<string>();
             var ids=rule.GetType().GetField("propertyIds",StyleMembers);
-            if(ids==null)return null;
-            if(!(ids.GetValue(rule) is Array values))return Array.Empty<string>();
-            return values.Cast<object>().Select(v=>v.ToString()).Where(s=>s.Length>0)
-                .Select(s=>char.ToLowerInvariant(s[0])+s.Substring(1)).Distinct().ToArray();
+            IEnumerable<object> names;
+            if(ids!=null){
+                if(!(ids.GetValue(rule) is Array values))return Array.Empty<string>();
+                names=values.Cast<object>();
+            }else{
+                // In Unity 6.7 the imported StyleRule owns the IDs. Only
+                // include properties actually present on this UXML node.
+                // Reading the computed style would also lock inherited values.
+                var source=rule.GetType().GetField("rule",StyleMembers);
+                var properties=source?.FieldType.GetField("m_Properties",StyleMembers);
+                var id=properties?.FieldType.GetElementType()?.GetField("m_Id",StyleMembers);
+                if(id==null||!id.FieldType.IsEnum)return null;
+                var imported=source.GetValue(rule);
+                if(imported==null||!(properties.GetValue(imported) is Array entries))return Array.Empty<string>();
+                names=entries.Cast<object>().Where(entry=>entry!=null).Select(id.GetValue);
+            }
+            return names.Select(v=>v.ToString()).Where(s=>s.Length>0&&s!="Custom"&&s!="Unknown")
+                .Select(s=>char.ToLowerInvariant(s[0])+s.Substring(1)).Distinct(StringComparer.Ordinal).ToArray();
         }
 
         void RecordStyles(UIE.VisualElement element,JObject node)
@@ -190,10 +204,10 @@ namespace PolySpecs.Editor
             var dimensions=so.FindProperty("dimensions");
             var strings=so.FindProperty("strings");
             var imports=so.FindProperty("imports");
-            if(selectors==null||rules==null||floats==null||colors==null||dimensions==null||strings==null)
+            if(rules==null||floats==null||colors==null||dimensions==null||strings==null)
                 throw new NotSupportedException("The Editor uses a different imported StyleSheet schema.");
-            if(rules.arraySize>2048||selectors.arraySize>4096)
-                throw new NotSupportedException("Split the runtime sheet into at most 2,048 rules and 4,096 selectors.");
+            const string limit="Split the runtime sheet into at most 2,048 rules and 4,096 selectors.";
+            if(rules.arraySize>2048||selectors?.arraySize>4096)throw new NotSupportedException(limit);
             if(imports!=null&&imports.arraySize>0){
                 var dependencies=new JArray();
                 for(int j=0;j<imports.arraySize;j++){
@@ -208,6 +222,39 @@ namespace PolySpecs.Editor
             static IEnumerable<SerializedProperty> Items(SerializedProperty values)
             {
                 for(int i=0;i<values.arraySize;i++)yield return values.GetArrayElementAtIndex(i);
+            }
+            // Unity 6.7 stores selectors under each rule and serializes property
+            // IDs instead of names. Resolve IDs with this Editor's own table.
+            IEnumerable<(SerializedProperty item,int index)> Selectors()
+            {
+                if(selectors!=null){
+                    foreach(var item in Items(selectors))
+                        yield return (item,item.FindPropertyRelative("ruleIndex").intValue);
+                    yield break;
+                }
+                int total=0;
+                for(int index=0;index<rules.arraySize;index++){
+                    var list=rules.GetArrayElementAtIndex(index).FindPropertyRelative("m_ComplexSelectors");
+                    if(list==null)throw new NotSupportedException("Unknown imported StyleSheet selector layout.");
+                    if(list.arraySize>4096-total)throw new NotSupportedException(limit);
+                    total+=list.arraySize;
+                    foreach(var item in Items(list))yield return (item,index);
+                }
+            }
+            Dictionary<int,string> names=null;
+            string PropertyName(SerializedProperty property)
+            {
+                var legacy=property.FindPropertyRelative("m_Name");
+                if(legacy!=null)return legacy.stringValue;
+                var id=property.FindPropertyRelative("m_Id");
+                if(id==null)throw new NotSupportedException("Unknown imported style property layout.");
+                var custom=property.FindPropertyRelative("m_CustomName")?.stringValue;
+                if(!string.IsNullOrEmpty(custom))return custom;
+                names??=PanelPropertyIds().Properties().GroupBy(p=>(int)p.Value)
+                    .ToDictionary(g=>g.Key,g=>g.First().Name);
+                if(names.TryGetValue(id.intValue,out var name))return name;
+                int index=id.enumValueIndex;
+                return index>=0&&index<id.enumNames.Length?id.enumNames[index]:"property "+id.intValue;
             }
             JToken Decode(SerializedProperty value)
             {
@@ -238,7 +285,7 @@ namespace PolySpecs.Editor
             foreach(var rule in Items(rules)){
                 var properties=new JObject();
                 foreach(var p in Items(rule.FindPropertyRelative("m_Properties"))){
-                    var name=p.FindPropertyRelative("m_Name").stringValue;
+                    var name=PropertyName(p);
                     var values=Items(p.FindPropertyRelative("m_Values")).Select(Decode).ToArray();
                     if(name=="transition"||name.StartsWith("transition-",StringComparison.Ordinal)){
                         if(!TransitionProperty(name,values,properties))warnings.Add(name);
@@ -252,8 +299,7 @@ namespace PolySpecs.Editor
                 }
                 propertySets.Add(properties);
             }
-            foreach(var complex in Items(selectors)){
-                int index=complex.FindPropertyRelative("ruleIndex").intValue;
+            foreach(var (complex,index) in Selectors()){
                 if(index<0||index>=propertySets.Count||!propertySets[index].HasValues)continue;
                 var conditions=new JArray();
                 bool valid=true;
@@ -277,7 +323,12 @@ namespace PolySpecs.Editor
                     conditions.Add(tests);
                 }
                 if(!valid||conditions.Count==0||conditions.Count>32){warnings.Add("selector");continue;}
-                result.Add(new JObject{{"specificity",complex.FindPropertyRelative("m_Specificity").intValue},
+                var specificity=complex.FindPropertyRelative("m_Specificity");
+                if(specificity?.propertyType==SerializedPropertyType.Generic)
+                    specificity=specificity.FindPropertyRelative("m_Score");
+                if(specificity?.propertyType!=SerializedPropertyType.Integer)
+                    throw new NotSupportedException("Unknown imported selector specificity.");
+                result.Add(new JObject{{"specificity",specificity.intValue},
                     {"parts",conditions},{"index",index}});
             }
             if(warnings.Count>0)report.Warn("PS195",path,sheet.name+" uses USS features outside runtime styling. Review "+

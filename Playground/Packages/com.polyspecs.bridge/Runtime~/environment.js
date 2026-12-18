@@ -146,7 +146,7 @@ function polyEnvironment(M,S){
 
     // Nanoseconds relative to this mount. Subtract the start before
     // storing any counters so timestamps stay within JS integer precision.
-    const timing=!!(p.measure||p.sampling);
+    const timing=!!(p.measure||p.sampling||p.intervals);
     const now=S.adapter.nanos||(()=>Date.now()*1e6);
     const origin=timing?now():0;
     const stamp=()=>Math.max(0,Math.round(now()-origin));
@@ -157,6 +157,56 @@ function polyEnvironment(M,S){
     let spill=0,token=0;
     let enabled=!!p.measure,capture=false,start=0,elapsed=0;
     let windowTime=0,windowCount=0,windowBusy=0,windowPeak=0,windowWork=0;
+    // Interval n runs from the end of update n-1 to the end of update n.
+    // The first completed update is the origin, never a partial interval.
+    // Include pauses and loads. Replays can supply any dt to the game.
+    let previous=-1,serial=0,chunk=0,chunkTime=0;
+    const values=p.measure?[]:null,stream=p.intervals?[]:null;
+    const clock=S.adapter.nanos?'ns':'ms';
+    function delivery(end,spent){
+        const bad=!Number.isSafeInteger(end)||!Number.isSafeInteger(start)||end<previous||start>end||start<previous;
+        if(bad){
+            if(stream&&S.adapter.log)S.adapter.log('Frame intervals | clock fault');
+            previous=-1;
+            windowTime=windowCount=windowBusy=windowPeak=windowWork=chunkTime=0;
+            if(values)values.length=0;
+            if(stream)stream.length=0;
+            samples.clear();
+            return;
+        }
+        if(previous<0){
+            previous=end;samples.clear();
+            if(stream&&S.adapter.log)S.adapter.log('Frame intervals | begin '+clock);
+            return;
+        }
+        const interval=end-previous;
+        previous=end;
+        serial++;
+        if(stream){
+            if(!stream.length)chunk=serial;
+            stream.push(interval+':'+(end-start));
+            chunkTime+=interval;
+            // Keep records below the console line cap on both platforms.
+            if(stream.length>=24||chunkTime>=1e9){
+                if(S.adapter.log)S.adapter.log('Frame intervals | '+chunk+' '+stream.length+' '+stream.join(' '));
+                chunkTime=stream.length=0;
+            }
+        }
+        if(!p.measure)return;
+        values.push(interval);
+        windowCount++;windowTime+=interval;windowBusy+=spent;
+        windowPeak=Math.max(windowPeak,spent);windowWork=Math.max(windowWork,S.lastWork||0);
+        if(windowTime>=1e9||windowCount>=240){
+            values.sort((a,b)=>a-b);
+            const p95=values[Math.ceil(windowCount*.95)-1]/1e6;
+            const fps=windowTime?windowCount*1e9/windowTime:0;
+            const report={fps,p95,count:windowCount,elapsedNs:windowTime,ms:windowBusy/windowCount,
+                peak:windowPeak,work:windowWork,samples:Array.from(samples.values())};
+            samples.clear();values.length=0;
+            windowCount=windowTime=windowBusy=windowPeak=windowWork=0;
+            if(report.elapsedNs&&S.adapter.report)S.adapter.report(report);
+        }
+    }
     function frames(name,count,dst){
         switch(name){
             case 'IsFeatureEnabled':return +timing;
@@ -251,19 +301,16 @@ function polyEnvironment(M,S){
         }
         open.length=spill=0;
         if(meters)meters.finish(Math.max(0,end-start));
-        if(!p.measure)return;
-        windowCount++;windowTime+=elapsed;windowBusy+=spent;
-        windowPeak=Math.max(windowPeak,spent);windowWork=Math.max(windowWork,S.lastWork||0);
-        if(windowTime>=1){
-            const fps=windowCount/windowTime;
-            const avg=windowBusy/windowCount;
-            const report={fps,ms:avg,peak:windowPeak,work:windowWork,samples:Array.from(samples.values())};
-            samples.clear();
-            if(S.adapter.report)S.adapter.report(report);
-            windowCount=windowTime=windowBusy=windowPeak=windowWork=0;
-        }
+        if(p.measure||p.intervals)delivery(end,spent);
     }
     return {application,device,quality,scale,profile,meters,frames,begin,log,close,finish:timing?finish:null,
+        shadowRange(directional){
+            const pipeline=active(),level=levels[index];
+            if(!level)return;
+            if(!pipeline)return level.shadows===0?0:level.shadowDistance;
+            if((directional?pipeline.supportsMainLightShadows:pipeline.supportsAdditionalLightShadows)===false)return 0;
+            return pipeline.shadowDistance;
+        },
         get level(){return levels[index]},get quit(){return quitting},debug:!!p.measure,
         focus(value){if(events.focusChanged)S.broadcast(events.focusChanged,[+value])},
         before(){if(events.onBeforeRender)S.broadcast(events.onBeforeRender,[])}};
@@ -279,9 +326,9 @@ function polyFrameMeter(child,log,remember){
     value.text='Measuring frame time…';
     let last=0;
     return function(report){
-        value.text=Math.round(report.fps)+' fps   /   '+report.ms.toFixed(1)+' ms tick   /   '+report.peak.toFixed(1)+' ms peak';
+        value.text=report.fps.toFixed(1)+' fps   /   '+report.p95.toFixed(1)+' ms p95   /   '+report.ms.toFixed(1)+' ms tick';
         const top=report.samples.sort((a,b)=>b.ns-a.ns).slice(0,4);
-        if(last++%5===0)log('Frame meter | '+value.text+' | '+report.work+' steps peak'+
+        if(last++%5===0)log('Frame meter | '+value.text+' | '+report.peak.toFixed(1)+' ms peak | '+report.work+' steps peak'+
             top.map(a=>' | '+a.name+' x'+a.calls+' '+(a.ns/1e6).toFixed(2)+' ms total').join(''));
     };
 }

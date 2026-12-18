@@ -176,6 +176,33 @@ namespace PolySpecs.Editor
             entry["aspect"]=ScreenAspect(camera,volume);
             entry["ortho"]=camera&&camera.orthographic?camera.orthographicSize:0;
         }
+        // Serialized objects in different single-load levels do not all
+        // occupy the live hierarchy. Templates, including their children,
+        // are always resident. Runtime loads must also account for instances
+        // and any DontDestroyOnLoad roots retained by the game.
+        void CheckObjectBudget(Scene first,JArray nodes)
+        {
+            const int maxCatalog=65536, maxLoaded=32768;
+            if(nodes.Count>maxCatalog){
+                report.Error("PS124",first.name,"More than 65,536 serialized objects. Split the scene catalog or exclude unused roots.");
+                return;
+            }
+            if(nodes.Count<=maxLoaded)return;
+            int templates=nodes.Count(n=>n["prefab"]!=null);
+            int start=catalog.Count==0?0:(int)catalog[0]["index"];
+            var levels=nodes.Where(n=>n["prefab"]==null).GroupBy(n=>(int?)n["scene"]??start)
+                .ToDictionary(g=>g.Key,g=>g.Count());
+            if(catalog.Count==0){
+                report.Error("PS124",first.name,"More than 32,768 loaded objects, including templates. Split the scene or exclude unused roots.");
+                return;
+            }
+            foreach(var level in catalog){
+                int total=templates+(levels.TryGetValue((int)level["index"],out int count)?count:0);
+                if(total>maxLoaded)report.Error("PS124",(string)level["name"],
+                    total+" loaded objects including "+templates+" templates. Reduce this level to 32,768 or fewer.");
+            }
+        }
+
         void SceneData(Scene first)
         {
             if(live||!Standalone||!Bundled&&!scripts.UsesScenes)return;

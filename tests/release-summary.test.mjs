@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {checkSummary,releaseSummary,usageSummary} from '../tools/release-summary.mjs';
+import {editorOf} from '../tools/unity-version.mjs';
+import {checkSummary,releaseSummary,usageSummary,targetSummary} from '../tools/release-summary.mjs';
 
 const load=p=>JSON.parse(readFileSync(p,'utf8'));
 test('usage counts follow the matching release and reject impossible or ambiguous evidence',()=>{
@@ -45,4 +46,26 @@ test('the release note retains all the original scenes and both Unity baselines'
     }
     parity.releases[version].score+=2.5;
     assert.throws(()=>releaseSummary(version,parity,samples));
+});
+
+test('the current Unity target, test counts and signed Arcade sizes must agree',()=>{
+    const data=[load('Validation/edit-mode.json'),load('Validation/play-mode.json'),load('Validation/arcade.json')];
+    const editor=editorOf();
+    const text=targetSummary(editor,...data);
+    for(const token of [editor,data[0].checks.length+' [Edit Mode]',data[1].checks.length+' [Play Mode]',
+        data[2].length+' signed'])assert(text.includes(token));
+    for(const change of [
+        ([e])=>e.unity='6000.0.0f1',
+        ([,p])=>p.checks[0].result='Skipped',
+        ([,p])=>p.checks.push(p.checks[0]),
+        ([,,a])=>a.pop(),
+        ([,,a])=>a[0].unity='6000.0.0f1',
+        ([,,a])=>a[0].signatureVerified=false,
+        ([,,a])=>a[0].packageBytes=25_000_001,
+        ([,,a])=>a[0].frames=59
+    ]){
+        const next=structuredClone(data);
+        change(next);
+        assert.throws(()=>targetSummary(editor,...next));
+    }
 });

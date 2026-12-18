@@ -270,7 +270,7 @@ export function validation(){
         ]],
         ['Scene objects and C#',[
             ['<a href="/packages/">Player assemblies</a>','259 checks','<a href="/reports/playerdata.json">Eight C# clients</a> exercise managed references, project types and game data.'],
-            ['<a href="/projects/#test-a-large-3d-project">Large projects</a>','Seven scenes analyzed','<a href="/reports/game-analysis.json">Compare both projects</a>. 3D Game Kit exceeds the object limit and uses legacy post-processing.'],
+            ['<a href="/projects/#test-a-large-3d-project">Large projects</a>','Seven scenes analyzed','<a href="/reports/game-analysis.json">Compare both projects</a>. Boat Attack and 3D Game Kit pass analysis. Review material and lighting warnings for each scene.'],
             ['<a href="/projects/#boat-attack">Boat Attack</a>','One lap and rematch','<a href="/reports/regatta.json">22.30 MB signed build</a>. The Simulator averaged 1.1 frames per second with reduced textures and material fallbacks.'],
             ['<a href="/local-assets/">Local assets</a>','40 Addressables checks','<a href="/reports/address.json">Shared texture, prefab and release</a> and <a href="/reports/lookup.json">computed keys and handles</a>. <a href="/reports/delivery.json">CrateDelivery</a> runs the guide verbatim.'],
             ['<a href="/local-assets/#read-text-and-binary-data">Resource requests</a>','22 checks','<a href="/reports/quay.json">Four files and three concurrent loads</a> with UTF-8, UTF-16 and binary data.'],

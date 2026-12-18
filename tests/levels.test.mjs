@@ -173,3 +173,167 @@ test('Loading the entry scene again preserves authored roots marked DontDestroyO
     assert.notEqual(roots[1].$node,original);
     assert.equal(s.doc.camera,roots[0].$node.id);
 });
+
+function capacity(size){
+    const pier={name:'Pier',index:3,dt:.02},cove={name:'Cove',index:7,dt:.02};
+    const nodes=[
+        {id:1,name:'Keeper',scene:3},
+        {id:2,name:'Radio',scene:3,parent:1},
+        {id:3,name:'Water',scene:3},
+        {id:4,name:'Template',prefab:true}
+    ];
+    for(let i=0;i<size;i++)nodes.push({id:i+5,name:'Marker',scene:7,parent:i?5:0});
+    const s=polyScene({...pier,v:1,nodes,scenes:[pier,cove]},[]);
+    const load=mode=>{s.call(scene,'LoadScene',null,[7,mode]);s.scenes.tick()};
+    return {s,load};
+}
+test('a full resident level excludes unloaded records and admits an exact-fit transition',()=>{
+    const {s,load}=capacity(32765);
+    const keeper=s.map[1],radio=s.map[2],water=s.map[3],template=s.map[4];
+    s.scenes.keep(keeper);
+    assert.throws(()=>load(1),/32769 > 32768/);
+    assert.equal(s.scenes.loaded.length,1);
+    assert.equal(s.nodes.length,4);
+    assert(!water.dead);
+    load(0);
+    assert(water.dead);
+    assert.equal(s.nodes.length,32768);
+    assert(s.map[1]===keeper&&s.map[2]===radio&&s.map[4]===template);
+    assert.equal(s.childNodes(s.map[5]).length,32764);
+    assert.throws(()=>s.makeNode({name:'Overflow'}),/loaded object limit/);
+    assert.equal(s.nodes.length,32768);
+    assert.equal(s.scenes.loaded.length,1);
+    s.call(scene,'LoadScene',null,[3,0]);s.scenes.tick();
+    assert.equal(s.nodes.length,6);
+    assert(s.map[1]===keeper&&s.map[2]===radio&&s.map[4]===template);
+    assert.equal(s.map[5],undefined);
+});
+test('single scene overflow preserves persistent children and the active level',()=>{
+    const {s,load}=capacity(32766);
+    s.scenes.keep(s.map[1]);
+    const active=s.scenes.loaded[0];
+    s.input.held=true;
+    assert.throws(()=>load(0),/32769 > 32768/);
+    assert(s.input.held&&active.loaded);
+    assert.equal(s.scenes.loaded.length,1);
+    assert.equal(s.scenes.loaded[0],active);
+    assert.deepEqual(Array.from(s.nodes,n=>n.id),[1,2,3,4]);
+    assert.equal(s.scenes.queue.length,0);
+});
+test('hierarchy and captured clones fail before publishing any partial children',()=>{
+    const {s}=capacity(0);
+    const obj=s.map[1],packet=s.captureClone(obj);
+    assert.equal(packet.count,2);
+    while(s.nodes.length<32767)s.makeNode({name:'Fill'});
+    const before=s.nodes.length;
+    assert.throws(()=>s.duplicate(obj,[]),/32769 > 32768/);
+    assert.throws(()=>s.duplicate(null,[],null,null,packet),/32769 > 32768/);
+    assert.equal(s.nodes.length,before);
+    assert.equal(s.childNodes(obj).length,1);
+    assert(!s.nodes.some(n=>n.name.includes('(Clone)')));
+});
+test('serialized catalog and loaded hierarchy have distinct limits',()=>{
+    const records=Array.from({length:65537},(_,i)=>({id:i+1}));
+    assert.throws(()=>polyScene({v:1,nodes:records},[]),/catalog exceeds/);
+    assert.throws(()=>polyScene({v:1,nodes:records.slice(0,32769)},[]),/loaded object limit/);
+});
+
+function stagedScene({ordered=false,sliced=true,limit=false,failed=false}={}){
+    const view={scale:100,offset:[0,0,0],rotation:[0,0,0,1],origin:[0,0,-1],dt:.02,aspect:1.5,fov:40,ortho:0};
+    const a={...view,index:0,name:'Station',camera:1};
+    const b={...view,index:1,name:'Port',camera:2};
+    const nodes=[{id:1,name:'Main',camera:true,scene:0},{id:2,name:'Main',camera:true,scene:1}];
+    for(let i=0;i<200;i++)nodes.push({id:i+3,scene:1,name:'Crate'+i});
+    for(const type of ['Tide','Moon'])nodes.push({id:nodes.length+1,name:type,scene:1,scripts:[{type,fields:{},enabled:true,order:ordered&&type==="Moon"?-50:0}]});
+    const events=[],errors=[],presented=[];
+    const hooks={Awake:0,OnEnable:1,Start:2,Update:3,OnApplicationPause:5};
+    const types={Tide:{...hooks},Moon:{...hooks}};
+    const program=[
+        (s,[self])=>events.push('awake '+self.$type),
+        function* (s,[self]){
+            events.push('begin '+self.$type);
+            self.total=yield* s.loadCall(4,[11]);
+            events.push('enabled '+self.$type+' '+self.total);
+        },
+        (s,[self])=>events.push('start '+self.$type),
+        (s,[self])=>events.push('update '+self.$type),
+        function* (s,[seed]){
+            let value=seed;
+            for(let i=0;i<192;i++){
+                s.step(limit?7000:1);
+                if(s.sliceDue())yield;
+                value+=i;
+            }
+            if(failed)throw s.exception('activation');
+            return value;
+        },
+        (s,[self,state])=>events.push('pause '+self.$type+' '+state)
+    ];
+    let clock=0;
+    const s=polyScene({...a,v:1,nodes,scenes:[a,b],types,loadSteps:[1,4],symbols:{4:'Count'}},program,{
+        sceneSliceMs:sliced?2:0,loadNow:()=>clock+=3,
+        unhandled:e=>errors.push(e),sync:s=>presented.push(s.nodes.length)
+    });
+    const op=s.call(scene,'LoadSceneAsync',null,[1,0]);
+    s.tick(.02);events.length=0;presented.length=0;
+    return {s,op,events,presented,errors};
+}
+
+test('Scene activation can span host frames while holding one managed frame, presentation and budget',()=>{
+    for(const ordered of [false,true]){
+        const {s,op,events,presented}=stagedScene({ordered});
+        const result=stagedScene({ordered,sliced:false});
+        result.s.tick(.02);
+        assert.equal(result.op.isDone,1);
+        s.tick(.02);
+        let extra=0;
+        while(s.loadingScene){
+            assert.equal(s.time.frameCount,2);
+            assert.equal(s.time.time,.02);
+            assert.equal(op.progress,.9);assert.equal(op.isDone,0);
+            assert.equal(presented.length,0);
+            assert.ok(!events.some(x=>/^(start|update)/.test(x)));
+            assert.ok(++extra<60);
+            s.tick(.05);
+        }
+        assert.ok(extra>10);
+        assert.equal(op.isDone,1);assert.equal(op.progress,1);
+        assert.equal(s.time.frameCount,2);
+        assert.equal(s.time.time,.04);
+        assert.ok(Math.abs(s.time.realtimeSinceStartup-(.04+.05*extra))<1e-7);
+        assert.deepEqual(events,result.events);
+        assert.ok(events.includes('enabled Moon 18347'));
+        assert.equal(events[0],ordered?'awake Moon':'awake Tide');
+        assert.equal(s.lastWork,384);
+        assert.deepEqual(presented,[203]);
+        assert.equal(s.run(4,[1]),18337);
+    }
+});
+
+test('App suspension holds a scene transaction until its callbacks can run on a complete scene',()=>{
+    const {s,events,op}=stagedScene();
+    for(let i=0;i<50&&!events.includes('begin Tide')&&!op.isDone;i++)s.tick(.02);
+    assert.equal(s.loadingScene,true);
+    const seen=events.slice();
+    s.pause(true);
+    for(let i=0;i<60;i++)s.tick(.1);
+    assert.equal(s.paused,true);assert.deepEqual(events,seen);
+    s.pause(false);
+    for(let i=0;i<40&&s.loadingScene;i++)s.tick(.1);
+    assert.equal(op.isDone,1);
+    assert.ok(events.indexOf('pause Tide 1')>events.indexOf('enabled Moon 18347'));
+    assert.equal(events.filter(x=>x.startsWith('pause ')).length,4);
+    assert.equal(s.time.frameCount,2);
+});
+
+test('A yielded managed fault unwinds through the original method and phase. Budget failures remain fatal',()=>{
+    const {s,errors,op}=stagedScene({failed:true});
+    for(let i=0;i<40&&!op.isDone;i++)s.tick(.02);
+    assert.equal(op.isDone,1);
+    assert.deepEqual(errors.map(e=>[e.phase,e.method,e.frame]),[['OnEnable','Count',2],['OnEnable','Count',2]]);
+    const fatal=stagedScene({limit:true});
+    assert.throws(()=>{for(let i=0;i<48;i++)fatal.s.tick(.01)},/C# instruction budget exceeded/);
+    assert.equal(fatal.s.loadingScene,false);
+    assert.deepEqual(fatal.errors,[]);
+    assert.equal(fatal.op.isDone,0);
+});

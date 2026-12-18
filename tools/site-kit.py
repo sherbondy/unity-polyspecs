@@ -136,6 +136,7 @@ tool = site / "polyspecs-usage.zip"
 with zipfile.ZipFile(tool, "w") as output:
     for name in ("LICENSE", "tools/usage.py", "tools/upstream.py", "tools/usage/Program.cs",
                  "tools/usage/Usage.csproj", "Validation/projects.lock.json", "Validation/usage.json",
+                 "Playground/ProjectSettings/ProjectVersion.txt",
                  "Playground/Packages/com.polyspecs.bridge/Runtime~/bindings.json"):
         src = ROOT / name
         if src.is_symlink() or src.resolve() != src:

@@ -32,7 +32,7 @@ Adding source can reveal more dependencies. A compiled camera controller can sti
 
 If your game searches for services by attribute, compare the set of matches in Unity and on the Lens. `AppDomain.CurrentDomain.GetAssemblies()` sees linked player modules. `Assembly.GetTypes()` includes type declarations from those modules and `GetExportedTypes()` filters for visible types. A type found by name still needs its constructor and any methods you invoke to be present in the export. PS229 can flag a virtual or interface call when the compiler cannot find a reachable implementation. Check which concrete types the player creates, including closed generic types found through reflection. Dynamic assembly loading is unavailable.
 
-The [type discovery test](../Validation/simulator/libraryapi.json) searches for two implementations, reads an attribute and checks public type visibility. It also checks date providers and animation output binding.
+The [type discovery test](../Validation/simulator/libraryapi.json) searches for two implementations, reads an attribute and checks public type visibility. It also checks date providers and animation output binding. A [second discovery test](../Validation/simulator/discovery.json) creates three implementations from the reflected type list. It covers a value type, two classes with generic bases and explicit interface calls. Test the actual constructor signature, especially for types that have no public parameterless constructor.
 
 ## What ran in the Simulator
 

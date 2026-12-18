@@ -46,8 +46,8 @@ namespace PolySpecs.Measurements
         {
             var packet=new Request{
                 action=action,step=++step,sides=sides,left=left,right=right,verify=verify,
-                leftId=game.tips[0].gameObject.GetInstanceID(),rightId=game.tips[1].gameObject.GetInstanceID(),
-                starId=game.lit[0].GetInstanceID(),lit=game.lit[0].activeSelf
+                leftId=LiveObjectIds.Get(game.tips[0].gameObject),rightId=LiveObjectIds.Get(game.tips[1].gameObject),
+                starId=LiveObjectIds.Get(game.lit[0]),lit=game.lit[0].activeSelf
             };
             var message=JsonUtility.ToJson(packet);
             float until=Time.realtimeSinceStartup+14;

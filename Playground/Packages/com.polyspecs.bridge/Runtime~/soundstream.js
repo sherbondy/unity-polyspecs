@@ -4,7 +4,7 @@ function polySoundStream(module,outputs){
     const free=outputs.slice(),rate=48000;
     function decode(track){
         if(track.decoded)return track.decoded;
-        const data=Base64.decode(JSON.parse(track.encoded.getString()).song);
+        const data=track.bytes||Base64.decode(JSON.parse(track.encoded.getString()).song);
         const source=data.byteOffset||data.byteLength!==data.buffer.byteLength?new Uint8Array(data):data;
         if(module.prepare)return track.decoded=module.prepare(source);
         const info=new Uint32Array(3);

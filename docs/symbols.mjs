@@ -1,3 +1,5 @@
+import {textSources} from './textcore-sources.mjs';
+
 // Runtime keys are emitted by the compiler without a UnityEngine prefix.
 // Keep the original key for lookups, including nested types and generic arity.
 export const qualified=key=>/^(Unity|UnityEngine|UnityEditor|PolySpecs|System|TMPro)\./.test(key)?key:'UnityEngine.'+key;
@@ -23,12 +25,33 @@ export function splitCall(call){
     const dot=call.endsWith('..ctor')?call.length-6:call.lastIndexOf('.');
     return dot<1?[call,'']:[call.slice(0,dot),call.slice(dot+1)];
 }
-const vendors={addresses:'Addressables',srp:'SRP Core',timeline:'Timeline',navigation:'AI Navigation',burst:'Burst',legacy:'XR Legacy Input Helpers',
+const vendors={addresses:'Addressables',srp:'SRP Core',srp175:'SRP Core',timeline:'Timeline',navigation:'AI Navigation',burst:'Burst',legacy:'XR Legacy Input Helpers',
     xri:'XRI',xri31:'XRI',xri26:'XRI',urp12:'URP',input:'Input System',hands:'XR Hands',ugui:'uGUI',
     urp:'URP',anim:'2D Animation',coreutils:'XR Core Utilities',cine:'Cinemachine',math:'Mathematics',vfx:'Visual Effect Graph',collections:'Collections'};
+export const unityLabel=version=>version==='6000.7'?'Unity 6.7 LTS':'Unity '+version.replace(/^6000\./,'6.');
+// Some public contracts only have entries in Unity's reference source.
+// Pin line anchors to the same revision as the binding directory.
+export const sourceRoot='https://github.com/Unity-Technologies/UnityCsReference/blob/5806a4be2e81a3112ff65fa25835b23efbd4d0a8/';
+const sourceOnly={
+    UnityException:['Runtime/Export/Scripting/StackTrace.cs',55,'.ctor',62],
+    MissingComponentException:['Runtime/Export/Scripting/StackTrace.cs',88,'.ctor',95],
+    'Experimental.Rendering.GraphicsDeviceSettings':['Runtime/Export/Graphics/Graphics.bindings.cs',1691,'waitForPresentSyncPoint',1694],
+    'ParticleSystemJobs.IParticleSystemJobExtensions':['Modules/ParticleSystem/Managed/IJobParticleSystem.cs',868,'ScheduleBatch',924]
+};
+function sourceReference(key,name){
+    if(Object.hasOwn(textSources,key)){
+        const [file,type,members]=textSources[key];
+        if(name&&!Object.hasOwn(members,name))return;
+        const line=name?members[name]:type;
+        return ['Unity C# reference',sourceRoot+'Modules/TextCoreTextEngine/Managed/'+file+'#L'+line];
+    }
+    if(!Object.hasOwn(sourceOnly,key))return;
+    const [file,definition,method,member]=sourceOnly[key];
+    if(name&&name!==method)return;
+    return ['Unity C# reference',sourceRoot+file+'#L'+(name?member:definition)];
+}
 export function unityReference(refs,key,name){
-    if(!Object.hasOwn(refs.types,key))return;
-    const core='https://docs.unity3d.com/'+refs.version+'/Documentation/ScriptReference/';
+    if(!Object.hasOwn(refs.types,key))return sourceReference(key,name);
     const info=refs.types[key];
     if(!info)return;
     const [id,stem,links]=info;
@@ -40,7 +63,11 @@ export function unityReference(refs,key,name){
         return;
     }
     const suffix=name?links[name]:'';
-    if(id==='core')return ['Unity '+refs.version,core+stem+suffix+'.html'];
+    if(id==='core'||id==='6000.5'){
+        const version=id==='core'?refs.version:id;
+        const page=Array.isArray(suffix)?suffix[0]:stem+suffix;
+        return [unityLabel(version),'https://docs.unity3d.com/'+version+'/Documentation/ScriptReference/'+page+'.html'];
+    }
     const pkg=refs.packages[id],base='https://docs.unity3d.com/Packages/'+pkg+'/api/'+stem;
     const url=suffix.startsWith('.')?base+suffix+'.html':base+'.html'+(suffix?'#'+stem.replace(/\W/g,'_')+'_'+suffix:'');
     return [vendors[id]+' '+pkg.split('@')[1],url];

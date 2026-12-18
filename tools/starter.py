@@ -58,6 +58,10 @@ def scan():
             if p.is_dir() or p.name == ".DS_Store":
                 continue
             name = p.relative_to(PROJECT).as_posix()
+            # Unity 6.7 writes local Package Manager state on first launch.
+            # Exclude this exact file, still rejecting other unknown inputs.
+            if name == "ProjectSettings/PackageManager.policy":
+                continue
             if p.suffix not in EXTENSIONS or name in files:
                 raise ValueError("Unexpected project file " + name)
             data = p.read_bytes()

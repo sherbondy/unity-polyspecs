@@ -178,9 +178,11 @@ The [project reports](../Validation/game-analysis.json) cover all enabled scenes
 | Source and entry scene | Scenes | Objects | Blocking diagnostics |
 | --- | ---: | ---: | ---: |
 | [Boat Attack](https://github.com/Unity-Technologies/BoatAttack/tree/ce42648c851706a836582c66c1e2a67583223234) · `Assets/scenes/main_menu.unity` | 4 | 7,221 | 0 |
-| [3D Game Kit](https://github.com/Unity-Technologies/Gamekit3D/tree/74cb9a7c5ecc0be5c13533e33a23f11162c8e599) · `Assets/3DGamekit/Scenes/Start.unity` | 3 | 33,525 | 4 |
+| [3D Game Kit](https://github.com/Unity-Technologies/Gamekit3D/tree/74cb9a7c5ecc0be5c13533e33a23f11162c8e599) · `Assets/3DGamekit/Scenes/Start.unity` | 3 | 33,525 | 0 |
 
-3D Game Kit exceeds the 16,384-object limit across the three scenes. Its installed Cinemachine package references the legacy Post Processing Stack. That API differs from [URP volumes](Volumes.md). Both games have material and lighting warnings. Plan visual checks for water, character shading and shadows.
+Both projects pass analysis with material and lighting warnings. Check water, character shading and shadows on the target display. If Cinemachine references the legacy Post Processing Stack, include the installed `com.unity.postprocessing` package in the managed roots. Compiling that code does not translate custom effects to [URP volumes](Volumes.md).
+
+For a large game, keep the full catalog within 65,536 serialized objects and the loaded set within 32,768 objects, including templates. Count overlapping levels together when loading scenes additively. The 3D Game Kit catalog fits because its main scenes load one at a time.
 
 ### Boat Attack
 
@@ -192,9 +194,13 @@ Use the four enabled scenes in their original order. Check **Game view on screen
 
 Pinch with your right hand to choose a race in the menu. Once the countdown finishes, pinch with your left hand and move it up to accelerate. Move left or right to turn while maintaining throttle. Pull back to brake or reverse. Release to return the stick to neutral. Use the right pointer again for **Rematch**.
 
+### 3D Game Kit
+
+This project is a stress test. A signed 10.66 MB Lens used 121.35 MB of extra files served from the test Mac. The Simulator reached checkpoint five. Frames 450–750 took 454 seconds, about 0.66 fps. The full transition to Level 2 remains unverified. The [benchmark](Benchmark.md) leaves this scenario open.
+
 ## Check the original 2D projects
 
-The [source comparison](../Validation/sample-imports.json) covers the installed Asset Store downloads for the next two guides. All 105 original scripts, 10 scenes and 143 prefabs matched the archives byte for byte. Twelve materials and five settings assets differed. Check the render pipeline, UI panels and build scene list after import.
+The [source comparison](../Validation/sample-imports.json) covers the packages used for the full-game replays below. All 105 original scripts, 10 scenes and 143 prefabs matched the archives byte for byte. Twelve materials and five settings assets differed. Check the render pipeline, UI panels and build scene list after import.
 
 ## Gem Hunter Match
 
@@ -218,14 +224,24 @@ The [five-scene build](../Validation/simulator/gem-scenes.json) measures 18,977,
 
 ## Happy Harvest
 
-Get [Happy Harvest from Unity](https://assetstore.unity.com/packages/templates/packs/happy-harvest-2d-sample-project-259218) separately. Open **MainMenu**. Include **Loader**, **House_Interior** and **Farm_Outdoor**. Set **Screen keys** to `Q E F5 F9` and use **Adaptive** movement. Set the texture limit to 1024. The [four-scene Lens](../Validation/simulator/harvest-scenes.json) measures 22,531,502 bytes. The [37 tracks](../Validation/farm.json) use Vorbis at up to 24 kHz, including four stereo clips.
+Get [Happy Harvest from Unity](https://assetstore.unity.com/packages/templates/packs/happy-harvest-2d-sample-project-259218) separately. On Unity 6.7, Package Manager delivered **1.62**. Check the installed version under **My Assets**. If `PlasticApp.cs` reports a missing `Localization.Init`, update the Editor’s **Version Control** package to `2.15.0`. The [6.7 import](../Validation/sample-imports67.json) preserves all 68 scripts, 97 prefabs and four scenes. Unity updated nine materials and two settings assets.
+
+Open **MainMenu**. Include **Loader**, **House_Interior** and **Farm_Outdoor**. Under **Screen and input**, set **Screen keys** to `Q E F5 F9` and use **Adaptive** movement. Set the texture limit to 1024. The full-game replay used 1.61. Its [four-scene Lens](../Validation/simulator/harvest-scenes.json) measures 22,531,502 bytes. The [37 tracks](../Validation/farm.json) use Vorbis at up to 24 kHz, including four stereo clips.
 
 - Enter the house, walk through the door and confirm the farm camera follows the character. Keep moving with the left hand while interacting with the right.
 - Check fence collision, till a cell, select seeds, plant and water. Check inventory after harvesting, then save and reload.
 
+### Check the outdoor camera
+
+Open **Farm_Outdoor** and analyze the scene before building. In the 1.62 sample, **PS200** points to a missing component on `CM vcam1/cm`. Two hidden children share the name `cm`. The camera points to the one with a valid pipeline. The other has an unresolved `CinemachinePipeline` script.
+
+Make a project copy. Check the camera’s component owner in the Inspector’s **Debug** view and inspect both children before changing anything. Restore the correct script or repair the extra child in the copy. Keep the camera’s active pipeline. Check camera follow in Unity, then analyze the scene again. The [scene audit](../Validation/sample-audits.json) records the original scene.
+
 ### Set up the house lights
 
-The unmodified [four-scene build](../Validation/simulator/harvest-scenes.json) leaves three references empty on `DayCycleHandler_House`. The Editor skips those calls. An [isolated test](../Validation/house-reference.json) reproduces the null reference in the Unity macOS player and [Simulator](../Validation/simulator/house.json). The [unmodified game trace](../Validation/simulator/harvest-walk.json) reaches the harvest with callback errors, so the benchmark keeps this case open.
+Check the three light references on `DayCycleHandler_House` before exporting. The Editor skips missing lights. A player build calls into them and can throw a null-reference exception. The [Unity 6.7 player comparison](../Validation/house-reference67.json) and [signed Lens](../Validation/simulator/house67.json) both reproduced this in the original 1.62 component and completed the call with all three lights supplied.
+
+The [full-game test](../Validation/simulator/harvest-walk.json) reaches harvest with callback errors. The benchmark requires a clean run on the unmodified project.
 
 To test the complete route, work in a copy of the project.
 

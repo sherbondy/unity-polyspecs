@@ -8,7 +8,14 @@ function polyScene(doc,program,adapter={},native=null) {
     const map=Object.create(null),nodes=[],hooks=doc.types||{},input={point:v2(.5,.5),held:false,down:false,up:false};
     const time={deltaTime:0,fixedDeltaTime:doc.dt||.02,maximumDeltaTime:doc.maxDt||.1,
         maximumParticleDeltaTime:doc.particleStep||.1,unscaledDeltaTime:0,time:0,unscaledTime:0,frameCount:0,timeScale:1,realtimeSinceStartup:0,fixedTime:0,fixedUnscaledTime:0,captureDeltaTime:0,smoothDeltaTime:0};
-    const S={nodes,map,world,move,turn,active,hook,invoke,component,input,time,native,doc,adapter,
+    const maxNodes=32768;
+    if(doc.nodes.length>65536)throw Error('Scene catalog exceeds 65,536 serialized objects');
+    // Check a group before publishing any part of it to hierarchy callbacks.
+    function requireCapacity(incoming,resident=nodes.length) {
+        if(resident+incoming>maxNodes)
+            throw Error('Scene instance exceeds the loaded object limit ('+(resident+incoming)+' > '+maxNodes+')');
+    }
+    const S={nodes,map,requireCapacity,world,move,turn,active,hook,invoke,component,input,time,native,doc,adapter,
         v,v2,q,color,
         // The compiler inlines these managed constructors. Their fields
         // have Single storage even if an IL intermediate used a double.
@@ -54,21 +61,34 @@ function polyScene(doc,program,adapter={},native=null) {
             startOne(s);
         }
     }
+    const spatialReads=doc.spatialReads?.length?new Set(doc.spatialReads):null;
     function phase(name){
         const meters=S.host?.meters;
         if(meters)meters.start(name);
         // An enabled sibling must not enter the phase that enabled it.
         // This applies to existing scripts as well as AddComponent.
         const limit=activation;
-        for(const s of sequence(phases[name]))if(s.$running&&s.$activation<=limit&&active(s.$node)){
-            if(!s.$started&&awaitingStart.size)startOne(s);
-            if(s.$running&&s.$activation<=limit)invoke(s,name);
+        const batch=!!(spatialReads&&physics.world3D&&physical.size>=128);
+        if(batch)S.spatialRead=true;
+        try{
+            for(const s of sequence(phases[name]))if(s.$running&&s.$activation<=limit&&active(s.$node)){
+                if(!s.$started&&awaitingStart.size){
+                    if(batch){S.spatialRead=false;physics.endRead()}
+                    startOne(s);
+                    if(batch)S.spatialRead=true;
+                }
+                if(s.$running&&s.$activation<=limit)invoke(s,name);
+            }
+        }finally{
+            if(batch){S.spatialRead=false;physics.endRead()}
         }
         startScripts();
         if(meters)meters.end(name);
     }
     const visible=new Set(),hidden=new Set(),screens=new Set();
     let tree=0,removed=false,loading=true,stamp=0,reading=false;
+    S.shadowRange=directional=>S.host?.shadowRange?.(directional)??
+        ((directional?doc.noMainShadows:doc.noExtraShadows)?0:doc.shadowRange);
     function rawActive(n,on){if(n.active!==!!on){n.active=!!on;tree++}}
     function indexVisibility(n,on){
         if(on){
@@ -102,6 +122,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.numbers)S.numbers=polyNumbers(S);
     if(doc.regex)S.regex=polyRegularExpressions(S);
     if(doc.fontEngine)S.fontEngine=polyFontEngine(S);
+    if(doc.textCore)S.textCore=polyTextCore(M,S);
     if(doc.buffers)S.buffers=polyBuffers(M,S);
     if(doc.tables)S.tables=polyNativeTables(M,S);
     if(doc.graphicMeshes){S.graphicMeshes=polyGraphicMeshes(M,S);S.canvasUpdates=polyCanvasUpdates(M,S)}
@@ -174,7 +195,7 @@ function polyScene(doc,program,adapter={},native=null) {
     // A host error must escape an emitted catch(Exception) or async state
     // machine even if it happens to resemble a managed exception message.
     function catchable(e){return e?.managed===true}
-    function step(){if(--budget<0)throw Error('C# instruction budget exceeded')}
+    function step(cost=1){if((budget-=cost)<0)throw Error('C# instruction budget exceeded')}
     // Resolve static construction on first use. Running an initializer may
     // reach another type, or read its own still-default fields through a cycle.
     const initialized=new Map();
@@ -194,20 +215,52 @@ function polyScene(doc,program,adapter={},native=null) {
     // Calling an interface implementation on a box mutates that box.
     // A normal unbox.any reads a separate copy.
     S.receiver=x=>get(x)?.$box?ref(get(x),'value'):x;
+    // Suspension is private to a scene transition. A call from a delegate,
+    // a host binding or ordinary gameplay still completes on the same stack.
+    const loadSteps=doc.loadSteps?.length?new Set(doc.loadSteps):null;
+    const loadNow=adapter.loadNow||Date.now;
+    let pendingLoad=null,deadline=0,countdown=0;
+    S.loadingScene=false;
+    S.sliceDue=()=>{
+        if(!pendingLoad||--countdown>0)return false;
+        countdown=64;
+        return loadNow()>=deadline;
+    };
+    function drain(iterator){
+        let item;
+        do{item=iterator.next()}while(!item.done);
+        return item.value;
+    }
+    function methodError(error,id){
+        if(!error.polyMethod) {
+            error.polyMethod=doc.symbols&&doc.symbols[id]||String(id);
+            error.managedMessage=error.message;
+            error.message=error.polyMethod+': '+error.message;
+        }
+        throw error;
+    }
+    S.loadCall=function* (id,args){
+        if(!pendingLoad||!loadSteps?.has(id))return run(id,args);
+        if(depth>=96)throw Error('Recursion limit');
+        depth++;
+        try{return yield* program[id](S,args)}
+        catch(error){methodError(error,id)}
+        finally{depth--}
+    };
     function run(id,args) {
         if(adapter.layoutOnly)return;
         if(id==null||!program[id])throw Error('Unknown C# method '+id);
         if(depth>=96)throw Error('Recursion limit');
+        // Interrupt the batch even if a nested method exits by throwing.
+        // No result can cross an unclassified call or an engine phase.
+        const barrier=S.spatialRead&&!spatialReads.has(id);
+        if(barrier){S.spatialRead=false;physics.endRead()}
         depth++;
-        try {return program[id](S,args)}
-        catch(error) {
-            if(!error.polyMethod) {
-                error.polyMethod=doc.symbols&&doc.symbols[id]||String(id);
-                error.managedMessage=error.message;
-                error.message=error.polyMethod+': '+error.message;
-            }
-            throw error;
-        } finally {depth--}
+        try {
+            const value=program[id](S,args);
+            return loadSteps?.has(id)?drain(value):value;
+        } catch(error){methodError(error,id)}
+        finally{depth--;if(barrier)S.spatialRead=true}
     }
     // Store method indices and receiver references, never source strings. Snapshot
     // each invocation list so that listeners can edit subscriptions during calls.
@@ -388,7 +441,8 @@ function polyScene(doc,program,adapter={},native=null) {
     // Typed references and primitive fields require no value-type clone.
     // Keep null and own-property behavior identical to the generic path.
     function member(owner,key,fallback){if(owner==null)throw exception('Null reference at '+key,'System.NullReferenceException');return own(owner,key)?owner[key]:fallback}
-    function own(o,k){return Object.prototype.hasOwnProperty.call(o,k)}
+    const owns=Object.prototype.hasOwnProperty;
+    function own(o,k){return owns.call(o,k)}
     function truth(x){return x!==null&&x!==undefined&&x!==0&&x!==false}
     function checked32(op,x,y,unsigned){
         x=unsigned?x>>>0:x|0;y=unsigned?y>>>0:y|0;
@@ -558,6 +612,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.panelData)S.panelData=polyPanelData(M,S);
     if(typeof polyToolkit!=='undefined'&&doc.toolkit)S.toolkit=polyToolkit(M,S);
     if(typeof polyVisibility==='function'&&doc.hasDisplay)S.visibility=polyVisibility(M,S);
+    if(doc.inputManager)S.legacy=polyLegacyInput(M,S);
     if(typeof polyScreenPad==='function'&&doc.panelInput)S.panel=polyScreenPad(M,S);
     if(typeof polyActions!=='undefined'&&doc.input)S.actions=polyActions(M,S);
     if((doc.scenePhysics||doc.queries2D)&&typeof polyScenePhysics==='function')S.scenePhysics=polyScenePhysics(S);
@@ -843,13 +898,17 @@ function polyScene(doc,program,adapter={},native=null) {
         return result;
     }
     function physicsWorld(n){
+        // world() checks local channels and the entire parent chain,
+        // replacing worldCache on a pose change. Cache the converted
+        // pose on that exact snapshot, independent of interpolation.
+        world(n);
+        const cache=n.worldCache;
+        if(cache.physics)return cache.physics;
         const value=unityWorld(n,false);
         // Keep even a not-yet-read scale frozen until SyncTransforms.
         void value.s;
-        const parent=map[n.parent];
-        if(!value.shear&&parent&&world(parent).nonuniform)
-            value.shear={m:unityMatrix(n,false,false,false),q:value.q};
-        return value;
+        if(cache.parent?.nonuniform)value.shear={m:unityMatrix(n,false,false,false),q:value.q};
+        return cache.physics=value;
     }
     function unrotate(parent,rotation){
         if(!parent)return rotation;
@@ -858,6 +917,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function viewTurn(n,q){
         n.q=M.localRotation(unrotate(map[n.parent],q));
+        if(S.spatialRead)physics.moved(n);
     }
     function unityProject(n,p,inverse=false,vector=false,direction=false,depth=0){
         if(depth>128)throw Error('Scene hierarchy depth or cycle');
@@ -868,6 +928,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function unityMove(n,p){
         n.p=map[n.parent]?unityProject(map[n.parent],p,true):M.single(p);
+        if(S.spatialRead)physics.moved(n);
     }
     Object.assign(S,{viewLocal,viewWorld,viewProject,viewMove,viewTurn});
     function project(n,p,inverse=false,vector=false,depth=0,view=false){
@@ -893,13 +954,19 @@ function polyScene(doc,program,adapter={},native=null) {
     S.relativeRotation=relativeRotation;
     function world(n,level=0,view=false) {
         if(level>128)throw Error('Scene hierarchy depth or cycle');
-        if(!view&&reading&&n.stamp===stamp)return n.worldCache.value;
+        if(reading){
+            if(view&&n.viewStamp===stamp)return n.viewCache.value;
+            if(!view&&n.stamp===stamp)return n.worldCache.value;
+        }
         // Animation tracks can write individual axes in place. Compare the
         // numbers as well as the parent snapshot so a late pose change or
         // a same-frame reparent can never reuse a stale world transform.
         const parent=map[n.parent],w=parent?world(parent,level+1,view):null;
         const local=view?viewLocal(n):n,p=local.p,q=local.q,s=local.s,c=view?n.viewCache:n.worldCache;
-        if(!view&&reading)n.stamp=stamp;
+        if(reading){
+            if(view)n.viewStamp=stamp;
+            else n.stamp=stamp;
+        }
         if(c&&c.parent===w&&c.px===p.x&&c.py===p.y&&c.pz===p.z&&
             c.qx===q.x&&c.qy===q.y&&c.qz===q.z&&c.qw===q.w&&
             c.sx===s.x&&c.sy===s.y&&c.sz===s.z)return c.value;
@@ -919,8 +986,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.ui&&S.layout)S.layout.mark(n);
     }
     function move(n,p){
-        if(!map[n.parent]){n.p=copy(p);return}
-        n.p=project(map[n.parent],p,true);
+        n.p=map[n.parent]?project(map[n.parent],p,true):copy(p);
+        if(S.spatialRead)physics.moved(n);
     }
     function turn(n,q){
         const parent=map[n.parent],w=parent&&world(parent);
@@ -952,6 +1019,9 @@ function polyScene(doc,program,adapter={},native=null) {
         bucket.delete(n);if(!bucket.size)children.delete(n.parent);
     }
     function childNodes(n){return Array.from(children.get(n.id)||[])}
+    // Only for read-only traversals. Code that can call scripts or
+    // change the hierarchy must take the childNodes snapshot instead.
+    S.childrenForRead=n=>children.get(n.id);
     function reorder(n,index){
         const root=!n.parent;
         const list=root?nodes.filter(p=>!p.parent&&!p.prefab&&!p.generated&&!p.dead):childNodes(map[n.parent]);
@@ -963,6 +1033,7 @@ function polyScene(doc,program,adapter={},native=null) {
         list.splice(index,0,n);
         S.ui?.masks?.mark();
         if(root){
+            S.cameras.invalidate();
             let k=0;
             for(let j=0;j<nodes.length;j++){
                 const p=nodes[j];
@@ -1009,6 +1080,17 @@ function polyScene(doc,program,adapter={},native=null) {
         return ordered.concat(list);
     }
     S.candidates=candidates;
+    // For a visibility check the existence of a concrete renderer is
+    // sufficient. Avoid constructing and sorting interface query results
+    // on every node for every camera. Preserve the normal lookup for
+    // script implementations and for calls which need component order.
+    const renderTypes=new Set(['Tilemaps.TilemapRenderer','MeshRenderer','SpriteRenderer','SpriteMask',
+        'SkinnedMeshRenderer','LineRenderer','TrailRenderer','VFX.VFXRenderer','ParticleSystemRenderer']);
+    S.hasRenderer=n=>{
+        const c=n.components[n.kind];
+        if(c&&!c.$dead&&renderTypes.has(n.kind))return true;
+        return !!component(n,'Renderer');
+    };
     function component(n,type){
         if(!n||n.dead)return null;
         if(hooks.$queries){
@@ -1033,7 +1115,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='UI.LayoutGroup')return n.layout?.group||null;
         if(type==='UI.HorizontalOrVerticalLayoutGroup')return n.layout?.group?.axis<2?n.layout.group:null;
         if(type==='Renderer'){
-            if(n.kind!=='Tilemaps.TilemapRenderer'&&n.kind!=='MeshRenderer'&&n.kind!=='SpriteRenderer'&&n.kind!=='SpriteMask'&&n.kind!=='SkinnedMeshRenderer'&&n.kind!=='LineRenderer'&&n.kind!=='TrailRenderer'&&n.kind!=='VFX.VFXRenderer'&&n.kind!=='ParticleSystemRenderer')return null;
+            if(!renderTypes.has(n.kind))return null;
             type=n.kind;
         }
         if(type==='UI.Selectable'||type==='UI.Button'&&n.control?.$type==='UI.Button')
@@ -1100,7 +1182,8 @@ function polyScene(doc,program,adapter={},native=null) {
     S.addShape=addShape;
     function makeNode(raw) {
         const id=raw.id!==undefined?raw.id:serial++;
-        if(id===0||map[id]||nodes.length>=16384)throw Error('Invalid or duplicate object id '+id);
+        requireCapacity(1);
+        if(id===0||map[id])throw Error('Invalid or duplicate object id '+id);
         serial=Math.max(serial,id+1);
         const n={id,instance:++instance,generated:!!raw.generated,parent:raw.parent||0,name:raw.name??'New Game Object',tag:raw.tag||'Untagged',layer:raw.layer||0,
             p:M.single(vec(raw.p||[0,0,0])),q:M.single(vec(raw.q||[0,0,0,1])),s:M.single(vec(raw.s||[1,1,1])),
@@ -1289,10 +1372,8 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         if(n.animator){
             raw.animator={...n.animator.config,enabled:n.animator.$enabled,speed:n.animator.speed};
-            if(n.animator.human){
-                raw.animator.humanRig=n.animator.human.index;
-                raw.animator.rootMotion=n.animator.rootMotion;
-            }
+            if(n.animator.human)raw.animator.humanRig=n.animator.human.index;
+            if(n.animator.motion)raw.animator.rootMotion=n.animator.rootMotion;
         }
         else if(raw.animator)delete raw.animator;
         if(n.cloth)raw.cloth=S.fabric.snapshot(n);
@@ -1362,7 +1443,9 @@ function polyScene(doc,program,adapter={},native=null) {
     // until integration. No hidden scene objects exist while paused.
     function captureClone(original){
         const watermark=serial,empty=new Map();
+        let count=0;
         function visit(n){
+            count++;
             const record=cloneRecord(n);
             const packet={id:n.id,record,components:{...n.components},scripts:n.scripts.slice()};
             packet.fields=n.scripts.map(script=>{
@@ -1380,7 +1463,7 @@ function polyScene(doc,program,adapter={},native=null) {
             return packet;
         }
         const pose=preservedPose(original);
-        return {tree:visit(original),pose};
+        return {tree:visit(original),pose,count};
     }
     function duplicate(original,args,configure,requested,packet=null) {
         if(!packet&&(!original||original.dead))throw Error('Instantiate requires an existing object');
@@ -1388,6 +1471,19 @@ function polyScene(doc,program,adapter={},native=null) {
         // Only traverse the original subtree. Newly allocated ids start
         // at the watermark, including if we clone below our own child.
         const watermark=serial;
+        // A synchronous clone is bounded by the current node count. An
+        // asynchronous snapshot can outlive every object it captured.
+        if(packet)requireCapacity(packet.count);
+        else if(nodes.length*2>maxNodes){
+            let count=0;
+            function visit(n){
+                count++;
+                for(const child of childNodes(n))if(copyChild(child))visit(child);
+            }
+            visit(original);
+            requireCapacity(count);
+        }
+        function copyChild(n){return n.id<watermark&&!n.dead&&!n.tileInstance&&!n.raw.panelProxy}
         function clone(n,parent) {
             const raw={...(packet?n.record:cloneRecord(n)),id:serial++,parent};
             remap[n.id]=raw.id;
@@ -1407,7 +1503,7 @@ function polyScene(doc,program,adapter={},native=null) {
                 if(child[kind])n[kind].forEach((c,i)=>transfer.to.set(c,child[kind][i]));
             if(n.parts)S.visual.cloneParts(n,child);
             if(packet){for(const sub of n.children)clone(sub,child.id)}
-            else for(const sub of childNodes(n))if(sub.id<watermark&&!sub.dead&&!sub.tileInstance&&!sub.raw.panelProxy)clone(sub,child.id);
+            else for(const sub of childNodes(n))if(copyChild(sub))clone(sub,child.id);
             return child;
         }
         const placement=Array.isArray(args)?null:args;
@@ -1484,9 +1580,15 @@ function polyScene(doc,program,adapter={},native=null) {
     function invoke(script,name,args=[]) {
         const method=own(hooks,script.$type)?hooks[script.$type][name]:undefined;
         if(!Number.isInteger(method))return;
+        // Animation, collision and other callbacks can run outside Update.
+        // Give a proven callback a private query window. A nested unknown
+        // call still clears the snapshot through run()'s mutation barrier.
+        const ownBatch=!S.spatialRead&&spatialReads?.has(method)&&physics.world3D&&physical.size>=128;
+        if(ownBatch)S.spatialRead=true;
         let result;
         try{result=run(method,[script].concat(args))}
-        catch(error){reportCallback(error,name);return}
+        catch(error){if(S.spatialRead)physics.endRead();reportCallback(error,name);return}
+        finally{if(ownBatch){S.spatialRead=false;physics.endRead()}}
         if(name==='Start'&&result&&result.$next>=0)coroutine(script,result);
         return result;
     }
@@ -1506,12 +1608,18 @@ function polyScene(doc,program,adapter={},native=null) {
         if(!ordered){for(const n of group)if(!n.dead)activate(n);return}
         const list=[];
         for(const n of group)if(!n.dead)activate(n,list);
+        activateOrdered(list);
+    }
+    function activateOrdered(list){
         list.sort(byOrder);
         for(const s of list)if(!s.$node.dead)activateScript(s,active(s.$node));
     }
-    function activateScript(s,on){
-        if(s.$dead||s.$dying||s.$retiring||s.$node.retiring||s.$node.dying)return;
-        if(on&&!s.$awake){s.$awake=true;invoke(s,'Awake')}
+    function beginActivation(s,on){
+        if(s.$dead||s.$dying||s.$retiring||s.$node.retiring||s.$node.dying)return -1;
+        if(on&&!s.$awake){s.$awake=true;return 1}
+        return 0;
+    }
+    function toggleScript(s,on){
         const should=on&&s.$enabled&&!s.$dead&&!s.$retiring&&!s.$node.retiring&&active(s.$node);
         if(should!==!!s.$running){
             s.$running=should;
@@ -1522,17 +1630,44 @@ function polyScene(doc,program,adapter={},native=null) {
             const name=should?'OnEnable':'OnDisable',node=s.$node;
             if(node.ui?.customGraphic&&node.kind===s.$type&&hooks[s.$type]?.[name]==null)
                 S.canvasUpdates?.dirty(s,name);
-            invoke(s,name);
+            return name;
         }
     }
-    function activate(n,defer) {
+    function activateScript(s,on){
+        const state=beginActivation(s,on);
+        if(state<0)return;
+        if(state)invoke(s,'Awake');
+        const name=toggleScript(s,on);
+        if(name)invoke(s,name);
+    }
+    function* loadingMessage(s,name){
+        const method=own(hooks,s.$type)?hooks[s.$type][name]:undefined;
+        if(!Number.isInteger(method))return;
+        try{yield* S.loadCall(method,[s])}
+        catch(error){reportCallback(error,name)}
+    }
+    function* loadScript(s,on){
+        const state=beginActivation(s,on);
+        if(state<0)return;
+        if(state)yield* loadingMessage(s,'Awake');
+        const name=toggleScript(s,on);
+        if(name)yield* loadingMessage(s,name);
+    }
+    function activate(n,defer,only=null) {
+        const on=activateVisuals(n);
+        if(n.fx)(n.fx.graph?S.graphs:S.particles).enable(n,on);
+        return activateComponents(n,on,defer,only);
+    }
+    function activateVisuals(n){
         const on=active(n);
         indexVisibility(n,on);
         if(n.reflection)S.probes.activate(n,on);
         if(n.volumes)for(const c of n.volumes)S.post.activate(c,on);
         if(on&&n.tilemap&&!n.tilemap.populated)S.tiles.populate(n.tilemap);
         if(on&&n.tilemap?.cellEdits)S.tileCollision.flush(n.tilemap);
-        if(n.fx)(n.fx.graph?S.graphs:S.particles).enable(n,on);
+        return on;
+    }
+    function activateComponents(n,on,defer,only=null){
         if(n.navParts)S.nav.activate(n,on);
         if(n.director)S.directors.active(n.director,on);
         if(n.video)S.video.enable(n.video,on&&n.video.$enabled);
@@ -1541,15 +1676,29 @@ function polyScene(doc,program,adapter={},native=null) {
         if(!on&&n.shapes)physics.deactivate2D(n);
         if(!on&&S.interaction)S.interaction.deactivate(n);
         if(S.actions)S.actions.activate(n);
-        for(const s of n.scripts.slice()){
+        // Toggling one component during Awake must not start unrelated
+        // siblings before their turn in the hierarchy's activation queue.
+        if(only){
+            if(only.$record)activateScript(only,on);
+        }else for(const s of n.scripts.slice()){
             if(defer)defer.push(s);
             else activateScript(s,on);
         }
+        return on;
     }
-    function refreshTree(n){
-        if(n.dead)return;
-        activate(n);
-        for(const child of childNodes(n))if(child.parent===n.id)refreshTree(child);
+    function refreshTree(root){
+        // SetActive and a reparent that changes activeInHierarchy create
+        // one activation wave. Execution order spans its descendants.
+        // OnDisable is instead child-first, in component order.
+        const enabling=active(root),queue=enabling&&ordered?[]:null;
+        function visit(n){
+            if(n.dead)return;
+            if(enabling)activate(n,queue);
+            for(const child of childNodes(n))if(child.parent===n.id)visit(child);
+            if(!enabling&&!n.dead)activate(n);
+        }
+        visit(root);
+        if(queue)activateOrdered(queue);
     }
     function enable(n,on){
         if(n.active===!!on)return;
@@ -1700,6 +1849,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.trail)S.trails.release(n);
         if(n.drawMesh||n.vertexStream)S.meshes.release(n);
         S.visual.release(n);
+        if(n.projection)S.cameras.invalidate();
         n.dead=true;unlink(n);children.delete(n.id);tree++;removed=true;
         if(S.transformJobs)S.transformJobs.forget(n);
         if(S.actions)S.actions.activate(n);
@@ -1709,7 +1859,8 @@ function polyScene(doc,program,adapter={},native=null) {
             if(slot.Captured?.$node===n)slot.Captured=null;
         }
         visible.delete(n);hidden.delete(n);
-        physical.delete(n);physics.smooth.delete(n);clips.delete(n);animated.delete(n);
+        if(physical.delete(n))physics.clearQueries();
+        physics.smooth.delete(n);clips.delete(n);animated.delete(n);
         if(adapter.destroy)adapter.destroy(n);
         delete map[n.id];
     }
@@ -1838,9 +1989,9 @@ function polyScene(doc,program,adapter={},native=null) {
         if(pending.length>=256)return false;
         S.inbox[topic]=value;pending.push([topic,value]);return true;
     }
-    function pointer(x,y,pressed,target=0){
+    function pointer(x,y,pressed,target=0,source=0){
         if(!Number.isFinite(x)||!Number.isFinite(y))return;
-        input.point=v2(M.clamp(x),M.clamp(y));
+        input.point=v2(M.clamp(x),M.clamp(y));input.source=source;
         if(pressed&&!input.held){input.down=true;input.target=target}
         if(!pressed&&input.held)input.up=true;
         input.held=!!pressed;
@@ -1862,9 +2013,17 @@ function polyScene(doc,program,adapter={},native=null) {
         for(const id in rotations)map[id].q=euler(rotations[id]);
         for(const track of clip.tracks)if(map[track.id]&&track.key.startsWith('m_LocalRotation'))map[track.id].q=qnorm(map[track.id].q);
     }
-    function pause(value){
+    function pause(value,keepBudget=false){
+        if(pendingLoad){
+            // Pause the transition itself. Deliver focus changes only once
+            // the incoming scene is complete, without resetting its budget.
+            S.paused=pendingLoad.paused=value;
+            if(value)pendingLoad.interrupted=true;
+            return;
+        }
         if(paused===value)return;
-        S.paused=paused=value;budget=workLimit;
+        S.paused=paused=value;
+        if(!keepBudget)budget=workLimit;
         if(S.host)S.host.focus(!value);
         for(const n of nodes){hook(n,'OnApplicationPause',[+value]);hook(n,'OnApplicationFocus',[+!value])}
         if(S.spatial&&paused){
@@ -1878,7 +2037,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(paused&&S.actions)S.actions.suspend();
         if(paused&&S.ui)S.ui.reset();
         input.held=input.down=input.up=false;
-        S.screen.mouse=null;
+        S.screen.mouse=null;input.source=null;
+        S.legacy?.suspend();
     }
     // A game camera can be created after loading, or a persistent camera
     // from an earlier scene can outlive the authored camera in the catalog.
@@ -1926,6 +2086,10 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function tick(dt) {
         if(adapter.layoutOnly||paused||S.host?.quit||!Number.isFinite(dt)||dt<0)return;
+        if(pendingLoad){
+            if(!pendingLoad.paused)resumeLoad(dt);
+            return;
+        }
         // Attaching to an already running clock (for instance, an additive
         // scene in a replay) must carry its fractional fixed-step remainder.
         // A fresh player alone needs the fixed phase at time zero. An
@@ -1941,7 +2105,32 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.features)S.features.begin();
         budget=workLimit;
         time.frameCount++;
-        if(S.scenes)S.scenes.tick();
+        const job=S.scenes?.tick();
+        if(job){
+            pendingLoad={job,dt,realDelta};
+            S.loadingScene=true;
+            return resumeLoad(0);
+        }
+        finishTick(dt,realDelta);
+    }
+    function resumeLoad(elapsed){
+        // One Unity frame, one work budget, one input sample. Only the
+        // real-time clock counts the Lens intervals spent constructing it.
+        const task=pendingLoad;
+        task.realDelta+=elapsed;
+        countdown=64;
+        deadline=loadNow()+adapter.sceneSliceMs;
+        try{
+            if(!task.job.next().done)return;
+        }catch(error){
+            pendingLoad=null;S.loadingScene=false;
+            throw error;
+        }
+        pendingLoad=null;S.loadingScene=false;
+        if(task.interrupted){pause(true,true);pause(false,true)}
+        finishTick(task.dt,task.realDelta);
+    }
+    function finishTick(dt,realDelta){
         if(S.spawn)S.spawn.tick();
         // Capture drives game and unscaled time. Real time still advances by
         // the interval received from Lens, even when the game clock is stopped.
@@ -1956,6 +2145,10 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         if(S.screen.mouse)S.screen.beginFrame();
         if(S.contacts)S.contacts.tick();
+        if(S.legacy){
+            S.panel?.tick();
+            S.legacy.tick();
+        }
         if(S.rig){S.rig.modalitiesChanged();S.rig.poses()}
         if(S.video)S.video.tick();
         if(S.requests)S.requests.tick();
@@ -1970,7 +2163,7 @@ function polyScene(doc,program,adapter={},native=null) {
         for(const msg of pending.splice(0))for(const n of nodes)hook(n,'OnLensMessage',msg);
         if(S.spatial)S.spatial.updateHands(0);
         alignScreens();
-        if(S.panel)S.panel.tick();
+        if(S.panel&&!S.legacy)S.panel.tick();
         if(S.imgui)S.imgui.beginFrame();
         if(S.movement)S.movement.inputs();
         if(S.interaction)S.interaction.inputs();
@@ -2125,26 +2318,59 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         else if(n.skin)n.skin={bones:n.skin.bones.map(id=>remap[id]||id),root:remap[n.skin.root]||n.skin.root};
     }
-    function loadNodes(raws,prepare){
+    function* loadNodes(raws,prepare){
         // Reserve the complete ID range before resolving references. A
         // persistent root from the previous load can still own an authored
         // ID even when the scene itself is no longer in the loaded list.
         prune();
-        if(nodes.length+raws.length>16384)throw Error('Scene instance exceeds the loaded object limit');
+        requireCapacity(raws.length);
         let remap=null;
         if(raws.some(raw=>map[raw.id])){
             remap=Object.create(null);
             for(const raw of raws)remap[raw.id]=serial++;
         }
         prepare(remap);
-        const created=raws.map(raw=>makeNode(remap?
-            {...raw,id:remap[raw.id],parent:remap[raw.parent]||raw.parent}:raw));
+        const created=[];
+        for(const raw of raws){
+            created.push(makeNode(remap?
+                {...raw,id:remap[raw.id],parent:remap[raw.parent]||raw.parent}:raw));
+            if(S.sliceDue())yield;
+        }
         for(const node of created){
             if(remap)remapVisuals(node,remap);
             hydrate(node,remap);
+            if(S.sliceDue())yield;
         }
-        activateGroup(created);
+        if(!pendingLoad){activateGroup(created);return}
+        physics.prime(created);
+        if(loadNow()>=deadline)yield;
+        if(S.nav)S.nav.prepare(created);
+        if(loadNow()>=deadline)yield;
+        const scripts=[],sort=ordered;
+        for(const n of created)if(!n.dead){
+            let on;
+            if(n.fx&&!n.fx.graph){
+                on=activateVisuals(n);
+                const warm=S.particles.enable(n,on,()=>loadNow()>=deadline);
+                if(warm)yield* warm;
+                activateComponents(n,on,scripts);
+            }else on=activate(n,scripts);
+            if(!sort){
+                for(const s of scripts)yield* loadScript(s,on);
+                scripts.length=0;
+            }
+            if(S.sliceDue())yield;
+        }
+        if(sort){
+            scripts.sort(byOrder);
+            for(const s of scripts){
+                if(!s.$node.dead)yield* loadScript(s,active(s.$node));
+                if(S.sliceDue())yield;
+            }
+        }
+        if(loadNow()>=deadline)yield;
     }
+    requireCapacity((S.scenes?S.scenes.initial:doc.nodes).length);
     for(const raw of S.scenes?S.scenes.initial:doc.nodes)makeNode(raw);
     loading=false;
     if(!hooks.$lazyStatics)for(const type of Object.keys(doc.init||{}))initialize(type);

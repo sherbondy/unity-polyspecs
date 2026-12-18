@@ -30,6 +30,7 @@ namespace PolySpecs.Editor
         static SceneCompiler Compile(BuildOptions options,BuildReport report)
         {
             if(options==null)throw new ArgumentNullException(nameof(options));
+            ContentPages.Validate(options,report);
             if(!Regex.IsMatch(options.packageId??"",@"\A[a-z][a-z0-9]*(\.[a-z][a-z0-9]*){2,}\z"))
                 report.Error("PS300","Package ID","Use a lowercase reverse DNS package id with at least three segments.");
             if(!Regex.IsMatch(options.version??"",@"\A[0-9]+\.[0-9]+\.[0-9]+\z"))
@@ -46,9 +47,10 @@ namespace PolySpecs.Editor
             if(!float.IsFinite(options.screenDistance)||options.screenDistance!=0&&(options.screenDistance<.25f||options.screenDistance>5f)||
                !float.IsFinite(options.screenWidth)||options.screenWidth!=0&&(options.screenWidth<.1f||options.screenWidth>3f))
                 report.Error("PS314","Display","Use 0 for automatic values, 0.25–5 m for screen distance or 0.1–3 m for screen width.");
-            if(!Enum.IsDefined(typeof(ScreenControls),options.screenControls)||options.PanelKeys.Length>6||
-               options.PanelKeys.Any(k=>!Regex.IsMatch(k,@"\A(?:[a-z0-9]|f(?:[1-9]|1[0-2])|esc|tab|shift|ctrl|alt)\z")))
-                report.Error("PS312","Display","Choose a screen control mode and up to six space-separated keys. Use A–Z, 0–9, F1–F12, Esc, Tab, Shift, Ctrl or Alt.");
+            var panelKeys=options.PanelKeys;
+            if(!Enum.IsDefined(typeof(ScreenControls),options.screenControls)||panelKeys.Length>6||
+               panelKeys.Any(k=>k==null))
+                report.Error("PS312","Display","Choose a screen control mode and up to six keyboard, mouse or joystick KeyCode names separated by spaces, such as Space E Mouse1 Escape.");
             if(options.textureLimit<32||options.textureLimit>2048)report.Error("PS307","Build","Use a texture limit from 32 through 2048 pixels.");
             if(options.mode==BuildMode.Live)
             {
@@ -164,6 +166,7 @@ namespace PolySpecs.Editor
                             }
                         }
                         Directory.Move(project,Path.Combine(output,"Project"));
+                        if(report.contentFiles>0)Directory.Move(Path.Combine(stage,"Content"),Path.Combine(output,"Content"));
                         foreach(var src in Directory.EnumerateFiles(stage))File.Move(src,Path.Combine(output,Path.GetFileName(src)));
                         if(report.accepted)File.Move(file,Path.Combine(output,"PolySpecs.spk"));
                         return report;
@@ -532,6 +535,10 @@ namespace PolySpecs.Editor
                 GradeSurface(assets,presets,wide);
                 js.AppendLine("// @input Asset.Material gradeTable");
             }
+            if(scene?.data["kernelWidth"]!=null){
+                KernelSurface(assets,presets,(int)scene.data["kernelWidth"]);
+                js.AppendLine("// @input Asset.Material filterPass");
+            }
             if(scene?.data["colorPasses"]!=null||ao>0||post){
                 PassColorSurface(assets,presets,(int?)scene.data["colorWidth"]??20,ao,post,wide);
                 js.AppendLine("// @input Asset.Material resolveColor");
@@ -662,9 +669,11 @@ namespace PolySpecs.Editor
             }
             if(scene?.data["sweeps"]!=null||scene?.data["characters"]!=null||scene?.data["xr"]?["rig"]!=null)
                 js.AppendLine(Source("sweeps.js"));
+            if(scene?.data["surfaceArchive"]!=null)js.AppendLine(Source("surfaceArchive.js"));
             if(live||scene?.data["collisionMeshes"]!=null)js.AppendLine(Source("meshSurfaces.js"));
             if(live||scene?.data["polygons"]!=null||scene?.data["light2D"]!=null)js.AppendLine(Source("polygons.js"));
             if(live||scene?.data["hasDisplay"]!=null)js.AppendLine(Source("display.js"));
+            if(scene?.data["inputManager"]!=null)js.AppendLine(Source("legacyInput.js"));
             if(scene?.data["scenes"]!=null)js.AppendLine(Source("scenes.js"));
             if(scene?.data["i64"]!=null)js.AppendLine(Source("int64.js"));
             if(scene?.data["toolkit"]!=null){
@@ -741,6 +750,11 @@ namespace PolySpecs.Editor
             if(scene?.data["humanoidIK"]!=null)js.AppendLine(Source("humanoidIK.js"));
             if(scene?.data["deepLinks"]!=null)js.AppendLine(Source("deepLinks.js"));
             if(scene?.data["fontEngine"]!=null)js.AppendLine(Source("fontEngine.js"));
+            if(scene?.data["textCore"]!=null){
+                js.AppendLine(Source("textCore.js"));
+                js.AppendLine(Source("textRuns.js"));
+                js.AppendLine(Source("textEditing.js"));
+            }
             if(scene?.data["graphicMeshes"]!=null)js.AppendLine(Source("canvasUpdates.js"));
             if(scene?.data["decimal"]!=null)js.AppendLine(Source("decimal.js"));
             if(scene?.data["types"]?["$reflection"]!=null)js.AppendLine(Source("typeInfo.js"));
@@ -822,11 +836,12 @@ namespace PolySpecs.Editor
             if(scene?.data["shapes2D"]!=null)js.AppendLine(Source("shapes2D.js"));
             if(scene?.data["meshBuffers"]!=null)js.AppendLine(Source("meshBuffers.js"));
             if(scene?.data["meshData"]!=null)js.AppendLine(Source("meshData.js"));
+            if(scene?.data["meshResiduals"]!=null)js.AppendLine(Source("meshResiduals.js"));
             if(live||scene?.data["mutableMeshes"]!=null)js.AppendLine(Source("procedural.js"));
             if(scene?.data["cooking"]!=null)js.AppendLine(Source("meshCooking.js"));
             if(scene?.data["terrainData"]!=null)js.AppendLine(Source("terrain.js"));
             if(scene?.data["imgui"]!=null)js.AppendLine(Source("imgui.js"));
-            if(scene?.data["humanoid"]!=null)js.AppendLine(Source("humanMotion.js"));
+            if(scene?.data["humanoid"]!=null||scene?.data["genericMotion"]!=null)js.AppendLine(Source("humanMotion.js"));
             if(scene?.data["animation"]!=null)js.AppendLine(Source("animator.js"));
             if(scene?.data["stateBehaviours"]!=null)js.AppendLine(Source("stateBehaviours.js"));
             if(scene?.data["fabric"]!=null)js.AppendLine(Source("cloth.js"));
@@ -889,7 +904,11 @@ namespace PolySpecs.Editor
                 IncludeNotice("libogg","libogg");
                 IncludeNotice("libvorbis","libvorbis");
             }
-            if(faces)IncludeNotice("freetype","FreeType");
+            if(faces){
+                IncludeNotice("freetype","FreeType");
+                IncludeNotice("harfbuzz","HarfBuzz");
+                IncludeNotice("sheenbidi","SheenBidi");
+            }
             if(scene?.data["fabric"]!=null)IncludeNotice("nvcloth","NvCloth");
             if(bakeNav)IncludeNotice("recast","Recast Navigation");
             if(scene?.data["world3D"]!=null)IncludeNotice("physx","NVIDIA PhysX");
@@ -965,6 +984,8 @@ namespace PolySpecs.Editor
                     navigation="requireAsset('./NativeModules/libpolyspecsnav.so')";
                 }
             }
+            var pages=string.IsNullOrEmpty(options.contentBaseUrl)?null:
+                new ContentPages(Path.Combine(Path.GetDirectoryName(project),"Content"),options.contentBaseUrl.TrimEnd('/')+"/",report);
             js.AppendLine("var polyTracks={};");
             if(scene!=null)foreach(var pair in scene.assets.videos)
             {
@@ -985,6 +1006,10 @@ namespace PolySpecs.Editor
             if(scene!=null)foreach(var pair in scene.assets.sounds)
             {
                 if(effects||scene.assets.sampleTracks.Contains(pair.Key)||AssetCompiler.IsVorbis(pair.Value)){
+                    if(pages!=null&&pages.Add("audio",pair.Key,pair.Value)){
+                        js.AppendLine("polyTracks['"+pair.Key+"']={encoded:true,bytes:null};");
+                        continue;
+                    }
                     // Use an inert text asset. Keep encoded bytes out of the
                     // script parser and bypass Lens Studio's file transcoder.
                     var name=pair.Key+".json";
@@ -1008,6 +1033,8 @@ namespace PolySpecs.Editor
                     if(item.Type==JTokenType.Float&&(item.Value is float f&&!float.IsFinite(f)||
                         item.Value is double d&&!double.IsFinite(d)))
                         throw new InvalidDataException("Non-finite scene value at "+item.Path);
+                var manifest=pages?.Finish(scene.data);
+                if(manifest!=null)js.AppendLine(Source("contentPages.js"));
                 var data=scene.data.ToString(Formatting.None);
                 File.WriteAllText(Path.Combine(Path.GetDirectoryName(project),"scene.json"),data);
                 File.WriteAllText(Path.Combine(Path.GetDirectoryName(project),"methods.js"),scene.program);
@@ -1015,8 +1042,25 @@ namespace PolySpecs.Editor
                 // literals. Parse the data as JSON so dense arrays retain
                 // every entry and dictionary keys (including __proto__)
                 // stay ordinary properties. Only the program is executable.
-                js.Append("var polyConfig={data:JSON.parse(").Append(Quote(data))
-                    .Append("),program:").Append(scene.program).AppendLine("};");
+                // Large string literals keep the entire escaped scene alive in
+                // the script parser even after JSON.parse. The text asset is
+                // still signed and available offline, just like encoded audio.
+                js.Append("var polyConfig={data:JSON.parse(");
+                if(data.Length>=1024*1024)
+                {
+                    File.WriteAllText(Path.Combine(assets,"PolyScene.json"),data,new UTF8Encoding(false));
+                    js.Append("requireAsset('./PolyScene.json').getString()");
+                }
+                else js.Append(Quote(data));
+                js.Append("),program:").Append(scene.program);
+                if(manifest!=null){
+                    string json=manifest.ToString(Formatting.None);
+                    var index=Encoding.UTF8.GetBytes(json);
+                    report.contentSha256=Format.Hash(index);
+                    File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(project),"content.json"),index);
+                    js.Append(",content:JSON.parse(").Append(Quote(json)).Append(")");
+                }
+                js.AppendLine("};");
             }
             js.AppendLine("polyHost(polyConfig,"+library+",polyTracks,polyExtension,"+(tracking?"polyHands":"null")+","+navigation+(clothLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary+","+clothLibrary:archiveLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary:pluginLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary:computeLibrary!="null"?","+fontLibrary+","+computeLibrary:faces?","+fontLibrary:"")+");");
             File.WriteAllText(Path.Combine(assets,"Bridge.js"),js.ToString(),new UTF8Encoding(false));
@@ -1076,6 +1120,7 @@ namespace PolySpecs.Editor
             opts.nativePluginRoots=Option("-polyNativePluginRoots","");
             opts.includeAudio=bool.Parse(Option("-polyAudio","true"));
             opts.audioEncoding=(AudioEncoding)Enum.Parse(typeof(AudioEncoding),Option("-polyAudioEncoding","Adaptive"),true);
+            opts.contentBaseUrl=Option("-polyContentBaseUrl","");
             opts.webOrigins=Option("-polyWebOrigins","");
             opts.webAdapterOrigins=Option("-polyWebAdapterOrigins","");
             opts.allowInsecureWeb=args.Contains("-polyAllowInsecureWeb");
@@ -1101,6 +1146,7 @@ namespace PolySpecs.Editor
             if(managed.Any(p=>p.Type!=JTokenType.String))throw new ArgumentException("-polyManagedPackages expects a JSON array of package IDs.");
             opts.managedPackages=managed.Values<string>().ToArray();
             opts.profileFrames=bool.Parse(Option("-polyProfileFrames","false"));
+            opts.recordFrameIntervals=bool.Parse(Option("-polyRecordFrameIntervals","false"));
             opts.apiUsageFrame=int.Parse(Option("-polyApiUsageFrame","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.drawGizmos=bool.Parse(Option("-polyDrawGizmos","false"));
             opts.additionalScenes=Option("-polyAdditionalScenes","").Split(new[]{';'},StringSplitOptions.RemoveEmptyEntries);

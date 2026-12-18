@@ -9,6 +9,21 @@ namespace PolySpecs.Checks.Editor
 {
     public sealed class PanelShaderChecks
     {
+#if UNITY_6000_7_OR_NEWER
+        [Test]
+        public void PanelClassNamesAreIndependentOfTheEditorStringTable()
+        {
+            var names=new[]{"BLUE","blue","cell","cell--active","panel"};
+            var element=new UnityEngine.UIElements.VisualElement();
+            for(int i=names.Length-1;i>=0;i--)element.AddToClassList(names[i]);
+            element.AddToClassList("cell");
+            CollectionAssert.AreEqual(names,SceneCompiler.ExportClassNames(element));
+            Assert.IsTrue(element.ClassListContains("cell--active"));
+            element.RemoveFromClassList("cell--active");
+            CollectionAssert.AreEqual(new[]{"BLUE","blue","cell","panel"},SceneCompiler.ExportClassNames(element));
+        }
+#endif
+
         // A small connected graph in memory avoids requiring a particular
         // render pipeline or Shader Graph authoring package to run these.
         static PanelShader Make(string kind,string block="SurfaceDescription.BaseColor",bool cyclic=false)

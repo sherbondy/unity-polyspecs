@@ -40,8 +40,12 @@ test('full game analysis covers the pinned authoring scenes and all managed asse
             assert(Number.isSafeInteger(count)&&count>0);
         assert.equal(Object.values(r.managedMethods).reduce((a,b)=>a+b,0),r.methods);
         // A successful analysis can still carry rendering or size warnings.
-        const blocked=repo.endsWith('/BoatAttack')?{}:{PS124:1,PS210:3};
-        assert.deepEqual(r.errors,blocked,repo+' requires review of the current blockers');
+        assert.deepEqual(r.errors,{},repo+' requires review of the current blockers');
+        if(repo.endsWith('/Gamekit3D')){
+            assert(r.packages.includes('com.unity.postprocessing'));
+            assert(r.managedMethods['Unity.Postprocessing.Runtime']>0);
+            assert(r.objects>32768);
+        }
         const guide=readFileSync('Manual/Projects.md','utf8');
         const line=guide.split('\n').find(t=>t.includes('github.com/'+repo+'/tree/'+revision));
         assert(line?.endsWith('| '+scenes.length+' | '+r.objects.toLocaleString('en-US')+' | '+

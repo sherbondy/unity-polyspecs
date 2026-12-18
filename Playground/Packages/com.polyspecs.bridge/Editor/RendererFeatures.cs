@@ -148,10 +148,17 @@ namespace PolySpecs.Editor
         internal Action IncludeRenderers;
         internal readonly SortedSet<string> MissingPassTextures=new SortedSet<string>(StringComparer.Ordinal);
         internal bool UsesGraphPasses {get;private set;}
+#if !UNITY_6000_4_OR_NEWER
         bool? compatibility;
+#endif
         internal bool Compatibility
         {
             get {
+#if UNITY_6000_4_OR_NEWER
+                // URP removed Execute. An absent or migrated settings asset
+                // no longer indicates an older compatibility-only pipeline.
+                return false;
+#else
                 if(compatibility.HasValue)return compatibility.Value;
                 var pipeline=GraphicsSettings.currentRenderPipeline;
                 var type=pipeline?pipeline.GetType().Assembly.GetType("UnityEngine.Rendering.Universal.RenderGraphSettings"):null;
@@ -161,6 +168,7 @@ namespace PolySpecs.Editor
                 var settings=get?.MakeGenericMethod(type).Invoke(null,null);
                 compatibility=settings==null||type.GetProperty("enableRenderCompatibilityMode")?.GetValue(settings) is true;
                 return compatibility.Value;
+#endif
             }
         }
         internal static Type PipelineBase(Type t)

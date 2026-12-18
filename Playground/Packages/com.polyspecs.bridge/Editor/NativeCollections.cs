@@ -123,8 +123,9 @@ namespace PolySpecs.Editor
                owner==typeof(UnityEngine.Rendering.ScriptableRenderContext)&&name=="DrawRenderers"&&
                     (element==typeof(UnityEngine.Rendering.ShaderTagId)||element==typeof(UnityEngine.Rendering.RenderStateBlock))||
                ComputeAPI(TypeKey(owner),name)||owner==typeof(Texture2D)&&(name=="SetPixelData"||name=="LoadRawTextureData")||
-               owner==typeof(Resources)&&(name is "InstanceIDsToValidArray" or "EntityIdsToValidArray" or "InstanceIDToObjectList")||
+               owner==typeof(Resources)&&(name is "InstanceIDsToValidArray" or "EntityIdsToValidArray" or "InstanceIDToObjectList" or "EntityIdsToObjectList")||
                owner==typeof(UnityEngine.SceneManagement.SceneManager)&&name=="MoveGameObjectsToScene"&&element==typeof(int)||
+               TypeKey(owner)=="TextCore.NativeTextGenerationSettings"&&name=="SetTextBuffer"&&element==typeof(char)||
                TypeKey(owner)=="Networking.UploadHandlerRaw"&&name==".ctor"&&element==typeof(byte)||
                (owner==typeof(LineRenderer)||owner==typeof(TrailRenderer))&&(name=="SetPositions"||name=="GetPositions"||name=="GetVisiblePositions"||name=="AddPositions")&&element==typeof(Vector3)||
                owner==typeof(ParticleSystem)&&(name=="SetParticles"||name=="GetParticles")&&element==typeof(ParticleSystem.Particle)){

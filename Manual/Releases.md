@@ -1,6 +1,6 @@
 # Current release
 
-PolySpecs 0.37.0 includes the Unity bridge, XR integration and 21 editable sample scenes. Use Unity 6000.2.6f2 with URP 17, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
+PolySpecs 0.38.0 includes the Unity bridge, XR integration and 21 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
 
 ## Compatibility at a glance
 
@@ -8,7 +8,11 @@ PolySpecs 0.37.0 includes the Unity bridge, XR integration and 21 editable sampl
 
 Top priorities include [2D physics](Physics.md#read-the-comparisons) · [Happy Harvest](Projects.md#happy-harvest) · [On-device frame times](Device.md#record-useful-evidence).
 
-The [original package scenes](Packages.md#compare-the-scenes) have a separate score for each Unity reference. Both counts include every scene in the catalog.
+Unity 6000.7.1f1 passed 112 [Edit Mode](../Validation/edit-mode.json) and 68 [Play Mode](../Validation/play-mode.json) checks. The 21 signed [Arcade builds](../Validation/arcade.json) range from 0.91 to 1.97 MB. The benchmark also includes results from earlier Unity versions.
+
+The [Updraft flight](Performance.md#inspect-a-flight) completed three deliveries in the Simulator. It missed the 30 fps target at **29.51 fps** over 264 intervals, with a 95th percentile of 35.40 ms per frame. Device performance remains a separate check.
+
+The [original package scenes](Packages.md#compare-the-scenes) use Unity 6000.2.6f2 for both references. Each score includes all 84 scenes.
 
 | Unity reference | Matched | Differed | Export blocked | No reference |
 | --- | --- | --- | --- | --- |
@@ -47,12 +51,11 @@ Open `http://127.0.0.1:8000/` in your browser. Use **Search** to find a type, or
 
 ## Explore this release
 
-- [Run a complete race](Projects.md#boat-attack). The 22.30 MB Boat Attack export reaches the results screen and starts a rematch. The Simulator averaged 1.1 frames per second with material fallbacks.
-- [Capture a reflection](Cameras.md#capture-a-reflection). Refresh a probe or update a single face of a cube target.
-- [Edit several meshes with jobs](Rendering.md#edit-several-meshes-with-jobs). Read snapshots, fill writable buffers and apply changes to the right meshes.
-- [Load two instances of a scene](Panels.md#unload-one-instance). Keep the correct camera and object references when unloading a room.
-- [Inspect an HDRP profile](Volumes.md#inspect-an-hdrp-profile). Check the data your scripts use and review any missing effects.
-- [Check type discovery](Packages.md#check-type-discovery). Compare which classes a dependency can find in linked player assemblies.
+- [Open Arcade in Unity 6.7 LTS](Install.md) and [find build settings by task](Build.md#find-a-setting). Follow the [object lookup example](Objects.md#look-up-a-live-object) to work with `EntityId`.
+- [Update a TextMeshPro score](Text.md#update-a-textmeshpro-score) in Unity 6.7. Compare both text generators and measure the redraws. [Reuse a 2D query buffer](Physics.md#reuse-a-2d-query-buffer) to check collisions without replacing the result array each frame.
+- [Run Ferry Desk](Forms.md#play-ferry-desk) to try UI Toolkit styles, field validation and changing lists. Compare the form in the Editor and Lens Studio.
+- [Keep your Input Manager controls](Input.md#keep-existing-input-manager-controls) and map the actions to hands. Try a short [Gem Hunter Match](Projects.md#gem-hunter-match) session to check a swipe, a cascade and the move counter.
+- [Host larger media separately](Build.md#host-large-media-separately). Verify the downloaded files and [measure gameplay frame times](Performance.md#choose-a-representative-interaction) before expanding the scene. The 25 MB limit applies to the signed Lens.
 
 Check [feature coverage](Compatibility.md) and [sample results](../Validation/README.md) before adapting a project.
 

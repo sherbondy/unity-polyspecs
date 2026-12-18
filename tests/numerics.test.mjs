@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {play,polyScene} from '../tools/runtime.mjs';
+import {requireComparison} from '../tools/simulator-receipt.mjs';
 
 const reference=slug=>JSON.parse(readFileSync(new URL('../Validation/Fixtures/'+slug+'/reference.json',import.meta.url)));
 const close=(got,want,eps=1e-5)=>assert(Math.abs(got-want)<=eps,'Expected '+want+', got '+got);
@@ -89,4 +90,58 @@ test('Unsigned products keep low bits and safe normalization uses the provided f
     assert.equal(fallback.z,3);
     assert.equal(call('asuint',[Math.fround(-0)],'UInt32','Single'),2147483648);
     assert.equal(polyScene({v:1,nodes:[]},[]).numerics,undefined);
+});
+
+test('Engine and Mathematics conversions copy all lanes in either declaration order',()=>{
+    const s=polyScene({v:1,nodes:[],values:true,numerics:true,rotations:true,types:{}},[]);
+    const roundTrip=(engine,numeric,input,check)=>{
+        for(const owner of [engine,numeric]){
+            const convert=(value,to,from)=>s.numerics.call(owner,'op_Implicit',null,[value],to,from);
+            const converted=convert(input,numeric,engine);
+            check(converted);
+            const original=convert(converted,engine,numeric);
+            assert.deepEqual({...original},input);
+            assert.notEqual(converted,input);
+            assert.notEqual(original,input);
+            (converted.c0??converted.value??converted).x=99;
+            assert.deepEqual({...original},input);
+        }
+    };
+    for(const [engine,numeric,lanes] of [
+        ['Vector2','float2',{x:-0,y:0.125}],
+        ['Vector3','float3',{x:-3.5,y:42,z:-0}],
+        ['Vector4','float4',{x:0,y:0.5,z:1,w:0}],
+        ['Vector2Int','int2',{x:-2147483648,y:2147483647}],
+        ['Vector3Int','int3',{x:-16777217,y:123456789,z:2147483647}]
+    ])roundTrip(engine,numeric,lanes,v=>assert.deepEqual({...v},lanes));
+    const raw={x:-1.25,y:2,z:0.75,w:-0.25};
+    roundTrip('Quaternion','quaternion',raw,q=>assert.deepEqual({...q.value},raw));
+    const matrix={$type:'Matrix4x4'};
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++)matrix['m'+i+j]=10*i+j+.25;
+    roundTrip('Matrix4x4','float4x4',matrix,m=>{
+        for(let i=0;i<4;i++)for(let j=0;j<4;j++)assert.equal(m['c'+j]['xyzw'[i]],matrix['m'+i+j]);
+    });
+});
+
+test('The installed Unity 6.7 SDK preserves engine values and hash results through emitted calls',()=>{
+    const read=name=>JSON.parse(readFileSync(new URL('../Validation/'+name+'.json',import.meta.url)));
+    const reference=read('Fixtures/conversion/reference');
+    assert.match(reference.unity,/^6000\.7\./);
+    assert.equal(reference.scalars.length,58);
+    assert.deepEqual(reference.scalars.slice(26,42),[1,-5,9,13,2,6,-10,14,3,7,11,-15,4,8,12,16]);
+    assert.deepEqual(reference.scalars.slice(42),reference.scalars.slice(26,42));
+    assert.deepEqual(reference.cells,[-2147483648,2147483647,-2147483648,2147483647,
+        -16777217,123456789,2147483647,-16777217,123456789,2147483647]);
+    assert.equal(reference.hashes.length,4);
+    for(const hz of [30,60,90]){
+        const p=play('../Validation/Fixtures/conversion'),trial=p.script('ConversionTrial');
+        assert.deepEqual(Object.keys(p.state.doc.numericHashes).sort(),['int3','int3Wide']);
+        p.tick(8,1/hz);
+        assert.equal(trial.count,58);
+        for(const key of ['scalars','cells','hashes'])assert.deepEqual(Array.from(trial[key]),reference[key]);
+        assert(!p.logs?.some(s=>/FAULT|Exception/.test(s)));
+    }
+    const receipt=requireComparison(read('simulator/conversion'),'conversion','conversion');
+    assert.equal(receipt.unity,reference.unity);
+    assert(receipt.checkpoints.includes('Mathematics | 14 conversions and 72 values matched Unity PASS'));
 });

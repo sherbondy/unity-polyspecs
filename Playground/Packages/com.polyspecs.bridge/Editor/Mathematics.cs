@@ -29,7 +29,18 @@ namespace PolySpecs.Editor
             if(type.IsEnum)return type.Name=="RotationOrder";
             return type==typeof(void)||type==typeof(int)||type==typeof(uint)||type==typeof(bool)||type==typeof(float)||
                 type==typeof(double)||type==typeof(Vector2)||type==typeof(Vector3)||type==typeof(Vector4)||
-                type==typeof(Quaternion)||type==typeof(Matrix4x4)||NumericData(type);
+                type==typeof(Vector2Int)||type==typeof(Vector3Int)||type==typeof(Quaternion)||type==typeof(Matrix4x4)||NumericData(type);
+        }
+
+        // In Unity 6.7 the operator lives on the engine type. The package
+        // versions declare it on the Mathematics type. In both directions
+        // preserve the source and result types, including quaternion.value
+        // and the column layout of float4x4.
+        static bool EngineNumericConversion(MethodBase method,ParameterInfo[] parameters)
+        {
+            return method.Name=="op_Implicit"&&method is MethodInfo op&&op.IsStatic&&
+                method.DeclaringType.Namespace=="UnityEngine"&&parameters.Length==1&&
+                (NumericData(op.ReturnType)||NumericData(parameters[0].ParameterType));
         }
 
         // The evaluation stack already owns the operands. Specialize pure
@@ -113,7 +124,8 @@ namespace PolySpecs.Editor
             if(t.Name=="AffineTransform"||result.Name=="AffineTransform"||
                 name is "rotation" or "decompose" or "pseudoinverse"||
                 pars.Any(p=>p.ParameterType.Name=="AffineTransform"))UsesAffine=UsesRotations=true;
-            if(result==typeof(Matrix4x4)||pars.Any(p=>p.ParameterType==typeof(Matrix4x4)))UsesValues=true;
+            static bool EngineValue(Type v)=>v==typeof(Matrix4x4)||v==typeof(Vector2Int)||v==typeof(Vector3Int);
+            if(EngineValue(result)||pars.Any(p=>EngineValue(p.ParameterType)))UsesValues=true;
             if(t.Name is "quaternion" or "RigidTransform"||source is "quaternion" or "RigidTransform"||
                 result.Name is "quaternion" or "RigidTransform"||
                 name is "inverse" or "fastinverse" or "determinant" or "transform" or "rotate" or "orthonormalize"||

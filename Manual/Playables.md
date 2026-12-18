@@ -74,7 +74,7 @@ public sealed class RoutePreview : MonoBehaviour
 }
 ```
 
-`Evaluate(0)` samples the requested times without adding a second time step. In the game, `Mathf.MoveTowards` changes the weight over about 180 ms. A parcel only counts when the train crosses its stop on the right line. The burst is a separate visual effect. [Unity’s PlayableGraph reference](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Playables.PlayableGraph.html) and the [PolySpecs graph member list](https://polyspecs.dev/bindings/unityengine-playables/#type-playables-playablegraph) cover the graph operations.
+`Evaluate(0)` samples the requested times without adding a second time step. In the game, `Mathf.MoveTowards` changes the weight over about 180 ms. A parcel only counts when the train crosses its stop on the right line. The burst is a separate visual effect. [Unity’s PlayableGraph reference](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Playables.PlayableGraph.html) and the [PolySpecs graph member list](https://polyspecs.dev/bindings/unityengine-playables/#type-playables-playablegraph) cover the graph operations.
 
 ### Pick a clock
 
@@ -121,14 +121,14 @@ outlet.SetSourcePlayable(pulse);
 graph.Play();
 ```
 
-Use `PrepareFrame` to change inputs and `ProcessFrame` to apply the result. Release resources when the playable is destroyed. Review [Unity’s ScriptPlayable guide](https://docs.unity3d.com/6000.2/Documentation/Manual/Playables-ScriptPlayable.html) and [the translated callbacks](https://polyspecs.dev/bindings/unityengine-playables/#type-playables-playablebehaviour). The [graph probe](../Validation/simulator/graph.json) checks lifecycle, weights and callbacks. The [clock probe](../Validation/simulator/clocks.json) compares scaled time, unscaled time and deferred destruction with Play Mode.
+Use `PrepareFrame` to change inputs and `ProcessFrame` to apply the result. Release resources when the playable is destroyed. Review [Unity’s ScriptPlayable guide](https://docs.unity3d.com/6000.7/Documentation/Manual/Playables-ScriptPlayable.html) and [the translated callbacks](https://polyspecs.dev/bindings/unityengine-playables/#type-playables-playablebehaviour). The [graph probe](../Validation/simulator/graph.json) checks lifecycle, weights and callbacks. The [clock probe](../Validation/simulator/clocks.json) compares scaled time, unscaled time and deferred destruction with Play Mode.
 
 ## Bind a Timeline
 
 Use the Timeline package for this workflow. Pocket Rail only needs the built-in Playables and Animations APIs.
 
-1. Create a PlayableDirector and a [Timeline asset](https://docs.unity3d.com/Packages/com.unity.timeline@1.8/api/UnityEngine.Timeline.TimelineAsset.html). Disable **Play On Awake** when a hand should start it.
-2. Add an [Animation track](https://docs.unity3d.com/Packages/com.unity.timeline@1.8/api/UnityEngine.Timeline.AnimationTrack.html), bind its Animator on the director and drop an existing clip on the track. An Activation track can show an object only during the middle of that motion.
+1. Create a PlayableDirector and a [Timeline asset](https://docs.unity3d.com/Packages/com.unity.timeline@6.7/api/UnityEngine.Timeline.TimelineAsset.html). Disable **Play On Awake** when a hand should start it.
+2. Add an [Animation track](https://docs.unity3d.com/Packages/com.unity.timeline@6.7/api/UnityEngine.Timeline.AnimationTrack.html), bind its Animator on the director and drop an existing clip on the track. An Activation track can show an object only during the middle of that motion.
 3. Add a Signal track and bind a SignalReceiver. Use a SignalEmitter and assign its reaction to a small, observable state change. Play through the marker from just before it. Repeat after a loop, with **Emit Once** both on and off.
 4. For scrubbing, pass a normalized value to a method like the one below. Pause before taking manual control. When you want the director to advance again, call `Resume()` on the paused director.
 
@@ -158,7 +158,7 @@ foreach (var output in director.playableAsset.outputs)
 }
 ```
 
-For a clip with an `ExposedReference<T>`, set the corresponding name with `SetReferenceValue` and resolve the reference against the graph’s resolver. Assign defaults for missing references. A custom track can create a `ScriptPlayable<T>` mixer in `CreateTrackMixer`. Read each connected input’s weight, apply the contribution once per frame and restore any value you kept when playback stops. Compare [Unity’s PlayableDirector](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Playables.PlayableDirector.html) with [the standalone director](https://polyspecs.dev/bindings/unityengine-playables/#type-playables-playabledirector) and [Timeline bindings](https://polyspecs.dev/bindings/unityengine-timeline/).
+For a clip with an `ExposedReference<T>`, set the corresponding name with `SetReferenceValue` and resolve the reference against the graph’s resolver. Assign defaults for missing references. A custom track can create a `ScriptPlayable<T>` mixer in `CreateTrackMixer`. Read each connected input’s weight, apply the contribution once per frame and restore any value you kept when playback stops. Compare [Unity’s PlayableDirector](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Playables.PlayableDirector.html) with [the standalone director](https://polyspecs.dev/bindings/unityengine-playables/#type-playables-playabledirector) and [Timeline bindings](https://polyspecs.dev/bindings/unityengine-timeline/).
 
 ## Check an action that locks input
 

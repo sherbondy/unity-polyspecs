@@ -4,7 +4,7 @@ function polyRenderGraph(M,S,f,F,pool){
     const R='Rendering.',U=R+'Universal.',G=R+'RenderGraphModule.';
     const {copy}=M;
     const graph={$type:G+'RenderGraph'},container={$type:R+'ContextContainer'};
-    const cache=new Map(),passes=[],textures=new Map(),imports=new Map(),builders=new Set();
+    const cache=new Map(),passes=[],textures=new Map(),imports=new Map(),builders=new Set(),attachments=new Map();
     const fail=msg=>{throw S.exception('Render graph: '+msg)};
     // ContextItem instances live on the renderer and are reset between
     // cameras. A nested camera uses a different pool to protect active data.
@@ -60,8 +60,9 @@ function polyRenderGraph(M,S,f,F,pool){
         desc=S.get(desc);
         const {x:width,y:height}=F.dimensions(desc),name=desc.name;
         if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||
-            width>16384||height>16384||F.depthBits(desc)||desc.enableRandomWrite||!desc.format||
-            desc.msaaSamples>1||desc.slices>1||desc.dimension!==2)fail('Use one single-sample 2D color texture');
+            width>16384||height>16384||desc.enableRandomWrite||!desc.format||
+            desc.msaaSamples>1||desc.slices>1||desc.dimension!==2)fail('Use one single-sample 2D color or depth texture');
+        if(F.depthBits(desc))return add({name,width,height,virtual:true,depth:true,desc:copy(desc),graph});
         const mapping=Object.values(S.doc.targets?.formats||{}).find(row=>row[2]===desc.format||row[1]===desc.format);
         const sRGB=mapping?mapping[2]===desc.format&&mapping[1]!==mapping[2]:desc.format===4;
         const target={name,width,height,virtual:true,desc:copy(desc),graph,sRGB};
@@ -97,7 +98,19 @@ function polyRenderGraph(M,S,f,F,pool){
             if(!b.render)fail('Pass '+name+' has no render function');
             record(()=>{
                 const last=f.target;
-                f.target=resolve(b.color||resources.cameraColor);
+                const color=resolve(b.color||resources.cameraColor);
+                const depth=b.depth&&resolve(b.depth);
+                if(depth){
+                    if(depth.width!==color.width||depth.height!==color.height)fail('Color and depth attachment sizes differ');
+                    // A Lens camera owns its depth surface. Reuse is valid
+                    // for subsequent passes accumulating into this color.
+                    if(depth.desc){
+                        if(attachments.has(depth)&&attachments.get(depth)!==color)fail('Use a dedicated depth attachment per color texture');
+                        if(attachments.has(color)&&attachments.get(color)!==depth)fail('Keep one depth attachment for a color texture');
+                        attachments.set(depth,color);attachments.set(color,depth);
+                    }
+                }
+                f.target=color;
                 const cmd={frame:f,$type:R+(unsafe?'UnsafeCommandBuffer':'RasterCommandBuffer'),$graphCommand:true};
                 try{
                     if(f.target.desc?.clearBuffer&&!f.plans.has(f.target))F.clear(f.target,f.target.desc.clearColor);
@@ -119,7 +132,8 @@ function polyRenderGraph(M,S,f,F,pool){
                 if(b||d||e>0||resolve(a).depth===true)fail('Use the first color attachment, mip and slice');
                 x.color=a;return;
             case 'SetRenderAttachmentDepth':
-                if(resolve(a).depth!==true)fail('Expected camera depth attachment');
+                if(resolve(a).depth!==true||c||d>0)fail('Expected a depth attachment at mip zero');
+                x.depth=a;
                 return;
             case 'UseRendererList':if(S.get(a).list?.frame!==f)fail('Expired renderer list');return;
             case 'UseTexture':resolve(a);return a;

@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
+import {flightNote} from './flight.mjs';
+import {editorOf,matchingEditor} from './unity-version.mjs';
 import {fileURLToPath} from 'node:url';
 
 const read=path=>JSON.parse(readFileSync(path,'utf8'));
@@ -21,7 +23,27 @@ function runner(label,{rows,totals:t}){
     assert.equal(t.percent,Math.round(1000*matched/t.total)/10);
     return '| '+label+' | '+matched+' / '+t.total+' ('+t.percent+'%) | '+(t.ran-matched)+' | '+t.blocked+' | '+(t.unavailable??0)+' |';
 }
-export function releaseSummary(version,parity,projects){
+export function targetSummary(version,edit,play,arcade){
+    matchingEditor([edit,play,...arcade],version);
+    function count(results,label){
+        assert.equal(results.mode,label);
+        assert(results.checks.length && results.checks.every(c=>c.name&&c.result==='Passed'),label);
+        assert.equal(new Set(results.checks.map(c=>c.name)).size,results.checks.length);
+        return number(results.checks.length);
+    }
+    const sizes=arcade.map(a=>a.packageBytes);
+    assert.equal(arcade.length,21);
+    assert.equal(new Set(arcade.map(a=>a.slug)).size,arcade.length);
+    assert(arcade.every(a=>a.signatureVerified===true&&Number.isSafeInteger(a.packageBytes)&&
+        a.packageBytes>0&&a.packageBytes<=25_000_000&&a.frames>=60&&!a.issues.some(i=>i.severity==='error')));
+    const mb=bytes=>(bytes/1e6).toFixed(2);
+    return 'Unity '+version+' passed '+count(edit,'Edit Mode')+' [Edit Mode](../Validation/edit-mode.json) and '+
+        count(play,'Play Mode')+' [Play Mode](../Validation/play-mode.json) checks. The '+
+        arcade.length+' signed [Arcade builds](../Validation/arcade.json) range from '+mb(Math.min(...sizes))+
+        ' to '+mb(Math.max(...sizes))+' MB. The benchmark also includes results from earlier Unity versions.';
+}
+export function releaseSummary(version,parity,projects,currentTarget){
+    assert.match(projects.unity,/^6000\.\d+\.\d+[abfp]\d+$/);
     assert.equal(version,parity.version);
     assert.equal(version,projects.version);
     assert.equal(projects.schema,2);
@@ -59,7 +81,8 @@ export function releaseSummary(version,parity,projects){
             ' scenarios met. '+(total-passed.size)+' remain open. This score measures the listed workflows.',
         ...(priorities.length?['','Top priorities include '+priorities.join(' · ')+'.']:[]),
         '',
-        'The [original package scenes](Packages.md#compare-the-scenes) have a separate score for each Unity reference. Both counts include every scene in the catalog.',
+        ...(currentTarget?[currentTarget,'']:[]),
+        'The [original package scenes](Packages.md#compare-the-scenes) use Unity '+projects.unity+' for both references. Each score includes all 84 scenes.',
         '',
         '| Unity reference | Matched | Differed | Export blocked | No reference |',
         '| --- | --- | --- | --- | --- |',
@@ -87,7 +110,8 @@ export function checkSummary(write=false){
     const file='Manual/Releases.md',manual=readFileSync(file,'utf8');
     const version=read('Playground/Packages/com.polyspecs.bridge/package.json').version;
     const parity=read('Validation/parity.json');
-    const expected=releaseSummary(version,parity,read('Validation/package-survey.json'));
+    const target=targetSummary(editorOf(),read('Validation/edit-mode.json'),read('Validation/play-mode.json'),read('Validation/arcade.json'));
+    const expected=releaseSummary(version,parity,read('Validation/package-survey.json'),target+'\n\n'+flightNote());
     const usagePath='Manual/Usage.md',usage=readFileSync(usagePath,'utf8');
     const survey=usageSummary(usage,parity);
     const start=manual.indexOf(heading+'\n'),end=manual.indexOf(next+'\n');

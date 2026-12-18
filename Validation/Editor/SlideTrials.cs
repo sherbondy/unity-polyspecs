@@ -68,7 +68,7 @@ try{
         var slide=mover.Slide(velocity,1,movement);
         slides.Add(new{velocity=V(velocity),movement.surfaceSlideAngle,pos=V(slide.position),slide.iterationsUsed,hit=Hit(slide.slideHit)});
     }
-    File.WriteAllText(dir+"/reference.json",JsonConvert.SerializeObject(new{verified,rows,slides}));
+    File.WriteAllText(dir+"/reference.json",JsonConvert.SerializeObject(new{unity=Application.unityVersion,verified,rows,slides}));
     File.WriteAllText("Builds/latest-slides.txt",dir);
     return new{dir,report.Failed,report.methods,report.issues};
 }finally{

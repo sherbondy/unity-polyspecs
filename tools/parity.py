@@ -411,6 +411,92 @@ def regatta(row):
             [l for l in row['checkpoints'] if l.endswith('PASS')] == ['Race | ' + final])
 
 
+def platformer(row):
+    # The versioned observer contains input rays and read-only assertions.
+    # Retain the source and package identities independently of the JS verifier.
+    marker = 'Ascent | Start, checkpoints, respawn, three switches, Level2 movement PASS'
+    _, clean = preview('ascent', marker)
+    if not (clean(row) and row['packageId'] == 'dev.polyspecs.tests.ascent' and
+            row['objects'] == 33525 and row['scripts'] == 6729 and row['methods'] > 3400 and
+            row['nativeBytes'] > 0 and row['meshCount'] >= 573 and row['textures'] >= 605 and
+            [v for v in row['checkpoints'] if v.endswith('PASS')] == [marker] and
+            any('Start ready |' in line and 'PhysX' in line for line in row['checkpoints'])):
+        return False
+    data = row['comparison']
+    sources = {'Editor/AscentTrials.cs': '8fb5c2c94157b296cd9dfc14f372094e3912703b562814a422b7d64ca284d4ca',
+               'Interop/AscentTrace.js': '0ad7db2b3247d9cfdb5833ad48fe0efabf4a8ffa03a19788d39653da9e477c9f'}
+    scenes = {
+        'Assets/3DGamekit/Scenes/Start.unity':
+            'b89d46ff3199c247393f3700b40a57770afde3bcc6d60bc626b27bb851d9ff61',
+        'Assets/3DGamekit/Scenes/GamePlay/Level1.unity':
+            'adddbbf4417f351bf16d3432173f894e2af739936b1742e74f18a9fa53def600',
+        'Assets/3DGamekit/Scenes/GamePlay/Level2.unity':
+            'b8824337b47e94b9d6e0bb380e06da8063e887cbab6f144ba179cdbc21c4542a',
+    }
+    if not (data['revision'] == '74cb9a7c5ecc0be5c13533e33a23f11162c8e599' and
+            data['scriptsInAssets'] == 274 and data['sceneDigests'] == scenes and
+            data['sourceDigest'] == 'dfb8144d27c0cc89ec42806f2633a47d259d16515e48c2ce7b2da3412c8340e3' and
+            data['packages'] == ['com.unity.cinemachine', 'com.unity.splines', 'com.unity.postprocessing'] and
+            data['handControls'] == 'Adaptive' and data['textureLimit'] == 128 and
+            data['sources'] == sources and data['observer'] == sources['Interop/AscentTrace.js'] and
+            data['delivery'] == 'Simulator loopback' and data['entries'] > 2000 and
+            data['contentFiles'] == len(data['pages']) > 1 and
+            data['contentBytes'] == sum(data['pages']) > 100_000_000 and
+            all(type(size) is int and 0 < size <= 2**21 for size in data['pages']) and
+            data['sceneBytes'] >= 1024 * 1024 and
+            re.fullmatch('[0-9a-f]{64}', data['sceneDigest']) and
+            re.fullmatch('[0-9a-f]{64}', data['contentDigest'])):
+        return False
+    run = data['run']
+    start, end = run['level1'], run['level2']
+    respawn, travel, views = run['respawn'], run['travel'], run['views']
+    points, switches = run['checkpoints'], run['switches']
+    frames, ms, timing = run['frames'], run['ms'], run['timing']
+    if not (run['menu'] == 34 and start['frame'] == points[0] == 90 and
+            len(points) == 5 and len(switches) == 3 and
+            90 < run['fall'] < respawn['frame'] < points[1] < points[2] < points[3] < points[4] and
+            0 <= respawn['error'] < 3 and respawn['frame'] < run['staff'] <= run['combo'] < end['frame'] and
+            points[4] < switches[0] < switches[1] < switches[2] < end['frame'] and end['jumps'] > 0 and
+            start['objects'] > 19000 and end['objects'] > 15000 and
+            all(start[k] > 0 and end[k] > 0 and start[k] != end[k] for k in ('camera', 'player', 'objects')) and
+            end['frame'] + 109 == travel['frame'] and 6 < travel['player'] < 16 and 5 < travel['camera'] < 20 and
+            travel['frame'] + 10 == frames < 7200 and len(timing) == frames // 150 and
+            all(t['frame'] == (i + 1) * 150 and (timing[i-1]['ms'] if i else 0) < t['ms'] <= ms
+                for i, t in enumerate(timing))):
+        return False
+    if not ([v['shot'] for v in views] == ['menu', 'start', 'climb', 'gate', 'arrival', 'travel'] and
+            [v['frame'] for v in views] == [18, 94, 400, switches[0] + 19, end['frame'] + 56, end['frame'] + 106] and
+            [v['camera'] for v in views[1:]] == [start['camera']] * 3 + [end['camera']] * 2 and
+            views[0]['camera'] != start['camera'] and len({v['hash'] for v in views}) == 6 and
+            all(v['width'] == 1024 and v['height'] == 768 and v['camera'] > 0 and
+                0 <= v['low'] <= v['mean'] <= v['high'] <= 255 and v['high'] - v['low'] > 15 for v in views)):
+        return False
+    # Reconstruct the complete ordered log, allowing input retries after a
+    # death. No extra events or combinations of two partial runs count.
+    events = [(t['frame'], 'frame {frame} after {ms}ms'.format(**t)) for t in timing]
+    events += [(v['frame'], ('view {shot} {frame} {width}x{height} range {low}..{high} mean '
+                            '{mean} hash {hash} camera {camera}').format(**v)) for v in views]
+    actor = '{frame} player {player} camera {camera} objects {objects}'
+    events += [(34, 'released Start 34'), (90, 'Level1 ' + actor.format(**start))]
+    events += [(f, f'checkpoint {i} at {f}') for i, f in enumerate(points, 1)]
+    events += [(f, f'switch {i} at {f}') for i, f in enumerate(switches, 1)]
+    events += [(t['frame'], 'retry {frame} from {checkpoint}'.format(**t)) for t in run['retries']]
+    events += [(run['fall'], 'fall {fall}'.format(**run)),
+               (respawn['frame'], 'respawn {frame} error {error:.3f}'.format(**respawn)),
+               (run['staff'], 'staff {staff}'.format(**run)), (run['combo'], 'combo {combo}'.format(**run))]
+    if not ({0, 79} <= {t['index'] for t in run['points']} and
+            all(respawn['frame'] <= t['frame'] < end['frame'] and 0 <= t['index'] <= 80 and
+                (t['index'] < 74 or t['frame'] > switches[2]) for t in run['points']) and
+            all(respawn['frame'] < t['frame'] < end['frame'] and
+                t['checkpoint'] == sum(p <= t['frame'] for p in points) for t in run['retries'])):
+        return False
+    events += [(p['frame'], 'point {index} at {frame}'.format(**p)) for p in run['points']]
+    events += [(end['frame'], 'Level2 ' + (actor + ' jumps {jumps}').format(**end)),
+               (travel['frame'], 'travel {frame} player {player:.3f} camera {camera:.3f}'.format(**travel)),
+               (frames, f'elapsed {ms}ms in {frames} frames')]
+    return data['events'] == [item for _, item in sorted(events, key=lambda pair: pair[0])]
+
+
 def session(data):
     return (package(data) and data['specsMounted'] > 0 and 'WSS' in data['connection'] and
             any(r.get('won') and r['filled'] == 3 and r['grabs'] == 3 for r in data['observations']))
@@ -534,7 +620,8 @@ case('farm', 'Harvest two items in Happy Harvest and reload inventory offline at
 case('spatial', 'Run an original PICO Spatial Samples scene from placement to interaction and reset.',
      preview('spatial', 'level placement, two hands, select, drag, six shapes and Home reset'),
      ('workflows', spatial_tests))
-case('platformer', 'Complete a 3D Game Kit checkpoint, respawn and level transition with input adaptations only.')
+case('platformer', 'Complete a 3D Game Kit checkpoint, respawn and level transition with input adaptations only.',
+     ('simulator/ascent', platformer))
 case('race', 'Start, finish and restart a Boat Attack race with input adaptations only.',
      ('simulator/regatta', regatta))
 

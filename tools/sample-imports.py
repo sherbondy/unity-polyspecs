@@ -16,12 +16,17 @@ SAMPLES = [
 ]
 
 
-def capture(store):
+SAMPLES_67 = [
+    ('Happy Harvest', 'Harvest', '58fb92bc957ed3e0b493a93bc20090d78fc2af2fe55bbaa78cdca05e12a5bff3')
+]
+
+
+def capture(store, samples=SAMPLES, local=LOCAL):
     verify = runpy.run_path(str(VERIFY))['verify']
     rows = []
-    for name, folder, expected in SAMPLES:
+    for name, folder, expected in samples:
         archive = store / (name + ' 2D Sample Project.unitypackage')
-        project = LOCAL / folder
+        project = local / folder
         report, differences = verify(archive, project)
         if expected != report['packageSha256']:
             raise ValueError('Review the new Asset Store version of ' + name)
@@ -40,10 +45,15 @@ def capture(store):
 
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument('store', type=Path, help='Folder containing the two original Asset Store archives')
+    cli.add_argument('store', type=Path, help='Folder containing original Asset Store archives')
     cli.add_argument('--record', action='store_true')
+    cli.add_argument('--unity67', action='store_true', help='Check the 6.7 imports in .work/Unity67')
     args = cli.parse_args()
-    current = capture(args.store)
+    if args.unity67:
+        OUT = ROOT / 'Validation/sample-imports67.json'
+        current = capture(args.store, SAMPLES_67, ROOT / '.work/Unity67')
+    else:
+        current = capture(args.store)
     if args.record:
         OUT.write_text(json.dumps(current, indent=2, sort_keys=True) + '\n')
     if current != json.loads(OUT.read_text()):

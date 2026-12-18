@@ -120,7 +120,7 @@ The [overload comparison](../Validation/numerics.json) runs selected calls again
 
 Standalone exports run supported `IJob`, `IJobFor` and `IJobParallelFor` calls synchronously in issue order. Jobs finish before `Schedule` returns. [Job handles](https://polyspecs.dev/bindings/unity-jobs/#type-unity-jobs-jobhandle) represent completed work. Put outputs in shared containers. Avoid code that requires overlapping execution or depends on which worker finishes first.
 
-The exporter can compile arithmetic inside [IJobParallelFor](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Unity.Jobs.IJobParallelFor.html) and other supported jobs into operations on individual numbers. Keep your Unity code and container checks. Methods outside this optimization use the regular translator. The [arithmetic test](../Validation/simulator/arithmetic.json) checks six optimized methods alongside jobs with shared data, repeated writes, slices and matrix transforms. Compare the values before measuring speed.
+The exporter can compile arithmetic inside [IJobParallelFor](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Unity.Jobs.IJobParallelFor.html) and other supported jobs into operations on individual numbers. Keep your Unity code and container checks. Methods outside this optimization use the regular translator. The [arithmetic test](../Validation/simulator/arithmetic.json) checks six optimized methods alongside jobs with shared data, repeated writes, slices and matrix transforms. Compare the values before measuring speed.
 
 Use `IJobParallelForBatch` to process contiguous ranges. A final range may be shorter than the batch size. `IJobFilter` appends passing indices or filters an existing `NativeList<int>` in place. For `IJobParallelForDefer`, create a view with `AsDeferredJobArray()` and pass the list to `Schedule` with the producer’s handle. Read the view inside `Execute`. Pointer-based length arguments are unsupported.
 
@@ -165,7 +165,7 @@ public sealed class GroupShift : MonoBehaviour
 }
 ```
 
-- A write job skips missing transforms and retains the original indices. A [read-only schedule](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Jobs.IJobParallelForTransformExtensions.ScheduleReadOnly.html) visits missing entries. Check `item.isValid` before reading one.
+- A write job skips missing transforms and retains the original indices. A [read-only schedule](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Jobs.IJobParallelForTransformExtensions.ScheduleReadOnly.html) visits missing entries. Check `item.isValid` before reading one.
 - Copies share the same transform list. Avoid resizing it from a job. Use the access object only during `Execute`, then dispose the array once in its owner.
 - The Lens serializes these operations. Depend on the job handle and input index, and avoid relying on worker order.
 

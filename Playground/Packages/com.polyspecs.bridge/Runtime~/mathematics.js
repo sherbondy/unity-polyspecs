@@ -6,7 +6,7 @@ function polyNumerics(M,S){
     const ns='Unity.Mathematics.',cols=['c0','c1','c2','c3'];
     const shapes=Object.create(null);
     const primitive={Single:'float',Int32:'int',UInt32:'uint',Boolean:'bool',Double:'double'};
-    const plain={Vector2:'float2',Vector3:'float3',Vector4:'float4',Quaternion:'float4'};
+    const plain={Vector2:'float2',Vector3:'float3',Vector4:'float4',Vector2Int:'int2',Vector3Int:'int3',Quaternion:'float4'};
     function layout(type){
         if(shapes[type])return shapes[type];
         const pattern=/^(float|double|int|uint|bool)([234])(?:x([234]))?$/.exec(plain[type]||type);

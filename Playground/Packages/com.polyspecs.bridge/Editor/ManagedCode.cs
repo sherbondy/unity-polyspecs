@@ -52,6 +52,7 @@ namespace PolySpecs.Editor
         static bool EngineBody(MethodBase method)=>
             method.DeclaringType==typeof(System.Environment)&&method.Name=="get_CommandLine"||
             method.DeclaringType==typeof(Transform)&&method.Name=="GetEnumerator"||
+            TypeKey(method.DeclaringType)=="TextCore.NativeTextGenerationSettings"&&method.Name=="get_Default"||
             TypeKey(method.DeclaringType)=="UI.Text"&&method.Name is "AssignDefaultFont" or "AssignDefaultFontIfNecessary"||
             TypeKey(method.DeclaringType)=="UI.InputField"&&method.Name=="Validate";
 
@@ -62,6 +63,9 @@ namespace PolySpecs.Editor
             if(type.Assembly==typeof(UnityEngine.Events.UnityEvent).Assembly&&
                 type.FullName is "UnityEngine.Events.UnityEventTools" or "UnityEngine.EntityId" or "UnityEngine.InstanceID")return true;
             if(type.DeclaringType==typeof(Transform)&&typeof(System.Collections.IEnumerator).IsAssignableFrom(type))return true;
+            // Text buffers own NativeArray<char> storage. Use Unity's managed growth,
+            // copying, indexing and disposal logic on the normal collection bindings.
+            if(type.FullName is "UnityEngine.TextCore.NativeTextBuffer" or "UnityEngine.TextCore.Text.TextUtilities")return true;
             if(CollationRecord(type)||FrameworkOrdered(type)||type==typeof(System.HashCode))return true;
             if(WebRecord(type)||VolumeRecord(type)||FrameworkTuple(type)||FrameworkSequence(type)||type==typeof(BuildCompression)||type==typeof(CachedAssetBundle)||
                 type==typeof(UnityEngine.Networking.UnityWebRequestAssetBundle))return true;
@@ -88,17 +92,20 @@ namespace PolySpecs.Editor
             if(type==typeof(System.Random)||type!=typeof(Attribute)&&typeof(Attribute).IsAssignableFrom(type))return true;
             if(type==typeof(CustomYieldInstruction)||type==typeof(WaitForSecondsRealtime)||
                 type==typeof(WaitUntil)||type==typeof(WaitWhile))return true;
+            // Let the installed engine bridge lower its calls to the same
+            // native entry points as game scripts. It contains no scene state.
+            if(type.IsAbstract&&type.IsSealed&&ModuleName(type.Assembly).StartsWith("Unity.InternalAPIEngineBridge.",StringComparison.Ordinal))return true;
+            // uGUI contains ordinary managed helpers in addition to Unity
+            // object components. Use their own bodies and static state.
+            if(EditorType(type).Assembly==typeof(UnityEngine.UI.Graphic).Assembly &&
+                (!type.IsInterface||type.IsNested&&Compiles(type.DeclaringType)||type.Namespace=="UnityEngine.UI.Tweening")&&!type.IsEnum&&
+                !type.IsArray&&!type.IsPointer&&!type.IsByRef&&!typeof(Delegate).IsAssignableFrom(type)&&
+                !typeof(UnityEngine.Object).IsAssignableFrom(type)&&!bindings.ContainsKey(TypeKey(type)))return true;
             if(type.IsGenericType){
                 var definition=type.GetGenericTypeDefinition();
                 return definition==typeof(LinkedList<>)||definition==typeof(LinkedListNode<>)||
                     definition==typeof(LinkedList<>.Enumerator);
             }
-            // uGUI contains ordinary managed helpers in addition to Unity
-            // object components. Use their own bodies and static state.
-            if(EditorType(type).Assembly==typeof(UnityEngine.UI.Graphic).Assembly &&
-                (!type.IsInterface||type.IsNested&&Compiles(type.DeclaringType))&&!type.IsEnum&&
-                !type.IsArray&&!type.IsPointer&&!type.IsByRef&&!typeof(Delegate).IsAssignableFrom(type)&&
-                !typeof(UnityEngine.Object).IsAssignableFrom(type)&&!bindings.ContainsKey(TypeKey(type)))return true;
             if(type.IsPrimitive||type.IsEnum||type.IsAbstract||type.IsPointer||type.IsByRef||type.IsArray||
                 type.ContainsGenericParameters||(!type.IsSerializable&&!type.IsValueType)||typeof(UnityEngine.Object).IsAssignableFrom(type)||
                 typeof(Delegate).IsAssignableFrom(type)||

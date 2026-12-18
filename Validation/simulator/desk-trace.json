@@ -1,29 +1,71 @@
 {
   "label": "desk-trace",
   "runner": "Lens Studio Simulator",
-  "unity": "6000.2.6f2",
+  "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.desk",
-  "packageSha256": "0260693d7747083bf95de90fdfe02d5713fac4e59ff976e4aa3bfeee3cc775b7",
-  "scriptSha256": "821b14d2ff63e4291b11332aaab13f0108cefe9cc82df55318e85eb25a069cfc",
-  "packageBytes": 700259,
+  "packageSha256": "0c31e4ef04dd7ca3b9366b8ab1652eb314bf33a07318ec714ecf74fe3f7c8fe8",
+  "scriptSha256": "8e2732201c7858365e31d852ad60c1fdb1c4eeb03a664c6fd7f6177d789e870f",
+  "packageBytes": 1033221,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
   "textures": 0,
-  "nativeBytes": 21792,
+  "nativeBytes": 25064,
   "objects": 4,
   "scripts": 1,
-  "methods": 24,
+  "methods": 25,
   "diagnostics": [
-    "PS146"
+    "PS146",
+    "PS329"
   ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Ferry Desk ready | 4 objects | 1 meshes | 24 methods | NDK | 44 runtime objects",
+    "Ferry Desk ready | 4 objects | 1 meshes | 25 methods | NDK | 44 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 52 objects",
     "Ferry Desk | ray, poke, five edits, day and night, three passes and restart PASS"
-  ]
+  ],
+  "comparison": {
+    "palettes": {
+      "dark": {
+        "bg": "0D1C2CFF",
+        "title": "E9F6F7FF",
+        "plate": "162F45FF",
+        "reset": "214B5BFF",
+        "caption": "B7DFEBFF",
+        "size": 25,
+        "sheets": 0
+      },
+      "light": {
+        "bg": "E8F1F0FF",
+        "title": "0B2B37FF",
+        "plate": "D5E5E5FF",
+        "reset": "19464AFF",
+        "caption": "206266FF",
+        "size": 25,
+        "sheets": 1
+      },
+      "ok": {
+        "bg": "E8F1F0FF",
+        "title": "0B2B37FF",
+        "plate": "D5E5E5FF",
+        "reset": "19464AFF",
+        "caption": "095E42FF",
+        "size": 25,
+        "sheets": 1
+      },
+      "again": {
+        "bg": "0D1C2CFF",
+        "title": "E9F6F7FF",
+        "plate": "162F45FF",
+        "reset": "214B5BFF",
+        "caption": "B7DFEBFF",
+        "size": 25,
+        "sheets": 0
+      }
+    },
+    "trace": "b6cc236c3fa81e97cce4eec1ee8a366093c97d2e177286a2ec7d6a08e379a4bf"
+  }
 }

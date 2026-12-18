@@ -61,6 +61,10 @@ function polyBindings(M,S) {
         }
         return identities.get(o);
     }
+    // The per-session handle stays exact. User-supplied EntityId values
+    // retain all 64 bits via the same managed field and the CLI i8 operations.
+    S.entityId=o=>doc.entityBits===64?{$type:'EntityId',$struct:true,m_rawData:identity(o)}:
+        {$type:'EntityId',$struct:true,m_Data:identity(o)};
     function tupleText(x,fmt,type){
         const integral=type==='Color32'||type?.endsWith('Int');
         const decimals=type==='Color'?3:type==='Quaternion'?5:2;
@@ -567,9 +571,15 @@ function polyBindings(M,S) {
                 cx:c?.[0],cy:c?.[1],cz:c?.[2],sx:s?.[0],sy:s?.[1],sz:s?.[2]});
         }
         if(local)return cache.local;
-        const pose=S.viewWorld(n);
-        if(cache.pose===pose)return cache.value;
-        const m=S.unityMatrix(n,false,undefined,false),e=cache.local.extents;
+        // A skinned local AABB is in root-bone space. The renderer's
+        // own localToWorldMatrix stays in GameObject space. SpriteSkin
+        // and command draws have separate coordinate conventions.
+        const root=n.kind==='SkinnedMeshRenderer'&&n.skin&&map[n.skin.root];
+        const basis=root&&!root.dead?root:n;
+        const pose=S.viewWorld(basis);
+        if(cache.pose===pose&&cache.basis===basis)return cache.value;
+        cache.basis=basis;
+        const m=S.unityMatrix(basis,false,undefined,false),e=cache.local.extents;
         const center=M.single(add(m[3],M.transformColumn(m,cache.local.center)));
         const radius=k=>Math.fround(Math.abs(m[0][k]*e.x)+Math.abs(m[1][k]*e.y)+Math.abs(m[2][k]*e.z));
         cache.value=box(center,v(radius('x'),radius('y'),radius('z')));
@@ -624,7 +634,7 @@ function polyBindings(M,S) {
             if(x.$type==='U2D.Animation.SpriteSkin')S.visual.bindSprite(n);
             if(!a&&S.interaction)S.interaction.deactivate(n,x);
             if((x===n.player||n.onScreen?.includes(x))&&S.actions)S.actions.activate(n);
-            S.activate(n);
+            S.activate(n,null,x);
         }
     }
     function nextItem(x){
@@ -657,7 +667,7 @@ function polyBindings(M,S) {
         if(managed){n.ui.dirty=true;S.canvasUpdates?.dirty(x,'SetVerticesDirty')}
         if(n.ui)S.canvasUpdates?.notify(x,'SetVerticesDirty');
     }
-    Object.assign(S,{enabled,nextItem,currentItem,graphicColor,rendererBounds:rendererBox,spatialBody});
+    Object.assign(S,{isAlive,mix:M.mix,enabled,nextItem,currentItem,graphicColor,rendererBounds:rendererBox,spatialBody});
     function perlin(x,y){
         const grid=S.doc.noise;
         const u=Math.abs(Math.fround(x)),w=Math.abs(Math.fround(y));
@@ -698,6 +708,7 @@ function polyBindings(M,S) {
             type==='HumanLimit'||type==='HumanBone'||type==='HumanDescription'))
             return S.muscles.call(type,name,target,args);
         if(type==='TextCore.LowLevel.FontEngine')return S.fontEngine(name,args,param);
+        if(S.textCore&&type.startsWith('TextCore.'))return S.textCore(type,name,target,args,param);
         if(S.regex&&(type.startsWith('System.Text.RegularExpressions.')||
             type==='System.Object'&&name==='ToString'&&x?.$type?.startsWith('System.Text.RegularExpressions.')))
             return S.regex.call(type,name,x,args,param,second);
@@ -1579,6 +1590,9 @@ function polyBindings(M,S) {
         if(type==='Input'){
             const mouse=S.screen.mouse;
             if(name==='get_mousePresent')return 1;
+            if(S.legacy&&(/^(?:GetAxis|GetButton|GetMouseButton|GetKey|get_anyKey)/.test(name)||
+                name==='ResetInputAxes'||name==='GetJoystickNames'||name==='IsJoystickPreconfigured'))
+                return S.legacy.read(name,a);
             if(name==='get_mouseScrollDelta')return mouse?copy(mouse.scroll):v2();
             if((name==='GetAxis'||name==='GetAxisRaw')&&a==='Mouse ScrollWheel')return (mouse?.scroll.y||0)*.1;
             if(name.startsWith('GetMouseButton')){
@@ -1953,13 +1967,21 @@ function polyBindings(M,S) {
         }
         if(type==='Object') {
             switch(name){
+                case 'MarkDirty':
+                    if(!isAlive(x))throw S.exception('Missing object','System.NullReferenceException');
+                    if(n?.ui){
+                        n.ui.dirty=true;
+                        S.canvasUpdates?.dirty(x,'SetVerticesDirty');
+                    }
+                    x.$revision=(x.$revision||0)+1;
+                    return;
                 case 'op_Implicit':return +!!isAlive(a);
                 case 'op_Equality':return +(isAlive(a)===isAlive(b));
                 case 'op_Inequality':return +(isAlive(a)!==isAlive(b));
                 case 'get_hideFlags':return x.hideFlags||0;
                 case 'set_hideFlags':x.hideFlags=a;return;
                 case 'GetInstanceID':return identity(x);
-                case 'GetEntityId':return {$type:'EntityId',$struct:true,m_Data:identity(x)};
+                case 'GetEntityId':return S.entityId(x);
                 case 'get_name':return (n||x).name;
                 case 'set_name':(n||x).name=a;return;
                 case 'DestroyImmediate':

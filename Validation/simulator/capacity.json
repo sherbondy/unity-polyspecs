@@ -1,0 +1,48 @@
+{
+  "label": "capacity",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.capacity",
+  "packageSha256": "a89ee586431be9b391fe2104e45d1edfd770b5ff3793d3e39ee8b13c2495bc35",
+  "scriptSha256": "8e0d66a297c61e1417119a38a645155e69a07b1dca471e3ed4cfd02098b4a567",
+  "packageBytes": 783550,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 36743,
+  "scripts": 4,
+  "methods": 12,
+  "diagnostics": [
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Station ready | 36743 objects | 1 meshes | 12 methods | NDK",
+    "Capacity | 42 C# checks PASS",
+    "60 frames | 12163 objects"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/CapacityTrial.cs": "4ea4aaed06fbcef9655e02ca563a5da9b95158ea7e02f97c7b5162d7b4bdbc15",
+      "Editor/CapacityTrials.cs": "f7c2247dfbdf8f4eedb9971d7de9b077656d02733cf8e8d8d3dfe8d5d2b3ea3b",
+      "Interop/CapacityTrace.js": "149b67fe10f9e129e521815d6376dc4f808b5bcdb8d7ed415f3710326fb65d7f",
+      "Editor/CapacitySetup.cs": "33bb17c5232849140f9da6cd93b2c188c8cdcb642ba793dc5dd03c728752ee0d",
+      "PlayMode/Capacity38.cs": "d6667f22250afe16ef2cee15fd3a5276763ea7b8bb0372be3b241a6bcce164bf"
+    },
+    "reference": {
+      "test": "Capacity38.Loads",
+      "summary": "Capacity PASS",
+      "checks": 42
+    },
+    "samples": [],
+    "loadSteps": [
+      "CapacityTrial.Accumulate",
+      "CapacityTrial.Average",
+      "CapacityTrial.OnEnable"
+    ]
+  }
+}

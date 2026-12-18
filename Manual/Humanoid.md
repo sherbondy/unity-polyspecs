@@ -21,15 +21,15 @@ The browser runs the [exported scene and scripts](https://github.com/sherbondy/u
 
 Start with one Animator and a walk or run clip that has forward travel.
 
-1. In Unity’s model importer, choose **Rig / Animation Type / Humanoid**. Configure a valid Avatar for the character. Leave **Optimize Game Objects** off so PolySpecs can find the bone transforms. See [Unity’s retargeting guide](https://docs.unity3d.com/6000.2/Documentation/Manual/Retargeting.html).
-2. Assign that Avatar and a controller to the Animator. Add the clip as a state. For a continuous walk, enable **Loop Time**. To let the clip move the character forward, leave **Bake Into Pose** off for **Root Transform Position (XZ)**. Verify the loop and heading in Unity’s [root motion settings](https://docs.unity3d.com/6000.2/Documentation/Manual/RootMotion.html).
+1. In Unity’s model importer, choose **Rig / Animation Type / Humanoid**. Configure a valid Avatar for the character. Leave **Optimize Game Objects** off so PolySpecs can find the bone transforms. See [Unity’s retargeting guide](https://docs.unity3d.com/6000.7/Documentation/Manual/Retargeting.html).
+2. Assign that Avatar and a controller to the Animator. Add the clip as a state. For a continuous walk, enable **Loop Time**. To let the clip move the character forward, leave **Bake Into Pose** off for **Root Transform Position (XZ)**. Verify the loop and heading in Unity’s [root motion settings](https://docs.unity3d.com/6000.7/Documentation/Manual/RootMotion.html).
 3. Enable **Apply Root Motion**. First check a straight path in Unity. If the character stays in place, inspect the source clip and any `OnAnimatorMove` handler on the same GameObject.
 4. Place a second character beside the first. Assign the same controller and the second character’s own Avatar. Compare the soles at contact and the distance traveled after two cycles.
 5. Run **Analyze**. Resolve **PS134** before testing. Build and compare the same two cycles in Lens Studio. Check the [package budget](Build.md) after adding another rig, clip or mirror variant.
 
 ## Choose who moves the character
 
-**Amber** uses the Animator’s built-in displacement. **Mint** implements [OnAnimatorMove](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/MonoBehaviour.OnAnimatorMove.html). Use this hook when gameplay needs to steer, constrain or measure the step. Attach the component beside the Animator, assign **Motor** and let just one component write the root.
+**Amber** uses the Animator’s built-in displacement. **Mint** implements [OnAnimatorMove](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/MonoBehaviour.OnAnimatorMove.html). Use this hook when gameplay needs to steer, constrain or measure the step. Attach the component beside the Animator, assign **Motor** and let just one component write the root.
 
 ```csharp
 using UnityEngine;
@@ -46,9 +46,9 @@ public sealed class WalkStep : MonoBehaviour
 }
 ```
 
-[`deltaPosition`](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Animator-deltaPosition.html) is the displacement for this animation update in world space. Apply it once. Multiplying it by `Time.deltaTime` a second time makes the character move too slowly. To keep Unity’s built-in handling inside the callback, call `motor.ApplyBuiltinRootMotion()` instead of those two assignments.
+[`deltaPosition`](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Animator-deltaPosition.html) is the displacement for this animation update in world space. Apply it once. Multiplying it by `Time.deltaTime` a second time makes the character move too slowly. To keep Unity’s built-in handling inside the callback, call `motor.ApplyBuiltinRootMotion()` instead of those two assignments.
 
-Use [Animator.GetBoneTransform](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Animator.GetBoneTransform.html) to attach an object to a hand or read a foot after animation. Check `isHuman` first and handle a missing optional bone. See [Animator bindings](https://polyspecs.dev/bindings/unityengine/#type-animator) and [StrideDriver](https://polyspecs.dev/api/stridedriver/).
+Use [Animator.GetBoneTransform](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Animator.GetBoneTransform.html) to attach an object to a hand or read a foot after animation. Check `isHuman` first and handle a missing optional bone. See [Animator bindings](https://polyspecs.dev/bindings/unityengine/#type-animator) and [StrideDriver](https://polyspecs.dev/api/stridedriver/).
 
 ## What the Lens plays
 
@@ -60,13 +60,13 @@ The exporter creates a temporary copy of the skeleton and asks Unity to evaluate
 | Mirroring and Foot IK | Unity evaluates the requested variants during export. A baked foot plant cannot adjust to new terrain. |
 | Blends and masks | Test the actual layer weights, masked body parts and root channel. [Playables](Playables.md) and Timeline have separate limits. |
 | Runtime changes | Use an exported Avatar for runtime muscle poses, IK targets and gaze. Rebuild after changing the mapping or hierarchy. Test custom state machine behaviors separately. |
-| Generic animation | Use transform tracks. **PS135** means you need to animate the root explicitly or move it in code. |
+| Generic animation | Use transform tracks or [export root motion](Rendering.md#move-a-generic-rig). A Generic clip keeps its authored skeleton. |
 
 ## Move a character at runtime
 
-Set position, rotation, weight and hint targets from [OnAnimatorIK](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/MonoBehaviour.OnAnimatorIK.html). Use an Animator and a Humanoid Avatar with accessible bones. Inspect elbows and knees when a target is near full extension. **PS328** marks the geometric solver. Head and eye direction, roll and joint limits can differ from Unity.
+Set position, rotation, weight and hint targets from [OnAnimatorIK](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/MonoBehaviour.OnAnimatorIK.html). Use an Animator and a Humanoid Avatar with accessible bones. Inspect elbows and knees when a target is near full extension. **PS328** marks the geometric solver. Head and eye direction, roll and joint limits can differ from Unity.
 
-For [HumanPoseHandler](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/HumanPoseHandler.html), include the matching Animator in a scene or reachable prefab. The exporter samples that Avatar to map muscle channels to rotations. Check missing joints and twist bones with your own calibration. **PS331** marks this conversion.
+For [HumanPoseHandler](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/HumanPoseHandler.html), include the matching Animator in a scene or reachable prefab. The exporter samples that Avatar to map muscle channels to rotations. Check missing joints and twist bones with your own calibration. **PS331** marks this conversion.
 
 The [rig measurements](../Validation/package-survey.json) cover three Avatars. With a 1 mm position and 0.25° rotation tolerance, 120 of 120 reach targets matched. Across the same IK tests 943 of 1,248 whole-body bone samples matched. Accurate hand or foot placement can coexist with a different elbow or spine pose.
 

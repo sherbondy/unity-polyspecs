@@ -2,7 +2,7 @@
 // channels only. The Unity editor resolves paths and callback method IDs.
 function polyAnimation(M,S){
     const {vec,copy,v,q,color,angles,euler,qnorm,slerp,mix,clamp,mul,sub,add,scale,product,inv}=M;
-    const humans=S.doc.humanoid&&typeof polyHumanMotion!=='undefined'?polyHumanMotion(M,S):null;
+    const humans=(S.doc.humanoid||S.doc.genericMotion)&&typeof polyHumanMotion!=='undefined'?polyHumanMotion(M,S):null;
     const listeners=S.doc.stateBehaviours?polyStateBehaviours(S,hash,high):null;
     const hashCache=Object.create(null);
     function hash(text){
@@ -75,6 +75,59 @@ function polyAnimation(M,S){
     const lightKeys={planarColor:'color',planarIntensity:'intensity',planarInner:'pointLightInnerRadius',
         planarShadow:'shadowIntensity',planarSoftness:'shadowSoftness',planarOuter:'pointLightOuterRadius',planarFalloff:'falloffIntensity',planarEnabled:'$enabled'};
     const lamps={lampColor:'color',lampPower:'intensity',lampRange:'range',lampAngle:'angle',lampInner:'inner',lampKelvin:'temperature',lampEnabled:'enabled'};
+    const lenses={cineSize:'OrthographicSize',cineFov:'FieldOfView',cineDutch:'Dutch'};
+    // Keep each serialized subproperty independent. A clip that keys Y
+    // must not restore X when UI layout or a script changes it mid-blend.
+    function propertyChannel(n,key){
+        const [kind,a,b,d]=key.split(':');
+        if(kind==='block')return value=>S.visual.animation(n,a,b,d,value);
+        if(kind==='rect')return value=>{
+            if(!S.layout||!n.ui||!n.rect)return 0;
+            const pos=S.layout.rect(n,'get_'+a,[]);
+            if(value===undefined)return pos[b];
+            if(pos[b]!==value){
+                pos[b]=value;
+                S.layout.rect(n,'set_'+a,[pos]);
+            }
+        };
+        if(kind==='canvas')return value=>{
+            if(value===undefined)return n.ui?.group?.alpha??1;
+            if(n.ui?.group)n.ui.group.alpha=clamp(value);
+        };
+        if(kind==='field'){
+            const path=d.split('.'),leaf=path.pop();
+            return value=>{
+                let obj=S.component(n,b);
+                for(const segment of path){
+                    if(!obj||!Object.prototype.hasOwnProperty.call(obj,segment))return 0;
+                    obj=obj[segment];
+                }
+                if(!obj||!Object.prototype.hasOwnProperty.call(obj,leaf))return 0;
+                if(value===undefined)return +obj[leaf]||0;
+                obj[leaf]=a==='b'?value!==0:a==='i'?Math.round(value)|0:value;
+            };
+        }
+        if(kind==='ps')return value=>{
+            const c=n.fx?.cfg;
+            if(!c)return 0;
+            const raw=c[a],min=b==='min';
+            if(a==='tint'){
+                const paint=Array.isArray(raw)?!min&&raw:raw?.[min?'a':'b'];
+                if(!Array.isArray(paint))return 0;
+                const index='rgba'.indexOf(d);
+                if(value===undefined)return paint[index];
+                paint[index]=value;
+            }else if(Array.isArray(raw)){
+                if(value===undefined)return raw[min?0:1];
+                raw[min?0:1]=value;
+            }else if(!min&&raw!=null){
+                if(value===undefined)return typeof raw==='number'?raw:raw.factor;
+                if(typeof raw==='number')c[a]=value;
+                else raw.factor=value;
+            }else return 0;
+        };
+        return null;
+    }
     function rest(n,key){
         if(lamps[key])return copy(n.light?.[lamps[key]]??(key==='lampColor'?color():0));
         if(key.startsWith('tint:')||key.startsWith('scalar:')){
@@ -83,7 +136,7 @@ function polyAnimation(M,S){
             return copy(base??(key.startsWith('tint:')?color(0,0,0,1):0));
         }
         if(lightKeys[key])return copy(n.light2D?.[lightKeys[key]]??(key==='planarColor'?color():0));
-        if(key==='cineSize'||key==='cineFov')return n.cameraRig?.virtual?.Lens[key==='cineSize'?'OrthographicSize':'FieldOfView']||0;
+        if(lenses[key])return n.cameraRig?.virtual?.Lens[lenses[key]]||0;
         if(key==='color')return copy(n.label?n.label.color:n.parts&&n.parts.length?n.parts[0].color:color());
         if(key==='ikSolverWeight'||key==='ikManagerWeight')return n[key.slice(0,-6)]?.weight||0;
         if(key==='ikFlip')return +!!n.ikSolver?.flip;
@@ -101,6 +154,7 @@ function polyAnimation(M,S){
     function assign(prop,value){
         const n=prop.n,k=prop.key;
         if(n.dead)return;
+        if(prop.channel){prop.channel(value);return}
         if(k.startsWith('blend:')){S.morphs?.set(n,+k.slice(6),value);return}
         if(k==='order'){n.order=Math.round(value);return}
         if(k==='ikFlip'){if(n.ikSolver)n.ikSolver.flip=!!value;return}
@@ -121,8 +175,8 @@ function polyAnimation(M,S){
             if(n.light2D)n.light2D[lightKeys[k]]=k==='planarEnabled'?!!value:copy(value);
             return;
         }
-        if(k==='cineSize'||k==='cineFov'){
-            if(n.cameraRig?.virtual)n.cameraRig.virtual.Lens[k==='cineSize'?'OrthographicSize':'FieldOfView']=value;
+        if(lenses[k]){
+            if(n.cameraRig?.virtual)n.cameraRig.virtual.Lens[lenses[k]]=value;
             return;
         }
         if(k==='active'){if(n.active!==!!value)S.enable(n,!!value);return}
@@ -137,17 +191,18 @@ function polyAnimation(M,S){
         }else if(k==='p'||k==='s'||k==='q')n[k]=copy(value);
         else n[k]=!!value;
     }
-    function poseAt(clip,t,excluded,flags=0){
+    function poseAt(clip,t,excluded,flags=0,baseline=false){
         const pose=Object.create(null);
         for(const channel of clip.groups){
             const p=channel.prop;
-            if(excluded[p.n.id])continue;
+            if(p.parameter==null&&excluded[p.n.id])continue;
             if(channel.human){pose[p.id]=humans.pose(clip,channel,t,flags);continue}
             let value=channel.euler?angles(p.rest):copy(p.rest);
             for(const track of channel.tracks){
                 const keys=track.values;
                 let sample;
-                if(track.times){
+                if(baseline&&track.reference!=null)sample=track.reference;
+                else if(track.times){
                     const time=t*clip.time,times=track.times;
                     let low=0,high=times.length;
                     while(low+1<high){const mid=(low+high)>>1;if(times[mid]<=time)low=mid;else high=mid}
@@ -174,9 +229,9 @@ function polyAnimation(M,S){
         const d=c.config;
         const local=id=>remap&&remap[id]||id;
         c.remap=remap;
-        c.parameters=Object.create(null);c.keys=Object.create(null);c.props=Object.create(null);
+        c.parameters=Object.create(null);c.keys=Object.create(null);c.props=Object.create(null);c.controlled=null;
         for(const p of d.parameters){c.parameters[p.name]=p.value;c.keys[p.hash]=p.name}
-        if(c.human)humans.prepare(c);
+        if(c.motion)humans.prepare(c);
         c.clips=d.clips.map(raw=>bindClip(raw,c,local));
         if(d.legacy){c.wrap=d.wrap||0;c.auto=!!d.play}
         c.layers=d.layers.map((layer,i)=>{
@@ -193,20 +248,54 @@ function polyAnimation(M,S){
             function collect(motion){
                 if(typeof motion==='number'){
                     const clip=c.clips[motion];
-                    if(clip)for(const g of clip.groups)if(!excluded[g.prop.n.id])props[g.prop.id]=g.prop;
+                    if(clip)for(const g of clip.groups)if(g.prop.parameter!=null||!excluded[g.prop.n.id])props[g.prop.id]=g.prop;
                 }else if(motion)for(const child of motion.children)collect(child.motion);
             }
             for(const state of layer.states)collect(state.motion);
             return {layer,index:i,excluded,props:Object.values(props),weight:layer.weight,
                 current:layer.states[layer.initial]?entry(layer.states[layer.initial],layer.initial):null,blend:null};
         });
+        c.pendingLayers=c.hiddenPose=null;
+        c.deferTransforms=!d.legacy&&!c.human&&c.layers.every(l=>
+            l.props.every(p=>p.key==='p'||p.key==='q'||p.key==='s'));
         if(listeners)listeners.prepare(c,keep);
     }
+    // A curve contains no instance-specific state. A separate binding is
+    // needed for the target transform, but all instances of the controller
+    // can read the same immutable channel samples.
+    const curveCache=new WeakMap();
     function bindClip(raw,c,local=id=>id){
         const groups=Object.create(null);
         for(const track of raw.tracks){
             const n=track.path!=null?c.$node&&S.find(track.path,c.$node):S.map[local(track.id)];
             if(!n)continue;
+            // These are controller inputs, not Transform properties. An unbound
+            // clip or a clip with an unknown parameter has no such output.
+            if(track.key.startsWith('param:')){
+                const name=track.key.slice(6),decl=c.config?.parameters.find(p=>p.name===name);
+                if(!decl||!c.$node)continue;
+                (c.controlled||(c.controlled=new Set())).add(name);
+                if(decl.type!=='Float')continue;
+                const id=c.$node.id+'_'+track.key;
+                const prop=c.props[id]||(c.props[id]={id,n:c.$node,key:track.key,parameter:name,rest:decl.value});
+                groups[id]={prop,tracks:[track]};
+                continue;
+            }
+            if(track.key.includes(':')){
+                const id=n.id+'_'+track.key;
+                let prop=c.props[id];
+                const channel=prop?.channel||propertyChannel(n,track.key);
+                if(channel){
+                    // The child script may still be waiting for deserialization
+                    // while the parent Animator binds the clip.
+                    if(!prop)prop=c.props[id]={id,n,channel,key:track.key,
+                        discrete:/^field:[bi]:/.test(track.key),
+                        get rest(){return this.baseline??(this.baseline=channel())},
+                        set rest(value){this.baseline=value}};
+                    groups[id]={prop,tracks:[track]};
+                    continue;
+                }
+            }
             let [kind,axis]=track.key.split('.');
             if(track.key.startsWith('blendName:')){
                 const index=n.morph?.mesh.names?.indexOf(track.key.slice(10))??-1;
@@ -217,15 +306,20 @@ function polyAnimation(M,S){
             const id=n.id+'_'+key;
             const prop=c.props[id]||(c.props[id]={id,n,key,rest:rest(n,key)});
             const group=groups[id]||(groups[id]={prop,euler:kind==='e',tracks:[]});
-            group.tracks.push({axis,times:track.times,values:track.values,tangents:track.tangents});
+            let sample=curveCache.get(track);
+            if(!sample){
+                sample={axis,times:track.times,values:track.values,tangents:track.tangents,reference:track.reference};
+                curveCache.set(track,sample);
+            }
+            group.tracks.push(sample);
         }
         const human=raw.human!=null&&humans?humans.bind(c,raw,groups):null;
-        return {groups:Object.values(groups),time:raw.time,loop:raw.loop,events:raw.events||[],human};
+        return {groups:Object.values(groups),time:raw.time,loop:raw.loop,events:raw.events||[],human,motionRoot:raw.motionRoot};
     }
     function entry(state,id,t=0){return {state,id,t,first:true}}
     function key(c,id){return typeof id==='number'?c.keys[id]:id}
     function get(c,id){return c.parameters[key(c,id)]||0}
-    function set(c,id,value){const k=key(c,id);if(k!==undefined&&k in c.parameters)c.parameters[k]=value}
+    function set(c,id,value){const k=key(c,id);if(k!==undefined&&k in c.parameters&&!c.controlled?.has(k))c.parameters[k]=value}
     function motion(c,data,out,weight=1,speed=1,offset=0,mirror=0){
         if(!weight)return;
         if(typeof data==='number'){
@@ -272,12 +366,40 @@ function polyAnimation(M,S){
         return {$type:'AnimatorStateInfo',$struct:true,nameHash:hash(state.name),name:state.name,full:state.full,tag:state.tag||'',shortNameHash:hash(state.name),fullPathHash:hash(state.full),tagHash:hash(state.tag),
             normalizedTime:s.t,length:data.length,speed:state.speed,speedMultiplier:data.mult,loop:+data.loop};
     }
+    // A clip contributes a delta from its own reference, never a delta from
+    // the previous frame. Resolve each child before blending a motion tree.
+    function reference(clip,flags){
+        const poses=clip.baselines||(clip.baselines=[]);
+        return poses[flags]||(poses[flags]=poseAt(clip,0,{},flags,true));
+    }
+    function relative(prop,value,base){
+        if(prop.key==='q')return qnorm(product(inv(base),value));
+        if(prop.key==='p'||prop.key==='s')return sub(value,base);
+        if(value?.r!=null)return color(value.r-base.r,value.g-base.g,value.b-base.b,value.a-base.a);
+        if(continuous(prop))return value-base;
+        return value;
+    }
+    function contribute(prop,base,d,weight){
+        if(prop.key==='q'){
+            // Unity scales the imaginary part, then composes and renormalizes.
+            return qnorm(product(base,q(d.x*weight,d.y*weight,d.z*weight,d.w)));
+        }
+        if(prop.key==='p'||prop.key==='s')return add(base,scale(d,weight));
+        if(d?.r!=null)return color(base.r+weight*d.r,base.g+weight*d.g,base.b+weight*d.b,base.a+weight*d.a);
+        if(continuous(prop))return base+weight*d;
+        return tween(prop,base,d,weight);
+    }
+    function continuous(prop){
+        if(prop.channel)return !prop.discrete;
+        return prop.parameter!=null||prop.key.startsWith('blend:')||prop.key==='imageFill'||prop.key.startsWith('cw:')||
+            prop.key==='ikSolverWeight'||prop.key==='ikManagerWeight'||lenses[prop.key]||
+            prop.key.startsWith('scalar:')||lamps[prop.key]&&prop.key!=='lampColor'&&prop.key!=='lampEnabled'||
+            lightKeys[prop.key]&&prop.key!=='planarColor'&&prop.key!=='planarEnabled';
+    }
     function tween(prop,a,b,t){
         if(a===undefined||t>=1)return b;
         if(b===undefined||t<=0)return a;
-        if(prop.key==='imageFill'||prop.key.startsWith('cw:')||prop.key==='ikSolverWeight'||prop.key==='ikManagerWeight'||prop.key==='cineSize'||prop.key==='cineFov'||
-            prop.key.startsWith('scalar:')||lamps[prop.key]&&prop.key!=='lampColor'&&prop.key!=='lampEnabled'||
-            lightKeys[prop.key]&&prop.key!=='planarColor'&&prop.key!=='planarEnabled')return mix(a,b,t);
+        if(continuous(prop))return mix(a,b,t);
         if(prop.key==='q')return slerp(a,b,t,true);
         if(prop.key==='p'||prop.key==='s')return add(a,scale(sub(b,a),t));
         if(prop.key==='color'||prop.key==='planarColor'||prop.key==='lampColor'||prop.key.startsWith('tint:'))return M.tint('Lerp',[a,b,t]);
@@ -310,10 +432,43 @@ function polyAnimation(M,S){
             if(receiver&&receiver.$enabled)S.run(evt.method,[receiver,...evt.args]);
         }
     }
-    function advance(c,l,item,dt){
+    function blendClip(l,pose,k,normalized,flags,weight,write){
+        const frame=poseAt(k.clip,normalized,l.excluded,flags);
+        const base=l.layer.additive?reference(k.clip,flags):null;
+        for(const p of l.props){
+            let a=pose[p.id],b=frame[p.id];
+            if(base&&b!==undefined)b=relative(p,b,base[p.id]);
+            if(b===undefined&&write)b=base?relative(p,p.rest,p.rest):p.rest;
+            if(b!==undefined)pose[p.id]=tween(p,a,b,weight);
+        }
+    }
+    function defaults(l,pose,write){
+        if(write)for(const p of l.props)if(pose[p.id]===undefined)pose[p.id]=l.layer.additive?relative(p,p.rest,p.rest):p.rest;
+    }
+    function resolvePose(l,sample){
+        const pose=sample.pose=Object.create(null);
+        for(const k of sample.data.clips)blendClip(l,pose,k,k.sampleTime,k.flags,k.share,sample.write);
+        defaults(l,pose,sample.write);
+    }
+    // Offscreen controllers still run transitions, root motion, events and
+    // callbacks every step. A transform-only rig can retain the final clip
+    // times and weights until a camera asks for its pose. Never resample
+    // controller parameters or repeat gameplay when revealing a rig.
+    function reveal(c){
+        const layers=c.pendingLayers;
+        if(!layers)return;
+        c.pendingLayers=null;
+        const lower=c.layers.length>1?Object.create(null):null;
+        for(const {l,a,b,fraction,weight} of layers){
+            resolvePose(l,a);
+            if(b)resolvePose(l,b);
+            applyLayer(c,l,a,b,fraction,c.hiddenPose,lower,weight);
+        }
+    }
+    function advance(c,l,item,dt,defer){
         const data=sample(c,item),state=item.state;
         let from=item.t;
-        const pose=Object.create(null);
+        const pose=defer?null:Object.create(null);
         if(item.seek){dt=0;item.seek=false}
         item.t=state.timeParam?get(c,state.timeParam):Math.fround(from+Math.fround(dt*data.speed/data.length));
         const t=item.t+data.phase;
@@ -323,19 +478,16 @@ function polyAnimation(M,S){
             const u=t*(k.speed<0?-1:1)+k.offset;
             const normalized=data.wrap===4?1-Math.abs(1-(u-2*Math.floor(u/2))):data.loop?u-Math.floor(u):clamp(u);
             const flags=(state.poseFlags||0)^k.mirror^(state.mirrorParam&&get(c,state.mirrorParam)?2:0);
-            const frame=poseAt(k.clip,normalized,l.excluded,flags);
             sum+=k.weight;
-            if(c.human){
+            if(defer){
+                k.sampleTime=normalized;k.flags=flags;k.share=k.weight/sum;
+            }else blendClip(l,pose,k,normalized,flags,k.weight/sum,state.write);
+            if(c.motion){
                 const start=(from+data.phase)*(k.speed<0?-1:1)+k.offset;
                 delta=humans.blend(delta,humans.step(k.clip,flags,start,u,data.loop),k.weight/sum);
             }
-            for(const p of l.props){
-                let a=pose[p.id],b=frame[p.id];
-                if(b===undefined&&state.write)b=p.rest;
-                if(b!==undefined)pose[p.id]=tween(p,a,b,k.weight/sum);
-            }
         }
-        if(state.write)for(const p of l.props)if(pose[p.id]===undefined)pose[p.id]=p.rest;
+        if(!defer)defaults(l,pose,state.write);
         if(main&&main.clip.events.length){
             const offset=data.phase+main.offset;
             const tr=item===l.current&&!l.blend?transition(c,l,{from,to:item.t,data}):null;
@@ -346,7 +498,7 @@ function polyAnimation(M,S){
                 events(c,main.clip,from+offset,t+main.offset,data.loop,item.first,exit);
         }
         item.first=false;
-        return {pose,from,to:item.t,data,delta};
+        return {pose,from,to:item.t,data,delta,write:state.write};
     }
     function condition(c,op){
         const [name,mode,threshold]=op,value=get(c,name);
@@ -430,7 +582,37 @@ function polyAnimation(M,S){
         fade(l,path?.id??tr.to,duration,tr.offset,0,overshoot,false,tr);
         return true;
     }
-    function layerStep(c,l,dt,out){
+    function applyLayer(c,l,a,b,fraction,out,lower,weight,legacyWeight){
+        for(const p of l.props){
+            const previous=()=>p.parameter!=null?c.parameters[p.parameter]:out?(out[p.id]??p.rest):rest(p.n,p.key);
+            const prior=()=>lower&&l.index?(lower[p.id]??p.rest):previous();
+            const unkeyed=()=>l.layer.additive?relative(p,p.rest,p.rest):previous();
+            let value=a.pose[p.id];
+            if(b){
+                let next=b.pose[p.id];
+                if(value===undefined)value=unkeyed();
+                if(next===undefined)next=p.parameter!=null||l.layer.additive?unkeyed():value;
+                value=tween(p,value,next,fraction);
+            }
+            if(value===undefined)continue;
+            if(weight<=0){
+                if(!lower||!l.index||lower[p.id]!==undefined)continue;
+                value=p.rest;
+            }else if(l.layer.additive)value=contribute(p,prior(),value,weight);
+            else if(weight<1)value=tween(p,prior(),value,weight);
+            if(lower)lower[p.id]=value;
+            if(legacyWeight!==undefined)value=tween(p,p.rest,value,legacyWeight);
+            // Parameter values belong to this machine, even when its output is
+            // mixed by a PlayableGraph or transform writes are culled.
+            if(p.parameter!=null)c.parameters[p.parameter]=Math.fround(value);
+            else if(out)out[p.id]=value;
+            else {
+                assign(p,value);
+                if(c.physics&&(p.key==='p'||p.key==='q'))p.n.animatedPhysics=c;
+            }
+        }
+    }
+    function layerStep(c,l,dt,out,lower,pending){
         if(!l.current)return;
         if(c.listeners){l.messages=null;l.route=null}
         const departing=l.current;
@@ -445,44 +627,23 @@ function polyAnimation(M,S){
         }
         l.retired=l.current.seek&&l.current.first?sample(c,l.current).clips.length:0;
         const source=l.current;
-        let a=advance(c,l,source,dt);
+        let a=advance(c,l,source,dt,pending);
         if(l.current!==source)return; // a callback requested a different state
-        if(!l.blend&&check(c,l,a)&&l.current!==source)a=advance(c,l,l.current,0);
+        if(!l.blend&&check(c,l,a)&&l.current!==source)a=advance(c,l,l.current,0,pending);
         let b=null,fraction=0;
         if(l.blend){
             const blend=l.blend;
             const delta=blend.initial==null?dt:blend.initial;blend.initial=null;
-            b=advance(c,l,blend.target,delta);
+            b=advance(c,l,blend.target,delta,pending);
             // The controller accumulates normalized single-precision progress.
             blend.progress=Math.fround(blend.progress+Math.fround(Math.abs(delta)/blend.duration));
             fraction=clamp(blend.progress);
             if(fraction>=1&&l.blend===blend){l.retired=a.data.clips.length;l.current=blend.target;l.blend=null}
         }
         if(c.listeners)listeners.frame(c,l,departing,l.blend?.target||(l.current!==departing?l.current:null),l.route,dt);
-        if(c.human)humans.layer(c,l,a,b,fraction);
-        for(const p of l.props){
-            const prior=()=>out?(out[p.id]??p.rest):rest(p.n,p.key);
-            let value=a.pose[p.id];
-            if(b){
-                let next=b.pose[p.id];
-                if(value===undefined)value=prior();
-                if(next===undefined)next=value;
-                value=tween(p,value,next,fraction);
-            }
-            if(value===undefined||l.weight<=0)continue;
-            if(l.layer.additive){
-                const prev=prior();
-                if(p.key==='p'||p.key==='s')value=add(prev,scale(sub(value,p.rest),l.weight));
-                else if(p.key==='q')value=product(prev,slerp(q(),product(inv(p.rest),value),l.weight));
-                else value=tween(p,prev,value,l.weight);
-            }else if(l.weight<1)value=tween(p,prior(),value,l.weight);
-            if(c.config.legacy&&source.state.weight!==undefined)value=tween(p,p.rest,value,source.state.weight);
-            if(out)out[p.id]=value;
-            else {
-                assign(p,value);
-                if(c.physics&&(p.key==='p'||p.key==='q'))p.n.animatedPhysics=c;
-            }
-        }
+        if(c.motion)humans.layer(c,l,a,b,fraction);
+        if(pending)pending.push({l,a,b,fraction,weight:l.weight});
+        else applyLayer(c,l,a,b,fraction,out,lower,l.weight,c.config.legacy?source.state.weight:undefined);
         if(c.config.legacy&&!a.data.loop&&a.data.wrap!==4&&a.data.wrap!==8&&!l.blend&&l.current===source&&
             (a.data.speed>0&&a.to>=1||a.data.speed<0&&a.to<=0)&&dt>0){
             c.playing=false;source.state.position=source.t=0;
@@ -491,10 +652,12 @@ function polyAnimation(M,S){
     function update(c,dt,out,culled=false){
         if(!c.playing||!c.$enabled)return;
         const sink=culled?Object.create(null):out;
-        for(const l of c.layers)layerStep(c,l,dt*c.speed,sink);
-        if(!out)c.hiddenPose=culled?sink:null;
+        const lower=c.layers.length>1&&!c.config.legacy?Object.create(null):null;
+        const pending=culled&&c.deferTransforms&&!out?[]:null;
+        for(const l of c.layers)layerStep(c,l,dt*c.speed,sink,lower,pending);
+        if(!out){c.hiddenPose=culled?sink:null;c.pendingLayers=pending}
         if(c.listeners)listeners.flush(c);
-        if(c.human&&!out&&c.layers.length)humans.commit(c,dt,culled);
+        if(c.motion&&!out&&c.layers.length)humans.commit(c,dt,culled);
         else if(c.listeners)listeners.flush(c,'OnStateMove');
     }
     // A visibility result belongs to the previous render. Use each
@@ -503,18 +666,29 @@ function polyAnimation(M,S){
     function visibility(){
         const cameras=S.cameras.enabled();
         const planes=cameras.map(camera=>S.targets.planesFor(camera));
+        // Each renderer belongs to its innermost animation component.
+        // Traverse today's rig rather than visiting the entire level and
+        // walking the parent chain of every static renderer. Read live
+        // children so reparented, spawned and destroyed nodes take effect
+        // immediately. No script callbacks during the traversal.
+        function seen(n){
+            if(n.dead||n.prefab||!S.active(n))return false;
+            if(n.kind&&!n.ui&&S.visible.has(n)){
+                for(let i=0;i<cameras.length;i++)if(S.targets.canSee(n,cameras[i],planes[i]))return true;
+            }
+            const children=S.childrenForRead(n);
+            if(children)for(const child of children)if(!child.animator&&seen(child))return true;
+            return false;
+        }
         for(const n of S.animated)if(n.animator)n.animator.rendered=false;
-        for(const n of S.visible){
-            if(!n.kind||!S.active(n)||n.ui||n.prefab||n.dead)continue;
-            let parent=n;
-            while(parent&&!parent.animator)parent=S.map[parent.parent];
-            const c=parent?.animator;
-            if(!c||c.rendered||!c.$enabled)continue;
-            for(let i=0;i<cameras.length;i++)if(S.targets.canSee(n,cameras[i],planes[i])){
+        for(const n of S.animated){
+            const c=n.animator;
+            if(c?.$enabled&&seen(n)){
                 // The camera can see an animator which was culled when
                 // animation evaluated. Publish its pending pose once, without
                 // advancing time or replaying any events and root motion.
                 if(c.hiddenPose){
+                    reveal(c);
                     for(const id in c.hiddenPose){
                         const prop=c.props[id];
                         if(prop&&!prop.n.dead)assign(prop,c.hiddenPose[id]);
@@ -522,7 +696,7 @@ function polyAnimation(M,S){
                     c.hiddenPose=null;
                     if(c.human)humans.solve(c);
                 }
-                c.rendered=true;break;
+                c.rendered=true;
             }
         }
     }
@@ -705,6 +879,7 @@ function polyAnimation(M,S){
             case 'GetLayerName':return c.layers[a]?.layer.name||'';
             case 'GetLayerWeight':return c.layers[a]?.weight||0;
             case 'SetLayerWeight':if(a>0&&c.layers[a])c.layers[a].weight=clamp(b);return;
+            case 'IsParameterControlledByCurve':return +!!c.controlled?.has(key(c,a));
             case 'GetFloat':case 'GetBool':case 'GetInteger':return get(c,a);
             case 'SetFloat':return set(c,a,d>0?mix(get(c,a),b,1-Math.exp(-e/d)):b);
             case 'SetBool':return set(c,a,+!!b);
@@ -719,12 +894,12 @@ function polyAnimation(M,S){
                 return item?high(c,item):{};
             }
             case 'Rebind':
-                if(a!==0)for(const p of Object.values(c.props))assign(p,p.rest);
+                if(a!==0)for(const p of Object.values(c.props))if(p.parameter==null)assign(p,p.rest);
                 prepare(c,c.remap);return;
             case 'Update':update(c,a);return;
             default:if(type==='Animator'&&humans)return humans.call(c,name,args);
                 throw Error(type+'.'+name);
         }
     }
-    return {listeners,attach,prepare,update,tick,visibility,call,hash,bindClip,poseAt,tween,assign,rest,events,addAnimator,detach,humans};
+    return {listeners,attach,prepare,update,tick,visibility,call,hash,bindClip,poseAt,reference,relative,contribute,continuous,tween,assign,rest,events,addAnimator,detach,humans};
 }

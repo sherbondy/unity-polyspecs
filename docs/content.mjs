@@ -204,7 +204,7 @@ export const samples = [
     {
         slug:'prism-relay',type:'PrismRelay',name:'Prism Relay',area:'Input',accent:'#73f5bd',
         summary:'Time each press as a moving indicator crosses a gate.',
-        focus:'Primary action and saved progress',unity:'polyspecs-build.png',lens:'live-prism.jpg',
+        focus:'Primary action and saved progress',unity:'prism-relay.png',lens:'live-prism.jpg',
         intro:'This is the smallest input example. One action starts the round, locks a move and starts the next attempt. The score uses local persistence.',
         steps:['Tap, pinch or press Space in Unity to start.','Press again as the indicator enters the mint gate. Watch the score and the next target.','Miss a gate and check the remaining attempts. Restart after the result.','Reopen the same Lens and check the best score. Editor and device storage are independent.'],
         experiment:'Run the same scene through Play to Lens. The Editor owns the score in this mode. Return to a standalone package to check device-local persistence.',

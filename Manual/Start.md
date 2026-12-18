@@ -4,7 +4,7 @@ Grab three planets and dock them in matching rings. You’ll play **Orbit Foundr
 
 ## 1. Prepare Unity
 
-Use **Unity 6000.2.6f2**. For export, install **Lens Studio 5.25.2** and **Node.js 22.12+** on an Apple silicon Mac. Choose a starting point.
+Use **Unity 6.7 LTS (6000.7.1f1)**. For export, install **Lens Studio 5.25.2** and **Node.js 22.12+** on an Apple silicon Mac. Choose a starting point.
 
 - **New project.** Extract [PolySpecs Arcade](Arcade.md), add **PolySpecsArcade** in Unity Hub and open **Assets / PolySpecs Arcade / Orbit Foundry / Orbit Foundry.unity**.
 - **Existing project.** [Install the three packages](Install.md) in a Universal 3D project. Save the current scene, then choose **Tools / PolySpecs / Samples / Orbit Foundry**.

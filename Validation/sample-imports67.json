@@ -1,0 +1,54 @@
+{
+  "samples": [
+    {
+      "changed": 11,
+      "changedByType": {
+        ".asset": 2,
+        ".mat": 9
+      },
+      "exact": 909,
+      "exactByType": {
+        ".anim": 42,
+        ".asmdef": 2,
+        ".asset": 293,
+        ".cginc": 4,
+        ".controller": 9,
+        ".cs": 68,
+        ".inputactions": 1,
+        ".json": 1,
+        ".mat": 2,
+        ".md": 2,
+        ".mixer": 1,
+        ".pdf": 1,
+        ".png": 240,
+        ".prefab": 97,
+        ".psd": 23,
+        ".scenetemplate": 1,
+        ".shader": 13,
+        ".shadergraph": 13,
+        ".shadersubgraph": 3,
+        ".spriteLib": 9,
+        ".spriteatlasv2": 1,
+        ".tss": 1,
+        ".ttf": 4,
+        ".txt": 6,
+        ".unity": 4,
+        ".uss": 2,
+        ".uxml": 4,
+        ".vfx": 17,
+        ".wav": 44,
+        ".wlt": 1
+      },
+      "files": 920,
+      "guidMismatches": 0,
+      "missing": 0,
+      "name": "Happy Harvest",
+      "packageSha256": "58fb92bc957ed3e0b493a93bc20090d78fc2af2fe55bbaa78cdca05e12a5bff3",
+      "prefabs": 97,
+      "relocated": 0,
+      "scenes": 4,
+      "scripts": 68
+    }
+  ],
+  "verifier": "69570ec137794b8537a0f1fac80e8c70a6a3dca95f6993fab2c1b35f34ead348"
+}

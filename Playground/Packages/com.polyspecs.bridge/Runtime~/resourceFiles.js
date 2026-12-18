@@ -72,7 +72,7 @@ function polyResourceIndex(S,cache,lookup,identity){
     const track=(obj,id)=>index.set(id,weak?new WeakRef(obj):obj);
     const live=obj=>obj&&!obj.$dead&&!obj.$node?.dead;
     const get=id=>{
-        const key=id?.m_Data??id;
+        const key=id?.m_rawData??id?.m_Data??id;
         const ref=index.get(key),obj=weak?ref?.deref():ref;
         if(live(obj))return obj;
         if(ref)index.delete(key);
@@ -150,7 +150,7 @@ function polyResourceIndex(S,cache,lookup,identity){
         switch(name){
             case 'EntityIdToObject':case 'InstanceIDToObject':return get(a);
             case 'InstanceIDIsValid':case 'EntityIdIsValid':return +!!get(a);
-            case 'InstanceIDToObjectList':return batch(a,b,true);
+            case 'InstanceIDToObjectList':case 'EntityIdsToObjectList':return batch(a,b,true);
             case 'InstanceIDsToValidArray':case 'EntityIdsToValidArray':return batch(a,b,false);
             case 'FindObjectsOfTypeAll':return all(type||a);
             case 'UnloadAsset':return unload(a);

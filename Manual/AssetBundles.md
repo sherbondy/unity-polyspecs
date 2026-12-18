@@ -5,7 +5,7 @@ Use a Unity AssetBundle to load content after startup. PolySpecs reads the Unity
 ## Prepare a bundle
 
 1. In Unity, create a text file called `Readme.txt` and a static mesh prefab called `Lantern.prefab`. Assign both assets to a bundle called `journey` in the Inspector.
-2. Build with [BuildPipeline.BuildAssetBundles](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/BuildPipeline.BuildAssetBundles.html). Start with the Unity 6000.2 macOS target, embedded type trees and `ChunkBasedCompression`. Keep the build output outside `Assets`.
+2. Build with [BuildPipeline.BuildAssetBundles](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/BuildPipeline.BuildAssetBundles.html). Start with the Unity 6.7 LTS macOS target, embedded type trees and `ChunkBasedCompression`. Keep the build output outside `Assets`.
 3. Copy the `journey` file into `Assets/StreamingAssets`. For delivery over HTTPS, upload it to your own service instead and [allow the origin](Requests.md#allow-a-destination).
 4. In **Tools / PolySpecs / Build and Preview**, choose **Standalone game** and enable **Include native module**. Build and check `report.json` for **PS355**, the native library size and the final package size.
 
@@ -52,11 +52,11 @@ public sealed class Journey : MonoBehaviour
 }
 ```
 
-[Unload(false)](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/AssetBundle.Unload.html) releases the archive and keeps loaded assets alive. Pass `true` when every user of those objects has finished. Reloading a detached bundle can create a second copy of its assets. Unload dependent bundles before the assets they reference.
+[Unload(false)](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AssetBundle.Unload.html) releases the archive and keeps loaded assets alive. Pass `true` when every user of those objects has finished. Reloading a detached bundle can create a second copy of its assets. Unload dependent bundles before the assets they reference.
 
 ## Download a version
 
-Pass a content version to [UnityWebRequestAssetBundle.GetAssetBundle](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Networking.UnityWebRequestAssetBundle.GetAssetBundle.html) to reuse the same bundle across requests. Obtain the version hash from the build manifest and the CRC from `BuildPipeline.GetCRCForAssetBundle`. A version identifies a cache entry. Supply a nonzero CRC to check the uncompressed content. Serve both the bundle and trusted version information over HTTPS.
+Pass a content version to [UnityWebRequestAssetBundle.GetAssetBundle](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Networking.UnityWebRequestAssetBundle.GetAssetBundle.html) to reuse the same bundle across requests. Obtain the version hash from the build manifest and the CRC from `BuildPipeline.GetCRCForAssetBundle`. A version identifies a cache entry. Supply a nonzero CRC to check the uncompressed content. Serve both the bundle and trusted version information over HTTPS.
 
 ```csharp
 using System.Collections;
@@ -93,14 +93,14 @@ public sealed class JourneyDownload : MonoBehaviour
 }
 ```
 
-The default cache lasts for one game session. Use distinct names when different services reuse the same filename. For persistence, create a small dedicated directory under `Application.persistentDataPath`, add it with `Caching.AddCache` and set `Caching.currentCacheForWriting`. Restore the previous cache when you finish. `GetCachedVersions` appends to its output list. Clear that list before each fresh query. The [memory budget](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/AssetBundle-memoryBudgetKB.html) uses Unity’s block rounding. Raising the value cannot raise the Lens allocation limits below. Persistent cache records share the Lens storage quota with game saves. Keep a fallback for a full store.
+The default cache lasts for one game session. Use distinct names when different services reuse the same filename. For persistence, create a small dedicated directory under `Application.persistentDataPath`, add it with `Caching.AddCache` and set `Caching.currentCacheForWriting`. Restore the previous cache when you finish. `GetCachedVersions` appends to its output list. Clear that list before each fresh query. The [memory budget](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AssetBundle-memoryBudgetKB.html) uses Unity’s block rounding. Raising the value cannot raise the Lens allocation limits below. Persistent cache records share the Lens storage quota with game saves. Keep a fallback for a full store.
 
 ## Choose content and compression
 
 | Content | Runtime behavior |
 | --- | --- |
 | UnityFS versions 6–8 | The reader accepts uncompressed, LZMA, LZ4 and LZ4HC blocks. The comparison uses Unity 6 files with serialized format 22. |
-| [Runtime recompression](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/AssetBundle.RecompressAssetBundleAsync.html) | Use `BuildCompression.UncompressedRuntime` or `BuildCompression.LZ4Runtime` and a writable destination. |
+| [Runtime recompression](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AssetBundle.RecompressAssetBundleAsync.html) | Use `BuildCompression.UncompressedRuntime` or `BuildCompression.LZ4Runtime` and a writable destination. |
 | Text and binary assets | `TextAsset.text` decodes text. `TextAsset.bytes` preserves binary content. |
 | Textures and sprites | The comparison checks RGBA32 mip levels, sprite bounds, pivot, source texture identity and typed subasset selection. Sprite atlases and other platform texture formats need separate validation. |
 | Meshes and prefabs | The comparison checks a static mesh, normals, UVs, indices, bounds, a box collider, an inactive child and a cloned prefab. Test your materials separately. |

@@ -18,8 +18,8 @@ namespace PolySpecs.Editor
     internal sealed partial class SceneCompiler
     {
         int cameraViewportWidth;
-        readonly List<(int instance,Scene scene,JObject row)> scenePhysics=new List<(int,Scene,JObject)>();
-        readonly List<(int instance,Scene scene,JObject row)> sceneScripts=new List<(int,Scene,JObject)>();
+        readonly List<(Component instance,Scene scene,JObject row)> scenePhysics=new List<(Component,Scene,JObject)>();
+        readonly List<(Component instance,Scene scene,JObject row)> sceneScripts=new List<(Component,Scene,JObject)>();
         readonly Dictionary<Type,int> execution=new Dictionary<Type,int>();
         readonly BuildOptions options;
         readonly BuildReport report;
@@ -80,7 +80,7 @@ namespace PolySpecs.Editor
         {
             if(ids.ContainsKey(t)||!VisibleInTree(t,live&&!RequiredBone(t)))return;
             if(t.parent&&templates.Contains(t.parent))templates.Add(t);
-            ids[t]=live?t.gameObject.GetInstanceID():objects.Count+1;
+            ids[t]=live?LiveObjectIds.Get(t.gameObject,true):objects.Count+1;
             objects.Add(t);
             if(Standalone&&!scripts.UsesOverrides&&t.TryGetComponent<Animator>(out var animator)&&
                 animator.runtimeAnimatorController&&!uniqueControllers.Add(animator.runtimeAnimatorController))
@@ -88,23 +88,33 @@ namespace PolySpecs.Editor
             for(int i=0;i<t.childCount;i++)Visit(t.GetChild(i));
         }
         internal int Id(Transform t)=>t && ids.TryGetValue(t,out var id)?id:0;
+#if UNITY_6000_4_OR_NEWER
+        static bool HasSceneId(Component value)=>value.GetEntityId()!=EntityId.None;
+#else
+        static bool HasSceneId(Component value)=>value.GetInstanceID()>0;
+#endif
         // Explicit execution order takes precedence over this tie-break.
-        // Physics records already follow scene, hierarchy and component
-        // traversal. Editor instance IDs can change even after a simple
-        // scene reload, which would otherwise reorder the solver. Keep
-        // script ties consistent with Play Mode. Within each scene only
-        // replace slots with an unambiguous serialized player rank.
-        void RegistrationSequence()
+        // EntityIds can change on every reload. Keep the stable traversal
+        // order (scene, hierarchy, component) when a serialized player rank
+        // is unavailable. Only permute the matched slots within each scene.
+        internal static void RegistrationSequence(
+            List<(Component instance,Scene scene,JObject row)> sceneScripts,
+            List<(Component instance,Scene scene,JObject row)> scenePhysics,
+            PlayerOrder player,BuildReport report)
         {
-            var prepared=options.preparedAssets;
-            var resolved=new Dictionary<Scene,Dictionary<int,long>>();
-            void Rank(List<(int instance,Scene scene,JObject row)> records,bool physics)
+            var resolved=new Dictionary<Scene,Dictionary<Component,long>>();
+            void Rank(List<(Component instance,Scene scene,JObject row)> records,bool physics)
             {
-                var slots=physics?records.ToArray():records.OrderBy(x=>x.instance).ToArray();
-                if(prepared!=null){
+#if UNITY_6000_4_OR_NEWER
+                var slots=records.ToArray();
+#else
+                // Preserve the pre-EntityId Editor's script order on older projects.
+                var slots=physics?records.ToArray():records.OrderBy(x=>x.instance.GetInstanceID()).ToArray();
+#endif
+                if(player!=null){
                     foreach(var group in Enumerable.Range(0,slots.Length).GroupBy(i=>slots[i].scene)){
                         if(!resolved.TryGetValue(group.Key,out var ranks))
-                            resolved[group.Key]=ranks=prepared.Order.Resolve(group.Key);
+                            resolved[group.Key]=ranks=player.Resolve(group.Key);
                         if(ranks==null)continue;
                         var matched=group.Where(i=>ranks.ContainsKey(slots[i].instance)).ToArray();
                         var ordered=matched.Select(i=>slots[i]).OrderBy(item=>ranks[item.instance]).ToArray();
@@ -114,7 +124,7 @@ namespace PolySpecs.Editor
                         if(matched.Length!=group.Count())
                             report.Warn("PS350",group.Key.path,"Matched "+matched.Length+" of "+group.Count()+
                                 (physics?" physics components":" scripts")+" to the player scene. Check for duplicate root names or build-time hierarchy changes. "+
-                                (physics?"Unmatched physics components retain hierarchy order.":"Unmatched scripts retain editor order."));
+                                (physics?"Unmatched physics components retain hierarchy order.":"Unmatched scripts keep their default tie-break order."));
                     }
                 }
                 for(int i=0;i<slots.Length;i++)slots[i].row["sequence"]=i+1;
@@ -129,6 +139,15 @@ namespace PolySpecs.Editor
             report.scene=scene.name;report.mode=options.mode.ToString();report.unity=Application.unityVersion;
             report.budgetBytes=options.Budget; report.packageId=options.packageId;
             report.textureLimit=assets.Limit;
+#if UNITY_6000_7_OR_NEWER
+            // uGUI 2.7 changes vertex stream replacement and which
+            // characters count towards InputField.characterLimit.
+            data["ugui"]=27;
+#endif
+            // Managed EntityId methods read the backing field of the installed
+            // CoreModule. Match its layout even when both Editors share an SDK.
+            if(ScriptCompiler.WideEntityIds)
+                data["entityBits"]=64;
             Canvas.ForceUpdateCanvases();
             CollectBones();
             if(live)
@@ -199,7 +218,9 @@ namespace PolySpecs.Editor
                 CompleteDirectors();
                 scripts.CapturePlayableClips=ExportPlayableClips;
                 scripts.IncludeRenderers=()=>{CaptureRendererCatalog();CapturePending();};
+                scripts.SliceSceneLoads=Standalone&&Bundled;
                 program=scripts.Compile();
+                if(scripts.loadSteps.Count!=0)data["loadSteps"]=scripts.loadSteps;
                 if(report.apiUsageSlots!=null){
                     // Tie the map to this exact emitted program and slot order.
                     report.apiUsageId=Hash(System.Text.Encoding.UTF8.GetBytes(
@@ -226,7 +247,7 @@ namespace PolySpecs.Editor
                         catch(Exception e){report.Error("PS351","Native plugins",e.Message);}
                     }
                 }
-                RegistrationSequence();
+                RegistrationSequence(sceneScripts,scenePhysics,options.preparedAssets?.Order,report);
                 BakeHumanoids();
                 ExportAvatars();
                 EnvironmentProfile();
@@ -313,6 +334,7 @@ namespace PolySpecs.Editor
                 }
                 if(scripts.UsesDecimal)data["decimal"]=true;
                 if(scripts.UsesFontEngine)CaptureFontEngine();
+                if(scripts.UsesTextCore)data["textCore"]=true;
                 if(scripts.UsesScheduling)data["scheduling"]=true;
                 if(scripts.UsesWorkQueue)data["workQueue"]=true;
                 if(scripts.UsesExceptionFilters)data["exceptionFilters"]=true;
@@ -390,7 +412,7 @@ namespace PolySpecs.Editor
                         string.Join(", ",scripts.MissingPassTextures)+". Check IsValid() before reading a texture. Use camera depth as an attachment only.");
                 if(scripts.UsesCommands){
                     data["commands"]=true;
-                    if(scripts.ReviewCommands)report.Warn("PS182",scene.name,"Command buffers replay on the Lens frame. Use explicit color textures. Instanced draws share mesh data with a limit of 1023 submissions per frame. Use a single color attachment. Multiple render targets, indirect graphics draws and arbitrary multi-pass materials are unavailable.");
+                    if(scripts.ReviewCommands)report.Warn("PS182",scene.name,"Command buffers replay on the Lens frame. Use explicit color textures. Instanced draws share mesh data with up to 1023 instances per call. Use a single color attachment. Multiple render targets, indirect graphics draws and arbitrary multi-pass materials are unavailable.");
                 }
                 if(scripts.UsesTargets){
                     data["hasDisplay"]=true;
@@ -441,6 +463,9 @@ namespace PolySpecs.Editor
                 if(program.Contains("get_composite")||program.Contains("UsedByComposite")||program.Contains("usedByComposite")||program.Contains("set_composite"))
                     data["composites"]=true;
                 if(scripts.UsesCurves)data["curves"]=true;
+                if(scripts.spatialReads.Count>0&&(program.Contains("\"Raycast")||data["sweeps"]!=null||
+                    program.Contains("\"Overlap")||program.Contains("\"Check")))
+                    data["spatialReads"]=scripts.spatialReads;
                 data["types"]=scripts.types;
                 data["init"]=scripts.initializers;
                 data["statics"]=scripts.staticFields;
@@ -554,7 +579,7 @@ namespace PolySpecs.Editor
             CaptureLighting();
             foreach(var finalizer in adapters.OfType<ISceneFinalizer>())finalizer.Complete(this);
             FinalizeClips();
-            if(!live&&nodes.Count>16384)report.Error("PS124",scene.name,"Over 16,384 objects. Split the scene or exclude unused roots.");
+            if(!live)CheckObjectBudget(scene,nodes);
             if(!live&&nodes.Where((n,i)=>n["prefab"]==null&&objects[i].gameObject.activeInHierarchy)
                 .Sum(n=>(n["shapes"] as JArray)?.Count(shape=>(bool?)shape["enabled"]!=false)??0)>65536)
                 report.Error("PS123",scene.name,"More than 65,536 active collision shapes. Split the scene or reduce the collider count.");
@@ -565,6 +590,7 @@ namespace PolySpecs.Editor
             if(data["tileCollision"]!=null)CaptureCellShapes(program.Contains("\"set_sprite\""));
             if(data["slices"]!=null)assets.SpriteRects();
             if(data["toolkit"]!=null)assets.PanelSprites();
+            if(Standalone)CaptureLegacyInput();
             if(Standalone&&data["hasDisplay"]!=null)
             {
                 bool axes=(program.Contains("\"GetAxis\"")||program.Contains("\"GetAxisRaw\""))&&
@@ -581,18 +607,28 @@ namespace PolySpecs.Editor
                 bool values=report.callSites.Keys.Any(k=>k.StartsWith("UnityEngine.Material.Get",StringComparison.Ordinal));
                 bool textures=report.callSites.Keys.Any(k=>k.StartsWith("UnityEngine.Material.GetTexture(",StringComparison.Ordinal));
                 bool checksum=program.Contains("\"ComputeCRC\"");
-                if(values||checksum||info||switches||data["compositors"]!=null||program.Contains("get_shader")||program.Contains("renderQueue")||
+                if(scripts.ShaderNames.Count!=0||values||checksum||info||switches||data["compositors"]!=null||program.Contains("get_shader")||program.Contains("renderQueue")||
                     program.Contains("HasProperty")||program.Contains("IsKeywordEnabled")||
                     program.Contains("HasTexture")||program.Contains("HasColor")||program.Contains("HasFloat")||
                     program.Contains("HasVector")||program.Contains("HasInt")||program.Contains("\"Lerp\"")){
                     data["materialOps"]=true;
-                    assets.VariantInputs(data,switches,info,program.Contains("\"Find\""),values,textures,checksum);
+                    assets.VariantInputs(data,switches,info,program.Contains("\"Find\""),values,textures,checksum,LookupShaders());
                 }
             }
             var shadows=nodes.Where(n=>((int?)n["light"]?["shadows"]??0)!=0).ToArray();
             bool canShadow=shadows.Length!=0||program.Contains("set_shadows");
             if(canShadow){
                 data["sceneShadows"]=true;
+                // Small scenes without quality APIs do not otherwise carry
+                // the pipeline table. Keep a compact camera range for them.
+                var pipeline=UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+                if(!pipeline)
+                    data["shadowRange"]=QualitySettings.shadows==ShadowQuality.Disable?0f:QualitySettings.shadowDistance;
+                else if(PropertyOrField(pipeline,"shadowDistance") is float distance&&float.IsFinite(distance)){
+                    data["shadowRange"]=Mathf.Max(0,distance);
+                    if(PropertyOrField(pipeline,"supportsMainLightShadows") is false)data["noMainShadows"]=true;
+                    if(PropertyOrField(pipeline,"supportsAdditionalLightShadows") is false)data["noExtraShadows"]=true;
+                }
                 report.Warn("PS340","Lighting","The Lens uses one directional or spot shadow source. Verify shadow strength on receivers. Point shadows, bias, resolution and Unity cascade settings need review.");
             }
             if(Standalone)ExportReflections();
@@ -618,6 +654,8 @@ namespace PolySpecs.Editor
                 report.textures+=assets.cubeAtlases;
                 report.Warn("PS452",scene.name,assets.cubeAtlases+" non-readable cubemaps use packed RGBM lighting up to 32, with a quarter of the texture edge budget per face (16–256). Readable cubemaps and GPU copy or readback paths keep separate face data.");
             }
+            if(Standalone&&!live&&collisionMeshIds.Count>0)PackCollisionMeshes();
+            if(Standalone&&!live&&editableIds.Count>0)PackEditableMeshes();
             if(cameraViewportWidth>0&&data["viewportWidth"]==null)data["viewportWidth"]=cameraViewportWidth;
             data["meshes"]=assets.meshes;data["textures"]=assets.textures;
             if(assets.sprites.Count>0)data["sprites"]=assets.sprites;
@@ -914,7 +952,7 @@ namespace PolySpecs.Editor
                 if(carrier){
                     n["parts"]=new JArray();
                     n["viewEffect"]=true;
-                    if(live)liveCarriers.Add(go.GetInstanceID());
+                    if(live)liveCarriers.Add(LiveObjectIds.Get(go));
                 }
                 else if(!mf||(Standalone||live)&&(!mf.sharedMesh||mr.additionalVertexStreams||editableLive)){
                     // A renderer owns its override, never the shared filter asset.
@@ -1141,8 +1179,8 @@ namespace PolySpecs.Editor
                 execution.Add(type,order);
             }
             if(order!=0)item["order"]=order;
-            if(Standalone&&behaviour.GetInstanceID()>0&&!string.IsNullOrEmpty(behaviour.gameObject.scene.path))
-                sceneScripts.Add((behaviour.GetInstanceID(),behaviour.gameObject.scene,item));
+            if(Standalone&&HasSceneId(behaviour)&&!string.IsNullOrEmpty(behaviour.gameObject.scene.path))
+                sceneScripts.Add((behaviour,behaviour.gameObject.scene,item));
             list.Add(item);
             if(node["scripts"]==null)node["scripts"]=list;
             report.scripts++;
@@ -1157,7 +1195,7 @@ namespace PolySpecs.Editor
             {
                 n["body"]=Body3D(b);
                 if(Standalone){
-                    scenePhysics.Add((b.GetInstanceID(),go.scene,(JObject)n["body"]));
+                    scenePhysics.Add((b,go.scene,(JObject)n["body"]));
                     CaptureJoints(n,b,path);
                 }
             }
@@ -1184,7 +1222,7 @@ namespace PolySpecs.Editor
                 else{report.Warn("PS122",path,"Skipped "+c.GetType().Name);continue;}
                 var shape=Shape(center,size,sphere,c.isTrigger,c.enabled,c.sharedMaterial?c.sharedMaterial.bounciness:0,false);
                 shape["kind"]=c.GetType().Name;
-                if(Standalone)scenePhysics.Add((c.GetInstanceID(),go.scene,shape));
+                if(Standalone)scenePhysics.Add((c,go.scene,shape));
                 SurfaceSettings(shape,c);
                 if(c is MeshCollider surface){
                     if(surface.sharedMesh)MeshSurface(shape,surface,path);

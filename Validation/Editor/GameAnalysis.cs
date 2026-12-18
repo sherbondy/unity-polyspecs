@@ -32,7 +32,9 @@ string Hash(byte[] value)
         return BitConverter.ToString(sha.ComputeHash(value)).Replace("-", "").ToLowerInvariant();
 }
 var sources = string.Join("", paths.Select(p => Hash(File.ReadAllBytes(p)) + "  " + p + "\n"));
-var packages = new[] { "com.unity.cinemachine", "com.unity.splines" };
+var registered = UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().Select(p => p.name).ToArray();
+var packages = new[] { "com.unity.cinemachine", "com.unity.splines", "com.unity.postprocessing" }
+    .Where(p => registered.Contains(p)).ToArray();
 var report = LensBuild.Analyze(new BuildOptions
 {
     packageId = "dev.polyspecs.tests.analysis",

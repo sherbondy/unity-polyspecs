@@ -91,6 +91,7 @@ function polyScenes(M,S){
         loaded.splice(loaded.indexOf(scene),1);
         scene.loaded=false;
         S.scenePhysics?.release(scene);
+        S.physics?.prune();
         S.broadcast(events.sceneUnloaded,[scene]);
     }
     function request(target,mode,async,remove=false){
@@ -113,6 +114,11 @@ function polyScenes(M,S){
         if(op.async&&op.progress===0){op.progress=.9;return}
         if(!op.allowSceneActivation)return;
         queue.shift();
+        const work=transition(op);
+        if(S.adapter.sceneSliceMs>0&&!op.remove)return work;
+        while(!work.next().done){}
+    }
+    function* transition(op){
         if(op.remove){
             const scene=op.destination;
             if(scene.loaded&&loaded.length>1){
@@ -120,6 +126,13 @@ function polyScenes(M,S){
                 unload(scene);
             }
         }else{
+            const incoming=groups.get(op.entry.index);
+            // A rejected request must leave the current scene, input and UI
+            // intact. Include complete persistent hierarchies, not just roots.
+            S.prune();
+            const resident=op.additive?S.nodes.length:S.nodes.reduce((n,node)=>
+                n+Number(node.prefab||root(node)?.destination===persistent),0);
+            S.requireCapacity(incoming.length,resident);
             if(!op.additive){
                 S.ui?.reset();
                 S.input.held=S.input.down=S.input.up=false;S.input.target=0;
@@ -130,7 +143,7 @@ function polyScenes(M,S){
             const scene=make(op.entry,op.physics);
             creating=scene;
             try{
-                S.loadNodes(groups.get(op.entry.index),remap=>{
+                yield* S.loadNodes(incoming,remap=>{
                     if(remap)scene.camera=remap[scene.camera]||scene.camera;
                     if(!op.additive)use(scene);
                 });

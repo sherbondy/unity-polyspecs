@@ -58,15 +58,15 @@ A processor changes the value you read. Button thresholds, press interactions an
 | Layer | Portable subset | Check in your scene |
 | --- | --- | --- |
 | Sources | Hands, wrist, poke and aim poses, selected HMD controls, pointer, pinch and twist, injected keys, gamepad and controller controls | Handedness, tracking flags and whether a fallback is active |
-| [Bindings](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/ActionBindings.html) | Project-wide maps, binding masks, saved overrides, selected runtime setup calls, 1D, 2D and 3D composites, one or two modifiers and selected XRI fallback composites | Part names, order of modifiers and which side wins on simultaneous input |
+| [Bindings](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/bindings.html) | Project-wide maps, binding masks, saved overrides, selected runtime setup calls, 1D, 2D and 3D composites, one or two modifiers and selected XRI fallback composites | Part names, order of modifiers and which side wins on simultaneous input |
 | Processors | Scale, invert, normalize, clamp, axis and stick dead zones, selected vector variants, registered C# processors | Order and parameters on both binding and action |
-| [Interactions](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/Interactions.html) | Press behaviors, tap, slow tap, multi tap, hold and selected XRI sector tests | Project press and release thresholds, duration and the frame when a callback arrives |
+| [Interactions](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/Interactions.html) | Press behaviors, tap, slow tap, multi tap, hold and selected XRI sector tests | Project press and release thresholds, duration and the frame when a callback arrives |
 
 Standalone runs on sampled frames. Several changes between frames may collapse into one. Custom layouts, arbitrary interaction stacks, vendor extensions and exact Input System event timing are outside this test. Use [Play to Lens](Player.md) to keep project-specific C# in Unity while testing a mapped input.
 
 ## Use a generated action class
 
-Select your [Input Actions asset](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/ActionAssets.html), turn on **Generate C# Class** and choose **Apply**. Keep the generated file in the player assembly. A generated class normally loads its action maps from embedded JSON. PolySpecs compiles the class that Unity generated, including the callback interfaces.
+Select your [Input Actions asset](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/action-assets.html), turn on **Generate C# Class** and choose **Apply**. Keep the generated file in the player assembly. A generated class normally loads its action maps from embedded JSON. PolySpecs compiles the class that Unity generated, including the callback interfaces.
 
 For example, generate `Rally` from [the test asset](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Fixtures/Rally.inputactions). The **Cockpit** map contains **Drive**, **Boost** and **Recover**.
 
@@ -90,7 +90,7 @@ public sealed class Steering : MonoBehaviour
 
 ## Steer and press at the same time
 
-Use [on-screen controls](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/OnScreen.html) to exercise the same gamepad actions on a touch surface.
+Use [on-screen controls](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/on-screen-controls.html) to exercise the same gamepad actions on a touch surface.
 
 1. Add a Canvas with a **Graphic Raycaster**, an EventSystem and an **Input System UI Input Module**. On a world-space Canvas, assign the event camera. Give each control a raycastable Image.
 2. Add **On-Screen Stick** to one Image, set **Control Path** to `<Gamepad>/leftStick` and set **Movement Range** to 150. Keep it under a RectTransform.
@@ -102,6 +102,38 @@ A stick can have a nonzero vector and two zero child axes. The vector uses a cir
 An extension sending raw stick axes can call `global.PolySpecs.setGamepad({leftStick: [0.5, 0], rawSticks: true})`. Omit `rawSticks` when the sender already applied the dead zone. Bluetooth and on-screen sticks supply raw values.
 
 PS440 flags missing UI parents and custom isolated action bindings. Use the standard pointer path for this test. The virtual controls share a logical device with other sources of the same layout. Test simultaneous input from the actual peripherals before assigning two players.
+
+## Keep existing Input Manager controls
+
+Use **Project Settings → Input Manager** to review the game’s axis names and bindings. The exporter carries the project’s axis table when code reads a named axis or button. An axis looked up from a serialized string can work even if the exporter cannot infer a matching screen key. Check **Screen keys** on the [game panel](Panels.md#put-the-panel-within-reach).
+
+```csharp
+void Update()
+{
+    float turn = Input.GetAxis("Horizontal");
+    float raw = Input.GetAxisRaw("Horizontal");
+    if (Input.GetButtonDown("Jump"))
+        Debug.Log($"Jump while steering {turn:F2} (raw {raw:F2})");
+}
+```
+
+- For digital movement, check positive, negative and alternate bindings. Smoothed keys use sensitivity, gravity and snap. Raw keys skip smoothing. Duplicate rows for one name use the largest magnitude.
+- The left-hand stick drives the first two joystick axes and directional keys. A configured analog movement axis takes priority over simulated arrow keys. Mouse axes use changes in pointer position or wheel input.
+- Keep capitalization exact. **PS457** identifies a missing list or invalid source. **PS458** flags a literal name that is absent. Reading an unknown name at runtime can throw `UnityException`.
+- Test press, hold and release on separate frames, then call `Input.ResetInputAxes()` and verify the next frame. [HandPad](../Validation/simulator/handpad.json) covers named axes, key edges, joystick buttons and reset in the Simulator.
+
+For a custom joystick layout, pass a complete snapshot to the Lens API. The joystick number starts at 1. Button indices and array positions start at 0.
+
+```js
+const api = global.PolySpecs
+api.setJoystick(2, { name: "Flight", axes: [0.25, -0.8], buttons: [0, 3] })
+// Send this on a later update to release and center.
+api.setJoystick(2, { name: "Flight", axes: [0, 0], buttons: [] })
+// Disconnect when the input source leaves.
+api.setJoystick(2, null)
+```
+
+`GetJoystickNames` lists connected logical sources and can include **PolySpecs Hand Pad**. `IsJoystickPreconfigured` matches a connected name. These values describe the Lens input sources. They cannot identify a desktop operating system’s driver profiles.
 
 ## Adapt an input source
 
@@ -127,6 +159,7 @@ The standalone host accepts complete states. Send neutral values for a release a
 | --- | --- |
 | `setController(2, state)` | 1 for left or 2 for right. Supply `primary2DAxis`, `secondary2DAxis`, `trigger`, `grip`, selected buttons, clicks and touches. Tracking poses come from the spatial input path. |
 | `setGamepad(state)` | Left and right sticks, triggers, shoulders, stick buttons, face buttons, d-pad, start and select. Use two numbers per axis pair and 0–1 for triggers. |
+| `setJoystick(index, state)` | Input Manager device 1–16 with up to 28 axis values and button numbers 0–19. Set state to `null` to disconnect. |
 | `setKeys(["a", "space"])` | The set of held key names. Use an empty array to release all keys. |
 | `setGaze(pose)` | A Unity world position in metres and a normalized rotation in x, y, z, w order. This requires a real source or an explicit test pose. |
 | `setMouse(state)` | Optional world pose, `scroll` pair, `click`, `secondaryClick` and `tertiaryClick` for spatial mouse bindings. |

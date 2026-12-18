@@ -94,7 +94,7 @@ try{
     opts.extension=Path.GetFullPath("../Validation/Interop/SurfaceTrace.js");
     var report=LensBuild.Build(dir,opts);
     if(report.Failed)return new{report.issues,verified};
-    File.WriteAllText(dir+"/reference.json",JsonConvert.SerializeObject(new{verified,rows,queries}));
+    File.WriteAllText(dir+"/reference.json",JsonConvert.SerializeObject(new{unity=Application.unityVersion,verified,rows,queries}));
     File.WriteAllText("Builds/latest-surfaces.txt",dir);
     // Exercise rotated contacts in the translated behaviour as well as
     // the host comparison. Keep the large pose stream in the private build.

@@ -109,7 +109,8 @@ function polyTextFields(M,S,input,dirty,enabled,unit){
     }
     function set(e,value,send=true){
         const previous=e.value,oldText=e.text,d=e.entry;
-        if(send&&same(e,previous,value))return;
+        if(send&&same(e,previous,value)&&!e.mixed)return;
+        if(e.mixed){e.mixed=false;e.classes.delete('unity-base-field__label--mixed-value')}
         e.value=value;
         const text=asText(e,value);
         e.text=limit(e,text);
@@ -129,6 +130,7 @@ function polyTextFields(M,S,input,dirty,enabled,unit){
             return;
         }
         const old=e.text,was=e.value;
+        if(e.mixed){e.mixed=false;e.classes.delete('unity-base-field__label--mixed-value')}
         let next=message.value.replace(/\0/g,'');
         if(!d.multiline||d.number||d.isPasswordField)next=next.replace(/[\r\n]/g,'');
         e.text=limit(e,next);
@@ -239,7 +241,7 @@ function polyTextFields(M,S,input,dirty,enabled,unit){
         const size=Math.max(1,Number(style.fontSize?.value??style.fontSize??r.fontSize)||16);
         const focused=selected(e),available=enabled(e);
         const pad=Math.min(size*.5,w*.05);
-        const width=e.label?clamp(r.captionWidth||w*.32,0,w*.55):0;
+        const width=e.captionPixels??(e.label?clamp(r.captionWidth||w*.32,0,w*.55):0);
         const inner=Math.max(0,w-width-2*pad);
         const colorize=(c,a=1)=>{
             const v=Array.isArray(c)?c:ar(c);
@@ -252,7 +254,7 @@ function polyTextFields(M,S,input,dirty,enabled,unit){
             S.enable(obj,bw>0&&bh>0);
         }
         let ink=style.color??r.color??[.88,.93,1,1];
-        box(caption,pad,0,Math.max(0,width-pad),h,1);
+        box(caption,pad,0,e.fieldLabel?0:Math.max(0,width-pad),h,1);
         caption.label.size=face.label.size=size;
         caption.label.text=e.label;
         caption.label.color=colorize(ink);
@@ -261,7 +263,7 @@ function polyTextFields(M,S,input,dirty,enabled,unit){
         const hint=!e.text&&(!focused||!d.hidePlaceholderOnFocus);
         let text=e.text;
         if(d.isPasswordField)text=mask(d).repeat(text.length);
-        face.label.text=hint?d.placeholder:text;
+        face.label.text=e.mixed?'—':hint?d.placeholder:text;
         face.label.color=colorize(ink,hint?.62:1);
         // Glyph advances are approximated here. Preserve complete UTF-16
         // characters in the field even when the caret reaches the right edge.

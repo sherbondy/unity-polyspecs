@@ -155,6 +155,37 @@ test('Array, list, offset and recorded instance batches retire without entering 
     }
 });
 
+test('The instancing limit belongs to one command across batches, cameras and renderer lists',()=>{
+    const app=play('../Validation/Fixtures/batch'),s=app.state,live=s.nodes.length;
+    const p=s.find('Probe').scripts[0];
+    app.tick();
+    s.commands.begin();
+    const matrices=Array.from({length:1024},(_,i)=>p.instances[i%2]);
+    const draw=(count,camera)=>s.call('Graphics','DrawMeshInstanced',null,
+        [p.mesh,0,p.paint,matrices,count,null,0,false,0,camera]);
+    draw(1023,p.panel);
+    draw(1023,null);
+    const draws=s.commands.draws;
+    assert.equal(draws.length,2046);
+    assert.equal(p.paint.users.size,2046);
+    assert.equal(draws[1022].onlyCamera,p.panel.$node);
+    assert.equal(draws[1023].onlyCamera,null);
+    assert.equal(draws[1023].p.x,0);
+    assert.equal(draws[1024].p.x,1);
+    assert.notEqual(draws[1024],draws[1]);
+    assert.throws(()=>draw(1024,null),/Invalid instance count/);
+    assert.equal(draws.length,2046);
+    s.commands.immediate({camera:p.panel.$node},'DrawRenderer',[p.model,p.paint,0,0]);
+    assert.equal(draws.length,2047);
+    assert.equal(s.nodes.length,live);
+    s.commands.begin();
+    assert.equal(p.paint.users.size,0);
+    draw(1,null);
+    s.commands.begin();
+    assert.equal(draws.length,0);
+    assert.equal(p.paint.users.size,0);
+});
+
 test('Explicit surfaces reserve pixels once and refuse oversubscription, invalid shapes and stale temporary handles',()=>{
     const {s,rt,target,call}=setup();
     const tiles=Array.from({length:4},()=>target(1024,1024));
@@ -251,4 +282,42 @@ test('a camera projection override never changes the display or a sibling camera
         s.tick(1/60);
         close(cam(1,'get_rect').height,1);
     }
+});
+
+test('DrawRenderer reuses only matching world poses and snapshots each command independently',()=>{
+    const app=play('../Validation/Fixtures/batch'),s=app.state;
+    const p=s.find('Probe').scripts[0],n=p.model.$node,host=s.find('Probe');
+    const M=polyMath();
+    app.tick();
+    s.commands.begin();
+    assert.notEqual(n,host);
+    n.parent=host.id;
+    n.s=M.v(.87,1.31,1.19);
+    n.q=M.euler(20,43,-7);
+    host.s=M.v(-1.5,.7,2.84);
+    host.q=M.euler(0,41,19);
+    const emit=()=>{
+        const m=s.call('Transform','get_localToWorldMatrix',n.components.Transform,[]);
+        const get=op=>s.values.call('Matrix4x4',op,m,[]);
+        s.commands.immediate({camera:p.panel.$node},'DrawRenderer',[p.model,p.paint,0,0]);
+        const draw=s.commands.draws.at(-1);
+        assert.deepEqual(draw.p,get('GetPosition'));
+        assert.deepEqual(draw.q,get('get_rotation'));
+        assert.deepEqual(draw.s,get('get_lossyScale'));
+        return draw;
+    };
+    const first=emit(),same=emit();
+    for(const key of ['p','q','s']){
+        assert.deepEqual(first[key],same[key]);
+        assert.notEqual(first[key],same[key]);
+    }
+    const before=first.p.x;
+    first.p.x+=300;
+    assert.equal(emit().p.x,before);
+    host.p.x+=4.5;
+    const changed=emit();
+    assert.notEqual(changed.p.x,before);
+    assert.equal(same.p.x,before);
+    host.s.y=0;
+    emit();
 });

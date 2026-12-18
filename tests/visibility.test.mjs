@@ -138,3 +138,210 @@ test('Camera shifts, motion and rotated nonuniform negative scales retain inters
     }
     assert(hits>100&&misses>60);
 });
+
+function viewport(s,info,x=0,y=0,z=0,turn=0){
+    const pose={p:M.v(x,y,z),q:M.axisAngle(turn,M.v(0,1,0))};
+    return {info,pose,image:s.cameras.output(info,pose)};
+}
+test('Supplemental cameras keep a union of frustums, including masked layers and attached transforms',()=>{
+    const s=frustum(),c=s.visibility,n=s.map;
+    const a=viewport(s,n[1].projection);
+    const b=viewport(s,{ortho:true,size:1,aspect:1,mask:1,near:.1,far:11},14);
+    const d=viewport(s,{...a.info,mask:2,far:20},0,0,20,180);
+    const views=[a,b,d];
+    s.secondaryMask=3;c.prepare(a,views,3);
+    assert(!n[2].culled&&!n[3].culled&&!n[8].culled);
+    for(const i of [5,6,7,10])assert(n[i].culled&&!c.required(n[i]));
+    const rev=c.revision;
+    c.prepare(a,views,3);assert.equal(c.revision,rev);
+    b.pose.p.x=21;
+    c.prepare(a,views,3);
+    assert(c.revision!==rev&&n[2].culled&&c.required(n[2])&&!n[3].culled&&!n[10].culled);
+    s.secondaryMask=1;c.prepare(a,views,2);
+    assert(n[8].culled&&!n[10].culled);
+    // The host may have no pose available for an additional layer.
+    s.secondaryMask=3;c.prepare(a,views,2);
+    assert(!n[8].culled&&n[7].culled);
+    s.secondaryMask=0;c.prepare(a,views,1);assert(n[8].culled&&n[10].culled);
+});
+test('A camera used for a reflection keeps its shadow casters outside the primary camera',()=>{
+    const s=frustum(),c=s.visibility,n=s.map;
+    const a=viewport(s,n[1].projection),b=viewport(s,{ortho:true,size:1,aspect:1,mask:1,near:.1,far:13},21,25);
+    s.secondaryMask=1;s.shadowSource=n[9];n[9].light={type:'Directional'};
+    n[9].q=M.axisAngle(90,M.v(1,0,0));c.prepare(a,[a,b],2);
+    assert(!n[10].culled);
+    n[9].q=M.axisAngle(90,M.v(0,1,0));a.info={...a.info,mask:2};
+    c.prepare(a,[a,b],2);
+    assert(n[10].culled);
+    n[9].q=M.axisAngle(90,M.v(1,0,0));c.prepare(a,[a,b],2);
+    assert(!n[10].culled);
+    n[10].renderFlags=[0];c.prepare(a,[a,b],2);
+    assert(n[10].culled);
+});
+test('Sprite and tile bounds keep the views of each actual camera without leaking into unrelated layers',()=>{
+    const s=fixture(),c=s.visibility,n=s.map;
+    const a=viewport(s,n[1].projection,0,0,-10);
+    const b=viewport(s,n[1].projection,6,0,-10);
+    s.secondaryMask=1;c.prepare(a,[a,b],2);
+    assert(!n[2].culled&&n[4].culled&&n[9].culled);
+    assert(c.sphere(M.v(6,0,0),.25,0)&&!c.sphere(M.v(-20,2,0),.25,0));
+    const seen=c.revision;
+    b.pose.p.x=-20;b.pose.p.y=2;
+    c.prepare(a,[a,b],2);
+    assert(c.revision!==seen&&n[2].culled&&!n[9].culled&&!n[3].culled&&c.required(n[2]));
+});
+test('Combined secondary, shifted and rotating views retain every renderer each view can see alone',()=>{
+    const s=frustum(),c=s.visibility,n=s.map;
+    const views=[viewport(s,n[1].projection),
+        viewport(s,{...n[1].projection,mask:3,customProjection:{m00:2,m11:1,m02:.8,m12:0,m33:0}},-3),
+        viewport(s,{ortho:true,size:11,aspect:1.5,mask:1,near:.1,far:300},8,20,-7)];
+    const ids=[2,3,4,5,6,7,8,10];
+    for(let k=0;k<360;k+=5){
+        views[1].pose.q=M.axisAngle(k,M.v(0,1,0));views[2].pose.q=M.axisAngle(-k,M.v(1,0,0));
+        const each=new Set();
+        s.secondaryMask=0;
+        for(const v of views){
+            c.prepare(v);
+            for(const id of ids)if(!n[id].culled)each.add(id);
+        }
+        s.secondaryMask=3;c.prepare(views[0],views,views.length);
+        for(const id of ids)assert.equal(!n[id].culled,each.has(id),'object '+id+' at angle '+k);
+    }
+});
+
+test('The receiver range limits directional sweeps without clipping distant visible meshes or their parents',()=>{
+    const s=frustum(),c=s.visibility,n=s.map;
+    n[9].light={type:'Directional'};s.shadowSource=n[9];
+    n[9].q=M.axisAngle(90,M.v(0,1,0));
+    s.doc.shadowRange=15;c.prepare();
+    assert(c.required(n[10])); // casts across x to a receiver ten units deep
+    s.doc.shadowRange=5;c.prepare();
+    assert(n[10].culled&&!c.required(n[10]));
+    assert(!n[4].culled&&!n[3].culled&&c.required(n[2])); // visible beyond shadow range
+    n[10].p.z=4;c.prepare();
+    assert(c.required(n[10]));
+    s.doc.shadowRange=0;c.prepare();
+    assert(n[10].culled);
+    s.doc.shadowRange=400;c.prepare();
+    assert(c.required(n[10]));
+    n[10].p.z=42;c.prepare();
+    assert(n[10].culled);
+    n[9].q=M.axisAngle(0,M.v(0,1,0));s.doc.shadowRange=25;c.prepare();
+    assert(c.required(n[10])); // far caster reaching across the shadow distance
+});
+
+test('The active URP asset, quality level and shadow options drive the next visibility pass',()=>{
+    const original=frustum().doc;
+    const pipeline='Rendering.Universal.UniversalRenderPipelineAsset';
+    const q={names:['Low','High'],index:0,defaultPipeline:-1,
+        levels:[{pipeline:0,shadows:0,shadowDistance:1},{pipeline:-1,shadows:1,shadowDistance:20}],
+        pipelines:[{name:'Effects',type:pipeline,shadowDistance:4,supportsAdditionalLightShadows:false}]};
+    const s=polyScene({...original,host:{quality:q}},[]);
+    const c=s.visibility,n=s.map;
+    n[9].light={type:'Directional'};s.shadowSource=n[9];
+    n[9].q=M.axisAngle(90,M.v(0,1,0));c.prepare();
+    assert.equal(s.shadowRange(true),4);assert.equal(s.shadowRange(false),0);
+    assert(n[10].culled);
+    const asset=s.call('Rendering.GraphicsSettings','get_currentRenderPipeline',null,[]);
+    s.call(pipeline,'set_shadowDistance',asset,[13]);c.prepare();
+    assert(!n[10].culled);
+    s.call(pipeline,'set_shadowDistance',asset,[-1]);c.prepare();
+    assert(n[10].culled);
+    s.call('QualitySettings','SetQualityLevel',null,[1]);c.prepare();
+    assert.equal(s.shadowRange(true),20);
+    assert(!n[10].culled);
+    s.call('QualitySettings','set_shadows',null,[0]);c.prepare();
+    assert(n[10].culled);
+});
+
+test('clustered culling preserves per-camera level selection, reflected shadows and same-frame bounds edits',()=>{
+    let seed=426;
+    function rand(){seed=1664525*seed+1013904223>>>0;return seed/4294967296}
+    const s=frustum(),c=s.visibility,n=s.map,draws=[];
+    const info=n[1].projection;
+    const a=viewport(s,info),b=viewport(s,{...info,mask:3,far:500},4,22,-7,25);
+    const d=viewport(s,{ortho:true,size:13,aspect:1.4,mask:2,near:.1,far:130},6,0,4);
+    for(let i=0;i<744;i++){
+        const x=rand()*150-75,y=rand()*150-75,z=rand()*200-60,scale=2**(i%11-6);
+        const item=s.makeNode({kind:'MeshRenderer',p:[x,y,z],layer:i%2,
+            bounds:{center:[.3,-.2,.1],size:[scale,scale*.2,scale*3]},
+            parts:[{mesh:'A',color:[1,1,1,1]}],renderFlags:[i%4]});
+        item.levelMask=i%8;draws.push(item);
+    }
+    const probe=draws[0];probe.fixedBox={center:M.v(1),extents:M.v(2)};
+    n[9].light={type:'Directional'};s.shadowSource=n[9];
+    const all=Array.from(s.visible),views=[a,b,d];
+    let kept=0,dropped=0;
+    for(let i=0;i<28;i++){
+        n[9].q=M.axisAngle(i*13,M.v(1,0,0));
+        s.doc.shadowRange=[0,5,70,1000][i%4];
+        n[9].light.type=i%7?'Directional':'Spot';
+        b.pose.q=M.axisAngle(i*27,M.v(0,1,0));
+        a.pose.p.z=rand()*25;
+        d.pose.p.x=rand()*50;
+        probe.fixedBox.center.z=i%2?28:-19;
+        probe.fixedBox.extents.x=i%5;
+        probe.levelMask=i%8;
+        draws[12+i].bounds.size[0]=rand()*280;
+        draws[19+i].p.z=rand()*75;
+        draws[31+i].p.x*=.4;
+        s.secondaryMask=3;
+        c.prepare(a,views,3,true);
+        const grouped=draws.map(m=>m.culled);
+        // Repeat in small, independent batches. Each renderer still sees
+        // the same three camera poses and the same directional light.
+        for(let start=0;start<draws.length;start+=124){
+            s.visible.clear();
+            for(let j=start;j<start+124;j++)s.visible.add(draws[j]);
+            c.prepare(a,views,3,true);
+            for(let j=start;j<start+124;j++){
+                const m=draws[j];
+                assert.equal(grouped[j],m.culled,'renderer '+j+' in frame '+i);
+                if(m.levelMask===7)assert(m.culled);
+                if(m.culled)dropped++;else kept++;
+            }
+        }
+        s.visible.clear();for(const item of all)s.visible.add(item);
+    }
+    assert(kept>500&&dropped>500);
+});
+
+test('a renderer selected in just one view is culled only when that view misses',()=>{
+    const s=frustum(),c=s.visibility,n=s.map;
+    const a=viewport(s,n[1].projection),b=viewport(s,n[1].projection,21);
+    n[10].levelMask=1;
+    c.prepare(a,[a,b],2,true);
+    assert(!n[10].culled);
+    n[10].levelMask=2;
+    c.prepare(a,[a,b],2,true);
+    assert(n[10].culled);
+    c.prepare(a,[a,b],2);
+    assert(!n[10].culled);
+    s.secondaryMask=2;n[8].levelMask=3;
+    c.prepare(a,[a,b],2,true);
+    assert(!n[8].culled);
+});
+
+test('Panel distance, renderer lists and command-only views exclude only fully hidden meshes',()=>{
+    const s=frustum(),c=s.visibility,n=s.map;
+    const primary={...n[1].projection,layerCullDistances:[9.5]};
+    const a=viewport(s,primary),b=viewport(s,{...n[1].projection,onlyDraws:true});
+    const prepare=()=>c.prepare(a,[a,b],2,true);
+    prepare();
+    // A depth cutoff includes a box's radius. A spherical cutoff also
+    // accounts for X and Y. Editing the existing camera must take effect.
+    assert(!n[3].culled&&!n[4].culled);
+    primary.layerCullSpherical=true;prepare();
+    assert(!n[3].culled&&n[4].culled);
+    primary.layerCullDistances[0]=8;
+    prepare();assert(n[3].culled);
+    b.info.onlyDraws=false;b.info.featureList=new Set([n[4]]);
+    prepare();assert(n[3].culled&&!n[4].culled);
+    b.info.featureList.add(n[3]);prepare();assert(!n[3].culled);
+    b.info.graphSubview=true;prepare();assert(n[3].culled&&n[4].culled);
+    primary.layerCullDistances[0]=0;prepare();assert(!n[3].culled&&!n[4].culled);
+    // Backdrop and unenumerated cameras can see geometry omitted by the panel.
+    primary.featureList=new Set();
+    s.doc.captureLayer=0;prepare();
+    assert(!n[3].culled&&!n[4].culled);
+});

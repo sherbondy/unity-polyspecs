@@ -369,9 +369,36 @@ namespace PolySpecs.Editor
                 }
             }
         }
+        // Enumerating a player assembly can introduce concrete receivers after
+        // the virtual call sites were linked. In particular an isinst guard
+        // cannot prove the call unreachable when discovery supplies the type.
+        // Link matching player contracts, including inherited generic targets,
+        // without rooting unrelated engine or framework implementations.
+        readonly HashSet<Type> reflectedContracts=new HashSet<Type>();
+        int indexedDeclarations;
+        void LinkDiscoveredReceivers()
+        {
+            if(discoveredTypes.Count==0)return;
+            if(indexedDeclarations!=discoveredTypes.Count){
+                indexedDeclarations=discoveredTypes.Count;
+                reflectedContracts.Clear();
+            }
+            foreach(var pair in slots.ToArray()){
+                var contract=pair.Key.DeclaringType;
+                if(contract.ContainsGenericParameters||!contract.IsAbstract||
+                   !scripts.Contains(contract.Assembly)||!reflectedContracts.Add(contract))continue;
+                foreach(var type in discoveredTypes.Where(t=>!t.IsAbstract&&!t.ContainsGenericParameters&&
+                    contract.IsAssignableFrom(t)&&!receivers.Contains(t)).OrderBy(TypeKey,StringComparer.Ordinal).ToArray()){
+                    try{Observe(type);}
+                    catch(NotSupportedException e){report.Error("PS229",TypeKey(type),e.Message);}
+                }
+            }
+        }
+
         internal void LinkMissingOverrides()
         {
             LinkClosedReceivers();
+            LinkDiscoveredReceivers();
             foreach(var pair in slots.ToArray()){
                 var table=(JObject)types["$dispatch"][pair.Value];
                 var method=pair.Key;
@@ -396,9 +423,14 @@ namespace PolySpecs.Editor
         readonly HashSet<MethodInfo> managedInterfaces=new HashSet<MethodInfo>();
         void ValidateDispatch()
         {
+            // GetTypes exposes open definitions. A generic class can implement
+            // a non-generic interface, but only a closed construction can be
+            // a receiver. LinkClosedReceivers already observed reachable
+            // constructions from signatures, including nested type arguments.
             bool Empty(Type t)=>t!=null&&t.IsAbstract&&!t.ContainsGenericParameters&&Compiles(t)&&
                 !receivers.Concat(runtimeSources).Concat(sceneTypes).Concat(discoveredTypes)
-                    .Any(k=>!k.IsAbstract&&(t.IsAssignableFrom(k)||EditorType(t).IsAssignableFrom(k)));
+                    .Any(k=>!k.IsAbstract&&!k.ContainsGenericParameters&&
+                        (t.IsAssignableFrom(k)||EditorType(t).IsAssignableFrom(k)));
             bool Guarded(Type t)=>Empty(t)&&(testedContracts.Contains(t)||
                 testedContracts.Any(k=>k.IsInterface&&t.IsAssignableFrom(k)));
             foreach(var pair in slots){

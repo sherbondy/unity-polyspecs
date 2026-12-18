@@ -20,7 +20,10 @@ test('Unity quality levels, URP assets, log recursion and measured frames surviv
         const app=host('profile',new Map(),{nanos:()=>t+=500000,report:r=>reports.push(r)});
         const s=app.state,p=app.script('ProfileProbe');
         const before=runInNewContext(src+'\npolyExtension.beforeTick',{profileReference:expected,print:s=>messages.push(s)});
-        for(let i=0;i<rate*3;i++){before(s);app.tick(1,1/rate)}
+        for(let i=0;i<rate*3;i++){
+            t=Math.round(i*1e9/rate); // host clock includes time between updates
+            before(s);app.tick(1,1/rate);
+        }
         assert.equal(messages.length,1);assert.match(messages[0],/28 checks.*PASS/);
         assert.equal(p.logs,1);
         assert.equal(p.quits??0,0);assert.equal(p.focused,11);
@@ -29,6 +32,8 @@ test('Unity quality levels, URP assets, log recursion and measured frames surviv
         assert.deepEqual(app.messages,[]);
         assert.ok(reports.length>=2);
         near(reports[0].fps,rate);
+        near(reports[0].p95,1000/rate);
+        assert.equal(reports[0].count,rate);
         near(reports[0].ms,2.5);
         assert.equal(reports[0].samples.length,2);
         const outer=reports[0].samples.find(m=>m.name==='Probe.Tick');
@@ -187,6 +192,8 @@ test('Very deep profiling and reused AutoScope values do not unwind a different 
     const call=(name,...args)=>s.host.profile('Profiling.Profiler',name,null,args);
     const auto=name=>s.host.profile('Unity.Profiling.ProfilerMarker','Auto',{label:name},[]);
     const dispose=x=>s.host.profile('Unity.Profiling.ProfilerMarker+AutoScope','Dispose',x,[]);
+    s.host.begin(1/60);s.host.finish();
+    t+=1100000000;
     s.host.begin(1.1);
     const scope=auto('first');
     dispose(scope);

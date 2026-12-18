@@ -1,6 +1,88 @@
 // TextCore's native boundary. Managed text layout, shaping decisions and
 // vertex construction run in the original player assemblies.
 function polyFontEngine(S){
+    // A face handle identifies a font, collection entry and point size.
+    // Keep one native face per collection entry and restore the requested
+    // size before each query. A sized handle never mutates earlier copies.
+    const sources=S.doc.fontEngine.faces||[],live=new Map(),indices=new WeakMap();
+    const shared={immediate:true};
+    // A managed byte array can be loaded repeatedly. Its loaded bytes
+    // stay pinned to one face until unload, just like an imported font.
+    let buffers=new WeakMap();
+    const kind='TextCore.LowLevel.FontFaceHandle';
+    const handle=(id=0,index=0,size=0)=>({$type:kind,$struct:true,
+        fontInstanceID:id,faceIndex:index,pointSize:size});
+    const key=h=>h.fontInstanceID+':'+h.faceIndex;
+    const vacant=polyFontFace(S,shared);
+    let serial=sources.length,current=handle();
+    for(let i=0;i<sources.length;i++)indices.set(sources[i],i+1);
+    function load(args){
+        const [a,b,c]=args;
+        const output=args[args.length-1]?.$ref?args[args.length-1]:null;
+        if(output)S.write(output,handle());
+        if(a==null)return 35;
+        let entry,size=b,index=c??0;
+        if(a.$type==='Font')entry=sources.find(x=>x.font===a.id);
+        else if(typeof a==='string'){
+            if(typeof b==='string'){
+                size=c;index=0;
+                entry=sources.find(x=>x.family?.toLowerCase()===a.toLowerCase()&&(!b||x.style?.toLowerCase()===b.toLowerCase()));
+            }else entry=sources.find(x=>x.file?.toLowerCase()===a.split(/[\\/]/).pop().toLowerCase());
+        }else if(Array.isArray(a)||ArrayBuffer.isView(a)){
+            entry=buffers.get(a);
+            if(!entry){entry={buffer:a};buffers.set(a,entry)}
+        }
+        if(!entry)return typeof a==='string'?1:35;
+        if(!Number.isInteger(index)||index<0)return 35;
+        size=size===undefined?0:Math.round(size);
+        if(!(size>=0&&size<=16384))return 23;
+        let id=indices.get(entry);
+        if(!id){id=++serial;indices.set(entry,id)}
+        const h=handle(id,index,size),k=key(h);
+        const run=live.get(k)||polyFontFace(S,shared);
+        const error=run('LoadFontFace',[entry,size,index]);
+        if(error)return error;
+        if(!size)h.pointSize=run('GetFaceInfo',[]).m_PointSize;
+        live.set(k,run);
+        current=h;
+        if(output)S.write(output,{...h});
+        return 0;
+    }
+    function api(name,args,param){
+        switch(name){
+            case 'LoadFontFace':return load(args);
+            case 'SetTextureUploadMode':shared.immediate=!!args[0];return;
+            case 'DestroyFontEngine':
+                for(const run of live.values())run('UnloadFontFace',[]);
+                live.clear();buffers=new WeakMap();current=handle();shared.immediate=true;return 0;
+        }
+        const a=args[0],h=S.get(a);
+        const explicit=h?.$type===kind||(typeof param==='string'&&param.includes('FontFaceHandle'));
+        const ref=explicit?h||handle():current;
+        const k=key(ref),active=live.get(k),run=active||vacant;
+        if(name==='UnloadFontFace'){
+            if(!active)return 0;
+            if(k===key(current))current=handle();
+            live.delete(k);
+            return run(name,[]);
+        }
+        const rest=explicit?args.slice(1):args;
+        if(name==='SetFaceSize'){
+            const result=run(name,rest);
+            if(!result){
+                const changed={...ref,pointSize:rest[0]};
+                if(explicit)S.write(a,changed);
+                else current=changed;
+            }
+            return result;
+        }
+        if(active&&run('SetFaceSize',[ref.pointSize]))
+            throw S.exception('Invalid text face size','System.InvalidOperationException');
+        return run(name,rest);
+    }
+    return api;
+}
+function polyFontFace(S,shared){
     const faces=S.doc.fontEngine.faces||[];
     const query=S.adapter.openFace?.();
     const request=new Int32Array(8);
@@ -46,23 +128,9 @@ function polyFontEngine(S){
             m_UnderlineThickness:value(thickness),m_StrikethroughOffset:Math.fround(mean*.4),
             m_StrikethroughThickness:value(thickness),m_TabWidth:at(32)?.m_HorizontalAdvance??0});
     }
-    function load(args){
-        const [a,b,c]=args;
-        let entry,size=b,index=c||0;
-        if(a==null)return 35;
-        if(a.$type==='Font')entry=faces.find(x=>x.font===a.id);
-        else if(typeof a==='string'){
-            if(typeof b==='string'){
-                size=c;index=0;
-                entry=faces.find(x=>x.family.toLowerCase()===a.toLowerCase()&&(!b||x.style.toLowerCase()===b.toLowerCase()));
-            }else entry=faces.find(x=>x.file.toLowerCase()===a.split(/[\\/]/).pop().toLowerCase());
-        }else if(Array.isArray(a)||ArrayBuffer.isView(a))entry={buffer:a};
-        if(!entry)return typeof a==='string'?1:35;
+    function load([entry,size,index]){
         if(!query)return 33;
-        size=size===undefined?16:size;
-        if(size<=0||size>1024||!Number.isFinite(size))return 23;
-        if(index<0||!Number.isInteger(index))return 35;
-        if(source===entry&&face===index)return point===size?0:setSize(size);
+        if(source===entry&&face===index)return setSize(size||design[0]);
         const bytes=new Uint8Array(entry.buffer||S.adapter.bytes(entry.bytes));
         if(bytes.byteLength>25000000)return 4;
         const data=new Uint8Array(bytes.length+32);
@@ -71,12 +139,13 @@ function polyFontEngine(S){
         const status=query(data.buffer,out);
         source=null;info=null;design=null;
         if(status)return status;
-        face=index;source=entry;point=size;metrics();
+        face=index;source=entry;point=words[9]/64;metrics();
         return 0;
     }
     function setSize(size){
         if(!source)return 35;
-        if(size<=0||size>1024||!Number.isFinite(size))return 23;
+        if(size<0||size>16384||!Number.isFinite(size))return 23;
+        if(point===size)return 0;
         const status=call(6,Math.round(size*64));
         if(!status){point=size;metrics()}
         return status;
@@ -221,12 +290,19 @@ function polyFontEngine(S){
         const [a,b,c,d,e,f,g,h]=args;
         if(name.endsWith('Records'))return records(name,a);
         switch(name){
+            case '$native':return query(a,b);
             case 'InitializeFontEngine':return query||!S.doc.fontEngine.native?0:33;
             case 'UnloadFontFace':case 'DestroyFontEngine':
                 source=null;info=null;design=null;
                 return query?call(2):0;
             case 'LoadFontFace':return load(args);
             case 'SetFaceSize':return setSize(a);
+            case 'GetFaceCount':return design?.[6]||0;
+            case 'TryGetGlyphIndex':{
+                const index=glyphIndex(a);
+                S.write(b,index);
+                return +!!index;
+            }
             case 'GetFaceInfo':return info?{...info}:empty();
             case 'GetFontFaces':return source?[info.m_StyleName]:null;
             case 'GetSystemFontNames':return Array.from(new Set(faces.map(x=>x.family)));
@@ -244,18 +320,24 @@ function polyFontEngine(S){
             case 'TryAddGlyphToTexture':{
                 const result=add(a,b,c,d,e,f,g);
                 S.write(h,result);
-                if(result&&g?.data)S.pixels.call('Apply',g,[false,false]);
+                if(shared.immediate&&result&&g?.data)S.pixels.call('Apply',g,[false,false]);
                 return +!!result;
             }
             case 'TryAddGlyphsToTexture':{
-                const result=[],pending=[];
+                // The glyph-list overload moves the original Glyph objects
+                // between lists. The index overload writes a new array.
+                const lists=Array.isArray(b);
+                const result=[],pending=[],image=lists?h:g;
                 for(const id of a){
-                    const entry=add(id,b,c,d,e,f,g);
-                    if(entry)result.push(entry);else pending.push(id);
+                    const entry=lists?add(id.m_Index,c,d,e,f,g,h):add(id,b,c,d,e,f,g);
+                    if(!entry)pending.push(id);
+                    else if(lists){Object.assign(id,entry);result.push(id)}
+                    else result.push(entry);
                 }
                 a.length=0;a.push(...pending);a.$version=(a.$version||0)+1;
-                S.write(h,result);
-                if(result.length&&g?.data)S.pixels.call('Apply',g,[false,false]);
+                if(lists){b.push(...result);b.$version=(b.$version||0)+1}
+                else S.write(h,result);
+                if(shared.immediate&&result.length&&image?.data)S.pixels.call('Apply',image,[false,false]);
                 return +(pending.length===0);
             }
         }

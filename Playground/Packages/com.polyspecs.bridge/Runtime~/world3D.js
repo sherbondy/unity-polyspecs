@@ -63,18 +63,22 @@ function polyWorld3D(M,S,api) {
             if(available.length)available.pop();else nextMesh++;
             modelIds.set(key,id);return id;
         }
-        const {points,indices,convex}=model;
-        const n=points.length,t=convex?0:indices.length/4;
+        const {points,indices,convex,xyz}=model;
+        const n=xyz?xyz.length/3:points.length,t=convex?0:indices.length/4;
         const data=new Float32Array(5+3*n+3*t);
         data.set([1,id,convex?5:4,n,t]);
         let k=5;
-        for(const p of points){
+        // Packed triangle soup has no convex sign reflection.
+        if(xyz){data.set(xyz,k);k+=xyz.length}
+        else for(const p of points){
             data[k++]=p.x*reflect[0];data[k++]=p.y*reflect[1];data[k++]=p.z*reflect[2];
         }
         // Undo the editor BVH partition. Preserve the original face order
         // where possible, including across submeshes.
         if(t){
-            const order=Array.from({length:t},(_,i)=>i*4).sort((a,b)=>indices[a+3]-indices[b+3]);
+            const order=new Uint32Array(t);
+            for(let i=0;i<t;i++)order[i]=i*4;
+            order.sort((a,b)=>indices[a+3]-indices[b+3]||a-b);
             faceIds.set(id,order);
             for(const i of order){data[k++]=indices[i];data[k++]=indices[i+1];data[k++]=indices[i+2]}
         }
@@ -200,7 +204,8 @@ function polyWorld3D(M,S,api) {
     const xyz=t=>[t.x,t.y,t.z],xyzw=t=>[t.x,t.y,t.z,t.w];
     const same=(a,b,k=0,eps=0)=>{
         if(!a||a.length!==b.length)return false;
-        for(let i=k;i<b.length;i++)if(Math.abs(a[i]-b[i])>eps)return false;
+        for(let i=k;i<b.length;i++)
+            if(a[i]!==b[i]&&(!eps||!(Math.abs(a[i]-b[i])<=eps)))return false;
         return true;
     };
     const vecAt=(data,i)=>v(data[i],data[i+1],data[i+2]);
@@ -224,9 +229,14 @@ function polyWorld3D(M,S,api) {
         let item=actors.get(n);
         if(item?.stamp===stamp)return item;
         const b=n.body&&!n.body.d2?n.body:null;
-        if(item&&item.body!==b){detach(item);item=null}
+        // A CharacterController has no managed Rigidbody. Its collision
+        // capsule still needs a moving PhysX actor to interact with static
+        // triggers. Keep this actor private to simulation and never feed
+        // a solver pose back into the swept character or its hierarchy.
+        const controller=!b&&!!n.character?.shape.enabled&&n.character.shape.detectCollisions!==false&&!n.character.$dead;
+        if(item&&(item.body!==b||item.controller!==controller)){detach(item);item=null}
         if(!item){
-            item={id:++serial,n,body:b};
+            item={id:++serial,n,body:b,controller};
             actors.set(n,item);index.set(item.id,item);
         }
         item.stamp=stamp;
@@ -234,25 +244,29 @@ function polyWorld3D(M,S,api) {
         if(!b&&item.transform===w)return item;
         const c=b||{};
         const extra=(c.customCom?1:0)|(c.customInertia?2:0);
-        const attributes=[b?(c.kinematic?2:1):0,c.constraints||0,+!!c.gravity,c.ccd??(c.continuous?1:0),
+        const attributes=[controller?2:b?(c.kinematic?2:1):0,c.constraints||0,+!!c.gravity,c.ccd??(c.continuous?1:0),
             c.drag||0,c.angularDrag||0,limited(c.maxLinearVelocity??1e7),limited(c.maxAngularVelocity??settings.maxAngularVelocity??7),
             limited(c.depenetration??settings.depenetration??10),c.sleepThreshold??settings.sleepThreshold??.005,
             c.iterations??settings.iterations??6,c.velocityIterations??settings.velocityIterations??1,
             c.mass??1,extra,...xyz(c.customCom&&c.com?c.com:v()),...xyz(c.customInertia&&c.inertia?c.inertia:v(1,1,1)),
             ...xyzw(c.customInertia&&c.inertiaRotation?c.inertiaRotation:q())];
-        if(!b||!same(item.attributes,attributes)){
+        if(!b&&!controller||!same(item.attributes,attributes)){
             send([11,item.id,attributes[0],...xyz(w.p),...xyzw(w.q),...attributes.slice(1)]);
             item.attributes=attributes;
         }
-        if(!b||!item.transform)item.transform=w;
+        if(!b&&!controller||!item.transform)item.transform=w;
         return item;
     }
     function syncCollider(b) {
         const c=b.source,n=b.n;
-        if(!queryable(b)||c.detectCollisions===false)return;
+        if(c.detectCollisions===false)return;
+        let state=shapes.get(c);
+        // The shape builder replaces its geometry record after a scale,
+        // pose, owner or collider edit. Only a record already registered
+        // with this world can reuse the minimum size check.
+        if(state?.b!==b&&!queryable(b))return;
         const a=syncActor(b.owner||n);
         if(b.surface&&!b.surface.model.convex&&(c.trigger||a.body&&!a.body.kinematic))return;
-        let state=shapes.get(c);
         if(!state){
             state={id:idFor(c)};
             shapes.set(c,state);byId.set(state.id,state);
@@ -260,21 +274,46 @@ function polyWorld3D(M,S,api) {
         const m=c.material3D&&!c.material3D.$dead?c.material3D:null;
         const mask=S.doc.matrix?.[n.layer]??-1;
         const include=c.include|a.body?.include,exclude=c.exclude|a.body?.exclude;
-        const props=[a.id,+!!c.trigger,n.layer,mask&65535,mask>>>16,a.body?.ccd||0,
-            include&65535,include>>>16,exclude&65535,exclude>>>16,M.clamp(c.priority||0,-16777215,16777215),
-            c.offset3D??settings.contactOffset??.01,
-            m?.staticFriction??.6,m?.dynamicFriction??.6,m?.bounciness??c.bounce??0,m?.frictionCombine||0,m?.bounceCombine||0];
-        const update=!same(state.props,props);
-        const transform=S.world(a.n);
+        // Materials, the collision matrix and overrides are mutable in
+        // place. Compare the actual values on every step without allocating
+        // a fresh packet for each stationary collider.
+        const trigger=+!!c.trigger,ccd=a.body?.ccd||0,priority=M.clamp(c.priority||0,-16777215,16777215);
+        const offset=c.offset3D??settings.contactOffset??.01;
+        const sf=m?.staticFriction??.6,df=m?.dynamicFriction??.6,bounce=m?.bounciness??c.bounce??0;
+        const fc=m?.frictionCombine||0,bc=m?.bounceCombine||0,prev=state.props;
+        const update=!prev||prev[0]!==a.id||prev[1]!==trigger||prev[2]!==n.layer||
+            prev[3]!==(mask&65535)||prev[4]!==(mask>>>16)||prev[5]!==ccd||
+            prev[6]!==(include&65535)||prev[7]!==(include>>>16)||prev[8]!==(exclude&65535)||prev[9]!==(exclude>>>16)||
+            prev[10]!==priority||prev[11]!==offset||prev[12]!==sf||prev[13]!==df||
+            prev[14]!==bounce||prev[15]!==fc||prev[16]!==bc;
+        const transform=a.body||a.controller?S.world(a.n):a.transform;
         if(update||state.b!==b||state.transform!==transform){
             const pose=shape(b,transform,n===a.n&&!b.surface);
             if(update||!same(state.pose,pose,0,1e-6)){
+                const props=update?[a.id,trigger,n.layer,mask&65535,mask>>>16,ccd,
+                    include&65535,include>>>16,exclude&65535,exclude>>>16,priority,offset,sf,df,bounce,fc,bc]:prev;
                 send([12,state.id,...props,...pose]);
                 state.pose=pose;state.props=props;
             }
             state.b=b;state.transform=transform;
         }
         state.stamp=stamp;
+    }
+    // During a sliced scene switch rendering can run long before the
+    // next physics step. Retire dead bodies now without touching live
+    // constraints, registration order or the next simulation timestamp.
+    function prune(){
+        if(!started||simulating||prepared||unpublished)return;
+        for(const [c,item] of shapes)if(item.b.n.dead){
+            send([13,item.id]);shapes.delete(c);byId.delete(item.id);
+        }
+        for(const [key,pair] of pairs)if(pair.a.b.n.dead||pair.b.b.n.dead)pairs.delete(key);
+        const removed=new Set();
+        for(const [node,actor] of actors)if(node.dead){
+            send([14,actor.id]);index.delete(actor.id);actors.delete(node);removed.add(actor.id);
+        }
+        if(removed.size)for(const item of shapes.values())if(removed.has(item.props?.[0]))item.props=null;
+        for(const key of pending)if(releaseMesh(key))pending.delete(key);
     }
     function detach(item) {
         send([14,item.id]);actors.delete(item.n);index.delete(item.id);
@@ -352,6 +391,7 @@ function polyWorld3D(M,S,api) {
         function pull(a){
             if(a.received===publication)return;
             a.received=publication;
+            if(a.controller)return;
             const n=a.n,b=a.body,k=a.offset;
             for(let p=S.map[n.parent];p;p=S.map[p.parent])if(p.body&&!p.body.d2){
                 const parent=actors.get(p);
@@ -429,6 +469,23 @@ function polyWorld3D(M,S,api) {
         for(const actor of actors.values())if(actor.body){
             count++;
             apply(data,actor,actor.body);
+        }else if(actor.controller){
+            count++;
+            const pose=S.world(actor.n);
+            const c=actor.n.character;
+            const target=c?.target;
+            const moving=target&&equal(target.end,pose.p);
+            const start=moving?target.start:pose.p;
+            const teleport=!equal(actor.transform.p,start)||!samePose({p:pose.p,q:actor.transform.q},pose);
+            const flags=(teleport?1:0)|(moving&&!equal(start,pose.p)?8:0);
+            if(flags){
+                data[5]++;
+                data.push(actor.id,flags);
+                if(flags&1)data.push(...xyz(start),...xyzw(pose.q));
+                if(flags&8)data.push(...xyz(pose.p),...xyzw(pose.q));
+                actor.transform=pose;
+            }
+            if(c)c.target=null;
         }
         const size=3+25*count;
         if(buffer.length<size)buffer=new Float32Array(size*2);
@@ -487,5 +544,5 @@ function polyWorld3D(M,S,api) {
         send([99]);pending.clear();dynamic.clear();available.length=0;nextMesh=1;modelIds.clear();faceIds.clear();actors.clear();index.clear();shapes.clear();byId.clear();pairs.clear();
         started=prepared=unpublished=false;
     }
-    return {delta:()=>lastDelta,penetration,closest,sweep,raycast,overlap,step,force,settings,ignore,mass,retire,close};
+    return {delta:()=>lastDelta,penetration,closest,sweep,raycast,overlap,step,force,settings,ignore,mass,retire,prune,close};
 }

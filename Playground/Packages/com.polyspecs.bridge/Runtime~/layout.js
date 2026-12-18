@@ -416,5 +416,5 @@ function polyLayout(M,S){
         }
         rebuild(x.$node);
     }
-    return {attach,mark,flush,reparent,call,anchors,rebuild,create,supports};
+    return {attach,mark,flush,reparent,call,rect,anchors,rebuild,create,supports};
 }

@@ -6,11 +6,24 @@ A standalone package contains a Lens scene, translated methods, reachable assets
 
 Use the default **23 MB** to leave 2 MB below the **25,000,000-byte** ceiling. The exporter uses decimal megabytes. Raising the configuration above the ceiling cannot bypass the hard limit. Oversized content can fail a build. No setting can fit every scene without losing content.
 
-Open **Tools / PolySpecs / Build and Preview**. Set **Runtime** to **Standalone game**, use your own lowercase package ID and enter a three-part version. Start with a 512 pixel texture limit. Leave **Retry smaller textures** enabled for the first build.
+Open **Tools / PolySpecs / Build and Preview**. Set **Runtime** to **Standalone game**, use your own lowercase package ID and enter a three-part **Lens version**. This version identifies your game. You can update it independently of the SDK. Start with a 512 pixel texture limit. Leave **Retry smaller textures** enabled for the first build.
 
 ![Build and Preview panel in Unity](../docs/public/images/polyspecs-build.png)
 
 On macOS, if Lens Studio stalls when opening a preview, save and close older preview windows. Under **Advanced settings**, select the Lens Studio executable inside the app and turn on **Separate preview temp**. The next **Open Lens Studio** starts a new instance with a separate temporary folder. This setting applies to that process and its children. It leaves existing temporary files in place. Turn it off to reuse the default application.
+
+### Find a setting
+
+**Analyze**, **Export project** and **Build SPK** stay at the bottom of the window while you scroll. The most recent result appears under the scene name. If you change settings, run the check again before sending the package.
+
+| Open this section | Use it to |
+| --- | --- |
+| Runtime and physics | Select a player profile and the 2D and 3D physics engines. |
+| Screen and input | Set the game camera’s screen size, hand controls, keyboard shortcuts and gamepad input. |
+| Content and networking | Bundle local keys, host media separately or allow requests to specific servers. |
+| Scenes and code | Include additional scenes, run build callbacks, bake effects or supply package IDs and launch arguments. |
+| Development | Measure frame times, draw gizmos or log the APIs your game uses. |
+| Advanced settings | Set the output folder, choose Lens Studio and verify an existing package. |
 
 ## Analyze the scene
 
@@ -50,7 +63,7 @@ For [batch exports](#automate-an-export), pass each list as a JSON array. On mac
 
 Turn on **Unity build callbacks** for projects that generate assets during a build or depend on serialized registration order. Save all open scenes, select an installed desktop target and export from Edit Mode. For batch builds use `-polyRunUnityBuild true`. In C# set `BuildOptions.runUnityBuild = true`. Unity builds a temporary player and runs the project's build processors. Allow time and disk space for that build. PolySpecs removes the temporary player after capture.
 
-Check `playerPrepared`, `playerRankedScripts` and `playerRankedPhysics` in the report. The counts identify how many components could be matched to the player's serialized scenes. PS350 means some ordering information was unavailable. Resolve duplicate root names and check whether a build callback changes the hierarchy. For unmatched components and builds without this step, physics uses hierarchy order. Scripts at equal priority use Editor instance order. Set **Script Execution Order** when one script must run first.
+Check `playerPrepared`, `playerRankedScripts` and `playerRankedPhysics` in the report. The counts identify how many components could be matched to the player's serialized scenes. PS350 means some ordering information was unavailable. Resolve duplicate root names and check whether a build callback changes the hierarchy. When a match is unavailable, physics uses hierarchy order. On Unity 6.7, scripts at equal priority follow scene, hierarchy and component order. Projects on Unity 6.2 use Editor instance order for script ties. Unity leaves the order of equal-priority callbacks unspecified. Set [Script Execution Order](https://docs.unity3d.com/6000.7/Documentation/Manual/script-execution-order.html) when one script must run first.
 
 ## Reduce the largest contributions
 
@@ -63,6 +76,12 @@ Check `playerPrepared`, `playerRankedScripts` and `playerRankedPhysics` in the r
 
 Use [local Addressables or Resources](LocalAssets.md) for data and prefabs loaded by script. Keep **Addressable keys** limited to the dynamic keys your game can request. Literal keys are detected automatically. Review each Resources.LoadAll folder for assets that add size without affecting play.
 
+### Scene data and memory
+
+Keep the generated project together. For a large scene, `Assets/PolyScene.json` contains the same data as the export folder’s `scene.json`. The Lens reads it once from the signed package. Small scenes can store this data in `Bridge.js`. You do not need a server for either layout.
+
+The 25 MB cap applies to the packaged Lens. A compressed file can expand to many times its size during play. Check transitions on the glasses with both levels at their busiest. Unload additive scenes you no longer need and reserve `DontDestroyOnLoad` for objects you need in the next scene.
+
 ### Navigation size
 
 A scene with a baked surface stores walkable triangles and omits the runtime builder. A project that calls a runtime build method also includes the Recast module. The current ARM64 navigation library is 72,992 bytes before packaging. Reading meshes for source collection can add more than the library itself. Compare the final SPK after replacing dense decorative renderers with simple collider proxies. See [runtime navigation](Navigation.md#build-at-runtime).
@@ -72,6 +91,42 @@ A scene with a baked surface stores walkable triangles and omits the runtime bui
 Use **Track encoding** to choose Adaptive, Balanced, Compact or Pcm. For batch exports, set `-polyAudioEncoding Adaptive`. Inspect `sizeChecks` in the report to see what each signed attempt cost. See [Fit a soundtrack](Audio.md#fit-a-soundtrack) for rate, channel and quality settings.
 
 Turn off **Include audio clips** for a silent test that keeps [source timing](Audio.md#keep-timing-in-a-silent-build). For a game that uses [UnityWebRequest](Requests.md), set **Web origins** to the exact destinations the game contacts, including any custom ports. Leave the list empty for local files. Configure [redirects and additional HTTP methods](Requests.md#handle-additional-methods) for each server you operate.
+
+## Host large media separately
+
+Leave **Content URL** blank for a self-contained build. For a game that can require internet access at launch, set it to an HTTPS directory you control. This moves eligible mesh, collider, texture and audio data into binary files. The signed SPK retains the game code, scene structure, native modules, video, small fields and an index with the size and SHA-256 of each download.
+
+| Cost | Read this in `report.json` |
+| --- | --- |
+| Signed Lens, subject to the package cap | `packageBytes` |
+| Download per launch, before retries and protocol overhead | `contentBytes` |
+| Distinct files to host | `contentFiles` |
+| SHA-256 of the corresponding `content.json` | `contentSha256` |
+
+1. In **Standalone game**, enter a URL such as `https://cdn.example.org/orbit/v1/`. Use a lowercase host with no credentials, query or fragment. In C# use `BuildOptions.contentBaseUrl`. The batch flag is `-polyContentBaseUrl`.
+2. Choose **Build SPK**. If the report has no external files, no upload is needed. Otherwise run the first command below from your Unity project with Node.js 20 or newer. Substitute your build folder and actual URL.
+3. Upload **only the files inside `Content/`** to that directory. Keep each hash and `.bin` extension intact. Serve a direct HTTP 200 response with the original bytes. The server must allow the Lens to read these files without credentials. Use only assets you have permission to distribute this way.
+4. Run the second command. It checks each unique remote file, rejecting redirects and incorrect sizes or digests. Keep pages for published builds available as long as those builds are in use.
+
+```sh
+tool=Packages/com.polyspecs.bridge/Tools~/content.mjs
+node "$tool" Builds/Orbit
+node "$tool" Builds/Orbit --check-url https://cdn.example.org/orbit/v1/
+```
+
+For a cached package, use its resolved path in place of `Packages/com.polyspecs.bridge`. The tool checks the local files against the build report. [Verify the signed SPK](#verify-the-exact-artifact) separately. The exporter does not upload files.
+
+### Try a connected build in Simulator
+
+For a local test, set **Content URL** to `http://127.0.0.1:19866/media/`, enable **Experimental HTTP** and rebuild. Start the server before opening the generated project in Lens Studio.
+
+```sh
+node Packages/com.polyspecs.bridge/Tools~/content.mjs Builds/Orbit --serve
+```
+
+Wait for **Ready**. The server binds to loopback and serves only listed files. Stop it with Control-C after closing the preview. A loopback build refuses to start on SPECS. Rebuild with the HTTPS address and disable experimental HTTP for device use.
+
+The Lens fetches up to 2 MiB per request and verifies each page before applying it. Gameplay starts when all pages are ready. A missing or corrupt page gets three attempts, then **Tap to retry** resumes at that page. If it keeps failing, check the page number, response and digest in the logs. A decoding failure requires a restart. Plan for startup latency, peak memory and a fresh download on each launch. Reducing the signed file size alone cannot solve those costs.
 
 ## Verify the exact artifact
 

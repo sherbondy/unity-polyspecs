@@ -68,6 +68,39 @@ with TemporaryDirectory() as name:
     assert prune(root, apply=True, minutes=0, keep=[open_preview])['runs'] == 0
     assert nested.exists()
     assert prune(root, apply=True, minutes=0, keep=[base])['runs'] == 0
+    # The 6.7 consumer has an independent import and signing session.
+    # Never sweep a live export before Unity advances the latest pointer.
+    lab = root / '.work/Unity67/SampleLab'
+    (lab / 'ProjectSettings').mkdir(parents=True)
+    (lab / 'ProjectSettings/ProjectVersion.txt').write_text('m_EditorVersion: 6000.7.1f1')
+    quiet, pinned = (run(i, lab / 'Builds') for i in (12,13))
+    (lab / 'Builds/latest-quay.txt').write_text(str(pinned))
+    lock = lab / 'Temp/UnityLockfile'
+    lock.parent.mkdir()
+    lock.touch()
+    assert prune(root, apply=True, minutes=0, keep=[base])['runs'] == 0
+    assert quiet.exists() and pinned.exists()
+    lock.unlink()
+    assert prune(root, apply=True, minutes=0, keep=[base])['runs'] == 1
+    assert not quiet.exists() and pinned.exists()
+    # Text layout captures have no SPK. Only retire an exact, complete set.
+    def text_capture(n):
+        out = lab / 'Builds' / ('TextLayout-' + '%032x' % n)
+        out.mkdir()
+        for name in ('text-lines', 'text-moves', 'native-quads', 'categories', 'styles', 'interaction', 'pointer'):
+            (out / (name + '.json')).write_text('[]')
+        (out / 'version.json').write_text(json.dumps(dict(unity='6000.7.1f1')))
+        return out
+    obsolete, last, incomplete, extra, linked = map(text_capture, range(5))
+    (lab / 'Builds/latest-text-layout.txt').write_text(str(last))
+    (incomplete / 'pointer.json').unlink()
+    (extra / 'notes.json').write_text('{}')
+    (linked / 'styles.json').unlink()
+    (linked / 'styles.json').symlink_to(last / 'styles.json')
+    assert prune(root, minutes=0, keep=[base])['runs'] == 1
+    assert prune(root, apply=True, minutes=0, keep=[base])['runs'] == 1
+    assert not obsolete.exists() and all(p.exists() for p in (last, incomplete, extra, linked))
+    assert (last / 'styles.json').read_text() == '[]'
 `]);
 });
 
@@ -260,6 +293,45 @@ with TemporaryDirectory() as temp:
     packages[0]['sha256'] = '0' * 64
     index()
     rejected()
+`]);
+});
+
+test('starter excludes the exact local Unity policy file and rejects unexpected policy inputs',()=>{
+    execFileSync('python3',['-B','-c',`
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import runpy
+scan=runpy.run_path('tools/starter.py')['scan']
+with TemporaryDirectory() as d:
+    root=Path(d)
+    scan.__globals__.update(PROJECT=root,SAMPLES=[])
+    for name in ('ProjectSettings','Assets/Settings','Assets/XRI','Assets/UI Toolkit','Packages'):
+        (root/name).mkdir(parents=True)
+    for name in ('Packages/manifest.json','Packages/packages-lock.json','Assets/InputSystem_Actions.inputactions',
+                 'Assets/InputSystem_Actions.inputactions.meta','Assets/Settings.meta','Assets/XRI.meta','Assets/UI Toolkit.meta','Assets/PolySpecs Arcade.meta',
+                 'ProjectSettings/ProjectVersion.txt'):
+        (root/name).write_bytes(b'sample')
+    base=scan()
+    local=root/'ProjectSettings/PackageManager.policy'
+    local.write_bytes(b'local configuration')
+    assert scan()==base
+    for name in ('ProjectSettings/Other.policy','Assets/XRI/PackageManager.policy'):
+        bad=root/name
+        bad.write_bytes(b'sample')
+        try:
+            scan()
+            raise AssertionError('Unexpected policy included')
+        except ValueError as e:
+            assert 'Unexpected project file' in str(e)
+        finally:
+            bad.unlink()
+    local.unlink()
+    local.symlink_to(root/'ProjectSettings/ProjectVersion.txt')
+    try:
+        scan()
+        raise AssertionError('Unexpected symlink accepted')
+    except ValueError as e:
+        assert 'Unexpected symlink' in str(e)
 `]);
 });
 

@@ -75,6 +75,19 @@ public sealed class SeededField : MonoBehaviour
 
 The job writes data. The loop creates Unity objects after `Complete()`. Keep that separation even though the [standalone scheduler](Compute.md#schedule-bounded-work) runs jobs synchronously. The [packaged example](../Validation/simulator/kit-field.json) checks all 64 poses against the Unity recording.
 
+### Move between Mathematics and engine types
+
+Assign the job's `float3` and `quaternion` directly to `Transform.localPosition` and `localRotation`. Both assignments copy the value. The C# conversion leaves the components of a quaternion unchanged. Normalize a rotation before assigning it if your calculation can produce a non-unit quaternion.
+
+| Mathematics value | UnityEngine value |
+| --- | --- |
+| `float2`, `float3`, `float4` | `Vector2`, `Vector3`, `Vector4` |
+| `int2`, `int3` | `Vector2Int`, `Vector3Int` |
+| `quaternion` | `Quaternion` |
+| `float4x4` | `Matrix4x4` |
+
+In Unity 6.7 you can assign these pairs in either direction. Keep grid keys as integers to preserve large coordinates. For a transform matrix, `c3` contains the fourth column, including the translation. See the [C# comparison](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/ConversionTrial.cs) and [Simulator result](../Validation/simulator/conversion.json).
+
 ### Choose a sequence
 
 - [Random.CreateFromIndex](https://polyspecs.dev/bindings/unity-mathematics/#type-unity-mathematics-random--CreateFromIndex) accepts zero. Reserve `uint.MaxValue`. The example checks the full range of 64 indices before scheduling.

@@ -178,6 +178,32 @@ void terrain() {
     CHECK(d.run({13,2})==0);
     CHECK(d.run({6,10})==1 && d.out[0]==1);
 }
+void kinematicMass(){
+    Driver d;
+    CHECK(d.run({10,0,-9.81f,0,2,0,0})==0);
+    CHECK(d.run({1,1,4,3,1, -1,0,-1, 0,0,1, 1,0,-1, 0,1,2})==0);
+    CHECK(d.run(actor(1,2,0,2))==0);
+    CHECK(d.run({12,1,1,0, 0,65535,65535,0,0,0,0,0,0,.01f,.6f,.6f,0,0,0,
+        4,0,0,0,0,0,0,1,1,1,1,1})==0);
+    auto inertia=[&](float x,float diagonal){
+        CHECK(d.run({16,1})==10&&std::abs(d.out[0]-x)<1e-6f);
+        for(int i=3;i<6;i++)CHECK(std::abs(d.out[i]-diagonal)<1e-5f);
+    };
+    inertia(0,1);
+    auto offset=sphere(2,1,.5f);
+    offset[20]=.25f;
+    CHECK(d.run(offset)==0);
+    inertia(0,1);
+    CHECK(d.run({13,1})==0);
+    inertia(0,1);
+    CHECK(d.run(actor(1,1,0,2))==0);
+    inertia(.25f,.2f);
+    CHECK(d.run(actor(1,2,0,2))==0);
+    CHECK(d.run(sphere(2,1,.25f))==0);
+    inertia(.25f,.2f);
+    CHECK(d.run(actor(1,1,0,2))==0);
+    inertia(0,.05f);
+}
 void dynamics() {
     Driver d;
     Vec tick={20,.02f,0,-9.81f,0,0};
@@ -253,7 +279,7 @@ void sweeps(){
 }
 }
 int main() {
-    largeIsland();editedSurfaces();terrain();constrainedContact();settings();
+    kinematicMass();largeIsland();editedSurfaces();terrain();constrainedContact();settings();
     queries();sweeps();dynamics();joints();queries();
     return 0;
 }

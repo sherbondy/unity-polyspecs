@@ -1,6 +1,6 @@
 """Find Unity API calls in pinned sample scripts without executing a Unity project.
 
-Use Python 3.10+, a .NET 10 SDK and Unity 6000.2.6f2. Pass --assemblies to use
+Use Python 3.10+, the .NET 10 SDK and Playground's Unity version. Use --assemblies for
 the Library/ScriptAssemblies folder from a trusted, compiled Unity project.
 Pass --assets to survey your own local Assets directory. No source code or paths
 go into the report. The collector never follows symbolic links to other files.
@@ -10,13 +10,18 @@ from collections import Counter, defaultdict
 from hashlib import sha1, sha256
 import json
 import os
+import plistlib
 from pathlib import Path
 import re
 import subprocess
 import tempfile
 from upstream import PINS, ROOT, location, git
 
-DEFAULT = Path("/Applications/Unity/Hub/Editor/6000.2.6f2/Unity.app/Contents")
+PIN = (ROOT / "Playground/ProjectSettings/ProjectVersion.txt").read_text()
+MATCH = re.search(r"^m_EditorVersion: (\d+\.\d+\.\d+[a-z]\d+)$", PIN, re.M)
+if not MATCH:
+    raise RuntimeError("Missing Unity version in ProjectVersion.txt")
+DEFAULT = Path("/Applications/Unity/Hub/Editor") / MATCH[1] / "Unity.app/Contents"
 ASSEMBLIES = ROOT / "Playground" / "Library" / "ScriptAssemblies"
 BINDINGS = ROOT / "Playground" / "Packages" / "com.polyspecs.bridge" / "Runtime~" / "bindings.json"
 SKIP = frozenset({
@@ -96,7 +101,36 @@ def own(root, digest):
     return {"local": [files]}
 
 
+def editor_version(contents, assemblies):
+    """Use the actual editor metadata, including non-Hub install locations."""
+    contents, assemblies = contents.resolve(), assemblies.resolve()
+    info = contents / "Info.plist"
+    installed = None
+    if info.is_file():
+        with info.open("rb") as stream:
+            installed = plistlib.load(stream).get("CFBundleVersion")
+        if not isinstance(installed, str) or not re.fullmatch(r"6000\.\d{1,2}\.\d+[a-z]\d+", installed):
+            raise ValueError("Select a Unity 6 Editor with a valid Info.plist.")
+    elif contents.parent.name == "Unity.app" and re.fullmatch(r"6000\.\d{1,2}\.\d+[a-z]\d+", contents.parent.parent.name):
+        installed = contents.parent.parent.name
+
+    settings = assemblies.parent.parent / "ProjectSettings/ProjectVersion.txt"
+    reference = None
+    if settings.is_file():
+        project = re.search(r"^m_EditorVersion: (6000\.\d{1,2}\.\d+[a-z]\d+)$", settings.read_text(), re.M)
+        if not project:
+            raise ValueError("Expected a Unity 6 reference project in --assemblies.")
+        reference = project[1]
+    if installed and reference and installed != reference:
+        raise ValueError(f"Editor {installed} differs from the {reference} reference project. "
+                         "Pass --unity and --assemblies from the same Unity build.")
+    if not (installed or reference):
+        raise ValueError("Cannot identify the Editor. Supply Unity Contents or a compiled Unity 6 project.")
+    return installed or reference
+
+
 def run(contents, groups, assemblies=ASSEMBLIES):
+    version = editor_version(contents, assemblies)
     env = dict(os.environ, DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_GENERATE_ASPNET_CERTIFICATE="false",
                DOTNET_CLI_HOME=str(ROOT / ".work/dotnet"), DOTNET_NOLOGO="1")
     tool = ROOT / "tools/usage"
@@ -106,10 +140,10 @@ def run(contents, groups, assemblies=ASSEMBLIES):
         paths = Path(tmp) / "input.json"
         paths.write_text(json.dumps(groups))
         result = subprocess.run(["dotnet", tool / "bin/Release/net10.0/Usage.dll",
-                                 contents.resolve(), assemblies.resolve(), paths],
+                                 contents.resolve(), assemblies.resolve(), paths, version],
                                 env=env, cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True)
     versions, *rows = map(json.loads, result.stdout.splitlines())
-    if list(groups) != [r["project"] for r in rows]:
+    if versions.get('unity') != version or list(groups) != [r["project"] for r in rows]:
         raise RuntimeError("Incomplete Roslyn survey")
     return versions, rows
 
@@ -168,7 +202,7 @@ def summary(data, limit, match, area="", presence="unlisted", grouped=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--unity", type=Path, default=DEFAULT, help="Trusted Unity installation Contents directory")
+    parser.add_argument("--unity", type=Path, default=DEFAULT, help=f"Trusted Unity Contents directory (default {DEFAULT})")
     parser.add_argument("--assemblies", type=Path, default=ASSEMBLIES,
                         help="Trusted reference project's Library/ScriptAssemblies directory")
     group = parser.add_mutually_exclusive_group()

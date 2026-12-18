@@ -1,6 +1,6 @@
 # Send web requests
 
-Keep the Unity code that talks to your API. A standalone Lens routes [UnityWebRequest](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Networking.UnityWebRequest.html) through Snap’s [InternetModule](https://docs.lensstudio.com/develop/capabilities/cloud-networking-and-storage/networking/internet-access). Choose the transport per origin. Unity Play Mode continues to use Unity networking.
+Keep the Unity code that talks to your API. A standalone Lens routes [UnityWebRequest](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Networking.UnityWebRequest.html) through Snap’s [InternetModule](https://docs.lensstudio.com/develop/capabilities/cloud-networking-and-storage/networking/internet-access). Choose the transport per origin. Unity Play Mode continues to use Unity networking.
 
 | Your service needs | Setup |
 | --- | --- |
@@ -11,7 +11,7 @@ Keep the Unity code that talks to your API. A standalone Lens routes [UnityWebRe
 ## Allow a destination
 
 1. Open **Tools / PolySpecs / Build and Preview**. Choose **Standalone game**.
-2. Enter `https://polyspecs.dev` in **Web origins**. Separate multiple origins with spaces. Include the scheme, host and optional port, as in `https://api.example.com:8443`. Omit paths, trailing slashes, credentials, queries and wildcards.
+2. Open **Content and networking** and enter `https://polyspecs.dev` in **Web origins**. Separate multiple origins with spaces. Include the scheme, host and optional port, as in `https://api.example.com:8443`. Omit paths, trailing slashes, credentials, queries and wildcards.
 3. Save this example as **WebRead.cs**, attach it to a GameObject and enter Play Mode. Look for **Icon received** in the Console.
 4. Exit Play Mode. Run **Analyze**, then **Build SPK**. Open the generated project in Lens Studio and look for the same result in the SPECS Simulator.
 
@@ -78,7 +78,7 @@ public sealed class SaveGame : MonoBehaviour
 
 Keep header names to HTTP tokens and values to printable ASCII. A missing name or null value raises `ArgumentException`. A malformed name, invalid character or attempt to change a sent request raises `InvalidOperationException`. Set the method, handlers, timeout and headers before calling `SendWebRequest()`. Start a new request for each retry.
 
-Call [SetRequestHeader](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Networking.UnityWebRequest.SetRequestHeader.html) before sending. Names are case insensitive. An explicit `Content-Type` takes precedence over the upload handler. Use `GetResponseHeaders()` for the headers available to the Lens. The transport owns `Host`, `Content-Length`, connection and transfer headers, `Expect`, `Proxy-*` and `Sec-*`. The endpoint also reserves forwarding and origin metadata.
+Call [SetRequestHeader](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Networking.UnityWebRequest.SetRequestHeader.html) before sending. Names are case insensitive. An explicit `Content-Type` takes precedence over the upload handler. Use `GetResponseHeaders()` for the headers available to the Lens. The transport owns `Host`, `Content-Length`, connection and transfer headers, `Expect`, `Proxy-*` and `Sec-*`. The endpoint also reserves forwarding and origin metadata.
 
 ## Handle additional methods
 
@@ -112,7 +112,7 @@ export function handle(request) {
 
 ## Redirects and cookies
 
-For responses visible to the bridge, [redirectLimit](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Networking.UnityWebRequest-redirectLimit.html) defaults to 32. Zero rejects the first redirect. Unity accepts positive limits up to 128. A higher value raises `ArgumentException`. Negative values become `-1`, which permits unlimited hops. Set a timeout for this case. Relative locations resolve against the previous request. A new destination must be enabled. HTTPS cannot downgrade to HTTP. Only a small set of representation and range headers crosses origins. Authorization, custom headers and explicit cookies are removed on an origin change. A 307 can still resend the body.
+For responses visible to the bridge, [redirectLimit](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Networking.UnityWebRequest-redirectLimit.html) defaults to 32. Zero rejects the first redirect. Unity accepts positive limits up to 128. A higher value raises `ArgumentException`. Negative values become `-1`, which permits unlimited hops. Set a timeout for this case. Relative locations resolve against the previous request. A new destination must be enabled. HTTPS cannot downgrade to HTTP. Only a small set of representation and range headers crosses origins. Authorization, custom headers and explicit cookies are removed on an origin change. A 307 can still resend the body.
 
 | Status | Next method and body in the Unity 6000.2 comparison |
 | --- | --- |

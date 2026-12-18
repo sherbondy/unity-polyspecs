@@ -61,6 +61,20 @@ test('Beacon Atlas follows a real exported uGUI row, keyboard edit, submit and r
     assert.equal(call(chart,'get_verticalNormalizedPosition'),1);
 });
 
+test('uGUI 2.7 applies InputField limits after rejecting invalid programmatic characters',()=>{
+    for(const version of [undefined,20,27]){
+        const {g,s,call}=atlas();
+        // An unversioned export uses the original limit behavior.
+        if(version===undefined)delete s.doc.ugui;
+        else s.doc.ugui=version;
+        const modern=version===27;
+        call(g.entry,'set_text','L*EF');
+        assert.equal(g.entry.value,modern?'LEF':'LE');
+        call(g.entry,'SetTextWithoutNotify','**A#B1*2345');
+        assert.equal(g.entry.value,modern?'AB1':'A');
+    }
+});
+
 test('Field sessions cancel stale input, including callbacks queued around a focus switch',()=>{
     const app=atlas(),{g,s,click,keyboards,tick,call}=app,c=g.entry;
     click(c);const first=keyboards[0];

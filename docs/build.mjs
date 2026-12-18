@@ -20,6 +20,8 @@ import {stride} from './stride.mjs';
 import {rail} from './rail.mjs';
 import {breakwater} from './breakwater.mjs';
 import {updraft} from './updraft.mjs';
+import {flightView} from './flight.mjs';
+import {scoreView} from './scorecard.mjs';
 import {echo} from './echo.mjs';
 import {filterViewer} from './filters.mjs';
 import {volumeViewer} from './volumes.mjs';
@@ -80,14 +82,14 @@ function downloads(){
     const files=table(['Package','Download'],kit.packages.map(p=>[`<code>${esc(p.name)}</code>`,`<a download href="/downloads/${p.file}">Tarball · ${bytes(p.bytes)}</a>`]));
     return bundle+`<details><summary>Individual packages and checksums</summary>${files}<p>Compare the SHA-256 digest with the <a href="/downloads/SHA256SUMS.txt">checksum list</a> before installation.</p>${code('shasum -a 256 '+kit.bundle,'bash')}</details>`;
 }
-const title='PolySpecs · Build games for Snap SPECS in Unity';
-save('/',layout({path:'/',title,description:'Build small XR games with Unity and deploy them as Snap SPECS Lenses. Get the SDK, hands-on guides, sample projects and C# reference.',body:home(kit.version,code(poseExample,'csharp','TipMarker.cs'),JSON.parse(read('Validation/simulator/orbit-foundry.json')))}));
-index('How it works','Overview','/#how-it-works','How PolySpecs translates gameplay, packs a standalone Lens and runs on glasses.');
 const parity=JSON.parse(read('Validation/parity.json'));
+if(parity.version!==kit.version)throw Error('Update Validation/parity.json for the current release');
+const title='PolySpecs · Build games for Snap SPECS in Unity';
+save('/',layout({path:'/',title,description:'Build XR games with Unity 6.7 LTS and deploy them as Snap SPECS Lenses. Get the SDK, hands-on guides, sample projects and C# reference.',body:home(kit.version,code(poseExample,'csharp','TipMarker.cs'),JSON.parse(read('Validation/simulator/orbit-foundry.json')),parity)}));
+index('How it works','Overview','/#how-it-works','How PolySpecs translates gameplay, packs a standalone Lens and runs on glasses.');
 const projects=JSON.parse(read('Validation/package-survey.json'));
 const inventory=JSON.parse(read('Validation/api-surface.json'));
 if(projects.schema!==2||projects.version!==kit.version)throw Error('Refresh the package comparison for this SDK');
-if(parity.version!==kit.version)throw Error('Update Validation/parity.json for the current release');
 archive(page,index,kit,parity,JSON.parse(read(out+'/downloads/history.json')));
 for(const [name,path] of Object.entries(manual)){
     let {title,description,body}=markdown(read('Manual/'+name+'.md'));
@@ -118,6 +120,8 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/navigation/')body=body.replace(/(<h2>Play Glowbrook<\/h2>\s*<p>.*?<\/p>)/s,match=>match+brook());
     if(path==='/humanoid/')body=body.replace(/(<h2>Race the walkers<\/h2>\s*<p>.*?<\/p>)/s,match=>match+stride());
     if(path==='/playables/')body=body.replace(/(<h2>Drive Pocket Rail<\/h2>\s*<p>.*?<\/p>)/s,match=>match+rail());
+    if(path==='/text-input/')body=body.replace(/(<p>The <a [^>]+>Score Card trial<\/a>.*?<\/p>)/s,match=>match+scoreView());
+    if(path==='/performance/')body=body.replace(/(<h2>Inspect a flight<\/h2>\s*<p>.*?<\/p>)/s,match=>match+flightView());
     if(path==='/forms/')body=body.replace(/(<h2>Play Ferry Desk<\/h2>\s*<p>.*?<\/p>)/s,match=>match+ferryDesk())
         .replace('<a href="/forms/#play-ferry-desk">Play in the browser</a> or <a href="/samples/ferry-desk/">open the sample</a>. ','');
     if(path==='/toolkit/')body=body.replace(/(<h2>Play Sky Dial<\/h2>\s*<p>.*?<\/p>)/s,match=>match+skyDial());
@@ -166,19 +170,20 @@ const device=markdown(deviceMD);
 page('/validation/device/',device.title,device.description,'Test results',device.body);
 const legal='PolySpecs code and original examples are provided under the MIT license. Platform tools, dependencies and trademarks keep their respective terms.';
 const licenses=[['PolySpecs','LICENSE'],['Three.js','node_modules/three/LICENSE'],['Geist','node_modules/@fontsource-variable/geist/LICENSE'],['Geist Mono','node_modules/@fontsource-variable/geist-mono/LICENSE']];
-for(const n of ['ws','noble-hashes','noble-ciphers','box2d','physx','recast','freetype'])licenses.push([n,'Playground/Packages/com.polyspecs.bridge/Tools~/'+n+'-LICENSE.txt']);
+for(const n of ['ws','noble-hashes','noble-ciphers','box2d','physx','recast','freetype','harfbuzz','sheenbidi'])licenses.push([n,'Playground/Packages/com.polyspecs.bridge/Tools~/'+n+'-LICENSE.txt']);
 page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>PolySpecs is an independent project. Unity, Snap, Lens Studio and their respective product names belong to their owners. Unity packages and Snap development tools are subject to their own terms. The upstream inventory links to third-party projects. Their applications are separate from the SDK.</p>`+
     licenses.map(([label,file])=>`<h2>${label}</h2><pre class="legal">${esc(read(file))}</pre>`).join(''));
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
 for(const name of ['parity','workflows','arcade-exports','stride','simulator/stride-motion','simulator/kit-stride','simulator/kit-chimes','simulator/kit-echo','music','simulator/lexical','simulator/lanes-compact','simulator/lanes-physx','simulator/audio-download','simulator/audio-meter','simulator/sample-data',...['quay','address','lookup','spatial','delivery'].map(name=>'simulator/'+name),
-    'simulator/imports','simulator/ranges','simulator/views',
+    'simulator/imports','simulator/intervals','simulator/scorecard','simulator/basin','text-layout','simulator/ranges','simulator/views',
     'live-geometry',...['renderrequests','renderlist','renderstamp','vertexroom','colorgamma','colorlinear',
         'colorhdr','lensoptics','viewstudio','scalescreen','scenecopies','mirrorview','waterview','cubecapture',
-        'probebox','residentcopy','arithmetic','libraryapi','regatta','streamdata','extent','highvolume'
+        'probebox','residentcopy','arithmetic','libraryapi','regatta','streamdata','entity','conversion',
+        'discovery','capacity','packedgrid','mediapages','rayfield','crosswind','vista','rootstep','gate','handpad','signals','steps','wake','channels','extent','highvolume'
     ].map(name=>'simulator/'+name),
     'game-analysis','simulator/cockpit','simulator/pairing','simulator/playerdata','simulator/actors','simulator/ambient',
     'api-surface','package-survey','rendering-profiles','simulator/obscurance',
-    'sample-imports','package-imports','house-reference','simulator/house',
+    'sample-imports','sample-imports67','package-imports','house-reference','house-reference67','simulator/house','simulator/house67',
     'farm-assigned','farm-stress','simulator/assigned-scenes','simulator/assigned-walk',
     ...projects.clients.map(({id})=>{
         if(!/^[a-z]+$/.test(id)||!projects.receipts['pkg-'+id])throw Error('Invalid package test record');
@@ -254,7 +259,7 @@ function browserRuntime(modules,...scenes){
     }
     return source;
 }
-await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
+await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
         ctx.onResolve({filter:/^polyspecs:inline$/},()=>({path:'fixed',namespace:'text'}));

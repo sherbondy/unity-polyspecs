@@ -1,4 +1,5 @@
 #include "face.hpp"
+#include "shape.hpp"
 #include <algorithm>
 #include <cstring>
 #include <vector>
@@ -28,13 +29,18 @@ class Face::State {
     FT_Library lib=nullptr;
     FT_Face face=nullptr;
     std::vector<std::uint8_t> file;
+    Shaper shaper;
     void clear(){
+        shaper.clear();
         if(face){FT_Done_Face(face);face=nullptr;}
         file.clear();
     }
     int resize(int size,Bytes out){
         if(!face)return badFace;
-        if(size<1||size>1024*64)return badSize;
+        // Point size zero for SetFaceSize uses FT's minimum raster size
+        // with zero scaled metrics. A zero at load uses the face's em.
+        // The independent bitmap dimension and storage limits still apply.
+        if(size<0||size>16384*64)return badSize;
         if(out.size()<320)return badBuffer;
         if(auto e=FT_Set_Char_Size(face,0,size,72,72))return e;
         put(out,0,face->units_per_EM);put(out,1,face->ascender);put(out,2,face->descender);
@@ -118,7 +124,7 @@ public:
                 if(auto e=FT_New_Memory_Face(lib,file.data(),static_cast<FT_Long>(file.size()),a,&face)){
                     face=nullptr;file.clear();return e;
                 }
-                int error=resize(b,out);
+                int error=resize(b==0?static_cast<int>(face->units_per_EM)*64:b,out);
                 if(error)clear();
                 return error;
             }
@@ -136,6 +142,10 @@ public:
                 if(auto e=FT_Get_Kerning(face,a,b,FT_KERNING_UNFITTED,&v))return e;
                 put(out,0,v.x);put(out,1,v.y);return 0;
             }
+            case 10:return shaper.paragraph(in,out);
+            case 8:case 9:
+                if(!face||!shaper.open(file,static_cast<unsigned>(face->face_index)))return badFace;
+                return get(in,0)==8?shaper.shape(in,out):shaper.configure(in);
             default:return 4;
         }
     }

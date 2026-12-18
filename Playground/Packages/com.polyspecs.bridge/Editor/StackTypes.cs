@@ -106,7 +106,7 @@ namespace PolySpecs.Editor
             // Mono keeps intermediate arithmetic on the evaluation stack in
             // extended precision. Storing a Single rounds it, which can change
             // loop termination and the topology of generated curves and meshes.
-            if(type==typeof(float))return "Math.fround("+v+")";
+            if(type==typeof(float))return "f32("+v+")";
             if(type.IsEnum)type=Enum.GetUnderlyingType(type);
             if(type==typeof(int))return "("+v+"|0)";
             if(type==typeof(uint))return "("+v+">>>0)";

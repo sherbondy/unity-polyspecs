@@ -67,11 +67,11 @@ public sealed class Channel : MonoBehaviour
 
 The [guide check](../Validation/simulator/channel.json) cuts two strokes, tests both ends of the rectangle and casts through the middle. Removing the component should restore the original height and collision.
 
-Use this component on its own tile with at least 33 samples per side. Wire a button to `Dig`. [SetHeights](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/TerrainData.SetHeights.html) takes a column and row for its starting point. The array reverses that order. `patch[z, x]` is a normalized height, so a change of 0.1 on Breakwater’s 0.32-unit tile cuts 0.032 units from the surface. Reuse the array during repeated strokes. [Breakwater.Sculpt](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.samples/Runtime/Breakwater.cs) fills a single 9 × 19 buffer and writes it once per brush update.
+Use this component on its own tile with at least 33 samples per side. Wire a button to `Dig`. [SetHeights](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/TerrainData.SetHeights.html) takes a column and row for its starting point. The array reverses that order. `patch[z, x]` is a normalized height, so a change of 0.1 on Breakwater’s 0.32-unit tile cuts 0.032 units from the surface. Reuse the array during repeated strokes. [Breakwater.Sculpt](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.samples/Runtime/Breakwater.cs) fills a single 9 × 19 buffer and writes it once per brush update.
 
 ## Measure clearance
 
-[SampleHeight](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Terrain.SampleHeight.html) accepts a world position. Add the tile’s base Y once to get the surface elevation. An elevated or submerged tile makes mistakes easy to spot.
+[SampleHeight](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Terrain.SampleHeight.html) accepts a world position. Add the tile’s base Y once to get the surface elevation. An elevated or submerged tile makes mistakes easy to spot.
 
 ```csharp
 float groundY = shore.GetPosition().y + shore.SampleHeight(probe);
@@ -87,7 +87,7 @@ bool canPass = clearance >= 0.018f;
 | Is there ground under the foot? | `IsHole` or a collider raycast | The hole grid has one fewer entry per axis than the height grid. |
 | Which layer dominates? | `GetAlphamaps` | Read the result as `[z, x, layer]` at the exported weight resolution. |
 
-A height can still be sampled under a hole. To cut an opening, write `false` into the corresponding cells with [SetHoles](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/TerrainData.SetHoles.html). Write `true` to restore solid ground. Cast from above and check both the hole and its neighbor.
+A height can still be sampled under a hole. To cut an opening, write `false` into the corresponding cells with [SetHoles](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/TerrainData.SetHoles.html). Write `true` to restore solid ground. Cast from above and check both the hole and its neighbor.
 
 ![The boat reaches mid-channel in Unity Play Mode. The wake follows the stern and no red buoys remain.](../docs/public/images/breakwater-sail.png)
 
@@ -106,7 +106,7 @@ The standalone runtime updates the affected height rows, nearby normals and coll
 
 ## Rebuild a mesh collider
 
-For a deformable mesh outside a Terrain, finish the vertex and triangle edits first. Assign [MeshCollider.sharedMesh](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/MeshCollider-sharedMesh.html) to cook the changed surface. A collider added beside a MeshFilter can start with its mesh. Set the reference to `null` to remove the surface.
+For a deformable mesh outside a Terrain, finish the vertex and triangle edits first. Assign [MeshCollider.sharedMesh](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/MeshCollider-sharedMesh.html) to cook the changed surface. A collider added beside a MeshFilter can start with its mesh. Set the reference to `null` to remove the surface.
 
 ```csharp
 Mesh edited = filter.mesh;

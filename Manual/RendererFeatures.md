@@ -6,11 +6,11 @@ Use [volumes and color grading](Volumes.md) for built-in URP effects. Use a cust
 
 ## Try Harbor Grade
 
-[Download Harbor Grade](https://polyspecs.dev/downloads/harbor-grade.zip) or inspect the [C# feature](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/HarborGradeFeature.cs) and [shader](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/HarborGrade.shader). The example works in URP 17 with either Render Graph or compatibility mode.
+[Download Harbor Grade](https://polyspecs.dev/downloads/harbor-grade.zip) or inspect the [C# feature](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/HarborGradeFeature.cs) and [shader](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/HarborGrade.shader). Use Render Graph in Unity 6.7 LTS with URP 17.7.
 
 1. Start with a small URP scene. Try [Field Notes](Cameras.md#play-field-notes) in a copy of [PolySpecs Arcade](Arcade.md). Extract the ZIP and copy both source files into a folder under **Assets**.
 2. Create a material. In its Shader menu choose **PolySpecs Checks / HarborGrade**. Set **Strength** to 0.62, **Response** to 0.8 and **Spread** to 0.66.
-3. Select the Universal Renderer Data asset used by your game camera. In its Inspector choose **Add Renderer Feature / Harbor Grade Feature**. Assign the material. See [Unity’s setup guide](https://docs.unity3d.com/6000.2/Documentation/Manual/urp/urp-renderer-feature.html).
+3. Select the Universal Renderer Data asset used by your game camera. In its Inspector choose **Add Renderer Feature / Harbor Grade Feature**. Assign the material. See [Unity’s setup guide](https://docs.unity3d.com/6000.7/Documentation/Manual/urp/urp-renderer-feature.html).
 4. Enter Play Mode. Toggle the feature. Look for darker midtones and softer edges. Set **Spread** to 0 to compare sharp edges, then set **Response** to 0 to see just the color mix. If the same renderer draws a monitor and the main panel, the monitor can receive the effect twice.
 5. Exit Play Mode. In **Tools / PolySpecs / Build and Preview** choose **Standalone game** and **Analyze**. Look for `HarborGradeFeature (script)` under **URP renderer features**. Check that PS193 names `_Strength`.
 6. Build the SPK and open the project in Lens Studio. Compare the same view in Simulator. Check both bright and dark areas, especially if you use transparency.
@@ -57,8 +57,8 @@ PolySpecs inspects each camera’s active renderer during standalone export. [Bu
 | Unity code | How to use it |
 | --- | --- |
 | [ScriptableRendererFeature](https://polyspecs.dev/bindings/unityengine-rendering-universal/#type-rendering-universal-scriptablerendererfeature) | Build the pass in `Create`. Filter cameras in `AddRenderPasses` and enqueue in the required order. Passes with the same event retain enqueue order. |
-| [Render Graph](https://polyspecs.dev/bindings/unityengine-rendering-rendergraphmodule/) | Use `RecordRenderGraph`, read the active color and [create an output texture](https://docs.unity3d.com/6000.2/Documentation/Manual/urp/render-graph-create-a-texture.html). Add a [blit](https://docs.unity3d.com/6000.2/Documentation/Manual/urp/render-graph-blit.html) and assign the result to `UniversalResourceData.cameraColor`. A graph handle expires with the camera invocation. |
-| [Compatibility mode](https://docs.unity3d.com/6000.2/Documentation/Manual/urp/compatibility-mode.html) | Configure a fixed-size [RTHandle](https://polyspecs.dev/bindings/unityengine-rendering/#type-rendering-rthandle), execute a pooled command buffer and release owned resources in `Dispose`. Check the mode under **Project Settings / Graphics / URP / Render Graph**. |
+| [Render Graph](https://polyspecs.dev/bindings/unityengine-rendering-rendergraphmodule/) | Use `RecordRenderGraph`, read the active color and [create an output texture](https://docs.unity3d.com/6000.7/Documentation/Manual/urp/render-graph-create-a-texture.html). Add a [blit](https://docs.unity3d.com/6000.7/Documentation/Manual/urp/render-graph-blit.html) and assign the result to `UniversalResourceData.cameraColor`. A graph handle expires with the camera invocation. |
+| [Port a compatibility pass](https://docs.unity3d.com/6000.7/Documentation/Manual/urp/render-graph.html) | In Unity 6.7, move work from `Configure` and `Execute` into `RecordRenderGraph`. Declare every input and output. Earlier URP projects can still run the compatibility path where Unity provides it. |
 | [Frame data](https://polyspecs.dev/bindings/unityengine-rendering/#type-rendering-contextcontainer) | Share an authored `ContextItem` between passes for one camera. Clear references in `Reset`. Store persistent outputs in a separate render texture. |
 
 ### Select objects by layer
@@ -73,11 +73,25 @@ Use a camera's culling result with drawing settings and filtering settings. Narr
 
 A list keeps the settings from the time it was created. Build the next list after changing the material, shader override or `RenderStateBlock`. In the [stencil example](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/RenderListFeature.cs), one draw writes the mask and the next reads it. The [comparison](../Validation/simulator/renderlist.json) samples the normal mask, its inverse and the restored image.
 
+### Select a pass and draw a second view
+
+A material can use different kernels in successive blits. Set the material pass index on each blit and give the intermediate color texture its own handle. In [Crosswind](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/CrosswindFeature.cs), the first pass filters across the image and the second filters along it. The feature looks up a literal shader name at runtime. Check `Shader.Find` for null and inspect `isSupported`. A resolved name alone tells you little about how a custom effect will look.
+
+For a second view in a raster pass, save the camera matrices, call `SetViewProjectionMatrices` and issue the draws. Restore both the view and projection before drawing from the main camera again. Set the viewport in target pixels and restore it too. [Vista](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/VistaFeature.cs) shifts two objects and draws a third into a 32 × 32 inset using the original matrices.
+
+[Crosswind results](../Validation/simulator/crosswind.json) and [Vista results](../Validation/simulator/vista.json) each compare four 64 × 64 color targets against Unity. The largest RGB difference in these tests was one level out of 255. Test your own shader passes and camera targets at their actual resolution.
+
 ### Check attachments
 
 Choose one color attachment per raster draw. You can use a transient texture for an intermediate pass and copy into a persistent target. The [attachment trial](../Validation/simulator/renderstamp.json) compares four outputs at two points in time. It also records a difference that does not show in the colors. Unity supplied two shadow textures. The Lens supplied neither. Check `TextureHandle.IsValid()` before sampling optional inputs and choose a fallback for missing ones.
 
 Check [PS446](https://polyspecs.dev/diagnostics/#PS446) for unavailable shader inputs and [PS449](https://polyspecs.dev/diagnostics/#PS449) for render state limits. Use the first translated pass and symmetric stencil operations. Test custom depth comparisons, separate front and back states, custom blend factors and multiple simultaneous color targets separately. Device instancing cost can differ from a desktop draw.
+
+### Map a texture filter
+
+For a spatial filter, the exporter can measure one to eight passes. Each pass must preserve a constant color and apply identical weights to the red, green, blue and alpha channels. Use at most 25 positive taps within 12 texels of the center at unit distance. Fractional offsets can expand the work to several samples per tap. The limit is 48 samples per pass after expansion.
+
+Use the camera color and at most one scalar for distance in texels. Avoid time, depth, shader variants and extra texture inputs. The exporter checks the result against test images at several spacings. Read **PS193** to confirm which property it recognized and how many samples each pass needs. Check bright edges on a dark background and the alpha channel.
 
 ### Map a color shader
 
@@ -90,7 +104,7 @@ Use a single pass that reads `_BlitTexture`. Keep all four output channels betwe
 | Neighbor filter | Sample a fixed 3 × 3 area with `_BlitTexture_TexelSize.xy` and clamp at the edges. Weights can differ by channel and must preserve a flat color. Run this first, before the mix and curve. Keep the texture dimensions unchanged. |
 | Animated material | Change the one Range named in PS193. The exporter checks both ends and intermediate settings. Rebuild after changing other properties. |
 
-A finite test can miss differences. Try the brightest and darkest parts of your game and compare the output with the feature disabled. Depth, time-dependent shaders, extra textures, variable-radius filters, arbitrary curves and HDR output need a separate implementation.
+A finite test can miss differences. Try the brightest and darkest parts of your game and compare the output with the feature disabled. Depth, time-dependent shaders, extra textures, arbitrary curves and HDR output need a separate implementation. For changes in sample spacing, check the [texture filter limits](#map-a-texture-filter).
 
 ## Check contact shading
 

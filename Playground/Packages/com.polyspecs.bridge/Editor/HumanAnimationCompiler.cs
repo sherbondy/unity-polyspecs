@@ -33,7 +33,13 @@ namespace PolySpecs.Editor
             if(avatar)config["avatarRef"]=AvatarId(avatar);
             if(!animator.hasTransformHierarchy)config["optimized"]=true;
             if(animator.hasRootMotion)config["hasRootMotion"]=true;
-            if(!avatar||!avatar.isHuman)return;
+            if(!avatar||!avatar.isHuman){
+                if(animator.applyRootMotion){
+                    config["rootMotion"]=true;
+                    data["genericMotion"]=true;
+                }
+                return;
+            }
             if(!avatar.isValid||!animator.hasTransformHierarchy){
                 report.Warn("PS134",path,"Humanoid animation needs a valid Avatar with accessible transforms. Disable Optimize Game Objects on this model.");
                 return;

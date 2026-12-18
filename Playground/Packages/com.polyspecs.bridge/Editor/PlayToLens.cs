@@ -231,6 +231,7 @@ namespace PolySpecs.Editor
             connection?.Dispose();connection=null;
             LensBridge.OnSend-=Send;
             SpatialInput.Reset();tracked=null;meshFeed=null;
+            members.Clear();LiveObjectIds.Reset();
         }
         static void Rebind()
         {
@@ -397,8 +398,9 @@ namespace PolySpecs.Editor
             int count=0;
             bool Check(Transform t)
             {
-                if(!SceneCompiler.VisibleInTree(t,!members.Contains(t.gameObject.GetInstanceID())))return true;
-                if(!members.Contains(t.gameObject.GetInstanceID()))return false;
+                bool known=members.Contains(LiveObjectIds.Get(t.gameObject));
+                if(!SceneCompiler.VisibleInTree(t,!known))return true;
+                if(!known)return false;
                 count++;
                 for(int i=0;i<t.childCount;i++)if(!Check(t.GetChild(i)))return false;
                 return true;
@@ -425,6 +427,7 @@ namespace PolySpecs.Editor
             tracked=scene.Objects.Select(t=>new Tracked(t,scene.assets.spriteCache,scene.liveOptions,scene.liveCarriers)).ToList();
             members.Clear();
             foreach(var item in tracked)members.Add(item.id);
+            LiveObjectIds.Retain(members);
             treeChanged=false;sequence=0;epoch++;
             touches.Cancel();
             if(TouchInput&&Application.isPlaying){
@@ -532,7 +535,7 @@ namespace PolySpecs.Editor
                 rect=t as RectTransform;group=t.GetComponent<CanvasGroup>();canvas=t.GetComponent<Canvas>();
                 graphic=t.GetComponent<Graphic>();raw=graphic as RawImage;rawSource=raw?raw.texture:null;
                 clip=t.GetComponent<RectMask2D>();mask=t.GetComponent<Mask>();
-                this.t=t;id=t.gameObject.GetInstanceID();name=t.name;components=ComponentCount(t.gameObject);parent=t.parent;
+                this.t=t;id=LiveObjectIds.Get(t.gameObject);name=t.name;components=ComponentCount(t.gameObject);parent=t.parent;
                 renderer=t.GetComponent<Renderer>();mesh=t.GetComponent<MeshFilter>();skin=renderer as SkinnedMeshRenderer;original=mesh?mesh.sharedMesh:skin?skin.sharedMesh:null;
                 model=renderer as MeshRenderer;originalStream=model?model.additionalVertexStreams:null;
                 line=renderer as LineRenderer;trail=renderer as TrailRenderer;

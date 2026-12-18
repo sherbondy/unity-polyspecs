@@ -16,7 +16,7 @@ For a conventional 3D game, select **Game view on screen**. This also covers a c
 
 ### Check the HUD at its intended resolution
 
-Set the Unity Game view to the resolution you use for testing. For **Screen Space - Camera**, assign a full-screen camera with **Target Texture** empty. PolySpecs uses the canvas pixel width for screen coordinates and [CanvasScaler](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/script-CanvasScaler.html) sizing. A root **Screen Space - Overlay** canvas takes precedence. Render textures keep their own dimensions.
+Set the Unity Game view to the resolution you use for testing. For **Screen Space - Camera**, assign a full-screen camera with **Target Texture** empty. PolySpecs uses the canvas pixel width for screen coordinates and [CanvasScaler](https://docs.unity3d.com/Packages/com.unity.ugui@2.7/manual/script-CanvasScaler.html) sizing. A root **Screen Space - Overlay** canvas takes precedence. Render textures keep their own dimensions.
 
 If labels or touch targets look too small, compare `Screen.width`, `Canvas.pixelRect.width` and `Canvas.scaleFactor` in Unity. Try the same aspect ratio at two resolutions. Test a button near a corner as well as one at the center.
 
@@ -55,6 +55,8 @@ This works in panel coordinates before the game camera transforms the input. A m
 
 **Driving** maps a left pinch to a virtual gamepad. Move horizontally for `<Gamepad>/leftStick/x`, up for `rightTrigger` and down for `leftTrigger`. Each direction has its own dead zone. Full steering remains available at full throttle. Release to recenter. If an on-screen control or physical pad also drives one of these controls, the larger actuation wins. Try [Boat Attack](Projects.md#boat-attack) or a game with the same Input System bindings.
 
+**Input Manager**. For games that use `Input.GetAxis` or `Input.GetButton`, keep the [named controls](Input.md#keep-existing-input-manager-controls) in Project Settings. Adaptive can offer named actions below the game. Check a custom label by pressing the control once and watching for the expected action.
+
 **Keyboard actions**. Leave **Screen keys** empty for detection or enter up to six keys, such as `Q E F5 F9`. Letters, digits, F1 through F12, Esc, Tab, Shift, Ctrl and Alt are available. Pinching a key below the panel holds it until release. The grip stays with that key when it crosses another control. Pointer Only hides the extra controls.
 
 **Input System devices**. A standalone panel supplies `Mouse.current` for pointing and clicking. Adaptive and Movement also supply `Keyboard.current` for directions and screen keys. These virtual devices stay available while the game loads a scene or hides a control. In Pointer Only, check for a keyboard before reading a shortcut. For example, use `Keyboard.current?.f5Key.wasPressedThisFrame == true` to trigger a save.
@@ -63,7 +65,7 @@ This works in panel coordinates before the game camera transforms the input. A m
 
 ## Render sprites and tiles
 
-Keep the original sprite pivot, pixels per unit, sorting layers and SortingGroup hierarchy. The bridge carries atlas coordinates, flips, tiled and sliced sprites, Sprite Library changes and SpriteSkin rigs. Nine-slice borders use the sprite border in pixels. Test narrow panels, especially if a border is larger than half the target size. Check nested groups and transparency sort axes while moving behind objects. See [Unity sorting groups](https://docs.unity3d.com/6000.0/Documentation/Manual/class-SortingGroup.html).
+Keep the original sprite pivot, pixels per unit, sorting layers and SortingGroup hierarchy. The bridge carries atlas coordinates, flips, tiled and sliced sprites, Sprite Library changes and SpriteSkin rigs. Nine-slice borders use the sprite border in pixels. Test narrow panels, especially if a border is larger than half the target size. Check nested groups and transparency sort axes while moving behind objects. See [Unity sorting groups](https://docs.unity3d.com/6000.7/Documentation/Manual/class-SortingGroup.html).
 
 Each tilemap keeps logical cells separately from its render batches. The renderer groups nearby tiles by texture. `SetTile`, block edits, fills and matrix changes rebuild affected chunks. A changed RuleTile can refresh its neighbors. Random artwork choices for edited cells use a stable cell hash. The original choice is preserved on import. Large empty bounds can make the Unity scan costly. Compress sparse maps before exporting.
 
@@ -73,7 +75,7 @@ For automatic tiling, enable **Auto Tiling** on a BoxCollider2D or PolygonCollid
 
 ### Update collisions after a tile edit
 
-Attach a TilemapCollider2D to the Tilemap. Choose **Grid** for a cell outline, **Sprite** for the sprite collision shape or **None** for decoration. Edits batch until the end of the frame. For an immediate physics query, flush the batch once after all edits. See the [Unity collider API](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Tilemaps.TilemapCollider2D.html).
+Attach a TilemapCollider2D to the Tilemap. Choose **Grid** for a cell outline, **Sprite** for the sprite collision shape or **None** for decoration. Edits batch until the end of the frame. For an immediate physics query, flush the batch once after all edits. See the [Unity collider API](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Tilemaps.TilemapCollider2D.html).
 
 ```csharp
 using UnityEngine;
@@ -102,7 +104,7 @@ A disabled collider defers work. Rectangular, hexagonal and isometric queries ar
 
 ### Edit a combined collider
 
-Put box, polygon and tilemap colliders on a common body with a [CompositeCollider2D](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/CompositeCollider2D.html). Preserve the source hierarchy when instantiating a prefab. The bridge tracks source changes, including child transforms, and applies Merge, Intersect, Difference and Flip in composite order. Test a hole as well as an outside edge.
+Put box, polygon and tilemap colliders on a common body with a [CompositeCollider2D](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/CompositeCollider2D.html). Preserve the source hierarchy when instantiating a prefab. The bridge tracks source changes, including child transforms, and applies Merge, Intersect, Difference and Flip in composite order. Test a hole as well as an outside edge.
 
 For synchronous generation the next collision query sees changes after the tile shapes are up to date. With **Manual** generation, finish a batch before rebuilding the combined shape.
 
@@ -117,7 +119,7 @@ PS127 identifies a composite that stays baked. Check the sources and keep changi
 
 ### Check mask coverage
 
-Assign an explicit [Sprite Mask](https://docs.unity3d.com/6000.0/Documentation/Manual/sprite/mask/sprite-mask-reference.html) sprite, set its alpha cutoff and check the front and back sorting limits. Choose **Visible Inside Mask** or **Visible Outside Mask** on the affected sprites. The renderer writes alpha-tested coverage to [Lens stencil state](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.StencilState.html). At most eight different active sets of mask ranges fit. Verify overlapping masks in the game panel.
+Assign an explicit [Sprite Mask](https://docs.unity3d.com/6000.7/Documentation/Manual/sprite/mask/sprite-mask-reference.html) sprite, set its alpha cutoff and check the front and back sorting limits. Choose **Visible Inside Mask** or **Visible Outside Mask** on the affected sprites. The renderer writes alpha-tested coverage to [Lens stencil state](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.StencilState.html). At most eight different active sets of mask ranges fit. Verify overlapping masks in the game panel.
 
 ![One mask with two opposite settings. The mint ring shows inside coverage. The orange square shows the inverse in Lens Studio.](../docs/public/images/panel-stencil.jpg)
 
@@ -150,10 +152,20 @@ Keep each translated program within 40 material inputs, eight material samplers 
 
 ## Ship more than one scene
 
-Open the correct entry scene in Edit Mode and turn on **Include build scenes**. Check the enabled scene order in Unity. Use [LoadSceneAsync](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/SceneManagement.SceneManager.LoadSceneAsync.html) with a scene name or build index. This also supports loading a second instance of a scene additively. Referenced content shares a single size limit. Use the [project test guide](Projects.md) to isolate missing scene dependencies, verify checkpoints and measure the signed Lens.
+Open the correct entry scene in Edit Mode and turn on **Include build scenes**. Check the enabled scene order in Unity. Use [LoadSceneAsync](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/SceneManagement.SceneManager.LoadSceneAsync.html) with a scene name or build index. This also supports loading a second instance of a scene additively. The [signed package budget](Build.md) applies across the catalog. Use the [project test guide](Projects.md) to isolate missing scene dependencies, verify checkpoints and measure the signed Lens.
+
+### Budget scene changes
+
+Plan for two separate limits. The full catalog holds up to 65,536 serialized objects. At most 32,768 objects can be loaded together, including templates, persistent objects and additional scene instances. A level can fit on its own but overflow when added to a room that is still open. Unload an unused scene before loading its replacement. Check **PS124** during export and exercise the largest overlap in the game.
+
+The standalone loader can spread construction, reference setup and eligible `Awake` and `OnEnable` loops across Lens updates. It aims to yield after 16 ms of work at a safe boundary. A single expensive callback, native operation or draw can take longer. Game updates resume when the scene is ready. Use the load operation and scene events to drive transitions.
+
+- [Capacity](../Validation/simulator/capacity.json) checks three scenes, including additive loads and a persistent controller.
+- [Wake](../Validation/simulator/wake.json) checks startup order with activation and reparenting. Give callbacks an explicit order if one script depends on another during setup.
+- [Gate](../Validation/simulator/gate.json) checks trigger entry, stay and exit between a CharacterController and a static volume without a rigidbody.
 
 ### Unload one instance
 
-If you use the same scene for two rooms, keep each returned `Scene` from the `sceneLoaded` event. Both copies have the same name, path and build index. [GetSceneByName](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/SceneManagement.SceneManager.GetSceneByName.html) finds the first matching copy. Pass the instance you intend to close to [UnloadSceneAsync](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/SceneManagement.SceneManager.UnloadSceneAsync.html). Move the active scene first if necessary.
+If you use the same scene for two rooms, keep each returned `Scene` from the `sceneLoaded` event. Both copies have the same name, path and build index. [GetSceneByName](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/SceneManagement.SceneManager.GetSceneByName.html) finds the first matching copy. Pass the instance you intend to close to [UnloadSceneAsync](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/SceneManagement.SceneManager.UnloadSceneAsync.html). Move the active scene first if necessary.
 
 The [two-room test](../Validation/simulator/scenecopies.json) loads Cove twice, moves a child in the second room and unloads the first. Each instance keeps its own camera, hierarchy and component references. Check a full cycle of load, unload and reuse in your game, including any objects you keep alive across scene changes.

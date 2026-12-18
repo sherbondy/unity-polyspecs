@@ -6,7 +6,7 @@ Use a Unity Particle System for effects that must respond to play, such as paper
 
 Pick a renderer and change the velocity. Turn the view to see depth. The small solid corner marks UV (0, 0). The yellow arrow starts at the particle position and points along its velocity.
 
-These drawings project the measured vertices of a 0.2 × 0.4 meter particle. Unity supplied the left side through [ParticleSystemRenderer.BakeMesh](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/ParticleSystemRenderer.BakeMesh.html). The [Lens Studio Simulator](../Validation/simulator/sheets.json) supplied the right side from its rendered mesh. Both use the same scale and viewing angle. Rotating this view changes the drawing only.
+These drawings project the measured vertices of a 0.2 × 0.4 meter particle. Unity supplied the left side through [ParticleSystemRenderer.BakeMesh](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/ParticleSystemRenderer.BakeMesh.html). The [Lens Studio Simulator](../Validation/simulator/sheets.json) supplied the right side from its rendered mesh. Both use the same scale and viewing angle. Rotating this view changes the drawing only.
 
 Six settings × three positions × four velocities × four rotations give 288 pairs. The largest gap across 3,456 coordinates was 0.283 µm. This checks the geometry of the tested poses. Materials, depth ordering, stereo projection and device frame time need separate checks.
 
@@ -68,6 +68,12 @@ Angles passed to `EmitParams.rotation3D` use degrees. The three rotation curves 
 
 For continuous play, configure rate over time, distance and bursts in Unity or change the emission module in C#. `GetBurst` returns a copy. Call `SetBurst` to write it back. Keep a handle to the module when changing several values.
 
+## Start with particles in flight
+
+Enable **Looping**, **Prewarm** and **Play On Awake** in the **Main** module. The emitter simulates one cycle before its first frame. When the Lens loads another scene, it can spread this work over several display frames. Gameplay waits for the complete result. An explicit `ParticleSystem.Simulate` call completes before your script continues.
+
+For effects with **Collision** set to **World**, use **Collides With** to limit the layers and turn off **Enable Dynamic Colliders** when the effect only touches scenery. Test the first scene separately. Its startup and scripted calls can still hit the Lens execution limit if a single update has too much work.
+
 ## Choose a simulation path
 
 | Task | Standalone Lens | Play to Lens |
@@ -82,7 +88,7 @@ The [runtime emitter test](../Validation/simulator/flight.json) creates a system
 
 ### Reuse slots
 
-[Ring buffer mode](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/ParticleSystemRingBufferMode.html) changes how particles retire. **Pause Until Replaced** holds lifetime at its endpoint. Motion can continue. **Loop Until Replaced** repeats the selected portion of the lifetime. A displaced particle can finish its remaining life alongside the replacement. Leave room in the scene budget for that overlap.
+[Ring buffer mode](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/ParticleSystemRingBufferMode.html) changes how particles retire. **Pause Until Replaced** holds lifetime at its endpoint. Motion can continue. **Loop Until Replaced** repeats the selected portion of the lifetime. A displaced particle can finish its remaining life alongside the replacement. Leave room in the scene budget for that overlap.
 
 The [XRI Starter Assets trial](../Validation/simulator/xr-confetti.json) exercises two mesh systems. Each burst fills 50 slots and produces 50 retiring pieces. The Simulator read 12,100 vertices per system during the overlap and 6,050 after the retiring pieces expired.
 

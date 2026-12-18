@@ -183,7 +183,7 @@ function polyParticles(M,S){
         used-=f.items.length;
         f.items.length=0;f.cursor=0;f.events?.clear();
     }
-    function begin(f,restart=false){
+    function begin(f,restart=false,due=null){
         if(restart)clear(f);
         if(!restart&&f.paused){f.paused=false;active.add(f);return}
         if(f.running&&!restart)return;
@@ -193,7 +193,10 @@ function polyParticles(M,S){
         f.clock=-Math.max(0,value(f.cfg.delay,0,rand(f)));f.fraction=0;f.first=true;
         f.last=S.world(f.n).p;f.motion=null;
         active.add(f);
-        if(f.cfg.prewarm&&f.cfg.loop)simulate(f,f.cfg.duration,true);
+        if(f.cfg.prewarm&&f.cfg.loop){
+            if(due)return simulateSteps(f,f.cfg.duration,true,due);
+            simulate(f,f.cfg.duration,true);
+        }
     }
     function finish(f,notify=true){
         f.running=f.paused=false;active.delete(f);
@@ -251,13 +254,16 @@ function polyParticles(M,S){
         }
         return c.world?rotate(w.q,extra):extra;
     }
-    function advance(f,dt,w){
+    function advance(f,dt,w,batch){
         const c=f.cfg,items=f.items;
         if(c.noise?.enabled){
             const phase=clamp(f.clock/Math.max(.0001,c.duration));
             f.scroll=(f.scroll||0)+dt*value(c.noise.scrollSpeed,phase,.5);
         }
-        const space=contacts?.prepare(f,w);
+        // Physics cannot advance between substeps of one simulation.
+        // Delay the first lookup until after the first particle is born.
+        const space=contacts&&items.length&&(batch?
+            (batch.space??=(contacts.prepare(f,w)||false)):contacts.prepare(f,w));
         let write=0;
         for(const p of items){
             const t=clamp(p.age/p.life);
@@ -334,7 +340,7 @@ function polyParticles(M,S){
         }
         f.first=false;
     }
-    function step(f,dt){
+    function step(f,dt,batch){
         const c=f.cfg,w=S.world(f.n),dur=Math.max(.0001,c.duration);
         const displacement=f.last?sub(w.p,f.last):null;
         if(c.inherit?.enabled||enabled(c.lifeSpeed)||S.particleApi){
@@ -352,7 +358,7 @@ function polyParticles(M,S){
             if(mode===1||mode===2)f.shapeTravel=(f.shapeTravel||0)+dt*value(
                 (mesh?s.meshSpawnSpeed:edge?s.radiusSpeed:s.arcSpeed)??1,clamp(f.clock/dur),.5);
         }
-        advance(f,dt,w);
+        advance(f,dt,w,batch);
         if(f.running){
             const delta=displacement?len(displacement):0;
             let left=dt;
@@ -371,15 +377,25 @@ function polyParticles(M,S){
                 }
             }
         }
-        if(!f.running&&!f.items.length)finish(f);
+        if(!f.running&&!f.items.length){
+            if(batch)batch.space=null; // a stop callback can move a collider and restart
+            finish(f);
+        }
     }
     function simulate(f,t,fixed){
+        simulateSteps(f,t,fixed,null).next();
+    }
+    // Only automatic prewarm inside a sliced scene switch can yield.
+    // Ordinary Simulate, Play and the initial scene finish synchronously.
+    function* simulateSteps(f,t,fixed,due){
         contacts?.begin(f);
         let left=Math.min(Math.max(t,0),60);
         const max=Math.max(.001,S.time.maximumParticleDeltaTime||.1);
         const dt=fixed?Math.max(.001,S.time.fixedDeltaTime):left/Math.max(1,Math.ceil(left/max-1e-6));
+        const batch=contacts&&left>dt?{}:null;
         while(left>1e-8&&(f.items.length||f.running)){
-            const d=Math.min(dt,left);step(f,d);left-=d;
+            const d=Math.min(dt,left);step(f,d,batch);left-=d;
+            if(due&&left>1e-8&&due())yield;
         }
         contacts?.flush(f);
     }
@@ -389,13 +405,13 @@ function polyParticles(M,S){
         if(cfg.motion)f.overrideMotion=vec(cfg.motion);
         if(cfg.live)live(n,cfg.live);
     }
-    function enable(n,on){
+    function enable(n,on,due=null){
         const f=n.fx;
         if(f.enabled===on)return;
         f.enabled=on;
         if(f.cfg.live)return;
         if(!on){clear(f);finish(f,false)}
-        else if(f.cfg.auto)begin(f);
+        else if(f.cfg.auto)return begin(f,false,due);
     }
     function release(n){
         const f=n.fx;

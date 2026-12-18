@@ -176,6 +176,15 @@ function polyCollections(M,S) {
         if(source==null)throw S.exception('Collection must not be null','System.ArgumentNullException');
         return {$readOnly:true,source:source.$readOnly?source.source:source};
     }
+    // Shared by directly compiled Dictionary lookups and interface dispatch.
+    // Respect the dictionary's comparer and always write the out parameter.
+    function tryGetValue(x,key,result,missing){
+        if(x==null)S.nullCall();
+        if(!x.isSet&&key==null)throw S.exception('Dictionary key cannot be null','System.ArgumentNullException');
+        const entry=x.map.get(token(x,key));
+        S.write(result,entry?(x.isSet?entry.Key:entry.Value):missing);
+        return +!!entry;
+    }
     function call(type,name,target,args,defaultValue,param,comparison){
         const keyType=comparison?.[0],cmpIndex=comparison?.[1]??-1,cmp=cmpIndex>=0?args[cmpIndex]:null;
         const same=keyType?(l,r)=>S.comparisons.equal(keyType,cmp,l,r):equal;
@@ -254,6 +263,7 @@ function polyCollections(M,S) {
             }
             if(x.isSet&&['UnionWith','IntersectWith','ExceptWith','SymmetricExceptWith','SetEquals','Overlaps',
                 'IsSubsetOf','IsProperSubsetOf','IsSupersetOf','IsProperSupersetOf'].includes(name))return merge(x,name,a);
+            if(name==='TryGetValue')return tryGetValue(x,a,b,defaultValue);
             if(!x.isSet&&a==null)throw S.exception('Dictionary key cannot be null','System.ArgumentNullException');
             const adding=name==='TryAdd'||name==='Add'||name==='set_Item';
             const k=token(x,a,adding),entry=x.map.get(k);
@@ -266,7 +276,6 @@ function polyCollections(M,S) {
                     if(b?.$ref)S.write(b,entry?entry.Value:defaultValue);
                     if(!entry)return 0;
                     erase(x,k);return 1;
-                case 'TryGetValue':S.write(b,entry?(x.isSet?entry.Key:entry.Value):defaultValue);return +!!entry;
                 case 'TryAdd':case 'Add':case 'set_Item':
                     if(entry&&name!=='set_Item'){
                         if(x.isSet||name==='TryAdd')return 0;
@@ -501,5 +510,5 @@ function polyCollections(M,S) {
         }
         throw Error('Missing sequence operation '+name);
     }
-    return {call,create,items,equal,key,pool,readOnly,sequence};
+    return {call,create,items,equal,key,pool,readOnly,sequence,tryGetValue};
 }

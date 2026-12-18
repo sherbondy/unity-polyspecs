@@ -28,6 +28,11 @@ namespace PolySpecs.Editor
             string body=File.ReadAllText(source);
             if(!body.Contains("_BlitTexture"))return;
             try{
+                if(mat.passCount>1){
+                    CaptureKernel(mat.shader,body,source);
+                    assets.panelMaterials.Add(mat);
+                    return;
+                }
                 if(mat.passCount!=1||!mat.shader.isSupported)
                     throw new NotSupportedException("The material must have one supported pass.");
                 foreach(var word in new[]{"_Time","_SinTime","_CosTime","_ScreenParams","_CameraDepthTexture","_CameraOpaqueTexture","_CameraNormalsTexture","discard","clip(","_WorldSpaceCameraPos","_ScreenSize","unity_DeltaTime","_ProjectionParams","_ZBufferParams"})
@@ -319,7 +324,8 @@ namespace PolySpecs.Editor
             return true;
         }
 
-        static Color[] RunBlit(Material material,Color[] colors,int width,int height)
+        static Color[] RunBlit(Material material,Color[] colors,int width,int height)=>RunBlitPass(material,colors,width,height,0);
+        static Color[] RunBlitPass(Material material,Color[] colors,int width,int height,int pass)
         {
             var previous=RenderTexture.active;
             RenderTexture target=null;
@@ -336,7 +342,7 @@ namespace PolySpecs.Editor
                     block.SetFloat("_BlitMipLevel",0);
                     cmd.SetRenderTarget(target);
                     cmd.ClearRenderTarget(false,true,new Color(8,8,8,8));
-                    cmd.DrawProcedural(Matrix4x4.identity,material,0,MeshTopology.Triangles,3,1,block);
+                    cmd.DrawProcedural(Matrix4x4.identity,material,pass,MeshTopology.Triangles,3,1,block);
                     Graphics.ExecuteCommandBuffer(cmd);
                     RenderTexture.active=target;
                     texture.ReadPixels(new Rect(0,0,width,height),0,0,false);

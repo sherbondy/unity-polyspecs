@@ -32,10 +32,12 @@ def inputs():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Compare only, without writing to SampleLab.")
+    parser.add_argument("--project", choices=(".work/Unity67/SampleLab", ".work/SampleLab"),
+                        default=".work/Unity67/SampleLab", help="Private Unity project for the current SDK or the retained comparison.")
     args = parser.parse_args()
-    project = ROOT / ".work/SampleLab"
+    project = ROOT / args.project
     if project.resolve() != project or not (project / "ProjectSettings/ProjectVersion.txt").is_file():
-        parser.error("Expected a private Unity project in .work/SampleLab.")
+        parser.error("Expected a private Unity project in " + args.project)
     prepared = list(inputs())
     for rel, source in prepared:
         target = project / rel

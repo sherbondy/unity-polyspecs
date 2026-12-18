@@ -142,31 +142,59 @@ function polyRenderTargets(M,S){
     // These messages observe Unity's virtual cameras. The physical viewer
     // never appears in Camera.allCameras and cannot be captured by a script.
     const visiting=new Set(),observed=new Set();
+    const listeners=new Set(Object.keys(S.doc.types||{}).filter(t=>{
+        const h=S.doc.types[t];
+        return h&&(h.OnBecameVisible!=null||h.OnBecameInvisible!=null||h.OnWillRenderObject!=null);
+    }));
+    const observes=script=>listeners.has(script.$type);
     let imageSource=null,finalImage=null;
-    function canSee(n,camera,planes,cull){
-        if(!n.visible||n.dead||n.prefab||!S.active(n)||!n.kind||n.ui||
-            !((cull?.cullingMask??camera.projection.mask)&(1<<n.layer)))return false;
-        const renderer=S.component(n,'Renderer');
-        if(!renderer||n.levelOwner&&!S.levels.accepts(n,camera))return false;
+    // Cache absolute plane coefficients only for one list construction.
+    // Do not share them across a user callback or another camera.
+    function selection(camera,planes,cull){
+        const set=planes.map(({normal:u,distance})=>({x:u.x,y:u.y,z:u.z||0,distance,
+            a:Math.abs(u.x),b:Math.abs(u.y),c:Math.abs(u.z)}));
+        const lens=camera.projection;
+        const eye=!cull&&lens.layerCullDistances?S.cameras.motion(camera):null;
+        const axis=eye&&!lens.layerCullSpherical?M.rotate(eye.q,M.v(0,0,1)):null;
+        const query={eye,axis,lod:S.levels?.selector(camera),inside(box){
+            const h=box.extents,c=box.center;
+            for(let i=0;i<set.length;i++){
+                const p=set[i];
+                if(p.x*c.x+p.y*c.y+p.z*(c.z||0)+p.distance+p.a*h.x+p.b*h.y+p.c*h.z<0){
+                    // Nearby renderers often fail the same plane. Move that
+                    // test first for this camera list only. Keep inclusive
+                    // boundaries and the exact dot-product evaluation order.
+                    if(i){set[i]=set[0];set[0]=p}
+                    return false;
+                }
+            }
+            return true;
+        }};
+        return n=>canSee(n,camera,planes,cull,query);
+    }
+    function canSee(n,camera,planes,cull,query){
+        if(!n.visible||!n.kind||n.dead||n.prefab||n.ui||
+            !((cull?.cullingMask??camera.projection.mask)&(1<<n.layer))||!S.active(n))return false;
+        if(!S.hasRenderer(n)||n.levelOwner&&!(query?.lod?query.lod(n):S.levels.accepts(n,camera)))return false;
         const box=S.rendererBounds(n);
+        if(query&&!query.inside(box))return false;
         const lens=camera.projection,limit=lens.layerCullDistances?.[n.layer];
         if(cull){
             const cutoff=cull.layerDistances[n.layer];
-            const delta=M.sub(box.center,cull.origin);
             if(cull.spherical){
-                if(cutoff>0&&M.len(delta)-M.len(box.extents)>cutoff)return false;
+                if(cutoff>0&&M.len(M.sub(box.center,cull.origin))-M.len(box.extents)>cutoff)return false;
             }else{
                 const a=cull.forward,e=box.extents;
                 const radius=Math.abs(a.x)*e.x+Math.abs(a.y)*e.y+Math.abs(a.z)*e.z;
                 if(M.dot(box.center,a)-radius>cutoff)return false;
             }
         }else if(limit>0){
-            const eye=S.cameras.motion(camera);
+            const eye=query?.eye||S.cameras.motion(camera);
             const delta=M.sub(box.center,eye.p);
-            const d=lens.layerCullSpherical?M.len(delta):M.dot(delta,M.rotate(eye.q,M.v(0,0,1)));
+            const d=lens.layerCullSpherical?M.len(delta):M.dot(delta,query?.axis||M.rotate(eye.q,M.v(0,0,1)));
             if(d-M.len(box.extents)>limit)return false;
         }
-        return !!S.cameras.geometry('TestPlanesAABB',[planes,box]);
+        return query?true:!!S.cameras.geometry('TestPlanesAABB',[planes,box]);
     }
     function planesFor(n){
         return S.cameras.geometry('CalculateFrustumPlanes',[S.cameras.call('get_cullingMatrix',n,[])]);
@@ -193,9 +221,9 @@ function polyRenderTargets(M,S){
             // A beginCameraRendering listener may reduce detail only for a
             // reflection. Preserve each camera's choice until Lens draws it.
             if(S.levels)S.levels.capture(camera);
-            const planes=planesFor(camera);
-            for(const n of S.visible){
-                if(!n.scripts?.length||!canSee(n,camera,planes))continue;
+            const planes=listeners.size&&planesFor(camera);
+            if(planes)for(const n of S.visible){
+                if(!n.scripts?.some(observes)||!canSee(n,camera,planes))continue;
                 if(!observed.has(n)){
                     observed.add(n);
                     S.hook(n,'OnBecameVisible');
@@ -313,7 +341,7 @@ function polyRenderTargets(M,S){
     }
     function passes(limit=8){
         const list=[];
-        for(const n of S.nodes){
+        for(const n of S.cameras.all()){
             const info=n.projection;
             if(!info?.target||n.universal?.renderType===1||n.dead||n.prefab||!S.active(n)||!n.components.Camera?.$enabled)continue;
             const t=S.visual.texture(info.target);
@@ -528,6 +556,6 @@ function polyRenderTargets(M,S){
         }
         throw Error('Unknown render operation '+type+'.'+name);
     }
-    return {call,make,request,attachments,transfer,data,uploaded,read,render,passes,pool,create,release,isVisible,finishFrame,describe,descriptor,select,blit,clear,encodeClear,canSee,planesFor,get finalImage(){return finalImage},get active(){return active},
+    return {call,make,request,attachments,transfer,data,uploaded,read,render,passes,pool,create,release,isVisible,finishFrame,describe,descriptor,select,blit,clear,encodeClear,canSee,selection,planesFor,get finalImage(){return finalImage},get active(){return active},
         get allocated(){return allocated},get invert(){return invert}};
 }

@@ -17,7 +17,9 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 HDRP_LAB = '.work/HighDefinition/.work/CompatLab'
 LABS = ('.work/SampleLab', '.work/CompatLab', HDRP_LAB, '.work/kit20/PolySpecsArcade', '.work/TwoD/Gem',
-        '.work/TwoD/Harvest', '.work/Dynamics', '.work/Mechanisms')
+        '.work/TwoD/Harvest', '.work/Dynamics', '.work/Mechanisms',
+        '.work/Unity67/Playground', '.work/Unity67/SampleLab', '.work/Unity67/Mechanisms',
+        '.work/Unity67/Gem', '.work/Unity67/Harvest', '.work/Unity67/Bakery')
 RUN = re.compile(r'([a-zA-Z0-9][a-zA-Z0-9_.+-]*)-[0-9a-f]{32}')
 GROUPS = {'Consumer', 'Behaviour', 'Behaviours', 'Raw', 'Cue', 'Arcade', 'Glasswing', 'WindChimes', 'EchoKeys',
           'Trials', 'Diagnostics', 'Direct', 'Simulated', 'Dynamics', 'IK', 'SpriteTrials', 'Tiles'}
@@ -67,6 +69,14 @@ def generated(path, kind):
         return False
     if (path / 'report.json').is_file():
         return bridge(path)
+    if kind == 'TextLayout':
+        # Only complete TypeTrials.cs captures. Never infer ownership
+        # from a UUID or a version file on its own.
+        files = {'version.json', 'text-lines.json', 'text-moves.json', 'native-quads.json',
+                 'categories.json', 'styles.json', 'interaction.json', 'pointer.json'}
+        return (set(p.name for p in path.iterdir()) == files and
+                all(direct(path / key) and (path / key).is_file() for key in files) and
+                bool(metadata(path / 'version.json').get('unity')))
     if kind in ('XR-Survey', '2D-Survey'):
         return (bool(metadata(path / 'results.json').get('unity')) and
                 all(p.is_file() and not p.is_symlink() and p.suffix == '.json' for p in path.iterdir()))
@@ -193,6 +203,13 @@ def inventory(path, cutoff):
     return count, size
 
 
+def idle_project(base):
+    # A batch exporter can be between signing a build and advancing its
+    # latest pointer. Skip the whole project while the Editor owns it.
+    lock = base.parent / 'Temp/UnityLockfile'
+    return not lock.exists() and not lock.is_symlink()
+
+
 def protected(path, pointers):
     return any(p == path or path in p.parents or p in path.parents for p in pointers)
 
@@ -214,7 +231,7 @@ def compact_lab(root, lab, apply, keep, minutes, verbose):
         raise ValueError('Unknown original-scene lab')
     base = root / lab / 'Builds'
     counts = Counter()
-    if not direct(base) or not (base.parent / 'ProjectSettings/ProjectVersion.txt').is_file():
+    if not direct(base) or not idle_project(base) or not (base.parent / 'ProjectSettings/ProjectVersion.txt').is_file():
         return counts
     if apply and not shutil.rmtree.avoids_symlink_attacks:
         raise RuntimeError('This Python cannot safely remove validation directories.')
@@ -285,7 +302,7 @@ def clean(root, apply=False, playground=False, keep=(), minutes=15, verbose=Fals
     cutoff = time.time() - minutes * 60
     for lab in LABS + (('Playground',) if playground else ()):
         base = root / lab / 'Builds'
-        if not direct(base) or not base.is_dir() or not (base.parent / 'ProjectSettings/ProjectVersion.txt').is_file():
+        if not direct(base) or not base.is_dir() or not idle_project(base) or not (base.parent / 'ProjectSettings/ProjectVersion.txt').is_file():
             continue
         counts = Counter()
         pins = list(current(base))

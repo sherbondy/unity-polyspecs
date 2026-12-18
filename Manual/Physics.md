@@ -38,7 +38,7 @@ If a load barely swings, inspect every constraint on the chain. Port Shift uses 
 
 Open the Rigidbody on the hook. Leave **Freeze Position Z** on. Clear **Freeze Rotation X** and **Freeze Rotation Y**. Repeat the same drop in both runtimes. For another mechanism, you can also compare a run with **Enable Preprocessing** disabled on the hinge. Check the rest of the motion before keeping either change.
 
-Unity applies position locks in world space and [rotation locks in the principal inertia frame](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Rigidbody-constraints.html). A locked moment reads back as zero. The exporter preserves custom moments for a later unlock.
+Unity applies position locks in world space and [rotation locks in the principal inertia frame](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Rigidbody-constraints.html). A locked moment reads back as zero. The exporter preserves custom moments for a later unlock.
 
 ### Attach a crate
 
@@ -87,6 +87,22 @@ The [native comparison](../Validation/simulator/lanes-physx.json) and [compact c
 Record `centerOfMass`, `worldCenterOfMass`, `inertiaTensor` and `inertiaTensorRotation` before and after changing a body. When the pivot is offset, compare the body’s position separately from the center used for force and torque. Inspect `automaticCenterOfMass` and `automaticInertiaTensor` after editing a collider. A manually assigned value and a reset can lead to different states.
 
 The [mass comparison](../Validation/simulator/mass.json) runs eight combinations of automatic settings and body mode, including repeated writes. Use the [C# client](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/MassTrial.cs) to reproduce its sequence.
+
+### Check steps and slopes
+
+`CharacterController.Move` takes a displacement. Supply gravity in that displacement if the controller needs to fall. `SimpleMove` takes a horizontal velocity and applies gravity. Read `collisionFlags` and `isGrounded` after the move you care about. Multiple calls during one frame can replace the previous flags.
+
+1. Start with a floor and a box step, then replace the step with a triangle surface. Set height, radius, center, skin width, step offset and slope limit to the values in the game.
+2. Try slow steps and a long stride. Retest with a low ceiling, with a descending start, and on both sides of the slope limit. The controller needs head clearance as well as room to place its foot.
+3. Compare the stopping position and the `Sides`, `Above` and `Below` flags. Check the controller’s layer overrides when a wall only blocks one direction.
+
+The [movement trial](../Validation/simulator/steps.json) replays 1,904 moves across 88 configurations with a 2 mm position tolerance and exact flags, plus eight filtering checks. This portable controller runs even when rigidbodies use PhysX. Exact tangencies, simultaneous contacts and unusual capsule scales can differ. Check the first move where the path diverges.
+
+### Query a moving collider
+
+With `Physics.autoSyncTransforms` disabled, collect transform changes before calling `Physics.SyncTransforms()` if a query needs the new positions immediately. Otherwise let the physics step synchronize them. Automatic synchronization can cost more in scripts that alternate writes with casts.
+
+Rays, shape casts and overlaps share a search structure. The [query trial](../Validation/simulator/rayfield.json) checks 212 results, including compound sweeps, layer changes, trigger handling and movement before and after synchronization. For generated mesh changes, [rebuild the collider](Terrain.md#rebuild-a-mesh-collider) as well.
 
 ### Boundaries of the 3D bridge
 
@@ -171,6 +187,24 @@ Choose a collider in purple and a shape in mint. The solid segment ends at Unity
 
 The [cast records](https://polyspecs.dev/reports/casts.json) cover 1,080 queries from Unity 6000.2.6f2 and the portable JavaScript runtime. Both identified the same target or clear path every time. Of 720 hits, 719 distances agreed within 1 mm. Select **Largest difference** for a circle grazing a polygon corner. The gap there was 4.79 mm. Test grazing contacts if a small change in distance could let a character slip through a gate.
 
+## Reuse a 2D query buffer
+
+Use the [Physics2D overlap](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Physics2D.OverlapCircle.html) overload that accepts a contact filter and an array. Allocate the array once. Only entries below the returned count belong to this query.
+
+```csharp
+readonly Collider2D[] neighbours = new Collider2D[16];
+
+int Nearby(Vector2 point, LayerMask mask)
+{
+    var filter = new ContactFilter2D();
+    filter.SetLayerMask(mask);
+    filter.useTriggers = false;
+    return Physics2D.OverlapCircle(point, 0.25f, filter, neighbours);
+}
+```
+
+A full buffer can mean more objects are in range. Give it room for the busiest group in the scene. Existing scripts can also call the legacy `NonAlloc` overloads. The [Basins trial](../Validation/simulator/basin.json) exercises 47 overloads, including casts, overlaps, layer and depth filters and null buffers. These checks cover the query results. They do not measure dynamic contact or joint accuracy.
+
 ## Move against a wall
 
 Put a BoxCollider2D on a Rigidbody2D. Put a second box on layer 27, two units to the right. A `SlideMovement` with `useNoMove` lets you test the destination before moving anything.
@@ -197,14 +231,14 @@ public class PreviewMove : MonoBehaviour
 }
 ```
 
-With unit boxes and the default contact offset, expect about 0.985 m of horizontal travel in this setup. See [Unity’s Slide API](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Rigidbody2D.Slide.html) for movement options. All 56 wall trials matched the iteration count and ended within 1 mm. Slopes, multiple obstacles, moving ground, gravity and anchoring need separate comparisons. The [Simulator test](../Validation/simulator/slides.json) also checks array and list overloads, contact filters and distance.
+With unit boxes and the default contact offset, expect about 0.985 m of horizontal travel in this setup. See [Unity’s Slide API](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Rigidbody2D.Slide.html) for movement options. All 56 wall trials matched the iteration count and ended within 1 mm. Slopes, multiple obstacles, moving ground, gravity and anchoring need separate comparisons. The [Simulator test](../Validation/simulator/slides.json) also checks array and list overloads, contact filters and distance.
 
 ## Build a moving mechanism
 
 1. Place each moving part on a separate Rigidbody2D. Start with explicit mass, a shared fixed step and one joint. Set the connected body or use an anchor in the world.
 2. Try Distance, Spring, Hinge, Slider, Wheel, Fixed, Friction, Target or Relative Joint 2D. Check anchors, auto configuration, limits, motor direction, enabled collisions and break behavior. PS120 identifies a joint or connection the exporter could not represent.
-3. To add an effector, enable **Used By Effector** on its Collider2D. Match the trigger and layer settings to the effect. Check a platform from both sides. For a conveyor, test a box that is already touching when you change speed. For [buoyancy](https://docs.unity3d.com/6000.0/Documentation/Manual/2d-physics/effectors/buoyancy-effector-2d-reference.html), move the object across the waterline and compare the torque.
-4. Compare collision callbacks and impulses in both directions. The receiving body's [force mask](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Collider2D-forceReceiveLayers.html) and the other body's sending mask both matter. Callback filtering can change which scripts hear about a collision.
+3. To add an effector, enable **Used By Effector** on its Collider2D. Match the trigger and layer settings to the effect. Check a platform from both sides. For a conveyor, test a box that is already touching when you change speed. For [buoyancy](https://docs.unity3d.com/6000.7/Documentation/Manual/2d-physics/effectors/buoyancy-effector-2d-reference.html), move the object across the waterline and compare the torque.
+4. Compare collision callbacks and impulses in both directions. The receiving body's [force mask](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Collider2D-forceReceiveLayers.html) and the other body's sending mask both matter. Callback filtering can change which scripts hear about a collision.
 5. Use one time source. When gameplay owns the step, set `Physics2D.simulationMode` to `SimulationMode2D.Script` and call `Physics2D.Simulate` with the same interval in Unity and the Lens.
 
 The planar module uses a modified [Box2D TypeScript port](https://github.com/lusito/box2d.ts) in the Lens script. Capsules use a rectangle and round end pieces for dynamics. Runtime shape splitting, friction changes, solver ordering and floating-point precision can alter the response. A tall stack or a group of bodies constrained to each other can amplify a small discrepancy. Profile spawning and settling separately.
@@ -216,6 +250,8 @@ For generated footprints, start with `Collider2D.GetShapes`, `CustomCollider2D` 
 Use a [TerrainCollider](Terrain.md) for an editable heightmap. Share the TerrainData with the visible tile and test the holes independently. If the grid is larger than 129 samples per side, collision uses fewer triangles than the height data can describe.
 
 Choose a MeshCollider for a cave, a bridge with space below or a surface where the texture coordinate matters. [Assign sharedMesh](Terrain.md#rebuild-a-mesh-collider) to rebuild after edits or clear the reference to remove collision. The exporter reads the collision mesh separately from the renderer. Triangle surfaces keep an acceleration tree, winding, triangle indices and available UV sets. **Convex** uses a generated hull. A hull can fill a hollow surface and change triangle data. Use a compound of small primitives for a moving object where the gap matters.
+
+For an editable mesh, the exporter can reuse identical source bytes when packing collision geometry. Each collider keeps its original surface when code edits a separate renderer copy. The [grid comparison](../Validation/simulator/packedgrid.json) checks 1,024-vertex grids, shared references, copy-on-access edits and ray hit triangles, normals and UVs.
 
 - Test a front and a back hit. Check `Physics.queriesHitBackfaces`, mirrored transforms, the layer mask and the trigger setting. Cast against the exact Collider to isolate a problematic surface.
 - Try `SphereCast`, `CapsuleCast` or `BoxCast` for a shape with thickness. Use an overlap check at the start. When using non-allocating overloads, read only the returned number of entries and retest with a bigger buffer if it fills.

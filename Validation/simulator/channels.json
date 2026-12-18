@@ -1,0 +1,41 @@
+{
+  "label": "channels",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.channels",
+  "packageSha256": "652ba90098e6d051ba89c059c7d934e125bcb2d32cf388c1d0852c346be51438",
+  "scriptSha256": "0d910f319f6f5504aa5ebf035a82607b56c9f98c205e6ab6e91e741cc665c577",
+  "packageBytes": 799391,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 6,
+  "scripts": 1,
+  "methods": 7,
+  "diagnostics": [
+    "PS118",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 6 objects | 1 meshes | 7 methods | NDK",
+    "60 frames | 6 objects",
+    "Channels | 144 C# checks PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/ChannelsTrial.cs": "1d625711f986d6f07ceb5b96c599ac558ccf6f6ebe3a855dda7ac1b86daaa990",
+      "Editor/ChannelsTrials.cs": "f64f6bf40b050a0119633bc4e0763385af1a8b359b4d184ba2a108e2a9655dc1",
+      "Interop/ChannelsTrace.js": "5c3dc164a4b13a4ef70b436218a443bb6ced4564ce83f5a36db6acda3a9d4b16"
+    },
+    "reference": {
+      "checks": 144,
+      "summary": "Channels PASS"
+    },
+    "samples": []
+  }
+}

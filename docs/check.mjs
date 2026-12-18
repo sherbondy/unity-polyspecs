@@ -7,9 +7,10 @@ import {createHash} from 'node:crypto';
 import {catalog,apiPath,diagnosticIds,bindings,hooks} from './reference.mjs';
 import {tree,namespaces} from './binding-tree.mjs';
 import {bindingPath,reference} from './bindings.mjs';
-import {memberName,splitCall,namespace,namespaceReference,unityReference} from './symbols.mjs';
+import {memberName,splitCall,namespace,namespaceReference,unityReference,sourceRoot} from './symbols.mjs';
 import {samples} from './content.mjs';
 import {recordedFilters} from '../tools/compare-filters.mjs';
+import {editorOf} from '../tools/unity-version.mjs';
 import {checkSummary} from '../tools/release-summary.mjs';
 import {clothFrames} from '../tools/cloth-traces.mjs';
 import {checkManual} from './check-manual.mjs';
@@ -618,6 +619,14 @@ assert.equal(usage.members.length,3536);
         assert(get(path).includes(samples.length+' '),'Update the sample count on '+path);
 }
 const usageLinks=json('/reports/unity-links.json'),surveyNamespaces=new Set();
+const editor=editorOf();
+assert.equal(usageLinks.version,editor.split('.').slice(0,2).join('.'));
+for(const path of ['/start/','/install/','/arcade/','/usage/','/releases/','/support/']){
+    assert(get(path+'index.html').includes(editor),'Missing Unity target on '+path);
+}
+assert(get('/index.html').includes('Unity 6.7 LTS'));
+assert(get('/bindings/index.html').includes('Unity 6.7 LTS Scripting API'));
+assert(reference('Transform','position')[1].includes('/'+usageLinks.version+'/Documentation/ScriptReference/'));
 let linked=0;
 for(const [call] of usage.members){
     const [type,key]=splitCall(call),name=memberName(key);
@@ -626,12 +635,24 @@ for(const [call] of usage.members){
     const link=unityReference(usageLinks,type,name)||unityReference(usageLinks,type);
     if(!link)continue;
     const target=new URL(link[1]);
-    assert.equal(target.origin,'https://docs.unity3d.com');
-    assert(target.pathname.endsWith('.html'));
+    if(link[0]==='Unity C# reference'){
+        assert(target.href.startsWith(sourceRoot)&&target.pathname.endsWith('.cs'));
+        assert.match(target.hash,/^#L[1-9]\d*$/);
+    }else{
+        assert.equal(target.origin,'https://docs.unity3d.com');
+        assert(target.pathname.endsWith('.html'));
+    }
     linked++;
 }
+// An extension package can publish a page called UnityEngine or
+// UnityEngine.UIElements. It must not displace Unity's own module index.
+for(const [group,module] of [['UnityEngine','Core'],['UnityEngine.UIElements','UIElements']]){
+    const [label,url]=namespaceReference(usageLinks,group);
+    assert.equal(label,'Unity '+module+' module');
+    assert.equal(url,'https://docs.unity3d.com/'+usageLinks.version+'/Documentation/ScriptReference/UnityEngine.'+module+'Module.html');
+}
 assert.equal(surveyNamespaces.size,73);
-assert(linked>=3532,linked+' survey members with corresponding reference pages');
+assert.equal(linked,usage.members.length,'Missing Unity documentation or source for a surveyed member');
 for(const group of namespaces){
     const html=get(group.path+'index.html');
     const source=namespaceReference(usageLinks,group.name);
@@ -711,15 +732,26 @@ for(const [key,slug,methods] of listing){
 }
 for(const hook of hooks)assert(routes.get('/bindings/').has('message-'+hook),hook);
 for(const [type,name,end] of [
+    ['TextCore.Text.TextSettings','nativeTextSettings','/TextSettings.cs#L468'],
+    ['TextCore.Text.TextEditingService','Backspace','/TextEditingService.bindings.cs#L28'],
+    ['TextCore.Text.TextSelectionService','MoveLeft','/TextSelectionService.bindings.cs#L194'],
+    ['TextCore.NativeTextGenerationSettings','SetTextBuffer','/NativeTextGenerationSettings.bindings.cs#L82'],
+    ['UnityException','.ctor','/StackTrace.cs#L62'],
+    ['MissingComponentException','.ctor','/StackTrace.cs#L95'],
+    ['ParticleSystemJobs.IParticleSystemJobExtensions','ScheduleBatch','/IJobParticleSystem.cs#L924'],
+    ['Experimental.Rendering.GraphicsDeviceSettings','waitForPresentSyncPoint','/Graphics.bindings.cs#L1694'],
     ['Unity.Profiling.ProfilerMarker','Auto','/Unity.Profiling.ProfilerMarker.Auto.html'],
     ['LODGroup','SetLODs','/LODGroup.SetLODs.html'],
     ['QualitySettings','SetQualityLevel','/QualitySettings.SetQualityLevel.html'],
     ['Unity.Collections.NativeArray\x601','Item','/Unity.Collections.NativeArray_1.Index_operator.html'],
-    ['Unity.Collections.NativeList\x601','Length','#Unity_Collections_NativeList_1_Length'],
+    ['Unity.Collections.NativeList\x601','Length','/Unity.Collections.NativeList_1.Length.html'],
     ['Unity.Collections.NativeArray\x601+Enumerator',undefined,'/Unity.Collections.NativeArray_1.GetEnumerator.html'],
     ['Unity.Jobs.JobHandle','Complete','/Unity.Jobs.JobHandle.Complete.html'],
     ['MonoBehaviour','OnParticleUpdateJobScheduled','/MonoBehaviour.OnParticleUpdateJobScheduled.html'],
-    ['Unity.Mathematics.math','mul','/Unity.Mathematics.math.mul.html'],
+    ['Unity.Mathematics.math','mul','/Unity.Mathematics.math-mul.html'],
+    ['AI.NavMeshBuilder',undefined,'/UnityEngine.AI.NavMeshBuilder.html'],
+    ['AI.NavMeshBuilder','Cancel','/UnityEngine.AI.NavMeshBuilder.Cancel.html'],
+    ['AI.NavMeshBuilder','BuildNavMeshData','/AI.NavMeshBuilder.BuildNavMeshData.html'],
     ['AI.NavMeshAgent','SetDestination','/AI.NavMeshAgent.SetDestination.html'],
     ['Unity.AI.Navigation.NavMeshSurface','BuildNavMesh','#Unity_AI_Navigation_NavMeshSurface_BuildNavMesh'],
     ['AI.NavMeshSurface','BuildNavMesh','#Unity_AI_Navigation_NavMeshSurface_BuildNavMesh'],
@@ -870,6 +902,7 @@ const versions=JSON.parse(readFileSync('docs/releases/versions.json'));
     assert.equal(report.version,kit.version,'Update the benchmark for this SDK');
     assert.equal(report.benchmark,'v1');
     assert.equal(report.total,40);
+    assert(get('/index.html').includes('Benchmark · '+now.passed.length+' of '+report.total+' checks ('+now.score+'%)'));
     assert.deepEqual(report,JSON.parse(readFileSync('Validation/parity.json')));
     assert.equal(report.scope.survey,createHash('sha256').update(readFileSync('Validation/usage.json')).digest('hex'));
     assert.equal(report.scope.names,usage.members.length);
@@ -953,7 +986,8 @@ with zipfile.ZipFile(folder/'harbor-grade.zip') as demo:
 with zipfile.ZipFile(folder/'polyspecs-usage.zip') as scanner:
     assert scanner.testzip() is None
     expected={'LICENSE','tools/usage.py','tools/upstream.py','tools/usage/Program.cs','tools/usage/Usage.csproj',
-              'Validation/projects.lock.json','Validation/usage.json','Playground/Packages/com.polyspecs.bridge/Runtime~/bindings.json'}
+              'Validation/projects.lock.json','Validation/usage.json','Playground/ProjectSettings/ProjectVersion.txt',
+              'Playground/Packages/com.polyspecs.bridge/Runtime~/bindings.json'}
     assert set(scanner.namelist())=={'PolySpecsUsage/'+f for f in expected|{'README.md'}}
     for f in expected:
         assert scanner.read('PolySpecsUsage/'+f)==Path(f).read_bytes()

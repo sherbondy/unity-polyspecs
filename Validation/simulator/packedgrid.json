@@ -1,0 +1,40 @@
+{
+  "label": "packedgrid",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.packedgrid",
+  "packageSha256": "f9724e009b12b8bfdefb1553aa08db41339a71d63dc2f2a2b7fdef4e8ee75be0",
+  "scriptSha256": "fa8e80aae0c4a6327a126b71ff7c87bc94456c54de91befee21367f4408bc45d",
+  "packageBytes": 827525,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 1922,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 4,
+  "scripts": 1,
+  "methods": 11,
+  "diagnostics": [
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4 objects | 1 meshes | 11 methods | NDK",
+    "60 frames | 4 objects",
+    "PackedGrid | 30 C# checks PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/PackedGridTrial.cs": "79cf5be352e629c37e6fccf17f144fe9fe714a9c1455e6b84c9b0b43f2d8d9dc",
+      "Editor/PackedGridTrials.cs": "8f7b9766d5390c5b96a726f220620be36289c24e4c2c752e2f6da00fb1d3fd8c",
+      "Interop/PackedGridTrace.js": "0e146e190cf428b16a83e6a15456c1a0e599b0e553ed02d8c81f38fb56f4c3eb"
+    },
+    "reference": {
+      "checks": 30,
+      "summary": "PackedGrid PASS"
+    },
+    "samples": []
+  }
+}

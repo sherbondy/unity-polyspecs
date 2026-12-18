@@ -1,4 +1,4 @@
-function polyDecode(def,decode,native) {
+function polyDecode(def,decode,native,compact=false) {
     const bytes=decode(def.v),indices=decode(def.i);
     const count=(bytes.length-40)/14;
     if(!Number.isInteger(count)||count<=0||count>65535||indices.length%6!==0||!indices.length)throw Error('Bad mesh record');
@@ -23,13 +23,15 @@ function polyDecode(def,decode,native) {
             output[k+6]=u(p+10,3);output[k+7]=u(p+12,4);
         }
     }
-    const ix=[];
+    // Static uploads can exceed hundreds of thousands of elements. Keep
+    // their native element widths through validation and mesh assembly.
+    const ix=compact?new Uint16Array(indices.length/2):new Array(indices.length/2);
     for(let i=0;i<indices.length;i+=2) {
         const j=indices[i]+256*indices[i+1];
         if(j>=count)throw Error('Index outside mesh');
-        ix.push(j);
+        ix[i/2]=j;
     }
-    const result={vertices:Array.from(output),indices:ix};
+    const result={vertices:compact?output:Array.from(output),indices:ix};
     if(def.tangent!==undefined){
         const data=decode(def.tangent);
         if(data.length!==count*4)throw Error('Invalid mesh tangent stream');
@@ -50,16 +52,17 @@ function polyDecode(def,decode,native) {
         if(!Array.isArray(inverse)||inverse.length<1||inverse.length>255||raw.length!==count*12||
             inverse.some(m=>!Array.isArray(m)||m.length!==16||m.some(x=>!Number.isFinite(x)||Math.abs(x)>1e8)))
             throw Error('Invalid inverse bind matrices or weights');
-        const bones=[],weights=[];
+        const bones=compact?new Uint8Array(count*4):new Array(count*4);
+        const weights=compact?new Float64Array(count*4):new Array(count*4);
         for(let i=0;i<raw.length;i+=12){
             let sum=0;
             for(let j=i;j<i+12;j+=3){
                 const bone=raw[j],weight=raw[j+1]+256*raw[j+2];
                 if(bone>=inverse.length)throw Error('Invalid joint index');
-                bones.push(bone);weights.push(weight);sum+=weight;
+                bones[j/3]=bone;weights[j/3]=weight;sum+=weight;
             }
             if(Math.abs(65535-sum)>3)throw Error('Invalid skin weight sum');
-            for(let j=weights.length-4;j<weights.length;j++)weights[j]/=sum;
+            for(let j=i/3;j<i/3+4;j++)weights[j]/=sum;
         }
         if(def.skin.collapsed)for(const i of def.skin.collapsed){
             if(!Number.isInteger(i)||i<0||i>=count||bones[i*4]!==inverse.length-1||weights[i*4]!==1)

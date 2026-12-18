@@ -134,7 +134,11 @@ function polyValueContracts(M,S){
         if(Number.isInteger(id))return S.run(id,[S.receiver(obj)]);
         if(typeof obj==='number')return Number.isInteger(obj)?obj|0:M.floatHash(obj);
         if(typeof obj==='boolean')return +obj;
-        if(typeof obj==='object'&&!obj.$box&&!obj.$struct)return identity(obj);
+        if(typeof obj==='object'&&!obj.$box&&!obj.$struct){
+            if(Number.isInteger(types.$entityHash)&&(obj.$node||obj.$asset||S.matches(obj,'Object')))
+                return S.run(types.$entityHash,[S.entityId(obj)]);
+            return identity(obj);
+        }
         if(obj.$box){
             const v=obj.value;
             if(v?.$i64)return v.hi^v.lo;

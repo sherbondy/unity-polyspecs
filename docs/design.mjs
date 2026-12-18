@@ -82,16 +82,17 @@ export function orbit(){
     <div class="game-buttons"><button data-paths>Show paths</button><button data-restart>Reset</button><button data-exit>${icon('close')}Exit</button></div></div>
     </div>`;
 }
-export function home(version,block,example){
+export function home(version,block,example,parity){
+    const passed=parity.releases[version].passed.length;
     const outline=[
-        ['code','Translate the game','PolySpecs reads your scenes and compiles the C# they use into a small JavaScript runtime. Analyze flags unsupported calls before you build.','/workflow/'],
-        ['box','Pack what you use','The exporter omits the Unity player, packs shared assets once and can shrink textures to target 23 MB. It rejects signed packages over 25 MB.','/build/'],
-        ['device','Play on the glasses','The Lens runs the game locally. PolySpecs maps supported Unity calls to rendering, physics and hand input. Compare a full round with Unity in the simulator and on SPECS.','/device/']
+        ['code','Translate the game','PolySpecs follows the C# calls in your scenes and compiles the code they use to JavaScript. Run Analyze to find unsupported calls before you build.','/workflow/'],
+        ['box','Pack what you use','PolySpecs leaves out the Unity player, packs shared assets once and targets 23 MB. You can host larger media separately. Signed Lenses over 25 MB fail the build.','/build/'],
+        ['device','Play on the glasses','The Lens runs your game locally. PolySpecs maps rendering, physics and hand input to SPECS. Test in Lens Studio, then play a full round on the glasses.','/device/']
     ];
     return `<main id="main" class="landing">
     <section class="hero"><div class="space"></div><div class="hero-copy">
     <a class="eyebrow release" href="/releases/"><b></b>Developer preview <span>/</span> v${version}</a>
-    <h1>PolySpecs</h1><p>Build games for <strong>Snap SPECS</strong> in Unity. Bring your C# gameplay, 3D scenes and hand interactions to the glasses.</p>
+    <h1>PolySpecs</h1><p>Build games for <strong>Snap SPECS</strong> in Unity 6.7 LTS. Bring your C# gameplay, 3D scenes and hand interactions to the glasses.</p>
     <div class="actions">${pill('/start/','Get started','primary')}${pill('/api/',icon('code')+'API reference')}</div>
     </div>${orbit()}</section>
     <section id="how-it-works" class="inner pathway" aria-labelledby="how-title"><div class="section-head"><h2 id="how-title">How it works</h2><a href="/support/">Check compatibility</a></div>
@@ -99,7 +100,7 @@ export function home(version,block,example){
     <div class="package-example"><a href="/samples/orbit-foundry/">Orbit Foundry</a>
         <span class="size-track" aria-hidden="true"><i style="width:${100*example.packageBytes/25000000}%"></i></span>
         <a class="size-reading" href="/reports/arcade/orbit-foundry.json" title="Inspect the tested Lens"><strong>${(example.packageBytes/1e6).toFixed(2)} MB</strong> / 25 MB</a>
-        <a class="stage-check" href="/benchmark/">Parity benchmark ${icon('arrow')}</a>
+        <a class="stage-check" href="/benchmark/">Benchmark · ${passed} of ${parity.total} checks (${parity.releases[version].score}%) ${icon('arrow')}</a>
     </div></section>
     <section class="examples"><div class="inner"><div class="section-head"><h2>Explore the samples</h2><a href="/samples/">All ${samples.length} scenes</a></div>
     <div class="sample-grid">${[samples[0],samples[1],samples[2]].map(sampleTile).join('')}</div></div></section>
@@ -127,7 +128,7 @@ export function layout({path,title,description,body,category='',toc=[],wide=fals
     <script>try{document.documentElement.dataset.mode=localStorage.getItem('ps.mode')==='light'?'light':'dark'}catch{}</script>
     <link rel="preload" href="/assets/geist.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/styles.css"><script type="module" src="/assets/guide.js"></script>
-    ${path==='/packages/'?'<script type="module" src="/assets/packages.js"></script>':path==='/benchmark/'?'<script type="module" src="/assets/benchmark.js"></script>':path==='/archive/'?'<script type="module" src="/assets/archive.js"></script>':isHome?'<script type="module" src="/assets/orbit.js"></script>':path==='/ui/'?'<script type="module" src="/assets/canvas.js"></script>':path==='/terrain/'?'<script type="module" src="/assets/breakwater.js"></script>':path==='/audio/'?'<script type="module" src="/assets/echo.js"></script>':path==='/controls/'?'<script type="module" src="/assets/updraft.js"></script>':path==='/volumes/'?'<script type="module" src="/assets/volumes.js"></script>':path==='/renderer-features/'?'<script type="module" src="/assets/filters.js"></script>':path==='/cameras/'?'<script type="module" src="/assets/fieldnotes.js"></script>':path==='/navigation/'?'<script type="module" src="/assets/brook.js"></script>':path==='/humanoid/'?'<script type="module" src="/assets/stride.js"></script>':path==='/playables/'?'<script type="module" src="/assets/rail.js"></script>':path==='/forms/'?'<script type="module" src="/assets/desk.js"></script>':path==='/toolkit/'?'<script type="module" src="/assets/sky.js"></script>':path==='/rebinding/'?'<script type="module" src="/assets/picker.js"></script>':path==='/generation/'?'<script type="module" src="/assets/inline.js"></script>':''}</head>
+    ${path==='/packages/'?'<script type="module" src="/assets/packages.js"></script>':path==='/benchmark/'?'<script type="module" src="/assets/benchmark.js"></script>':path==='/archive/'?'<script type="module" src="/assets/archive.js"></script>':isHome?'<script type="module" src="/assets/orbit.js"></script>':path==='/ui/'?'<script type="module" src="/assets/canvas.js"></script>':path==='/terrain/'?'<script type="module" src="/assets/breakwater.js"></script>':path==='/audio/'?'<script type="module" src="/assets/echo.js"></script>':path==='/controls/'?'<script type="module" src="/assets/updraft.js"></script>':path==='/volumes/'?'<script type="module" src="/assets/volumes.js"></script>':path==='/renderer-features/'?'<script type="module" src="/assets/filters.js"></script>':path==='/cameras/'?'<script type="module" src="/assets/fieldnotes.js"></script>':path==='/navigation/'?'<script type="module" src="/assets/brook.js"></script>':path==='/humanoid/'?'<script type="module" src="/assets/stride.js"></script>':path==='/playables/'?'<script type="module" src="/assets/rail.js"></script>':['/performance/','/text-input/'].includes(path)?'<script type="module" src="/assets/flight.js"></script>':path==='/forms/'?'<script type="module" src="/assets/desk.js"></script>':path==='/toolkit/'?'<script type="module" src="/assets/sky.js"></script>':path==='/rebinding/'?'<script type="module" src="/assets/picker.js"></script>':path==='/generation/'?'<script type="module" src="/assets/inline.js"></script>':''}</head>
     <body class="${isHome?'home':'guide'}"><a class="skip" href="#main">Skip to content</a>${header(path)}
     ${isHome?body:content(path,category,body,toc,wide)}
     <footer><div class="footer-inner"><div>${brand}<p>Independent, open-source tooling for Unity and Snap SPECS.</p></div>

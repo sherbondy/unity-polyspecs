@@ -178,8 +178,6 @@ namespace PolySpecs.Editor
                 }
                 if(!(source is AnimatorController controller))
                     throw new NotSupportedException("Animator needs an Animator Controller or one level of clip overrides.");
-                if(animator.applyRootMotion&&!scene.humanTargets.ContainsKey(target))
-                    Warn("PS135","Generic root motion extraction is omitted. Animate the root transform explicitly.");
                 // ExportPlayableClips will fill the reference after all roots
                 // are known. Avoid sampling every curve per instance first.
                 var config=scene.scripts.UsesOverrides?new JObject():Machine(controller);
@@ -368,6 +366,79 @@ namespace PolySpecs.Editor
                 return (JObject)clips[Clip(source)];
             }
 
+            static readonly Dictionary<string,string> ParticleScalars=new Dictionary<string,string>{
+                {"InitialModule.startDelay","delay"},{"InitialModule.startLifetime","life"},
+                {"InitialModule.startSpeed","speed"},{"InitialModule.startSize","size"},
+                {"InitialModule.startSizeY","height"},{"InitialModule.startSizeZ","depth"},
+                {"InitialModule.startRotation","spin"},{"InitialModule.startRotationX","spinX"},
+                {"InitialModule.startRotationY","spinY"},{"InitialModule.gravityModifier","gravity"},
+                {"EmissionModule.rateOverTime","rate"},{"EmissionModule.rateOverDistance","distance"}
+            };
+            static string ParticleKey(string path)
+            {
+                int stop=path.LastIndexOf('.');
+                if(stop<0)return null;
+                string field=path.Substring(0,stop),part=path.Substring(stop+1);
+                if((field=="InitialModule.startColor.maxColor"||field=="InitialModule.startColor.minColor")&&
+                    part.Length==1&&"rgba".Contains(part))
+                    return "ps:tint:"+(field.EndsWith("minColor",StringComparison.Ordinal)?"min":"max")+":"+part;
+                if(!ParticleScalars.TryGetValue(field,out var key)||(part!="scalar"&&part!="minScalar"))return null;
+                return "ps:"+key+":"+(part=="scalar"?"max":"min");
+            }
+
+            // Resolve the path against the compiled type. Unity resolves nested
+            // structs but excludes script arrays and lists from animation. Never
+            // interpret an arbitrary clip label as a JavaScript property.
+            string ScriptKey(Type type,string path)
+            {
+                if(!typeof(MonoBehaviour).IsAssignableFrom(type)||!scene.scripts.Compiles(type))return null;
+                var names=path.Split('.');
+                var segments=new List<string>();
+                Type current=type;
+                for(int i=0;i<names.Length;i++){
+                    FieldInfo field=null;
+                    for(var owner=current;owner!=null&&owner!=typeof(MonoBehaviour);owner=owner.BaseType){
+                        field=owner.GetField(names[i],BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.DeclaredOnly);
+                        if(field!=null)break;
+                    }
+                    if(field==null||field.IsInitOnly||field.IsLiteral||field.IsDefined(typeof(NonSerializedAttribute))||
+                        (!field.IsPublic&&!field.IsDefined(typeof(SerializeField)))||
+                        typeof(UnityEngine.Object).IsAssignableFrom(field.FieldType))return null;
+                    current=field.FieldType;
+                    if(current.IsArray||current.IsGenericType&&current.GetGenericTypeDefinition()==typeof(List<>))return null;
+                    segments.Add(field.Name);
+                }
+                string kind=current==typeof(float)?"f":current==typeof(bool)?"b":current==typeof(int)||current.IsEnum?"i":null;
+                return kind==null?null:"field:"+kind+":"+TypeKey(type)+":"+string.Join(".",segments);
+            }
+
+            static string BlockKey(string property)
+            {
+                if(property.Length==0)return null;
+                int dot=property.LastIndexOf('.');
+                if(dot<0)return "block:f:"+property;
+                if(dot==0||dot!=property.Length-2)return null;
+                string part=property.Substring(dot+1);
+                string kind="xyzw".Contains(part)?"v":"rgba".Contains(part)?"c":null;
+                return kind==null?null:"block:"+kind+":"+property.Substring(0,dot)+":"+part;
+            }
+
+            string RectKey(string property)
+            {
+                if(property.Length<3||property[property.Length-2]!='.'||!"xy".Contains(property.Last()))return null;
+                string name;
+                switch(property.Substring(0,property.Length-2)){
+                    case "m_AnchorMin":name="anchorMin";break;
+                    case "m_AnchorMax":name="anchorMax";break;
+                    case "m_AnchoredPosition":name="anchoredPosition";break;
+                    case "m_SizeDelta":name="sizeDelta";break;
+                    case "m_Pivot":name="pivot";break;
+                    default:return null;
+                }
+                scene.data["layout"]=true;
+                return "rect:"+name+":"+property.Last();
+            }
+
             int Clip(AnimationClip source)
             {
                 var clip=overrides.TryGetValue(source,out var substitute)?substitute:source;
@@ -385,12 +456,24 @@ namespace PolySpecs.Editor
                 int omitted=0;
                 string example="";
                 Transform Node(EditorCurveBinding channel)=>!target?null:string.IsNullOrEmpty(channel.path)?target.transform:target.transform.Find(channel.path);
-                foreach(var channel in AnimationUtility.GetCurveBindings(clip))
+                var settings=AnimationUtility.GetAnimationClipSettings(clip);
+                var reference=settings.hasAdditiveReferencePose?settings.additiveReferencePoseClip:null;
+                var curves=AnimationUtility.GetCurveBindings(clip);
+                bool generic=human<0&&!clip.legacy&&curves.Any(GenericRoot);
+                foreach(var channel in curves)
                 {
                     if(human>=0&&channel.type==typeof(Animator)&&MuscleChannel(channel.propertyName))continue;
+                    if(generic&&GenericRoot(channel))continue;
                     var t=Node(channel);
                     string p=channel.propertyName,key=null;
-                    if(channel.type==typeof(Transform))
+                    // Imported custom curves live on the root Animator. A clip may
+                    // be shared by controllers with different parameter tables.
+                    // Match the entire property name (including dots) at binding.
+                    if(channel.type==typeof(Animator)&&!clip.legacy&&string.IsNullOrEmpty(channel.path)&&
+                        !string.IsNullOrEmpty(p)&&!MuscleChannel(p)&&!GenericRoot(channel))
+                        key="param:"+p;
+                    if(channel.type==typeof(RectTransform))key=RectKey(p);
+                    if(typeof(Transform).IsAssignableFrom(channel.type))
                     {
                         if(p.StartsWith("m_LocalPosition."))key="p."+p.Last();
                         if(p.StartsWith("m_LocalScale."))key="s."+p.Last();
@@ -411,13 +494,10 @@ namespace PolySpecs.Editor
                         if(p.StartsWith("m_Color.")||p.StartsWith("material._Color.")||p.StartsWith("material._BaseColor."))key="color."+p.Last();
                     }
                     if(channel.type==typeof(UnityEngine.UI.Image)&&p=="m_FillAmount")key="imageFill";
-                    if(typeof(Renderer).IsAssignableFrom(channel.type)&&p.StartsWith("material._",StringComparison.Ordinal)){
-                        var property=p.Substring(9);
-                        if(property.StartsWith("_EmissionColor.",StringComparison.Ordinal))key="tint:_EmissionColor."+property.Last();
-                        if(property=="_Metallic"||property=="_Smoothness"||property=="_Glossiness"||
-                            property=="_GlossMapScale"||property=="_Cutoff"||property=="_BumpScale"||
-                            property=="_OcclusionStrength")key="scalar:"+property;
-                    }
+                    if(typeof(Renderer).IsAssignableFrom(channel.type)&&p.StartsWith("material.",StringComparison.Ordinal))
+                        key=BlockKey(p.Substring(9));
+                    if(channel.type==typeof(CanvasGroup)&&p=="m_Alpha")key="canvas:alpha";
+                    if(channel.type==typeof(ParticleSystem))key=ParticleKey(p);
                     if(channel.type==typeof(Light)){
                         if(p.StartsWith("m_Color.",StringComparison.Ordinal))key="lampColor."+p.Last();
                         if(p=="m_Intensity")key="lampPower";
@@ -432,9 +512,10 @@ namespace PolySpecs.Editor
                         if(p=="m_Enabled")key="groupEnabled";
                         if(p=="m_SortAtRoot")key="groupRoot";
                     }
-                    if(channel.type.FullName=="Unity.Cinemachine.CinemachineCamera"){
+                    if(channel.type.FullName=="Unity.Cinemachine.CinemachineCamera"&&!scene.scripts.Compiles(channel.type)){
                         if(p=="Lens.OrthographicSize")key="cineSize";
                         if(p=="Lens.FieldOfView")key="cineFov";
+                        if(p=="Lens.Dutch")key="cineDutch";
                     }
                     if(channel.type.FullName=="UnityEngine.Rendering.Universal.Light2D"){
                         if(p.StartsWith("m_Color.",StringComparison.Ordinal))key="planarColor."+p.Last();
@@ -453,6 +534,7 @@ namespace PolySpecs.Editor
                     if(channel.type.Namespace==IKNamespace&&p=="m_Weight")
                         key=channel.type.Name=="IKManager2D"?"ikManagerWeight":"ikSolverWeight";
                     if(channel.type==typeof(GameObject)&&p=="m_IsActive")key="active";
+                    if(key==null&&typeof(MonoBehaviour).IsAssignableFrom(channel.type)&&(!target||t&&t.GetComponent(channel.type)))key=ScriptKey(channel.type,p);
                     if(key==null||target&&(!t||scene.Id(t)==0)){omitted++;example=p;continue;}
                     var curve=AnimationUtility.GetEditorCurve(clip,channel);
                     if(curve==null||curve.length==0)continue;
@@ -465,7 +547,7 @@ namespace PolySpecs.Editor
                     }
                     else if(curve.keys.All(k=>k.value==curve[0].value&&k.inTangent==0f&&k.outTangent==0f))
                         values.Add(curve[0].value);
-                    else if(key=="order"||key=="groupOrder"||key=="groupRoot"||key=="groupEnabled"||key=="ikFlip"||key=="planarEnabled"||key=="lampEnabled"||key=="visible"||key=="flipX"||key=="flipY"||key=="active"||
+                    else if(key.StartsWith("field:b:",StringComparison.Ordinal)||key.StartsWith("field:i:",StringComparison.Ordinal)||key=="order"||key=="groupOrder"||key=="groupRoot"||key=="groupEnabled"||key=="ikFlip"||key=="planarEnabled"||key=="lampEnabled"||key=="visible"||key=="flipX"||key=="flipY"||key=="active"||
                         curve.keys.All(k=>float.IsInfinity(k.inTangent)||float.IsInfinity(k.outTangent)))
                     {
                         foreach(var frame in curve.keys){times.Add(frame.time);values.Add(frame.value);}
@@ -486,6 +568,12 @@ namespace PolySpecs.Editor
                         for(int j=0;j<=steps;j++)values.Add((float)Math.Round(curve.Evaluate(j*clip.length/steps),6));
                     }
                     var item=new JObject{{"key",key},{"values",values}};
+                    if(reference&&key!="spriteHash")
+                    {
+                        var baseline=reference==clip?curve:AnimationUtility.GetEditorCurve(reference,channel);
+                        if(baseline!=null&&baseline.length>0)
+                            item["reference"]=baseline.Evaluate(settings.additiveReferencePoseTime);
+                    }
                     if(target)item["id"]=scene.Id(t);else item["path"]=channel.path;
                     if(times.Count>0)item["times"]=times;
                     if(tangents.Count>0)item["tangents"]=tangents;
@@ -537,10 +625,11 @@ namespace PolySpecs.Editor
                     if(!handled&&signal.messageOptions==SendMessageOptions.RequireReceiver)
                         Warn("PS138","No portable receiver for "+clip.name+"."+signal.functionName+". Use zero arguments or one float, int or string.");
                 }
-                if(human<0&&tracks.Count==0&&events.Count==0)
+                if(human<0&&!generic&&tracks.Count==0&&events.Count==0)
                     Warn("PS139",clip.name+" has no exported tracks or events. This state keeps time without applying a pose.");
                 var record=new JObject{{"name",clip.name},{"time",clip.length},{"legacy",clip.legacy},{"wrapMode",(int)clip.wrapMode},{"frameRate",clip.frameRate},{"loop",clip.isLooping},{"tracks",tracks},{"events",events}};
                 if(human>=0)record["human"]=human;
+                else if(generic)record["motionRoot"]=scene.GenericMotion(clip);
                 clips.Add(record);
                 return index;
             }

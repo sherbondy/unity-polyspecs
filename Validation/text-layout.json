@@ -1,0 +1,42 @@
+{
+  "unity": "6000.7.1f1",
+  "layout": {
+    "samples": 152,
+    "fields": 10478,
+    "glyphs": 1106,
+    "cursors": 1217,
+    "elided": 3,
+    "peak": 0.046875,
+    "rounded": 2
+  },
+  "quads": {
+    "elements": 48,
+    "fields": 816,
+    "peak": 0.03125
+  },
+  "edits": {
+    "actions": 52,
+    "strings": 20,
+    "measurements": 31616,
+    "states": 31616,
+    "selections": 2376
+  },
+  "interactions": {
+    "assertions": 5936
+  },
+  "errors": 0,
+  "sources": {
+    "Playground/Packages/com.polyspecs.bridge/Runtime~/fontEngine.js": "1f30bd61081896c8e4027c175cbd745f9a49f7c11c3b731af9f91c2d4c9dec2c",
+    "Playground/Packages/com.polyspecs.bridge/Runtime~/textCore.js": "8f0429ff5c4e5f1aa1f6e4d7e7711143a4880eec455257eff62a80da8ce838a8",
+    "Playground/Packages/com.polyspecs.bridge/Runtime~/textRuns.js": "ab41dc8c9f83b1e96dd4959f0ba629c3a5e75aa607a2cc3a0acbf81ef497fe00",
+    "Playground/Packages/com.polyspecs.bridge/Runtime~/textEditing.js": "c9b111d28a5add42aba120498f1ef604723435119e2531f764770fe46e5ffc28",
+    "Playground/Packages/com.polyspecs.bridge/Native~/build-text.py": "60f670a60550e0e64506084b6bf208e9646cdfa183a3dd4cac108a48ca991381",
+    "Playground/Packages/com.polyspecs.bridge/Native~/text/CMakeLists.txt": "2f9de71d557bd79b723c42325dea8b3d9c1627d570a536882c57e605dac9fcf6",
+    "Playground/Packages/com.polyspecs.bridge/Native~/text/face.cpp": "33c3487a3dbbe7d07a4a5078b502c82357328805e216b189cd6367ad1f54a5d9",
+    "Playground/Packages/com.polyspecs.bridge/Native~/text/shape.hpp": "ed15c050f491fcbeaeaa56d135207c85a90a424c83566bd78b9b839ece2f5ec2",
+    "Playground/Packages/com.polyspecs.bridge/Native~/prebuilt/libpolyspecstext.so": "cfb2807ed4eacbb20b164412a4897583f963bb81ed1bab298282f48c9c4f82d9",
+    "Playground/Packages/com.polyspecs.bridge/Native~/prebuilt/libpolyspecstext.dylib": "d5d03d323e4432df5bee62f128018e3dd399d60adaad7e90bcd0ead0d4e4452b",
+    "Validation/Editor/TypeTrials.cs": "bbd7f5d06986f5ef4135b155a831656ba035d12781e3f713e9b485a073823be4",
+    "tools/text-layout.mjs": "5a5fd69934cca12a7fa0af7755f47b9b10252e4fd06e0a9fb640f659e5ad4fa1"
+  }
+}

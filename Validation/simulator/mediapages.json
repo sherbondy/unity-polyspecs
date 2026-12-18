@@ -1,0 +1,82 @@
+{
+  "label": "mediapages",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.mediapages",
+  "packageSha256": "26e495432d2833a445804841dabb61ec75e8df2e800dff45876464b58908451d",
+  "scriptSha256": "9daeb423ccd4180d68c1f21f25adbeee3a523670b6a8ed4e4a3540e9dd7b719a",
+  "packageBytes": 782989,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2048,
+  "textures": 1,
+  "nativeBytes": 219616,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 6,
+  "diagnostics": [
+    "PS456",
+    "PS319",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 3 objects | 1 meshes | 6 methods | NDK",
+    "60 frames | 3 objects",
+    "MediaPages | 13 C# checks PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/MediaPagesTrial.cs": "37eb20db3a439ba650b26c53998fe02854aa80f0d71d914096d390460a09185e",
+      "Editor/MediaPagesTrials.cs": "f57a5884f8b65b936300053abe31768b365ecaea398924ad51229e1b1544bbc7",
+      "Interop/MediaPagesTrace.js": "c2f0df732718df27e365cf96332c1e510466c54aa3b3a46e0c1ea3ea0f0cf5f2"
+    },
+    "reference": {
+      "checks": 13,
+      "summary": "MediaPages PASS"
+    },
+    "samples": [],
+    "media": {
+      "pages": [
+        [
+          "469614e74a05fd111bccaa69212fc79e7808d71d96d15139a01a7da2aaba7b0b",
+          2097152
+        ],
+        [
+          "bb14cde2160527923591ff8faaaff0b46e95e185b1cc5da1dc55c7cfd08d929b",
+          766943
+        ]
+      ],
+      "entries": [
+        [
+          "audio",
+          "952b238451b64b421b34",
+          7209
+        ],
+        [
+          "v",
+          "c494e926023ff8f90cb47d1ce379ee31",
+          15286
+        ],
+        [
+          "i",
+          "c494e926023ff8f90cb47d1ce379ee31",
+          12288
+        ],
+        [
+          "image",
+          "5abf77129e40b002a7f1129e",
+          2818413
+        ],
+        [
+          "mesh",
+          0,
+          10899
+        ]
+      ],
+      "bytes": 2864095
+    }
+  }
+}

@@ -33,7 +33,7 @@ try
             using(var prop=obj.GetIterator())
                 while(prop.Next(true))
                     if(prop.propertyType==SerializedPropertyType.ObjectReference&&
-                       prop.objectReferenceValue==null&&prop.objectReferenceInstanceIDValue!=0)
+                       prop.objectReferenceValue==null&&prop.objectReferenceEntityIdValue!=EntityId.None)
                         broken.Add(tr.name+"."+c.GetType().Name+"."+prop.propertyPath);
         }
         bool desk=scene.name=="Ferry Desk";

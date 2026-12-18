@@ -11,7 +11,7 @@ import {polyScene} from './runtime.mjs';
 const sdk='Playground/Packages/com.polyspecs.bridge/';
 const ledger='Validation/font-metrics.json';
 const inputs=['Runtime~/fontEngine.js','Native~/build-text.py','Native~/text/CMakeLists.txt','Native~/text/face.cpp',
-    'Native~/text/face.hpp','Native~/text/binding.cpp','Native~/text/node.cpp','Native~/text/options.h','Native~/text/modules.h',
+    'Native~/text/face.hpp','Native~/text/shape.hpp','Native~/text/binding.cpp','Native~/text/node.cpp','Native~/text/options.h','Native~/text/modules.h',
     'Native~/prebuilt/libpolyspecstext.so','Native~/prebuilt/libpolyspecstext.dylib'].map(k=>sdk+k).concat('Validation/Editor/FontTrials.cs');
 const digest=()=>Object.fromEntries(inputs.map(path=>[path,createHash('sha256').update(readFileSync(path)).digest('hex')]));
 export function verifyFontMetrics(t=JSON.parse(readFileSync(ledger))){

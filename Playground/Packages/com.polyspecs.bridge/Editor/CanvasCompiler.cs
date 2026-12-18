@@ -42,7 +42,11 @@ namespace PolySpecs.Editor
                 // Unity's + button inserts a blank persistent slot. Preserve
                 // diagnostics for dangling object IDs, types or method names.
                 if(!target&&string.IsNullOrEmpty(name)&&
+#if UNITY_6000_4_OR_NEWER
+                    call?.FindPropertyRelative("m_Target")?.objectReferenceEntityIdValue==EntityId.None&&
+#else
                     call?.FindPropertyRelative("m_Target")?.objectReferenceInstanceIDValue==0&&
+#endif
                     string.IsNullOrEmpty(call.FindPropertyRelative("m_TargetAssemblyTypeName")?.stringValue)){
                     output.Add(new JObject{{"missing",true},{"name",name??""},{"state",(int)state}});
                     continue;

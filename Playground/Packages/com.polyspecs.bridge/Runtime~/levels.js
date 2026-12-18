@@ -104,8 +104,13 @@ function polyLevels(M,S){
     // The LODGroup diameter is scaled by the largest world axis. Unity
     // uses distance to the group's reference point, not a renderer origin.
     function sphere(x){
-        const s=S.world(x.$node).s;
-        return {p:S.project(x.$node,x.localReferencePoint),size:x.size*Math.max(Math.abs(s.x),Math.abs(s.y),Math.abs(s.z))};
+        const pose=S.world(x.$node),p=x.localReferencePoint,c=x.$extent;
+        // The world snapshot changes for any local or ancestor edit, even
+        // when a parent shear leaves the lossy scale unchanged.
+        if(c&&c.pose===pose&&c.x===p.x&&c.y===p.y&&c.z===p.z&&c.d===x.size)return c;
+        const s=pose.s;
+        return x.$extent={pose,x:p.x,y:p.y,z:p.z,d:x.size,
+            p:S.project(x.$node,p),size:x.size*Math.max(Math.abs(s.x),Math.abs(s.y),Math.abs(s.z))};
     }
     function capture(n){
         const q=S.host.level;
@@ -114,31 +119,61 @@ function polyLevels(M,S){
     function settings(n){
         return n?.detail?.frame===S.time.frameCount?n.detail:S.host.level;
     }
-    function select(x,extent,eye,image,quality){
+    function select(x,extent,eye,image,quality,focal){
         if(!x.$enabled||!S.active(x.$node))return -1;
         if(x.forced>=0)return 1<<x.forced;
-        const span=image.ortho?image.size:2*len(sub(extent.p,eye))*Math.tan(image.fov*.5);
+        const span=image.ortho?image.size:2*len(sub(extent.p,eye))*(focal??Math.tan(image.fov*.5));
         const h=extent.size*(quality.lodBias??1)/Math.max(1e-8,span);
         const first=clamp(quality.maximumLODLevel||0,0,Math.max(x.levels.length-1,0));
         for(let i=first;i<x.levels.length;i++)if(h>=x.levels[i].screenRelativeTransitionHeight)return 1<<i;
         return 0;
     }
-    function prepare(primary,views){
-        const bits=[];
+    function prepare(primary,views,count=views.length){
+        const bits=[],configs=[];
+        for(let i=0;i<count;i++){
+            const e=views[i];
+            if(!e.used)continue;
+            const eye=e.pose.p,image=e.image,quality=e.detail||settings(e.node);
+            // Multiple passes may differ only in aspect ratio or render
+            // target. Relative LOD height depends on vertical projection.
+            let duplicate=-1;
+            for(let j=0;j<i;j++){
+                const a=configs[j];
+                if(a&&a.quality===quality&&a.eye.x===eye.x&&a.eye.y===eye.y&&a.eye.z===eye.z&&
+                    a.image.ortho===image.ortho&&(image.ortho?a.image.size===image.size:a.image.fov===image.fov)){
+                    duplicate=j;break;
+                }
+            }
+            configs[i]={quality,eye,image,duplicate,focal:image.ortho?0:Math.tan(image.fov*.5)};
+        }
         for(const x of groups){
             if(x.$node.prefab||x.$node.dead||!x.links.size)continue;
             const extent=sphere(x),main=primary?select(x,extent,primary.eye,primary.image,settings(S.map[S.doc.camera])):-1;
-            for(let i=0;i<views.length;i++){
-                const e=views[i];
-                bits[i]=e.used?select(x,extent,e.pose.p,e.image,e.detail||settings(e.node)):-1;
+            for(let i=0;i<count;i++){
+                const a=configs[i];
+                bits[i]=!a?-1:a.duplicate>=0?bits[a.duplicate]:select(x,extent,a.eye,a.image,a.quality,a.focal);
             }
             for(const [n,levels] of x.links){
                 if(n.dead){x.links.delete(n);continue}
                 let mask=(main&levels)?0:512;
-                for(let i=0;i<views.length;i++)if(!(bits[i]&levels))mask|=1<<i;
+                for(let i=0;i<count;i++)if(!(bits[i]&levels))mask|=1<<i;
                 n.levelMask=mask;
             }
         }
+    }
+    // The list is collected synchronously, before any script can change
+    // the camera or quality level. Share a decision among all renderers of
+    // one LOD group. A second list or camera always starts a fresh set.
+    function selector(camera){
+        const live=!S.doc.display&&camera.id===S.doc.camera&&S.adapter.viewer?.();
+        const pose=live?null:S.cameras.motion(camera),eye=live?live.eye:pose.p;
+        const image=live?live.image:S.cameras.output(camera.projection,pose),quality=settings(camera);
+        const selected=new Map();
+        return n=>{
+            const x=n.levelOwner;
+            if(!selected.has(x))selected.set(x,select(x,sphere(x),eye,image,quality));
+            return !!(selected.get(x)&x.links.get(n));
+        };
     }
     function accepts(n,camera){
         const x=n.levelOwner;
@@ -148,5 +183,5 @@ function polyLevels(M,S){
         const selected=select(x,sphere(x),live?live.eye:pose.p,live?live.image:S.cameras.output(camera.projection,pose),settings(camera));
         return !!(selected&x.links.get(n));
     }
-    return {attach,detach,hydrate,snapshot,call,prepare,accepts,capture};
+    return {attach,detach,hydrate,snapshot,call,prepare:(primary,views,count)=>S.readSpace(()=>prepare(primary,views,count)),accepts,selector,capture};
 }

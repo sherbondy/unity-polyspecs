@@ -1,0 +1,38 @@
+{
+  "label": "rayfield",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.rayfield",
+  "packageSha256": "48673d1336441db9e00aebbe10524be691823e8877a42ed222a02dad2401cab0",
+  "scriptSha256": "dff251bc6d8ae3864b6ff77b27298bb56dea978b8ce98c6d0687a9f7d14d80dc",
+  "packageBytes": 1591427,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 2202632,
+  "objects": 260,
+  "scripts": 1,
+  "methods": 17,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 260 objects | 0 meshes | 17 methods | NDK | PhysX 4.1.2",
+    "60 frames | 260 objects",
+    "RayField | 212 C# checks PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/RayFieldTrial.cs": "195a0dd61bc15b711372158cef48e1fe0555d4df0a483955223e8dc65440003e",
+      "Editor/RayFieldTrials.cs": "e14dd480b8206247a65d1e2944c616c8120bef9526c558a30fadc6abb8bff5d8",
+      "Interop/RayFieldTrace.js": "1af57103c1121edd9776d71d334bd22f8aa0ffbd2d0cfdec93b95b61c7c564f5"
+    },
+    "reference": {
+      "checks": 212,
+      "summary": "RayField PASS"
+    },
+    "samples": []
+  }
+}

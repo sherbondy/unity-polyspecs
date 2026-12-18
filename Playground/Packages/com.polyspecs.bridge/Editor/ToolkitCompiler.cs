@@ -13,6 +13,18 @@ namespace PolySpecs.Editor
 {
     internal sealed partial class SceneCompiler
     {
+        // Class membership affects matching. Interned class IDs depend on
+        // Editor load order and must not affect a saved Lens. Keep the
+        // cascade (style sheets and rules) in its authored order.
+        internal static IEnumerable<string> ExportClassNames(UIE.VisualElement element)
+        {
+#if UNITY_6000_7_OR_NEWER
+            return element.GetClasses().OrderBy(name=>name,StringComparer.Ordinal);
+#else
+            return element.GetClasses();
+#endif
+        }
+
         UIE.PanelSettings defaultPanel;
         readonly HashSet<UIE.VisualTreeAsset> documents=new HashSet<UIE.VisualTreeAsset>();
         readonly Dictionary<UIE.VisualTreeAsset,JObject> treeFields=new Dictionary<UIE.VisualTreeAsset,JObject>();
@@ -294,7 +306,7 @@ namespace PolySpecs.Editor
                     var r=element.layout;
                     var node=new JObject{{"type",TypeKey(element.GetType())},{"name",element.name},
                         {"rect",new JArray(Finite(r.x),Finite(r.y),Finite(r.width),Finite(r.height))},
-                        {"classes",new JArray(element.GetClasses())},{"display",(int)display},
+                        {"classes",new JArray(ExportClassNames(element))},{"display",(int)display},
                         {"direction",(int)s.flexDirection},{"position",(int)s.position}};
                     RecordStyles(element,node);
                     CapturePanelBindings(element,node,path,warnings);
@@ -363,6 +375,21 @@ namespace PolySpecs.Editor
                     else if(element is UIE.DropdownField drop){
                         node["choices"]=new JArray(drop.choices);node["value"]=drop.value;node["index"]=drop.index;
                     }
+#if UNITY_6000_7_OR_NEWER
+                    if(element is UIE.AbstractBaseField fieldRoot){
+                        node["label"]=fieldRoot.label;
+                        if(fieldRoot.showMixedValue)node["mixed"]=true;
+                        var label=fieldRoot.labelElement;
+                        if(label!=null){
+                            node["labelClasses"]=new JArray(label.GetClasses().OrderBy(x=>x,StringComparer.Ordinal));
+                            float width=label.layout.width;
+                            if(float.IsFinite(width)&&width>0)node["captionWidth"]=width;
+                            var caption=label.resolvedStyle;
+                            if(float.IsFinite(caption.fontSize)&&caption.fontSize>0)node["captionSize"]=caption.fontSize;
+                            if(caption.color.a>0)node["captionColor"]=V(caption.color);
+                        }
+                    }
+#endif
                     if(element is UIE.AbstractProgressBar bar){
                         node["title"]=bar.title;node["value"]=bar.value;
                         node["low"]=bar.lowValue;node["high"]=bar.highValue;

@@ -106,7 +106,7 @@ function polyVisual(M,S){
                     key.startsWith('@')&&x.shader?.schema&&!x.shader.schema[key.slice(1)])
                     delete m.values[key];
                 else m.values[key]=copy(a);
-            }else if(Array.isArray(a))m.values[key]=x.vectors?.includes(key)?M.q(a[0],a[1],a[2]||0,a[3]||0):color(...a);
+            }else if(Array.isArray(a))m.values[key]=x.vectors?.includes(key)?M.q(a[0],a[1],a[2]??0,a[3]??0):color(...a);
         }
         if(!clone&&id!==undefined){shared[id]=m;m.id=id}
         if(S.doc.materialDefaults?.[id]?.checksum!==undefined){
@@ -185,7 +185,12 @@ function polyVisual(M,S){
         }
         p.distanceField=m.distanceField;
         p.legacyLine=m.legacyLine;p.customQueue=m.customQueue;p.channels=m.channels;
-        p.uv=m.uv;p.lit=m.lit;p.pbr=m.pbr||!!(m.lit&&(o['@_BumpMap']||o['@_MetallicGlossMap']||o['@_OcclusionMap']||o['@_AlphaClip']||o['@_EmissionMap']));p.transparent=m.transparent;p.blend=m.blend;p.overlay=m.overlay;
+        const st=o['@_BaseMap_ST']??o['@_MainTex_ST']??m.values?.['@_BaseMap_ST']??m.values?.['@_MainTex_ST'];
+        if(st&&(st.x!==undefined||st.r!==undefined)){
+            const uv=ar(st);
+            if(!p.uv||uv.some((value,i)=>p.uv[i]!==value))p.uv=uv;
+        }else p.uv=m.uv;
+        p.lit=m.lit;p.pbr=m.pbr||!!(m.lit&&(o['@_BumpMap']||o['@_MetallicGlossMap']||o['@_OcclusionMap']||o['@_AlphaClip']||o['@_EmissionMap']));p.transparent=m.transparent;p.blend=m.blend;p.overlay=m.overlay;
     }
     function set(p,m,instance){
         if(!m)throw Error('Material assignment requires an exported material');
@@ -231,6 +236,26 @@ function polyVisual(M,S){
             }
             get(p,false);
             p.overrides=p.localBlock||n.block;
+            apply(p);
+        }
+    }
+    // Unity writes a component of the renderer-wide MaterialPropertyBlock.
+    // Unkeyed channels come from that block (zero if absent), never from
+    // a shared Material or an indexed override. Preserve unrelated entries.
+    function animation(n,kind,name,part,value){
+        const block={values:n.block||Object.create(null)};
+        const type=kind==='c'?'Color':kind==='v'?'Vector':'Float';
+        const current=call('MaterialPropertyBlock','Get'+type,block,[name]);
+        const old=part?current[part]:current;
+        if(value===undefined)return old;
+        if(value===old&&n.block&&call('MaterialPropertyBlock','Has'+type,block,[name]))return;
+        if(part)current[part]=value;
+        call('MaterialPropertyBlock','Set'+type,block,[name,part?current:value]);
+        n.block=block.values;
+        for(const p of n.paintParts||n.parts||[]){
+            if(p.localBlock)continue;
+            get(p,false);
+            p.overrides=n.block;
             apply(p);
         }
     }
@@ -283,15 +308,16 @@ function polyVisual(M,S){
         return old||0;
     }
     function referenceShader(name,fromFind=false){
+        const retained=typeof name==="string"&&Object.prototype.hasOwnProperty.call(S.doc.materialSchemas||{},name);
         if(references.has(name)){
             const value=references.get(name);
-            return fromFind&&value.supported===false?null:value;
+            return fromFind&&!retained&&value.supported===false?null:value;
         }
         const lit=name==='Standard'||name==='Universal Render Pipeline/Lit'||name==='Universal Render Pipeline/Simple Lit';
         const transparent=['Unlit/Transparent','Unlit/Transparent Cutout','UI/Default','Sprites/Default'].includes(name);
-        const supported=!!S.doc.compositors?.[name]||lit||transparent||
+        const supported=!!S.doc.compositors?.[name]||!!S.doc.blitKernels?.[name]?.passes||lit||transparent||
             ['Unlit/Texture','Unlit/Color','Universal Render Pipeline/Unlit'].includes(name);
-        if(!supported&&fromFind)return null;
+        if(!supported&&fromFind&&!retained)return null;
         const result=ops?ops.shader(name,lit,transparent):{$type:'Shader',name,lit,transparent,color:color(1,1,1,1)};
         result.supported=supported;
         references.set(name,result);
@@ -304,7 +330,18 @@ function polyVisual(M,S){
     // Preserve Unity's original CRC. For changes on the Lens provide a
     // stable CRC-32 over the exposed material state, independent of the
     // order setters ran. Never include cache, users or instance identity.
+    let crcTable;
     function checksum(m){
+        // Two little-endian octets per UTF-16 code unit, including surrogates.
+        // Build once, only for projects that need material checksums.
+        if(!crcTable){
+            crcTable=new Int32Array(256);
+            for(let i=0;i<256;i++){
+                let bits=i;
+                for(let j=0;j<8;j++)bits=(bits>>>1)^(bits&1?0xedb88320:0);
+                crcTable[i]=bits;
+            }
+        }
         const values=Object.keys(m.values).sort().map(k=>[k,m.values[k]]);
         const inputs=[m.shader?.name,m.queue,m.color,m.texture,m.metallic,m.roughness,m.uv,m.instanced,m.gi,
             m.doubleSided,Array.from(m.keywords||[]).sort(),Array.from(m.disabled||[]).sort(),
@@ -312,8 +349,9 @@ function polyVisual(M,S){
         let crc=-1;
         const text=JSON.stringify(inputs);
         for(let i=0;i<text.length;i++){
-            crc^=text.charCodeAt(i);
-            for(let j=0;j<16;j++)crc=(crc>>>1)^(crc&1?0xedb88320:0);
+            const code=text.charCodeAt(i);
+            crc=(crc>>>8)^crcTable[(crc^code)&255];
+            crc=(crc>>>8)^crcTable[(crc^(code>>>8))&255];
         }
         return ~crc;
     }
@@ -505,5 +543,5 @@ function polyVisual(M,S){
         }else return false;
         return true;
     }
-    return {globalParameter,init,sprite,sprites,asset,texture,call,textures,shared,unload,setMaterial:set,getMaterial:get,referenceShader,shaderValue,release,cloneParts,bindSprite,propertyName,property,writeSlot};
+    return {globalParameter,init,sprite,sprites,asset,texture,call,textures,shared,unload,setMaterial:set,getMaterial:get,referenceShader,shaderValue,release,cloneParts,bindSprite,propertyName,property,writeSlot,animation};
 }

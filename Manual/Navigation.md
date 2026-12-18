@@ -67,9 +67,9 @@ public sealed class WalkToMarker : MonoBehaviour
 }
 ```
 
-[SamplePosition](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/AI.NavMesh.SamplePosition.html) looks for nearby walkable geometry. The radius in the example is in Unity world units. Use a small radius around a floor hit and check the expected floor in a multilevel game. A nearby point may be across a wall. [CalculatePath](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/AI.NavMesh.CalculatePath.html) can return a partial path. Inspect its status before committing to a move or showing an arrival effect.
+[SamplePosition](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AI.NavMesh.SamplePosition.html) looks for nearby walkable geometry. The radius in the example is in Unity world units. Use a small radius around a floor hit and check the expected floor in a multilevel game. A nearby point may be across a wall. [CalculatePath](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AI.NavMesh.CalculatePath.html) can return a partial path. Inspect its status before committing to a move or showing an arrival effect.
 
-For a continuously changing destination, [SetDestination](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/AI.NavMeshAgent.SetDestination.html) schedules the route. Give a new request time to resolve. Do not use `!hasPath` alone to detect arrival. On an automatic link we measured an infinite remaining distance followed by a landing frame with no active path. Check `pathPending`, `isOnOffMeshLink` and proximity to the destination. See [Glowbrook.Update](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.samples/Runtime/Glowbrook.cs).
+For a continuously changing destination, [SetDestination](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AI.NavMeshAgent.SetDestination.html) schedules the route. Give a new request time to resolve. Do not use `!hasPath` alone to detect arrival. On an automatic link we measured an infinite remaining distance followed by a landing frame with no active path. Check `pathPending`, `isOnOffMeshLink` and proximity to the destination. See [Glowbrook.Update](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.samples/Runtime/Glowbrook.cs).
 
 ## Change a route
 
@@ -87,7 +87,7 @@ The [navigation components](https://polyspecs.dev/bindings/unity-ai-navigation/)
 
 Start with a small surface and an explicit layer mask. Choose **Render Meshes** if the level has no collision geometry, or **Physics Colliders** to use simpler proxies. Collect only the relevant children or volume. An ignored branch, an area override or a modifier volume can change the answer even when the visual mesh is unchanged.
 
-1. Enable native modules in the build. Call `NavMeshSurface.BuildNavMesh` or supply a list of sources, settings and local bounds to [BuildNavMeshData](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/AI.NavMeshBuilder.BuildNavMeshData.html). Register the result when using the low-level API.
+1. Enable native modules in the build. Call `NavMeshSurface.BuildNavMesh` or supply a list of sources, settings and local bounds to [BuildNavMeshData](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AI.NavMeshBuilder.BuildNavMeshData.html). Register the result when using the low-level API.
 2. Move or remove a piece. Recollect its sources before updating. The builder captures a snapshot of the submitted geometry.
 3. Call `UpdateNavMeshData` for a synchronous rebuild or wait for `UpdateNavMeshDataAsync` to finish. The standalone asynchronous path queues a whole rebuild for a subsequent frame on the main thread. It does not run a worker pool. Use `Cancel` before the queued build starts if a newer request replaces it.
 4. Query a path across the change. Test an unreachable endpoint as well as a valid path. Reopen the generated SPK with [the package inspector](Build.md) to check the final signed size.
@@ -98,7 +98,7 @@ The optional module uses [Recast v1.6.0](https://github.com/recastnavigation/rec
 
 - **PS176** identifies missing, ambiguous or oversized bakes. Prefer an assigned surface over unowned world navigation in additive scenes. Up to 131,072 active triangles are accepted. Use separate surfaces and links for disconnected or overlapping levels.
 - **PS177** means a runtime build needs native modules. Enable them or bake in the Editor and remove the runtime build call.
-- [Unity’s triangulation](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/AI.NavMesh.CalculateTriangulation.html) describes the coarse path surface. Fine height details, hidden automatic links and Unity’s internal search schedule are unavailable. Use explicit links. Different routes can have equal cost.
+- [Unity’s triangulation](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AI.NavMesh.CalculateTriangulation.html) describes the coarse path surface. Fine height details, hidden automatic links and Unity’s internal search schedule are unavailable. Use explicit links. Different routes can have equal cost.
 - The runtime builder accepts triangle meshes, [TerrainData](Terrain.md), boxes, spheres, capsules and box modifiers. Collect the sources again after changing a surface. Rebuild the walkable data to let agents use it. Compare [the Ridge test](../Validation/simulator/ridge.json) for edits with a live collider. Native limits include 65,536 input triangles, 2,048 volumes, 1,024 tiles and 4,194,304 padded grid cells. A separate work budget limits overlapping triangles. Coarsen voxels or reduce the volume if the baker refuses a request.
 - Agent steering, avoidance quality, obstacle silhouettes and runtime voxelization are approximations. Use the Simulator for repeatable cases. Measure rebuild time, crowd cost and thermal behavior on glasses before shipping.
 

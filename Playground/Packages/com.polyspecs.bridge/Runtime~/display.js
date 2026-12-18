@@ -109,11 +109,29 @@ function polyScreenPad(M,S){
         }
         return st.consumed;
     }
+    // Input System paths and legacy KeyCode names use different
+    // spellings. A dedicated control is independent of the game pointer.
+    const keyboard={
+        enter:'return',escape:'esc',leftcontrol:'leftctrl',rightcontrol:'rightctrl',
+        numpadperiod:'keypadperiod',numpaddivide:'keypaddivide',numpadmultiply:'keypadmultiply',
+        numpadminus:'keypadminus',numpadplus:'keypadplus',numpadenter:'keypadenter',numpadequals:'keypadequals',
+        backquote:'`',quote:"'",semicolon:';',comma:',',period:'.',slash:'/',backslash:'\\',
+        leftbracket:'[',rightbracket:']',minus:'-',equals:'=',leftmeta:'leftcommand',rightmeta:'rightcommand'
+    };
+    for(let i=0;i<10;i++){keyboard['digit'+i]=String(i);keyboard['numpad'+i]='keypad'+i}
+    const mouse={leftbutton:'mouse0',rightbutton:'mouse1',middlebutton:'mouse2',backbutton:'mouse3',forwardbutton:'mouse4'};
+    function assigned(c){
+        if(!pad.enabled||!S.doc.display||c.physical)return null;
+        const k=c.device==='mouse'?mouse[c.name]:c.device==='keyboard'?keyboard[c.name]||c.name:null;
+        if(!k)return null;
+        return pad.buttons.find(b=>b.key===k)||
+            (k.startsWith('left')&&['leftshift','leftctrl','leftalt'].includes(k)?pad.buttons.find(b=>b.key===k.slice(4)):null);
+    }
     function absolute(key){
         if(!pad.enabled||!S.doc.display)return 0;
         const mapped=({leftshift:'shift',rightshift:'shift',leftctrl:'ctrl',rightctrl:'ctrl',
             leftalt:'alt',rightalt:'alt',escape:'esc'})[key]||key;
-        const button=pad.buttons.find(b=>b.key===mapped);
+        const button=pad.buttons.find(b=>b.key===key)||pad.buttons.find(b=>b.key===mapped);
         if(button?.owners)return 1;
         switch(key){
             case 'w':case 'uparrow':case 'leftstick/up':case 'dpad/up':return Math.max(0,pad.axis.y);
@@ -125,7 +143,7 @@ function polyScreenPad(M,S){
     }
     const codes={9:'tab',27:'esc',273:'uparrow',274:'downarrow',275:'rightarrow',276:'leftarrow',
         303:'shift',304:'shift',305:'ctrl',306:'ctrl',307:'alt',308:'alt'};
-    for(let i=1;i<=12;i++)codes[281+i]='f'+i;
+    for(let i=1;i<=15;i++)codes[281+i]='f'+i;
     function keyName(code){
         if(typeof code==='string')return code.toLowerCase().replace(' ','').replace('escape','esc');
         return codes[code]||(code>=48&&code<=57||code>=97&&code<=122?String.fromCharCode(code):'');
@@ -136,10 +154,11 @@ function polyScreenPad(M,S){
     }
     function rebuild(){
         const on=S.doc.display&&!S.doc.pointerOnly&&cfg.mode!=='PointerOnly';
-        const profile=on&&S.actions?.profile();
+        const profile=on&&S.actions?.profile(),legacy=on&&S.legacy?.profile;
         pad.driving=!!(on&&cfg.mode==='Driving');
-        const stick=!!(on&&(pad.driving||cfg.mode==='Movement'||cfg.axes||profile?.movement));
-        const extras=on?(cfg.keys?.length?cfg.keys:(profile?.keys||'')):'';
+        const stick=!!(on&&(pad.driving||cfg.mode==='Movement'||cfg.axes||profile?.movement||legacy?.movement));
+        const automatic=legacy?[...legacy.keys,...(profile?.keys||'')]:profile?.keys;
+        const extras=on?(cfg.keys?.length?cfg.keys:(automatic||'')):'';
         const id=[S.doc.aspect,S.doc.camera,S.doc.screenDistance,S.doc.screenWidth,stick,pad.driving,extras].join('/');
         if(id===layout)return;
         layout=id;
@@ -147,7 +166,7 @@ function polyScreenPad(M,S){
             if(states[slot].held&&states[slot].consumed)states[slot].suppress=true;
             release(slot);
         }
-        pad.buttons=[];pad.movement=stick;pad.enabled=stick||!!extras;
+        pad.buttons=[];pad.movement=stick;pad.enabled=stick||!!extras.length;
         if(!pad.enabled)return;
         screen=polyScreenMapping(S.doc.aspect,S.doc.screenDistance,S.doc.screenWidth);
         const row=(stick?['']:[]).concat([...new Set(extras)].slice(0,6));
@@ -156,7 +175,11 @@ function polyScreenPad(M,S){
         for(let i=0;i<row.length;i++){
             const key=row[i];
             const x=!key?-width/2+step*.5:width/2-step*(row.length-i-.5);
-            pad.buttons.push({key,x,y:-4,stick:!key,r:Math.min(2.7,step*.41),owners:0});
+            const caption=(!cfg.keys?.length&&legacy?.labels[key])||key;
+            const label=caption.replace(/^joystick([0-9]*)button([0-9]+)$/i,(_,pad,b)=>'J'+pad+' B'+b)
+                .replace(/^mouse([0-6])$/i,'M$1').replace(/^keypad/i,'Num ').replace(/^(left|right)(shift|ctrl|alt|command)$/i,
+                    (_,side,name)=>side[0]+' '+name);
+            pad.buttons.push({key,label,x,y:-4,stick:!key,r:Math.min(2.7,step*.41),owners:0});
         }
     }
     function tick(){
@@ -176,7 +199,7 @@ function polyScreenPad(M,S){
             if(key.down===frame()||key.up===frame())push(aliases[name]||name,key.down===frame(),flags);
         }
     }
-    return Object.assign(pad,{route,buttonAt,absolute,legacy,tick,keyEvents,
+    return Object.assign(pad,{route,buttonAt,assigned,absolute,legacy,tick,keyEvents,
         steering:i=>owner===i,
         hover:b=>states.some(st=>st.hover===b),
         direction:key=>movement.has(key)||key.startsWith('leftstick/')||key.startsWith('dpad/'),
@@ -190,7 +213,7 @@ function polyScreenPad(M,S){
 function polyVisibility(M,S){
     const {v,vec,rotate}=M;
     const bounds=new WeakMap(),needed=new Set();
-    let enabled=false,pose,extentX,extentY,mask,near,far,secondary=0,revision=0;
+    let enabled=false,mask=0,secondary=0,revision=0;
     function requireTransform(n){
         while(n&&!needed.has(n)){
             needed.add(n);n=S.map[n.parent];
@@ -201,38 +224,122 @@ function polyVisibility(M,S){
     // For a shadow caster intersect the *line* through its box parallel
     // to the light with all six half-spaces. Keeping both directions is
     // conservative and does not depend on Lens light orientation.
-    const planes=[];
-    let parallel=false,shadows=false,ortho=false;
-    function frustum(){
-        planes.length=0;
-        const l=S.shadowSource;
-        shadows=!!l;
-        parallel=l?.light?.type==='Directional';
-        const light=parallel?rotate(S.world(l).q,v(0,0,1)):null;
-        function plane(x,y,z,b){
-            const u=rotate(pose.q,v(x,y,z)),a=u.x,c=u.y,d=u.z;
-            const w=b-(a*pose.p.x+c*pose.p.y+d*pose.p.z);
-            planes.push({a,c,d,w,x:Math.abs(a),y:Math.abs(c),z:Math.abs(d),
-                len:Math.hypot(x,y,z),s:parallel?M.dot(u,light):0});
+    // A layer can be used by any number of overlay, capture and target
+    // cameras. Match the exact enclosing images installed by drive(). A
+    // missing secondary view is conservative: keep its whole layer.
+    const volumes=[];
+    let parallel=false,shadows=false,reach=Infinity;
+    // A real-time caster outside the camera can only contribute through
+    // a receiver inside Unity's shadow distance. Keep the full frustum for
+    // the mesh itself, even when the receiver range is much shorter.
+    function sees(view,p,h,caster){
+        if(!caster)return intersects(view.planes,p,h,false);
+        if(reach>=view.far)return intersects(view.planes,p,h,true);
+        return intersects(view.planes,p,h,false)||
+            (reach>=view.near&&intersects(view.planes,p,h,true,view.far-reach));
+    }
+    function frustum(index,pose,image,info,light){
+        const ortho=image.ortho,y=ortho?image.size*.5:Math.tan(image.fov*.5),x=y*image.aspect;
+        const near=Math.max(.001,info.near),far=Math.max(near+.01,info.far);
+        const view=volumes[index]||(volumes[index]={planes:[]}),planes=view.planes;
+        const p=pose.p,q=pose.q;
+        // A pass can change its list, distances or filtering without
+        // moving the camera. Keep these separate from the plane cache.
+        view.info=info;
+        const changed=view.mask!==info.mask||view.ortho!==ortho||view.x!==x||view.y!==y||view.near!==near||view.far!==far||
+            view.px!==p.x||view.py!==p.y||view.pz!==p.z||view.qx!==q.x||view.qy!==q.y||view.qz!==q.z||view.qw!==q.w;
+        if(!changed&&view.lx===light?.x&&view.ly===light?.y&&view.lz===light?.z)return;
+        if(changed)revision++;
+        Object.assign(view,{mask:info.mask,ortho,x,y,near,far,px:p.x,py:p.y,pz:p.z,qx:q.x,qy:q.y,qz:q.z,qw:q.w,
+            lx:light?.x,ly:light?.y,lz:light?.z});
+        let count=0;
+        function plane(dx,dy,dz,b){
+            const u=rotate(q,v(dx,dy,dz)),a=u.x,c=u.y,d=u.z;
+            const f=planes[count]||(planes[count]={});
+            f.a=a;f.c=c;f.d=d;f.w=b-(a*p.x+c*p.y+d*p.z);
+            f.x=Math.abs(a);f.y=Math.abs(c);f.z=Math.abs(d);
+            f.len=Math.hypot(dx,dy,dz);f.s=parallel?M.dot(u,light):0;
+            count++;
         }
         plane(0,0,1,-near);plane(0,0,-1,far);
         for(const k of [-1,1]){
-            plane(k,0,ortho?0:extentX,ortho?extentX:0);
-            plane(0,k,ortho?0:extentY,ortho?extentY:0);
+            plane(k,0,ortho?0:x,ortho?x:0);
+            plane(0,k,ortho?0:y,ortho?y:0);
         }
     }
+    // Coarse cells surround entire world boxes, including the largest
+    // supported half-extent at each scale. A shared miss can reject a
+    // whole cluster. Always repeat the exact test on candidate views.
+    // No cell retains a renderer, and no camera result crosses passes.
+    const cells=new Map(),membership=new WeakMap();
+    let epoch=0,choices=0,allViews=0,cluster=false,ordinary=0,filtered=false;
+    function admits(view,n,p,h){
+        const info=view.info;
+        if(info.featureList&&!info.featureList.has(n))return false;
+        const limit=info.layerCullDistances?.[n.layer];
+        if(!(limit>0))return true;
+        const x=p.x-view.px,y=p.y-view.py,z=p.z-view.pz,axis=view.planes[0];
+        const distance=info.layerCullSpherical?Math.sqrt(x*x+y*y+z*z):x*axis.a+y*axis.c+z*axis.d;
+        return !(distance-M.len(h)>limit+.0001);
+    }
+    function candidates(box,p,h){
+        let cell=membership.get(box);
+        if(!cell||cell.p!==p||cell.h!==h||cell.px!==p.x||cell.py!==p.y||cell.pz!==p.z||
+            cell.hx!==h.x||cell.hy!==h.y||cell.hz!==h.z){
+            const span=Math.max(.25,h.x,h.y,h.z);
+            if(span>1e6||Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))>1e7)return allViews;
+            const width=8*Math.pow(2,Math.ceil(Math.log2(span)));
+            const x=Math.floor(p.x/width),y=Math.floor(p.y/width),z=Math.floor(p.z/width);
+            const key=width+':'+x+':'+y+':'+z;
+            let row=cells.get(key);
+            if(!row){
+                const r=width*.5+Math.max(span,width*.125)+.00001;
+                cells.set(key,row={p:v((x+.5)*width,(y+.5)*width,(z+.5)*width),h:v(r,r,r)});
+            }
+            cell={row,p,h,px:p.x,py:p.y,pz:p.z,hx:h.x,hy:h.y,hz:h.z};
+            membership.set(box,cell);
+        }
+        const row=cell.row;
+        if(row.epoch!==epoch){
+            row.epoch=epoch;
+            row.mask=0;
+            for(let i=0;i<volumes.length;i++)
+                if((ordinary&(1<<i))&&sees(volumes[i],row.p,row.h,parallel&&shadows))row.mask|=1<<i;
+        }
+        return row.mask;
+    }
     function meshInside(n){
-        if(secondary&(1<<n.layer)||n.onlyCamera||n.graphDraw||n.skin||n.morph||n.drawMesh||n.cloth||n.worldText||n.ui)return true;
+        if(secondary&(1<<n.layer)||n.onlyCamera||n.graphDraw||n.ui)return true;
+        const possible=choices?ordinary&~n.levelMask:ordinary;
+        if(!possible)return false;
+        // An imported skinned bound covers the animation clips. Renderers
+        // that request live bounds, sprite deformation and cloth can move
+        // outside those bounds. Keep them and any unresolved rig active.
+        const skinned=n.kind==='SkinnedMeshRenderer';
+        if(n.drawMesh||n.cloth||n.worldText||(skinned?
+            (!n.skin||n.raw.updateOffscreen||n.skin.root&&!S.map[n.skin.root]||
+                !n.fixedBox&&!n.localBox&&!n.bounds?.size?.some(x=>x>0)):
+            (n.skin||n.morph)))return true;
         if(!(mask&(1<<n.layer)))return false;
         if(!n.bounds?.size&&!n.localBox&&!n.fixedBox)return true;
         const caster=shadows&&((n.renderFlags||n.raw.renderFlags)?.[0]??1);
         if(caster&&!parallel)return true;
         const box=S.rendererBounds(n),p=box.center,h=box.extents;
         if(!p||!h||!Number.isFinite(p.x+p.y+p.z+h.x+h.y+h.z))return true;
+        const trials=cluster?possible&candidates(box,p,h):possible;
+        if(!trials)return false;
+        for(let i=0;i<volumes.length;i++){
+            const view=volumes[i];
+            if((trials&(1<<i))&&(view.mask&(1<<n.layer))&&
+                (!filtered||admits(view,n,p,h))&&sees(view,p,h,caster))return true;
+        }
+        return false;
+    }
+    function intersects(planes,p,h,caster,trim=0){
         let lo=-Infinity,hi=Infinity;
         for(let i=0;i<6;i++){
             const f=planes[i];
-            const d=p.x*f.a+p.y*f.c+p.z*f.d+f.w+
+            const d=p.x*f.a+p.y*f.c+p.z*f.d+f.w-(i===1?trim:0)+
                 h.x*f.x+h.y*f.y+h.z*f.z+.0001*f.len;
             if(!caster||f.s===0){
                 if(d<0)return false;
@@ -247,6 +354,10 @@ function polyVisibility(M,S){
     function sphere(position,radius,layer){
         if(!enabled||secondary&(1<<layer))return true;
         if(!(mask&(1<<layer)))return false;
+        for(const view of volumes)if((view.mask&(1<<layer))&&sphereInside(view.planes,position,radius))return true;
+        return false;
+    }
+    function sphereInside(planes,position,radius){
         for(const f of planes)
             if(position.x*f.a+position.y*f.c+position.z*f.d+f.w+(radius+.0001)*f.len<0)return false;
         return true;
@@ -274,7 +385,7 @@ function polyVisibility(M,S){
         const box=S.rendererBounds(n);
         return sphere(box.center,Math.hypot(box.extents.x,box.extents.y,box.extents.z),n.layer);
     }
-    function prepare(driven){
+    function prepare(driven,views,count,lod){
         needed.clear();
         const camera=S.map[S.doc.camera],view=driven?.info||camera?.projection;
         if(!S.doc.display||!view||!S.active(camera)||!camera.components.Camera.$enabled){
@@ -289,32 +400,59 @@ function polyVisibility(M,S){
         // never crop the visibility set to a smaller, centered projection.
         const w=driven?.pose||S.cameras.motion(camera);
         const image=driven?.image||S.cameras.output(view,w);
-        const y=image.ortho?image.size*.5:Math.tan(image.fov*.5),x=y*image.aspect;
+        const l=S.shadowSource;
+        parallel=l?.light?.type==='Directional';
+        const limit=S.shadowRange(parallel);
+        reach=Number.isFinite(limit)?Math.max(0,limit):Infinity;
+        shadows=!!l&&reach>0;
+        const light=parallel?rotate(S.world(l).q,v(0,0,1)):null;
         let layers=S.secondaryMask||0;
-        if(!driven)for(const n of S.visible)if(n.projection?.target&&n.components.Camera.$enabled)layers|=n.projection.mask;
-        if(!enabled||w!==pose||ortho!==image.ortho||x!==extentX||y!==extentY||mask!==view.mask||
-            near!==view.near||far!==view.far||layers!==secondary){
-            pose=w;mask=view.mask;near=view.near;far=view.far;extentX=x;extentY=y;secondary=layers;
-            ortho=image.ortho;
-            revision++;
+        mask=view.mask;
+        frustum(0,w,image,view,light);
+        let total=1;
+        if(driven&&views&&views[0]===driven){
+            for(let i=1;i<count;i++){
+                const e=views[i];
+                frustum(total++,e.pose,e.image,e.info,light);
+                mask|=e.info.mask;
+                layers&=~e.info.mask;
+            }
+        }else if(!driven){
+            for(const n of S.visible)if(n.projection?.target&&n.components.Camera.$enabled)layers|=n.projection.mask;
         }
-        frustum();
+        if(!enabled||volumes.length!==total||layers!==secondary)revision++;
+        volumes.length=total;
+        secondary=layers;
+        allViews=(1<<total)-1;
+        choices=!!(lod&&driven&&views?.[0]===driven);
+        // Match display.exclusions for ordinary meshes. Command draws
+        // already have their own objects. A backdrop capture installed
+        // after this pass can see other meshes, so stay conservative.
+        ordinary=allViews;
+        filtered=!!driven&&views?.[0]===driven&&S.doc.captureLayer==null;
+        if(filtered)for(let i=0;i<total;i++){
+            const info=volumes[i].info;
+            if(info.onlyDraws||info.graphSubview)ordinary&=~(1<<i);
+        }
+        epoch++;
+        cluster=S.visible.size>=512;
+        if(cells.size>Math.max(4096,2*S.visible.size))cells.clear();
         enabled=true;
         for(const n of S.visible){
-            const sprite=n.kind==='SpriteRenderer',mesh=n.kind==='MeshRenderer';
+            const sprite=n.kind==='SpriteRenderer',mesh=n.kind==='MeshRenderer'||n.kind==='SkinnedMeshRenderer';
             n.culled=sprite?(!n.visible||n.sprite===null||!n.skin&&!spriteInside(n)):
                 mesh&&(!n.visible||!meshInside(n));
             if(n.pinned||n.light||n.sound||n.speakers||n.label||n.line||n.ui||n.tilemap||n.button||
                 (n.fx?n.fx.items.length:!n.culled&&n.parts?.length)){
                 requireTransform(n);
-                if(n.skin&&n.visible){
+                if(n.skin&&n.visible&&!n.culled){
                     requireTransform(S.map[n.skin.root]);
                     for(const id of n.skin.bones)requireTransform(S.map[id]);
                 }
             }
         }
     }
-    return {prepare:driven=>S.readSpace(()=>prepare(driven)),sphere,inside,required:n=>!enabled||needed.has(n),
+    return {prepare:(driven,views,count,lod)=>S.readSpace(()=>prepare(driven,views,count,lod)),sphere,inside,required:n=>!enabled||needed.has(n),
         get enabled(){return enabled},get revision(){return revision},get count(){return enabled?needed.size:S.visible.size}};
 }
 
@@ -416,8 +554,8 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             place(item.rim,b.x,y,w,.1);place(item.core,b.x,y,w-.34,.15);
             item.core.pass.baseColor=new vec4(.035+.14*a,.11+.32*a,.16+.21*a,.88+.12*a);
             item.rim.pass.baseColor=new vec4(.25+.75*a,.94-.15*a,.78-.52*a,1);
-            item.label.text=b.key?b.key.toUpperCase():pad.driving?'DRIVE':'MOVE';
-            const t=item.caption.getTransform(),k=w*Math.min(.54,.99/(b.key.length||(pad.driving?5:4)));
+            item.label.text=b.key?(b.label||b.key).toUpperCase():pad.driving?'DRIVE':'MOVE';
+            const t=item.caption.getTransform(),k=w*Math.min(.54,.99/((b.label||b.key).length||(pad.driving?5:4)));
             t.setLocalPosition(new vec3(b.x,y,-board.distance+.24));t.setLocalScale(new vec3(k,k,1));
         }
         // The square pad shows that full throttle and full steering
@@ -587,7 +725,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             const obj=child(stage,'Grading table'),c=obj.createComponent('Component.Camera');
             c.devicePropertyUsage=Camera.DeviceProperty.None;
             c.type=Camera.Type.Orthographic;c.near=.1;c.far=10;c.size=2;
-            c.renderTarget=tex;c.renderLayer=LayerSet.makeUnique();c.renderOrder=camera.renderOrder-80;
+            c.renderTarget=tex;c.renderLayer=LayerSet.makeUnique();c.renderOrder=camera.renderOrder-(runtime.features?1024:80);
             c.aspect=cols/rows;
             const quad=surface('Grade',white,grid,false,script.gradeTable);
             quad.obj.layer=c.renderLayer;quad.pass.blendMode=BlendMode.Disabled;
@@ -665,6 +803,11 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             }
         }
         const size=out.control.resolution,ratio=size.x/size.y;
+        // A subview with a shifted projection or a viewport resolves
+        // through a separate texture. Start that scratch surface empty
+        // and leave untouched pixels of the destination visible.
+        const overlay=info.graphSubview&&(info.clearFlags===3||info.clearFlags===4);
+        crop.quad.pass.blendMode=overlay?BlendMode.Normal:BlendMode.Disabled;
         crop.obj.enabled=true;
         crop.c.renderOrder=order;
         crop.c.aspect=ratio;
@@ -770,6 +913,82 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         }
         return crop.scratch;
     }
+    // Split a fractional lookup into its four integer taps before shader
+    // execution. Decode each texel independently in linear projects. Only
+    // recompute when the material changes.
+    function filterOffsets(taps,distance){
+        const offsets=[];
+        for(const [x,y,weight] of taps){
+            const u=x*distance,v=y*distance,a=Math.floor(u),b=Math.floor(v);
+            for(let i=0;i<=1;i++)for(let j=0;j<=1;j++){
+                const p=a+i,q=b+j,w=weight*(1-Math.abs(p-u))*(1-Math.abs(q-v));
+                if(!(w>0))continue;
+                const hit=offsets.find(t=>t[0]===p&&t[1]===q);
+                if(hit)hit[2]+=w;
+                else offsets.push([p,q,w]);
+            }
+        }
+        return offsets;
+    }
+    const filterPool=[];
+    let filterCount=0;
+    function disableFilter(f){
+        f.obj.enabled=f.quad.obj.enabled=false;
+        f.c.renderTarget=null;f.out=null;
+    }
+    // Lay out the chain backwards. Each camera writes into a separate
+    // target while the next samples it. Keep the resulting projection
+    // window and color grade after the final spatial filter.
+    function filtered(entry,tex,image,order,size){
+        const sequence=entry.info.kernels;
+        if(!sequence)return tex;
+        if(!script.filterPass||!runtime.doc.kernelWidth)throw Error('Missing texture filter shader');
+        if(filterCount+sequence.length>8)throw Error('At most eight active texture filter passes are supported');
+        const {x,y,u,t}=image,du=u/size.x,dv=t/size.y;
+        for(let index=sequence.length-1;index>=0;index--){
+            const {taps,step}=sequence[index];
+            let f=filterPool[filterCount++];
+            if(!f){
+                const obj=child(stage,'Texture filter'),c=obj.createComponent('Component.Camera');
+                c.devicePropertyUsage=Camera.DeviceProperty.None;
+                c.type=Camera.Type.Orthographic;c.size=2;c.near=.1;c.far=10;
+                c.renderLayer=LayerSet.makeUnique();
+                const quad=surface('Filter input',white,new vec4(+!!runtime.doc.linearPasses,0,0,1),false,script.filterPass);
+                quad.obj.layer=c.renderLayer;quad.pass.blendMode=BlendMode.Disabled;
+                quad.t.setLocalPosition(new vec3(0,0,-4));
+                f=filterPool[filterCount-1]={obj,c,quad};
+            }
+            f.obj.enabled=f.quad.obj.enabled=true;
+            f.c.renderOrder=--order;
+            if(f.out!==tex){f.out=tex;f.c.renderTarget=tex}
+            const pixels=tex.control.resolution,p=f.quad.pass;
+            if(f.w!==pixels.x||f.h!==pixels.y){
+                f.w=pixels.x;f.h=pixels.y;
+                f.c.aspect=pixels.x/pixels.y;
+                f.quad.t.setLocalScale(new vec3(2*f.c.aspect,2,1));
+                if(f.source)f.source.control.resolution=new vec2(f.w,f.h);
+                else f.source=renderTexture(f.w,f.h);
+                p.baseTex=f.source;
+            }
+            if(f.du!==du||f.dv!==dv||f.cx!==x||f.cy!==y||f.imageW!==size.x||f.imageH!==size.y){
+                const rx=.5*Math.abs(du)*(size.x-1),ry=.5*Math.abs(dv)*(size.y-1);
+                p.pixelStep=new vec4(du,dv,0,0);
+                p.extent=new vec4(x-rx,y-ry,x+rx,y+ry);
+                f.du=du;f.dv=dv;f.cx=x;f.cy=y;f.imageW=size.x;f.imageH=size.y;
+            }
+            if(f.taps!==taps||f.distance!==step){
+                const parts=filterOffsets(taps,step);
+                if(parts.length>runtime.doc.kernelWidth)throw Error('Texture filter is wider than the measured shader');
+                for(let j=0;j<runtime.doc.kernelWidth;j++){
+                    const s=parts[j];
+                    p['offset'+j]=s?new vec4(s[0],s[1],s[2],0):new vec4(0,0,0,0);
+                }
+                f.taps=taps;f.distance=step;
+            }
+            tex=f.source;
+        }
+        return tex;
+    }
     function view(index,capture){
         if(index>=(capture?9:8))throw Error('At most eight active render cameras are supported');
         if(views[index])return views[index];
@@ -784,7 +1003,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
     function update(state){
         const doc=state.doc;
         inputScreen=state.screen;config=doc;runtime=state;filters=false;
-        let next=0,dirty=false;
+        let next=0,dirty=false;filterCount=0;
         const aspect=doc.display?doc.aspect||1.5:0;
         if(aspect&&(!panel||panel.aspect!==aspect||panel.distance!==doc.screenDistance||
             panel.span!==doc.screenWidth||panel.poke!==doc.screenPoke)){
@@ -822,11 +1041,35 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             entry.info=info;entry.pose=w;entry.node=n;entry.image=image;entry.detail=pass?.detail;
             if(info.onlyDraws||info.featureList)filters=true;
             entry.planes=state.cameras.clipPlanes(info,w);
+            entry.depthAxis=info.layerCullDistances&&!info.layerCullSpherical?M.rotate(w.q,M.v(0,0,1)):null;
             if(entry.planes||info.layerCullDistances)filters=true;
-            order=camera.renderOrder+(order-camera.renderOrder)*2;
+            // All views on the attachment feed one filter stack. Reserve
+            // draw slots on either side of the camera for projection changes.
+            const layers=info.graphViews;
+            order=pass?.layerOrder??(camera.renderOrder+(order-camera.renderOrder)*(state.features?28:2));
+            const size=tex.control.resolution;
             tex=extraction(entry,tex,image,order);
+            if(info.kernels)tex=filtered(entry,tex,image,order,size);
             if(entry.texture!==tex){entry.texture=tex;c.renderTarget=tex}
-            c.renderOrder=order-1;
+            let front=0,back=0;
+            if(layers)for(const layer of layers)if(layer.background)back++;else front++;
+            const mainOrder=order-1-(info.kernels?.length||0)-2*front;
+            c.renderOrder=mainOrder;
+            if(layers){
+                let before=mainOrder-back*2+1,after=mainOrder+2;
+                let clearBackground=true;
+                for(const layer of layers){
+                    const lower=layer.background;
+                    const fields={...info,graphViews:null,graphDraws:layer.graphDraws,graphSubview:true,onlyDraws:true,
+                        featureCopy:true,grade:null,kernels:null,drawViewport:layer.drawViewport,post:null,
+                        clearFlags:lower&&clearBackground?info.clearFlags:4,mask:-1,
+                        customView:layer.view||info.customView,customProjection:layer.project||info.customProjection};
+                    if(lower)clearBackground=false;
+                    const pose=fields.customView?state.cameras.motion({projection:fields}):w;
+                    drive(n,tex,0,false,{info:fields,pose,featureCopy:true,layerOrder:lower?before:after});
+                    if(lower)before+=2;else after+=2;
+                }
+            }
             if((state.spriteMasks||state.ui?.masks||state.doc.listState)&&!entry.stencil&&Camera.depthStencilRenderTargetSupported()){
                 const stencil=c.depthStencilRenderTarget||Camera.createDepthStencilRenderTarget();
                 stencil.stencilClearOption=StencilClearOption.CustomValue;
@@ -839,14 +1082,15 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             c.near=Math.max(.001,info.near);c.far=Math.max(c.near+.01,info.far);
             if(image.ortho)c.size=image.size;
             else c.fov=image.fov;
-            const color=info.clear,background=info.color?new vec4(color[0],color[1],color[2],color[3]):new vec4(0,0,0,0);
-            const clear=info.clearFlags!==3&&info.clearFlags!==4;
+            const transparent=info.graphSubview&&entry.crop?.scratch===tex&&(info.clearFlags===3||info.clearFlags===4);
+            const color=info.clear,background=!transparent&&info.color?new vec4(color[0],color[1],color[2],color[3]):new vec4(0,0,0,0);
+            const clear=transparent||!back&&info.clearFlags!==3&&info.clearFlags!==4;
             if(!drawn.has(tex)){
                 tex.control.clearColorOption=clear?ClearColorOption.CustomColor:ClearColorOption.None;
                 tex.control.clearColor=background;
                 drawn.add(tex);
             }
-            c.enableClearDepth=info.clearFlags!==4;
+            c.enableClearDepth=!!back||info.clearFlags!==4;
             const slot=c.colorRenderTargets[0];
             if(slot){
                 slot.clearColorOption=clear?ClearColorOption.CustomColor:ClearColorOption.None;
@@ -883,7 +1127,17 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             }
         }
         // Capture the full camera set before choosing the render subset.
-        state.visibility?.prepare(aspect&&next&&views[0].node===primary?views[0]:null);
+        // Cull unselected levels only once the complete set of Lens view
+        // slots is known. Backdrop capture adds another view below.
+        const selected=!!(state.levels&&doc.captureLayer==null);
+        const driven=aspect&&next&&views[0].node===primary?views[0]:null;
+        if(selected){
+            const primaryView=!board&&state.adapter.viewer?.();
+            state.readSpace(()=>{
+                state.levels.prepare(primaryView,views,next);
+                state.visibility?.prepare(driven,views,next,true);
+            });
+        }else state.visibility?.prepare(driven,views,next,false);
         // Capture the lower sorting layers independently. Never sample the
         // render target currently being drawn. Reuse its camera and disable
         // the pass between bursts, including during the initial delay.
@@ -895,12 +1149,13 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             resizeGame(backdrop,aspect,state.host?.scale()??1);
             drive(primary,backdrop.texture,first-1,true);
         }
+        for(let i=filterCount;i<filterPool.length;i++)if(filterPool[i].out)disableFilter(filterPool[i]);
         for(let i=next;i<views.length;i++)if(views[i].used){
             if(views[i].crop)views[i].crop.obj.enabled=false;
             if(views[i].crop?.lut)views[i].crop.lut.c.enabled=false;
             views[i].c.enabled=false;views[i].used=false;dirty=true;
         }
-        if(state.levels)state.levels.prepare(!board&&state.adapter.viewer?.(),views);
+        if(state.levels&&!selected)state.levels.prepare(!board&&state.adapter.viewer?.(),views);
         if(dirty){cache.clear();maskVersion++}
         controls(state);
     }
@@ -913,7 +1168,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         if(n.graphDraw&&(n.onlyCamera?.projection?.target||!n.onlyCamera?.components?.Camera?.$enabled||
             !runtime.features?.output(n.onlyCamera,{}).graphDraws?.has(n)))mask|=512;
         mask|=n.levelMask||0;
-        const renderer=n.visible&&n.kind&&!n.ui&&runtime.component(n,'Renderer');
+        const renderer=n.visible&&n.kind&&!n.ui&&runtime.hasRenderer(n);
         for(let i=0;i<views.length;i++){
             const e=views[i];
             if(!e.used||mask&(1<<i))continue;
@@ -921,6 +1176,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
                 if(!e.info.graphDraws?.has(n))mask|=1<<i;
                 continue;
             }
+            if(e.info.graphSubview){mask|=1<<i;continue}
             if(!(e.mask&(1<<n.layer)))continue;
             if(e.info.featureList&&!e.info.featureList.has(n)&&!n.onlyCamera){mask|=1<<i;continue}
             if((e.info.onlyDraws||n.onlyCamera)&&n.onlyCamera!==e.node){
@@ -935,7 +1191,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             }
             if(limit>0){
                 const delta=M.sub(bounds.center,e.pose.p);
-                const d=e.info.layerCullSpherical?M.len(delta):M.dot(delta,M.rotate(e.pose.q,M.v(0,0,1)));
+                const d=e.info.layerCullSpherical?M.len(delta):M.dot(delta,e.depthAxis);
                 if(d-M.len(bounds.extents)>limit){mask|=1<<i;continue}
             }
             // Cull broad bounds first. Only build a clipped copy when
@@ -1040,6 +1296,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
                 entry.crop.obj.enabled=false;entry.crop.out=null;entry.crop.c.renderTarget=null;
             }
         }
+        for(const f of filterPool)if(f.out===old)disableFilter(f);
         delete targets[id];
     }
     return {update,assign,pointer,gameToScreen,target,release,cube,releaseCube,debugLayer:()=>board&&views[0]?.used?views[0].layer:main,map:ray=>board?.map(ray),output:()=>board?panel.texture:null,active:()=>!!board,backdrop:()=>board&&backdrop?.texture};

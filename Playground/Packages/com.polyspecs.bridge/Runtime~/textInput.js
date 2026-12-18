@@ -35,13 +35,12 @@ function polyTextInput(S,usable){
     const caret=(c,anchor)=>anchor?c.anchor:c.focus;
     function validate(c,src,typed){
         const e=c.edit,custom=c.validateInput,builtin=S.doc.types?.$validateInput;
-        const end=e.limit>0?boundary(src,e.limit):src.length;
+        // uGUI 2.7 counts accepted characters for both programmatic
+        // and typed edits. Earlier setters only examined the first N.
+        const end=e.limit>0&&!typed&&!(S.doc.ugui>=27)?boundary(src,e.limit):src.length;
         let out='';
-        // Programmatic assignment checks the first N UTF-16 units, even
-        // if the validator rejects some of them. Typed edits check each
-        // candidate against the accepted string before applying the limit.
         if(!typed)c.anchor=c.focus=src.length;
-        for(let i=0;i<(typed?src.length:end);i++){
+        for(let i=0;i<end;i++){
             const args=[out,out.length,src.charCodeAt(i)];
             const code=custom?S.broadcast(custom,args):S.run(builtin,[c,...args]);
             if(code)out+=String.fromCharCode(code);
@@ -326,7 +325,8 @@ function polyTextInput(S,usable){
         value=e.line==='MultiLineNewline'||e.line==='MultiLineSubmit'?value.replace(/\r\n?/g,'\n'):value.replace(/[\r\n\t]/g,'');
         if(c.$type==='UI.InputField'&&(c.validateInput||e.validation!=='None'&&Number.isInteger(S.doc.types?.$validateInput)))
             return validate(c,value,typed);
-        if(!typed&&e.limit>0)value=value.slice(0,boundary(value,e.limit));
+        const accepted=c.$type==='UI.InputField'&&S.doc.ugui>=27&&e.validation!=='None';
+        if(!typed&&!accepted&&e.limit>0)value=value.slice(0,boundary(value,e.limit));
         if(e.validation==='Integer'||e.validation==='Decimal'||e.validation==='Digit'){
             let valid='',decimal=false;
             for(let i=0;i<value.length;i++){

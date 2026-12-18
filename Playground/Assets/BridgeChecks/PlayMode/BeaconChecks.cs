@@ -97,7 +97,12 @@ namespace PolySpecs.Checks
             Assert.IsTrue(game.entry.isFocused);
             var count=0;game.entry.onValueChanged.AddListener(_=>count++);
             game.entry.text="L*EF";
+#if UNITY_6000_7_OR_NEWER
+            // uGUI 2.7 limits accepted characters after validation.
+            Assert.AreEqual("LEF",game.entry.text);
+#else
             Assert.AreEqual("LE",game.entry.text);
+#endif
             game.entry.SetTextWithoutNotify("lef");
             Assert.AreEqual(1,count);
             game.entry.onSubmit.Invoke(game.entry.text);

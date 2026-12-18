@@ -57,9 +57,14 @@ test('RectMask2D clips vertex alpha, RGB and UVs along the original triangles',(
     assert.equal(JSON.stringify(source),before);
 });
 
-test('All eight Unity stream operations reproduce buffer counts, attributes and valid triangle sequences',()=>{
+for(const modern of [false,true])test('All eight Unity stream operations match uGUI '+(modern?'2.7':'2.0'),()=>{
     const {s}=fixture();
-    const ref=JSON.parse(readFileSync('Validation/Fixtures/deck/reference.json','utf8'));
+    const file=modern?'reference67.json':'reference.json';
+    const ref=JSON.parse(readFileSync('Validation/Fixtures/deck/'+file,'utf8'));
+    if(modern){
+        assert.match(ref.unity,/^6000\.7\./);
+        s.doc.ugui=27;
+    }
     const vertices=Array.from({length:6},(_,x)=>({...s.graphicMeshes.simple(),position:m.v(x+10)}));
     assert.equal(ref.rows.length,8);
     for(const row of ref.rows){
@@ -82,10 +87,63 @@ test('All eight Unity stream operations reproduce buffer counts, attributes and 
         }
         assert.deepEqual(result,row.pos);
         if(row.indices)assert.deepEqual(Array.from(h.indices),row.indices);
-        if(row.operations==='qs')assert.throws(()=>call('GetUIVertexStream',[]),/index outside/);
+        if(row.operations==='qs'&&!modern)assert.throws(()=>call('GetUIVertexStream',[]),/index outside/);
+        else{
+            const stream=[];
+            call('GetUIVertexStream',stream);
+            assert.deepEqual(Array.from(stream,v=>v.position.x),
+                (row.indices??(row.operations==='qs'?[0,2,1]:[0,1,2])).map(i=>row.pos[i]));
+        }
         call('Dispose');
         assert.throws(()=>call('AddVert',vertices[0]),/disposed/);
     }
+});
+
+test('uGUI 2.7 round trips previous positions, UV2 and UV3 through quads, individual vertices and a Mesh',()=>{
+    const {s}=fixture();
+    s.doc.ugui=27;
+    const helper=(...args)=>s.call('UI.VertexHelper','.ctor',null,args);
+    let h=helper();
+    const call=(name,...args)=>s.call('UI.VertexHelper',name,h,args);
+    const vertex=i=>({...s.graphicMeshes.simple(),position:m.v(i,i%2,0),
+        uv2:m.q(i+1,2,3,4),uv3:m.q(5,6,i+7,8),prevPosition:m.q(i+10,i+11,i+12,i+13)});
+    const vertices=Array.from({length:5},(_,i)=>vertex(i));
+    call('AddUIVertexQuad',vertices);
+    const v=vertices[4];
+    call('AddVert',v.position,v.color,v.uv0,v.uv1,v.uv2,v.uv3,v.normal,v.tangent,v.prevPosition);
+    call('AddTriangle',0,2,4);
+    const mesh=s.meshes.create('UI vertex attributes');
+    call('FillMesh',mesh);
+    call('Dispose');
+    h=helper(mesh);
+    assert.equal(call('get_currentVertCount'),5);
+    assert.deepEqual(Array.from(h.indices),[0,1,2,2,3,0,0,2,4]);
+    for(let i=0;i<vertices.length;i++){
+        const value={};
+        call('PopulateUIVertex',s.ref(value,'v'),i);
+        for(const key of ['uv2','uv3','prevPosition']){
+            const xyzw=p=>[p.x,p.y,p.z,p.w];
+            assert.deepEqual(xyzw(value.v[key]),xyzw(vertices[i][key]),i+' '+key);
+        }
+    }
+    call('Dispose');
+    s.meshes.destroy(mesh);
+});
+
+test('uGUI 2.7 replaces nonempty streams independently and treats empty input as a no-op',()=>{
+    const {s}=fixture();
+    s.doc.ugui=27;
+    const h=s.call('UI.VertexHelper','.ctor',null,[]);
+    const stream=(...args)=>s.call('UI.VertexHelper','AddUIVertexStream',h,args);
+    const verts=[0,1,2].map(x=>({...s.graphicMeshes.simple(),position:m.v(x)}));
+    stream(verts,[0,1,2]);
+    stream(verts.slice().reverse(),[]);
+    assert.deepEqual(Array.from(h.indices),[0,1,2]);
+    stream(null,[0,2,1]);
+    stream([],null);
+    s.call('UI.VertexHelper','AddUIVertexTriangleStream',h,[[]]);
+    assert.deepEqual(Array.from(h.vertices,p=>p.position.x),[2,1,0]);
+    assert.deepEqual(Array.from(h.indices),[0,2,1]);
 });
 
 test('Camera raycaster selection respects reversed graphics, display, masks, disabled modules and physics masks',()=>{

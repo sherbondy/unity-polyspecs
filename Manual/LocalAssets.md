@@ -57,6 +57,8 @@ Choose **Tools / PolySpecs / Build and Preview** and **Standalone game**. Run **
 
 ## Choose what ships
 
+See [Host large media separately](Build.md#host-large-media-separately) to put bulk media in verified downloads. The game still resolves Resources and Addressables keys from its exported catalog.
+
 - **Literal keys and Inspector references.** The compiler follows constant strings, supported AssetReference fields and the assets they reference. The same prefab or texture can be reached through different keys without adding another copy.
 - **Computed keys.** For `"supply/" + itemName`, enter each possible key under **Addressable keys**. For example, `supply/crate; supply/ink` includes those two entries. In a scripted build, set [BuildOptions.addressableKeys](https://polyspecs.dev/api/buildoptions/#addressableKeys) or pass `-polyAddressableKeys "supply/crate;supply/ink"`.
 - **Resources.** Use literal paths with `Load`, `LoadAll` or `LoadAsync`. Generic and inline `typeof(T)` calls select the exported type. Loading a folder includes all matching items, up to 1,024. Keep folders small and check the [signed package size](Build.md#verify-the-exact-artifact).
@@ -65,9 +67,9 @@ A standalone Lens uses the local catalog baked at export. Rebuild it after chang
 
 ## Read text and binary data
 
-Yield the [ResourceRequest](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/ResourceRequest.html) before reading `asset`. The Lens delivers bundled requests on a following frame. Timing in Unity depends on the asset and cache. Test the result before using it.
+Yield the [ResourceRequest](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/ResourceRequest.html) before reading `asset`. The Lens delivers bundled requests on a following frame. Timing in Unity depends on the asset and cache. Test the result before using it.
 
-[TextAsset](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/TextAsset.html) preserves the text Unity imported. Use `bytes` for binary data and `dataSize` for its byte count. Each `bytes` call returns a copy. Read it once and reuse it. Keep credentials and private data out of shipped files.
+[TextAsset](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/TextAsset.html) preserves the text Unity imported. Use `bytes` for binary data and `dataSize` for its byte count. Each `bytes` call returns a copy. Read it once and reuse it. Keep credentials and private data out of shipped files.
 
 ## Save and read files
 

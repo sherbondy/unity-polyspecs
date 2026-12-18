@@ -1,14 +1,14 @@
 // Test driver for trusted, locally compiled exports. Never load project-supplied
 // programs from a socket or arbitrary path into this process.
-import {webcrypto} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {webcrypto,createHash} from 'node:crypto';
+import {closeSync,constants,fstatSync,lstatSync,openSync,readFileSync,readSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {Script,createContext} from 'node:vm';
 
 export const root=fileURLToPath(new URL('../',import.meta.url));
 export const pkg=resolve(root,'Playground/Packages/com.polyspecs.bridge');
-export const runtimeFiles=['math','int64','values','harmonics','collections','buffers','nativeTables','graphicMeshes','typography','raycasters','fixedValues','nativeSort','jobs','particleJobs','mathematics','rotations','affine','mathRandom','numericText','numericHashes','tracking','codec','forward','polygons','meshSurfaces','joints3D','world3D','sweeps','queries2D','boxCore','capsules2D','joints2D','effectors2D','world2D','geometry','physics','visual','materialOps','curves','particleModels','particleContacts','surfaceEmission','particles','lines','bindings','spatial','handshapes','xrPaths','xrManipulation','xrFollow','xrRig','xrGrabs','haptics','interaction','touches','touchActions','actionPipeline','actionDevices','actionPhases','guids','actionBindings','rebinding','actionSetup','actionJson','onScreen','inputProcessors','inputUsers','players','input','clipping','canvasMasks','scroll','textInput','navigation','pictures','choices','ui','panelEvents','panelTransitions','toolkit','painter','panelData','playables','clipPlayables','directors','navBuilder','navTopology','navAgents','cloth','navmesh','cameras','cubemaps','reflectionProbes','renderTargets','drawCommands','meshCooking','terrain','postProcessing','rendererFeatures','renderGraph','textFields','listViews','panelMotion','panelStyles','panelScrollers','sounds','pcm','soundstream','audioAnalysis','transformJobs','scheduling','tasks','awaitables','typeInfo','memberInfo','textOps','exceptionFilters','workQueue','readback','apiUsage','volumes','bundles','bundleAssets','bundleCache','archiveSchemas','serializedFile','unityArchive','hashes','fileStreams','textConversion','managedResources','memoryViews','pointers','plugins','groundFeet','spawn','scenePhysics','ordering','computeImages','computeStorage','compute','attachments','graphicsFormats','storageViews','pixelFormat','deflate','ribbonMesh','trails','worldText','regularExpressions','numbers','softInput','calendars','civilTime','muscles','comparisons','valueContracts','sceneRandom','gaze','humanoidIK','deepLinks','fontEngine','canvasUpdates','decimal','byteText','webValues','webForms','webHandlers','requests','lensRead','webAssets','addressables','utf8','resourceFiles','profiling','environment','levels','gizmos','spans','rectArrays','scenes','libraries','grid','tiles','display','ik','jsonData','storage','pixels','graphs','cinema','lights','sorting','constraints','locomotion','reactive','feedback','readers','characters','movement','morphs','affordances','comfort','video','layout','canvasSpace','particleApi','slices','spriteMasks','tileCollision','shadows','turbulence','contours','composites','shapes2D','colliderMeshes','meshData','meshBuffers','procedural','imgui','humanMotion','stateBehaviours','animator','engine'];
+export const runtimeFiles=['math','int64','values','harmonics','collections','buffers','nativeTables','graphicMeshes','typography','raycasters','fixedValues','nativeSort','jobs','particleJobs','mathematics','rotations','affine','mathRandom','numericText','numericHashes','tracking','codec','forward','polygons','surfaceArchive','meshSurfaces','joints3D','world3D','sweeps','queries2D','boxCore','capsules2D','joints2D','effectors2D','world2D','geometry','physics','visual','materialOps','curves','particleModels','particleContacts','surfaceEmission','particles','lines','bindings','spatial','handshapes','xrPaths','xrManipulation','xrFollow','xrRig','xrGrabs','haptics','interaction','touches','touchActions','actionPipeline','actionDevices','actionPhases','guids','actionBindings','rebinding','actionSetup','actionJson','onScreen','inputProcessors','inputUsers','players','input','clipping','canvasMasks','scroll','textInput','navigation','pictures','choices','ui','panelEvents','panelTransitions','toolkit','painter','panelData','playables','clipPlayables','directors','navBuilder','navTopology','navAgents','cloth','navmesh','cameras','cubemaps','reflectionProbes','renderTargets','drawCommands','meshCooking','terrain','postProcessing','rendererFeatures','renderGraph','textFields','listViews','panelMotion','panelStyles','panelScrollers','sounds','pcm','soundstream','audioAnalysis','transformJobs','scheduling','tasks','awaitables','typeInfo','memberInfo','textOps','exceptionFilters','workQueue','readback','apiUsage','volumes','bundles','bundleAssets','bundleCache','archiveSchemas','serializedFile','unityArchive','hashes','fileStreams','textConversion','managedResources','memoryViews','pointers','plugins','groundFeet','spawn','scenePhysics','ordering','computeImages','computeStorage','compute','attachments','graphicsFormats','storageViews','pixelFormat','deflate','ribbonMesh','trails','worldText','regularExpressions','numbers','softInput','calendars','civilTime','muscles','comparisons','valueContracts','sceneRandom','gaze','humanoidIK','deepLinks','fontEngine','textCore','textRuns','textEditing','canvasUpdates','decimal','byteText','webValues','webForms','webHandlers','requests','lensRead','webAssets','addressables','utf8','resourceFiles','profiling','environment','levels','gizmos','spans','rectArrays','scenes','libraries','grid','tiles','display','legacyInput','ik','jsonData','storage','pixels','graphs','cinema','lights','sorting','constraints','locomotion','reactive','feedback','readers','characters','movement','morphs','affordances','comfort','video','layout','canvasSpace','particleApi','slices','spriteMasks','tileCollision','shadows','turbulence','contours','composites','shapes2D','colliderMeshes','meshData','meshBuffers','meshResiduals','procedural','imgui','humanMotion','stateBehaviours','animator','engine'];
 export const runtimeSource=runtimeFiles.map(name=>readFileSync(resolve(pkg,'Runtime~',name+'.js'),'utf8')).join('\n');
 const realm=createContext({}, {codeGeneration:{strings:false,wasm:false}});
 export const {polyMath,polyScene,polyDecode,polyForward,polyTangents,polyPicture,polyClipMesh,polyHandPose,polyCurves,polyScreenMapping,polyContourUnion,polyComfortProfile,polyGraphWarmup}=new Script(runtimeSource+'\n;({polyMath,polyScene,polyDecode,polyForward,polyTangents,polyPicture,polyClipMesh,polyHandPose,polyCurves,polyScreenMapping,polyContourUnion,polyComfortProfile,polyGraphWarmup})',{filename:'PolySpecs.js'}).runInContext(realm);
@@ -22,20 +22,93 @@ export function loadExample(name) {
 }
 // Exercise the *emitted* Bridge.js, leaving out only its Lens host start call.
 // Deliberately restricted to locally built programs reviewed by the test author.
-export function fromProject(path,adapter={}){
+function projectProgram(path){
   const source=readFileSync(resolve(path,'Assets/Bridge.js'),'utf8');
   const cut=source.lastIndexOf('\npolyHost(polyConfig,');
   if(cut<0)throw Error('Unexpected generated source, missing Lens host call');
   const local=createContext({}, {codeGeneration:{strings:false,wasm:false}});
-  const prelude='function requireAsset(name){return name}\n';
-  const exported=new Script(prelude+source.slice(0,cut)+'\n;({doc:polyConfig.data,program:polyConfig.program,polyScene})',{filename:'Bridge.js'})
-    .runInContext(local,{timeout:3000});
+  // Offer exactly the fixed bundled scene asset to the evaluated loader.
+  // Never expose a URL resolver, arbitrary file paths or a host callback.
+  if(source.includes("requireAsset('./PolyScene.json').getString()")){
+    const file=resolve(path,'Assets','PolyScene.json');
+    const fd=openSync(file,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+    try{
+      const stat=fstatSync(fd);
+      if(!stat.isFile()||stat.size<1||stat.size>512*1024*1024)throw Error('Invalid packaged scene');
+      local.polySceneText=readFileSync(fd,'utf8');
+    }finally{closeSync(fd)}
+  }
+  const prelude=`function requireAsset(name){
+    if(name!=='./PolyScene.json')return name;
+    return {getString(){const text=polySceneText;delete globalThis.polySceneText;return text}};
+  }\n`;
+  const outputs=';({doc:polyConfig.data,program:polyConfig.program,polyScene,manifest:polyConfig.content,'+
+    'tracks:typeof polyTracks==="undefined"?{}:polyTracks,queue:typeof polyContentQueue==="function"?polyContentQueue:null})';
+  return new Script(prelude+source.slice(0,cut)+'\n'+outputs,{filename:'Bridge.js'})
+    .runInContext(local,{timeout:15000});
+}
+function startProject(path,adapter,exported){
   const clipData=id=>{
     if(!/^[a-f0-9]{20}$/.test(id))throw Error('Unexpected PCM key');
+    if(Object.hasOwn(exported.tracks,id)&&exported.tracks[id]?.bytes)return exported.tracks[id].bytes.slice();
     const packet=JSON.parse(readFileSync(resolve(path,'Assets',id+'.json'),'utf8'));
     return Buffer.from(packet.song,'base64');
   };
   return play(null,new Map(),{clipData,...adapter},exported);
+}
+export function fromProject(path,adapter={}){
+  const program=projectProgram(path);
+  if(program.manifest)throw Error('Use await fromMediaProject(path) for exports with a Content folder');
+  return startProject(path,adapter,program);
+}
+
+// Exercise the signed media index using the emitted loader. Only read local
+// siblings of this export, never the configured URL or an unsigned index.
+export async function fromMediaProject(path,adapter={}){
+  const program=projectProgram(path);
+  const {manifest,tracks,queue,doc}=program;
+  if(!manifest)return startProject(path,adapter,program);
+  if(!queue)throw Error('Missing media loader');
+  const directory=resolve(path,'..','Content');
+  if(!lstatSync(directory).isDirectory())throw Error('Expected a local Content directory');
+  let done=false,error;
+  const job=queue(manifest,doc,tracks,{
+    async fetch(url){
+      const name=url.slice(manifest.base.length);
+      if(!url.startsWith(manifest.base)||!/^[a-f0-9]{64}\.bin$/.test(name))throw Error('Invalid media URL');
+      return {status:200,url,async bytes(){
+        const fd=openSync(resolve(directory,name),constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+        try{
+          const stat=fstatSync(fd);
+          if(!stat.isFile()||stat.size<1||stat.size>2097152)throw Error('Invalid media page');
+          const bytes=Buffer.alloc(stat.size);
+          let at=0;
+          while(at<bytes.length){
+            const n=readSync(fd,bytes,at,bytes.length-at,at);
+            if(!n)throw Error('Truncated media page');
+            at+=n;
+          }
+          return bytes;
+        }finally{closeSync(fd)}
+      }};
+    },
+    async digest(bytes){return createHash('sha256').update(bytes).digest()},
+    binary:true,encode:bytes=>Buffer.from(bytes).toString('base64'),
+    status(state,received,total,index,count,reason){
+      if(reason)error=Error('Media page '+(index+1)+' of '+count+' failed verification ('+reason+')');
+    },
+    finish(){done=true},
+    fault(reason){error=reason}
+  });
+  try{
+    for(let i=0;i<manifest.pages.length&&!done;i++){
+      job.update(0);
+      await new Promise(resolve=>setImmediate(resolve));
+      if(error)throw error;
+    }
+    if(!done)throw Error('Incomplete media verification');
+  }finally{job.close()}
+  return startProject(path,adapter,program);
 }
 export function play(name,storage=new Map(),adapter={},exported=null) {
   const {doc,program}=exported||loadExample(name);

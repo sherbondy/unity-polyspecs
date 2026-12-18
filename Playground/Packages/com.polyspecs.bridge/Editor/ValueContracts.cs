@@ -43,6 +43,12 @@ namespace PolySpecs.Editor
             }
             return key;
         }
+        // Early Unity 6 Editors do not expose EntityId. Inspect the actual
+        // return type before referring to a field or compiling its methods.
+        static readonly Type EntityType=typeof(UnityEngine.Object).GetMethod("GetEntityId",Type.EmptyTypes)?.ReturnType;
+        internal static readonly bool WideEntityIds =
+            EntityType?.GetField("m_rawData",BindingFlags.NonPublic|BindingFlags.Instance)?.FieldType==typeof(ulong);
+
         void ObjectSlot(string name)
         {
             UsesValueContracts=true;
@@ -50,6 +56,13 @@ namespace PolySpecs.Editor
             if(types["$objectSlots"][name]!=null)return;
             var method=typeof(object).GetMethod(name,name=="Equals"?new[]{typeof(object)}:Type.EmptyTypes);
             types["$objectSlots"][name]=VirtualSlot(method);
+            if(name=="GetHashCode"&&WideEntityIds){
+                // Object hashes use the Editor's own EntityId implementation,
+                // including its version bits, even through System.Object slots.
+                runtimeTargets.Add(typeof(UnityEngine.Object));
+                RequestContract(typeof(UnityEngine.Object));
+                types["$entityHash"]=Id(EntityType.GetMethod(name,Type.EmptyTypes));
+            }
         }
         void ContractCall(MethodBase method,Type owner,string name)
         {

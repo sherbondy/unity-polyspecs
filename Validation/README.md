@@ -8,7 +8,9 @@ Use the [results overview](https://polyspecs.dev/validation/) to find a tested f
 - [Check the development setup](../CONTRIBUTING.md), [repeat local checks](#repeat-local-checks) or [verify the starter](#check-the-project-download).
 - [Inspect Unity project trials](#original-unity-scenes), [API usage](https://polyspecs.dev/usage/) or [physical observations](device.md).
 
-The reference environment uses Unity 6000.2.6f2, XRI 3.7.0, XR Hands 1.10.0, Lens Studio 5.25.2 and the SPECS 27 simulator.
+The default test target is Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, XRI 3.7.0, XR Hands 1.10.0, Lens Studio 5.25.2 and the SPECS 27 simulator. When reproducing a published result, use the Unity version and package versions recorded in its report. The benchmark retains earlier captures until each case is rerun.
+
+Use separate projects for the [installed SDK checks](#compare-the-installed-games) in `.work/Unity67/SampleLab` and the individual source comparisons in `.work/SampleLab`. This lets you compare the release tarballs without changing a reference project. `tools/guide-lab.py` uses the installed project by default. Pass `--project .work/SampleLab` to stage or check inputs for the other project.
 
 ## Library and HTTP comparisons
 
@@ -37,7 +39,7 @@ python3 -B tools/http-evidence.py
 
 ### Check the render pipeline
 
-Use a separate private project at `.work/HighDefinition/.work/CompatLab` for the two HDRP examples. Use the same Unity release, macOS target, Linear color space, input packages and test scripts as CompatLab. Install `com.unity.render-pipelines.high-definition@17.2.0` in this project. Create an HDRP asset and global settings in Unity. Assign the same asset to Graphics and the active Quality level. Import the original TMP Examples & Extras and Damage Numbers Pro packages with their original scene files. Do not run a material conversion over the samples.
+Use a separate private project at `.work/HighDefinition/.work/CompatLab` for the two HDRP examples. Use the same Unity release, macOS target, Linear color space, input packages and test scripts as CompatLab. Install `com.unity.render-pipelines.high-definition@17.7.0` in this project. Create an HDRP asset and global settings in Unity. Assign the same asset to Graphics and the active Quality level. Import the original TMP Examples & Extras and Damage Numbers Pro packages with their original scene files. Do not run a material conversion over the samples.
 
 For `tmp28` use `28 - HDRP Shader Example` with geometry. For `dnphdrp` use `DNP_3D_HDRP` with poses. Follow the same two-reference procedure as above. Before step 6, put both rows in `Inputs/package-projects.txt` with `review` as the third column, then run [ProjectEnvironment](Editor/ProjectEnvironment.cs). Run `node tools/project-environments.mjs --record` with both Simulator receipts per example. The verifier compares the scene hashes across both imports, checks the active pipeline package and rejects missing components. The [public record](Packages/environments.json) contains no private asset paths. The text example is part of the 84-scene catalog. The additional HDRP damage numbers comparison has its own result outside the catalog. A motion or mesh match makes no claim about HDRP shader output.
 
@@ -53,9 +55,26 @@ For `tmp28` use `28 - HDRP Shader Example` with geometry. For `dnphdrp` use `DNP
 The [two full project scans](game-analysis.json) use **Analyze**. They do not build a Lens or run the games. Keep these measurements separate from the playable project checks.
 
 1. Get the exact commits and Git LFS assets linked from [the 3D guide](../Manual/Projects.md#test-a-large-3d-project). Keep the originals. For each copy, install the bridge and Unity Pipeline 1.1.0. These scans used Unity 6000.2.6f2 on macOS with the project's URP 17.2.0, original enabled scenes and unchanged C# under `Assets`.
-2. Start the copy in batch Edit Mode. Place [GameAnalysis.cs](Editor/GameAnalysis.cs) under `AgentScripts`. Run `unity command --project-path "$PROJECT" script eval --result-only -- --file AgentScripts/GameAnalysis.cs --timeout 650`. The script starts at the first enabled scene, includes all enabled build scenes and opts into Cinemachine and Splines.
+2. Start the copy in batch Edit Mode. Place [GameAnalysis.cs](Editor/GameAnalysis.cs) under `AgentScripts`. Run `unity command --project-path "$PROJECT" script eval --result-only -- --file AgentScripts/GameAnalysis.cs --timeout 650`. The script starts at the first enabled scene, includes all enabled build scenes and opts into Cinemachine, Splines and the legacy post-processing package when installed.
 3. Keep the full report private. Compare `summary.json` with the corresponding project in the scans. The source digest is SHA-256 over a UTF-8 list of C# files sorted by ordinal relative path. Each line contains the lowercase SHA-256, two spaces, the path starting at `Assets/` and a line feed. Check the digest against a clean checkout and compare each enabled scene byte for byte.
 4. Inspect `errors` and `warnings` by diagnostic code. A script count includes repeated instances. The method count measures compiled bodies across assemblies. Neither count proves execution.
+
+### Optional 3D Game Kit stress test
+
+The short [regression fixture](../tests/ascent.test.mjs) stops at checkpoint five. It checks that an incomplete replay earns no credit. Use a smaller game for regular performance checks. Aim for at least 30 Simulator frames per wall-clock second during gameplay. Keep the measured rate separate from the timestamps supplied to the game and confirm device performance on SPECS.
+
+Use the same unmodified game copy and the original three enabled scenes. Keep all source, data, generated projects and screenshots local. The [input driver](Interop/AscentTrace.js) sends the title button, steering, jump and staff commands through the game's screen panel. The replay advances game time at 30 Hz through the first fall, 10 Hz from recovery through Level 1 and 30 Hz in Level 2. These are simulation settings. Hardware tracking, timing and material fidelity need separate checks.
+
+1. Copy [AscentTrials.cs](Editor/AscentTrials.cs) and `AscentTrace.js` to `AgentScripts`. Run the build from a clean batch Editor with the same command as the analysis, substituting `AgentScripts/AscentTrials.cs` and allowing a 960-second timeout. Check all three scene hashes, the digest for 274 C# files and the package ID. This uses the Adaptive hand panel, 128-pixel texture ceiling, no automatic retries and a local media origin.
+2. From the repository root, set `BUILD` to the directory recorded in `Builds/latest-delivery.txt`. Run `node tools/content-preview.mjs "$BUILD"`. Wait for **Ready** and keep this terminal open. The server limits requests to the build’s binary files at `127.0.0.1:19866`. Do not send a loopback build to a device.
+3. Open only the generated `Project/PolySpecs.esproj` for this test in Lens Studio, pause the Interactive preview and run this command from a second terminal. Allow time for the complete game sequence. Leave the Simulator running without restarting the Lens.
+
+```sh
+node tools/accept.mjs "$BUILD/Project" ascent 'Level2 movement PASS' '' 390000
+python3 -B tools/parity.py --all --open
+```
+
+4. Close the test project and stop the local server with Control-C. For a completed run, compare the resulting `simulator/ascent.json` record with the [source scan](game-analysis.json). It requires one continuous Simulator stream, a return to the first checkpoint after falling, a staff combo, all five checkpoints, the three switches, a new player and camera, movement after the transition, and six distinct panel images. Additional deaths can change the time and number of jumps. An image digest detects repeated frames and a brightness check rejects blank frames. Neither compares shading to Unity.
 
 ### Complete a Boat Attack race
 
@@ -74,7 +93,7 @@ node --test tests/game-window.test.mjs tests/regatta.test.mjs
 
 ## Reproduce player code and input checks
 
-Use a disposable Unity 6000.2.6f2 URP project with the bridge, Input System and Unity Pipeline. Save an empty scene before testing. For each check below, copy the indicated scripts from [Runtime](Runtime) to `Assets`. Place the linked Editor script and matching [trace](Interop) in `AgentScripts`. Run the Editor script with `script eval` in batch Edit Mode and open the resulting Lens in SPECS Simulator. Require the final trace and check the log for exceptions.
+Use a disposable Unity 6000.7.1f1 URP project with the bridge, Input System and Unity Pipeline. Save an empty scene before testing. For each check below, copy the indicated scripts from [Runtime](Runtime) to `Assets`. Place the linked Editor script and matching [trace](Interop) in `AgentScripts`. Run the Editor script with `script eval` in batch Edit Mode and open the resulting Lens in SPECS Simulator. Require the final trace and check the log for exceptions.
 
 | Build script | Inputs | Simulator evidence |
 | --- | --- | --- |
@@ -90,7 +109,7 @@ Input traces inject logical device events. They cannot establish Bluetooth devic
 
 [Arcade build reports](arcade.json) record 21 signed SPKs, including the ARM64 native library. Each package passed the size and signature checks and ran for 60 scripted runtime frames. A Node test runs game logic without the Lens renderer. [Simulator reports](simulator) capture separate Lens Studio runs. A clean launch alone does not prove a full playthrough.
 
-[Unity Play Mode](play-mode.json) ran 65 checks in the main suite and exercised real XRI and uGUI with scripted input. [Device observations](device.md) cover Orbit Foundry, Lantern Trail, XR Hands and live play.
+The [Unity Play Mode suite](play-mode.json) exercises XRI and uGUI with scripted input. See [the release summary](../Manual/Releases.md#compatibility-at-a-glance) for current counts, Unity versions and signed sample sizes. [Device observations](device.md) cover Orbit Foundry, Lantern Trail, XR Hands and live play.
 
 | Check | Recorded result | Boundary |
 | --- | --- | --- |
@@ -147,8 +166,8 @@ Input traces inject logical device events. They cannot establish Bluetooth devic
 | [Dusk Rally](simulator/rally-trace.json) | Ray overshoot, reverse, three parking stops and poke reset | A separate [182-trial study](rally-motion.json) checks the translational and angular errors against Unity Play Mode. |
 | [Wind Chimes](simulator/kit-chimes.json) | Three measured cloth contacts, two hand-ray selections, a direct poke to calm the ribbon and a poke to reset. | Uses a generated scene from the installed Unity packages and scripted hands in Simulator. |
 | [Port Shift](simulator/port-trace.json) | One miss, three deliveries on actual collider contacts and a poke to reset | Scripted hands in Lens Studio. The local CPU test also runs at 15, 24, 30, 60, 90 and 120 Hz. |
-| [Editor policy](edit-mode.json) | 46 checks including budget clamps, panel configuration, material input validation, graph compilation and effect capture | Package test assembly in Unity Edit Mode |
-| [SDK download](simulator/kit-install.json) | Rebuilt 14 sample scenes using the three local tarballs in a separate Unity project. Verified signatures and 60 Lens Studio frames for each | See [the sample list](Editor/ConsumerTrials.cs) and the individual kit reports in [simulator](simulator) |
+| [Editor policy](edit-mode.json) | Budget clamps, panel configuration, material input validation, graph compilation, inline UXML styles and effect capture | Package test assembly in Unity Edit Mode |
+| [SDK download](simulator/kit-install.json) | Built 16 sample scenes and four guide checks with the three local tarballs. Each has a signed package and a Simulator checkpoint | See [the sample list](Editor/ConsumerTrials.cs) and the individual kit reports in [simulator](simulator) |
 | [Starter project](starter.json) | Clean extraction, 21 scenes, no missing scripts, broken references or blocking errors. Ferry Desk reports PS146 for measured UXML. Beacon Atlas reports PS334 for the host keyboard. Echo Keys reports PS369 for pre-spatial audio analysis. [Orbit Foundry](simulator/kit-starter.json) exported and passed the signature check | Embedded packages. Fresh Unity import and 60 Lens Studio frames |
 | [UI renderer](simulator/graphics.json) | 14 compiled checks covering hit padding, independent tint, inherited opacity and fades | 750 ray and 750 fingertip comparisons against Unity rectangles run offline. |
 | [Image frames](pictures.json) and [linear layers](pictures-layers.json) | 94,578 foreground pixels, zero coverage differences. Mean RGB error 16.66 and 0.06 | Offscreen PNG results across three configurations. Separate [mesh and input tests](../tests/pictures.test.mjs) sample 1,071 meshes and 7,904 ray and fingertip locations. |
@@ -194,7 +213,7 @@ The [project inventory](survey.json) records lexical matches in 41 [pinned repos
 
 ## Reproduce local assets and Spatial UI
 
-Use a disposable Unity 6000.2.6f2 project in `.work/SampleLab` with a saved scene and the three SDK tarballs. Keep the upstream checkout, generated Lenses and raw test XML outside Git. The [combined report](workflows.json) records test names, content hashes and replays.
+Use a disposable Unity 6000.7.1f1 project in `.work/SampleLab` with a saved scene and the three SDK tarballs. Keep the upstream checkout, generated Lenses and raw test XML outside Git. The [combined report](workflows.json) records test names, content hashes and replays.
 
 1. Install Addressables 2.7.6. Use the default local group, an empty catalog and the **Use Asset Database** Play Mode script. Run `python3 -B tools/local-lab.py` from the repository root. It stages the local asset tests and the [crate guide](../Manual/LocalAssets.md) verbatim.
 2. In Unity, evaluate [AddressSetupTrials](Editor/AddressSetupTrials.cs) and [QuaySetupTrials](Editor/QuaySetupTrials.cs) with the script runner. The first creates three explicit entries. The second imports four small files. Run `PolySpecs.Measurements.AddressChecks` and `PolySpecs.Measurements.ResourceChecks` separately in Play Mode. Save the two successful test reports as `addresses.xml` and `files.xml`.
@@ -223,7 +242,7 @@ Run `node tools/workflows.mjs addresses.xml room.xml files.xml --write` against 
 
 Use a clean, saved SampleLab scene with the matching SDK tarballs and a **SPECS** simulator. The HTTP test uses public GET requests to `polyspecs.dev`. The two cue tests use digital silence.
 
-1. Follow the [upstream setup](../CONTRIBUTING.md) for the three sources in [cue.lock.json](cue.lock.json). Run `python3 -B tools/cue-lab.py`, then add `--check` to verify the four unmodified components. Run `python3 -B tools/guide-lab.py` for [the published examples](../Manual/Compute.md#move-a-group-of-transforms).
+1. Follow the [upstream setup](../CONTRIBUTING.md) for the three sources in [cue.lock.json](cue.lock.json). Run `python3 -B tools/cue-lab.py`, then add `--check` to verify the four unmodified components. Run `python3 -B tools/guide-lab.py --project .work/SampleLab` for [the published examples](../Manual/Compute.md#move-a-group-of-transforms).
 2. Make folders `Assets/RequestLab`, `Assets/RequestTests` and `Assets/TransformLab` in the private project. Place [RequestTrial.cs](Runtime/RequestTrial.cs) and [its assembly definition](Runtime/PolySpecs.RequestLab.asmdef) in RequestLab. Use [WebChecks.cs](PlayMode/WebChecks.cs) and [the test assembly](PlayMode/PolySpecs.RequestTests.asmdef) in RequestTests and [TransformTrial.cs](Runtime/TransformTrial.cs) in TransformLab.
 3. Run `PolySpecs.Measurements.WebChecks` in Unity Play Mode. It checks callback order, a 404, cancellation and iterator cleanup. In Edit Mode, stage [CueTrace](Interop/CueTrace.js), [RequestTrace](Interop/RequestTrace.js) and [TransformTrace](Interop/TransformTrace.js) in `Inputs`. Evaluate [CueTrials](Editor/CueTrials.cs), [RequestTrials](Editor/RequestTrials.cs), [TransformTrials](Editor/TransformTrials.cs) and [GuideReadTrials](Editor/GuideReadTrials.cs) with the Unity script runner. The request test verifies eight invalid origin settings before it exports.
 4. Run `node tools/service-checks.mjs`. This compares the emitted gameplay with fixed and irregular frame schedules. The local harness supplies deterministic HTTP responses. It checks that the three offline builds omit InternetModule.
@@ -282,9 +301,53 @@ Unzip the starter into a new directory. Open **PolySpecsArcade** in Unity and ru
 
 The site build uses [an allowlist and input fingerprints](../tools/starter.py) to exclude Unity caches, private players and unreviewed files. Inspect changes before updating [the fingerprints](../tools/starter-files.json) with `python3 tools/starter.py --fingerprints`.
 
+### Compare engine and Mathematics values
+
+Use a clean Unity 6.7 project with the three SDK archives installed. Copy [ConversionTrial.cs](Runtime/ConversionTrial.cs) under `Assets` and [ConversionTrace.js](Interop/ConversionTrace.js) under `AgentScripts`. Save an empty scene. Run [ConversionTrials.cs](Editor/ConversionTrials.cs) through Unity Pipeline in batch Edit Mode. The Editor evaluates the reference on a separate object, removes it and exports a fresh component with its initial state. The comparison checks both conversion directions for seven type pairs, integer precision, matrix layout and hash values.
+
+Open the export at `Builds/latest-conversion.txt` in Lens Studio. From the repository run `node tools/accept.mjs "$EXPORT/Project" conversion "14 conversions and 72 values matched Unity PASS" "60 frames |"` with `EXPORT` set to the directory in that file. Compare `scene.json`, `methods.js` and `reference.json` with [the portable fixture](Fixtures/conversion) and run `node --test tests/numerics.test.mjs`.
+
+## Compare scene changes, input, collisions and render passes
+
+Start in batch Edit Mode with a disposable URP 17.7 project, an empty saved scene, an empty Build Profiles scene list, Unity Pipeline and the bridge installed. Enable both input backends for the legacy button test. Keep the Editor and the Lens on the same bridge revision. Use a separate project for Capacity, or run it last.
+
+1. Put the linked runtime source under `Assets`. Include [WakeFirst](Runtime/WakeFirst.cs), [WakeMiddle](Runtime/WakeMiddle.cs) and [WakeLast](Runtime/WakeLast.cs) with Wake. Include [Crosswind.shader](Runtime/Crosswind.shader) with Crosswind. Place `Editor/<Trial>Trials.cs` and `Interop/<Trial>Trace.js` under `AgentScripts`.
+2. Run `unity command --project-path "$PROJECT" script eval --result-only -- --file "AgentScripts/${TRIAL}Trials.cs" --timeout 520`. Set `BUILD` to the output directory. Preserve any generated `reference.json`. Run the additional checks below for trials that use Play Mode or a local server.
+
+| Trial | Simulator label | Required text |
+| --- | --- | --- |
+| [Discovery](Runtime/DiscoveryTrial.cs) | [discovery](simulator/discovery.json) | `24 C# checks PASS` |
+| [Capacity](Runtime/CapacityTrial.cs) | [capacity](simulator/capacity.json) | `42 C# checks PASS` |
+| [PackedGrid](Runtime/PackedGridTrial.cs) | [packedgrid](simulator/packedgrid.json) | `30 C# checks PASS` |
+| [MediaPages](Runtime/MediaPagesTrial.cs) | [mediapages](simulator/mediapages.json) | `13 C# checks PASS` |
+| [RayField](Runtime/RayFieldTrial.cs) | [rayfield](simulator/rayfield.json) | `212 C# checks PASS` |
+| [Crosswind](Runtime/CrosswindFeature.cs) | [crosswind](simulator/crosswind.json) | `4 color targets sampled` |
+| [Vista](Runtime/VistaFeature.cs) | [vista](simulator/vista.json) | `4 color targets sampled` |
+| [RootStep](Runtime/RootStepTrial.cs) | [rootstep](simulator/rootstep.json) | `150 frames sampled` |
+| [Gate](Runtime/GateTrial.cs) | [gate](simulator/gate.json) | `99 C# checks PASS` |
+| [HandPad](Runtime/HandPadTrial.cs) | [handpad](simulator/handpad.json) | `12 neutral and 44 device checks PASS` |
+| [Signals](Runtime/SignalsTrial.cs) | [signals](simulator/signals.json) | `237 C# checks PASS` |
+| [Steps](Runtime/StepsTrial.cs) | [steps](simulator/steps.json) | `1912 C# checks PASS` |
+| [Wake](Runtime/WakeTrial.cs) | [wake](simulator/wake.json) | `14 C# checks PASS` |
+| [Channels](Runtime/ChannelsTrial.cs) | [channels](simulator/channels.json) | `144 C# checks PASS` |
+
+- **Play Mode** — Run the corresponding test in a Play Mode test assembly and save the NUnit XML as `$XML`. Use [HandPad38.Neutral](PlayMode/HandPad38.cs), [Gate38.Crosses](PlayMode/Gate38.cs), [Wake38.Sequence](PlayMode/Wake38.cs) or [Capacity38.Loads](PlayMode/Capacity38.cs). For Capacity, run [CapacitySetup](Editor/CapacitySetup.cs) **after** export and **before** Play Mode. It registers Station, Ridge and Basin. For each result, run `python3 -B tools/scene-reference.py "$BUILD" --play "$XML"`. HandPad compares neutral values in Unity. Its extra button and axis checks use simulated input in the Lens.
+- **MediaPages** — Start `node tools/content-preview.mjs "$BUILD"` from the repository root. Keep the loopback server running on port 19867 through the test. Close it with Control-C when the comparison ends. Verify the downloaded media separately from the size of the signed Lens.
+
+3. Open the generated `Project/PolySpecs.esproj` in Lens Studio, pause Interactive preview and run the following from the repository root using the table values. Close the test project after collecting the record.
+
+```sh
+WAIT_FOR="$REQUIRED"
+if [ "$LABEL" = capacity ]; then WAIT_FOR='60 frames |'; fi
+node tools/accept.mjs "$BUILD/Project" "$LABEL" "$REQUIRED" "$WAIT_FOR" 139000
+node --test tests/scene-evidence.test.mjs
+```
+
+The [comparison](../tools/scene-evidence.mjs) checks each run against its own reference and observer. Inspect the four individual color measurements for Crosswind and Vista, and the sampled root poses for RootStep. A passing sample only covers the tested renderer configuration, clip and input sequence.
+
 ## Compare scenes, job results and reflections
 
-Use an empty disposable URP project with a saved, empty active scene in batch Edit Mode. For **HighVolume** use an HDRP 17.2 project with the HDRP pipeline assigned in Graphics and Quality. Expect PS447 for Bloom and Visual Environment. Install the bridge, Unity Pipeline, Collections and Mathematics. Match the **Trial** column to the file prefix. Copy `Runtime/<Trial>Trial.cs` to `Assets`, the corresponding `Interop/<Trial>Trace.js` and `Editor/<Trial>Trials.cs` to `AgentScripts`. Run the C# Editor script with `script eval`. Keep its export directory as `$BUILD`.
+Use an empty disposable URP project with a saved, empty active scene in batch Edit Mode. For **HighVolume** use an HDRP 17.7 project with the HDRP pipeline assigned in Graphics and Quality. Expect PS447 for Bloom and Visual Environment. Install the bridge, Unity Pipeline, Collections and Mathematics. Match the **Trial** column to the file prefix. Copy `Runtime/<Trial>Trial.cs` to `Assets`, the corresponding `Interop/<Trial>Trace.js` and `Editor/<Trial>Trials.cs` to `AgentScripts`. Run the C# Editor script with `script eval`. Keep its export directory as `$BUILD`.
 
 | Trial | Label | Required text | Wait for |
 | --- | --- | --- | --- |
@@ -327,7 +390,7 @@ The Shift trial samples 252 points across four Unity projections. The reference 
 
 ## Compare camera output and mesh updates
 
-Use a disposable Unity 6000.2.6f2 Universal 3D project with URP 17.2, the bridge, a saved empty scene and no other scripts driving cameras. Start in Gamma. Select the PC pipeline and add the mobile renderer at index 1 after the default renderer. Set grading to Low Dynamic Range and LUT size to 32.
+Use a disposable Unity 6000.7.1f1 Universal 3D project with URP 17.7, the bridge, a saved empty scene and no other scripts driving cameras. Start in Gamma. Select the PC pipeline and add the mobile renderer at index 1 after the default renderer. Set grading to Low Dynamic Range and LUT size to 32.
 
 1. Copy the named trial classes from [Runtime](Runtime) into `Assets`. Include [RenderListFeature](Runtime/RenderListFeature.cs), [RenderStampFeature](Runtime/RenderStampFeature.cs) and [PaintCards.compute](Runtime/PaintCards.compute) directly under `Assets`. Copy their matching JavaScript traces from [Interop](Interop) to `AgentScripts` at project root.
 2. Run the corresponding scripts in [Editor](Editor) in batch Edit Mode with a graphics device. For example, run `unity command --project-path "$PROJECT" script eval --result-only -- --file AgentScripts/ViewTrials.cs --timeout 440` after copying the script there. Check `accepted` and `signatureVerified`, open the generated project in Lens Studio, and use the output folder named in `Builds/latest-<label>.txt`. Use the same Simulator preset for every run.
@@ -361,7 +424,7 @@ Stop the host after the test. The [loopback result](live-geometry.json) covers e
 
 ## URP renderer features
 
-Use the [setup guide](../Manual/RendererFeatures.md) to try Harbor Grade. The automated tests use the 3D Universal Renderer in a separate, saved and clean `.work/SampleLab` project with URP 17.2.0, Linear color and PolySpecs installed. Keep its package cache, copied Unity examples and generated Lens projects private.
+Use the [setup guide](../Manual/RendererFeatures.md) to try Harbor Grade. The published renderer comparisons used the 3D Universal Renderer in a separate, saved and clean `.work/SampleLab` project with URP 17.2.0, Linear color and PolySpecs installed. Use Render Graph for new Unity 6.7 tests. The classic cases require the earlier URP project. Keep its package cache, copied Unity examples and generated Lens projects private.
 
 1. Run `python3 -B tools/feature-lab.py palettedial`. This verifies the [URP sample file hashes](feature-sources.json), stages the local examples, test scripts and shader, and selects a [trial](renderer-cases.json). Refresh the project in Unity. Use `--check` to verify the staged inputs.
 2. Run `AgentScripts/FilterTrials.cs` in that project in Edit Mode. The script adds features to the in-memory renderer, records three Unity reference draws, builds the companion Lens and restores the renderer and pipeline mode. Leave the settings unsaved during the test.
@@ -370,7 +433,7 @@ Use the [setup guide](../Manual/RendererFeatures.md) to try Harbor Grade. The au
 
 The 31 cases compare 2,214 sampled colors and 468 callback values. The nine image trials also compare all 6,144 pixels on frames 14, 48 and 84. Start with `paletteinput`. Then run `edge`, `curve`, `kernel` and `combined` with each of the prefixes `palette` and `classic`. The two rendering paths use the same camera and three Strength settings. Each image stores 64 bottom-up scanlines as [run-length encoded RGB](../tools/rgb-rows.mjs). The comparison checks every pixel within two channel steps and cross-checks 48 readings in each frame. The [benchmark](../Manual/Benchmark.md) also requires the filter to change edges while preserving flat regions. The mask sweep and persistent color copies have separate checks.
 
-To exercise two cameras and hand input, install all three SDK tarballs, stage the URP checks and run `python3 -B tools/guide-lab.py`. Run [HarborTrials](Editor/HarborTrials.cs) in SampleLab. Its generated Field Notes scene uses the guide’s `HarborFade` code with the same feature. The [Simulator check](simulator/harbor.json) compares material strength on both cameras, then tests the three photos and reset. Use `node tools/accept.mjs <Project> harbor "60 frames on the viewfinder and game screen PASS" "three distinct captures and reset PASS" 79000`.
+To exercise two cameras and hand input, install all three SDK tarballs, stage the URP checks and run `python3 -B tools/guide-lab.py --project .work/SampleLab`. Run [HarborTrials](Editor/HarborTrials.cs) in SampleLab. Its generated Field Notes scene uses the guide’s `HarborFade` code with the same feature. The [Simulator check](simulator/harbor.json) compares material strength on both cameras, then tests the three photos and reset. Use `node tools/accept.mjs <Project> harbor "60 frames on the viewfinder and game screen PASS" "three distinct captures and reset PASS" 79000`.
 
 ## Reproduce navigation checks
 
@@ -387,7 +450,7 @@ node --test tests/native-navigation.test.mjs
 The straight walks compare eleven values per frame, including exact booleans and path status. The maximum allowed error for continuous values is 0.00003 in the corresponding units. The automatic crossing cases compare eight fields. They require matching link occupancy, landing and path flags at every frame. At a wide tile seam they allow 1.7 mm along the path axis and 0.024 m/s in that component of velocity. See [the tests](../tests/navmesh.test.mjs).
 
 1. Open Playground and run `GlowbrookChecks` in Play Mode. The test loads the real Arcade scene. It records the start, hover, far island and win in `Playground/Builds/Tests`.
-2. For the other comparisons use a separate Unity 6000.2.6f2 project named `.work/SampleLab` with the three matching SDK tarballs, AI Navigation 2.0.9, Timeline 1.8.9 and the Unity Test Framework. Fetch the two pins and stage only the selected components.
+2. For the other comparisons use a separate Unity 6000.7.1f1 project named `.work/SampleLab` with the three matching SDK tarballs, AI Navigation 2.0.17, Timeline 6.7.0 and the Unity Test Framework. Fetch the two pins and stage only the selected components.
 
 ```sh
 python3 -B tools/upstream.py Unity-Technologies/NavMeshComponents UnityTechnologies/ATerribleKingdom
@@ -414,7 +477,7 @@ The [comparison](arcade-exports.json) includes every generated Lens project file
 Run [ChimeChecks](../Playground/Assets/BridgeChecks/PlayMode/ChimeChecks.cs) in Play Mode to check a wrong bell, three notes, hover exit and reset. For the installed sample, include [ChimeTrace.js](Interop/ChimeTrace.js) in SampleLab’s `Inputs` before [ConsumerTrials](Editor/ConsumerTrials.cs). Open the generated `kit-chimes` project, then run
 
 ```sh
-node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-consumer.txt)/kit-chimes/Project" kit-chimes "60 frames |" "3 cloth contacts, ray, calm and poke reset PASS" 120000
+node tools/accept.mjs "$(cat .work/Unity67/SampleLab/Builds/latest-consumer.txt)/kit-chimes/Project" kit-chimes "60 frames |" "3 cloth contacts, ray, calm and poke reset PASS" 120000
 ```
 
 [The local tests](../tests/chimes.test.mjs) drive the release program at nine rates spanning 15–120 Hz and a variable schedule with a 125 ms stall. A separate check disables the solver and verifies that pressing Left cannot score. Both the Arcade runner and the tests look for `.work/cloth-sdk/host/cloth_driver.node`. Set `POLYSPECS_CLOTH_DRIVER` to use another build.
@@ -439,16 +502,16 @@ The four motion tests cover 377,520 positions and the same number of normals. On
 
 ## Reproduce Humanoid motion
 
-Use Unity 6000.2.6f2 and the checked-in Stride Sync scene in Playground. Run both Play Mode tests in [StrideChecks](../Playground/Assets/BridgeChecks/PlayMode/StrideChecks.cs). RetargetMotion records the two native Animator outputs, and LaunchWithHands verifies the release inputs and finish. Exit Play Mode with one clean, saved scene open.
+Use Unity 6000.7.1f1 and the checked-in Stride Sync scene in Playground. Run both Play Mode tests in [StrideChecks](../Playground/Assets/BridgeChecks/PlayMode/StrideChecks.cs). RetargetMotion records the two native Animator outputs, and LaunchWithHands verifies the release inputs and finish. Exit Play Mode with one clean, saved scene open.
 
-1. Run [StrideTrials](Editor/StrideTrials.cs) through Unity Pipeline. It checks that sampling preserves the author’s scene, hierarchy, transforms, preview count and undo group. Copy the resulting `Playground/Builds/Tests/stride-proof.js` to `.work/SampleLab/Inputs/StrideProof.js` before running [ConsumerTrials](Editor/ConsumerTrials.cs).
+1. Run [StrideTrials](Editor/StrideTrials.cs) through Unity Pipeline. It checks that sampling preserves the author’s scene, hierarchy, transforms, preview count and undo group. Copy the resulting `Playground/Builds/Tests/stride-proof.js` to `.work/Unity67/SampleLab/Inputs/StrideProof.js` before running [ConsumerTrials](Editor/ConsumerTrials.cs).
 2. Run [BuildArcade](Editor/BuildArcade.cs) and `node tools/arcade.mjs --write` to record the uninstrumented scene. Install the three packaged tarballs in SampleLab and run ConsumerTrials there.
 3. Open each project in Lens Studio before its corresponding command. Scripted poses exercise a canceled pinch, a ray launch and a poke, then verify both arrivals and reset.
 
 ```sh
 node tools/accept.mjs "$(cat Playground/Builds/latest-arcade.txt)/stride-sync/Project" stride-sync
 node tools/accept.mjs "$(cat Playground/Builds/latest-stride-proof.txt)/Project" stride-motion "two Avatars, one clip" "finish and reset PASS" 88000
-node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-consumer.txt)/kit-stride/Project" kit-stride "two Avatars, one clip" "finish and reset PASS" 88000
+node tools/accept.mjs "$(cat .work/Unity67/SampleLab/Builds/latest-consumer.txt)/kit-stride/Project" kit-stride "two Avatars, one clip" "finish and reset PASS" 88000
 node tools/stride-motion.mjs --capture
 ```
 
@@ -458,7 +521,7 @@ The capture compares the actual generated scripts of both Playground exports wit
 
 1. Open the Playground project. Run `PocketRailChecks` in Play Mode. This records the two screenshots and measured poses in `Playground/Builds/Tests`. From the repository root run `node tools/compare-rail.mjs`. To refresh a reviewed Unity capture, run the same command with `--write` and inspect the reference diff. The tool verifies the C# source, test and scene builder fingerprints.
 2. Evaluate [RailTrials.cs](Editor/RailTrials.cs) from a single saved, clean Playground scene, open the generated Lens Studio project and run the command below from the checkout. The test uses a [public input trace](Interop/RailTrace.js). A separate `ConsumerTrials` run exercises the three installed tarballs.
-3. For the custom track checks, use a separate Unity 6000.2.6f2 project named `.work/SampleLab` with the three SDK tarballs, Timeline 1.8.9, uGUI, the Input System and Test Framework. Save an empty scene. Review the [component list](playables.lock.json) and the licenses for the three upstream sources. Stage only the listed C# files and our probes in the private project.
+3. For the custom track checks, use a separate Unity 6000.7.1f1 project named `.work/SampleLab` with the three SDK tarballs, Timeline 6.7.0, uGUI, the Input System and Test Framework. Save an empty scene. Review the [component list](playables.lock.json) and the licenses for the three upstream sources. Stage only the listed C# files and our probes in the private project.
 4. Refresh Unity and run `PolySpecs.Measurements.ClockChecks` in Play Mode to record `Builds/clocks.json`. Evaluate the individual `AgentScripts/*Trials.cs` files staged by `tools/graph-lab.py` in the Unity editor. Each creates a temporary scene, builds it with its own trace and records a `Builds/latest-*.txt` path. Use the Simulator with that project and check the expected marker recorded in the corresponding JSON report. Tracks and Layers need more than 60 frames.
 5. Run the portable tests separately. Their public fixtures exclude third-party scripts. The unmodified mixer, track and lever runs require the private lab. Compare the signed package and script hashes before combining results.
 
@@ -496,7 +559,7 @@ For device and macOS simulator binaries set `SPECS_NDK` to the directory contain
 
 For a keyboard round trip, open Beacon Atlas in Play Mode with a **private** host built with XR text input enabled. Restrict the host to loopback. Run `node tools/live-check.mjs <private-player-project> keyboard` against your own local output. The harness runs generated code in Node, simulates a right-hand poke and keyboard driver, checks validation and replay, and rejects a full scene refresh during typing. For the native keyboard simulation follow the [UI guide](../Manual/Text.md). To regenerate the navigation fixture, run `SelectionTrials.cs`. Check the C# result, then copy only `scene.json` and `methods.js` from the directory listed in `Playground/Builds/latest-selection.txt` into `Validation/Fixtures/selection`.
 
-Open **Playground**. In **Window / General / Test Runner**, select PlayMode and run **PolySpecs.Checks**. Save any work before running Editor probes. The files under [Editor](Editor) are Unity Pipeline C# scripts with top-level statements. They run in the Editor scripting context. Keep them outside Assets. `BuildArcade.cs` opens each saved scene and restores the original. Then run `node tools/arcade.mjs` to check signed output and the emitted runtime. Use `--write` only to replace the checked-in example data and reports after reviewing results.
+Open **Playground** and choose **Window / TextMeshPro / Import TMP Essential Resources** if the project lacks TMP Settings. Wait for the fonts and materials to import. In **Window / General / Test Runner**, select PlayMode and run **PolySpecs.Checks**. Save any work before running Editor probes. The files under [Editor](Editor) are Unity Pipeline C# scripts with top-level statements. They run in the Editor scripting context. Keep them outside Assets. `BuildArcade.cs` opens each saved scene and restores the original. Then run `node tools/arcade.mjs` to check signed output and the emitted runtime. Use `--write` only to replace the checked-in example data and reports after reviewing results.
 
 Use `GeometryTrials.cs` with `node tools/geometry.mjs`, `SkinTrials.cs` with `node tools/skin.mjs`, and `AnimationTrials.cs` with `node tools/animation.mjs`. These require the latest local build folders. Lens Studio automation requires a local project and Studio integration. Never check in an automation token.
 
@@ -514,6 +577,43 @@ Use `GeometryTrials.cs` with `node tools/geometry.mjs`, `SkinTrials.cs` with `no
 3. Run [WristTrials.cs](Editor/WristTrials.cs) once in Playground and again in a local project with the XRI 3.7.0 Hands Interaction Demo. Keep the `../Validation/Interop/WristTrace.js` reference accessible. The script clones the installed sample material if present, replaces the mask with black and draws two procedural quads. It embeds Unity’s measured brightness values in the test script. Run each signed project in the Simulator for at least 77 frames. [WristTrace.js](Interop/WristTrace.js) compares the samples and checks that the two edges differ.
 4. In an idle batch Editor on loopback, run [LiveSurfaceTrials.cs](Editor/LiveSurfaceTrials.cs) and open its private host in the Simulator. Capture the Simulator session with `RunAndCollectLogsTool` while running the separate `PolySpecs.Measurements.LiveSurfaceChecks` Play Mode test. After both pass, run `node tools/verify-live-material.mjs <local-log.json> --write`. Close the Simulator and call `PlayToLens.Stop()`. Keep hosts, session logs and pairing material private.
 
+### Compare the score and text layout
+
+Use a disposable, saved Unity 6.7 scene with the SDK archives and TMP Essential Resources. Keep the project, font and reference exports private. The editor scripts below run through Unity Pipeline in batch mode.
+
+1. Put [ScoreCardTrial.cs](Runtime/ScoreCardTrial.cs) under `Assets`. Copy [ScoreCardTrace.js](Interop/ScoreCardTrace.js) to `AgentScripts` in the project root.
+2. Run [ScoreCardTrials.cs](Editor/ScoreCardTrials.cs). It records four strings per text generator, closes the reference scene and builds a fresh one. Use the path in `Builds/latest-scorecard.txt` to open `Project/PolySpecs.esproj` in Lens Studio.
+3. With Simulator available, run the following from the repository. Set `LAB` to the absolute path of the comparison project.
+
+```sh
+node tools/accept.mjs "$(cat "$LAB/Builds/latest-scorecard.txt")/Project" scorecard \
+  "8 captions, 80 values matched Unity PASS" "Score Card | 30 scoreboard updates PASS" 54000
+```
+
+The [signed run](simulator/scorecard.json) checks character, vertex, line and word counts exactly. Position and preferred-size tolerance is 0.1 point. The timing window spans updates 65–364. Interval 1 ends at update 2, so skip the first 63 intervals. This includes all 30 score changes. The [interactive chart](https://polyspecs.dev/text-input/#compare-the-two-text-modes) shows each interval and the work inside it.
+
+For a deeper comparison, run [TypeTrials.cs](Editor/TypeTrials.cs) in the same project. It measures Unity 6.7’s text generation, editing and selection services. Build the host driver with CMake, a C++ compiler, Node headers and the pinned font libraries. Set `WORK` to a scratch directory outside the SDK and `NODE_HEADERS` to the directory containing `node_api.h`.
+
+```sh
+python3 -B Playground/Packages/com.polyspecs.bridge/Native~/build-text.py "$WORK" \
+  --targets host --node-include "$NODE_HEADERS" \
+  --test-font "$LAB/Assets/TextMesh Pro/Fonts/LiberationSans.ttf"
+node tools/text-layout.mjs --compare "$WORK/host/text_driver.node" "$LAB"
+```
+
+Use `--record` to update the [aggregate report](text-layout.json). Check its source digests with `node tools/text-layout.mjs`. Geometry and cursor positions allow 1/16 point. The report counts cases over 1/32 point separately. Flags, glyph identities, line breaks and UTF-16 edit results must match exactly. On three elided labels the native Unity cursor API has no reliable result. The test checks clipped glyph data and validates finite cursor positions on the bridge, without comparing those positions to Unity. Tests of cursor preview state do not exercise the device keyboard or a complete IME.
+
+### Compare buffered 2D queries
+
+Repeat the score project setup with [BasinTrial.cs](Runtime/BasinTrial.cs), [BasinTrace.js](Interop/BasinTrace.js) and [BasinTrials.cs](Editor/BasinTrials.cs). Open the project named by `Builds/latest-basin.txt`.
+
+```sh
+node tools/accept.mjs "$(cat "$LAB/Builds/latest-basin.txt")/Project" basin \
+  "47 overloads, 56 buffered queries" "60 frames |" 28000
+```
+
+The [comparison](simulator/basin.json) checks counts, layer identities, overflow into unused slots, three null buffers and distances within 1 mm. Use the [dynamic physics tests](../Manual/Physics.md#read-the-comparisons) for contacts and joints.
+
 ## Reproduce particle and comfort checks
 
 1. Run `PolySpecs.Checks.ComfortChecks` in Play Mode. The reference uses Unity’s actual unscaled intervals, which can vary between runs. Run [ComfortTrials.cs](Editor/ComfortTrials.cs) in Edit Mode before copying the new reference. The [test extension](Interop/ComfortTrace.js) supplies only the recorded frame intervals. XRI providers and the compiled script set visual state.
@@ -523,7 +623,7 @@ Use `GeometryTrials.cs` with `node tools/geometry.mjs`, `SkinTrials.cs` with `no
 
 ## Original Unity scenes
 
-[Scene audits](sample-audits.json) show all 15 scenes with warnings and no blocking diagnostics when opened separately. The player creates the manager during startup, so build all five scenes starting from Init. The six XR package demos and both 2D games also passed signed builds and 60-frame Lens Studio startup with clip export enabled. Check the [board](board.json) and [farm](farm.json) records for channel counts and encoding. Each simulator report includes a signed SPK digest and script hash. The warning count in simulator output refers to runtime log messages. Read the audit for Editor diagnostics.
+The [Unity 6.7 scene audit](sample-audits.json) passes 14 scenes with warnings and reports one missing script on the [outdoor camera](../Manual/Projects.md#check-the-outdoor-camera). For Gem Hunter Match, build all five scenes starting from Init so the player creates the manager at startup. The six XR package demos and both 2D games have separate signed build and 60-frame Lens Studio startup records. Check each record for the Unity and sample versions used. Check the [board](board.json) and [farm](farm.json) records for channel counts and encoding. Each simulator report includes a signed SPK digest and script hash. The warning count in simulator output refers to runtime log messages. Read the audit for Editor diagnostics.
 
 Happy Harvest reaches the crop and inventory checkpoints while its house day cycle throws null-reference exceptions. The benchmark leaves the case open. The unmodified [Simulator run](simulator/harvest-walk.json) and [offline replays](farm.json) include the counts. `node tools/farm.mjs <private project> --write` records the measurements and returns a failing exit status if any callback failed. In `tools/accept.mjs`, append `--record-errors` after the log window to retain a diagnostic report from an observer that supplies an exact count. The command still fails.
 
@@ -576,7 +676,7 @@ node tools/compare-native.mjs
 node --test tests/native-physics.test.mjs tests/port.test.mjs
 ```
 
-Run `PolySpecs.Measurements.PortCaptureChecks` in Unity Play Mode. It uses an isolated physics scene with the original game script and collider callbacks. It creates one fresh crane for each timed release. Copy the reviewed `Playground/Builds/Captures/port.json` file to [port-unity.json](port-unity.json). With the native host built, run `node tools/port-motion.mjs --write` to record [240 releases](port-motion.json) from fresh crane scenes. PolySpecs presses Drop through XRI after the same number of fixed steps as Unity’s direct Drop call. The pose comparison uses rigidbody positions and rotations before rendering interpolation. Unity measures the first post-step contact pose. The diagram rounds positions to millimetres for display and the error calculation uses unrounded positions. Each contact stores the path index, one-based dock number and contact X and Y in millimetres. At 2.36 s two docks report contact on the same fixed step. Scoring waits for both callbacks.
+Run `PolySpecs.Measurements.PortCaptureChecks` in Unity Play Mode. It uses an isolated physics scene with the original game script and collider callbacks. It creates one fresh crane for each timed release. Copy the reviewed `Playground/Builds/Captures/port.json` file to [port-unity.json](port-unity.json). With the native host built, run `node tools/port-motion.mjs --write` to record [240 releases](port-motion.json) from fresh crane scenes. PolySpecs presses Drop through XRI after the same number of fixed steps as Unity’s direct Drop call. The pose comparison uses rigidbody positions and rotations before rendering interpolation. The test reads the final pose immediately after the contact step, while the cargo is active. Reading the rigidbody after the next game update can return a zero position and identity rotation for a delivered crate. The diagram rounds positions to millimetres for display and the error calculation uses unrounded positions. Each contact stores the path index, one-based dock number and contact X and Y in millimetres. At 2.36 s two docks report contact on the same fixed step. Scoring waits for both callbacks.
 
 Use `--write` on the comparison command only after reviewing new reference captures. Without a host driver, the general test suite skips native replays. The signed Simulator traces and standalone SPKs use the distributed libraries independently.
 
@@ -659,7 +759,7 @@ mkdir -p "$inputs"
 curl -fsSL "https://api.github.com/repos/Cysharp/UniTask/git/trees/$revision?recursive=1" -o "$inputs/unitask-tree.json"
 curl -fsSL "https://raw.githubusercontent.com/Cysharp/UniTask/$revision/src/UniTask/Assets/Plugins/UniTask/package.json" -o "$inputs/unitask-manifest.json"
 python3 -B tools/package-imports.py "$HOME/Library/Unity/Asset Store-5.x" \
-  /Applications/Unity/Hub/Editor/6000.2.6f2/Unity.app/Contents/Resources/PackageManager/BuiltInPackages
+  /Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/Resources/PackageManager/BuiltInPackages
 ```
 
 The check compares Git blob IDs, the Editor's built-in TMP package, original archive payloads and Unity asset GUIDs. It checks the package manifest before Unity adds a cache fingerprint. Unexpected scripts, assembly files, modified scenes and missing assets fail the check. The original archive hashes stay pinned. Use `--record` only after reviewing changes in the private import. The [2D checks](sample-imports.json) use their own downloads and build settings.
@@ -674,7 +774,7 @@ Use [Inspect API usage](../Manual/Usage.md) to read the [Roslyn survey](usage.js
 
 ## Reproduce the XR Hands timing comparison
 
-Use a private copy of the original XR Hands 1.10.0 HandVisualizer and Gestures samples in Unity 6000.2.6f2. Install each version of PolySpecs in turn. Keep the device disconnected. Copy [HandFrameTrace.js](Interop/HandFrameTrace.js) into the isolated project's AgentScripts folder as both `Trace-gestures.js` and `Trace-visualizer.js`. Put `gestures+ visualizer+` in `Builds/xr-selection.txt`, then run [BuildSamplesXR.cs](Editor/BuildSamplesXR.cs). Each signed build gets a new directory containing the package, scene, program and Project folder.
+Use a private copy of the original XR Hands 1.10.0 HandVisualizer and Gestures samples in Unity 6000.7.1f1. Install each version of PolySpecs in turn. Keep the device disconnected. Copy [HandFrameTrace.js](Interop/HandFrameTrace.js) into the isolated project's AgentScripts folder as both `Trace-gestures.js` and `Trace-visualizer.js`. Put `gestures+ visualizer+` in `Builds/xr-selection.txt`, then run [BuildSamplesXR.cs](Editor/BuildSamplesXR.cs). Each signed build gets a new directory containing the package, scene, program and Project folder.
 
 Use Lens Studio Simulator on the same Mac. Open the project's generated Project directory. With the local Lens Studio integration connected, save the result of each run separately.
 
@@ -694,10 +794,10 @@ The checker matches the timing hook, signature report, package digest, translate
 ## Reproduce runtime component tests
 
 1. Run both Play Mode checks in `PolySpecs.Checks.SpawnChecks` in Playground. Run `Validation/Editor/SpawnTrials.cs` and `Validation/Editor/FactoryTrials.cs` in Edit Mode. Load each generated Lens project and run `tools/accept.mjs` with the corresponding label and expected checkpoint. The reference arrays and compiled PolySpecs probes in `Validation/Fixtures` also run at five frame rates in `tests/spawn.test.mjs`.
-2. For the PICO test, prepare the pinned sparse checkout and a private Unity 6000.2 project in `.work/SampleLab` with the local bridge installed. Run `python3 -B tools/shape-lab.py`, allow Unity to compile and run `python3 -B tools/shape-lab.py --check`. The staging script verifies the Git revision and source SHA-256. Keep the external source and generated packages local.
+2. For the PICO test, prepare the pinned sparse checkout and a private Unity 6.7 LTS project in `.work/SampleLab` with the local bridge installed. Run `python3 -B tools/shape-lab.py`, allow Unity to compile and run `python3 -B tools/shape-lab.py --check`. The staging script verifies the Git revision and source SHA-256. Keep the external source and generated packages local.
 3. Run `Validation/Editor/ShapeTrials.cs` inside SampleLab. It creates a temporary scene, records Unity mesh arrays, removes temporary geometry and exports a new standalone project. Open the project under `Builds/latest-workshop.txt` in Lens Studio. From the repository root, run `node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-workshop.txt)/Project" workshop "PICO Workshop 12 scripts removed"`. Only the aggregate Simulator report belongs in this repository.
 4. In Playground run `Validation/Editor/PrimitiveTrials.cs` and open the generated project recorded in `Builds/latest-primitive.txt`. Check the six shapes with `node tools/accept.mjs "$(cat Playground/Builds/latest-primitive.txt)/Project" primitive "66 Unity values PASS"`.
-5. Install all three SDK tarballs in a disposable SampleLab project. Review [the guide inputs](../tools/guide-lab.py), run `python3 -B tools/guide-lab.py` from the repository root and let Unity compile. Use `--check` to verify the published scripts, the test drivers and the traces. Prepare `Inputs/StrideProof.js` as described in [Humanoid motion](#reproduce-humanoid-motion). With a saved scene open, run `Validation/Editor/ConsumerTrials.cs` and open the kit-pulse project. Use `node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-consumer.txt)/kit-pulse/Project" kit-pulse "both scripts removed PASS" "both scripts removed PASS" 30000`. Also run `kit-field` with the marker `64 poses and scales PASS`, `kit-triangle` with `four outline points PASS` and `kit-pick` with `triangle and two queries PASS`. Run the game projects under the same directory with their respective labels and checkpoints.
+5. Install all three SDK tarballs in a disposable Unity 6.7 project at `.work/Unity67/SampleLab`. Review [the guide inputs](../tools/guide-lab.py), run `python3 -B tools/guide-lab.py` from the repository root and let Unity compile. Use `--check` to verify the published scripts, the test drivers and the traces. Prepare `Inputs/StrideProof.js` as described in [Humanoid motion](#reproduce-humanoid-motion). With a saved scene open, run `Validation/Editor/ConsumerTrials.cs` and open the kit-pulse project. Use `node tools/accept.mjs "$(cat .work/Unity67/SampleLab/Builds/latest-consumer.txt)/kit-pulse/Project" kit-pulse "both scripts removed PASS" "both scripts removed PASS" 30000`. Also run `kit-field` with the marker `64 poses and scales PASS`, `kit-triangle` with `four outline points PASS` and `kit-pick` with `triangle and two queries PASS`. Run the game projects under the same directory with their respective labels and checkpoints.
 
 Use a clean, saved scene in the disposable SampleLab project. ConsumerTrials returns to that scene and removes the copies it creates, keeping the course used by RallyCaptureChecks. On the next pass it can retire the previous course if its folder and files still match the recorded hash and the starting scene and build settings do not reference it. HarborTrials also removes its own copy of Field Notes. Before starting another release pass, close superseded previews and follow the [storage instructions](../CONTRIBUTING.md#bound-temporary-storage).
 
@@ -724,7 +824,7 @@ Run `node tools/rally-motion.mjs --consumer --write` and `node tools/port-motion
 
 ## Compare Path Creator and a 2D controller
 
-1. Prepare a private Unity 6000.2.6f2 project at `.work/SampleLab`, with the bridge installed and one saved, clean scene. From the checkout, use `python3 -B tools/upstream.py SebLague/Path-Creator Brackeys/2D-Character-Controller`. Review [the pinned scripts](movement.lock.json) before importing. Run `python3 -B tools/movement-lab.py`, let Unity compile and run it again with `--check`. This stages 14 original files and two PolySpecs test drivers.
+1. Prepare a private Unity 6000.7.1f1 project at `.work/SampleLab`, with the bridge installed and one saved, clean scene. From the checkout, use `python3 -B tools/upstream.py SebLague/Path-Creator Brackeys/2D-Character-Controller`. Review [the pinned scripts](movement.lock.json) before importing. Run `python3 -B tools/movement-lab.py`, let Unity compile and run it again with `--check`. This stages 14 original files and two PolySpecs test drivers.
 2. In SampleLab, copy [CourierTrace](Interop/CourierTrace.js) to `Inputs/CourierTrace.js`. Set `Builds/motion-task.txt` to `scene`. Run [CourierTrials](Editor/CourierTrials.cs) with Unity Pipeline in Edit Mode. Open the generated scene in `Builds/latest-motion-scene.txt`, start Play Mode and run [RecordMotion](Editor/RecordMotion.cs) after 240 frames. Confirm the 240 poses, 181 controller samples including the initial state and 20 path points.
 3. Stop playback and reopen the clean scene. Set the task to `build` and execute CourierTrials again. Open the exported project in Lens Studio. From the repository root run `node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-motion.txt)/Project" courier "crouch, release, jumps and reversal PASS" "crouch, release, jumps and reversal PASS" 78000`.
 4. Run `node tools/courier-motion.mjs --write`. It matches the package and script hashes from the [Simulator](simulator/courier.json), checks control points, vertices, normals, tangents, cumulative lengths, positions, orientations and callback changes. The [replay](courier-motion.json) contains measurements of our synthetic scene. Keep the upstream source and compiled exports in the private project.
@@ -762,25 +862,63 @@ node tools/accept.mjs "$(cat Playground/Builds/latest-remap.txt)/Project" remap 
 node tools/accept.mjs "$(cat Playground/Builds/latest-routes.txt)/Project" routes "120 comparisons PASS"
 ```
 
-For the installed example use the saved, private SampleLab project with the three SDK tarballs and Unity's default **InputSystem_Actions** project-wide asset. Install Input System 1.14.2, enable its test framework and use the pinned [2D Tech Demos source](actions.lock.json) from `tools/upstream.py`. Run `python3 -B tools/action-lab.py` and `python3 -B tools/guide-lab.py`. Use `--check` with each command to verify exact inputs. Run the private `PolySpecs.Measurements.RebindChecks` Play Mode test, then `Validation/Editor/ActionTrials.cs` and `Validation/Editor/PickerTrials.cs`. Run the following Simulator commands with the corresponding generated Project open.
+For the component comparison use the saved, private `.work/SampleLab` project with the three SDK tarballs and Unity's default **InputSystem_Actions** project-wide asset. Use Input System 6.7.0, enable its test framework and use the pinned [2D Tech Demos source](actions.lock.json) from `tools/upstream.py`. Run `python3 -B tools/action-lab.py` and `python3 -B tools/guide-lab.py --project .work/SampleLab`. Use `--check` with each command to verify exact inputs. Run the private `PolySpecs.Measurements.RebindChecks` Play Mode test, then `Validation/Editor/ActionTrials.cs`.
+
+For the installed picker, stage the guides with `python3 -B tools/guide-lab.py` and run `Validation/Editor/PickerTrials.cs` in `.work/Unity67/SampleLab` with the same Input System settings. Run the following Simulator commands with the corresponding generated Project open.
 
 ```sh
 node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-actions.txt)/Project" actions "right pinch PASS" "right pinch PASS" 41000
 node tools/compare-actions.mjs --write
-node tools/accept.mjs "$(cat .work/SampleLab/Builds/latest-picker.txt)/Project" kit-picker "cancel and disable PASS"
+node tools/accept.mjs "$(cat .work/Unity67/SampleLab/Builds/latest-picker.txt)/Project" kit-picker "cancel and disable PASS"
 ```
 
 The comparison reads the private Unity observations and replays the signed export's script on the desktop. It verifies ten fields at each of 17 observations and compares the parsed save record at each rate. The [report](rebinding.json) contains aggregate results and hashes. Keep the upstream scripts and their generated programs in the private project. Only the original picker, control map and notification probes supply public code fixtures.
 
 ## Repeat the control and frame tests
 
-Open a private, clean Unity 6000.2.6f2 URP project at `.work/SampleLab` with the same SDK packages, XRI 3.7.0 and XR Hands 1.10.0. Save one scene. Use a test checkout for generated assets. Keep the original component files and generated Lens projects local.
+Open a private, clean Unity 6000.7.1f1 URP project at `.work/SampleLab` with the same SDK packages, XRI 3.7.0 and XR Hands 1.10.0. Save one scene. Use a test checkout for generated assets. Keep the original component files and generated Lens projects local.
 
 1. From the repository root run `python3 tools/performance-lab.py --local-only`. After Unity imports the files, run the Editor scripts `ProfileTrials.cs`, `DetailTrials.cs`, `SketchTrials.cs` and `MatrixBoardTrials.cs` in the staged AgentScripts directory. Each writes a private build path to a separate `Builds/latest-*.txt` file. The LOD trial uses `detail`. The older `levels` fixture covers scene changes.
 2. For unchanged script comparisons, check out the pinned projects in [the upstream list](projects.lock.json). Use [the control list](controls.lock.json), [socket list](sockets.lock.json) and [quality list](performance.lock.json) to verify the paths. Run `python3 tools/performance-lab.py` and `python3 tools/xri-examples-lab.py`. Both accept `--check` to verify the staged bytes.
 3. Run `SocketFixture.cs` once in Edit Mode to create the private key assets. Run `PolySpecs.Measurements.ControlChecks` and `PolySpecs.Measurements.SocketChecks` as Unity Play Mode tests. The two recordings supply the expected results to the exported comparisons. Run `ControlsTrials.cs`, `SocketsTrials.cs` and `TiersTrials.cs` in Edit Mode.
 4. Open each generated project in Lens Studio Simulator. Run [the acceptance client](../tools/accept.mjs) with the project path, label and expected checkpoint. Use `controls` with `2714 comparisons` and `sockets` with `260 comparisons`. Allow the final PASS message and the 60-frame marker to arrive. Use `node tools/compare-controls.mjs` to run the exported code on four schedules. The comparison verifies the package and script hashes against the corresponding Simulator records.
 5. To test the public example separately, run `PolySpecs.Checks.UpdraftChecks` in Playground Play Mode. The installed-package check in [ConsumerTrials](Editor/ConsumerTrials.cs) creates a fresh copy and applies the same [hand trace](Interop/UpdraftTrace.js) as the browser replay. Use the browser trace to inspect behavior. Use Unity and Lens Studio for the actual rendering checks.
+
+### Time an Updraft flight
+
+Use the [Updraft controller](Interop/UpdraftTrace.js) with the public Arcade scene to exercise hover, cancelled drags, two hands, ray and poke input, a midair reset and three deliveries.
+
+1. In Playground, open one saved scene in Edit Mode. Copy [UpdraftTrace.js](Interop/UpdraftTrace.js) into `Playground/AgentScripts/`. Run [IntervalTrials.cs](Editor/IntervalTrials.cs) with Unity's editor script runner. The export enables frame interval logging and restores the original scene.
+2. Open the generated project in Lens Studio with the SPECS Simulator selected. From the repository root, run the acceptance client with the Simulator running in a single Studio instance.
+
+```sh
+node tools/accept.mjs "$(cat Playground/Builds/latest-intervals.txt)/Project" \
+  intervals "3 deliveries PASS" "3 deliveries PASS" 120000
+node --test tests/frame-times.test.mjs
+```
+
+[The result](simulator/intervals.json) contains every complete block received before the delivery checkpoint. The first update starts the clock. No intervals are trimmed. Check both `meetsRate` and `meetsP95` against the [30 fps target](../Manual/Performance.md#record-a-gameplay-window). Finishing the route only confirms the interaction sequence. Use a longer steady-state recording for sustained performance.
+
+### Compare frame pacing
+
+Compare a game with a camera and one cube, then the same scene with two tracked hands. Run [CadenceTrials.cs](Editor/CadenceTrials.cs) with [CadenceTrace.js](Interop/CadenceTrace.js) in Playground's `AgentScripts` folder. The folder in `Builds/latest-cadence.txt` contains `cube` and `hands`. Use the Updraft export above for the middle run.
+
+Open one project at a time in the SPECS Simulator. Save each log through `Control | 385 updates recorded` or the Updraft delivery marker. Use every complete timing block before the marker. The [recordings](Fixtures/flight/controls.json) keep the startup intervals. Compare 180 intervals after the first 60 in each run to fit the shorter flight.
+
+```sh
+node Playground/Packages/com.polyspecs.bridge/Tools~/frame-times.mjs run.log \
+  --simulator --skip 60 --count 180 --target 30 --require
+```
+
+| Run | Scene | fps | Frame p95 (ms) | Bridge p95 (ms) | Over budget |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Cube | 29.999 | 34.30 | 0.13 | 89 |
+| 2 | With hands | 29.929 | 36.01 | 0.21 | 92 |
+| 3 | Updraft | 29.982 | 35.33 | 2.23 | 77 |
+| 4 | With hands | 29.983 | 34.47 | 0.14 | 99 |
+| 5 | Cube | 30.039 | 35.36 | 0.16 | 81 |
+
+The runs clustered near 30 fps. Each exceeded the frame budget more than 5% of the time, including the cube alone. This comparison measures Simulator update pacing on one Mac. It cannot identify the cause of a missed frame or establish the device frame rate.
 
 ## Repeat the terrain and focus checks
 
@@ -796,5 +934,5 @@ node tools/accept.mjs "$(cat ".work/SampleLab/Builds/latest-$name.txt")/Project"
 node tools/compare-controls.mjs --write
 ```
 
-4. Run `python3 -B tools/guide-lab.py` to extract the guide, then run [ChannelTrials](Editor/ChannelTrials.cs). The [probe](Runtime/GuideChannelProbe.cs) checks a stroke, a second stroke and component destruction. Run the same Simulator command with `name=channel`.
+4. Run `python3 -B tools/guide-lab.py --project .work/SampleLab` to extract the guide, then run [ChannelTrials](Editor/ChannelTrials.cs). The [probe](Runtime/GuideChannelProbe.cs) checks a stroke, a second stroke and component destruction. Run the same Simulator command with `name=channel`.
 5. Run `PolySpecs.Checks.BreakwaterChecks` in Playground Play Mode. Run [ConsumerTrials](Editor/ConsumerTrials.cs) in a project with the three installed tarballs. For the generated `kit-breakwater` project pass `"three crossings PASS"` as the required and final marker to `tools/accept.mjs`. The [trace](Interop/BreakwaterTrace.js) changes hand input and inspects geometry. It never writes the score.

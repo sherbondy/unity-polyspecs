@@ -103,7 +103,12 @@ test('graph dimensions and fixed RTHandles reflect the active camera',()=>{
         assert.deepEqual([info.width,info.height,info.format,info.msaaSamples],[48,16,4,1]);
         call(desc,'set_depthBufferBits',spec,[24]);
         assert.equal(call(desc,'get_colorFormat',spec),0);
-        assert.throws(()=>graphCall('CreateTexture',spec),/single-sample/);
+        const depth=graphCall('CreateTexture',spec);
+        const ds=graphCall('GetTextureDesc',depth);
+        assert.equal(call(desc,'get_depthBufferBits',ds),call(desc,'get_depthBufferBits',spec));
+        assert.ok(call(desc,'get_depthBufferBits',ds)>=24);
+        const shape=graphCall('GetRenderTargetInfo',depth);
+        assert.deepEqual([shape.width,shape.height,shape.format],[48,16,ds.format]);
         const a=s.targets.descriptor([96,64,0,0]);
         const out=call(U+'UniversalRenderer','CreateRenderGraphTexture',null,[graph,a,'Temporary',false,1,1]);
         const fromHandle=graphCall('GetTextureDesc',out);
@@ -163,5 +168,116 @@ test('incomplete, oversized, depth or non-2D submissions fail explicitly',()=>{
         const g=graphTrial(fn);
         assert.throws(()=>g.tick(),re);
         assert.equal(g.state.targets.active,null);
+    }
+});
+
+test('graph depth handles preserve shape and bind only to compatible colors',()=>{
+    function trial(mode){
+        const g=graphTrial(({s,graphCall,call,builder,color})=>{
+            const spec=graphCall('GetTextureDesc',color);
+            call(desc,'set_depthBufferBits',spec,[24]);
+            if(mode==='small')spec.width--;
+            const depth=graphCall('CreateTexture',spec);
+            for(let i=0;i<2;i++){
+                const {b,command}=builder();
+                command('SetRenderAttachment',mode==='badColor'?depth:i&&mode==='reuse'?graphCall('CreateTexture',color):color,0);
+                command('SetRenderAttachmentDepth',mode==='badDepth'?color:depth,2);
+                command('SetRenderFunc',{id:5});
+                s.features.dispose(b);
+            }
+        });
+        g.tick(2);
+        assert.equal(g.state.targets.active,null);
+    }
+    trial('ok');
+    assert.throws(()=>trial('small'),/sizes differ/);
+    assert.throws(()=>trial('reuse'),/dedicated depth/);
+    assert.throws(()=>trial('badDepth'),/depth attachment/);
+    assert.throws(()=>trial('badColor'),/first color/);
+});
+test('recorded texture filters retain order and scalar values across ping-pong copies',()=>{
+    let step=1;
+    const g=graphTrial(({s,graphCall,call,graph,color})=>{
+        s.doc.materialSchemas={Prism:{},Unmapped:{}};
+        s.doc.blitKernels={Prism:{initial:1,property:'_Step',passes:[[[1,0,1]],[[0,2,1]]]}};
+        const lookup=n=>s.call('Shader','Find',null,[n]);
+        const shader=lookup('Prism');
+        assert.equal(lookup('Prism'),shader);
+        assert.equal(s.call('Shader','get_isSupported',shader,[]),1);
+        assert.equal(s.call('Shader','get_isSupported',lookup('Unmapped'),[]),0);
+        assert.equal(lookup('Absent'),null);
+        const temp=graphCall('CreateTexture',color);
+        const mat={$type:'Material',shader,values:{'@_Step':step}};
+        const blit=(source,destination,shaderPass)=>call(G+'Util.RenderGraphUtils','AddBlitPass',null,[graph,
+            {source,destination,material:mat,shaderPass}]);
+        blit(color,temp,0);blit(temp,color,1);
+    });
+    const get=()=>g.state.features.output(g.state.find('Scope'),{}).kernels;
+    g.tick();
+    const before=get();
+    assert.deepEqual(Array.from(before,x=>[x.step,...x.taps[0]]),[[1,1,0,1],[1,0,2,1]]);
+    step=1.5;
+    g.tick();
+    assert.deepEqual(Array.from(get(),x=>x.step),[1.5,1.5]);
+    assert.equal(before[0].step,1);
+    step=Infinity;
+    assert.throws(()=>g.tick(),/finite sample/);
+});
+test('only captured texture filter passes on compatible graph targets execute',()=>{
+    const run=(index,width=96,count=1)=>{
+        const g=graphTrial(({s,graphCall,call,graph,color})=>{
+            s.doc.blitKernels={Ray:{passes:[[[0,0,1]]]}};
+            const target=graphCall('CreateTexture',{...graphCall('GetTextureDesc',color),width});
+            const material={shader:{name:'Ray'}};
+            for(let i=0;i<count;i++)call(G+'Util.RenderGraphUtils','AddBlitPass',null,[graph,
+                {source:i%2?target:color,destination:i%2?color:target,material,shaderPass:index}]);
+        });
+        g.tick();
+    };
+    run(0);run(-1);
+    assert.throws(()=>run(1),/Invalid shader pass/);
+    assert.throws(()=>run(0,48),/matching texture dimensions/);
+    assert.throws(()=>run(0,96,9),/eight consecutive/);
+});
+
+test('temporary color views isolate far-plane draws, viewports and skinned submeshes',()=>{
+    let counter=0;
+    const g=graphTrial(({s,call,builder,graphCall,graph,color})=>{
+        const tex=graphCall('CreateTexture',color);
+        const {b,command}=builder();
+        command('SetRenderAttachment',tex,0);command('SetRenderFunc',{id:5});
+        s.features.dispose(b);
+        call(G+'Util.RenderGraphUtils','AddCopyPass',null,[graph,tex,color],'','graph source destination');
+    },{render:(s,data,{cmd})=>{
+        const issue=(op,...args)=>s.call(R+'RasterCommandBuffer',op,cmd,args);
+        const camera=s.find('Scope'),item=s.find('Lemon');
+        const view=s.cameras.view(camera),projection=s.cameras.projection(camera.projection);
+        const far={...projection,m20:projection.m30,m21:projection.m31,m22:projection.m32,m23:projection.m33};
+        const renderer=s.component(item,'Renderer'),mat=s.visual.getMaterial(item.parts[0],false);
+        const kind=item.kind;
+        if(++counter===1){
+            item.kind='SkinnedMeshRenderer';item.skin={bones:[3]};item.morph={weights:[15]};item.cloth={};
+        }
+        issue('SetViewProjectionMatrices',view,far);
+        for(let i=0;i<2;i++)issue('DrawRenderer',renderer,mat,0,0);
+        issue('SetViewProjectionMatrices',view,projection);
+        issue('SetViewport',{x:24,y:8,width:48,height:16});
+        issue('DrawRenderer',renderer,mat,0,0);
+        item.kind=kind;item.skin=item.morph=item.cloth=null;
+    }});
+    const s=g.state;
+    for(let tick=0;tick<2;tick++){
+        g.tick();
+        const rows=s.features.output(s.find('Scope'),{}).graphViews;
+        assert.equal(rows.length,2);
+        assert.equal(rows[0].background,true);
+        assert.equal(rows[0].graphDraws.size,2);
+        assert.equal(rows[1].background,false);
+        assert.deepEqual(Array.from(rows[1].drawViewport),[.25,.125,.5,.25]);
+        const item=Array.from(rows[1].graphDraws)[0];
+        assert.equal(item.graphDraw,true);
+        assert.equal(item.selectedSubmesh,0);
+        assert.equal(!!item.skin,!tick);assert.equal(!!item.cloth,!tick);assert.equal(!!item.morph,!tick);
+        assert.equal(s.targets.active,null);
     }
 });

@@ -1,0 +1,34 @@
+.flight{margin:1.75rem 0 1.25rem;padding-block:1.25rem;border-block:1px solid var(--bound);font-variant-numeric:tabular-nums}
+.flight-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.65rem;font-size:.83rem;line-height:1.42;color:var(--dim)}
+.flight-stats strong{display:block;letter-spacing:-.035em;font-size:clamp(1.12rem,2.35vw,1.55rem);font-weight:560;color:var(--text)}
+.flight-plot{height:11rem;position:relative;margin:2rem .4rem .7rem 3.4rem;border-block:1px solid var(--bound);background:linear-gradient(180deg,transparent 49.6%,var(--bound) 50%,transparent 50.4%)}
+.flight-plot:focus-within{outline:2px solid var(--link);outline-offset:4px}
+.flight-plot input,.flight-plot svg{position:absolute;inset:0;width:100%;height:100%;margin:0}
+.flight-plot input{opacity:0;cursor:crosshair;touch-action:pan-y}
+.flight-frame{fill:var(--blue);fill-opacity:.72}
+.flight-work{fill:var(--mint)}
+.flight-budget{position:absolute;left:0;right:0;border-top:1px dashed var(--link)}
+.flight-hair{position:absolute;inset-block:-2px;width:1.5px;background:var(--text);transform:translateX(-50%)}
+.flight-scale,.flight-axis{font:500 .74rem/1.4 var(--mono);color:var(--dim)}
+.flight-scale{position:absolute;right:calc(100% + .55rem);transform:translateY(-50%);white-space:nowrap}
+.flight-scale.budget{color:var(--link)}
+.flight-axis{display:flex;justify-content:space-between;margin-left:3.25rem;margin-right:.25rem}
+.flight-inspect{display:flex;align-items:center;justify-content:space-between;gap:.7rem;margin-top:1rem;font-size:.9rem;color:var(--body)}
+.flight-inspect>b,.flight-inspect span:first-child{color:var(--text);font-weight:570}
+.flight-inspect span:nth-child(2):before,.flight-inspect span:nth-child(3):before{content:"";display:inline-block;width:.55rem;height:.55rem;background:var(--blue);margin-right:.45rem;border-radius:2px}
+.flight-inspect span:nth-child(3):before{background:var(--mint)}
+.flight-inspect b{font-weight:520;color:var(--text)}
+.flight-inspect button{color:var(--text);font:inherit;background:var(--subtle);padding:.55rem .9rem;border:1px solid var(--strong);border-radius:.48rem;cursor:pointer}
+.flight-inspect button:hover{background:var(--paper)}
+.flight-caption{min-height:1.6em;margin-top:.85rem;font-size:.9rem;line-height:1.6;color:var(--link);font-weight:550}
+.flight-foot{color:var(--dim);font-size:.84rem;line-height:1.55;margin-top:.7rem}
+.flight{container-type:inline-size}
+@container (max-width: 34rem){
+    .flight-inspect{display:grid;grid-template-columns:auto auto;row-gap:.45rem}
+    .flight-inspect button{grid-column:2;grid-row:1;justify-self:end}
+    .flight-inspect span:nth-child(3){justify-self:end}
+    .flight-stats strong{font-size:1rem}
+    .flight-stats{font-size:.78rem}
+    .flight-inspect{font-size:.83rem}
+    .flight-plot{height:9.75rem}
+}

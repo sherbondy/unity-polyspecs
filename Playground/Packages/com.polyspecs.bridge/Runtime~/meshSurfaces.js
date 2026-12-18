@@ -5,11 +5,33 @@ function polyMeshSurfaces(M,S,linePair){
     const models=new Map(),axes=['x','y','z'],eps=1e-8;
     const at=(a,b,t)=>add(a,scale(b,t)),sq=a=>dot(a,a);
     function check(ok){if(!ok)throw Error('Invalid mesh collider data')}
+    // The immutable triangle archive is a set of float32 streams. Retain
+    // that precision without keeping an object for every point and box in
+    // every level the player has visited. Runtime cooks and heightfields
+    // have their own layouts. Convex shapes also need their hull vertices.
+    function point(m,i){
+        if(!m.xyz)return m.points[i];
+        i*=3;
+        return v(m.xyz[i],m.xyz[i+1],m.xyz[i+2]);
+    }
+    function cell(cells,i){
+        if(!cells.boxes)return cells[i];
+        if(!i&&cells.root)return cells.root;
+        const k=i*6,b=cells.boxes,h=cells.links;
+        return {lo:v(b[k],b[k+1],b[k+2]),hi:v(b[k+3],b[k+4],b[k+5]),start:h[i*2],n:h[i*2+1]};
+    }
     function load(id){
         if(models.has(id))return models.get(id);
         const text=S.doc.collisionMeshes?.[id];
-        check(Number.isInteger(id)&&id>=0&&typeof text==='string'&&text.length<20000000);
-        const b=S.adapter.bytes(text);
+        check(Number.isInteger(id)&&id>=0);
+        let b;
+        if(typeof text==='string'||text instanceof Uint8Array){
+            check(text.length<20000000);
+            b=S.adapter.bytes(text);
+        }else{
+            check(S.doc.surfaceArchive===1&&typeof polySurfaceArchive==='function');
+            b=polySurfaceArchive(text,S.doc,s=>S.adapter.bytes(s));
+        }
         check(b.length>=20);
         const view=new DataView(b.buffer,b.byteOffset,b.byteLength);
         let cursor=0;
@@ -23,23 +45,32 @@ function polyMeshSurfaces(M,S,linePair){
         check(flags<16&&size>=3&&size<=131072&&count>=1&&count<=131072&&length>=1&&length<=2*count);
         check(!convex||count<=2048);
         check(b.length===20+(12+8*uvs)*size+32*length+count*((wide?12:6)+(convex?0:4)));
-        const points=new Array(size),cells=new Array(length),indices=new Uint32Array(4*count),active=new Uint8Array(count);
-        for(let i=0;i<size;i++)points[i]=vector();
+        const xyz=convex?null:new Float32Array(size*3),points=convex?new Array(size):null;
+        const cells=convex?new Array(length):{boxes:new Float32Array(length*6),links:new Uint32Array(length*2)};
+        const indices=new Uint32Array(4*count),active=new Uint8Array(count);
+        if(xyz)for(let i=0;i<xyz.length;i++)xyz[i]=f32();
+        else for(let i=0;i<size;i++)points[i]=vector();
         function coords(){const a=new Float32Array(2*size);for(let i=0;i<a.length;i++)a[i]=f32();return a}
         const uv=flags&2?coords():null,uv2=flags&4?coords():null;
         for(let i=0;i<length;i++){
             const lo=vector(),hi=vector(),start=u32(),n=u32();
             check(lo.x<=hi.x&&lo.y<=hi.y&&lo.z<=hi.z&&(n?n<=8&&start+n<=count:start>i+1&&start<length));
-            cells[i]={lo,hi,start,n};
+            if(convex)cells[i]={lo,hi,start,n};
+            else{
+                const k=i*6,d=cells.boxes;
+                d[k]=lo.x;d[k+1]=lo.y;d[k+2]=lo.z;d[k+3]=hi.x;d[k+4]=hi.y;d[k+5]=hi.z;
+                cells.links[i*2]=start;cells.links[i*2+1]=n;
+                if(!i)cells.root={lo,hi,start,n};
+            }
         }
         // Reject cross-links between subtrees before any traversal.
         let end=0;
         function validate(i,depth){
             check(i<length&&depth<24);
-            const node=cells[i];
-            if(node.n){check(node.start===end);end+=node.n;return i+1}
-            check(validate(i+1,depth+1)===node.start);
-            return validate(node.start,depth+1);
+            const n=convex?cells[i].n:cells.links[i*2+1],start=convex?cells[i].start:cells.links[i*2];
+            if(n){check(start===end);end+=n;return i+1}
+            check(validate(i+1,depth+1)===start);
+            return validate(start,depth+1);
         }
         check(validate(0,0)===length&&end===count);
         const read=wide?u32:u16;
@@ -52,13 +83,13 @@ function polyMeshSurfaces(M,S,linePair){
         }
         let interior=v();
         if(convex)for(const p of points)interior=add(interior,scale(p,1/points.length));
-        const model={points,indices,cells,convex,uv,uv2,active,interior};
+        const model={points,xyz,indices,cells,convex,uv,uv2,active,interior};
         models.set(id,model);return model;
     }
     function bind(shape,w){
         const model=shape.source.cooked||load(shape.source.surface);
         if(Math.min(Math.abs(w.s.x),Math.abs(w.s.y),Math.abs(w.s.z))<1e-9){shape.empty=true;return shape}
-        const a=model.cells[0],half=scale(mul(sub(a.hi,a.lo),w.s),.5);
+        const a=cell(model.cells,0),half=scale(mul(sub(a.hi,a.lo),w.s),.5);
         const mid=scale(add(a.hi,a.lo),.5);
         shape.half=v(Math.abs(half.x),Math.abs(half.y),Math.abs(half.z));
         shape.center=add(w.p,rotate(w.q,mul(mid,w.s)));
@@ -72,7 +103,7 @@ function polyMeshSurfaces(M,S,linePair){
     const world=(s,p)=>add(s.w.p,rotate(s.w.q,mul(p,s.w.s)));
     function vertex(s,i){
         if(!s.positions)s.positions=new Map();
-        if(!s.positions.has(i))s.positions.set(i,world(s,s.model.grid?s.model.point(i):s.model.points[i]));
+        if(!s.positions.has(i))s.positions.set(i,world(s,s.model.grid?s.model.point(i):point(s.model,i)));
         return s.positions.get(i);
     }
     function face(s,index){
@@ -106,7 +137,7 @@ function polyMeshSurfaces(M,S,linePair){
         return near;
     }
     function ray(shape,o,d,max){
-        const s=shape.surface,m=s.model,cells=m.cells,points=m.points,k=m.indices;
+        const s=shape.surface,m=s.model,cells=m.cells,k=m.indices;
         const pos=local(s,o),dir=div(rotate(s.inv,d),s.w.s);
         // Unity heightfields are half-open at their positive X/Z borders.
         // A vertical ray at a seam belongs to the next tile.
@@ -114,15 +145,15 @@ function polyMeshSurfaces(M,S,linePair){
         const back=!m.convex&&!!S.doc.queriesHitBackfaces;
         let best=null,first=-1;
         function visit(i){
-            const cell=cells[i];
-            if(!cell.n){
-                const a=slab(cells[i+1],pos,dir,max),b=slab(cells[cell.start],pos,dir,max);
-                if(a>b){if(b<Infinity)visit(cell.start);if(a<Infinity&&a<=max+eps)visit(i+1)}
-                else{if(a<Infinity)visit(i+1);if(b<Infinity&&b<=max+eps)visit(cell.start)}
+            const node=cell(cells,i);
+            if(!node.n){
+                const a=slab(cell(cells,i+1),pos,dir,max),b=slab(cell(cells,node.start),pos,dir,max);
+                if(a>b){if(b<Infinity)visit(node.start);if(a<Infinity&&a<=max+eps)visit(i+1)}
+                else{if(a<Infinity)visit(i+1);if(b<Infinity&&b<=max+eps)visit(node.start)}
                 return;
             }
-            for(let n=cell.start*4;n<(cell.start+cell.n)*4;n+=4){
-                const hit=intersect(pos,dir,points[k[n]],points[k[n+1]],points[k[n+2]],back,max);
+            for(let n=node.start*4;n<(node.start+node.n)*4;n+=4){
+                const hit=intersect(pos,dir,point(m,k[n]),point(m,k[n+1]),point(m,k[n+2]),back,max);
                 if(!hit||hit.distance<=1e-9)continue;
                 if(best&&hit.distance>=max-1e-10&&(hit.distance>max+1e-10||k[n+3]>=k[first+3]))continue;
                 max=hit.distance;best=hit;first=n;
@@ -136,7 +167,7 @@ function polyMeshSurfaces(M,S,linePair){
                 if(best&&hit.distance>=max-1e-10&&(hit.distance>max+1e-10||index>=first))return;
                 max=hit.distance;best=hit;first=index;
             });
-        }else if(slab(cells[0],pos,dir,max)<Infinity)visit(0);
+        }else if(slab(cell(cells,0),pos,dir,max)<Infinity)visit(0);
         if(!best)return null;
         const n=rotate(s.w.q,div(best.normal,s.w.s));
         best.normal=scale(n,1/len(n));
@@ -210,9 +241,9 @@ function polyMeshSurfaces(M,S,linePair){
             if(d<distance){distance=d;result={f,x,y}}
         }
         function visit(i){
-            const node=triangle?{n:1,start:0}:cells[i];
+            const node=triangle?{n:1,start:0}:cell(cells,i);
             if(!node.n){
-                const l=distanceToCell(bounds,cells[i+1]),r=distanceToCell(bounds,cells[node.start]);
+                const l=distanceToCell(bounds,cell(cells,i+1)),r=distanceToCell(bounds,cell(cells,node.start));
                 if(l<r){if(l<distance)visit(i+1);if(r<distance)visit(node.start)}
                 else{if(r<distance)visit(node.start);if(l<distance)visit(i+1)}
                 return;
@@ -347,7 +378,7 @@ function polyMeshSurfaces(M,S,linePair){
         }
         const r=v(extent(0),extent(1),extent(2)),lo=sub(m,r),hi=add(m,r);
         function scan(i){
-            const c=cells[i];
+            const c=cell(cells,i);
             if(lo.x>c.hi.x||hi.x<c.lo.x||lo.y>c.hi.y||hi.y<c.lo.y||lo.z>c.hi.z||hi.z<c.lo.z)return;
             if(!c.n){scan(i+1);scan(c.start);return}
             for(let j=c.start;j<c.start+c.n;j++)visit(face(s,j));

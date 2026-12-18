@@ -20,28 +20,61 @@ function polyTurbulence(M,S){
         const a=(perm[i&255]&1)?1:-1,b=(perm[(i+1)&255]&1)?1:-1;
         return a+(b-a)*fade(t)+slope(t)*(b*(t-1)-a*t);
     }
-    // Evaluate analytic derivatives of a scalar gradient lattice. In the
-    // medium mode each component uses just a two-dimensional cross section.
+    // Each gradient is fixed by the permutation. Compute it once for
+    // both halves of the table, including neighbours wrapping at 255.
+    const gx=new Int8Array(512),gy=new Int8Array(512),gz=new Int8Array(512);
+    for(let i=0;i<512;i++){
+        const t=perm[i],zero=t%3;
+        gx[i]=zero===0?0:t&4?1:-1;
+        gy[i]=zero===1?0:t&8?1:-1;
+        gz[i]=zero===2?0:t&16?1:-1;
+    }
     const work=[v(),v(),v()];
-    function derivative(out,x,y,z,salt){
+    // Medium quality samples three planar slices at z=0. Both the
+    // z contribution and the derivative of that fade are zero.
+    function plane(out,x,y){
+        const i=Math.floor(x),j=Math.floor(y);
+        x-=i;y-=j;
+        const u=fade(x),du=slope(x),w=fade(y),dw=slope(y);
+        let a=0,b=0;
+        for(let iy=0;iy<2;iy++){
+            const g=iy?w:1-w,dg=iy?dw:-dw;
+            const n=(i&255)+perm[(j&255)+iy+perm[0]];
+            const l=gx[n]*x+gy[n]*(y-iy),r=gx[n+1]*(x-1)+gy[n+1]*(y-iy);
+            const left=(1-u)*g,right=u*g,dx=du*g;
+            a+=gx[n]*left-dx*l;    b+=gy[n]*left+(1-u)*dg*l;
+            a+=gx[n+1]*right+dx*r;b+=gy[n+1]*right+u*dg*r;
+        }
+        out.x=a;out.y=b;
+    }
+    // High quality takes the curl of three fields. They share a
+    // lattice and weights but use distinct permutation offsets.
+    function volume(a,b,c,x,y,z){
         const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z);
         x-=i;y-=j;z-=k;
         const u=fade(x),du=slope(x),w=fade(y),dw=slope(y),h=fade(z),dh=slope(z);
-        let a=0,b=0,c=0;
-        for(let iz=0;iz<=(salt?1:0);iz++){
-            const f=iz?h:1-h,df=iz?dh:-dh,rz=perm[((k+iz)&255)+salt];
+        let ay=0,az=0,bx=0,bz=0,cx=0,cy=0;
+        for(let iz=0;iz<2;iz++){
+            const f=iz?h:1-h,df=iz?dh:-dh,l=(k&255)+iz;
+            const ka=perm[l+47],kb=perm[l+117],kc=perm[l+199],rz=z-iz;
             for(let iy=0;iy<2;iy++){
-                const g=iy?w:1-w,dg=iy?dw:-dw,ry=perm[((j+iy)&255)+rz];
+                const g=iy?w:1-w,dg=iy?dw:-dw,m=(j&255)+iy;
+                const ja=perm[m+ka],jb=perm[m+kb],jc=perm[m+kc],ry=y-iy;
+                const dx=du*g*f;
                 for(let ix=0;ix<2;ix++){
-                    const e=ix?u:1-u,de=ix?du:-du,t=perm[((i+ix)&255)+ry];
-                    const zero=t%3,gx=zero===0?0:t&4?1:-1,gy=zero===1?0:t&8?1:-1,gz=zero===2?0:t&16?1:-1;
-                    const d=gx*(x-ix)+gy*(y-iy)+gz*(z-iz),efg=e*f*g;
-                    a+=gx*efg+de*g*f*d;b+=gy*efg+e*dg*f*d;
-                    if(salt)c+=gz*efg+e*g*df*d;
+                    const e=ix?u:1-u,n=(i&255)+ix,rx=x-ix;
+                    const p=n+ja,q=n+jb,r=n+jc;
+                    const da=gx[p]*rx+gy[p]*ry+gz[p]*rz;
+                    const db=gx[q]*rx+gy[q]*ry+gz[q]*rz;
+                    const dc=gx[r]*rx+gy[r]*ry+gz[r]*rz;
+                    const weight=e*f*g,du0=ix?dx:-dx,dy=e*dg*f,dz=e*g*df;
+                    ay+=gy[p]*weight+dy*da;az+=gz[p]*weight+dz*da;
+                    bx+=gx[q]*weight+du0*db;bz+=gz[q]*weight+dz*db;
+                    cx+=gx[r]*weight+du0*dc;cy+=gy[r]*weight+dy*dc;
                 }
             }
         }
-        out.x=a;out.y=b;out.z=c;
+        a.y=ay;a.z=az;b.x=bx;b.z=bz;c.x=cx;c.y=cy;
     }
     function field(p,n,scroll=0){
         let x=0,y=0,z=0,weight=1,sum=0,frequency=Math.max(.0001,n.frequency);
@@ -53,10 +86,10 @@ function polyTurbulence(M,S){
             if(n.quality===0){
                 x+=gain*line(w);y+=gain*line(h);z+=gain*line(u);
             }else if(n.quality===1){
-                derivative(a,w,h,0,0);derivative(b,h,u,0,0);derivative(c,u,w,0,0);
+                plane(a,w,h);plane(b,h,u);plane(c,u,w);
                 x+=gain*(c.y-b.x);y+=gain*(a.y-c.x);z+=gain*(b.y-a.x);
             }else{
-                derivative(a,u,w,h,47);derivative(b,u,w,h,117);derivative(c,u,w,h,199);
+                volume(a,b,c,u,w,h);
                 x+=gain*(c.y-b.z);y+=gain*(a.z-c.x);z+=gain*(b.x-a.y);
             }
             sum+=weight;frequency*=n.octaveScale;weight*=n.octaveMultiplier;

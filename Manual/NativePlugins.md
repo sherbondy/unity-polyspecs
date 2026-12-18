@@ -4,7 +4,7 @@ Keep your C# `DllImport` declarations. PolySpecs reads the calls reached by the 
 
 ## Prepare the project
 
-1. Run the plugin in Unity first. Play Mode uses your normal [Unity plugin settings](https://docs.unity3d.com/6000.2/Documentation/Manual/PluginInspector.html) and the desktop build of your library.
+1. Run the plugin in Unity first. Play Mode uses your normal [Unity plugin settings](https://docs.unity3d.com/6000.7/Documentation/Manual/plug-in-inspector.html) and the desktop build of your library.
 2. Install [SPECS NDK](https://docs.lensstudio.com/develop/specs-ndk/overview) and CMake 3.20 or later. The exporter looks for `SpecsNDK-Toolchain-Clang.cmake` under `~/SpecsNDK/ndk`. To use another location, launch Unity with `SPECS_NDK` set to that directory. Set `POLYSPECS_CMAKE` to the CMake executable if needed.
 3. Put portable `.c`, `.cpp`, `.cc` or `.cxx` files in a folder such as `Assets/Plugins/terrainmath/`. The folder name or source basename should match the import library. A registered package can supply a `Plugins` folder too.
 4. Open **Tools / PolySpecs / Build and Preview**. Choose **Standalone game** and enable **Include native module**. Leave **Native source folders** blank for automatic discovery. To select several source trees, enter project-relative paths separated by semicolons.

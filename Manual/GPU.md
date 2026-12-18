@@ -1,6 +1,6 @@
 # Compute shaders and readback
 
-Use Unity [ComputeShader](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/ComputeShader.html) assets to calculate game data. PolySpecs compiles the HLSL for Metal in the macOS Simulator and Vulkan on SPECS. The native module runs kernels on an offscreen queue. Check availability before dispatch and measure the cost on your target device.
+Use Unity [ComputeShader](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/ComputeShader.html) assets to calculate game data. PolySpecs compiles the HLSL for Metal in the macOS Simulator and Vulkan on SPECS. The native module runs kernels on an offscreen queue. Check availability before dispatch and measure the cost on your target device.
 
 ## Test a buffer
 
@@ -75,7 +75,7 @@ public sealed class BufferScore : MonoBehaviour
 
 ## Keep a readback valid
 
-[AsyncGPUReadback](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Rendering.AsyncGPUReadback.html) accepts buffers, texture regions and layers. Use callbacks, an await or command buffer requests. Check `done` and `hasError` before [GetData](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Rendering.AsyncGPUReadbackRequest.GetData.html). Readback offsets and lengths for buffers are **bytes**, while texture regions are in pixels and layers.
+[AsyncGPUReadback](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Rendering.AsyncGPUReadback.html) accepts buffers, texture regions and layers. Use callbacks, an await or command buffer requests. Check `done` and `hasError` before [GetData](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Rendering.AsyncGPUReadbackRequest.GetData.html). Readback offsets and lengths for buffers are **bytes**, while texture regions are in pixels and layers.
 
 The Lens stages a snapshot at submission and usually signals completion on the next tick. A request-owned view expires after its completion frame. Copy results you want to keep. For `RequestIntoNativeArray` or `RequestIntoNativeSlice`, allocate enough space for the complete result. Wait for completion before reusing or disposing the destination. Avoid overlapping writers. Compressed and integer data have stricter format rules.
 

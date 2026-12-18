@@ -112,6 +112,7 @@ describe('PhysicsBackend3D',{
 describe('ScreenControls',{
     Adaptive:'Infer pointer and movement controls from the project’s input mappings.',
     Movement:'Reserve the left hand for movement. Use the right hand to point at the panel.',
+    Driving:'Pinch and drag horizontally to steer, up to accelerate and down to brake. Steering stays independent of throttle. Use the other hand for menu choices.',
     PointerOnly:'Keep both hands available for pointing. Hide the movement and action buttons.'
 });
 describe('JointDistance',{

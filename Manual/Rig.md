@@ -94,7 +94,7 @@ public sealed class TravelMask : MonoBehaviour, ITunnelingVignetteProvider
 }
 ```
 
-The narrowest active opening wins. Change the blend color during the effect to check that the edge updates. Set `Time.timeScale` to zero during a fade and watch `controller.currentParameters.apertureSize`. The controller uses [elapsed time](https://docs.unity3d.com/6000.0/Documentation/Manual/time-handling-variations.html), so the fade continues. Set `easeInTimeLock` to finish narrowing before reopening after a short move.
+The narrowest active opening wins. Change the blend color during the effect to check that the edge updates. Set `Time.timeScale` to zero during a fade and watch `controller.currentParameters.apertureSize`. The controller uses [elapsed time](https://docs.unity3d.com/6000.7/Documentation/Manual/time-handling-variations.html), so the fade continues. Set `easeInTimeLock` to finish narrowing before reopening after a short move.
 
 The Lens draws a feathered ring around the camera and suppresses the original XRI carrier. This approximation changes rendered pixels only. Check field of view and perceived comfort on glasses. A [72-frame replay](../Validation/simulator/comfort.json) compared controller values and inspected the projected vertices through pauses, early release, overlapping requests and reversals. The [live test](Player.md#preview-motion-and-effects) also checks color, width and release.
 

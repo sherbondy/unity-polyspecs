@@ -148,3 +148,26 @@ test('Mathf.Clamp preserves the order of comparisons for crossing limits, NaN an
   }
   assert.throws(()=>s.call('System.Math','Clamp',null,[0,3,2]),e=>e.$type==='System.ArgumentException');
 });
+
+test('Runtime activation and reparent order agree with WakeTrial in Unity Play Mode',()=>{
+  let trace='';
+  const callbacks={Awake:0,OnEnable:1,Start:2,OnDisable:3};
+  const probe=(order,letter)=>({type:'Probe',order,enabled:true,fields:{letter}});
+  const s=scene([
+    {id:1,active:false,scripts:[probe(50,'L')]},
+    {id:2,parent:1,scripts:[probe(0,'M'),probe(-50,'E')]},
+    {id:3,active:false,scripts:[probe(50,'L')]},
+    {id:4,active:false,scripts:[probe(-50,'E')]}
+  ],{types:{Probe:callbacks}},Array.from('aesd',event=>(r,[self])=>{trace+=event+self.letter}));
+  const verify=expected=>{assert.equal(trace,expected);trace=''};
+  s.tick(.02);verify('');
+  s.enable(s.map[1],true);verify('aEeEaMeMaLeL');
+  s.tick(.02);verify('sEsMsL');
+  s.enable(s.map[1],false);verify('dMdEdL');
+  s.detach(s.map[2],null,false);verify('eEeM');
+  s.detach(s.map[2],s.map[1],false);verify('dMdE');
+  s.enable(s.map[1],true);verify('eEeMeL');
+  s.enable(s.map[3],true);
+  s.enable(s.map[4],true);verify('aLeLaEeE');
+  s.tick(.02);verify('sLsE');
+});

@@ -22,7 +22,27 @@ int main(int argc,char** argv){
         if(call(1,0,86*64))return 3;
         int g=call(3,'A');
         if(!g||call(4,g,0)||call(5,g,4169,9)||call(5,g,4117,0))return 4;
-        if(call(4,-1,0)!=16||call(6,0)!=23||call(2)||call(3,'A'))return 5;
+        if(call(4,-1,0)!=16||call(6,-1)!=23||call(6,16385*64)!=23)return 5;
+        if(call(6,0)||call(4,g)||call(6,16384*64)||call(4,g))return 6;
+        if(call(1,0,0))return 7;
+        std::int32_t design[10]{};
+        std::memcpy(design,output.data(),sizeof(design));
+        if(design[0]<1||design[9]!=design[0]*64)return 8;
+        input.resize(32);
+        if(call(8,12,32*64)!=101||call(9,-1,64)!=101||call(8,0,0)!=23)return 9;
+        const std::int32_t pair[]={g,60*64};
+        input.resize(40);std::memcpy(input.data()+32,pair,sizeof(pair));
+        if(call(9,1,100*64))return 10;
+        input.resize(34);const std::uint16_t ch='A';
+        std::memcpy(input.data()+32,&ch,sizeof(ch));
+        if(call(8,1,20*64))return 11;
+        std::int32_t run[14]{};std::memcpy(run,output.data(),sizeof(run));
+        if(run[0]!=1||run[8]!=g||run[9]!=0||run[10]!=12*64||call(2)||call(3,'A'))return 12;
+        if(call(8,1,64)!=35||call(9,1,64)!=35)return 13;
+        const std::uint16_t mixed[]={'A',' ',0x05d0,0x05d1,' ',0x31};
+        input.resize(32+sizeof(mixed));std::memcpy(input.data()+32,mixed,sizeof(mixed));
+        if(call(10,6,0)||output[32]!=0||output[34]!=1||output[37]!=2||output[38]==output[40])return 14;
+        if(call(10,6,2)!=101||call(10,25,0)!=101)return 15;
     }
     std::cout<<"Font ABI checks passed\n";
 }

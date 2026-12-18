@@ -22,6 +22,12 @@ if(Path.GetFileName(Path.GetDirectoryName(Application.dataPath))!="SampleLab"||
 var selection=File.ReadAllText("Inputs/filters.txt").Trim().Split(' ');
 var id=selection[0];
 if(!System.Text.RegularExpressions.Regex.IsMatch(id,"^[a-z]+$"))throw new Exception("Invalid label");
+// This snippet also runs from Unity Pipeline without project defines.
+bool classic=id.StartsWith("classic",StringComparison.Ordinal);
+var flag=typeof(RenderGraphSettings).GetProperty("enableRenderCompatibilityMode");
+var mode=flag?.CanWrite==true?GraphicsSettings.GetRenderPipelineSettings<RenderGraphSettings>():null;
+if(classic&&mode==null)throw new NotSupportedException("The classic cases need a URP project with compatibility mode.");
+var restore=mode!=null&&flag.GetValue(mode) is true;
 var dir=Path.GetFullPath("Builds/Filters-"+Guid.NewGuid().ToString("N"));
 var trace=Path.GetFullPath("Temp/PolySpecsFilter-"+Guid.NewGuid().ToString("N")+".js");
 var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
@@ -32,8 +38,6 @@ var resources=new List<Object>();
 List<ScriptableRendererFeature> list=null;
 var injected=new List<ScriptableRendererFeature>();
 var result=new List<string>();
-var mode=GraphicsSettings.GetRenderPipelineSettings<RenderGraphSettings>();
-var restore=mode.enableRenderCompatibilityMode;
 var tex=new Texture2D(96,64,TextureFormat.RGBA32,false);
 var faults=new List<string>();
 void CheckRender(string message,string stack,LogType kind){
@@ -42,8 +46,7 @@ void CheckRender(string message,string stack,LogType kind){
 Application.logMessageReceived+=CheckRender;
 var screen=new RenderTexture(96,64,24,RenderTextureFormat.ARGB32){name="Slide",antiAliasing=1};
 try{
-    bool classic=id.StartsWith("classic",StringComparison.Ordinal);
-    if(restore!=classic)mode.enableRenderCompatibilityMode=classic;
+    if(restore!=classic)flag.SetValue(mode,classic);
     var camera=new GameObject("Scope").AddComponent<Camera>();
     camera.tag="MainCamera";camera.transform.position=Vector3.back*3;
     camera.clearFlags=CameraClearFlags.SolidColor;
@@ -239,7 +242,7 @@ try{
     RenderTexture.active=prior;
     foreach(var f in injected)list.Remove(f);
     foreach(var f in injected){f.Dispose();Object.DestroyImmediate(f);}
-    if(mode.enableRenderCompatibilityMode!=restore)mode.enableRenderCompatibilityMode=restore;
+    if(mode!=null&&(bool)flag.GetValue(mode)!=restore)flag.SetValue(mode,restore);
     Shader.SetGlobalTexture("_CopyColorTexture",oldCopy);
     SceneManager.SetActiveScene(previous);EditorSceneManager.CloseScene(scene,true);
     foreach(var o in resources)Object.DestroyImmediate(o);

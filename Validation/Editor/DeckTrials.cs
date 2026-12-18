@@ -20,7 +20,7 @@ try{
     // Measure Unity's stream replacement and append rules independently
     // from the tests that run inside the Lens.
     var rows=Observe();
-    File.WriteAllText(dir+"/reference.json",Newtonsoft.Json.JsonConvert.SerializeObject(new{rows}));
+    File.WriteAllText(dir+"/reference.json",Newtonsoft.Json.JsonConvert.SerializeObject(new{unity=Application.unityVersion,rows}));
     File.WriteAllText("Builds/latest-deck.txt",dir);
     return new{dir,r.methods,r.packageBytes,r.issues};
 }finally{

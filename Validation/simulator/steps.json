@@ -1,0 +1,38 @@
+{
+  "label": "steps",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.steps",
+  "packageSha256": "db6d82b88b7cc8d10bfa35ab2c1574d36c6be2651711ac340df93c7885e18f21",
+  "scriptSha256": "021c9e2faf1fa0ec4841dc9cdcd482c93a7bebdec25dd8804b57977bcc76df3e",
+  "packageBytes": 636361,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 284,
+  "scripts": 1,
+  "methods": 5,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 284 objects | 0 meshes | 5 methods | NDK",
+    "60 frames | 284 objects",
+    "Steps | 1912 C# checks PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/StepsTrial.cs": "4d856854af1ac0fd930da05ea39f816e2fdefba62bb373cce05067fe815701fe",
+      "Editor/StepsTrials.cs": "869420b69b90b54a73a82c6ca7a5140745c2300e523b631b73860261d81b8298",
+      "Interop/StepsTrace.js": "252840e0915fd0dc5686bf8a085febb975bb07f4ee172da78a51ace0f59b08fb"
+    },
+    "reference": {
+      "checks": 1912,
+      "summary": "Steps PASS"
+    },
+    "samples": []
+  }
+}

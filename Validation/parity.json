@@ -1,6 +1,6 @@
 {
   "benchmark": "v1",
-  "version": "0.37.0",
+  "version": "0.38.0",
   "total": 40,
   "scope": {
     "survey": "eb5d5d0e208877f578d4af8c838c4a15de4c632ac4d43851577901cd649b68e2",
@@ -306,7 +306,9 @@
       {
         "id": "platformer",
         "name": "Complete a 3D Game Kit checkpoint, respawn and level transition with input adaptations only.",
-        "reports": []
+        "reports": [
+          "simulator/ascent"
+        ]
       },
       {
         "id": "race",
@@ -1387,7 +1389,49 @@
       ],
       "names": 3032,
       "sites": 55703,
-      "bindings": "b9e7e1aed3b337d4be5e8ac50ff756f97b2200afb42992f27ea2cd4cfef04234"
+      "bindings": "b9e7e1aed3b337d4be5e8ac50ff756f97b2200afb42992f27ea2cd4cfef04234",
+      "source": "d29e86c2cb67179af1c9f7baf8f4788b3eda7c6c"
+    },
+    "0.38.0": {
+      "score": 82.5,
+      "passed": [
+        "controllers",
+        "lifecycle",
+        "jobs",
+        "requests",
+        "assets",
+        "sprites",
+        "materials",
+        "cameras",
+        "urp",
+        "post",
+        "physics",
+        "navigation",
+        "terrain",
+        "cloth",
+        "motion",
+        "timeline",
+        "particles",
+        "audio",
+        "humanoid",
+        "grab",
+        "poses",
+        "controls",
+        "movement",
+        "poke",
+        "touch",
+        "actions",
+        "forms",
+        "gem",
+        "spatial",
+        "race",
+        "arcade",
+        "live",
+        "wss"
+      ],
+      "names": 3032,
+      "sites": 55703,
+      "bindings": "74c36d56a030a60747e2e38c2e09363082fe9d425e8a4b57c9c260760d9d5d47"
     }
   },
   "priorities": {
@@ -1572,6 +1616,11 @@
       "sustained": "On-device frame times"
     },
     "0.37.0": {
+      "box": "2D physics",
+      "farm": "Happy Harvest",
+      "sustained": "On-device frame times"
+    },
+    "0.38.0": {
       "box": "2D physics",
       "farm": "Happy Harvest",
       "sustained": "On-device frame times"

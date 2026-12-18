@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {apiPath,catalog,bindings,hooks} from './reference.mjs';
 import {esc,icon} from './design.mjs';
 import {format,keySlug,copyText} from './render.mjs';
-import {namespace,namespacePath,namespaceReference,memberName,memberLabel,typeLabel,unityReference,splitCall} from './symbols.mjs';
+import {namespace,namespacePath,namespaceReference,memberName,memberLabel,typeLabel,unityLabel,unityReference,splitCall,sourceRoot} from './symbols.mjs';
 import {tree,namespaces} from './binding-tree.mjs';
 
 const refs=JSON.parse(readFileSync('docs/unity-links.json','utf8'));
@@ -33,7 +33,7 @@ export const bindingPath=key=>namespacePath(namespace(key))+'#'+keySlug(key);
 const count=Object.keys(bindings).length;
 const total=namespaces.reduce((s,n)=>s+n.count,0);
 
-// Unity publishes these implementation types in the matching 6000.2
+// Unity publishes these implementation types in the matching 6000.7
 // reference source without separate pages in the scripting index.
 const unitySource={
     'Awaitable+Awaiter':'Awaitable.Awaiter',
@@ -45,7 +45,6 @@ const unitySource={
     'MainThreadAwaitable':'Awaitable.Threading',
     'BackgroundThreadAwaitable':'Awaitable.Threading'
 };
-const sourceRoot='https://github.com/Unity-Technologies/UnityCsReference/blob/ca26f60ea4a5ecf1c47f8d6fb16cad16ad921263/';
 
 // URLs are constructed only from the selected official index entries. No fallback
 // to an invented member page when Unity documents a type but omits a member.
@@ -72,10 +71,7 @@ export function reference(key,name){
     if(key==='IntegrationInfo'||key==='Physics'&&name==='GetCurrentIntegrationInfo')
         return ['Unity C# reference',sourceRoot+'Modules/Physics/ScriptBindings/Physics.bindings.cs'];
     if(key==='UISystemProfilerApi'&&(!name||name==='AddMarker'))
-        return ['Unity C# reference','https://github.com/Unity-Technologies/UnityCsReference/blob/6000.2/Modules/UI/ScriptBindings/UICanvas.bindings.cs'];
-    if(!name&&key==='UnityException')return ['Exception base',reference('System.Exception')[1]];
-    if(!name&&key==='ParticleSystemJobs.IParticleSystemJobExtensions')
-        return ['Job callback',reference('MonoBehaviour','OnParticleUpdateJobScheduled')[1]];
+        return ['Unity C# reference',sourceRoot+'Modules/UI/ScriptBindings/UICanvas.bindings.cs'];
     if(!name&&key==='Unity.Collections.NativeSliceExtensions')
         return ['NativeSlice',reference('Unity.Collections.NativeSlice\x601')[1]];
     if(!name&&key.startsWith('Unity.Collections.')&&key.endsWith('+Enumerator')&&!refs.types[key]){
@@ -134,7 +130,7 @@ function overview(page,index){
         <h2>Reading the reference</h2>
         <p>A listed name means the standalone compiler recognizes the call. Check overloads with <strong>Analyze</strong> and test behavior in the Simulator. See <a href="/support/">compatibility</a> for limits and the <a href="/usage/">API usage explorer</a> for calls found in real projects.</p>
         <p>Read and write access count separately. Choose <strong>Compiler names</strong> in a namespace to see the exact entries, such as <code>get_position</code> and <code>set_position</code>. Methods in your own translated scripts follow a separate path.</p>
-        <p>Open a blue member name to read its API reference. Use <strong>#</strong> to link to the same row in PolySpecs. Links use the <a href="${core}">Unity ${refs.version} Scripting API</a>, versioned package references and Microsoft Learn. A type link covers members without their own public page. Older package references carry the version that still documents the type.</p></div>`);
+        <p>Open a blue member name to read its API reference. Use <strong>#</strong> to link to the same row in PolySpecs. Links use the <a href="${core}">${unityLabel(refs.version)} Scripting API</a>, versioned package references and Microsoft Learn. A type link covers members without their own public page. Where a type has left the current index, the link shows the last documented version.</p></div>`);
 }
 
 function memberRow(key,id,name,keys,usage){
@@ -266,6 +262,8 @@ function typeView({key,label,members,usage},index){
     const ordered=[...byName].sort(([a],[b])=>a.localeCompare(b,'en'));
     const ref=reference(key);
     const hint=key.startsWith('Terrain')?'Open <a href="/terrain/#choose-a-tile-size">tile and layer limits</a> or <a href="/terrain/#play-breakwater">edit a working harbor</a>.':
+        key.startsWith('TextCore.')&&ref?.[0]==='Unity C# reference'?
+        'Unity uses this code for text layout and editing. For game scripts, <a href="/text-input/#update-a-textmeshpro-score">use a TextMeshPro label</a>. Some members are internal to Unity.':
         key==='MeshCollider'?'See <a href="/terrain/#rebuild-a-mesh-collider">when to assign sharedMesh</a> for a changing mesh.':
         /^XR\.Interaction\.Toolkit\..*(Focus|InteractionGroup|InteractionManager)/.test(key)?'Trace <a href="/controls/#keep-focus-after-release">how hand groups gain and lose focus</a> with Breakwater.':
         key==='XR.Interaction.Toolkit.Interactors.XRSocketInteractor'?'Read the <a href="/controls/#use-a-custom-socket">grid and lock example</a>. Inherited callbacks link to XRBaseInteractor.':
@@ -288,7 +286,7 @@ function typeView({key,label,members,usage},index){
         /^AI\.NavMesh(Surface|Link|Modifier|ModifierVolume)$/.test(key)?
         'Older NavMeshComponents scripts used this namespace. The links point to the equivalent <a href="/bindings/unity-ai-navigation/">AI Navigation package</a> component.':
         key==='UIElements.VisualElementTransformExtensions'?'Unity documents these methods under VisualElementExtensions.':
-        ['xri26','xri31','urp12'].includes(refs.types[key]?.[0])?'These legacy APIs are documented in '+ref[0]+'.':
+        ['xri26','xri31','urp12','srp175','6000.5'].includes(refs.types[key]?.[0])?'These legacy APIs are documented in '+ref[0]+'.':
         !ref?'This binding has no separate public API page in the current indexes.':'';
     const link=ref?`<a class="type-doc" href="${ref[1]}" aria-label="${esc(label)} · ${ref[0]} reference">${icon('docs')}${ref[0]}</a>`:'';
     return `<section class="bound-type" id="${id}" data-type="${esc(key)}">

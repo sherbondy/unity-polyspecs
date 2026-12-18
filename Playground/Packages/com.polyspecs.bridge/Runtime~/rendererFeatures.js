@@ -136,7 +136,8 @@ function polyRendererFeatures(M,S){
             if(dest.$dead||!dest.created)continue;
             const {camera,data}=entry;
             const info={...camera.projection,...data,aspect:dest.width/dest.height,target:dest.id};
-            list.push({n:camera,info,pose:S.cameras.motion(camera),featureCopy:true,detail:camera.detail});
+            const pose=data.customView?S.cameras.motion({projection:info}):S.cameras.motion(camera);
+            list.push({n:camera,info,pose,featureCopy:true,detail:camera.detail});
         }
     }
     const descriptorType=G+'TextureDesc';
@@ -350,6 +351,7 @@ function polyRendererFeatures(M,S){
         const data={...source.data};
         if(data.featureList)data.featureList=new Set(data.featureList);
         if(data.graphDraws)data.graphDraws=new Set(data.graphDraws);
+        if(data.graphViews)data.graphViews=data.graphViews.map(row=>({...row,graphDraws:new Set(row.graphDraws)}));
         const entry={camera:source.camera,data};
         f.plans.set(dest,entry);
         if(dest!==f.panel&&!dest.virtual){
@@ -450,23 +452,42 @@ function polyRendererFeatures(M,S){
             fail('Rebuild for this change to the captured color pass. '+(x.$range?'Animate '+x.$range.name+' only.':'Its inputs are fixed.'));
         }
     }
+    // RT handles and materials are mutable. Each graph pass captures its
+    // own immutable sampling parameters when the command executes.
+    function kernelPasses(mat,pass){
+        const shader=mat?.shader?.name,filter=S.doc.blitKernels?.[shader];
+        if(!filter?.passes)return null;
+        if(!Number.isInteger(pass)||pass< -1||pass>=filter.passes.length)
+            fail('Invalid shader pass '+pass+' for '+shader);
+        const step=filter.property?(mat.values?.['@'+filter.property]??filter.initial):1;
+        if(!Number.isFinite(step))fail('A finite sample distance is required');
+        const passes=pass===-1?filter.passes:[filter.passes[pass]];
+        return passes.map(taps=>({taps,step}));
+    }
     function blit(input,output,mat=null,pass=0,exact=false){
         const f=current(),a=texture(input,f),b=texture(output,f);
-        if(pass>0)fail('Use the first material pass');
+        const seq=kernelPasses(mat,pass);
+        if(!seq&&pass>0)fail('Use a measured shader pass');
         if(!a||!b)fail('A color copy requires live source and destination targets');
         const grade=materialColor(mat);
-        if(mat&&!mat.$copyMaterial&&!grade)fail('A custom blit material needs a supported color transform');
-        if(a===b&&!grade)return;
+        if(mat&&!mat.$copyMaterial&&!grade&&!seq)fail('A custom blit material needs a supported color transform or filter');
+        if(a===b&&!grade&&!seq)return;
         if(exact&&(a.width!==b.width||a.height!==b.height))fail('CopyPass requires equal dimensions');
         const plan=f.plans.get(a)||copies.get(a);
         if(plan){
-            if((grade?.length===92||plan.data.grade?.length===92)&&(a.width!==b.width||a.height!==b.height))
+            const data=plan.data;
+            if((seq||data.kernels||grade?.length===92||data.grade?.length===92)&&(a.width!==b.width||a.height!==b.height))
                 fail('A neighborhood filter requires matching texture dimensions');
-            if(grade)assign(b,{camera:plan.camera,data:{...plan.data,grade:compose(plan.data.grade,grade)}});
+            if(seq){
+                if(data.grade)fail('Run texture filters before the color transform');
+                const kernels=(data.kernels||[]).concat(seq);
+                if(kernels.length>8)fail('Use up to eight consecutive texture filters');
+                assign(b,{camera:plan.camera,data:{...data,kernels}});
+            }else if(grade)assign(b,{camera:plan.camera,data:{...data,grade:compose(data.grade,grade)}});
             else assign(b,plan);
             return;
         }
-        if(grade)fail('A color transform requires a rendered camera source');
+        if(grade||seq)fail('A color transform requires a rendered camera source');
         if(a.virtual||b.virtual||b===f.panel)fail('A camera color needs a recorded view or an explicit target');
         f.plans.delete(b);copies.delete(b);
         S.targets.blit(a,b,undefined,undefined,exact);
@@ -535,7 +556,10 @@ function polyRendererFeatures(M,S){
         const planes=p.planes.slice(0,p.cullingPlaneCount).filter(Boolean),visible=new Set();
         // Freeze visibility at Cull(), even if the parameters are reused by
         // another pass before its renderer list executes.
-        for(const node of S.visible)if(S.targets.canSee(node,f.camera,planes,p))visible.add(node);
+        S.readSpace(()=>{
+            const inside=S.targets.selection(f.camera,planes,p);
+            for(const node of S.visible)if(inside(node))visible.add(node);
+        });
         return {...zero(R+'CullingResults'),camera:f.camera,frame:f,visible};
     }
     function listOverrides(param){
@@ -556,18 +580,20 @@ function polyRendererFeatures(M,S){
             return i<0?null:states[i];
         };
     }
-    function rendererList(param){
+    function rendererList(param){return S.readSpace(()=>readRenderers(param))}
+    function readRenderers(param){
         const f=current(),config=param.filteringSettings||filter(),draw=copy(param.drawSettings||param.drawingSettings||{});
         const results=param.cullingResults;
         if(!results||results.camera!==f.camera||results.frame!==f)fail('Culling results from a different frame or camera');
         const queue=config.renderQueueRange,planes=results.visible?null:S.targets.planesFor(f.camera),nodes=[],items=[];
         const tags=(draw.tags||[]).map(t=>t?.name?.toLowerCase()||'');
         const overrides=listOverrides(param);
+        const inside=planes&&S.targets.selection(f.camera,planes);
         let commands=!!(draw.overrideMaterial||draw.overrideShader);
         for(const node of results.visible||S.visible){
             if(!(config.layerMask&(1<<node.layer)))continue;
             if(!(config.renderingLayerMask&(node.renderingLayerMask??1))||!node.parts?.length)continue;
-            if(planes&&!S.targets.canSee(node,f.camera,planes))continue;
+            if(inside&&!inside(node))continue;
             const first=items.length;
             for(let i=0;i<node.parts.length;i++){
                 const part=node.parts[i],material=part.material||S.visual.getMaterial(part,false);
@@ -625,6 +651,26 @@ function polyRendererFeatures(M,S){
     // A graph buffer only lives for its render function. Run commands in
     // order, preserving local viewport state. The selected graph attachment
     // can be virtual until copied, sampled as a global or resolved to screen.
+    // RenderGraph resources may have no RTHandle until a later blit
+    // publishes them. Hold the commands with their color attachment, so
+    // copies and global textures retain the view used by each draw.
+    function graphView(data,dst,state){
+        if(!state.inlineView)return data;
+        const rows=data.graphViews||(data.graphViews=[]);
+        if(state.layer&&state.layer===rows[rows.length-1]&&state.layer.view===state.matrix&&
+            state.layer.project===state.project&&state.layer.viewport===state.viewport)return state.layer;
+        const p=state.project;
+        // With clip.z = clip.w a triangle only contributes on the far
+        // plane. Render it beneath the opaque pass without retaining depth.
+        const background=!!(p&&(p.m32||p.m33)&&p.m20===p.m30&&p.m21===p.m31&&p.m22===p.m32&&p.m23===p.m33);
+        const v=state.viewport;
+        const drawViewport=v?[v.x/dst.width,v.y/dst.height,v.width/dst.width,v.height/dst.height]:null;
+        const row={background,view:state.matrix,project:p,viewport:v,drawViewport,graphDraws:new Set()};
+        if(rows.length>=7)fail('Too many camera views on a graph attachment');
+        rows.push(row);
+        state.layer=row;
+        return row;
+    }
     function graphCommand(buffer,name,args,param=''){
         const f=current();
         if(!buffer?.$graphCommand||buffer.frame!==f)fail('Expired graph command buffer');
@@ -643,7 +689,7 @@ function polyRendererFeatures(M,S){
         const dst=f.target;
         const state=buffer.state||(buffer.state={camera:f.camera,graph:true});
         if(name==='SetGlobalTexture')return publish(texture(b,f),a);
-        if(name==='DrawRendererList')return drawList(a,dst);
+        if(name==='DrawRendererList')return drawList(a,dst,buffer);
         if(name==='ClearRenderTarget'){
             const flags=param.endsWith('RTClearFlags')||typeof b==='object';
             if(flags&&!(a&1)||!flags&&!b)return;
@@ -661,13 +707,12 @@ function polyRendererFeatures(M,S){
             if(draw){
                 const r=state.viewport;
                 if(r&&!r.x&&!r.y&&r.width===dst.width&&r.height===dst.height)state.viewport=null;
-                if(dst.virtual&&(state.viewport||state.project||state.matrix))
-                    fail('A custom viewport or projection requires a persistent color attachment');
+                state.inlineView=dst.virtual&&!!(state.viewport||state.project||state.matrix);
                 if(!dst.virtual)S.targets.select(dst);
             }
             S.commands.immediate(state,name,args,param);
             if(!draw||state.pass)return;
-            const data=f.plans.get(dst).data;
+            const data=graphView(f.plans.get(dst).data,dst,state);
             const visible=data.graphDraws||(data.graphDraws=new Set());
             for(let i=start;i<S.commands.draws.length;i++){
                 const item=S.commands.draws[i];
@@ -678,16 +723,25 @@ function polyRendererFeatures(M,S){
             if(draw)S.targets.select(previous?.$dead?null:previous);
         }
     }
-    function drawList(list,dest){
+    function drawList(list,dest,source){
         const f=current();
         if(!list||list.frame!==f)fail('Expired renderer list');
         const dst=dest||S.targets.active||f.target;
         const entry=f.plans.get(dst);
-        if(list.commands){
+        const custom=source?.state;
+        const transformed=!!(custom?.viewport||custom?.matrix||custom?.project);
+        if(transformed&&!list.commands&&dst!==f.panel&&(!entry||entry.data.featureList?.size===0&&!entry.data.graphDraws)){
+            const viewport=custom.viewport;
+            const data={...entry?.data,featureList:new Set(list.nodes),mask:-1};
+            if(custom.matrix)data.customView=custom.matrix;
+            if(custom.project)data.customProjection=custom.project;
+            if(viewport)data.drawViewport=[viewport.x/dst.width,viewport.y/dst.height,viewport.width/dst.width,viewport.height/dst.height];
+            assign(dst,{camera:f.camera,data});
+        }else if(list.commands||transformed){
             const {overrideMaterial,overrideShader,overrideShaderPassIndex,overrideMaterialPassIndex}=list.draw;
             if(overrideMaterial&&overrideMaterialPassIndex>0||!overrideMaterial&&overrideShader&&overrideShaderPassIndex>0)
                 fail('Use shader pass zero');
-            const graph=dest&&dst===f.target,buffer={$graphCommand:true,frame:f};
+            const graph=dest&&dst===f.target,buffer=source||{$graphCommand:true,frame:f};
             const ctx={camera:f.camera},before=S.targets.active;
             const shaders=new Map();
             try{

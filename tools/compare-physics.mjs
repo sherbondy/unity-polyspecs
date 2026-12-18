@@ -2,6 +2,8 @@
 // aggregate errors only. A match on hit identity says nothing about normals.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+import {matchingEditor} from './unity-version.mjs';
 import {polyMath,play,loadExample} from './runtime.mjs';
 
 const {vec,v2,q,add,sub,len,dot,clamp}=polyMath();
@@ -147,8 +149,21 @@ function poses(key){
     }
     return result;
 }
+// Initial numeric captures predate the version field. Use their recorded
+// Editor only for the original files. A new capture must identify itself.
+const origins=JSON.parse(readFileSync(new URL('../Validation/physics-origins.json',import.meta.url)));
+function captureEditor(key){
+    const bytes=readFileSync(new URL('../Validation/Fixtures/'+key+'/reference.json',import.meta.url));
+    const capture=JSON.parse(bytes);
+    if(Object.hasOwn(capture,'unity'))return {unity:capture.unity};
+    const entry=origins[key];
+    if(!entry||entry.sha256!==createHash('sha256').update(bytes).digest('hex'))
+        throw Error('Recapture '+key+' with its Unity version');
+    return entry;
+}
 export function comparisonReport(){
-    const report={source:'Unity 6000.2.6f2 Edit Mode and offline PolySpecs runtime',units:'millimetres and degrees',
+    const unity=matchingEditor(['joints','slides','sweeps','surfaces','effectors'].map(captureEditor));
+    const report={source:'Unity '+unity+' Edit Mode and offline PolySpecs runtime',units:'millimetres and degrees',
         scope:'Synthetic surfaces, hulls, primitives and 2D mechanisms. Matches compare target or absence. Numeric errors use matched hits only.',
         ...surfaces(),sweeps:casts(),...planarCasts(),joints:poses('joints'),effectors:poses('effectors')};
     return JSON.parse(JSON.stringify(report,(_,v)=>typeof v==='number'?Number(v.toFixed(4)):v));

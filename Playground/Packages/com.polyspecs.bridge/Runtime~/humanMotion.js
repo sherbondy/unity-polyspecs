@@ -3,7 +3,7 @@
 // relative root step, so a game can still steer its Animator at runtime.
 function polyHumanMotion(M,S){
     const {v,q,add,sub,mul,scale,mix,copy,rotate,product,inv,qnorm,slerp,clamp}=M;
-    const {rigs,clips}=S.doc.humanoid;
+    const {rigs,clips}=S.doc.humanoid||{};
     const feet=S.doc.groundFeet?polyGroundFeet(M,S,key):null;
     const ik=S.doc.humanoidIK?polyHumanoidIK(M,S):null;
     const identity=()=>({p:v(),q:q()});
@@ -38,13 +38,17 @@ function polyHumanMotion(M,S){
     }
     function attach(c,data){
         c.rootMotion=!!data.rootMotion;
+        if(data.legacy)return;
+        // The motion accumulator is common to both avatar types. A
+        // Generic actor never gets the human pose, feet or IK bindings.
+        c.motion={};
         if(data.humanRig==null)return;
         const rig=rigs[data.humanRig];
-        if(rig)c.human={index:data.humanRig,rig};
+        if(rig)c.motion=c.human={index:data.humanRig,rig};
     }
     function prepare(c){
-        const h=c.human;
-        h.nodes=h.rig.paths.map(path=>S.find(path,c.$node));
+        const h=c.motion;
+        if(c.human)h.nodes=h.rig.paths.map(path=>S.find(path,c.$node));
         h.previous=h.pending=null;
         c.deltaPosition=v();c.deltaRotation=q();c.velocity=v();c.angularVelocity=v();
     }
@@ -77,9 +81,12 @@ function polyHumanMotion(M,S){
         return values?key(values,t,channel.prop.key==='q'):copy(channel.prop.rest);
     }
     function step(clip,flags,from,to,loop){
-        if(!clip?.human)return null;
-        const {variants,fallback}=clip.human;
-        const tracks=variants[flags]||variants[fallback];
+        let tracks=clip?.motionRoot;
+        if(clip?.human){
+            const {variants,fallback}=clip.human;
+            tracks=variants[flags]||variants[fallback];
+        }
+        if(!tracks)return null;
         const at=t=>({p:key(tracks.p,t,false),q:key(tracks.q,t,true)});
         const i=loop?Math.floor(from):0,j=loop?Math.floor(to):0;
         const a=at(clamp(from-i)),t=clamp(to-j);
@@ -98,7 +105,9 @@ function polyHumanMotion(M,S){
             delta.pivot=key(tracks.pivot,t,false);
             delta.pivotWeight=key(tracks.pivotWeight,t,false).x;
         }
-        delta.bodyP=key(tracks.bodyP,t,false);delta.bodyQ=key(tracks.bodyQ,t,true);
+        if(tracks.bodyP){
+            delta.bodyP=key(tracks.bodyP,t,false);delta.bodyQ=key(tracks.bodyQ,t,true);
+        }
         return delta;
     }
     function blend(a,b,t){
@@ -116,14 +125,14 @@ function polyHumanMotion(M,S){
             }):(a||b).goals,
             pivot:a?.pivot&&b?.pivot?mixV(a.pivot,b.pivot):(a||b).pivot,
             pivotWeight:a&&b?mix(a.pivotWeight||0,b.pivotWeight||0,t):(a||b).pivotWeight,
-            bodyP:a&&b?mixV(a.bodyP,b.bodyP):(a||b).bodyP,
-            bodyQ:a&&b?slerp(a.bodyQ,b.bodyQ,t):(a||b).bodyQ};
+            bodyP:a?.bodyP&&b?.bodyP?mixV(a.bodyP,b.bodyP):a?.bodyP||b?.bodyP,
+            bodyQ:a?.bodyQ&&b?.bodyQ?slerp(a.bodyQ,b.bodyQ,t):a?.bodyQ||b?.bodyQ};
     }
     function layer(c,l,a,b,fraction){
         if(l.excluded[c.$node.id]||!l.weight)return;
         const next=b?blend(a.delta,b.delta,fraction):a.delta;
         if(!next)return;
-        const h=c.human;
+        const h=c.motion;
         if(l.layer.additive&&h.pending){
             const value=concat(h.pending,blend(null,next,l.weight));
             h.pending={...h.pending,...value};
@@ -139,7 +148,7 @@ function polyHumanMotion(M,S){
         c.applied=true;
     }
     function commit(c,dt,culled=false){
-        const h=c.human,n=c.$node;
+        const h=c.motion,n=c.$node;
         const delta=h.pending;
         h.pending=null;h.previous=delta;
         c.gravityWeight=delta?.gravity||0;c.animationDelta=dt;
@@ -160,7 +169,7 @@ function polyHumanMotion(M,S){
         if(callback)S.hook(n,'OnAnimatorMove');
         else if(delta&&c.rootMotion&&dt!==0)apply(c);
         if(c.listeners)S.animation.listeners.flush(c,'OnStateMove');
-        if(!culled)solve(c);
+        if(c.human&&!culled)solve(c);
     }
     function solve(c){
         if(c.human?.previous?.feet&&!c.$dead&&!c.$node.dead)feet.solve(c,c.human,c.human.previous.feet);
@@ -184,7 +193,7 @@ function polyHumanMotion(M,S){
             case 'get_rootRotation':return copy(S.world(n).q);
             case 'get_deltaPosition':case 'get_velocity':case 'get_angularVelocity':return copy(c[name.slice(4)]||v());
             case 'get_deltaRotation':return copy(c.deltaRotation||q());
-            case 'ApplyBuiltinRootMotion':if(h&&c.deltaPosition)apply(c);return;
+            case 'ApplyBuiltinRootMotion':if(c.motion&&c.deltaPosition)apply(c);return;
             case 'GetBoneTransform':{
                 if(!h)throw S.exception('GetBoneTransform requires a Humanoid Avatar');
                 const id=args[0];

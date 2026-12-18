@@ -12,6 +12,71 @@ namespace PolySpecs.Checks.Editor
 {
     public sealed class PlayerOrderChecks
     {
+#if UNITY_6000_4_OR_NEWER
+        [Test]
+        public void LiveHandlesPreserveWideIdsAcrossSnapshotsWithoutReusingRemovedSlots()
+        {
+            var ids=new LiveObjectIds.Table();
+            var first=EntityId.FromULong(0x0020000000000001UL);
+            var adjacent=EntityId.FromULong(0x0020000000000000UL);
+            var next=EntityId.FromULong(0x8020000000000001UL);
+            Assert.Zero(ids.Map(EntityId.None,true));
+            Assert.Zero(ids.Map(first,false));
+            var a=ids.Map(first,true);
+            var b=ids.Map(adjacent,true);
+            var c=ids.Map(next,true);
+            Assert.Greater(a,0);
+            Assert.AreEqual(3,new[]{a,b,c}.Distinct().Count());
+            Assert.AreEqual(a,ids.Map(first,true));
+            ids.Retain(new System.Collections.Generic.HashSet<int>{c});
+            Assert.AreEqual(c,ids.Map(next,false));
+            Assert.Zero(ids.Map(first,false));
+            Assert.Greater(ids.Map(first,true),c);
+        }
+
+        [Test]
+        public void EqualPriorityCallbacksFollowAuthoredOrderRegardlessOfEntityIds()
+        {
+            var a=new GameObject("A");
+            var b=new GameObject("B");
+            try{
+                var scene=a.scene;
+                var records=new System.Collections.Generic.List<(Component instance,Scene scene,Newtonsoft.Json.Linq.JObject row)>{
+                    (a.transform,scene,new Newtonsoft.Json.Linq.JObject()),
+                    (b.transform,scene,new Newtonsoft.Json.Linq.JObject())
+                };
+                var report=new BuildReport();
+                for(int i=0;i<2;i++){
+                    // The two inputs have the same identities but opposite
+                    // authored orders. Sorting by either ID must fail once.
+                    SceneCompiler.RegistrationSequence(records,new(),null,report);
+                    Assert.AreEqual(1,(int)records[0].row["sequence"]);
+                    Assert.AreEqual(2,(int)records[1].row["sequence"]);
+                    Assert.Zero(report.playerRankedScripts);
+                    records.Reverse();
+                }
+            }finally{
+                UnityEngine.Object.DestroyImmediate(a);
+                UnityEngine.Object.DestroyImmediate(b);
+            }
+        }
+
+        [Test]
+        public void ReplacingASceneObjectCannotReuseItsLiveHandle()
+        {
+            var go=new GameObject("Replacement");
+            try{
+                var a=LiveObjectIds.Get(go,true);
+                Assert.Greater(a,0);
+                Assert.AreEqual(a,LiveObjectIds.Get(go));
+                UnityEngine.Object.DestroyImmediate(go);
+                Assert.Zero(LiveObjectIds.Get(go));
+                go=new GameObject("Replacement");
+                Assert.Zero(LiveObjectIds.Get(go));
+                Assert.AreNotEqual(a,LiveObjectIds.Get(go,true));
+            }finally{UnityEngine.Object.DestroyImmediate(go);}
+        }
+#endif
         [Test]
         public void PhysicsWithoutAPlayerFollowsHierarchyEvenWhenInstancesWereCreatedInReverse()
         {
@@ -114,8 +179,8 @@ namespace PolySpecs.Checks.Editor
                 }
                 var table=Player(7);
                 var ranks=table.Resolve(scene);
-                Assert.AreEqual(10,ranks[a.GetInstanceID()]);
-                Assert.AreEqual(50,ranks[b.GetInstanceID()]);
+                Assert.AreEqual(10,ranks[a]);
+                Assert.AreEqual(50,ranks[b]);
                 Assert.IsEmpty(Player(-5).Resolve(scene));
                 b.transform.localScale=Vector3.one*2;
                 Assert.IsEmpty(table.Resolve(scene));
@@ -261,12 +326,12 @@ namespace PolySpecs.Checks.Editor
                 player.Read(app,new[]{scene.path},report);
                 Assert.IsEmpty(report.issues);
                 var ranks=player.Resolve(scene);
-                Assert.AreEqual(80,ranks[a.GetInstanceID()]);
-                Assert.AreEqual(17,ranks[b.GetInstanceID()]);
-                Assert.AreEqual(92,ranks[body.GetInstanceID()]);
-                Assert.AreEqual(10,ranks[other.GetInstanceID()]);
-                Assert.AreEqual(35,ranks[box.GetInstanceID()]);
-                Assert.AreEqual(44,ranks[joint.GetInstanceID()]);
+                Assert.AreEqual(80,ranks[a]);
+                Assert.AreEqual(17,ranks[b]);
+                Assert.AreEqual(92,ranks[body]);
+                Assert.AreEqual(10,ranks[other]);
+                Assert.AreEqual(35,ranks[box]);
+                Assert.AreEqual(44,ranks[joint]);
                 SceneManager.MoveGameObjectToScene(new GameObject("Root"),scene);
                 Assert.IsEmpty(player.Resolve(scene),"An ambiguous root must not inherit another object's rank.");
                 var original=File.ReadAllBytes(level);

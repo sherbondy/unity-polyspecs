@@ -4,9 +4,9 @@
   "unity": "6000.2.6f2",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.renderdnpui",
-  "packageSha256": "dc417701bd7086894486203c8962f9bde4401fd1dead0ce507e4f97c572623e6",
-  "scriptSha256": "1a5e734f3175ec80a1c95e04b3ce5b069ffc2ddc6abd298aba50ac4efd5899b4",
-  "packageBytes": 16604298,
+  "packageSha256": "01fe8c4e733a8a0f4f7ca9bed505fc4abf56c446e548a5a76e1ad5145a853acd",
+  "scriptSha256": "1b95a04aa3af17c5c0336593eeee7f3e481df5344148d4a24a3a1a58211a4085",
+  "packageBytes": 9330826,
   "signatureVerified": true,
   "meshCount": 28,
   "triangles": 109,
@@ -14,7 +14,7 @@
   "nativeBytes": 551592,
   "objects": 139,
   "scripts": 97,
-  "methods": 2017,
+  "methods": 2120,
   "diagnostics": [
     "PS110",
     "PS110",
@@ -33,6 +33,7 @@
     "PS182",
     "PS178",
     "PS180",
+    "PS326",
     "PS345",
     "PS103",
     "PS103",
@@ -47,19 +48,19 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "DNP_UI ready | 139 objects | 6 meshes | 2017 methods | NDK",
+    "DNP_UI ready | 139 objects | 6 meshes | 2120 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 142 objects",
     "Project 80 active, 21 scripts, 0 renderers, 2 duplicate paths, 0 generated, 1.0000s sampled"
   ],
   "usage": {
-    "id": "bb1e4afe66d8f7bef85849bf6acba519588042da19e473f5cde42922b3506741",
-    "slots": 2036,
-    "methods": 2017,
-    "bits": "/7/zH4ShAQDw///////////DfxJrD2D/z3tA//////n///8BoCEAAAAAAP/6/////////3+CYiERwA8A+P8BwP8AALhf/vgDAAAANAQAAAAAYM////////////8HEAAA/wcIAGAAIwEAEADAAADgAQAAAAAAAACAAAAAAP7/////////v+B/YAA+AAgAAAAAAAAAADBwAAAAOACAEQAAQAAAAAAA4AkAAACQAwCA9wIAEAAAAAAAAAAALHCIAQAgAAAEAAAIBCA4AADAEQAAAAAAAAAEAAAAAGAA4AAkAAAAAAAAgID/+9////////e/f/z/PwAAADA4AAAEAgDw+f++/4UB5D798/9/AML5/54AAAz+J/r//gMAAAAAAAAwQwABABAA+v8PoPD5/QMIAPj/j9XfQAAAAIAAAABIQAgAgACADAAg3wMCDCIEAATAAAAAAAAEsOj//wPAALAAAAAAAAAAAAAAAPjBQwYABAAAAACYAAAQAAAAAMAAgAEAAPb/A0ACAIABAQAAAAAAAB4A/IMDAgCAAAAAAAAAAAAACAcAAPAxEAYAAAAAAAAAAAAA+P0GAAAAAD8AAAAAAAAPAA5wAAAAAAAAAICqKgVkBgAAAJgBZgAwAykzMAMAAAAAAAAhAQAAAAAgARKAhEgEJAAAABAAAAAA",
-    "siteDeclarations": 2036,
+    "id": "8c8d425341cac97ee298987d56566ff8ad7c233be2c29e5e7f8b32de1fb73b7d",
+    "slots": 2091,
+    "methods": 2120,
+    "bits": "/7/zH4ShAQDw///////////DfxJrD2D/z3tA//////n///8BoCEAAAAAAP/6/////////3+CYiERwA8A+P8BwP8AALhf/vgDAAAANAQAAAAAYM////////////8HEAAA/wcIAGAAIwEAEADAAADgAQAAAAAAAACAAAAAAP7/////////v+B/YAA+AAgAAAAAAAAAADBwAAAAOACAEQAAQAAAAAAA4AkAAACQAwCA9wIAEAAAAAAAAAAALHCIAQAgAAAEAAAIBCA4AADAEQAAAAAAAAAEAAAAAGAA4AAkAAAAAAAAgID/+9////////e/f/z/fwAAAAAAAEDAAwEAAAAAAAAA+Px/3//CAHKf/vn/PwDh/H9PAAAG/xP9f/8BAAAAAAAAmCGAAAAIAP3/B1D4/P4BBAD8/8fqbyAAAABAAAAAJCAEAEAAQAYAkO8BAQYRAgACYAAAAAAAAlj0//8BYABYAAAAAAAAAAAAAAD84CEDAAIAAAAATAAACAAAAABgAMAAAAD7/wEgAQDAgAAAAAAAAAAPAP7BAQEAQAAAAAAAAAAAAIQDAAD4GAgDAAAAAAAAAAAAAPx+AwAAAIAfAAAAAACABwAHOAAAAAAAAABAVZUCABAAAAAAAAAAAAAAAADABx4PPH0eAAAAAAAAAgAgAAAAAAAAAAAAAAAABmZ2QwAAAAAAAAAAAAA=",
+    "siteDeclarations": 2091,
     "reached": 726,
-    "emittedMethods": 2017,
+    "emittedMethods": 2120,
     "entered": 426,
     "enteredPublicDeclarations": 165
   },
@@ -175,6 +176,6 @@
       "sha256": "76ab7801408e9661dc3cb468882cb1b7f5616d35016247f60b6c303dfd2d213b"
     },
     "geometry": false,
-    "traceSha256": "62c46d5bb0d2117531e4ba8546fba033e849767070e3a30bc522e6f0e273183a"
+    "traceSha256": "734e17779ad39d79268483c829d21a0389d25fea22ba3718d81125ff44a2f483"
   }
 }

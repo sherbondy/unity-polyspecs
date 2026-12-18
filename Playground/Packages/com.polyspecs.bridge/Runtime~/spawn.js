@@ -87,6 +87,7 @@ function polySpawn(M,S){
         if(placement.scene?.handle&&!placement.scene.loaded&&!op.cursor){
             cancel(op);finish(op);return;
         }
+        S.requireCapacity((pending.length-op.cursor)*packet.count);
         op.integrating=true;
         try{
             while(op.cursor<pending.length){

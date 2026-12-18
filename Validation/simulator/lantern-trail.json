@@ -1,12 +1,12 @@
 {
   "label": "lantern-trail",
   "runner": "Lens Studio Simulator",
-  "unity": "6000.2.6f2",
+  "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.trail",
-  "packageSha256": "441144bd07fa5c850034127581be7918b67e75d00a198a7be2c9b804113fe5e5",
-  "scriptSha256": "51a5d59e4aca47e466a250fb43b33adbf5f7b480a00c736fcf0564ceb7d6746c",
-  "packageBytes": 1037320,
+  "packageSha256": "60e6a5adde6421badfe302cb0151466c8d807db7f71d0618aa109ef500438bd2",
+  "scriptSha256": "44e9dcec78a06e1fb945e340c304bd6904d8ce576cc09c97c0bd3f9d542c0757",
+  "packageBytes": 1075877,
   "signatureVerified": true,
   "meshCount": 15,
   "triangles": 2192,
@@ -21,8 +21,6 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Lantern Trail ready | 408 objects | 8 meshes | 32 methods | NDK",
-    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "Lantern Trail ready | 408 objects | 8 meshes | 32 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 408 objects"

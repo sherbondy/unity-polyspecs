@@ -11,7 +11,7 @@ Build a game in Unity and export it as a Lens for Snap SPECS. PolySpecs translat
 
 ## Play your first scene
 
-1. Download the **polyspecs-arcade** ZIP from the [latest release](https://github.com/sherbondy/unity-polyspecs/releases/latest), unzip it and add **PolySpecsArcade** in Unity Hub. Open the project with **Unity 6000.2.6f2**. If you cloned this repository, open **Playground** instead.
+1. Download the **polyspecs-arcade** ZIP from the [latest release](https://github.com/sherbondy/unity-polyspecs/releases/latest), unzip it and add **PolySpecsArcade** in Unity Hub. Open the project with **Unity 6.7 LTS (6000.7.1f1)**. If you cloned this repository, open **Playground** instead.
 2. Open **Assets / PolySpecs Arcade / Orbit Foundry / Orbit Foundry.unity**. Enter Play Mode. Choose **Tools / PolySpecs / XR / Hands Simulator**, then **Right**, **Tracked** and **Ray**.
 3. Aim at a planet, pinch, move it into the matching ring and release. Press **Show paths** to reveal the matches. Dock three planets to finish.
 
@@ -41,6 +41,8 @@ For a music game, [play Echo Keys](Manual/Audio.md#play-echo-keys). Repeat three
 
 For a character game, [try Stride Sync](Manual/Humanoid.md#race-the-walkers). It uses a single walk cycle on two Humanoid Avatars and shows how to handle root motion in C#. To experiment with cloth, [play Wind Chimes](Manual/Cloth.md#play-wind-chimes) and change the wind to ring three bells.
 
+For a 2D game, [reuse a collision query buffer](Manual/Physics.md#reuse-a-2d-query-buffer) and [update a TextMeshPro score](Manual/Text.md#update-a-textmeshpro-score). [Measure frame intervals](Manual/Performance.md#inspect-a-flight) during play and check for spikes when the score changes.
+
 [Install the Unity packages](Manual/Install.md) in this order. The samples are optional.
 
 | Package | What it adds |
@@ -57,7 +59,7 @@ To spawn a prefab or read bundled files, [load local assets](Manual/LocalAssets.
 
 ## Check compatibility
 
-[Boat Attack](Manual/Projects.md#boat-attack) is a useful test for scene transitions, physics and controls. All four scenes fit in a 22.30 MB Lens. The Simulator completed a race and a rematch start at about 1.1 frames per second with reduced textures and material fallbacks. Use Arcade for a first hands-on session.
+For a short check with an existing game, [try Gem Hunter Match](Manual/Projects.md#gem-hunter-match). Compare the board, remaining moves and goal counters before and after a swipe. The [Arcade projects](Manual/Arcade.md) include their own assets and are ready to open in Unity.
 
 [Analyze a complete 3D project](Manual/Projects.md#test-a-large-3d-project) to check scripts and assets across scene transitions. [Choose extra source packages](Manual/Packages.md#choose-additional-source-packages) when you need the player code from packages such as Cinemachine and Splines.
 

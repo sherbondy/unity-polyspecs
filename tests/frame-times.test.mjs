@@ -1,0 +1,150 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
+import {createHash} from 'node:crypto';
+import {flight,flightNote} from '../tools/flight.mjs';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {polyScene} from '../tools/runtime.mjs';
+import {readFrameLog,frameSummary} from '../Playground/Packages/com.polyspecs.bridge/Tools~/frame-times.mjs';
+
+function exercise(spacings,work=5000000,dt=1/60,host={measure:true,intervals:true}){
+    const logs=[],reports=[];
+    // One clock read at startup, two per tick. Game time stays independent.
+    let now=0,i=0;
+    const s=polyScene({v:1,scale:100,origin:[0,0,0],rotation:[0,0,0,1],host,nodes:[]},[],{
+        nanos:()=>i++%2===1?now-work:now,
+        log:line=>logs.push(line),report:r=>reports.push(r)
+    });
+    now=work+1;
+    s.tick(dt);
+    for(const spacing of spacings){now+=spacing;s.tick(dt)}
+    return {reports,logs};
+}
+test('wall clock drives the frame meter while a 60 Hz replay actually completes 20 updates per second',()=>{
+    const {logs,reports}=exercise(Array(100).fill(50000000));
+    assert.equal(reports.length,5);
+    assert.equal(reports[0].fps,20);
+    assert.equal(reports[0].p95,50);
+    assert.equal(reports[0].ms,5);
+    const r=frameSummary(readFrameLog(logs),{skip:20,count:60});
+    assert.deepEqual([r.elapsedNs,r.fps,r.missed,r.meetsRate,r.meetsP95],[3000000000,20,60,false,false]);
+    assert.equal(r.tickMs.mean,5);
+    assert.equal(r.slowest,21);
+});
+test('30 fps requires the full window, preserves load stalls and exposes a missed p95 budget even when average fps is high',()=>{
+    const ms=Array(100).fill(13);
+    for(let i=0;i<6;i++)ms[30+i]=108;
+    const {logs,reports}=exercise(ms.map(t=>t*1e6),2000000,1/12,{intervals:true});
+    assert.equal(reports.length,0);
+    const run=readFrameLog(logs),r=frameSummary(run,{skip:10,count:80});
+    assert.ok(r.meetsRate&&!r.meetsP95);
+    assert.equal(r.frameMs.p50,13);assert.equal(r.frameMs.p95,108);
+    assert.equal(r.frameMs.peak,108);assert.equal(r.slowest,31);assert.equal(r.missed,6);
+    assert.throws(()=>frameSummary(run,{count:101}),/Incomplete/);
+    assert.throws(()=>frameSummary(run,{target:0}),/target/);
+    assert.equal(frameSummary({entries:Array(100).fill([32000000,0]).map((p,i)=>i<5?[45000000,0]:p)}).meetsP95,true);
+    const slow=exercise([2100000000,1010000000]);
+    assert.equal(frameSummary(readFrameLog(slow.logs)).frameMs.peak,2100);
+    assert.equal(slow.reports[0].fps,1e9/2100000000);
+});
+test('separate Simulator and Preview channels, reject truncation, clock changes, restarts and mixed recordings',()=>{
+    const {logs}=exercise(Array(72).fill(32000000));
+    const snap=(name,l)=>'I 12:34:56.012 ['+name+'] [Bridge.js:34] [PolySpecs] '+l;
+    const simulator=logs.map(l=>snap('Simulator 2',l));
+    const source=simulator.flatMap((v,i)=>[snap('Preview 1',logs[i]),v]);
+    assert.equal(readFrameLog(source,{simulator:true}).entries.length,72);
+    assert.throws(()=>readFrameLog(source),/Mixed/);
+    assert.throws(()=>readFrameLog(logs.slice(1)),/Missing/);
+    assert.throws(()=>readFrameLog(logs.concat(logs)),/Multiple/);
+    assert.throws(()=>readFrameLog([logs[0],logs[2]]),/Gap/);
+    assert.throws(()=>readFrameLog([logs[0],logs[1].slice(0,logs[1].lastIndexOf(' '))]),/block/);
+    assert.throws(()=>readFrameLog([logs[0],'Frame intervals | 1 1 22:23']),/duration/);
+    assert.throws(()=>readFrameLog(exercise([2000000000,-5]).logs),/Clock changed/);
+    assert.deepEqual(exercise([3000000000],3,1/30,{}).logs,[]);
+});
+test('the target comparison uses measured values before rounding the display',()=>{
+    const r=frameSummary(readFrameLog(exercise(Array(30).fill(33333334),0).logs));
+    assert.equal(r.fps.toFixed(1),'30.0');assert.equal(r.meetsRate,false);assert.equal(r.meetsP95,false);
+});
+
+test('CLI distinguishes mixed streams, missing coverage and a measurable slowdown',t=>{
+    const dir=mkdtempSync(join(tmpdir(),'polyspecs-frames-'));
+    t.after(()=>rmSync(dir,{recursive:true,force:true}));
+    const trace=join(dir,'preview.log');
+    const run=exercise(Array(96).fill(40000000));
+    writeFileSync(trace,run.logs.flatMap(line=>['[Preview 1] [PolySpecs] '+line,
+        '[Simulator 8] [PolySpecs] '+line]).join('\n'));
+    const cmd=(...opts)=>spawnSync(process.execPath,[
+        'Playground/Packages/com.polyspecs.bridge/Tools~/frame-times.mjs',trace,...opts
+    ],{encoding:'utf8'});
+    assert.equal(cmd().status,1);
+    assert.equal(cmd('--simulator','--count','97').status,1);
+    const result=cmd('--simulator','--skip','24','--count','60','--require');
+    assert.equal(result.status,2);
+    const stats=JSON.parse(result.stdout);
+    assert.equal(stats.fps,25);assert.equal(stats.source,'Simulator 8');
+    assert.equal(stats.elapsedNs,2400000000);assert.equal(stats.missed,60);
+    assert.equal(cmd('--simulator','--target','25','--require').status,0);
+});
+
+test('Updraft timing covers every completed interval of the signed route, including startup',()=>{
+    const raw=JSON.parse(readFileSync('Validation/simulator/intervals.json','utf8'));
+    const {entries,summary}=flight(raw);
+    assert.equal(summary.skip,0);
+    assert.equal(summary.count,entries.length);
+    const elapsed=entries.reduce((t,[ns])=>t+ns,0);
+    assert.equal(summary.elapsedNs,elapsed);
+    const missed=entries.filter(([ns])=>ns>1e9/30).length;
+    assert.equal(summary.missed,missed);
+    assert.equal(summary.meetsRate,entries.length*1e9>=30*elapsed);
+    assert.equal(summary.meetsP95,missed*20<=entries.length);
+    assert.ok(flightNote({summary}).includes(summary.fps.toFixed(2)+' fps'));
+    for(const edit of [
+        x=>x.signatureVerified=false,
+        x=>x.comparison.sources['Interop/UpdraftTrace.js']='0'.repeat(64),
+        x=>x.checkpoints=x.checkpoints.filter(line=>!line.endsWith('3 deliveries PASS')),
+        x=>x.comparison.entries.shift(),
+        x=>x.comparison.entries[0]=[3,4],
+        x=>x.comparison.summary.meetsRate=!x.comparison.summary.meetsRate,
+        x=>x.comparison.summary.meetsP95=!x.comparison.summary.meetsP95,
+        x=>x.comparison.summary=frameSummary({source:x.runner,...x.comparison},{skip:1}),
+        x=>x.comparison.summary=frameSummary({source:x.runner,...x.comparison},{target:25})
+    ]){
+        const copy=structuredClone(raw);
+        edit(copy);
+        assert.throws(()=>flight(copy));
+    }
+});
+
+test('the five Simulator runs use the same measurement window and repeat the same signed controls',()=>{
+    const record=JSON.parse(readFileSync('Validation/Fixtures/flight/controls.json'));
+    const reference=JSON.parse(readFileSync('Validation/simulator/intervals.json'));
+    assert.deepEqual([record.runner,record.unity,record.skip,record.count],[reference.runner,reference.unity,60,180]);
+    const files=['Editor/CadenceTrials.cs','Interop/CadenceTrace.js',...Object.keys(reference.comparison.sources)];
+    assert.deepEqual(Object.keys(record.sources).sort(),files.sort());
+    for(const file of files)assert.equal(record.sources[file],createHash('sha256').update(readFileSync('Validation/'+file)).digest('hex'));
+    const {cube,hands,updraft}=record.builds;
+    for(const [k,v] of Object.entries(updraft))assert.equal(reference[k],v,k);
+    assert.notEqual(hands.scriptSha256,cube.scriptSha256);
+    assert.notEqual(hands.packageSha256,cube.packageSha256);
+    for(const [model,build] of Object.entries(record.builds)){
+        assert.equal(build.signatureVerified,true);
+        assert(build.packageBytes>0&&build.packageBytes<=25000000);
+        if(model!=='updraft'){
+            assert.equal(build.packageId,'dev.polyspecs.tests.cadence'+model);
+            assert.deepEqual([build.objects,build.triangles,build.scripts],[model==='cube'?2:3,12,0]);
+        }
+    }
+    assert.deepEqual(record.runs.map(r=>r.model),['cube','hands','updraft','hands','cube']);
+    const manual=readFileSync('Validation/README.md','utf8');
+    const labels=['Cube','With hands','Updraft','With hands','Cube'];
+    for(const [i,run] of record.runs.entries()){
+        assert(['ns','ms'].includes(run.clock));
+        assert(run.entries.every(x=>x.length===2&&x.every(Number.isSafeInteger)&&x[0]>=x[1]&&x[1]>=0));
+        const s=frameSummary(run,record);
+        const row=['',i+1,labels[i],s.fps.toFixed(3),s.frameMs.p95.toFixed(2),s.tickMs.p95.toFixed(2),s.missed,''].join(' | ').trim();
+        assert(manual.includes(row),row);
+    }
+});

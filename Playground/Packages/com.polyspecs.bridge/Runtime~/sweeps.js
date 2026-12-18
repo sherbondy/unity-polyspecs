@@ -138,6 +138,7 @@ function polySweeps(M,S,G,all,matches){
             const hit=convexCast(a,b,d,span,f);
             if(hit&&(!inward||dot(hit.normal,d)< -1e-9)&&(!best||hit.distance<best.distance)){
                 best=hit;span.hi=best.distance;
+                if(inward)hit.faceNormal=f.normal;
                 if(!b.surface.model.terrain)hit.slot=f.index*4;
             }
         });
@@ -147,7 +148,9 @@ function polySweeps(M,S,G,all,matches){
         const raw=M.single(direction),m=Math.fround(len(raw)),hits=[];
         const d=M.single(v(raw.x/m,raw.y/m,raw.z/m));
         if(!(m>0&&Number.isFinite(m))||max<0||Number.isNaN(max)||a.r<0||a.empty)return hits;
-        for(const b of boxes||all(false,mask)){
+        const candidates=Array.isArray(boxes)?boxes:
+            S.physics.subset(boxes||S.physics.indexed(mask),a.center,d,max,a.h);
+        for(const b of candidates){
             if((owner&&b.owner===owner)||!matches(b,false,mask,trigger,-Infinity,Infinity))continue;
             const hit=single(a,b,d,max);
             if(!hit||hit.distance>max+epsilon||hit.initial&&!initial)continue;
@@ -168,8 +171,10 @@ function polySweeps(M,S,G,all,matches){
         return hits.sort((x,y)=>x.distance-y.distance);
     }
     function body(n,direction,max,trigger){
-        const colliders=all(false,-1,S.physics.domain(n,false)),unique=new Map();
-        for(const moving of colliders){
+        if(!(len(direction)>0)||max<0||Number.isNaN(max))return [];
+        const colliders=S.physics.indexed(-1,S.physics.domain(n,false)),unique=new Map();
+        const members=colliders.tree?(colliders.tree.compounds.get(n)||[]).map(i=>colliders.list[i]):colliders.list;
+        for(const moving of members){
             if(moving.owner!==n||moving.source.trigger||moving.surface&&!moving.surface.model.convex)continue;
             const mask=S.doc.matrix?.[moving.n.layer]??-1;
             for(const hit of cast(moving,direction,max,mask,trigger,false,colliders,n)){

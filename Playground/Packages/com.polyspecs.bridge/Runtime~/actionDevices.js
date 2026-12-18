@@ -32,7 +32,7 @@ function polyActionDevices(M,S,settings,onScreen){
         injected[1]=injected[2]=null;gesture=Object.create(null);
     }
     function setGamepad(state){
-        if(!state){pad=null;return}
+        if(!state){pad=null;S.legacy?.setGamepad(null);return}
         const next=Object.create(null);
         for(const name of ['buttonSouth','buttonNorth','buttonWest','buttonEast','rightShoulder','leftShoulder',
             'startButton','selectButton','leftStickButton','rightStickButton'])next[name.toLowerCase()]=+!!state[name];
@@ -44,9 +44,11 @@ function polyActionDevices(M,S,settings,onScreen){
             next[key.toLowerCase()]=v2(clamp(x,-1,1),clamp(y,-1,1));
         }
         next.rawSticks=!!state.rawSticks;
+        S.legacy?.setGamepad(state);
         pad=next;
     }
     function setKeys(names){
+        S.legacy?.setKeys(names);
         if(!names){keys=null;return}
         if(!Array.isArray(names)||names.length>256)throw Error('Expected an array of key names');
         keys=new Set(names.map(k=>String(k).toLowerCase().replace(/^digit([0-9])$/,'$1')));
@@ -273,6 +275,8 @@ function polyActionDevices(M,S,settings,onScreen){
                 return value;
             }
         }
+        const assigned=S.panel?.assigned(c);
+        if(assigned?.owners)return 1;
         if(onScreen?.busy()){
             // Do not also translate a stick drag into implicit WASD or
             // submit events. Still accept explicit physical controls.
@@ -320,6 +324,7 @@ function polyActionDevices(M,S,settings,onScreen){
             if(k==='shift'||k==='ctrl'||k==='alt'||k==='meta')return +(keys.has(k)||keys.has('left'+k)||keys.has('right'+k));
             return +keys.has(k);
         }
+        if(assigned)return 0;
         if(c.device==='*'){
             if(k==='submit')return +(S.input.held||pad?.buttonsouth||keys?.has('enter')||keys?.has('space')||false);
             if(k==='cancel')return +(pad?.buttoneast||keys?.has('escape')||S.panel?.absolute('escape')||false);

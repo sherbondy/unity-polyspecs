@@ -1,0 +1,43 @@
+{
+  "label": "wake",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.wake",
+  "packageSha256": "cec8fdc03bbafc604607e8f57e5ab9f9466680e76e5ada263af618edf43fb482",
+  "scriptSha256": "f11e489123fb955810ac159311880c7107d64969fba200a191c996b8a5684f64",
+  "packageBytes": 577606,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 20,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 20 methods | NDK",
+    "60 frames | 6 objects",
+    "Wake | 14 C# checks PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/WakeTrial.cs": "d15bfd15cc81ac14fa2e0d2dc1bb2656b0227ffe4e846aeca552b7e14fe8cdfe",
+      "Editor/WakeTrials.cs": "5cb95deeb7f3d6d04c5c5665cf31c4fd49521fe8de31f2f730c0fca61e93feb1",
+      "Interop/WakeTrace.js": "3fb1926d3737497b3844b4408ef0f3644e16743c71537e9d7f7a64a770932659",
+      "PlayMode/Wake38.cs": "b5cdbe70ad4a4f00e07bb0a1e6c7205ef8378499b75c27a14fcf121d08562aa4",
+      "Runtime/WakeFirst.cs": "2bf7361190b344fb4b97705e1ebeb72ed9fbe1399bac2734d304bb4b1aff1332",
+      "Runtime/WakeMiddle.cs": "ddb779b99db04e6c405dc185a882afdb37b18191fc029c5ae770337ee085e8d7",
+      "Runtime/WakeLast.cs": "93a7255de1a5a1ea56e7b129b097013e31d49e7c391975bfdf51d0edc2eea0af"
+    },
+    "reference": {
+      "test": "Wake38.Sequence",
+      "summary": "Wake PASS",
+      "checks": 14
+    },
+    "samples": []
+  }
+}

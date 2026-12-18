@@ -5,6 +5,7 @@ import {readFileSync,writeFileSync,realpathSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {resolve,sep} from 'node:path';
 import {fromProject,polyScene,root} from './runtime.mjs';
+import {matchingEditor} from './unity-version.mjs';
 
 const project='Unity-Technologies/PhysicsExamples2D';
 const json=path=>JSON.parse(readFileSync(path,'utf8'));
@@ -153,6 +154,7 @@ function simulator(dir,rows){
         assert(batch.accepted&&batch.signature);
         const path=resolve(dir,batch.label);
         const proof=json(resolve(root,'Validation/simulator',batch.label+'.json'));
+        matchingEditor([proof],unity);
         assert(proof.signatureVerified&&proof.nativeBytes>0&&!proof.errors);
         assert.equal(proof.packageSha256,hash(resolve(path,'PolySpecs.spk')));
         assert.equal(proof.scriptSha256,hash(resolve(path,'Project/Assets/Bridge.js')));
@@ -174,7 +176,12 @@ function simulator(dir,rows){
 const physics=local('Mechanisms','trials'),behaviours=local('Dynamics','behaviours');
 const dataRows=capture(physics),codeRows=capture(behaviours);
 assert.deepEqual(codeRows.map(r=>r.name),dataRows.map(r=>r.name));
-const report={project,commit:pin,unity:'6000.2.6f2',subset:'OldPhysics2D',scenes:codeRows.length,
+// Read the export reports themselves. A project can be upgraded
+// while previous captures still exist under Builds.
+const versions=(base,rows)=>rows.filter(r=>r.status!=='no-dynamic')
+    .map(r=>json(resolve(base,r.name,'report.json')));
+const unity=matchingEditor([...versions(physics,dataRows),...versions(behaviours,codeRows)]);
+const report={project,commit:pin,unity,subset:'OldPhysics2D',scenes:codeRows.length,
     inputs:'Scenes, prefabs, physics materials and 48 example C# files. No third-party visual assets, audio or project settings. No visual parity or hardware claim.',
     reference:compare(physics,dataRows)};
 report.reference.capture='OpenPreviewScene on the original scene. All body types, active states and starting poses checked against the exporter.';

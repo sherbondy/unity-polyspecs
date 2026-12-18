@@ -22,8 +22,10 @@ if(!File.Exists(reader))throw new Exception("Run in a validation project under .
 var target=EditorUserBuildSettings.activeBuildTarget;
 var sources=CompilationPipeline.GetAssemblies(AssembliesType.PlayerWithoutTestAssemblies);
 var root=Path.GetFullPath("Library/PolySpecs/Survey-"+Guid.NewGuid().ToString("N"));
-var mono=Path.Combine(contents,"MonoBleedingEdge");
-var managed=Path.Combine(contents,"Managed");
+var scripting=Path.Combine(contents,"Resources","Scripting");
+if(!Directory.Exists(Path.Combine(scripting,"Managed","UnityEngine")))scripting=contents;
+var mono=Path.Combine(scripting,"MonoBleedingEdge");
+var managed=Path.Combine(scripting,"Managed");
 var executable=Path.Combine(mono,"bin",Application.platform==RuntimePlatform.WindowsEditor?"mono.exe":"mono");
 void Run(params string[] args){
     if(args.Any(a=>a.Contains("\"")))throw new ArgumentException("Unsupported tool path.");

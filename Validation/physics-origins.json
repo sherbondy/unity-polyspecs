@@ -1,0 +1,22 @@
+{
+  "joints": {
+    "sha256": "c5180e805fb47ed38de82262e172f5f310f5af7e2c8677241973b5e76a7c3e13",
+    "unity": "6000.2.6f2"
+  },
+  "slides": {
+    "sha256": "f054fba45e8c471c4391f3f6fd4a18f638910065dfeea13e82438348931296fb",
+    "unity": "6000.2.6f2"
+  },
+  "sweeps": {
+    "sha256": "910b9324850941f5951aab93632d9584fb17c7a94bb85ddf5d6681b0eb70d27d",
+    "unity": "6000.2.6f2"
+  },
+  "surfaces": {
+    "sha256": "1091046cbabf8b9ed96faffc68089e806160aa8a244ed7e53ff38d06ff1da082",
+    "unity": "6000.2.6f2"
+  },
+  "effectors": {
+    "sha256": "00bbcf84580d2521519a8afc0514a00e5c6531d3ae697378b1168bdc864a5119",
+    "unity": "6000.2.6f2"
+  }
+}

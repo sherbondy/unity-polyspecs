@@ -32,7 +32,9 @@ public sealed class HarborGradeFeature : ScriptableRendererFeature
     {
         const string Label = "Harbor grade";
         public Material grade;
+#if !UNITY_6000_4_OR_NEWER
         RTHandle temporary;
+#endif
 
         public HarborPass() { requiresIntermediateTexture = true; }
 
@@ -53,6 +55,7 @@ public sealed class HarborGradeFeature : ScriptableRendererFeature
             resources.cameraColor = output;
         }
 
+#if !UNITY_6000_4_OR_NEWER
 #pragma warning disable CS0618, CS0672 // URP 17 compatibility mode
         public override void Configure(CommandBuffer cmd, RenderTextureDescriptor descriptor)
         {
@@ -71,11 +74,14 @@ public sealed class HarborGradeFeature : ScriptableRendererFeature
             CommandBufferPool.Release(cmd);
         }
 #pragma warning restore CS0618, CS0672
+#endif
 
         public void Release()
         {
+#if !UNITY_6000_4_OR_NEWER
             temporary?.Release();
             temporary = null;
+#endif
         }
     }
 }

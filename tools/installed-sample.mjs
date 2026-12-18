@@ -7,9 +7,10 @@ import {join,dirname} from 'node:path';
 import {fromProject,play} from './runtime.mjs';
 
 const read=path=>JSON.parse(readFileSync(path,'utf8'));
+export const consumerBuilds=()=>realpathSync('.work/Unity67/SampleLab/Builds');
 export function sampleRunner(slug,kit){
     if(!process.argv.includes('--consumer'))return (options={})=>play(slug,new Map(),options);
-    const builds=realpathSync('.work/SampleLab/Builds');
+    const builds=consumerBuilds();
     const root=realpathSync(readFileSync(join(builds,'latest-consumer.txt'),'utf8').trim());
     assert.equal(dirname(root),builds);
     assert(/\/Consumer-[0-9a-f]{32}$/.test(root));

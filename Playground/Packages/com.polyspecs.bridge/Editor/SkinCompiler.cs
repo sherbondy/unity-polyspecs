@@ -175,6 +175,7 @@ namespace PolySpecs.Editor
         {
             var mesh=renderer.sharedMesh;
             node["kind"]="SkinnedMeshRenderer";
+            if(renderer.updateWhenOffscreen)node["updateOffscreen"]=true;
             if(Standalone&&renderer.TryGetComponent(out Cloth cloth)){
                 CaptureCloth(node,renderer,cloth,path);
                 return;

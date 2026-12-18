@@ -12,15 +12,23 @@ def check(condition, message):
         raise ValueError(message)
 
 
-def play_result(path):
+def play_result(path, label):
+    name, test, checks = {
+        'scenecopies': ('SceneCopies', 'SceneCopies37.Loads', 25),
+        'handpad': ('HandPad', 'HandPad38.Neutral', 12),
+        'wake': ('Wake', 'Wake38.Sequence', 14),
+        'gate': ('Gate', 'Gate38.Crosses', 99),
+        'capacity': ('Capacity', 'Capacity38.Loads', 42),
+    }[label]
     root = ElementTree.parse(path).getroot()
     cases = root.findall('.//test-case')
-    check(len(cases) == 1 and cases[0].get('fullname') == 'SceneCopies37.Loads' and
+    check(len(cases) == 1 and cases[0].get('fullname') == test and
           cases[0].get('result') == 'Passed' and root.get('result') == 'Passed',
-          'Run SceneCopies37.Loads alone in Play Mode')
+          f'Run {test} alone in Play Mode')
     lines = re.findall(r'^MEASURE: ([^\r\n]+)', cases[0].findtext('output') or '', re.M)
-    check(lines == ['SceneCopies PASS 25'], 'Missing or inconsistent Play Mode measurement')
-    return dict(test=cases[0].get('fullname'), summary='SceneCopies PASS', checks=25)
+    summary = name + (' neutral' if label == 'handpad' else ' PASS')
+    check(lines == [f'{summary} {checks}'], 'Missing or inconsistent Play Mode measurement')
+    return dict(test=cases[0].get('fullname'), summary=summary, checks=checks)
 
 
 def metal_result(folder, unity):
@@ -48,11 +56,15 @@ def main():
     path = args.build / 'report.json'
     report = json.loads(path.read_bytes())
     label = 'scenecopies' if args.play else 'residentcopy'
+    if args.play:
+        for key in ('capacity', 'gate', 'handpad', 'wake'):
+            if report.get('packageId') == 'dev.polyspecs.tests.' + key:
+                label = key
     check(report.get('accepted') and report.get('signatureVerified') and
           report.get('packageId') == 'dev.polyspecs.tests.' + label, 'Wrong or unsigned build')
     if args.play:
         check(path.stat().st_mtime_ns <= args.play.stat().st_mtime_ns, 'Rerun Play Mode after building')
-        name, record = 'reference.json', play_result(args.play)
+        name, record = 'reference.json', play_result(args.play, label)
     else:
         name, record = 'player.json', metal_result(args.player, report['unity'])
     target = args.build / name

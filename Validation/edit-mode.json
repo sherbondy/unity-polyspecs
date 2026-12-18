@@ -1,7 +1,27 @@
 {
-  "unity": "6000.2.6f2",
+  "unity": "6000.7.1f1",
   "mode": "Edit Mode",
   "checks": [
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.AudioSampleStorageFollowsTheActualClipReceiver(\"ImportedRead\",True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.AudioSampleStorageFollowsTheActualClipReceiver(\"ImportedWrite\",True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.AudioSampleStorageFollowsTheActualClipReceiver(\"MergedRead\",True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.AudioSampleStorageFollowsTheActualClipReceiver(\"ProceduralWrite\",False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.AudioSampleStorageFollowsTheActualClipReceiver(\"SeparateProducers\",True)",
+      "result": "Passed"
+    },
     {
       "name": "PolySpecs.Checks.Editor.ExportChecks.BakesDelayedEmissionsWithoutAllocatingTheirBlankFrames",
       "result": "Passed"
@@ -19,7 +39,11 @@
       "result": "Passed"
     },
     {
-      "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"E F13\",0,\"PS312\")",
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"0 Alpha0 Comma RightControl LeftArrow Keypad0 KeypadPlus\",0,null)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"E F16\",0,\"PS312\")",
       "result": "Passed"
     },
     {
@@ -35,6 +59,26 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"Enter Return PgDown F15 Joystick8Button19 JoystickButton0 Mouse6\",0,null)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"Joystick8Button20\",0,\"PS312\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"Mouse7\",0,\"PS312\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"None\",0,\"PS312\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ChecksFlatPanelOptions(\"Space E Mouse1 Mouse2 Backspace PageUp\",0,null)",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.ClampsTheFinalBudget(0L,1L)",
       "result": "Passed"
     },
@@ -44,6 +88,58 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.ExportChecks.ClampsTheFinalBudget(23000000L,23000000L)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ContentDirectoryUsesAnExplicitCanonicalHttpsOrigin(\"\",null)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ContentDirectoryUsesAnExplicitCanonicalHttpsOrigin(\"http://127.0.0.1:8090\",null)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ContentDirectoryUsesAnExplicitCanonicalHttpsOrigin(\"http://media.example.com\",null)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ContentDirectoryUsesAnExplicitCanonicalHttpsOrigin(\"https://info@media.example.com/\",null)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ContentDirectoryUsesAnExplicitCanonicalHttpsOrigin(\"https://localhost\",null)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ContentDirectoryUsesAnExplicitCanonicalHttpsOrigin(\"https://media.example.com\",\"https://media.example.com/\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ContentDirectoryUsesAnExplicitCanonicalHttpsOrigin(\"https://media.example.com/../secret\",null)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ContentDirectoryUsesAnExplicitCanonicalHttpsOrigin(\"https://media.example.com/./app\",null)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ContentDirectoryUsesAnExplicitCanonicalHttpsOrigin(\"https://media.example.com/app#drop\",null)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ContentDirectoryUsesAnExplicitCanonicalHttpsOrigin(\"https://media.example.com/app?x=1\",null)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ContentDirectoryUsesAnExplicitCanonicalHttpsOrigin(\"https://media.example.com/assets/v1/\",\"https://media.example.com/assets/v1/\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ContentDirectoryUsesAnExplicitCanonicalHttpsOrigin(\"https://media.example.com:8109/app\",\"https://media.example.com:8109/app/\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ContentDirectoryUsesAnExplicitCanonicalHttpsOrigin(null,null)",
       "result": "Passed"
     },
     {
@@ -79,6 +175,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ImportedInlineRulesLockOnlyThePropertiesAuthoredOnEachElement",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.KeepsPerspectiveCameraPlacementExplicit(\"authored\",True)",
       "result": "Passed"
     },
@@ -99,7 +199,15 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.LoopbackPreviewRequiresExperimentalHttpAndAStandaloneBuild",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.NewGameScreenFitsTheDistanceAndAspect",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.PageBoundariesRetainTheOrderedByteStreamAndShareIdenticalBlobs",
       "result": "Passed"
     },
     {
@@ -211,6 +319,38 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.MathematicsChecks.BothConversionDirectionsCompileFromEngineOperators(\"Cell\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.MathematicsChecks.BothConversionDirectionsCompileFromEngineOperators(\"Columns\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.MathematicsChecks.BothConversionDirectionsCompileFromEngineOperators(\"Pair\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.MathematicsChecks.BothConversionDirectionsCompileFromEngineOperators(\"Quad\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.MathematicsChecks.BothConversionDirectionsCompileFromEngineOperators(\"Rotation\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.MathematicsChecks.BothConversionDirectionsCompileFromEngineOperators(\"Triple\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.MathematicsChecks.BothConversionDirectionsCompileFromEngineOperators(\"Voxel\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.MathematicsChecks.MathematicsHashesComeFromTheInstalledEngine",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.NativeImportChecks.DelegateAliases",
       "result": "Passed"
     },
@@ -271,11 +411,23 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.PanelShaderChecks.PanelClassNamesAreIndependentOfTheEditorStringTable",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.PanelShaderChecks.RejectsUnsupportedReachableOperationsAndCycles",
       "result": "Passed"
     },
     {
       "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.BackgroundLevelsKeepAttachedShapeMembershipInHierarchyOrder",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.EqualPriorityCallbacksFollowAuthoredOrderRegardlessOfEntityIds",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.LiveHandlesPreserveWideIdsAcrossSnapshotsWithoutReusingRemovedSlots",
       "result": "Passed"
     },
     {
@@ -288,6 +440,10 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.RepeatedPlayerRootNamesRequireAnExactBijection",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.ReplacingASceneObjectCannotReuseItsLiveHandle",
       "result": "Passed"
     },
     {

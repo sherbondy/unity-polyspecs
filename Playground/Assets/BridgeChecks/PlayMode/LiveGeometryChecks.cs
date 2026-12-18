@@ -50,7 +50,7 @@ namespace PolySpecs.Measurements
             while(LensBridge.Read("geometry.ack")!=token){
                 Assert.Less(Time.realtimeSinceStartup,end,"No render reply for step "+step+" "+Read<string>("Status")+
                     " (last reply "+LensBridge.Read("geometry.progress")+")");
-                LensBridge.Send("geometry.check",step+" "+left.GetInstanceID()+" "+right.GetInstanceID());
+                LensBridge.Send("geometry.check",step+" "+LiveObjectIds.Get(left)+" "+LiveObjectIds.Get(right));
                 yield return new WaitForSecondsRealtime(.16f);
             }
             yield return new WaitForSecondsRealtime(.2f);

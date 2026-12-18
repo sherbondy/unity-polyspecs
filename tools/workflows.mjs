@@ -7,6 +7,7 @@ import {readFileSync,writeFileSync,realpathSync} from 'node:fs';
 import {resolve,dirname} from 'node:path';
 import {runInNewContext} from 'node:vm';
 import {fromProject} from './runtime.mjs';
+import {matchingEditor} from './unity-version.mjs';
 
 const [addressXml,roomXml,fileXml]=process.argv.slice(2);
 if(!addressXml||!roomXml||!fileXml)throw Error('Use node tools/workflows.mjs <address.xml> <room.xml> <files.xml> [--write]');
@@ -46,7 +47,7 @@ const scenarios={
     lookup:['Lookup','eight checks, dynamic keys, conversion and synchronous waiting PASS'],
     spatial:['Spatial','level placement, two hands, select, drag, six shapes and Home reset PASS']
 };
-const demos={},hz=[[15],[30],[60],[90],[120],[90,60,27,15,80]];
+const evidence=[],demos={},hz=[[15],[30],[60],[90],[120],[90,60,27,15,80]];
 for(const [key,[scene,marker]] of Object.entries(scenarios)){
     const dir=realpathSync(read(resolve(base,'latest-'+key+'.txt')).trim());
     assert.equal(dirname(dir),base);
@@ -57,7 +58,7 @@ for(const [key,[scene,marker]] of Object.entries(scenarios)){
     assert.equal(build.sha256,proof.packageSha256);
     assert.equal(build.packageId,proof.packageId);
     assert.equal(build.packageBytes,proof.packageBytes);
-    assert.equal(build.unity,proof.unity);
+    evidence.push(build,proof);
     assert.equal(proof.mode,build.mode);
     assert.equal(proof.runner,'Lens Studio Simulator');
     assert.equal(proof.label,key);
@@ -128,7 +129,7 @@ for(const [key,[scene,marker]] of Object.entries(scenarios)){
     }
     console.log(key,run.replays.length,'replays');
 }
-const report={unity:'6000.2.6f2',play,room:source.revision,
+const report={unity:matchingEditor(evidence),play,room:source.revision,
     inputs:Object.keys(source.files).length,scene:source.files[source.source],demos};
 const output=JSON.stringify(report,null,2)+'\n';
 if(process.argv.includes('--write'))writeFileSync('Validation/workflows.json',output);

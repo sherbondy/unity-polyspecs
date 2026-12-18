@@ -64,6 +64,8 @@ const extra={
     'HandLab.skin':'Toggle both glove surfaces. Bones and Estimates are separate controls.',
     'HandLab.leftSkin':'Root of the left XR Hands controller, skeleton and renderer.',
     'HandLab.rightSkin':'Root of the right XR Hands controller, skeleton and renderer.',
+    'BuildOptions.recordFrameIntervals':'Write elapsed intervals and bridge tick times to the Lens log in standalone development builds. Analyze one run with Tools~/frame-times.mjs. You can keep the overlay off.',
+    'BuildOptions.profileFrames':'Show the measured frame rate, p95 frame time and mean bridge time. The Simulator and a physical device have separate timing results.',
     'BuildOptions.includeBuildScenes':'Bundle enabled Unity build scenes in a standalone Lens. Open the intended starting scene before analysis and export.',
     'BuildOptions.additionalScenes':'Project-relative scene paths to include in addition to the entry scene and enabled build list. Use saved scenes in Edit Mode.',
     'BuildOptions.physics3D':'Adaptive adds native PhysX for moving rigidbodies, 3D joints and selected queries. PhysX requires native libraries. Compact uses the portable contact solver.',

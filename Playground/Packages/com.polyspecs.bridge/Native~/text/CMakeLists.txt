@@ -18,6 +18,31 @@ target_compile_definitions(text_core PRIVATE FT2_BUILD_LIBRARY
 set_target_properties(text_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_options(text_core PRIVATE -Oz -fvisibility=hidden -ffunction-sections -fdata-sections
     "-ffile-prefix-map=${CMAKE_SOURCE_DIR}=PolySpecs" "-ffile-prefix-map=${ft}=FreeType")
+set(POLYSPECS_BIDI_ROOT "" CACHE PATH "Pinned SheenBidi checkout from build-text.py")
+set(sb "${POLYSPECS_BIDI_ROOT}")
+add_library(text_bidi STATIC "${sb}/Source/SheenBidi.c")
+set_target_properties(text_bidi PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(text_bidi PRIVATE "${sb}/Headers" "${sb}/Source")
+target_compile_definitions(text_bidi PRIVATE SB_CONFIG_UNITY)
+target_compile_options(text_bidi PRIVATE -Oz -fvisibility=hidden -ffunction-sections -fdata-sections
+    "-ffile-prefix-map=${sb}=SheenBidi")
+target_include_directories(text_core PRIVATE "${sb}/Headers")
+target_link_libraries(text_core PRIVATE text_bidi)
+# Compile the shapers and Unicode data with no file or system font access.
+set(POLYSPECS_HARFBUZZ_ROOT "" CACHE PATH "Pinned HarfBuzz checkout from build-text.py")
+set(hb "${POLYSPECS_HARFBUZZ_ROOT}/src")
+add_library(text_shape STATIC "${hb}/harfbuzz.cc")
+target_compile_features(text_shape PRIVATE cxx_std_20)
+target_compile_definitions(text_shape PRIVATE
+    HB_NO_OPEN HB_NO_MMAP HB_NO_GETENV HB_NO_ATEXIT HB_NO_SETLOCALE HB_NO_BUFFER_SERIALIZE
+    HB_NO_BUFFER_VERIFY HB_NO_BUFFER_MESSAGE HB_NO_OT_FONT_GLYPH_NAMES HB_NO_META
+    HB_NO_DRAW HB_NO_SVG HB_NO_MATH HB_NO_STYLE
+    HB_OPTIMIZE_SIZE_MORE HB_MINIMIZE_MEMORY_USAGE)
+set_target_properties(text_shape PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_compile_options(text_shape PRIVATE -Oz -fno-exceptions -fno-rtti -fvisibility=hidden
+    -fvisibility-inlines-hidden -ffunction-sections -fdata-sections "-ffile-prefix-map=${hb}=HarfBuzz")
+target_include_directories(text_core PRIVATE "${hb}")
+target_link_libraries(text_core PRIVATE text_shape)
 if(SPECSNDK OR DEFINED CMAKE_TOOLCHAIN_FILE)
     add_library(polyspecstext SHARED binding.cpp)
     target_link_libraries(polyspecstext PRIVATE text_core)

@@ -60,6 +60,71 @@ function polyToolkit(M,S){
         dirty(e);
     }
     function visit(e,fn){fn(e);for(const child of e.children)visit(child,fn)}
+    // BaseField owns a stable label even while it is detached. Keep the
+    // caption in the visual tree so UQuery, styles and bindings can reach it.
+    const blankCaption='unity-base-field--no-label';
+    const familyOf=e=>e.entry?'text-field':e.kind==='Toggle'?'toggle':e.kind==='DropdownField'?'popup-field':
+        e.kind==='Slider'?'slider':e.kind==='SliderInt'?'slider-int':'';
+    function buildField(e){
+        const family=familyOf(e);
+        if(!family)return;
+        const slider=family.startsWith('slider');
+        const kinds=['base-field'];
+        if(family==='popup-field')kinds.push('base-popup-field');
+        if(e.entry)kinds.push('base-text-field');
+        if(slider)kinds.push('base-slider');
+        kinds.push(family);
+        for(const name of kinds)e.classes.add('unity-'+name);
+        const labels=e.raw.labelClasses||['unity-label','unity-text-element',...kinds.map(n=>'unity-'+n+'__label')];
+        if(slider&&!e.raw.labelClasses)labels.push('unity-base-field__label--with-dragger');
+        const label=e.fieldLabel=element({type:api+'Label',position:1,ignore:true,align:3,classes:labels,
+            fontSize:e.raw.captionSize||e.raw.fontSize,color:e.raw.captionColor||e.raw.color});
+        label.fieldOwner=e;
+        // The field owns the control and its events. The child reserves the
+        // input rectangle and draws the selected choice or toggle legend.
+        const caption=family==='popup-field'||family==='toggle';
+        const body=e.fieldBody=element({type:api+(caption?'TextElement':'VisualElement'),
+            position:1,ignore:true,classes:kinds.map(n=>'unity-'+n+'__input'),fontSize:e.raw.fontSize,color:e.raw.color},e);
+        e.children.unshift(body);
+        label.text=e.label=e.raw.label||'';
+        if(e.label){
+            e.classes.delete(blankCaption);label.parent=e;label.panel=e.panel;
+            e.children.unshift(label);
+        }else e.classes.add(blankCaption);
+        if(e.raw.mixed)setMixed(e,true);
+    }
+    function setCaption(e,text){
+        const label=e.fieldLabel;
+        text=text||'';
+        if(label.text===text&&!!text===(label.parent===e))return;
+        label.text=e.label=text;
+        if(text){
+            e.classes.delete(blankCaption);
+            if(label.parent!==e)insert(e,label,0);
+        }else{
+            e.classes.add(blankCaption);
+            if(label.parent===e)remove(label);
+        }
+        if(S.panelData)S.panelData.changed(e,'label');
+        dirty(e);
+    }
+    function setMixed(e,on){
+        if(!!e.mixed===!!on)return;
+        e.mixed=!!on;
+        if(e.entry)e.classes[on?'add':'delete']('unity-base-field__label--mixed-value');
+        if(S.panelData)S.panelData.changed(e,'showMixedValue');
+        dirty(e);
+    }
+    function sizeField(e,w,h){
+        const label=e.fieldLabel,body=e.fieldBody;
+        const caption=label.parent===e&&(label.style.display??label.raw.display)!==1;
+        const d=caption?size(label.style.width,w,e.raw.captionWidth||.32*w):0;
+        const width=e.captionPixels=clamp(d,0,w);
+        label.slot=[0,0,width,h];
+        body.slot=[width,0,w-width,h];
+        if(e.kind==='Toggle')body.text=(e.mixed?'—  ':e.value?'✓  ':'○  ')+e.text;
+        if(e.kind==='DropdownField')body.text=e.mixed?'—':String(e.value??'');
+    }
     function element(raw={},parent=null,instance=null){
         const type=raw.type||api+'VisualElement',kind=short(type);
         const e=Object.assign(instance||{},{$type:instance?.$type||type,kind,raw,name:raw.name||'',parent,panel:parent?.panel||null,
@@ -82,6 +147,7 @@ function polyToolkit(M,S){
         e.transform={$owner:e};
         if(S.panelData)S.panelData.restore(e,raw);
         e.children=(raw.children||[]).map(child=>element(child,e));
+        buildField(e);
         return e;
     }
     function template(asset){
@@ -190,7 +256,8 @@ function polyToolkit(M,S){
         }
         if(e.kind==='Toggle')value=+!!value;
         if(e.kind==='DropdownField')e.index=e.choices.indexOf(value);
-        const old=e.value;if(old===value)return;
+        const old=e.value;if(old===value&&!e.mixed)return;
+        if(e.mixed)setMixed(e,false);
         e.value=value;dirty(e);
         if(notify){
             if(S.panelData)S.panelData.changed(e,'value');
@@ -219,7 +286,7 @@ function polyToolkit(M,S){
             raw.ui.mask={enabled:true};raw.ui.ray=true;
             raw.ui.scroll={bars:[0,0],movementType:2,inertia:true,decelerationRate:.135,elasticity:.1,scrollSensitivity:18};
         }
-        if(isText(e))raw.label={text:e.text,size:e.raw.fontSize||16,color:e.raw.color||white};
+        if(isText(e)&&!e.fieldBody)raw.label={text:e.text,size:e.raw.fontSize||16,color:e.raw.color||white};
         const n=e.node=S.makeNode(raw);n.element=e;
         if(c){c.target=n.id;n.control.element=e}
         if(e.entry)fields.draw(e);
@@ -298,6 +365,7 @@ function polyToolkit(M,S){
             n.control.value=e.entry?e.text:e.kind==='DropdownField'?e.index:e.value;
             if(e.kind==='DropdownField')n.control.options=e.choices;
         }
+        if(e.fieldLabel)sizeField(e,w,h);
         if(e.entry)fields.paint(e,w,h,alpha,order);
         if(e.list)lists.frame(e,w,h,alpha,order);
         if(e.kind==='ProgressBar'){
@@ -312,11 +380,15 @@ function polyToolkit(M,S){
             e.knob.label.size=number(style.fontSize??raw.fontSize)||16;
         }else if(e.knob){
             const t=e.high===e.low?0:clamp((e.value-e.low)/(e.high-e.low));
-            const k=Math.min(w,h)*.65,thick=Math.max(k*.18,1);
-            const [tw,th]=raw.vertical?[thick,h]:[w,thick];
+            const start=e.captionPixels||0,span=w-start;
+            const k=Math.min(span,h)*.65,thick=Math.max(k*.18,1);
+            const [tw,th]=raw.vertical?[thick,h]:[span,thick];
+            e.track.p=v(start*.5,0);
+            if(n.control)n.control.track=e.track.id;
             e.track.rect=[-tw/2,-th/2,tw,th];e.track.order=order+1;
             e.knob.rect=[-k/2,-k/2,k,k];e.knob.order=order+2;
-            e.knob.p=raw.vertical?v(0,(t-.5)*h):v((t-.5)*w);
+            e.knob.p=raw.vertical?v(start*.5,(t-.5)*h):v(start*.5+(t-.5)*span,0);
+            S.enable(e.knob,!e.mixed&&span>0);
             e.knob.parts[0].color.a=e.track.parts[0].color.a=alpha;
         }
         return n;
@@ -481,8 +553,8 @@ function polyToolkit(M,S){
             if(hidden){if(e.node){S.enable(e.node,false);visit(e,input.detach)}return}
             if(e.appliedFrame==null)e.appliedFrame=S.time.frameCount;
             const adjust=e.adjust||zeros;
-            const w=e.row?pw-(e.row.view.scrolling?.gutter||0):Math.max(0,size(style.width,pw,stretch?pw:(rect[2]||adjust[2]?rect[2]:pw)+adjust[2]));
-            const h=e.row?e.row.height:Math.max(0,size(style.height,ph,stretch?ph:(rect[3]||(isText(e)||e.entry?(raw.fontSize||16)*1.6:0))+adjust[3]));
+            const w=e.row?pw-(e.row.view.scrolling?.gutter||0):e.slot?.[2]??Math.max(0,size(style.width,pw,stretch?pw:(rect[2]||adjust[2]?rect[2]:pw)+adjust[2]));
+            const h=e.row?e.row.height:e.slot?.[3]??Math.max(0,size(style.height,ph,stretch?ph:(rect[3]||(isText(e)||e.entry?(raw.fontSize||16)*1.6:0))+adjust[3]));
             const trans=style.translate,xform=raw.translate||zeros;
             const tx=trans?size(trans.x,w,0):xform[0],ty=trans?size(trans.y,h,0):xform[1];
             const x=e.row?tx:size(style.left,pw,style.right!=null?pw-w-size(style.right,pw,0):dx+adjust[0])+tx;
@@ -504,6 +576,11 @@ function polyToolkit(M,S){
             const row=e.body?mode===1:(style.flexDirection??raw.direction??0)>=2;
             const pad=spacing(e,'padding',w);
             positionLines(e,row,w,h);
+            if(e.fieldLabel){
+                const width=e.captionPixels||0;
+                e.fieldLabel.slot=[0,0,width,h];
+                e.fieldBody.slot=[width,0,w-width,h];
+            }
             let cursor=pad[row?0:1];
             for(const child of e.children){
                 const item=child.raw,r=item.rect||zeros,m=spacing(child,'margin',w);
@@ -829,7 +906,7 @@ function polyToolkit(M,S){
             return events(x,key(generic),a,name==='UnregisterCallback',!!(user?c:b),user,b,name==='RegisterCallbackOnce',eventValue);
         }
         if(kind==='InputEvent')return x[k];
-        if(kind==='TextElement'&&name==='set_text'){
+        if(kind==='TextElement'&&name==='set_text'&&!x?.fieldOwner){
             const previousValue=x.text;
             if(previousValue===a)return;
             x.text=a;
@@ -846,6 +923,23 @@ function polyToolkit(M,S){
                 return scrollers.barCall(x.ownerBar,name,a);
         }
         if(lists&&name!=='.ctor'&&lists.handles(kind))return lists.call(x,name,args);
+        if(x?.fieldLabel){
+            if(name==='get_labelElement')return x.fieldLabel;
+            if(name==='get_label')return x.fieldLabel.text;
+            if(name==='set_label')return setCaption(x,a);
+            if(name==='get_showMixedValue')return +!!x.mixed;
+            if(name==='set_showMixedValue')return setMixed(x,a);
+        }
+        if(x?.fieldOwner&&(name==='set_text'||name==='set_value'||name==='SetValueWithoutNotify')){
+            const owner=x.fieldOwner;
+            if(x.text===a)return;
+            const previousValue=x.text;
+            x.text=owner.label=a||'';
+            if(S.panelData)S.panelData.changed(x,'text');
+            dirty(x);dirty(owner);
+            if(x.panel&&name!=='SetValueWithoutNotify')emit(x,'Change',{previousValue,newValue:x.text},true);
+            return;
+        }
         if(x?.entry&&name!=='.ctor'&&(fields.handles(kind)||['ITextSelection','ITextEdition','TextInputBaseField`1',
             'TextValueField`1','INotifyValueChanged`1','BaseField`1'].includes(kind)))
             return fields.call(x,name,args);
@@ -871,6 +965,10 @@ function polyToolkit(M,S){
             const e=element({type},null,x);
             if(e.bar)scrollers.construct(e,args);
             if(e.entry)fields.construct(e,args);
+            if(e.fieldLabel){
+                if(e.entry)setCaption(e,e.label);
+                else if(typeof a==='string'&&(kind!=='DropdownField'||Array.isArray(b)))setCaption(e,a);
+            }
             if(e.list)lists.construct(e,args);
             if(kind==='ScrollView')e.mode=a??0;
             if(kind==='Button'&&a)e.clickable.clicked=a;

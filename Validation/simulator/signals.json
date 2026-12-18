@@ -1,0 +1,38 @@
+{
+  "label": "signals",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.signals",
+  "packageSha256": "878aa9a98183bef59f2f5cbb7245501e9a9c1d1431920bd305ca33552e6f5a6d",
+  "scriptSha256": "e67353b6963d82cb4ec6b42b4f625b59956756a87eff727343b6dff314f1831c",
+  "packageBytes": 649608,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 8,
+  "scripts": 1,
+  "methods": 11,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 8 objects | 0 meshes | 11 methods | NDK",
+    "60 frames | 8 objects",
+    "Signals | 237 C# checks PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/SignalsTrial.cs": "659ad7865effa1da4d6e941bdd5a114fa68e8bc1800ef8b8e59da45f39e3f772",
+      "Editor/SignalsTrials.cs": "8c6991761d5174880b9ddb60984c8fc70cafc81a633999b4f4aa70d424a1ac8f",
+      "Interop/SignalsTrace.js": "3e91ef5492005d1e01719e38b96b872163e890af4a81cf774b244b4fd970526f"
+    },
+    "reference": {
+      "checks": 237,
+      "summary": "Signals PASS"
+    },
+    "samples": []
+  }
+}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import test from 'node:test';
-import {play,polyMath} from '../tools/runtime.mjs';
+import {play,polyMath,polyScene,loadExample} from '../tools/runtime.mjs';
 
 const sample='../Validation/Fixtures/confetti';
 const paperReference=JSON.parse(readFileSync('Validation/Fixtures/confetti/reference.json','utf8'));
@@ -66,6 +66,71 @@ test('World contacts use swept motion, layer selection and speed limits. Message
     fire();fly();
     assert.equal(fx.items.length,0);
     assert.equal(events.length,2);
+});
+
+function particleLevel(sliced,delayed){
+    const {doc}=loadExample(sample);
+    const floor=doc.nodes.find(n=>n.name==='Floor');
+    const emitter=doc.nodes.find(n=>n.name==='World 3');
+    const scenes=['Menu','Game'].map((name,index)=>({index,name,path:'Assets/'+name+'.unity',scale:100,dt:.02,
+        offset:[0,0,0],rotation:[0,0,0,1],origin:[0,0,-1],fov:60,aspect:1}));
+    emitter.scene=floor.scene=1;
+    emitter.p=[0,.45,0];
+    Object.assign(emitter.particles,{prewarm:true,auto:true,emitting:true,duration:1.6,
+        rate:34,delay:delayed ? .4 : 0,gravity:1,life:2,speed:0,capacity:144});
+    emitter.particles.contacts.bounce=.8;
+    const wall={...floor,id:12,name:'Ignore trigger',p:[0,.21,0],shapes:[{...floor.shapes[0],trigger:true}]};
+    const masked={...floor,id:13,layer:1,name:'Ignore layer',p:[0,.32,0]};
+    const nodes=[floor,wall,masked,emitter];
+    let clock=0,queries=0,seen=0;
+    const delivered=[];
+    const s=polyScene({...doc,...scenes[0],nodes,scenes,camera:null},[],{
+        sceneSliceMs:sliced?1:0,loadNow:()=>clock+=3,bytes:b=>Buffer.from(b,'base64'),
+        sync:()=>seen++
+    });
+    const indexed=s.physics.indexed,hook=s.hook;
+    s.physics.indexed=(...args)=>{queries++;return indexed(...args)};
+    s.hook=(n,key,args)=>{
+        if(key==='OnParticleCollision')delivered.push([n.name,args[0].$node.name]);
+        return hook(n,key,args);
+    };
+    const op=s.call('SceneManagement.SceneManager','LoadSceneAsync',null,[1,0]);
+    s.tick(.02);seen=0;
+    let yields=0;
+    s.tick(.02);
+    while(s.loadingScene){
+        assert.equal(op.isDone,0);assert.equal(seen,0);
+        assert.equal(s.time.frameCount,2);assert.equal(s.time.time,.02);
+        assert(++yields<160);
+        s.tick(.01);
+    }
+    assert.equal(op.isDone,1);assert.equal(seen,1);
+    assert.equal(s.time.frameCount,2);
+    assert.equal(s.time.time,.04);
+    assert.equal(s.exceptionCount,0);
+    const f=s.find(emitter.name).fx;
+    assert(f.items.length>=35);
+    assert(delivered.length>=2);
+    assert(delivered.every(pair=>pair.includes(emitter.name)&&pair.includes(floor.name)));
+    assert(queries<=2,'expected at most one query snapshot per simulation, got '+queries);
+    return {s,delivered,yields,particles:f.items.map(p=>[p.p.y,p.velocity.y,p.age,p.life]),f};
+}
+
+test('Particle prewarm holds one Unity frame across load slices and preserves contact motion and messages',()=>{
+    for(const delayed of [false,true]){
+        const a=particleLevel(false,delayed),b=particleLevel(true,delayed);
+        assert.equal(a.yields,0);assert(b.yields>70);
+        assert.deepEqual(a.delivered,b.delivered);assert.deepEqual(a.particles,b.particles);
+        // An explicit Simulate call remains synchronous. Re-read the scene
+        // after the floor moves, even with a previous snapshot in the same frame.
+        const s=b.s,f=b.f;
+        b.delivered.length=0;
+        s.move(s.find('Floor'),v(0,-20,0));
+        s.call('Physics','SyncTransforms',null,[]);
+        call(s,f,'Simulate',.4,false,false,true);
+        assert.equal(f.paused,true);assert.equal(s.loadingScene,false);
+        assert.equal(b.delivered.length,0);
+    }
 });
 
 test('A tilted collision plane in local simulation uses its current world normal',()=>{

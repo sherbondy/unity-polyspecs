@@ -38,7 +38,9 @@ namespace PolySpecs.Checks
             {
                 RenderTexture.active = target;
                 GL.Clear(true, true, Color.clear);
-                t.GetMethod("Repaint", PanelMethods).Invoke(panel, new object[] { new Event { type = EventType.Repaint } });
+                var repaint = t.GetMethod("Repaint", PanelMethods);
+                repaint.Invoke(panel, repaint.GetParameters().Length == 0
+                    ? null : new object[] { new Event { type = EventType.Repaint } });
                 t.GetMethod("Render", PanelMethods).Invoke(panel, null);
                 RenderTexture.active = target;
                 image.ReadPixels(new Rect(0, 0, image.width, image.height), 0, 0);

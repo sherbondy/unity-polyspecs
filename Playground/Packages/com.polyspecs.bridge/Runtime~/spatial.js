@@ -125,7 +125,8 @@ function polySpatial(M,S){
             if(p.Held)p.Up=1;
             p.Held=0;
             if(source)hands[source].mask=0;
-            if(primary===source){S.primary(p.Viewport.x,p.Viewport.y,false);primary=-1}
+            if(primary===source){S.primary(p.Viewport.x,p.Viewport.y,false,0,null);primary=-1}
+            if(S.input.source===source)S.input.source=null;
             return;
         }
         const [x,y]=[clamp(data.x),clamp(data.y)];
@@ -159,7 +160,7 @@ function polySpatial(M,S){
         // consumed it. Another hovering hand may update later this frame.
         if(primary===source||primary===-1&&!S.input.up){
             primary=data.held?source:-1;
-            S.primary(x,y,data.held,id);
+            S.primary(x,y,data.held,id,source);
         }
     }
     function surface(hit){

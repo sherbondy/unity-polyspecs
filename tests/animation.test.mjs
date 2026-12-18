@@ -138,3 +138,107 @@ test('Transition metadata follows Unity during authored, Any State, normalized a
         }
     }
 });
+// The matching Signals scene also runs the compiled C# methods through
+// Unity and the signed Lens. Here exercise disabled writes and two targets.
+function curvedController(write,upper){
+    const clip=(name,tracks)=>({name,time:1,events:[],tracks});
+    const signal=values=>({path:'',key:'param:Hand.Strength',values});
+    const clips=[clip('Rest',[]),clip('Raise',[signal([1,2]),{path:'',key:'param:Unknown',values:[5]}]),
+        clip('Drop',[signal([-1,-2])])];
+    const layer=(name,ids)=>({name,initial:0,weight:1,any:[],states:ids.map(i=>({
+        name:clips[i].name,full:name+'.'+clips[i].name,motion:i,write,speed:1,transitions:[]
+    }))});
+    const layers=[layer('Base',[0,1,2])];
+    if(upper)layers.push({...layer('Overlay',[2]),weight:.6,additive:true});
+    const parameters=[{name:'Hand.Strength',value:3,type:'Float',hash:-2122499903},{name:'Free',value:.25,type:'Float',hash:47}];
+    return {clips,layers,parameters};
+}
+test('Controller curves retain the previous value in unkeyed states with Write Defaults off',()=>{
+    const config=curvedController(false);
+    const s=polyScene({v:1,animation:true,nodes:[{id:1,animator:config},{id:2,animator:config}]},[]);
+    const a=s.map[1].animator,b=s.map[2].animator;
+    const call=(m,...args)=>s.call('Animator',m,a,args);
+    const id=call('StringToHash','Hand.Strength');
+    assert.equal(id,-2122499903);
+    assert.equal(call('IsParameterControlledByCurve',id),1);
+    assert.equal(call('IsParameterControlledByCurve','Unknown'),0);
+    assert.equal(call('IsParameterControlledByCurve',47),0);
+    call('SetFloat',id,8);call('SetFloat',47,.75);
+    assert.equal(call('GetFloat',id),3);
+    assert.equal(call('GetFloat','Free'),.75);
+    call('Play','Drop',0,.2);call('Update',0);
+    call('CrossFadeInFixedTime','Rest',.2,0,0);
+    // Values from the same controller sampled by Unity 6000.2.6f2.
+    for(const value of [-1.2375,-1.26875,-1.2890625,-1.2890625,-1.2890625]){
+        call('Update',.05);
+        assert.ok(Math.abs(call('GetFloat',id)-value)<1e-6);
+    }
+    call('SetFloat',id,17);call('Update',.05);
+    call('CrossFadeInFixedTime','Raise',.2,0,0);
+    for(const value of [-.7167969,.16660154,.86665046,1.15,1.2]){
+        call('Update',.05);
+        assert.ok(Math.abs(call('GetFloat','Hand.Strength')-value)<1e-6);
+    }
+    assert.equal(s.call('Animator','GetFloat',b,[id]),3);
+    call('Rebind');
+    assert.equal(call('GetFloat',id),3);
+    assert.equal(call('GetFloat','Free'),.25);
+    assert.equal(s.map[1]['param:Hand'],undefined);
+});
+test('Animated parameters survive culling. Additive and override layers do not accumulate between frames',()=>{
+    for(const additive of [false,true]){
+        const config=curvedController(true,true);
+        config.layers[1].additive=additive;
+        config.layers[0].states=config.layers[0].states.slice(0,1);
+        config.clips[2].tracks.push({path:'',key:'p.x',values:[2,7]});
+        const s=polyScene({v:1,animation:true,nodes:[{id:1,p:[10,0,0],animator:config}]},[]);
+        const a=s.map[1].animator;
+        for(const [dt,w,c,x] of [[0,.6,additive?3:.6,additive?10:5.2],[.3,.6,additive?2.82:.42,additive?10.9:6.1],
+            [.2,.6,additive?2.7:.3,additive?11.5:6.7],[.15,0,3,10],[.1,.3,additive?2.775:1.575,additive?11.125:8.725]]){
+            s.call('Animator','SetLayerWeight',a,[1,w]);
+            s.animation.update(a,dt,null,true);
+            assert.ok(Math.abs(s.call('Animator','GetFloat',a,['Hand.Strength'])-c)<1e-5);
+            assert.equal(s.map[1].p.x,10);
+            assert.ok(Math.abs(a.hiddenPose['1_p'].x-x)<1e-5);
+            assert.deepEqual(Object.keys(a.hiddenPose),['1_p']);
+        }
+    }
+});
+
+test('Animated renderer properties preserve untouched components and indexed override priority',()=>{
+    const tracks=[
+        ['block:c:_BaseColor:r',.2,1],['block:v:_BaseMap_ST:x',1,3],['block:v:_BaseMap_ST:y',.5,.5],
+        ['block:v:_BaseMap_ST:z',0,1],['block:f:_Metallic',0,1],['block:v:_Effect:w',1,0]
+    ].map(([key,...values])=>({id:2,key,values}));
+    const states=[{name:'Loop',full:'Base.Loop',speed:1,motion:0,write:true,transitions:[]}];
+    const animator={clips:[{name:'Scroll',time:1,tracks,events:[]}],parameters:[],
+        layers:[{name:'Base',states,initial:0,weight:1,any:[]}]};
+    const s=polyScene({v:1,animation:true,nodes:[{id:1,animator},{id:2,parent:1,kind:'MeshRenderer',
+        parts:[{mesh:'A',color:[1,1,1,1]},{mesh:'B',color:[1,1,1,1]}]}]},[]);
+    const update=dt=>s.call('Animator','Update',s.map[1].animator,[dt]);
+    const block=s.call('MaterialPropertyBlock','.ctor',null,[]);
+    const prop=(name,...args)=>s.call('MaterialPropertyBlock',name,block,args);
+    const r=s.component(s.map[2],'Renderer'),part=s.map[2].parts;
+    const render=(name,...args)=>s.call('Renderer',name,r,args);
+    update(.25);
+    render('GetPropertyBlock',block);
+    assert.deepEqual({...prop('GetColor','_BaseColor')},{r:.4,g:0,b:0,a:0});
+    assert.deepEqual([...part[0].uv],[1.5,.5,.25,0]);
+    assert.equal(prop('GetVector','_Effect').w,.75);
+    prop('SetColor','_BaseColor',{r:0,g:.75,b:1,a:1});
+    prop('SetFloat','_Other',12);
+    render('SetPropertyBlock',block);
+    prop('Clear');
+    render('SetPropertyBlock',block,1);
+    update(.5);
+    render('GetPropertyBlock',block);
+    assert.equal(prop('GetFloat','_Other'),12);
+    assert.equal(prop('GetFloat','_Metallic'),.75);
+    assert.equal(prop('GetColor','_BaseColor').b,1);
+    assert.deepEqual([...part[0].uv],[2.5,.5,.75,0]);
+    assert.deepEqual([...part[1].uv],[1,1,0,0]);
+    render('GetPropertyBlock',block,1);
+    assert.equal(prop('GetFloat','_Metallic'),0);
+    render('SetPropertyBlock',null,1);
+    assert.deepEqual([...part[1].uv],[2.5,.5,.75,0]);
+});

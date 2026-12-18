@@ -12,6 +12,7 @@ Playground/Packages/com.polyspecs.bridge/Native~/build/
 **/Temp/
 **/Logs/
 **/UserSettings/
+**/ProjectSettings/PackageManager.policy
 **/obj/
 **/bin/
 **/Cache/
@@ -43,6 +44,9 @@ Playground/mono_crash.*.json
 __pycache__/
 *.py[cod]
 Playground/Assets/InitTestScene*.unity*
+# Imported from the local uGUI package for TMP Play Mode checks.
+/Playground/Assets/TextMesh Pro/
+/Playground/Assets/TextMesh Pro.meta
 *.tgz
 *.mobileprovision
 *.p8

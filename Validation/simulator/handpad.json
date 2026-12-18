@@ -1,0 +1,585 @@
+{
+  "label": "handpad",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.2.6f2",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.handpad",
+  "packageSha256": "63da1c96fef1d30cc085679977d2cb73c432b52d2a18cfed41acd34394b801e0",
+  "scriptSha256": "637c845c3a56fbf08035b24619bbd63243e8fe97fc5a6bec0757f6d0b48287c1",
+  "packageBytes": 752954,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 8,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 8 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "HandPad | 12 neutral and 44 device checks PASS"
+  ],
+  "comparison": {
+    "sources": {
+      "Runtime/HandPadTrial.cs": "b660c5dea42f28abd6d18011e5f3c87ad69d269e2d7591917b65429e9590a17f",
+      "Editor/HandPadTrials.cs": "fc596f7360fa9ee98b64dfa6c5030dcc7f11d46e591f6893d1a8a3c86c5b7232",
+      "Interop/HandPadTrace.js": "760cee4df844450221adfe247fbe1cb9915e9fd05c78641d1b91e5b89c8e8e6f",
+      "PlayMode/HandPad38.cs": "a65963e380d77fcdeef7b28b1c2fa89835f88a30e9d2963ff53e82d420787e4e"
+    },
+    "reference": {
+      "test": "HandPad38.Neutral",
+      "summary": "HandPad neutral",
+      "checks": 12
+    },
+    "samples": [],
+    "profile": {
+      "axes": [
+        {
+          "name": "Horizontal",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 3,
+          "sensitivity": 3,
+          "dead": 0.001,
+          "invert": false,
+          "snap": true,
+          "positive": [
+            "right",
+            "d"
+          ],
+          "negative": [
+            "left",
+            "a"
+          ]
+        },
+        {
+          "name": "Vertical",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 3,
+          "sensitivity": 3,
+          "dead": 0.001,
+          "invert": false,
+          "snap": true,
+          "positive": [
+            "up",
+            "w"
+          ],
+          "negative": [
+            "down",
+            "s"
+          ]
+        },
+        {
+          "name": "Fire1",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 1000,
+          "sensitivity": 1000,
+          "dead": 0.001,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "left ctrl",
+            "mouse 0"
+          ],
+          "negative": [
+            "",
+            ""
+          ]
+        },
+        {
+          "name": "Fire2",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 1000,
+          "sensitivity": 1000,
+          "dead": 0.001,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "left alt",
+            "mouse 1"
+          ],
+          "negative": [
+            "",
+            ""
+          ]
+        },
+        {
+          "name": "Fire3",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 1000,
+          "sensitivity": 1000,
+          "dead": 0.001,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "left shift",
+            "mouse 2"
+          ],
+          "negative": [
+            "",
+            ""
+          ]
+        },
+        {
+          "name": "Jump",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 1000,
+          "sensitivity": 1000,
+          "dead": 0.001,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "space",
+            ""
+          ],
+          "negative": [
+            "",
+            ""
+          ]
+        },
+        {
+          "name": "Mouse X",
+          "type": 1,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 0,
+          "sensitivity": 0.1,
+          "dead": 0,
+          "invert": false,
+          "snap": false
+        },
+        {
+          "name": "Mouse Y",
+          "type": 1,
+          "axis": 1,
+          "joy": 0,
+          "gravity": 0,
+          "sensitivity": 0.1,
+          "dead": 0,
+          "invert": false,
+          "snap": false
+        },
+        {
+          "name": "Mouse ScrollWheel",
+          "type": 1,
+          "axis": 2,
+          "joy": 0,
+          "gravity": 0,
+          "sensitivity": 0.1,
+          "dead": 0,
+          "invert": false,
+          "snap": false
+        },
+        {
+          "name": "Horizontal",
+          "type": 2,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 0,
+          "sensitivity": 1,
+          "dead": 0.19,
+          "invert": false,
+          "snap": false
+        },
+        {
+          "name": "Vertical",
+          "type": 2,
+          "axis": 1,
+          "joy": 0,
+          "gravity": 0,
+          "sensitivity": 1,
+          "dead": 0.19,
+          "invert": true,
+          "snap": false
+        },
+        {
+          "name": "Fire1",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 1000,
+          "sensitivity": 1000,
+          "dead": 0.001,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "joystick button 0",
+            ""
+          ],
+          "negative": [
+            "",
+            ""
+          ]
+        },
+        {
+          "name": "Fire2",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 1000,
+          "sensitivity": 1000,
+          "dead": 0.001,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "joystick button 1",
+            ""
+          ],
+          "negative": [
+            "",
+            ""
+          ]
+        },
+        {
+          "name": "Fire3",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 1000,
+          "sensitivity": 1000,
+          "dead": 0.001,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "joystick button 2",
+            ""
+          ],
+          "negative": [
+            "",
+            ""
+          ]
+        },
+        {
+          "name": "Jump",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 1000,
+          "sensitivity": 1000,
+          "dead": 0.001,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "joystick button 3",
+            ""
+          ],
+          "negative": [
+            "",
+            ""
+          ]
+        },
+        {
+          "name": "Submit",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 1000,
+          "sensitivity": 1000,
+          "dead": 0.001,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "return",
+            "joystick button 0"
+          ],
+          "negative": [
+            "",
+            ""
+          ]
+        },
+        {
+          "name": "Submit",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 1000,
+          "sensitivity": 1000,
+          "dead": 0.001,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "enter",
+            "space"
+          ],
+          "negative": [
+            "",
+            ""
+          ]
+        },
+        {
+          "name": "Cancel",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 1000,
+          "sensitivity": 1000,
+          "dead": 0.001,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "escape",
+            "joystick button 1"
+          ],
+          "negative": [
+            "",
+            ""
+          ]
+        },
+        {
+          "name": "Enable Debug Button 1",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 0,
+          "sensitivity": 0,
+          "dead": 0,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "left ctrl",
+            "joystick button 8"
+          ],
+          "negative": [
+            "",
+            ""
+          ]
+        },
+        {
+          "name": "Enable Debug Button 2",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 0,
+          "sensitivity": 0,
+          "dead": 0,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "backspace",
+            "joystick button 9"
+          ],
+          "negative": [
+            "",
+            ""
+          ]
+        },
+        {
+          "name": "Debug Reset",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 0,
+          "sensitivity": 0,
+          "dead": 0,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "left alt",
+            "joystick button 1"
+          ],
+          "negative": [
+            "",
+            ""
+          ]
+        },
+        {
+          "name": "Debug Next",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 0,
+          "sensitivity": 0,
+          "dead": 0,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "page down",
+            "joystick button 5"
+          ],
+          "negative": [
+            "",
+            ""
+          ]
+        },
+        {
+          "name": "Debug Previous",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 0,
+          "sensitivity": 0,
+          "dead": 0,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "page up",
+            "joystick button 4"
+          ],
+          "negative": [
+            "",
+            ""
+          ]
+        },
+        {
+          "name": "Debug Validate",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 0,
+          "sensitivity": 0,
+          "dead": 0,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "return",
+            "joystick button 0"
+          ],
+          "negative": [
+            "",
+            ""
+          ]
+        },
+        {
+          "name": "Debug Persistent",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 0,
+          "sensitivity": 0,
+          "dead": 0,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "right shift",
+            "joystick button 2"
+          ],
+          "negative": [
+            "",
+            ""
+          ]
+        },
+        {
+          "name": "Debug Multiplier",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 0,
+          "sensitivity": 0,
+          "dead": 0,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "left shift",
+            "joystick button 3"
+          ],
+          "negative": [
+            "",
+            ""
+          ]
+        },
+        {
+          "name": "Debug Horizontal",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 1000,
+          "sensitivity": 1000,
+          "dead": 0.001,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "right",
+            ""
+          ],
+          "negative": [
+            "left",
+            ""
+          ]
+        },
+        {
+          "name": "Debug Vertical",
+          "type": 0,
+          "axis": 0,
+          "joy": 0,
+          "gravity": 1000,
+          "sensitivity": 1000,
+          "dead": 0.001,
+          "invert": false,
+          "snap": false,
+          "positive": [
+            "up",
+            ""
+          ],
+          "negative": [
+            "down",
+            ""
+          ]
+        },
+        {
+          "name": "Debug Vertical",
+          "type": 2,
+          "axis": 6,
+          "joy": 0,
+          "gravity": 1000,
+          "sensitivity": 1000,
+          "dead": 0.001,
+          "invert": false,
+          "snap": false
+        },
+        {
+          "name": "Debug Horizontal",
+          "type": 2,
+          "axis": 5,
+          "joy": 0,
+          "gravity": 1000,
+          "sensitivity": 1000,
+          "dead": 0.001,
+          "invert": false,
+          "snap": false
+        }
+      ],
+      "names": [
+        "Jump",
+        "Fire1",
+        "Cancel",
+        "Vertical",
+        "Mouse X",
+        "Mouse Y",
+        "Fire2",
+        "Mouse ScrollWheel",
+        "Horizontal"
+      ],
+      "keys": [
+        32,
+        "space",
+        323,
+        27,
+        324,
+        "d",
+        100,
+        "a",
+        373,
+        "joystick button 0",
+        "joystick 2 button 3",
+        "escape"
+      ],
+      "pointer": true
+    }
+  }
+}

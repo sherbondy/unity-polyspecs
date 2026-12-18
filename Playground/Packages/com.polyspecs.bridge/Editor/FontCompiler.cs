@@ -45,16 +45,10 @@ namespace PolySpecs.Editor
                 faces.Add(face);
                 try{
                     FontEngine.InitializeFontEngine();
-                    if(FontEngine.LoadFontFace(font,64)!=FontEngineError.Success)
-                        throw new InvalidDataException("Unity could not open the imported face.");
-                    var info=FontEngine.GetFaceInfo();
-                    face["family"]=info.familyName;
-                    face["style"]=info.styleName;
-                    if(report.callSites.Keys.Any(k=>k.StartsWith("UnityEngine.TextCore.LowLevel.FontEngine.Get",StringComparison.Ordinal)&&k.Contains("Records(")))
-                        CaptureFeatures(face);
+                    bool needsRecords=report.callSites.Keys.Any(k=>k.StartsWith("UnityEngine.TextCore.LowLevel.FontEngine.Get",StringComparison.Ordinal)&&k.Contains("Records("));
+                    CaptureFace(font,face,needsRecords);
                 }
                 catch(Exception ex){report.Error("PS327",font.name,ex.GetBaseException().Message);}
-                finally{FontEngine.UnloadFontFace();}
             }
             if(faces.Count>0||report.callSites.Keys.Any(k=>k.StartsWith("UnityEngine.TextCore.LowLevel.FontEngine.LoadFontFace(System.Byte[]",StringComparison.Ordinal))){
                 engine["native"]=true;
@@ -62,8 +56,6 @@ namespace PolySpecs.Editor
             }
         }
 
-        // Unity reads these in font design units. Capture the layout tables
-        // once for each imported face, not once per point size or text node.
         bool warnedFeatureFlags;
 
         internal static FontFeatureLookupFlags DefinedPairFlags(FontFeatureLookupFlags flags)=>
@@ -90,14 +82,46 @@ namespace PolySpecs.Editor
             return row;
         }
 
-        // Flatten numeric records to keep the per-Lens cost small.
-        static void CaptureFeatures(JObject face)
+        // The newer TextCore reads features from a specific face. Its
+        // handle type is internal to Unity, even for a public Font asset.
+        // Pair each successful load with the matching unload overload.
+        const BindingFlags FaceMethods=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static;
+        static MethodInfo FaceMethod(string name,params Type[] parameters)=>
+            typeof(FontEngine).GetMethod(name,FaceMethods,null,parameters,null)
+                ??throw new MissingMethodException(typeof(FontEngine).FullName,name);
+
+        internal static void CaptureFace(Font font,JObject face,bool needsRecords)
+        {
+            var handle=typeof(FontEngine).Assembly.GetType("UnityEngine.TextCore.LowLevel.FontFaceHandle");
+            var types=handle==null?Type.EmptyTypes:new[]{handle};
+            var release=FaceMethod("UnloadFontFace",types);
+            var details=FaceMethod("GetFaceInfo",types);
+            var arguments=Array.Empty<object>();
+            FontEngineError status;
+            if(handle==null)status=FontEngine.LoadFontFace(font,64);
+            else{
+                var load=FaceMethod("LoadFontFace",typeof(Font),typeof(float),typeof(int),handle.MakeByRefType());
+                object[] input={font,64f,0,null};
+                status=(FontEngineError)load.Invoke(null,input);
+                arguments=new[]{input[3]};
+            }
+            if(status!=FontEngineError.Success)
+                throw new InvalidDataException("Unity could not open the imported face ("+status+").");
+            try{
+                var info=(UnityEngine.TextCore.FaceInfo)details.Invoke(null,arguments);
+                face["family"]=info.familyName;
+                face["style"]=info.styleName;
+                if(needsRecords)CaptureFeatures(face,types,arguments);
+            }finally{release.Invoke(null,arguments);}
+        }
+
+        // Capture design units once for each imported face. Flatten the
+        // numeric records to keep the per-Lens cost small.
+        static void CaptureFeatures(JObject face,Type[] types,object[] arguments)
         {
             foreach(var kind in new[]{"LigatureSubstitution","PairAdjustment","MarkToBaseAdjustment","MarkToMarkAdjustment"}){
-                var method=typeof(FontEngine).GetMethod("GetAll"+kind+"Records",
-                    BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static,null,Type.EmptyTypes,null);
-                if(method==null)throw new MissingMethodException("Missing OpenType table reader for "+kind);
-                if(!(method.Invoke(null,null) is Array records)||records.Length==0)continue;
+                var method=FaceMethod("GetAll"+kind+"Records",types);
+                if(!(method.Invoke(null,arguments) is Array records)||records.Length==0)continue;
                 var rows=new JArray();
                 foreach(var record in records){
                     if(record is GlyphPairAdjustmentRecord pair){

@@ -1,12 +1,12 @@
 {
   "label": "kit-field",
   "runner": "Lens Studio Simulator",
-  "unity": "6000.2.6f2",
+  "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.consumer",
-  "packageSha256": "fd29836e702abcc2d8fb51ae997e3338b13e051a48a6bfca717f52aadb7a5145",
-  "scriptSha256": "835f8a960180a5d538166dadb127215d38c46e6aba7746f2fea1b1cd0cbe6f37",
-  "packageBytes": 542361,
+  "packageSha256": "91b00c1647e19739b102b7554cfa8e9c6e1dba6251b6006b5ea8da82d1cbe7ec",
+  "scriptSha256": "d84e8e08679f444d9f333d7ec7637c4cf340e5c45e02ca3edc295457a4038390",
+  "packageBytes": 563254,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -14,12 +14,12 @@
   "nativeBytes": 25064,
   "objects": 2,
   "scripts": 1,
-  "methods": 5,
+  "methods": 3,
   "diagnostics": [],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 2 objects | 0 meshes | 5 methods | NDK",
+    "ready | 2 objects | 0 meshes | 3 methods | NDK",
     "SeededField guide | 64 poses and scales PASS",
     "60 frames | 66 objects"
   ]

@@ -6,7 +6,7 @@ Use the public survey or [scan a project](#scan-a-local-project) to find API cal
 
 1. Choose a project or open your own report. Try **Unity-Spatial-Samples-ForProjectSwan** for the [PICO mesh example](Objects.md#check-a-real-script).
 2. Select a namespace and search for a type or member. For example, search for `Transform.position` to find both accessors.
-3. Choose **Listed** to open the PolySpecs binding. **Unity docs** opens Unity’s member page. **Unity type** opens the owning type when a member has no separate page.
+3. Choose **Listed** to open the PolySpecs binding. **Unity docs** opens Unity’s member page. **Unity type** opens the owning type. **Unity source** takes you to the declaration in Unity’s C# reference when the scripting index omits it.
 4. For an unlisted call, run **Analyze** on the actual scene. A script can contain calls that never run in this build.
 
 Select **Usage** in a namespace such as [UnityEngine.UI](https://polyspecs.dev/bindings/unityengine-ui/) to return here with that namespace selected.
@@ -77,7 +77,7 @@ These counts answer which declarations ran. To test their behavior, compare the 
 
 ## Scan a local project
 
-Download the [API usage inspector](https://polyspecs.dev/downloads/polyspecs-usage.zip) and extract it. You need Python 3.10+, the .NET 10 SDK and Unity 6000.2.6f2. To supply package references, open [PolySpecs Arcade](Arcade.md) in Unity once and let it compile. Your own project can stay closed.
+Download the [API usage inspector](https://polyspecs.dev/downloads/polyspecs-usage.zip) and extract it. You need Python 3.10+, the .NET 10 SDK and Unity 6.7 LTS (6000.7.1f1). To supply package references, open [PolySpecs Arcade](Arcade.md) in Unity once and let it compile. Your own project can stay closed.
 
 From the extracted **PolySpecsUsage** directory, set the two paths below. Pass the game’s Assets folder and the compiled reference project’s Library/ScriptAssemblies folder.
 
@@ -90,7 +90,7 @@ python3 -B tools/usage.py --read my-project.json --match Touch --limit 20
 
 Choose **Open a local report** in the explorer and select `my-project.json`. The browser processes the file locally. Use **Restore public report** to return to the sample data.
 
-- The collector reads C# text and trusted Unity reference metadata. It never opens or executes the scanned project. You can supply `--unity` with the path of a trusted Editor's `Unity.app/Contents` folder.
+- The collector reads C# text and trusted Unity reference metadata. It never opens or executes the scanned project. If your Editor is outside the default Unity Hub folder, pass its `Unity.app/Contents` path with `--unity`. Use the same Editor build that compiled the reference assemblies. The report records this version under `environment.unity`.
 - The JSON contains aggregate counts, member names, a digest of the selection and reference versions. Local reports label the input `local`. They omit your project path, source lines, custom type names and call arguments.
 - To inspect a saved report, `--read` only needs Python and the extracted inspector. It compares names with the included bindings. The website uses its published bindings.
 - The console filters to unlisted names. Use the viewer to search all names and switch between listed and unlisted results.
@@ -123,7 +123,7 @@ python3 -B tools/usage.py --assemblies "/path/to/PolySpecsArcade/Library/ScriptA
   --save .work/public.json
 ```
 
-Each public source must match its pinned revision. The collector checks the Git blob of each selected script before reading operations. It skips symbolic links, generated sources, common third-party and editor folders, tests, files above one MiB and LFS placeholders. It groups sources by project root and uses Unity 6.2 and input defines. It does not reproduce every assembly definition, platform symbol or build-time code generator.
+Each public source must match its pinned revision. The collector checks the Git blob of each selected script before reading operations. It skips symbolic links, generated sources, common third-party and editor folders, tests, files above one MiB and LFS placeholders. It groups sources by project root and selects Unity version symbols from the Editor and reference project, together with the Input System and legacy input symbols. It does not reproduce every assembly definition, platform symbol or build-time code generator.
 
 The survey counts resolved invocations, events, property accessors, constructors, operators and method references in executable C# bodies and initializers. It omits direct field accesses, asset dependencies, reflection strings, shaders, network services and runtime call frequency. The [scene inventory](https://polyspecs.dev/validation/) and [actual project trials](Projects.md) answer different questions.
 

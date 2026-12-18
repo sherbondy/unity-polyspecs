@@ -73,7 +73,7 @@ try{
     opts.extension=Path.GetFullPath("../Validation/Interop/SweepTrace.js");
     var report=LensBuild.Build(dir,opts);
     if(report.Failed)return new{report.issues,verified};
-    File.WriteAllText(dir+"/reference.json",JsonConvert.SerializeObject(new{verified,rows}));
+    File.WriteAllText(dir+"/reference.json",JsonConvert.SerializeObject(new{unity=Application.unityVersion,verified,rows}));
     File.WriteAllText("Builds/latest-sweeps.txt",dir);
     // A disjoint, fixed-seed stress set. Store only aggregate results in
     // version control. The original queries stay in the local export.

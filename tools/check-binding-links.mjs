@@ -6,7 +6,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {setTimeout as delay} from 'node:timers/promises';
 import {bindings} from '../docs/reference.mjs';
-import {namespaceReference,unityReference} from '../docs/symbols.mjs';
+import {namespaceReference,unityReference,splitCall,memberName,sourceRoot} from '../docs/symbols.mjs';
 import {namespaces} from '../docs/binding-tree.mjs';
 import {reference} from '../docs/bindings.mjs';
 
@@ -18,10 +18,8 @@ if(refresh&&offline)throw Error('Choose --refresh or --offline');
 function add(link){
     if(!link||link[1].startsWith('/'))return;
     const url=new URL(link[1]);
-    const canvasSource=url.href==='https://github.com/Unity-Technologies/UnityCsReference/blob/6000.2/Modules/UI/ScriptBindings/UICanvas.bindings.cs';
-    const unitySource=url.origin==='https://github.com'&&url.pathname.startsWith(
-        '/Unity-Technologies/UnityCsReference/blob/ca26f60ea4a5ecf1c47f8d6fb16cad16ad921263/')&&url.pathname.endsWith('.cs');
-    if(url.protocol!=='https:'||(!canvasSource&&!unitySource&&!['docs.unity3d.com','learn.microsoft.com'].includes(url.host)))
+    const unitySource=url.href.startsWith(sourceRoot)&&url.pathname.endsWith('.cs');
+    if(url.protocol!=='https:'||(!unitySource&&!['docs.unity3d.com','learn.microsoft.com'].includes(url.host)))
         throw Error('Unexpected reference '+url.href);
     const id=decodeURIComponent(url.hash.slice(1));
     url.hash='';
@@ -29,7 +27,16 @@ function add(link){
     if(id)targets.get(url.href).add(id);
 }
 for(const item of namespaces)add(namespaceReference(refs,item.name));
-for(const key of Object.keys(bindings))add(reference(key));
+for(const [key,value] of Object.entries(bindings)){
+    add(reference(key));
+    for(const name of value.split(' '))add(reference(key,memberName(name)));
+}
+for(const [call] of JSON.parse(readFileSync('Validation/usage.json','utf8')).members){
+    const [type,key]=splitCall(call);
+    const link=unityReference(refs,type,memberName(key))||unityReference(refs,type);
+    if(!link)throw Error('Missing survey reference for '+call);
+    add(link);
+}
 // Includes unlisted calls which link from the usage survey.
 for(const [key,[,,members]] of Object.entries(refs.types)){
     add(unityReference(refs,key));
@@ -58,6 +65,16 @@ async function worker(){
             if(!html||/<title>[^<]*(Page Not Found|404 -|Access Denied)/i.test(html))throw Error('Unavailable page');
             if(ids.size){
                 const actual=new Set(Array.from(html.matchAll(/\b(?:id|name)=["']([^"']+)["']/g),match=>match[1]));
+                if(url.startsWith(sourceRoot)){
+                    // GitHub builds line anchors in the browser. Check the
+                    // matching lines of the pinned, raw source as well.
+                    const raw=url.replace('https://github.com/Unity-Technologies/UnityCsReference/blob/',
+                        'https://raw.githubusercontent.com/Unity-Technologies/UnityCsReference/');
+                    const {stdout}=await run('curl',['-fsSL','--proto','=https','--compressed','--max-time','25',
+                        '--retry','1','--max-filesize','4194304',raw],{maxBuffer:4194304});
+                    const lines=stdout.split('\n');
+                    for(const id of ids)if(/^L[1-9]\d*$/.test(id)&&lines[+id.slice(1)-1]?.trim())actual.add(id);
+                }
                 const missing=[...ids].filter(id=>!actual.has(id));
                 if(missing.length)throw Error('Missing '+missing.join(', '));
             }

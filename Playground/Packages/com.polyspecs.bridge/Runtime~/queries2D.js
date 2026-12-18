@@ -373,7 +373,7 @@ function polyQueries2D(M,S){
         return output(buffer,scan(src,v2(),null,0,f),flags);
     }
     function handles(type,name,args){
-        if(type==='Physics2D'&&name.startsWith('GetRayIntersection'))return true;
+        if(type==='Physics2D'&&(name.startsWith('GetRayIntersection')||name.endsWith('NonAlloc')))return true;
         if(type==='ContactFilter2D'||type==='ColliderDistance2D'||type.startsWith('Rigidbody2D+Slide'))return true;
         if(type!=='Rigidbody2D'&&type!=='Collider2D'&&type!=='Physics2D')return false;
         if(name.startsWith('IsTouching')||name==='Distance'||name==='Cast'||name==='GetContacts'||name==='OverlapCollider'||name==='Overlap')return true;
@@ -385,6 +385,10 @@ function polyQueries2D(M,S){
     }
     function call(type,name,target,args,flags){
         const obj=S.get(target),[a,b,c]=args;
+        // Legacy NonAlloc overloads have exactly one result array. A null
+        // array is a managed argument error, not a single-result query.
+        if(type==='Physics2D'&&name.endsWith('NonAlloc')&&!args.some(Array.isArray))
+            throw S.exception('Result array cannot be null','System.ArgumentNullException');
         if(type==='PhysicsScene2D')return name==='OverlapCollider'?overlapCollider(args,flags):query(name,args,flags,true);
         if(type==='ContactFilter2D')return filterCall(obj,name,a,b);
         if(type==='ColliderDistance2D'||type.startsWith('Rigidbody2D+Slide')){

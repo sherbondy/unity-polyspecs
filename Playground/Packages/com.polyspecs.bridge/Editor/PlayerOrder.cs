@@ -210,17 +210,17 @@ namespace PolySpecs.Editor
             }catch(Exception e) when(e is IOException||e is ArgumentException||e is KeyNotFoundException||
                 e is InvalidDataException||e is OverflowException||e is UnauthorizedAccessException){
                 report.Warn("PS350",current<0?"Unity player":scenes[current],
-                    "The player object table could not be verified ("+e.GetType().Name+"). Affected scenes use editor order for equal-priority scripts and hierarchy order for physics registration. Set Script Execution Order for required dependencies.");
+                    "The player object table could not be verified ("+e.GetType().Name+"). Affected scenes use default tie-breaks for equal-priority scripts and hierarchy order for physics registration. Set Script Execution Order for required dependencies.");
             }
         }
 
         // Resolve same-name children in sibling order and repeated scripts
         // in component order. Ambiguous roots and build-time changes must
         // never transfer a rank from a different type or object.
-        internal Dictionary<int,long> Resolve(Scene scene)
+        internal Dictionary<Component,long> Resolve(Scene scene)
         {
             if(!levels.TryGetValue(scene.path,out var level))return null;
-            var ranks=new Dictionary<int,long>();
+            var ranks=new Dictionary<Component,long>();
             var pending=new Stack<(Transform transform,long id)>();
             var roots=level.nodes.Where(pair=>pair.Value.root).ToLookup(x=>x.Value.name,x=>x.Key);
             foreach(var group in scene.GetRootGameObjects().GroupBy(g=>g.name)){
@@ -257,7 +257,7 @@ namespace PolySpecs.Editor
                     var ids=registrations[key].ToArray();
                     if(ids.Length!=group.Count())continue;
                     int i=0;
-                    foreach(var b in group)ranks.Add(b.GetInstanceID(),ids[i++]);
+                    foreach(var b in group)ranks.Add(b,ids[i++]);
                 }
                 if(node.children==null||node.children.Length==0)continue;
                 var links=node.children.ToLookup(x=>level.nodes[x].name);

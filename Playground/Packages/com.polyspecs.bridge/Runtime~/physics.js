@@ -29,7 +29,7 @@ function polyPhysics(M,S) {
     // pose until the next synchronization point. Body setters edit that
     // second pose immediately, while MovePosition/Rotation queue a target.
     const snapshots=[new WeakMap(),new WeakMap()];
-    const uses=two=>two?!!S.doc.world2D:!!S.doc.world3D;
+    const uses=two=>two?!!S.doc.world2D:!!S.doc.world3D||S.doc.sync3D!=null;
     const auto=two=>two?simulation.autoSyncTransforms:spatialSettings.autoSyncTransforms;
     function capture(n,two,force=false){
         const entries=snapshots[+two],world=two?S.world(n):S.physicsWorld(n);
@@ -88,6 +88,7 @@ function polyPhysics(M,S) {
             else n.body.turnTo=null;
         }
         item.pose={...item.pose,[key]:key==='p'?M.copy(value):M.qnorm(value)};
+        if(!two&&S.spatialRead)moved(n);
     }
     function publish(n){
         const two=!!n.body.d2;
@@ -118,7 +119,7 @@ function polyPhysics(M,S) {
         });
     }
     function prime(group){
-        if(!S.doc.world2D&&!S.doc.world3D)return;
+        if(!uses(true)&&!uses(false))return;
         S.readSpace(()=>{
             for(const n of group)if(S.physical.has(n)&&S.active(n)&&!n.character){
                 for(const two of [false,true])if(uses(two)&&
@@ -185,6 +186,7 @@ function polyPhysics(M,S) {
             n.body=null;track(n);
         }else return;
         c.$dead=true;
+        clearQueries();
         if(!n.body&&!n.shapes?.length)S.physical.delete(n);
     }
     function attached(c){return owner(c.$node,!!c.shape.d2)}
@@ -345,6 +347,9 @@ function polyPhysics(M,S) {
     function allowed(a,b){
         if(a.n===b.n||a.d2!==b.d2||domain(a.n,!!a.d2)!==domain(b.n,!!b.d2)||a.source.detectCollisions===false||b.source.detectCollisions===false)return false;
         if(a.owner===b.owner&&(a.owner||!a.source.trigger&&!b.source.trigger))return false;
+        return layerPair(a,b);
+    }
+    function layerPair(a,b){
         const matrix=a.d2?layers2D:S.doc.matrix;
         const base=!matrix||!!(matrix[a.n.layer]&(1<<b.n.layer));
         if(ignores(a.source,b.source))return false;
@@ -478,7 +483,7 @@ function polyPhysics(M,S) {
         return !blocked(a,b)&&!blocked(b,a);
     }
     const spatialSettings={invokeCollisionCallbacks:true,reuseCollisionCallbacks:true,flags:0,contactOffset:.01,iterations:6,velocityIterations:1,sleepThreshold:.005,
-        simulationMode:0,maxAngularVelocity:7,depenetration:10,bounceThreshold:2,...S.doc.world3D};
+        simulationMode:0,maxAngularVelocity:7,depenetration:10,bounceThreshold:2,autoSyncTransforms:!!S.doc.sync3D,...S.doc.world3D};
     const joints3D=S.doc.joints3D?polyJoints3D(M,S):null;
     // Spatial and planar worlds are independently selected. Scene handles
     // are monotonic, and key zero means the common automatic simulation.
@@ -511,14 +516,21 @@ function polyPhysics(M,S) {
     const world3D=spatialSolver(0);
     const spatial=n=>world3D&&(S.scenePhysics?spatialSolver(n?domain(n,false):queryKey):world3D);
     function close(){
+        clearQueries();
         for(const world of spatialWorlds.values())world.close();
         spatialWorlds.clear();planarWorlds.clear();
     }
     function release(key){
+        clearQueries();
         spatialWorlds.get(key)?.close();
         spatialWorlds.delete(key);planarWorlds.delete(key);
     }
+    function prune(){
+        clearQueries();
+        for(const world of spatialWorlds.values())world.prune();
+    }
     function retire(model){
+        clearQueries();
         for(const world of spatialWorlds.values())world.retire(model);
     }
     const simulation={simulationLayers:-1,simulationMode:0,velocityIterations:8,positionIterations:3,
@@ -726,6 +738,191 @@ function polyPhysics(M,S) {
         }
         return true;
     }
+    // First read collider snapshots through all(). A new transform, a
+    // scaled mesh or an edit made by a callback replaces the immutable
+    // bounds record. Refit just its leaf and ancestors. Never cache hits,
+    // trigger decisions, hierarchy state or the contents of an input ray.
+    const querySets=[];
+    let batch=null;
+    function endRead(){batch=null}
+    function clearQueries(){endRead();querySets.length=0}
+    function queryTree(list,mask,key){
+        if(list.length<128||list.length>65536)return null;
+        let tree=querySets.find(e=>e.mask===mask&&e.key===key);
+        if(!tree){
+            if(querySets.length>=4)querySets.shift();
+            querySets.push(tree={mask,key,source:[],leaves:[]});
+        }
+        function extend(a,b){
+            if(b.min.x<a.min.x)a.min.x=b.min.x;
+            if(b.min.y<a.min.y)a.min.y=b.min.y;
+            if(b.min.z<a.min.z)a.min.z=b.min.z;
+            if(b.max.x>a.max.x)a.max.x=b.max.x;
+            if(b.max.y>a.max.y)a.max.y=b.max.y;
+            if(b.max.z>a.max.z)a.max.z=b.max.z;
+        }
+        function fit(row){
+            row.min.x=row.min.y=row.min.z=Infinity;
+            row.max.x=row.max.y=row.max.z=-Infinity;
+            if(row.ids)for(const i of row.ids)extend(row,list[i]);
+            else{extend(row,row.left);extend(row,row.right)}
+            row.margin=2e-6*Math.max(-row.min.x,row.max.x,-row.min.y,row.max.y,-row.min.z,row.max.z);
+        }
+        function build(ids,parent){
+            const row={ids,parent,min:v(),max:v()};
+            fit(row);
+            if(ids.length<=8){
+                for(const i of ids)tree.leaves[i]=row;
+            }else{
+                const x=row.max.x-row.min.x,y=row.max.y-row.min.y,z=row.max.z-row.min.z;
+                const axis=x>=y&&x>=z?'x':y>=z?'y':'z';
+                ids.sort((a,b)=>list[a].center[axis]-list[b].center[axis]);
+                const mid=ids.length>>1;
+                row.left=build(ids.slice(0,mid),row);
+                row.right=build(ids.slice(mid),row);
+                row.ids=null;
+            }
+            return row;
+        }
+        // Bounds are immutable once published. Only replacements need a
+        // finiteness check or a membership check. Validate before touching
+        // the tree so an invalid collider can safely fall back to a scan.
+        const last=tree.source,edits=tree.edits||(tree.edits=[]);
+        edits.length=0;
+        let membership=last.length!==list.length;
+        for(let i=0;i<list.length;i++){
+            const b=list[i],previous=last[i];
+            if(b===previous)continue;
+            if(!b.min||!b.max||!Number.isFinite(b.min.x+b.min.y+b.min.z+b.max.x+b.max.y+b.max.z))return null;
+            if(!membership&&(b.source!==previous.source||b.owner!==previous.owner))membership=true;
+            if(last.length===list.length)edits.push(i);
+        }
+        if(last.length!==list.length||edits.length>list.length/4){
+            tree.leaves.length=0;
+            tree.root=build(list.map((_,i)=>i),null);
+        }else if(!edits.length)return tree;
+        else{
+            // Adjacent moving colliders often share a leaf. Refit common
+            // ancestors just once, after both children have been updated.
+            for(const i of edits)for(let row=tree.leaves[i];row&&!row.dirty;row=row.parent)row.dirty=true;
+            const refresh=row=>{
+                if(!row.dirty)return;
+                if(!row.ids){refresh(row.left);refresh(row.right)}
+                fit(row);
+                row.dirty=false;
+            };
+            refresh(tree.root);
+        }
+        if(membership){
+            tree.slots=new WeakMap();
+            tree.compounds=new Map();
+            for(let i=0;i<list.length;i++){
+                const b=list[i];
+                tree.slots.set(b.source,i);
+                if(!b.owner)continue;
+                let members=tree.compounds.get(b.owner);
+                if(!members)tree.compounds.set(b.owner,members=[]);
+                members.push(i);
+            }
+        }
+        tree.source=list;
+        tree.refit=i=>{for(let row=tree.leaves[i];row;row=row.parent)fit(row)};
+        return tree;
+    }
+    // The mask is tested per candidate, so rays, swept volumes and
+    // compound bodies can share a single tree inside a proven read phase.
+    // Keep separate snapshots for PhysicsScene queries and always acquire
+    // fresh shapes outside a compiler-checked interval.
+    function indexed(mask=-1,key=queryKey){
+        if(S.spatialRead&&batch&&batch.key===key)return batch;
+        const layers=S.spatialRead?-1:mask;
+        const list=all(false,layers,key);
+        const tree=world3D&&list.length>=128?queryTree(list,layers,key):null;
+        const result={tree,list:tree?.source||list,key};
+        if(S.spatialRead&&tree)batch=result;
+        return result;
+    }
+    // A Warp or immediate Rigidbody pose edit can move a whole subtree.
+    // Re-evaluate the same poses as a new all() call, including delayed
+    // transform synchronization. Unknown membership changes end the batch.
+    function moved(n){
+        if(!batch)return;
+        const {tree,list,key}=batch;
+        function update(node){
+            if(node.shapes&&S.active(node)&&domain(node,false)===key){
+                for(const c of node.shapes){
+                    if(c.d2||!c.enabled||c.empty||c.merged)continue;
+                    const i=tree.slots.get(c);
+                    const box=shape(node,c);
+                    if(i===undefined||list[i].owner!==box.owner||box.empty||
+                        !Number.isFinite(box.min.x+box.min.y+box.min.z+box.max.x+box.max.y+box.max.z)){
+                        endRead();return;
+                    }
+                    if(list[i]!==box){
+                        list[i]=box;
+                        tree.refit(i);
+                    }
+                }
+            }
+            for(const child of S.childNodes(node)){
+                if(!batch)break;
+                update(child);
+            }
+        }
+        try{S.readSpace(()=>update(n))}catch(e){endRead();throw e}
+    }
+    function subset(index,origin,dir,maxDistance,half){
+        const {tree,list}=index;
+        if(!tree||Math.max(Math.abs(origin.x),Math.abs(origin.y),Math.abs(origin.z))>1e7||
+            half&&(!Number.isFinite(half.x+half.y+half.z)||Math.min(half.x,half.y,half.z)<0))return list;
+        // All nodes in the index have finite bounds. Precompute a
+        // conservative float margin once per box when fitting the tree,
+        // and once per cast for the moving end. A parallel axis requires
+        // a separate range test even when the travel distance is zero.
+        const x=origin.x,y=origin.y,z=origin.z,dx=dir.x,dy=dir.y,dz=dir.z;
+        const u=half?.x||0,v=half?.y||0,w=half?.z||0;
+        const slack=2e-6*Math.max(1,Math.abs(x),Math.abs(y),Math.abs(z),u,v,w);
+        function meets(min,max,margin){
+            const pad=slack+margin;
+            const a=u+pad,b=v+pad,c=w+pad;
+            let lo=0,hi=maxDistance;
+            if(dx===0){
+                if(x<min.x-a||x>max.x+a)return false;
+            }else{
+                const l=(min.x-x-a)/dx,h=(max.x-x+a)/dx;
+                lo=Math.max(lo,dx>0?l:h);hi=Math.min(hi,dx>0?h:l);
+                if(lo>hi)return false;
+            }
+            if(dy===0){
+                if(y<min.y-b||y>max.y+b)return false;
+            }else{
+                const l=(min.y-y-b)/dy,h=(max.y-y+b)/dy;
+                lo=Math.max(lo,dy>0?l:h);hi=Math.min(hi,dy>0?h:l);
+                if(lo>hi)return false;
+            }
+            if(dz===0)return z>=min.z-c&&z<=max.z+c;
+            const l=(min.z-z-c)/dz,h=(max.z-z+c)/dz;
+            return lo<=(dz>0?h:l)&&hi>=(dz>0?l:h);
+        }
+        const ids=[];
+        function visit(row){
+            if(!meets(row.min,row.max,row.margin))return;
+            if(!row.ids){visit(row.left);visit(row.right);return}
+            // A tall or wide collider can bring a leaf into almost every
+            // cast. Reject its siblings before entering the native bridge.
+            for(const id of row.ids){
+                const b=list[id];
+                if(meets(b.min,b.max,row.margin))ids.push(id);
+            }
+        }
+        visit(tree.root);
+        // Preserve insertion order when equidistant hits sort together.
+        if(ids.length*2>list.length)return list;
+        return ids.sort((a,b)=>a-b).map(i=>list[i]);
+    }
+    function rayCandidates(origin,dir,maxDistance,mask){
+        return subset(indexed(mask),origin,dir,maxDistance);
+    }
     function cast(ray,maxDistance=Infinity,mask=-5,trigger=0,two=false,low=-Infinity,high=Infinity,boxes=null,includeOrigin=S.doc.queriesStartInColliders!==false){
         const origin=v3(ray.origin),raw=v3(ray.direction),hits=[];
         if(!(maxDistance>=0)||!Number.isFinite(origin.x)||!Number.isFinite(origin.y)||!Number.isFinite(origin.z))return hits;
@@ -739,7 +936,7 @@ function polyPhysics(M,S) {
             dir=M.single(v(input.x/d,input.y/d,input.z/d));
         }
         if(!(len(dir)>=.5))return hits;
-        for(const b of boxes||all(two,mask)){
+        for(const b of boxes||(two?all(true,mask):rayCandidates(origin,dir,maxDistance,mask))){
             if(!matches(b,two,mask,trigger,low,high))continue;
             let hit;
             if(!two&&world3D)hit=spatial(b.n).raycast(b,origin,dir,maxDistance);
@@ -765,7 +962,10 @@ function polyPhysics(M,S) {
     }
     function intersections(query,mask,trigger,two,low,high,r){
         const skin=two&&r!==0?simulation.defaultContactOffset:0;
-        const hits=all(two,mask).filter(b=>{
+        const half=two?null:query.h||v(Math.abs(query.a.x-query.b.x)*.5+query.r,
+            Math.abs(query.a.y-query.b.y)*.5+query.r,Math.abs(query.a.z-query.b.z)*.5+query.r);
+        const boxes=two?all(true,mask):subset(indexed(mask),query.center,v(),0,half);
+        const hits=boxes.filter(b=>{
             if(!matches(b,two,mask,trigger,low,high))return false;
             if(!two&&world3D){
                 const value=spatial(b.n).overlap(query,b);
@@ -807,6 +1007,6 @@ function polyPhysics(M,S) {
         const local=planarSolver(queryKey);
         return [...local.world.pairs(),...Object.values(local.passive)].filter(p=>domain(p.a.n,true)===queryKey&&domain(p.b.n,true)===queryKey);
     }
-    return {domain,query,spatial,substeps,release,close,retire,interpolate,pose,assign,sync,prime,publish,moments,angular,constrain,world3D,joints3D,destroy,track,present,smooth,prepare,local,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,deactivate2D,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,planar,owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
+    return {indexed,subset,layerPair,moved,domain,query,spatial,substeps,release,close,retire,prune,clearQueries,endRead,interpolate,pose,assign,sync,prime,publish,moments,angular,constrain,world3D,joints3D,destroy,track,present,smooth,prepare,local,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,deactivate2D,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,planar,owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
         clearance:G.clearance,capsule:G.build};
 }

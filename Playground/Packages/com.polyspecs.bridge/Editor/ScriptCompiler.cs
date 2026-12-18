@@ -42,6 +42,12 @@ namespace PolySpecs.Editor
         }
         internal bool UsesDecimal {get;private set;}
         internal bool UsesFontEngine {get;private set;}
+        internal bool UsesTextCore {get;private set;}
+        void RequireTextCore()
+        {
+            UsesTextCore=UsesFontEngine=UsesSpans=UsesBuffers=true;
+            UsesManagedText=categories=supplementary=true;
+        }
         internal bool UsesWeb {get;private set;}
         internal bool UsesSceneRandom {get;private set;}
         internal bool SendsRequests {get;private set;}
@@ -284,6 +290,7 @@ namespace PolySpecs.Editor
                     if(hooks[m.Name]==null){
                         hooks[m.Name]=Id(m);
                         if(m.Name=="OnGUI")UsesIMGUI=true;
+                        if(m.Name=="OnAnimatorMove")UsesAnimator=UsesHumanMotion=true;
                         if(m.Name=="OnAnimatorIK")UsesAnimator=UsesHumanMotion=UsesHumanoidIK=true;
                         if(m.Name=="OnDrawGizmos"||m.Name=="OnDrawGizmosSelected")UsesHost=UsesDrawing=UsesValues=true;
                         if(m.Name=="OnApplicationQuit")UsesHost=true;
@@ -388,6 +395,9 @@ namespace PolySpecs.Editor
         internal string Compile()
         {
             protectedMethods.Clear();
+            loadRoutines.Clear();
+            loadSteps.Clear();
+            spatialReads.Clear();
             UsesExceptionFilters=false;
             var output=new StringBuilder("[");
             for(int i=0;;i++)
@@ -429,7 +439,12 @@ namespace PolySpecs.Editor
             FinishValueContracts();
             ValidateDispatch();
             report.methods=methods.Count;
-            return LinkExceptionFilters(output.Append(methods.Count>32768?"])":"]"));
+            var program=LinkExceptionFilters(LinkSceneLoads(output.Append(methods.Count>32768?"])":"]")));
+            // Capture intrinsics once for the entire linked method table.
+            // Keep every Single rounding point intact, even on tight loops.
+            return program.Contains("f32(")?
+                "(function(Math,Number,Object,Array,f32){return "+program+
+                "})(Math,Number,Object,Array,Math.fround)":program;
         }
 
         sealed class Instruction
@@ -549,6 +564,48 @@ namespace PolySpecs.Editor
             {"beq","==="},{"bne.un","!=="},{"bgt",">"},{"bgt.un",">"},{"bge",">="},{"bge.un",">="},
             {"ble","<="},{"ble.un","<="},{"blt","<"},{"blt.un","<"}
         };
+        // A method can share broad-phase snapshots only while it cannot
+        // change collider membership, dimensions or untracked poses. Managed calls
+        // go back through run(), which checks the actual target, including
+        // a virtual override, static initializer or nested helper. All
+        // unknown bindings and indirect mutations end the read interval.
+        internal readonly JArray spatialReads=new JArray();
+        static bool StableSpatialCall(MethodBase member,string expression)
+        {
+            if(expression.StartsWith("R.run(",StringComparison.Ordinal))return true;
+            var type=member.DeclaringType;
+            string name=member.Name;
+            // Only world-space setters route all writes through a subtree refit.
+            if(type==typeof(Transform)&&name is "set_rotation" or "set_position" or "SetPositionAndRotation")return true;
+            if(type==typeof(Transform)||type==typeof(GameObject)||type==typeof(Component))
+                return name.StartsWith("get_",StringComparison.Ordinal)||name is "GetComponent" or
+                    "GetComponentInChildren" or "GetComponentInParent";
+            if(type==typeof(Renderer))return name=="get_sharedMaterial";
+            if(type==typeof(CharacterController))
+                return name is "Move" or "SimpleMove" or "get_isGrounded" or "get_velocity" or "get_collisionFlags";
+            if(type==typeof(UnityEngine.Object))
+                return name is "op_Equality" or "op_Inequality" or "op_Implicit" or "GetInstanceID" or "GetEntityId";
+            if(type==typeof(Physics)||type==typeof(PhysicsScene))
+                return name is "Raycast" or "RaycastAll" or "RaycastNonAlloc" or "Linecast" or
+                    "SphereCast" or "SphereCastAll" or "SphereCastNonAlloc" or "CapsuleCast" or
+                    "CapsuleCastAll" or "CapsuleCastNonAlloc" or "BoxCast" or "BoxCastAll" or "BoxCastNonAlloc" or
+                    "OverlapSphere" or "OverlapSphereNonAlloc" or "OverlapBox" or "OverlapBoxNonAlloc" or
+                    "OverlapCapsule" or "OverlapCapsuleNonAlloc" or "CheckSphere" or "CheckCapsule" or "CheckBox" or
+                    "get_gravity" or "get_queriesHitTriggers" or "get_defaultPhysicsScene";
+            // Kinematic targets are deferred. Immediate body poses and
+            // navigation warps explicitly refit affected collider leaves.
+            if(type==typeof(Rigidbody))
+                return name is "get_position" or "get_rotation" or "MovePosition" or "SweepTest" or "SweepTestAll";
+            if(type?.FullName=="UnityEngine.AI.NavMeshAgent")return name=="Warp";
+            if(type==typeof(Animator))
+                return name is "get_speed" or "set_speed" or "GetFloat" or "GetInteger" or "GetBool" or
+                    "SetFloat" or "SetInteger" or "SetBool" or "get_deltaPosition" or "get_deltaRotation";
+            if(type==typeof(Time))return name.StartsWith("get_",StringComparison.Ordinal);
+            return type==typeof(Mathf)||type==typeof(Math)||type==typeof(System.MathF)||
+                type==typeof(Ray)||type==typeof(RaycastHit)||type==typeof(Bounds)||type==typeof(Plane)||
+                type==typeof(Vector2)||type==typeof(Vector3)||type==typeof(Vector4)||type==typeof(Quaternion)||
+                type==typeof(Matrix4x4);
+        }
         string CompileMethod(MethodBase method,int methodStart)
         {
             var body=method.GetMethodBody()??throw new NotSupportedException("No managed method body");
@@ -559,6 +616,9 @@ namespace PolySpecs.Editor
                     i.operand is MethodBase call&&AddressMethod(call)&&!EntropyCall(call)||
                     i.operand is FieldInfo location&&(location.Attributes&FieldAttributes.HasFieldRVA)!=0&&i.code=="ldsflda");
             DiscoverCalls(il);
+            bool spatialRead=!memory&&!il.Any(i=>i.code.StartsWith("stind",StringComparison.Ordinal)||
+                i.code is "stobj" or "cpobj" or "calli" or "ldftn" or "ldvirtftn"||
+                i.code=="stfld"&&i.operand is FieldInfo field&&!Compiles(field.DeclaringType));
             // CLI leave skips to its destination only after all protected
             // regions it exits have run their finally blocks, innermost first.
             // Each handler gets a continuation register (branch or exception).
@@ -575,17 +635,23 @@ namespace PolySpecs.Editor
             memory|=method is MethodInfo memoryResult&&memoryResult.ReturnType.IsByRef||
                 il.Any(i=>i.code=="unaligned."||i.input==NumberKind.Address&&
                     (Binary.ContainsKey(i.code)||i.code=="conv.u"||i.code=="conv.i"));
+            var loader=SliceSceneLoads&&catches.Count==0&&!memory?new LoadRoutine{start=methodStart}:null;
             if(memory)EnableAddresses();
             if(il.Any(i=>i.input==NumberKind.I8||i.code=="ldc.i8"||i.code=="conv.i8"||i.code=="conv.u8"))UsesInt64=true;
             var targets=new HashSet<int>{0};
+            var cycles=new HashSet<int>();
+            void TargetOffset(int source,int dest){
+                targets.Add(dest);
+                if(dest<=source)cycles.Add(dest);
+            }
             foreach(var c in catches){
                 targets.Add(c.TryOffset);targets.Add(c.TryOffset+c.TryLength);
                 targets.Add(c.HandlerOffset);targets.Add(c.HandlerOffset+c.HandlerLength);
                 if(c.Flags==ExceptionHandlingClauseOptions.Filter)targets.Add(c.FilterOffset);
             }
             foreach(var i in il) {
-                if(i.code=="leave"||i.code.StartsWith("br",StringComparison.Ordinal)||i.code.StartsWith("b",StringComparison.Ordinal)&&Binary.ContainsKey(i.code))targets.Add((int)i.operand);
-                if(i.code=="switch")foreach(int j in (int[])i.operand)targets.Add(j);
+                if(i.code=="leave"||i.code.StartsWith("br",StringComparison.Ordinal)||i.code.StartsWith("b",StringComparison.Ordinal)&&Binary.ContainsKey(i.code))TargetOffset(i.offset,(int)i.operand);
+                if(i.code=="switch")foreach(int j in (int[])i.operand)TargetOffset(i.offset,j);
             }
             // Valid CLI branches agree on the evaluation stack height. Give
             // each slot a JS local instead of allocating and splicing a JS
@@ -605,10 +671,17 @@ namespace PolySpecs.Editor
                 before="R.initialize("+Quote(TypeKey(method.DeclaringType))+");";
             }
             string locals=body.LocalVariables.Count==0?"":"l=["+string.Join(",",body.LocalVariables.Select(v=>Default(v.LocalType)))+"]";
+            // Charge once per invocation and again at every loop header.
+            // Forward jumps do not repeat work. A sequence of short leaf
+            // calls has a lower cost than a loop that revisits its caller.
+            // Exception dispatch can jump to a handler without a branch
+            // instruction, so keep its guard on every interpreter step.
+            var enter=il.Count<=128?"R.step(.25);":il.Count<=256?"R.step(.5);":"R.step();";
             var sb=new StringBuilder("function(R,a){"+before+"var "+string.Join(",",Enumerable.Range(0,size).Select(Slot))+
                 (locals.Length==0?"":","+locals)+
                 string.Concat(catches.Select(c=>",h"+c.HandlerOffset))+
-                ",x,y,z,p=0;"+(linear?"R.step();":"for(;;){R.step();"+(catches.Count==0?"":"try{")+"switch(p){"));
+                ",x,y,z,p=0;"+(catches.Count>0?"for(;;){R.step();try{switch(p){":
+                    enter+(linear?"":"for(;;){switch(p){")));
             int firstCase=sb.Length;
             void Emit(string src)=>sb.Append(src);
             void Push(string value){
@@ -626,7 +699,11 @@ namespace PolySpecs.Editor
                 var v=i.operand;
                 height=i.height;
                 if(height<0)continue;
-                if(!linear&&targets.Contains(i.offset))Emit("case "+i.offset+":"+(catches.Count==0?"":"p="+i.offset+";"));
+                if(!linear&&targets.Contains(i.offset)){
+                    Emit("case "+i.offset+":");
+                    if(catches.Count>0)Emit("p="+i.offset+";");
+                    else if(cycles.Contains(i.offset)){Emit("R.step();");loader?.loops.Add(sb.Length);}
+                }
                 if(op=="nop"||op=="readonly."||op=="constrained."||op=="volatile.")continue;
                 if(op.StartsWith("ldc.",StringComparison.Ordinal))
                 {
@@ -702,7 +779,7 @@ namespace PolySpecs.Editor
                     }
                     if(i.input==NumberKind.I8&&(op=="conv.r8"||op=="conv.r4"||op=="conv.r.un")){
                         var number="R.i64.value("+Pop()+","+(op=="conv.r.un"?"true":"false")+")";
-                        Push(op=="conv.r4"?"Math.fround("+number+")":number);
+                        Push(op=="conv.r4"?"f32("+number+")":number);
                         continue;
                     }
                     // Preserve the managed address at the framework entropy
@@ -716,7 +793,7 @@ namespace PolySpecs.Editor
                         (il[index-1].code=="ldelema"||il[index-1].code=="ldloca"||il[index-1].code=="ldflda"||
                         il[index-1].code=="ldsflda"||il[index-1].code=="ldarga"))continue;
                     if(op=="conv.r8")continue;
-                    if(op=="conv.r4"){Push("Math.fround("+Pop()+")");continue;}
+                    if(op=="conv.r4"){Push("f32("+Pop()+")");continue;}
                     if(op=="conv.r.un"){Push(Pop()+">>>0");continue;}
                     if(op=="conv.i4"||op=="conv.i") Push(Pop()+"|0");
                     else if(op=="conv.u4"||op=="conv.u")Push(Pop()+">>>0");
@@ -901,6 +978,8 @@ namespace PolySpecs.Editor
                         if(field.IsStatic)
                         {
                             if(field.DeclaringType==typeof(UnityEngine.AI.NavMesh)&&field.Name=="onPreUpdate")RequireNavMesh();
+                            else if(field.DeclaringType.FullName=="UnityEngine.TextCore.NativeRichTextAssetRegistry"&&
+                                field.Name.StartsWith("external",StringComparison.Ordinal)&&typeof(Delegate).IsAssignableFrom(field.FieldType))RequireTextCore();
                             else{
                                 if(!Compiles(field.DeclaringType)&&field.DeclaringType!=typeof(File))
                                     throw new NotSupportedException("Static field "+key);
@@ -934,7 +1013,11 @@ namespace PolySpecs.Editor
                         var callee=(MethodBase)v;
                         translating=callee;
                         int count=callee.GetParameters().Length;
+                        InputCall(callee,index>0&&!targets.Contains(i.offset)?il[index-1]:null);
                         FactoryCall(il,index,callee,method,body,targets);
+                        if(index>0&&callee.DeclaringType==typeof(Shader)&&callee.Name=="Find"&&
+                            il[index-1].code=="ldstr"&&il[index-1].operand is string literalShader)
+                            ShaderNames.Add(literalShader);
                         CultureCall(il,index,callee);
                         if(index>0&&callee.DeclaringType==typeof(TextMesh)&&callee.Name=="set_fontSize"&&
                             il[index-1].code.StartsWith("ldc.i4",StringComparison.Ordinal)&&il[index-1].operand!=null){
@@ -1020,7 +1103,7 @@ namespace PolySpecs.Editor
                             il[index-1].operand is Type constrainedType&&callee is MethodInfo slot&&Constrained(constrainedType,slot) is MethodInfo direct)
                             call=TranslateCall(direct,false,constrainedType.IsValueType?self:"R.get("+self+")",args,!constrainedType.IsValueType);
                         else try {
-                            call=TranslateCall(callee,ctor,self,args,op=="callvirt");
+                            call=TranslateCall(callee,ctor,self,args,op=="callvirt",GeneratedClip(il,index,targets,callee));
                             if(op=="callvirt"&&callee is MethodInfo native)
                                 call=NativeVirtual(native,self,args,call);
                         }
@@ -1034,7 +1117,9 @@ namespace PolySpecs.Editor
                         NoteCall(callee,(Compiles(callee.DeclaringType)||FileMethod(callee)||EngineBody(callee)||WebBody(callee)||ArchiveBody(callee)||FileInfoBody(callee))&&!VolumeHost(callee)&&!HostStreamMethod(callee)&&
                             !(callee is MethodInfo import&&NativeImport(import))?"managed":"binding");
                         translating=null;
+                        if(spatialRead&&!StableSpatialCall(callee,call))spatialRead=false;
                         Emit(UsageSite(callee));
+                        int callStart=sb.Length;
                         // Preserve the element type when managed arrays cross an
                         // engine boundary. A covariant return keeps its more
                         // specific runtime type from the original allocation.
@@ -1044,6 +1129,7 @@ namespace PolySpecs.Editor
                         else if(!ctor && callee is MethodInfo result && result.ReturnType==typeof(float))Push(NumericSlot(call,result.ReturnType));
                         else if(ctor || callee is MethodInfo mi && mi.ReturnType!=typeof(void))Push(call);
                         else Emit(call+";");
+                        loader?.Call(sb,callStart,call);
                         break;
                     case "throw":{
                         var thrown=Pop();
@@ -1059,6 +1145,8 @@ namespace PolySpecs.Editor
                 }
             }
             if(UsesJobs&&LowerJob(method,body,il,targets,memory) is string kernel)return kernel;
+            if(loader!=null&&ids.TryGetValue(method,out int loaderId))loadRoutines[loaderId]=loader;
+            if(spatialRead&&ids.TryGetValue(method,out int readId))spatialReads.Add(readId);
             if(linear)return sb.Append("}").ToString();
             sb.Append("default:throw Error('Invalid branch '+p);}");
             if(catches.Count>0){
@@ -1130,7 +1218,7 @@ namespace PolySpecs.Editor
             return null;
         }
 
-        string TranslateCall(MethodBase m,bool ctor,string self,string[] args,bool dispatch=false)
+        string TranslateCall(MethodBase m,bool ctor,string self,string[] args,bool dispatch=false,bool generatedClip=false)
         {
             string arguments="["+string.Join(",",args)+"]";
             m=PlayerMethod(m);
@@ -1218,6 +1306,7 @@ namespace PolySpecs.Editor
             }
             if(t==typeof(decimal))UsesDecimal=UsesInt64=true;
             if(type=="TextCore.LowLevel.FontEngine")UsesFontEngine=true;
+            if(type.StartsWith("TextCore.",StringComparison.Ordinal)&&bindings.ContainsKey(type)&&type!="TextCore.LowLevel.FontEngine")RequireTextCore();
             if(t==typeof(char))RequireCharacterInfo(m);
             if(t==typeof(string)&&name=="IsInterned")readsInternPool=true;
             if((name=="Parse"||name=="TryParse")&&(t.IsPrimitive||t==typeof(decimal)))UsesManagedText=true;
@@ -1363,7 +1452,7 @@ namespace PolySpecs.Editor
             if(type=="Resources"&&name is not ("Load" or "LoadAll" or "LoadAsync" or "GetBuiltinResource")){
                 UsesResourceIndex=UsesFiles=true;
                 if(name=="UnloadUnusedAssets")UsesScenes=true;
-                if(name is "InstanceIDsToValidArray" or "EntityIdsToValidArray" or "InstanceIDToObjectList")UsesBuffers=true;
+                if(name is "InstanceIDsToValidArray" or "EntityIdsToValidArray" or "InstanceIDToObjectList" or "EntityIdsToObjectList")UsesBuffers=true;
             }
             if(type.StartsWith("PhysicsScene",StringComparison.Ordinal)||name=="get_defaultPhysicsScene"||
                type=="SceneManagement.CreateSceneParameters"||type=="SceneManagement.LoadSceneParameters"){
@@ -1389,7 +1478,7 @@ namespace PolySpecs.Editor
                 (type=="UIElements.VisualElement"||type=="UIElements.TextElement")&&name=="get_experimental")UsesPanelMotion=true;
             if(type is "AudioSource" or "AudioClip" or "AudioSettings" or "AudioListener" or "Audio.AudioMixerGroup" or "Audio.AudioMixer")UsesVoices=true;
             if(type=="AudioClip"){
-                if(name is "GetData" or "SetData")ReadsAudioData=true;
+                if(!generatedClip&&(name is "GetData" or "SetData"))ReadsAudioData=true;
                 if(name=="Create")CreatesAudioClips=true;
             }
             if((type=="AudioSource"||type=="AudioListener")&&(name=="GetOutputData"||name=="GetSpectrumData"))
@@ -1609,7 +1698,8 @@ namespace PolySpecs.Editor
             if(t.Namespace is "Unity.Jobs" or "UnityEngine.Jobs" or "UnityEngine.ParticleSystemJobs")return JobCall(m,self,arguments);
             if(t.Namespace=="Unity.Collections"&&FixedFamily(t))return InlineCall(m,self,arguments);
             if(t.Namespace=="Unity.Collections"||TableType(t))return BufferCall(m,self,arguments);
-            if(t.Namespace=="Unity.Mathematics")return NumericCall(m,self,arguments,args);
+            if(t.Namespace=="Unity.Mathematics"||EngineNumericConversion(m,pars))
+                return NumericCall(m,self,arguments,args);
             if(pars.Any(p=>IsBuffer(p.ParameterType))){
                 for(int i=0;i<pars.Length;i++)if(IsBuffer(pars[i].ParameterType))
                     args[i]=BufferParameter(m,pars[i],args[i]);
@@ -1677,7 +1767,7 @@ namespace PolySpecs.Editor
                 ((name=="SetTexture"&&pars.Length!=2)||(name=="GetTexture"&&pars.Length!=1)))
                 throw new NotSupportedException("Use the Texture overload for a single map.");
             if(type=="Shader"&&name=="Find")
-                report.Warn("PS167",m.ToString(),"Shader.Find supports Standard, Unlit, Sprites/Default, UI/Default and URP Lit or Unlit. Custom shaders require a mapped material asset.");
+                report.Warn("PS167",m.ToString(),"Shader.Find retains literal shader names resolved by Unity, exported material shaders and built-in mappings. Check isSupported and preview custom rendering.");
             if(type=="SubsystemManager"&&(!m.IsGenericMethod||TypeKey(m.GetGenericArguments()[0])!="XR.Hands.XRHandSubsystem"))
                 throw new NotSupportedException("Only the XRHandSubsystem is exposed.");
             if(type.StartsWith("XR.Interaction.Toolkit.",StringComparison.Ordinal)&&name=="GetLinePoints"&&
@@ -1696,8 +1786,6 @@ namespace PolySpecs.Editor
             if(type.StartsWith("InputSystem.",StringComparison.Ordinal)&&name=="ReadValue"&&pars.Length!=0)
                 throw new NotSupportedException("Use ReadValue<T>() without an unsafe buffer.");
             if(type=="System.Delegate"&&pars.Length!=2)throw new NotSupportedException("Use two single delegates for Combine or Remove.");
-            if(type=="Input" && name.StartsWith("GetKey",StringComparison.Ordinal) && pars[0].ParameterType!=typeof(KeyCode))
-                throw new NotSupportedException("Input.GetKey needs a KeyCode.");
             if(type=="ParticleSystem+ShapeModule"&&(name.EndsWith("_shapeType",StringComparison.Ordinal)||
                 name.IndexOf("mesh",StringComparison.OrdinalIgnoreCase)>=0||name.IndexOf("sprite",StringComparison.OrdinalIgnoreCase)>=0||
                 name.Contains("texture")||name.Contains("normalOffset"))){
@@ -1857,6 +1945,25 @@ namespace PolySpecs.Editor
             if((((type=="Collision2D"||type=="Collision")&&name=="GetContacts")||(type=="Rigidbody2D"&&name=="GetAttachedColliders"))&&pars[0].ParameterType.IsGenericType)second=",true";
             if(type=="CompositeCollider2D"&&name=="GetPath"&&pars.Length==2&&pars[1].ParameterType.IsArray)second=",true";
             if(GridValueCall(t,name,ctor,self,args) is string gridCall)return gridCall;
+            // Emit the same scalar operations as math.js after signature
+            // validation. Parameters and Single returns still cross their
+            // normal rounding boundaries. Array, decimal and integer
+            // overloads must keep their own conversion and overflow rules.
+            if(m.IsStatic&&args.Length==1&&(t==typeof(float)||t==typeof(double))){
+                if(name=="IsNaN")return "+Number.isNaN("+args[0]+")";
+                if(name=="IsFinite")return "+Number.isFinite("+args[0]+")";
+                if(name=="IsInfinity")return "+(Math.abs("+args[0]+")===Infinity)";
+                if(name=="IsPositiveInfinity")return "+("+args[0]+"===Infinity)";
+                if(name=="IsNegativeInfinity")return "+("+args[0]+"===-Infinity)";
+            }
+            if((t==typeof(Mathf)||t==typeof(Math)||t==typeof(System.MathF))&&
+                pars.All(p=>p.ParameterType==typeof(float)||p.ParameterType==typeof(double))&&
+                (args.Length==1&&name is "Sin" or "Cos" or "Tan" or "Asin" or "Acos" or "Atan" or "Sqrt" or "Exp" or
+                    "Abs" or "Log" or "Log10" or "Floor" or "Ceil" or "Ceiling" or "Truncate"||
+                 args.Length==2&&name is "Atan2" or "Pow" or "Min" or "Max")){
+                var op=name=="Ceiling"?"ceil":name=="Truncate"?"trunc":name.ToLowerInvariant();
+                return "Math."+op+"("+string.Join(",",args)+")";
+            }
             // Inline the most common pure math and value-type access paths.
             // Everything else goes through the exact same allow-listed binding.
             if(ctor&&(t==typeof(Vector3)||t==typeof(Vector2)||t==typeof(Quaternion)||t==typeof(Color))){
@@ -1872,6 +1979,22 @@ namespace PolySpecs.Editor
                 "AddForceAtPosition" or "AddForce" or "AddTorque")
                 return "R.spatialBody("+self+".$node,"+Quote(name)+","+arguments+")";
             if(t==typeof(Mathf)&&(name=="Clamp"||name=="Clamp01"))return "R.clamp("+string.Join(",",args)+")";
+            if(ctor&&t==typeof(Vector4))return "R.fq("+string.Join(",",args.Concat(Enumerable.Repeat("0",4-args.Length)))+")";
+            if(t==typeof(Mathf)&&(name=="Min"||name=="Max")&&args.Length==2&&
+                pars.All(p=>p.ParameterType==typeof(int)))
+                return "Math."+(name=="Min"?"min":"max")+"("+args[0]+","+args[1]+")";
+            if(t==typeof(Mathf)&&args.Length==3&&(name=="Lerp"||name=="LerpUnclamped"))
+                return "R.mix("+args[0]+","+args[1]+","+(name=="Lerp"?"R.clamp("+args[2]+")":args[2])+")";
+            // Preserve Unity's destroyed-object null semantics even in tight loops.
+            if(t==typeof(UnityEngine.Object)){
+                if(name=="GetEntityId")return "R.entityId("+self+")";
+                if(name=="op_Implicit")return "+!!R.isAlive("+args[0]+")";
+                if(name=="op_Equality"||name=="op_Inequality")
+                    return "+(R.isAlive("+args[0]+")"+(name=="op_Equality"?"===":"!==")+"R.isAlive("+args[1]+"))";
+            }
+            if(type=="System.Collections.Generic.Dictionary`2"&&name=="TryGetValue")
+                return "R.collections.tryGetValue("+self+","+args[0]+","+args[1]+","+typeArgument+")";
+            if(type=="System.Collections.Generic.List`1"&&name=="get_Count")return "R.length("+self+")";
             if(type=="System.Collections.Generic.List`1"&&name=="get_Item")return "R.at("+self+","+args[0]+")";
             if(type=="System.Collections.Generic.List`1+Enumerator"){
                 if(name=="MoveNext")return "R.nextItem(R.get("+self+"))";

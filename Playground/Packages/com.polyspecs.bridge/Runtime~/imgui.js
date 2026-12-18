@@ -305,7 +305,7 @@ function polyIMGUI(M,S){
     // its full buffer via TouchScreenKeyboard. Only hardware/button events
     // are queued here so a software edit cannot be inserted a second time.
     const pending=[],events=[],modifier={shift:1,control:2,alt:4,command:8,numeric:16,capsLock:32,functionKey:64};
-    let activeEvent=null,clipboard='';
+    let activeEvent=null;
     const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
     function createEvent(source){
         const e={$type:'Event',type:1003,rawType:1003,mousePosition:v2(),delta:v2(),button:0,
@@ -439,8 +439,8 @@ function polyIMGUI(M,S){
         if(type==='GUISkin')return useSkin(name,x,k,a);
         if(type==='Event')return unityEvent(name,x,a,k);
         if(type==='GUIUtility'&&k==='systemCopyBuffer'){
-            if(name.startsWith('get_'))return clipboard;
-            clipboard=String(a??'');return;
+            if(name.startsWith('get_'))return S.clipboard||'';
+            S.clipboard=String(a??'');return;
         }
         if(type==='GUILayoutUtility')return copy(last||rect());
         if(type==='GUILayout'&&['Width','MinWidth','MaxWidth','Height','MinHeight','MaxHeight','ExpandWidth','ExpandHeight'].includes(name))

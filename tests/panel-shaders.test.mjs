@@ -70,3 +70,19 @@ test('Parameter uploads follow transform, time, texture, light and material chan
     draw(null);assert.equal(p.psParam0.x,-1);
     assert.equal(item.shaderMaps.psParam2,undefined,'late texture callback cannot overwrite neutral');
 });
+
+test('Shader defaults restore infinite and NaN lanes without sharing mutable arrays between scenes',()=>{
+    const values={'@_Wind':[0,3,0,0],'@_Strength':0};
+    const data={values,numericLanes:[['@_Wind',0,-1],['@_Wind',2,0],['@_Wind',3,1],['@_Strength',-1,-1]]};
+    const doc={v:1,materialOps:true,materialDefaults:{0:data},paints:{0:{
+        materialId:0,name:'Leaves',color:[1,1,1,1],vectors:['@_Wind']}},
+        nodes:[{id:1,paint:0,kind:'MeshRenderer',parts:[{color:[1,1,1,1]}]}]};
+    for(let i=0;i<2;i++){
+        const s=polyScene(doc,[]),m=s.call('Renderer','get_sharedMaterial',s.component(s.map[1],'Renderer'),[]);
+        const wind=s.call('Material','GetVector',m,['_Wind']);
+        assert.deepEqual([wind.x,wind.y,wind.z,wind.w],[-Infinity,3,NaN,Infinity]);
+        assert.equal(s.call('Material','GetFloat',m,['_Strength']),-Infinity);
+        assert.deepEqual(values['@_Wind'],[0,3,0,0]);
+        assert.equal(values['@_Strength'],0);
+    }
+});

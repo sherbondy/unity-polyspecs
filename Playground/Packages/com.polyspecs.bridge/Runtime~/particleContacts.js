@@ -14,9 +14,10 @@ function polyParticleContacts(M,S,value){
     function prepare(f,w){
         const c=f.cfg.contacts;
         if(!c?.enabled||!f.items.length)return null;
-        let colliders;
+        let colliders,index;
         if(c.world){
-            colliders=S.physics.all(false,c.mask,S.physics.domain(f.n,false)).filter(b=>!b.source.trigger&&(c.dynamic||!b.owner));
+            index=S.physics.indexed(c.mask,S.physics.domain(f.n,false));
+            colliders=index.list;
         }else{
             colliders=[];
             for(const id of c.planes||[]){
@@ -28,15 +29,19 @@ function polyParticleContacts(M,S,value){
         }
         if(!colliders.length)return null;
         const s=f.cfg.scale==='Shape'?v(1,1,1):f.cfg.scale==='Local'?f.n.s:w.s;
-        return {c,colliders,w,iq:inv(w.q),s};
+        return {c,colliders,index,w,iq:inv(w.q),s};
     }
     function first(space,start,direction,distance,radius){
         const {c,colliders}=space;
         let best=null;
         const sweep=c.world?S.physics.sweeps:null;
         const ball=sweep?sweep.capsule(start,start,radius):null;
-        for(const b of colliders){
+        // A read phase can expose a shared index for all layers. Test
+        // masks here as well, after the conservative swept-sphere query.
+        const candidates=sweep?S.physics.subset(space.index,start,direction,distance,ball.h):colliders;
+        for(const b of candidates){
             if(sweep){
+                if(!((c.mask??-1)&(1<<b.n.layer))||b.source.trigger||(!c.dynamic&&b.owner))continue;
                 const hit=sweep.single(ball,b,direction,distance);
                 if(!hit||hit.distance>distance||dot(hit.normal,direction)>=-1e-7)continue;
                 distance=hit.distance;

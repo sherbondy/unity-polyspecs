@@ -32,20 +32,27 @@ assert(bytes.length<=25_000_000&&bytes.length<=report.budgetBytes);
 const hasTS=readdirSync(join(folder,'Assets'),{recursive:true}).some(p=>p.endsWith('.ts'));
 const typescript=hasTS?tool('RecompileTypeScriptTool'):{status:'succeeded'};
 if(typescript.status!=='succeeded')throw Error('Compilation failed: '+JSON.stringify(typescript.errors));
+const observing=process.argv.slice(7).includes('--observe-running');
 const regatta=label==='regatta'&&report.packageId==='dev.polyspecs.tests.regatta';
-const result=regatta?await (await import('./game-window.mjs')).followGame(logs,'4 new boats, throttle PASS',windowMs):
-    logs({mode:'refresh',maxWindowMs:windowMs,untilText:waitFor||'60 frames |'});
+const ascent=label==='ascent'&&report.packageId==='dev.polyspecs.tests.ascent';
 try{
+    if(observing&&!regatta&&!ascent)throw Error('Use --observe-running only for full game runs');
+    // Always close the preview when a long-running window fails too.
+    const result=regatta||ascent?await (await import('./game-window.mjs')).followGame(logs,
+        ascent?'three switches, Level2 movement PASS':'4 new boats, throttle PASS',windowMs,ascent?'Ascent':'Race',observing?folder:null):
+        logs({mode:'refresh',maxWindowMs:windowMs,untilText:waitFor||'60 frames |'});
     const warnings=result.errors.filter(e=>e.startsWith('W '));
     const errors=result.errors.filter(e=>!e.startsWith('W '));
     const source=/^(?:source|render)-[a-z0-9]+$/.test(label)&&report.packageId==='dev.polyspecs.tests.'+label.replace('-','');
     const cloth=/^cloth-(30|50|60|90|api)$/.test(label)&&report.packageId==='dev.polyspecs.tests.fabric';
-    const prints=source||cloth?projectPrints(result,waitFor):result.prints;
+    const card=label==='scorecard'&&report.packageId==='dev.polyspecs.tests.scorecard';
+    const timing=card||label==='intervals'&&report.packageId==='dev.polyspecs.tests.intervals';
+    const prints=source||cloth||timing?projectPrints(result,waitFor):result.prints;
     const lines=prints.filter(p=>p.includes('[PolySpecs]')).map(p=>p.slice(p.indexOf('[PolySpecs]')+11).trim());
     // Pixel and pose transfers contain large private samples. Keep failure
     // diagnostics useful without printing the transfer payloads.
-    const diagnostic=lines.filter(v=>!/(?:^Pose data |^Surface data |^Surface checkpoint |^Ink |^Window \d|^Grade \d|^Renderer pixels |[A-Za-z0-9+/]{96})/.test(v)).slice(-12);
-    if(errors.length||result.status!=='success'||result.errorsCapped||!source&&!cloth&&result.printsCapped)throw Error(JSON.stringify({
+    const diagnostic=lines.filter(v=>!/(?:^Pose data |^Surface data |^Surface checkpoint |^Ink |^Window \d|^Grade \d|^Motion row |^Renderer pixels |[A-Za-z0-9+/]{96})/.test(v)).slice(-12);
+    if(errors.length||result.status!=='success'||result.errorsCapped||!source&&!cloth&&!timing&&result.printsCapped)throw Error(JSON.stringify({
         status:result.status,errorsCapped:result.errorsCapped,printsCapped:result.printsCapped,
         events:lines.length,diagnostic,errors:errors.slice(0,6)
     }));
@@ -59,7 +66,84 @@ try{
         objects:report.objects,scripts:report.scripts,methods:report.methods,
         diagnostics:report.issues.map(d=>d.code),warningCount:warnings.length,errors:errors.length,
         // Keep machine paths, connection details and user print messages out of reports.
-        checkpoints:lines.filter(l=>/ready \||^60 frames \|| PASS$|^Unwind \| \d+ markers sampled$|^Project .*s sampled$|^Package .* measurements sampled$/.test(l)&&!l.includes('://')&&!l.includes('/Users/'))};
+        checkpoints:lines.filter(l=>/ready \||^60 frames \|| PASS$|^Unwind \| \d+ markers sampled$|^Project .*s sampled$|^Package .* measurements sampled$|^RootStep \| 150 frames sampled$|^(?:Crosswind|Vista) \| 4 color targets sampled$/.test(l)&&!l.includes('://')&&!l.includes('/Users/'))};
+    if(observing)proof.observer='Reattached to the same running Simulator using the complete Studio log and overlapping MCP windows';
+    if(label==='basin'){
+        assert.equal(report.packageId,'dev.polyspecs.tests.basin');
+        const hit=lines.filter(l=>l.startsWith('Basins | '));
+        assert.equal(hit.length,1);
+        const match=/^Basins \| (\d+) overloads, (\d+) buffered queries, 3 null buffers, (\d+) counters and layers, peak (\d+) um PASS$/.exec(hit[0]);
+        assert(match,'Missing buffered query comparison');
+        const ref=readFileSync(join(parent,'reference.json'),'utf8');
+        const {unity,overloads,count,used,errors}=JSON.parse(ref);
+        assert.equal(unity,report.unity);
+        assert.deepEqual([overloads,count,used,errors],[47,56,147,7]);
+        assert.deepEqual(match.slice(1,4).map(Number),[overloads,count,used]);
+        const peakMicrons=Number(match[4]);
+        assert(peakMicrons<=1000);
+        const sources=['Runtime/BasinTrial.cs','Editor/BasinTrials.cs','Interop/BasinTrace.js'];
+        const source=readFileSync(join(folder,'Assets','Bridge.js'),'utf8');
+        assert(source.includes('const basinReference='+ref+';'));
+        assert(source.includes(readFileSync('Validation/Interop/BasinTrace.js','utf8').trim()));
+        proof.comparison={name:'Basins',sources:Object.fromEntries(sources.map(k=>[k,hash(readFileSync('Validation/'+k))])),
+            reference:hash(ref),overloads,count,used,peakMicrons};
+    }
+    if(timing){
+        const {readFrameLog,frameSummary}=await import('../Playground/Packages/com.polyspecs.bridge/Tools~/frame-times.mjs');
+        const goal=card?'Score Card | 30 scoreboard updates PASS':'Updraft | hover, cancelled drag, two hands, ray, poke, midair reset and 3 deliveries PASS';
+        const finish=lines.indexOf(goal);
+        assert(finish>0&&finish===lines.lastIndexOf(goal),'Expected one complete timing run');
+        // Include every complete timing block before the game finishes.
+        // The first update establishes the clock. No trimming of slow frames.
+        assert(!result.rotated,'Simulator log changed during recording');
+        const end=prints.findIndex(x=>x.includes('[PolySpecs] '+goal));
+        const blocks=prints.slice(0,end).filter(x=>x.includes('[PolySpecs] Frame intervals | '));
+        assert.equal(blocks.length,lines.slice(0,finish).filter(x=>x.startsWith('Frame intervals | ')).length);
+        const run=readFrameLog(blocks,{simulator:true});
+        run.source='Lens Studio Simulator';
+        assert(run.entries.length>=(card?384:48),'Incomplete timing window');
+        const sources=card?['Runtime/ScoreCardTrial.cs','Editor/ScoreCardTrials.cs','Interop/ScoreCardTrace.js']:
+            ['Editor/IntervalTrials.cs','Interop/UpdraftTrace.js'];
+        proof.comparison={name:card?'Score Card':'Updraft',
+            sources:Object.fromEntries(sources.map(k=>[k,hash(readFileSync('Validation/'+k))])),
+            clock:run.clock,entries:run.entries,summary:frameSummary(run)};
+        if(card){
+            assert(lines.includes('Score Card | 8 captions, 80 values matched Unity PASS'));
+            const metrics=lines.filter(l=>l.startsWith('Score Card | max error '));
+            assert.equal(metrics.length,1);
+            const error=Number(metrics[0].split(' ').at(-1));
+            assert(Number.isFinite(error)&&error>=0&&error<=.1,'Caption difference exceeds 0.1 points');
+            const ref=readFileSync(join(parent,'reference.json'),'utf8');
+            assert.equal(JSON.parse(ref).values.length,80);
+            assert.equal(JSON.parse(ref).unity,report.unity);
+            const source=readFileSync(join(folder,'Assets','Bridge.js'),'utf8');
+            assert(source.includes('const scoreReference='+ref+';'));
+            assert(source.includes(readFileSync('Validation/Interop/ScoreCardTrace.js','utf8').trim()));
+            Object.assign(proof.comparison,{reference:hash(ref),maxError:error,
+                updates:frameSummary(run,{skip:63,count:300})});
+        }
+    }
+    if(label==='desk-trace'){
+        assert.equal(proof.packageId,'dev.polyspecs.desk');
+        const palette=readFileSync(join(parent,'reference.json'),'utf8');
+        const trace=readFileSync(new URL('../Validation/Interop/FerryDeskTrace.js',import.meta.url),'utf8');
+        assert(readFileSync(join(folder,'Assets','Bridge.js'),'utf8').includes('const deskReference='+palette+';\n'+trace),
+            'Simulator must compare the same four palettes recorded in the Editor');
+        assert.equal(lines.filter(line=>line.endsWith('five edits, day and night, three passes and restart PASS')).length,1);
+        assert(!proof.diagnostics.includes('PS195'),'Incomplete stylesheet import');
+        const observation=JSON.parse(palette);
+        assert.deepEqual(Object.keys(observation),['dark','light','ok','again']);
+        for(const state of Object.values(observation)){
+            assert.deepEqual(Object.keys(state),['bg','title','plate','reset','caption','size','sheets']);
+            for(const key of ['bg','title','plate','reset','caption'])assert.match(state[key],/^[0-9A-F]{8}$/);
+            assert.equal(state.size,25,'Inline UXML text size must win over the 21px class');
+            assert(state.sheets===0||state.sheets===1);
+        }
+        assert.deepEqual(observation.dark,observation.again);
+        assert.notEqual(observation.dark.bg,observation.light.bg);
+        assert.notEqual(observation.light.caption,observation.ok.caption);
+        proof.comparison={palettes:observation,trace:hash(trace)};
+    }
     if(report.apiUsageId){
         const {snapshot,detail}=readUsage(report,lines);
         assert(detail.totals.reached>0&&detail.totals.entered>0,'No managed API activity');
@@ -125,9 +209,14 @@ try{
         const {captureCamera}=await import('./camera-evidence.mjs');
         captureCamera(lines,proof,folder);
     }
-    if(['scalescreen','scenecopies','arithmetic','libraryapi','highvolume','extent','streamdata','spritegrid','probebox','cubecapture','mirrorview','waterview','residentcopy'].includes(label)){
+    if(['discovery','capacity','packedgrid','mediapages','signals','steps','wake','channels','rayfield','rootstep','gate','handpad','crosswind','vista',
+        'scalescreen','scenecopies','arithmetic','libraryapi','highvolume','extent','streamdata','spritegrid','probebox','cubecapture','mirrorview','waterview','residentcopy'].includes(label)){
         const {captureRendering}=await import('./scene-evidence.mjs');
         captureRendering(lines,proof,folder);
+    }
+    if(ascent){
+        const {captureAscent}=await import('./ascent-evidence.mjs');
+        captureAscent(lines,proof,folder,report);
     }
     if(regatta){
         const {captureRegatta}=await import('./race-evidence.mjs');

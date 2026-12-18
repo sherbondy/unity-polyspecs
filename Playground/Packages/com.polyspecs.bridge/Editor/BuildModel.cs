@@ -88,7 +88,9 @@ namespace PolySpecs.Editor
         public bool includeAudio = true;
         /// <summary>Choose adaptive, balanced stereo, compact mono or uncompressed audio for included tracks.</summary>
         public AudioEncoding audioEncoding = AudioEncoding.Adaptive;
-        /// <summary>Space-separated origins for UnityWebRequest. HTTPS is the default. Empty disables network access in the bridge.</summary>
+        /// <summary>Optional HTTPS directory for verified binary media. Leave empty for an offline build. Build writes a Content folder and never uploads it.</summary>
+        public string contentBaseUrl = "";
+        /// <summary>Space-separated origins for UnityWebRequest. HTTPS is the default. Empty disables game HTTP requests.</summary>
         public string webOrigins = "";
         /// <summary>Subset of webOrigins running the optional same-origin HTTP endpoint. Enables explicit redirect and verb handling.</summary>
         public string webAdapterOrigins = "";
@@ -110,6 +112,8 @@ namespace PolySpecs.Editor
         public bool liveTextInput;
         /// <summary>Show delivery rate, bridge tick time and script work in a private standalone preview.</summary>
         public bool profileFrames;
+        /// <summary>Log consecutive wall time and bridge durations for Tools~/frame-times.mjs without adding a display overlay.</summary>
+        public bool recordFrameIntervals;
         /// <summary>Public application arguments baked into the Lens, after the package ID. Never include credentials.</summary>
         public string[] launchArguments = Array.Empty<string>();
         /// <summary>Additional UPM package IDs to compile from player source in standalone builds. Project scripts and third-party source packages are discovered automatically.</summary>
@@ -125,7 +129,7 @@ namespace PolySpecs.Editor
         public bool linearTransparency;
         public long budgetBytes = 23000000;
         public string packageId = "dev.polyspecs.arcade";
-        public string version = "0.15.0";
+        public string version = "1.0.0";
         public string lensStudio = "/Applications/Lens Studio.app/Contents/MacOS/Lens Studio";
         public string endpoint = "ws://127.0.0.1:7568";
         public string pairingKey = "";
@@ -144,10 +148,46 @@ namespace PolySpecs.Editor
         public bool screenPoke = true;
         /// <summary>Choose whether to reserve a hand for movement on a flat screen.</summary>
         public ScreenControls screenControls;
-        /// <summary>Optional extra buttons below the game panel. Up to six space-separated keys, for example Q E F5 F9. Empty detects keyboard actions.</summary>
+        /// <summary>Optional extra buttons below the game panel. Enter up to six KeyCode names such as Space E Mouse1 Escape, or leave empty for detection.</summary>
         public string screenKeys = "";
-        internal string[] PanelKeys=>(screenKeys??"").ToLowerInvariant()
-            .Split(new[]{' ',',','\t'},StringSplitOptions.RemoveEmptyEntries).Distinct().ToArray();
+        // Keep Inspector labels and serialized bindings independent of the
+        // current keyboard layout. Map enum names by code so aliases such as
+        // Alpha0 and actual text input ("0") share the same virtual key.
+        static readonly Dictionary<string,string> controlNames = MakeControlNames();
+
+        static Dictionary<string,string> MakeControlNames()
+        {
+            var map = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["esc"]="esc", ["enter"]="return", ["ctrl"]="ctrl", ["control"]="ctrl",
+                ["shift"]="shift", ["alt"]="alt", ["leftctrl"]="leftctrl", ["rightctrl"]="rightctrl",
+                ["pgup"]="pageup", ["pgdown"]="pagedown"
+            };
+            foreach (var name in Enum.GetNames(typeof(KeyCode)))
+            {
+                int id = (int)(KeyCode)Enum.Parse(typeof(KeyCode), name);
+                string token = id switch
+                {
+                    27 => "esc",
+                    >=33 and <=126 => char.ToLowerInvariant((char)id).ToString(),
+                    305 => "rightctrl", 306 => "leftctrl",
+                    309 => "rightcommand", 310 => "leftcommand",
+                    8 or 9 or 12 or 13 or 19 or 32 or 127 or
+                    >=256 and <=296 or >=300 and <=313 or >=315 and <=319 or
+                    >=323 and <=509 => name.ToLowerInvariant(),
+                    _ => null
+                };
+                if (token == null) continue;
+                map[name] = token;
+                map[token] = token;
+            }
+            return map;
+        }
+
+        internal string[] PanelKeys=>(screenKeys??"")
+            .Split(new[]{' ',',','\t','\r','\n'},StringSplitOptions.RemoveEmptyEntries)
+            .Select(k=>controlNames.TryGetValue(k,out var key)?key:null)
+            .Distinct().ToArray();
         [NonSerialized] internal PlayerAssetState preparedAssets;
         [NonSerialized] internal AudioVariants audioVariants;
         internal BuildOptions Copy()=>(BuildOptions)MemberwiseClone();
@@ -183,6 +223,12 @@ namespace PolySpecs.Editor
         public long payloadBytes, nativeBytes;
         public int objects, meshes, triangles, textures, scripts, methods;
         public long sourceBytes, packageBytes, budgetBytes;
+        /// <summary>Binary media bytes fetched per cold start, separate from the signed Lens size.</summary>
+        public long contentBytes;
+        /// <summary>Number of unique files to host from the exported Content folder.</summary>
+        public int contentFiles;
+        /// <summary>Lowercase SHA-256 of content.json for a build with external media. Compare before publishing the referenced pages.</summary>
+        public string contentSha256;
         public bool accepted;
         /// <summary>URP features observed on active renderers and their standalone mapping.</summary>
         public readonly List<string> rendererFeatures = new List<string>();

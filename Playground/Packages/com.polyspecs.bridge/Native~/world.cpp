@@ -260,6 +260,13 @@ struct Actor {
     void updateMass(){
         if(!dirty||!body)return;
         dirty=false;
+        // Kinematic bodies retain the last dynamic mass frame. Unity
+        // defers changes to compound inertia until simulation resumes.
+        // Concave shapes are legal here but cannot supply mass to PhysX.
+        if(kinematic){
+            body->setMass(mass);
+            return;
+        }
         auto* center=customization&1?&com:nullptr;
         if(!PxRigidBodyExt::setMassAndUpdateInertia(*body,mass,center,false)) {
             body->setMass(mass);

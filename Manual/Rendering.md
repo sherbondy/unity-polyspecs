@@ -22,7 +22,7 @@ The images cover one controlled setup. The desktop renderer in this project also
 | --- | --- | --- |
 | Albedo | Base map and tint, tiling and offset | Use the same first UV set for the auxiliary maps. |
 | Normal | Import as **Normal map** and adjust **Scale** | Red or alpha holds X, green holds Y. Try the mirrored panel. |
-| Metallic | Use the [URP channel layout](https://docs.unity3d.com/6000.0/Documentation/Manual/urp/shaders-in-universalrp-channel-packed-texture.html) | Red controls metal content. Map alpha scales smoothness. A base-alpha smoothness source uses the albedo texture instead. |
+| Metallic | Use the [URP channel layout](https://docs.unity3d.com/6000.7/Documentation/Manual/urp/shaders-in-universalrp-channel-packed-texture.html) | Red controls metal content. Map alpha scales smoothness. A base-alpha smoothness source uses the albedo texture instead. |
 | Occlusion | Green channel and **Strength** | Indirect light falls off. Direct light still reaches the surface. |
 | Emission | Enable **Emission** and choose a color and optional map | Bright values can saturate. Post-process bloom is separate. |
 | Cutout | Enable **Alpha Clipping** and set a threshold | Holes reveal the background. Surviving pixels write depth. |
@@ -44,7 +44,7 @@ This option applies to supported transparent Lit surfaces, the wrist shader and 
 
 To find an authored color, search the [UnityEngine.Color palette](https://polyspecs.dev/bindings/unityengine/#type-color--aliceBlue) by property name or hex value. The chip shows the Unity value and a checkerboard indicates transparency. Select the hex value to copy it. Check project color space and the material before comparing those bytes to a lit pixel.
 
-A material instance belongs to its renderer. Changing a shared material affects other renderers that use it. A [MaterialPropertyBlock](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MaterialPropertyBlock.html) can override selected values without creating another material.
+A material instance belongs to its renderer. Changing a shared material affects other renderers that use it. A [MaterialPropertyBlock](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/MaterialPropertyBlock.html) can override selected values without creating another material.
 
 ```csharp
 using UnityEngine;
@@ -64,7 +64,7 @@ public class FinishOnSelect : MonoBehaviour
 }
 ```
 
-Cache [Shader.PropertyToID](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Shader.PropertyToID.html) inside the running game. Save the property name in files and send the name across a connection. The Unity Editor and a running Lens can assign different numbers to the same name.
+Cache [Shader.PropertyToID](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Shader.PropertyToID.html) inside the running game. Save the property name in files and send the name across a connection. The Unity Editor and a running Lens can assign different numbers to the same name.
 
 Use `SetInteger` and `GetInteger` for a true integer. The legacy `SetInt` and `GetInt` use a float slot. Keep a single type per property ID. In a linear project, reading a block color with `GetVector` can expose the converted values.
 
@@ -76,13 +76,13 @@ The [signed test](../Validation/simulator/lit.json) assigns a material to a mesh
 
 Point, spot and directional lights support color, intensity, layer masks, local range and cone angles where applicable. Up to four light sources affect a draw. When more are active, the bridge estimates their strength at the object origin. PS107 calls attention to this limit. Split a long object or narrow the light masks if the wrong light wins. A local color-temperature change uses a sampled Unity curve when the project enables it.
 
-Indirect lighting comes from the scene’s [ambient probe](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/RenderSettings-ambientProbe.html). Add [reflection probes](Cameras.md#capture-a-reflection) to give glossy surfaces local detail. Outside the probe volumes the material can fall back to the environment. Baked lightmaps, 3D shadow maps and screen-space effects are separate from this forward lighting pass. Treat additive, multiply and premultiplied blends as approximations. On glasses, check readability against a bright room.
+Indirect lighting comes from the scene’s [ambient probe](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/RenderSettings-ambientProbe.html). Add [reflection probes](Cameras.md#capture-a-reflection) to give glossy surfaces local detail. Outside the probe volumes the material can fall back to the environment. Baked lightmaps, 3D shadow maps and screen-space effects are separate from this forward lighting pass. Treat additive, multiply and premultiplied blends as approximations. On glasses, check readability against a bright room.
 
 For 2D lights and cast shadows, use the [sprite lighting comparison](Panels.md#compare-the-captures). For XR Hands materials, see [wrist fade and fingertip colors](Rig.md#check-the-wrist-fade).
 
 ### Change the ambient probe
 
-Set `RenderSettings.ambientMode` to `AmbientMode.Custom` before supplying [a probe from C#](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/RenderSettings-ambientProbe.html). The probe is a value type. Assign it back after editing.
+Set `RenderSettings.ambientMode` to `AmbientMode.Custom` before supplying [a probe from C#](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/RenderSettings-ambientProbe.html). The probe is a value type. Assign it back after editing.
 
 ```csharp
 using UnityEngine;
@@ -105,7 +105,7 @@ The [Simulator lighting test](../Validation/simulator/ambient.json) reads the 27
 
 ## Change a mesh at runtime
 
-Attach a MeshFilter, a MeshRenderer and a readable triangle mesh. For an instance edit, get [MeshFilter.mesh](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MeshFilter-mesh.html) once. A first read creates a copy. Editing `sharedMesh` instead changes the data for other objects using that asset.
+Attach a MeshFilter, a MeshRenderer and a readable triangle mesh. For an instance edit, get [MeshFilter.mesh](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/MeshFilter-mesh.html) once. A first read creates a copy. Editing `sharedMesh` instead changes the data for other objects using that asset.
 
 ```csharp
 using UnityEngine;
@@ -142,7 +142,7 @@ The [mesh replay](../Validation/simulator/meshes.json) checks asset sharing, a g
 
 ## Override a vertex channel
 
-Use [additionalVertexStreams](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MeshRenderer-additionalVertexStreams.html) to recolor one copy of a shared model. The override belongs to its renderer. It must use the same vertex count and order as the filter. A color-only mesh needs no positions or indices.
+Use [additionalVertexStreams](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/MeshRenderer-additionalVertexStreams.html) to recolor one copy of a shared model. The override belongs to its renderer. It must use the same vertex count and order as the filter. A color-only mesh needs no positions or indices.
 
 ```csharp
 using UnityEngine;
@@ -180,22 +180,22 @@ Use a material that reads vertex colors. Put the script on just one of two objec
 
 - Declare the attributes, dimensions, formats and stream numbers with `SetVertexBufferParams`. Match the stride and order of the values in your array, list or NativeArray to that stream. Keep interleaved structs sequential. For example, a Vector3 position followed by Color32 takes 16 bytes.
 - Use `SetIndexBufferParams` with UInt16 or UInt32 and fill the buffer with `SetIndexBufferData`. Define the draw ranges with `SetSubMesh` or `SetSubMeshes`. Check the topology and base vertex of each range. Use triangles or quads.
-- For [GPU edits](GPU.md), set the buffer target before calling [GetVertexBuffer](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Mesh.GetVertexBuffer.html). Dispatch a compatible compute kernel. The graphics view can change independently of the CPU mesh. Release the handle after use and reacquire it after replacing a buffer.
+- For [GPU edits](GPU.md), set the buffer target before calling [GetVertexBuffer](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Mesh.GetVertexBuffer.html). Dispatch a compatible compute kernel. The graphics view can change independently of the CPU mesh. Release the handle after use and reacquire it after replacing a buffer.
 - The [vertex trial](../Validation/simulator/vertexroom.json) compares 31 values and four sets of nine pixels. It uses a shared base, a packed color stream, interleaved data and a compute dispatch. The comparison uses a Metal reference. Verify Vulkan on the glasses before depending on a particular layout.
 
 ### Edit several meshes with jobs
 
-Use [AcquireReadOnlyMeshData](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Mesh.AcquireReadOnlyMeshData.html) for a stable snapshot. In a Lens this can copy the mesh. Keep the set small and dispose it promptly. The upper bound is 4,096 meshes per array.
+Use [AcquireReadOnlyMeshData](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Mesh.AcquireReadOnlyMeshData.html) for a stable snapshot. In a Lens this can copy the mesh. Keep the set small and dispose it promptly. The upper bound is 4,096 meshes per array.
 
-1. Allocate writable [MeshData](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Mesh.MeshData.html) with one entry per destination. Set vertex and index layouts before requesting typed views.
+1. Allocate writable [MeshData](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Mesh.MeshData.html) with one entry per destination. Set vertex and index layouts before requesting typed views.
 2. Fill the views from C# or schedule a job and complete its dependency. Set the submesh ranges and bounds. Replacing a stream invalidates views into that stream.
-3. Pass the matching set of destinations to [ApplyAndDisposeWritableMeshData](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Mesh.ApplyAndDisposeWritableMeshData.html). Discard the borrowed views after applying. Dispose the array yourself if you abandon it before applying.
+3. Pass the matching set of destinations to [ApplyAndDisposeWritableMeshData](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Mesh.ApplyAndDisposeWritableMeshData.html). Discard the borrowed views after applying. Dispose the array yourself if you abandon it before applying.
 
-The [43-check mesh trial](../Validation/simulator/streamdata.json) covers multiple streams, jobs, snapshots, indices and LOD range data. The Lens draws the base mesh level. For camera-dependent switches between renderers, use an LODGroup. Check [bounds and resets](../Validation/simulator/extent.json) when a moving object disappears at the edge of the image. A custom [world bounds](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/Renderer-bounds.html) override must track the object or be reset with `ResetBounds`.
+The [43-check mesh trial](../Validation/simulator/streamdata.json) covers multiple streams, jobs, snapshots, indices and LOD range data. The Lens draws the base mesh level. For camera-dependent switches between renderers, use an LODGroup. Check [bounds and resets](../Validation/simulator/extent.json) when a moving object disappears at the edge of the image. A custom [world bounds](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Renderer-bounds.html) override must track the object or be reset with `ResetBounds`.
 
 ## Draw lines and rays
 
-Use one material per [LineRenderer](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/LineRenderer.html). A hit ray usually uses **View** and **Use World Space**. For a path drawn on a board, **Transform Z** keeps the stroke on the board as the viewer moves. Set local points relative to that board. World-space data already includes the board transform.
+Use one material per [LineRenderer](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/LineRenderer.html). A hit ray usually uses **View** and **Use World Space**. For a path drawn on a board, **Transform Z** keeps the stroke on the board as the viewer moves. Set local points relative to that board. World-space data already includes the board transform.
 
 ```csharp
 using UnityEngine;
@@ -222,12 +222,12 @@ public class BoardPath : MonoBehaviour
 ```
 
 - Width and color keys are evaluated at the strip points. Add a point where a narrow color or width change should be visible. XRI rays with a sampled interaction gradient add intermediate points automatically.
-- **Stretch** and **Tile** use distance along the line. **Distribute Per Segment** and **Repeat Per Segment** use point order. Compare a short segment next to a long one. **Static** uses the current distance. The bridge does not retain texture coordinates from a moving trail. See [Unity texture modes](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/LineTextureMode.html).
+- **Stretch** and **Tile** use distance along the line. **Distribute Per Segment** and **Repeat Per Segment** use point order. Compare a short segment next to a long one. **Static** uses the current distance. The bridge does not retain texture coordinates from a moving trail. See [Unity texture modes](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/LineTextureMode.html).
 - Use one unlit surface. Textures multiply the vertex colors. Custom panel shaders can read them separately. Lighting data, view alignment at extreme angles, coincident points, variable-width joins and sharp reversals can differ. The point limit is 16,384. Subdivisions are reduced above 256 per cap or join and to keep the generated mesh within 65,535 vertices.
 
-**Default-Line** uses the premultiplied particle material. [Unity’s line gradient](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/LineRenderer-colorGradient.html) affects both color and opacity. In a linear project, `applyActiveColorSpace` changes how the key colors enter the shader. A test with eight strips over two backgrounds covered 1,024 sample positions. With linear transparency enabled the [largest RGB channel difference](../Validation/simulator/ribbons.json) was one level on an 8-bit scale. Soft particles and fog remain separate.
+**Default-Line** uses the premultiplied particle material. [Unity’s line gradient](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/LineRenderer-colorGradient.html) affects both color and opacity. In a linear project, `applyActiveColorSpace` changes how the key colors enter the shader. A test with eight strips over two backgrounds covered 1,024 sample positions. With linear transparency enabled the [largest RGB channel difference](../Validation/simulator/ribbons.json) was one level on an 8-bit scale. Soft particles and fog remain separate.
 
-The [line test](../Validation/simulator/lines.json) exercises seven strips. The automated comparison uses [Unity BakeMesh](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/LineRenderer.BakeMesh.html) for positions, UVs, colors and triangle winding. Test an XRI ray separately while hovering and holding an object.
+The [line test](../Validation/simulator/lines.json) exercises seven strips. The automated comparison uses [Unity BakeMesh](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/LineRenderer.BakeMesh.html) for positions, UVs, colors and triangle winding. Test an XRI ray separately while hovering and holding an object.
 
 ## Stage and camera
 
@@ -243,11 +243,31 @@ Use generic bone tracks for characters. Give every skin valid bind poses, a root
 
 ![Skinned character in the Lens Studio preview](../docs/public/images/trail-hop.jpg)
 
-For a [Humanoid character](Humanoid.md), assign a valid Avatar and keep the skeleton accessible. See Stride Sync for built-in root motion and `OnAnimatorMove`. Generic rigs use explicit transform tracks. Review transitions at slow speed, use clip events with simple arguments and handle custom state behaviours or runtime IK separately. Lantern Trail shows skinned animation.
+For a [Humanoid character](Humanoid.md), assign a valid Avatar and keep the skeleton accessible. See Stride Sync for built-in root motion and `OnAnimatorMove`. Review transitions at slow speed, use clip events with simple arguments and handle custom state behaviours or runtime IK separately. Lantern Trail shows skinned animation.
+
+### Check a character near the camera edge
+
+Enable **Edit Bounds** on the [Skinned Mesh Renderer](https://docs.unity3d.com/6000.7/Documentation/Manual/class-SkinnedMeshRenderer.html) and play the widest animation. Include the hands, feet and any attached parts that share the mesh. The exported bounds move with **Root Bone**. If the character disappears too early, check the root assignment and the size of the box. A [world bounds override](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Renderer-bounds.html) stays fixed until you call `ResetBounds()`.
+
+Use [Cull Update Transforms](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AnimatorCullingMode.CullUpdateTransforms.html) for distant actors whose bone poses can wait until they return to view. Root motion, transitions and events continue. Choose **Always Animate** if gameplay reads offscreen bone positions. For cloth or **Update When Offscreen**, PolySpecs keeps the skin eligible for drawing. It does not recalculate an exact per-vertex box each frame.
+
+### Move a Generic rig
+
+Set up root motion in Unity’s clip importer, then check **Apply Root Motion** on the Animator. The exporter evaluates Generic `RootT`/`RootQ` and `MotionT`/`MotionQ` channels in a temporary Unity scene. It samples the clip endpoints and uses a target of 60–120 samples per second, up to 14,400 intervals. Explicit transform tracks still work for in-place animation.
+
+Let the Animator apply the movement, or consume `deltaPosition` and `deltaRotation` in [OnAnimatorMove](Humanoid.md#choose-who-moves-the-character). In the callback, use `ApplyBuiltinRootMotion()` when you want Unity’s default step. Applying the same delta again can double the movement. Compare the stride at a loop boundary, especially under a rotated parent.
+
+The [Generic motion comparison](../Validation/simulator/rootstep.json) checks automatic and script-driven movement on four actors over 150 frames. It compares both positions and rotations. For a character driven by physics, test the [controller](Physics.md) against a wall or a step as well.
+
+### Animate a component or material
+
+- Keep an Animator float parameter and a clip curve under the same name. Read the value after animation evaluation. Check `IsParameterControlledByCurve` before writing a value from code. A parameter can have a different owner during a transition. [Signals](../Validation/simulator/signals.json) covers parameter names, hashes and transition progress.
+- For animated shader properties read `Renderer.GetPropertyBlock`. A block set for a material slot takes precedence over the renderer-wide block. Updating a shared material cannot override an animated value in that block. Compare the final appearance of custom shaders separately.
+- Check RectTransform anchors, pivot and size together with layout. Exported curves can also drive CanvasGroup alpha, particle start size, speed and color, and serialized number and boolean fields on scripts. The [component comparison](../Validation/simulator/channels.json) checks 144 values including a nested field, per-slot properties and texture scale and offset. Array elements in that test retain their authored values.
 
 ### React to state changes
 
-Attach a [StateMachineBehaviour](https://docs.unity3d.com/6000.2/Documentation/ScriptReference/StateMachineBehaviour.html) to the state or sub-state machine in Unity’s Animator window. Use `OnStateEnter`, `OnStateUpdate` and `OnStateExit` for state logic. For a nested machine, also check `OnStateMachineEnter` and `OnStateMachineExit` on transitions through its entry and exit nodes.
+Attach a [StateMachineBehaviour](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/StateMachineBehaviour.html) to the state or sub-state machine in Unity’s Animator window. Use `OnStateEnter`, `OnStateUpdate` and `OnStateExit` for state logic. For a nested machine, also check `OnStateMachineEnter` and `OnStateMachineExit` on transitions through its entry and exit nodes.
 
 ```csharp
 using UnityEngine;
@@ -272,7 +292,7 @@ Read `animator.GetBehaviour<Laps>().visits` on an Animator using that controller
 
 The compiler keeps sparse position and normal changes for supported blend shapes. Compare zero, intermediate and full weights on an animated skinned mesh. The Lens [MeshBuilder](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.MeshBuilder.html) can expand a shared vertex into several triangle corners. The bridge writes all corresponding corners during updates. PS133 means the bone mapping needs repair. See the [morph test](../Validation/simulator/morphs.json).
 
-Position, rotation, scale, parent, aim and look-at constraints use their exported sources and weights. Move the source before testing locked axes, offsets and changing weights. A cycle, custom solver or a different update order can change the pose. See the [Unity position constraint](https://docs.unity3d.com/6000.0/Documentation/Manual/class-PositionConstraint.html) and [constraint trace](../Validation/simulator/constraints.json). Legacy [AnimationState](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/AnimationState.html) workflows also support selected time, speed, loop and playback calls.
+Position, rotation, scale, parent, aim and look-at constraints use their exported sources and weights. Move the source before testing locked axes, offsets and changing weights. A cycle, custom solver or a different update order can change the pose. See the [Unity position constraint](https://docs.unity3d.com/6000.7/Documentation/Manual/class-PositionConstraint.html) and [constraint trace](../Validation/simulator/constraints.json). Legacy [AnimationState](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AnimationState.html) workflows also support selected time, speed, loop and playback calls.
 
 ## Physics and collisions
 
@@ -286,12 +306,12 @@ Tidepool combines an atlas, sprite changes, ordering, flip, tint and Rigidbody2D
 
 ![Tidepool in Unity](../docs/public/images/tidepool-unity.png)
 
-For orthographic games, see [2D games](Panels.md) for editable maps, sprite masks and lighting. Check follow damping, dead zones, blends and confinement with a moving target if you use a [Cinemachine Position Composer](https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/CinemachinePositionComposer.html). The portable solver approximates camera behavior.
+For orthographic games, see [2D games](Panels.md) for editable maps, sprite masks and lighting. Check follow damping, dead zones, blends and confinement with a moving target if you use a [Cinemachine Position Composer](https://docs.unity3d.com/Packages/com.unity.cinemachine@6.7/manual/CinemachinePositionComposer.html). The portable solver approximates camera behavior.
 
 ## Effects and video
 
-- [Compare 288 particle poses](Effects.md#compare-billboard-corners) and try an emitter with mesh rotation and world collisions. Compare particle counts and trajectories with the same fixed step. The [particle test](../Validation/simulator/drag.json) covers buffer changes, velocity limits and drag. Test random ranges and bursts separately. See [Unity Limit Velocity over Lifetime](https://docs.unity3d.com/6000.0/Documentation/Manual/PartSysLimitVelOverLifeModule.html). For VFX Graph, follow the [baking steps](Projects.md).
-- Shuriken’s [Noise module](https://docs.unity3d.com/6000.0/Documentation/Manual/PartSysNoiseModule.html) uses a portable turbulence field. Tune strength, frequency, scroll and remapping at the same fixed step. Check displacement, rotation and visible quad size. The [noise test](../Validation/simulator/noise.json) covers Low, Medium and High. PS173 means individual paths can differ, even with the same random seed. Use explicit transforms for an effect that must land on a target.
+- [Compare 288 particle poses](Effects.md#compare-billboard-corners) and try an emitter with mesh rotation and world collisions. Compare particle counts and trajectories with the same fixed step. The [particle test](../Validation/simulator/drag.json) covers buffer changes, velocity limits and drag. Test random ranges and bursts separately. See [Unity Limit Velocity over Lifetime](https://docs.unity3d.com/6000.7/Documentation/Manual/PartSysLimitVelOverLifeModule.html). For VFX Graph, follow the [baking steps](Projects.md).
+- Shuriken’s [Noise module](https://docs.unity3d.com/6000.7/Documentation/Manual/PartSysNoiseModule.html) uses a portable turbulence field. Tune strength, frequency, scroll and remapping at the same fixed step. Check displacement, rotation and visible quad size. The [noise test](../Validation/simulator/noise.json) covers Low, Medium and High. PS173 means individual paths can differ, even with the same random seed. Use explicit transforms for an effect that must land on a target.
 - Assign a local VideoClip to a VideoPlayer and choose Material Override or Render Texture. Install an FFmpeg executable with libx264 on the build machine. Set `POLYSPECS_FFMPEG` to its absolute path before opening Unity if needed. PolySpecs exports a silent H.264 image stream. It omits audio tracks and metadata. A custom URL or camera-plane player needs an adapter.
 - Check the first visible frame, pause, seek, resume and final state in Preview. The Lens [video texture provider](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.VideoTextureProvider.html) can finish a seek asynchronously. See the [seek trace](../Validation/simulator/video.json).
 

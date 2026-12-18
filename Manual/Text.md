@@ -37,7 +37,7 @@ Try the chart from both distances. For a far drag, aim, pinch, move and release.
 
 For a rectangle, add **RectMask2D** to the viewport. Padding is measured from the left, bottom, right and top. You can update it when the panel changes size. Softness uses a hard edge.
 
-For a round window, put a circular **Image** and [Mask](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/script-Mask.html) on the same object. Parent the artwork and label to the window. Clear **Show Mask Graphic** to hide the writer while retaining its silhouette. Image and RawImage writers use the native stencil. Siblings can reuse bits after a masked subtree has drawn. A nested mask needs its own bit. The eight-bit buffer also serves SpriteMask bands.
+For a round window, put a circular **Image** and [Mask](https://docs.unity3d.com/Packages/com.unity.ugui@2.7/manual/script-Mask.html) on the same object. Parent the artwork and label to the window. Clear **Show Mask Graphic** to hide the writer while retaining its silhouette. Image and RawImage writers use the native stencil. Siblings can reuse bits after a masked subtree has drawn. A nested mask needs its own bit. The eight-bit buffer also serves SpriteMask bands.
 
 The Lens Studio Text2D material preset clips partial glyphs. A missing preset can hide the whole line at a boundary. A missing stencil buffer, unsupported writer or exhausted bit budget can fall back to rectangular clipping. PS222 describes the affected path. A masked visual can still accept hits at transparent corners. Set an alpha threshold on the Image if the hit region must follow the sprite. [Compare the actual mask and text captures](UI.md#compare-unity-ui-renders).
 
@@ -60,6 +60,40 @@ For dynamic measurements the exporter includes integer sizes through 64 px, sele
 
 The [Simulator check](../Validation/simulator/typepanel.json) repeats 1,296 width and height comparisons across four styles and three spacing choices. The offline test also checks 19 strings at eight sizes and each integer width from 1 to 320 against Unity’s measured wrap transitions. The [source of the test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Editor/TypePanelTrials.cs) shows exactly which strings were measured.
 
+## Update a TextMeshPro score
+
+Use a **TextMeshPro - Text (UI)** component on a world-space Canvas. Set the Event Camera, choose a font asset and start with a rectangle at least as wide as the longest score. Import **TMP Essential Resources** if Unity prompts for them. Assign the text component to the script in the Inspector.
+
+```csharp
+using TMPro;
+using UnityEngine;
+
+public sealed class RoundScore : MonoBehaviour
+{
+    [SerializeField] TextMeshProUGUI label;
+    int lastScore = -1;
+
+    public void SetScore(int points)
+    {
+        if (points == lastScore) return;
+        lastScore = points;
+        label.text = $"Score {points} / 210";
+    }
+}
+```
+
+Call `SetScore(0)` at the start of the round. Call it again after an award. Unity queues the label for a redraw. Use [ForceMeshUpdate](https://docs.unity3d.com/Packages/com.unity.ugui@2.7/api/TMPro.TMP_Text.html#TMPro_TMP_Text_ForceMeshUpdate_System_Boolean_System_Boolean_) only when another script needs the new geometry in the same frame.
+
+### Compare the two text modes
+
+In Unity 6.7, use `label.enableAdvancedText` to select the Advanced Text Generator. Keep the source face in the project for shaping. Enable native modules for the standalone Lens. Check your fallback fonts with the actual names, accents and scripts in your game. The Lens can only choose among embedded faces. A static atlas without its source uses the saved glyph metrics and pair adjustments.
+
+The bridge compiles managed TextMeshPro code from the installed package. The standalone TextCore runtime uses FreeType to read and rasterize faces, HarfBuzz for shaping and SheenBidi for bidirectional runs. This work happens on the Lens. Font data and native code count toward the [build budget](Build.md).
+
+The [Score Card trial](../Validation/simulator/scorecard.json) compares counts, vertex positions and preferred sizes for four strings in each mode. It then changes a score 30 times. Try a long score and turn your wrist while scoring. Check [the time between frames](Performance.md#inspect-a-flight) during the redraws.
+
+The [host comparison](../Validation/text-layout.json) covers 152 layouts with one source face and 20 editing strings. Two layouts differed by more than 1/32 point. The largest difference was 0.046875 points. With an ellipsis, a hidden character can lack a line. PolySpecs places its cursor on the last visible row. The comparison checks the visible geometry and tests the fallback separately. Test your own fonts, rich text, fallback chains and keyboard composition on SPECS.
+
 ## Verify a dynamic font
 
 For a label that builds its own glyph mesh, include the font source in Unity and enable native modules in the standalone build. Check the font license before distributing that source. Try a short line with close pairs such as **AV**, a combining accent and a word that nearly reaches the line break. Inspect the wrap, spacing and material on the Lens alongside the Unity player.
@@ -71,6 +105,8 @@ See the [package comparisons](Packages.md#compare-the-scenes) for measured text 
 ## Connect the field
 
 Create an **Input Field** under the Canvas. Assign the value label to **Text Component** and a separate graphic to **Placeholder**. Set line type to **Single Line**, content type to **Alphanumeric** and character limit to **3**. Disable rich text on the value label. Keep the Send button reachable when a keyboard covers the field.
+
+With uGUI 2.7, the character limit counts accepted characters when you assign text. For example, an alphanumeric field with a limit of three accepts `LEF` from `L*EF`. Validate on submission too, especially when the field has its own callback.
 
 This example avoids duplicate listeners after the panel is reopened. Use `SetTextWithoutNotify` when clearing a value from inside a callback. Update the button explicitly after a silent change.
 
