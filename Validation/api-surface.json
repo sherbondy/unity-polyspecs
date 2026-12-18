@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "c17a8a786d2da842e8b99b568c0400e5ea4cb9824ae474431760bf099fa5c188",
+  "sourcesSha256": "0a1def750fe0a9f529ddf4c330e184bd8e0620d1e38d9d3339d828c4f98258e8",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 10871,
-      "matchingNameUnused": 8911
+      "matchingName": 11003,
+      "matchingNameUnused": 9043
     },
     "Unity packages": {
       "methods": 35861,
@@ -7369,6 +7369,115 @@
           1,
           1,
           1
+        ]
+      }
+    },
+    "BoneWeight": {
+      "totals": [
+        21,
+        0,
+        0
+      ],
+      "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "get_boneIndex0": [
+          1,
+          0,
+          0
+        ],
+        "get_boneIndex1": [
+          1,
+          0,
+          0
+        ],
+        "get_boneIndex2": [
+          1,
+          0,
+          0
+        ],
+        "get_boneIndex3": [
+          1,
+          0,
+          0
+        ],
+        "get_weight0": [
+          1,
+          0,
+          0
+        ],
+        "get_weight1": [
+          1,
+          0,
+          0
+        ],
+        "get_weight2": [
+          1,
+          0,
+          0
+        ],
+        "get_weight3": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
+        "set_boneIndex0": [
+          1,
+          0,
+          0
+        ],
+        "set_boneIndex1": [
+          1,
+          0,
+          0
+        ],
+        "set_boneIndex2": [
+          1,
+          0,
+          0
+        ],
+        "set_boneIndex3": [
+          1,
+          0,
+          0
+        ],
+        "set_weight0": [
+          1,
+          0,
+          0
+        ],
+        "set_weight1": [
+          1,
+          0,
+          0
+        ],
+        "set_weight2": [
+          1,
+          0,
+          0
+        ],
+        "set_weight3": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -17485,6 +17594,90 @@
         ]
       }
     },
+    "ImageConversion": {
+      "totals": [
+        20,
+        0,
+        0
+      ],
+      "members": {
+        "EncodeArrayToEXR": [
+          1,
+          0,
+          0
+        ],
+        "EncodeArrayToJPG": [
+          1,
+          0,
+          0
+        ],
+        "EncodeArrayToPNG": [
+          1,
+          0,
+          0
+        ],
+        "EncodeArrayToTGA": [
+          1,
+          0,
+          0
+        ],
+        "EncodeNativeArrayToEXR": [
+          1,
+          0,
+          0
+        ],
+        "EncodeNativeArrayToJPG": [
+          1,
+          0,
+          0
+        ],
+        "EncodeNativeArrayToPNG": [
+          1,
+          0,
+          0
+        ],
+        "EncodeNativeArrayToTGA": [
+          1,
+          0,
+          0
+        ],
+        "EncodeToEXR": [
+          2,
+          0,
+          0
+        ],
+        "EncodeToJPG": [
+          2,
+          0,
+          0
+        ],
+        "EncodeToPNG": [
+          1,
+          0,
+          0
+        ],
+        "EncodeToTGA": [
+          1,
+          0,
+          0
+        ],
+        "LoadImage": [
+          4,
+          0,
+          0
+        ],
+        "get_EnableLegacyPngGammaRuntimeLoadBehavior": [
+          1,
+          0,
+          0
+        ],
+        "set_EnableLegacyPngGammaRuntimeLoadBehavior": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Input": {
       "totals": [
         60,
@@ -24760,6 +24953,30 @@
           0
         ],
         "set_additionalVertexStreams": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "MipmapLimitDescriptor": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "get_groupName": [
+          1,
+          0,
+          0
+        ],
+        "get_useMipmapLimit": [
           1,
           0,
           0
@@ -43363,6 +43580,35 @@
         ]
       }
     },
+    "SecondarySpriteTexture": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Shader": {
       "totals": [
         111,
@@ -43976,6 +44222,76 @@
         5
       ],
       "members": {
+        "AddScriptableObject": [
+          1,
+          0,
+          0
+        ],
+        "Create": [
+          7,
+          0,
+          0
+        ],
+        "GetPhysicsShape": [
+          1,
+          0,
+          0
+        ],
+        "GetPhysicsShapeCount": [
+          1,
+          0,
+          0
+        ],
+        "GetPhysicsShapePointCount": [
+          1,
+          0,
+          0
+        ],
+        "GetScriptableObjects": [
+          1,
+          0,
+          0
+        ],
+        "GetScriptableObjectsCount": [
+          1,
+          0,
+          0
+        ],
+        "GetSecondaryTextureCount": [
+          1,
+          0,
+          0
+        ],
+        "GetSecondaryTextures": [
+          1,
+          0,
+          0
+        ],
+        "OverrideGeometry": [
+          1,
+          0,
+          0
+        ],
+        "OverridePhysicsShape": [
+          1,
+          0,
+          0
+        ],
+        "RemoveScriptableObjectAt": [
+          1,
+          0,
+          0
+        ],
+        "SetScriptableObjectAt": [
+          1,
+          0,
+          0
+        ],
+        "get_associatedAlphaSplitTexture": [
+          1,
+          0,
+          0
+        ],
         "get_border": [
           1,
           0,
@@ -43985,6 +44301,21 @@
           1,
           1,
           1
+        ],
+        "get_packed": [
+          1,
+          0,
+          0
+        ],
+        "get_packingMode": [
+          1,
+          0,
+          0
+        ],
+        "get_packingRotation": [
+          1,
+          0,
+          0
         ],
         "get_pivot": [
           1,
@@ -44001,10 +44332,40 @@
           1,
           1
         ],
+        "get_spriteAtlasTextureScale": [
+          1,
+          0,
+          0
+        ],
         "get_texture": [
           1,
           1,
           1
+        ],
+        "get_textureRect": [
+          1,
+          0,
+          0
+        ],
+        "get_textureRectOffset": [
+          1,
+          0,
+          0
+        ],
+        "get_triangles": [
+          1,
+          0,
+          0
+        ],
+        "get_uv": [
+          1,
+          0,
+          0
+        ],
+        "get_vertices": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -44089,6 +44450,16 @@
         5
       ],
       "members": {
+        "RegisterSpriteChangeCallback": [
+          1,
+          0,
+          0
+        ],
+        "UnregisterSpriteChangeCallback": [
+          1,
+          0,
+          0
+        ],
         "get_adaptiveModeThreshold": [
           1,
           0,
@@ -58802,10 +59173,30 @@
           3,
           3
         ],
+        "ClearMinimumMipmapLevel": [
+          1,
+          0,
+          0
+        ],
+        "ClearRequestedMipmapLevel": [
+          1,
+          0,
+          0
+        ],
+        "Compress": [
+          1,
+          0,
+          0
+        ],
         "CopyPixels": [
           3,
           1,
           1
+        ],
+        "GenerateAtlas": [
+          1,
+          0,
+          0
         ],
         "GetPixel": [
           2,
@@ -58837,10 +59228,20 @@
           2,
           2
         ],
+        "IsRequestedMipmapLevelLoaded": [
+          1,
+          0,
+          0
+        ],
         "LoadRawTextureData": [
           3,
           3,
           3
+        ],
+        "PackTextures": [
+          3,
+          0,
+          0
         ],
         "ReadPixels": [
           2,
@@ -58851,6 +59252,11 @@
           3,
           2,
           2
+        ],
+        "Resize": [
+          3,
+          0,
+          0
         ],
         "SetPixel": [
           2,
@@ -58872,7 +59278,22 @@
           3,
           3
         ],
+        "get_activeMipmapLimit": [
+          1,
+          0,
+          0
+        ],
         "get_blackTexture": [
+          1,
+          0,
+          0
+        ],
+        "get_calculatedMipmapLevel": [
+          1,
+          0,
+          0
+        ],
+        "get_desiredMipmapLevel": [
           1,
           0,
           0
@@ -58887,12 +59308,37 @@
           0,
           0
         ],
+        "get_ignoreMipmapLimit": [
+          1,
+          0,
+          0
+        ],
         "get_isReadable": [
           1,
           0,
           0
         ],
         "get_linearGrayTexture": [
+          1,
+          0,
+          0
+        ],
+        "get_loadedMipmapLevel": [
+          1,
+          0,
+          0
+        ],
+        "get_loadingMipmapLevel": [
+          1,
+          0,
+          0
+        ],
+        "get_minimumMipmapLevel": [
+          1,
+          0,
+          0
+        ],
+        "get_mipmapLimitGroup": [
           1,
           0,
           0
@@ -58907,10 +59353,45 @@
           0,
           0
         ],
+        "get_requestedMipmapLevel": [
+          1,
+          0,
+          0
+        ],
+        "get_streamingMipmaps": [
+          1,
+          0,
+          0
+        ],
+        "get_streamingMipmapsPriority": [
+          1,
+          0,
+          0
+        ],
+        "get_vtOnly": [
+          1,
+          0,
+          0
+        ],
         "get_whiteTexture": [
           1,
           1,
           1
+        ],
+        "set_ignoreMipmapLimit": [
+          1,
+          0,
+          0
+        ],
+        "set_minimumMipmapLevel": [
+          1,
+          0,
+          0
+        ],
+        "set_requestedMipmapLevel": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -60926,6 +61407,163 @@
           1
         ],
         "set_up": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "U2D.SpriteBone": {
+      "totals": [
+        14,
+        0,
+        0
+      ],
+      "members": {
+        "get_color": [
+          1,
+          0,
+          0
+        ],
+        "get_guid": [
+          1,
+          0,
+          0
+        ],
+        "get_length": [
+          1,
+          0,
+          0
+        ],
+        "get_name": [
+          1,
+          0,
+          0
+        ],
+        "get_parentId": [
+          1,
+          0,
+          0
+        ],
+        "get_position": [
+          1,
+          0,
+          0
+        ],
+        "get_rotation": [
+          1,
+          0,
+          0
+        ],
+        "set_color": [
+          1,
+          0,
+          0
+        ],
+        "set_guid": [
+          1,
+          0,
+          0
+        ],
+        "set_length": [
+          1,
+          0,
+          0
+        ],
+        "set_name": [
+          1,
+          0,
+          0
+        ],
+        "set_parentId": [
+          1,
+          0,
+          0
+        ],
+        "set_position": [
+          1,
+          0,
+          0
+        ],
+        "set_rotation": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "U2D.SpriteDataAccessExtensions": {
+      "totals": [
+        11,
+        0,
+        0
+      ],
+      "members": {
+        "GetBindPoses": [
+          1,
+          0,
+          0
+        ],
+        "GetBones": [
+          1,
+          0,
+          0
+        ],
+        "GetIndices": [
+          1,
+          0,
+          0
+        ],
+        "GetVertexAttribute": [
+          1,
+          0,
+          0
+        ],
+        "GetVertexCount": [
+          1,
+          0,
+          0
+        ],
+        "HasVertexAttribute": [
+          1,
+          0,
+          0
+        ],
+        "SetBindPoses": [
+          1,
+          0,
+          0
+        ],
+        "SetBones": [
+          1,
+          0,
+          0
+        ],
+        "SetIndices": [
+          1,
+          0,
+          0
+        ],
+        "SetVertexAttribute": [
+          1,
+          0,
+          0
+        ],
+        "SetVertexCount": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "U2D.SpriteRendererDataAccessExtensions": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "DeactivateDeformableBuffer": [
           1,
           0,
           0

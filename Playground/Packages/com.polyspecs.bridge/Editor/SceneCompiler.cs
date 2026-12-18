@@ -221,6 +221,7 @@ namespace PolySpecs.Editor
                 CompleteDirectors();
                 scripts.CapturePlayableClips=ExportPlayableClips;
                 scripts.IncludeRenderers=()=>{CaptureRendererCatalog();CapturePending();};
+                scripts.IncludeSpriteObjects=()=>{assets.SpriteObjects(ScriptableReference);CapturePending();};
                 scripts.SliceSceneLoads=Standalone&&Bundled;
                 program=scripts.Compile();
                 if(scripts.loadSteps.Count!=0)data["loadSteps"]=scripts.loadSteps;
@@ -291,6 +292,12 @@ namespace PolySpecs.Editor
                 if(scripts.UsesStyleNames)Toolkit()["propertyIds"]=PanelPropertyIds();
                 if(scripts.UsesPainter)data["painter"]=true;
                 if(scripts.UsesPanelData)data["panelData"]=true;
+                if(scripts.UsesImageNative){
+                    if(!options.native)report.Error("PS466","Image conversion","Enable the native backend for LoadImage, image encoding, texture atlases and compression.");
+                    data["imageNative"]=true;
+                }
+                if(scripts.UsesImageApi)data["imageAPI"]=true;
+                if(scripts.UsesTextureAtlas)data["atlasAPI"]=true;
                 if(scripts.UsesPixels){
                     data["pixels"]=true;
                     report.Warn("PS153",scene.name,"Readable textures keep their CPU bytes and mip levels within a 16 MiB working set. Apply uploads the base level as RGBA8. Check filtering and high dynamic range in Preview.");
@@ -594,7 +601,19 @@ namespace PolySpecs.Editor
                 program.Contains("\"get_border\"")||program.Contains("\"SpriteRenderer\"")&&program.Contains("_size\"")))
                 data["slices"]=true;
             if(data["tileCollision"]!=null)CaptureCellShapes(program.Contains("\"set_sprite\""));
-            if(data["slices"]!=null)assets.SpriteRects();
+            if(assets.HasSpriteBlend||Standalone&&scripts.UsesSpriteBlend){
+                data["spriteBlend"]=true;
+                data["morphs"]=true;
+            }
+            if(Standalone&&scripts.UsesSpriteApi){
+                data["spriteAPI"]=true;
+                if(scripts.UsesSpriteStreams)data["spriteStreams"]=true;
+                assets.SpriteDetails(scripts);
+            }else if(data["slices"]!=null)assets.SpriteRects();
+            if(Standalone&&(scripts.UsesSpriteStreams||assets.spriteColors)){
+                data["spriteColors"]=true;
+                if(QualitySettings.activeColorSpace==ColorSpace.Gamma)data["gammaSprites"]=true;
+            }
             if(data["toolkit"]!=null)assets.PanelSprites();
             if(Standalone)CaptureLegacyInput();
             if(Standalone&&data["hasDisplay"]!=null)
@@ -658,7 +677,7 @@ namespace PolySpecs.Editor
             if(data["pixels"]!=null)assets.CapturePixelBlocks(data,scripts.UsesTextureReadback);
             if(assets.cubeAtlases!=0){
                 report.textures+=assets.cubeAtlases;
-                report.Warn("PS452",scene.name,assets.cubeAtlases+" lighting atlases use RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data.");
+                report.Warn("PS452",scene.name,assets.cubeAtlases+(assets.cubeAtlases==1?" lighting atlas uses":" lighting atlases use")+" RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data.");
             }
             if(Standalone&&!live&&collisionMeshIds.Count>0)PackCollisionMeshes();
             if(Standalone&&!live&&editableIds.Count>0)PackEditableMeshes();
@@ -937,6 +956,10 @@ namespace PolySpecs.Editor
                 }
                 n["kind"]="SpriteRenderer";n["parts"]=assets.SpriteParts(sr.sprite,sr.color);
                 n["sprite"]=assets.SpriteId(sr.sprite);
+#if UNITY_6000_7_OR_NEWER
+                if(sr.sprite&&sr.sprite.blendShapeCount>0)
+                    n["spriteWeights"]=new JArray(Enumerable.Range(0,sr.sprite.blendShapeCount).Select(sr.GetBlendShapeWeight));
+#endif
                 SpriteRig(n,sr,path);
                 if(sr.spriteSortPoint==SpriteSortPoint.Pivot)n["sortPivot"]=true;
                 n["flipX"]=sr.flipX;n["flipY"]=sr.flipY;n["order"]=sr.sortingOrder;

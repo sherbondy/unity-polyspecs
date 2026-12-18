@@ -25,7 +25,7 @@ namespace PolySpecs.Editor
         public readonly JObject textureInfo=new JObject();
         internal readonly Dictionary<Sprite,int> spriteCache=new Dictionary<Sprite,int>();
         readonly Dictionary<Material,int> materialIds=new Dictionary<Material,int>();
-        internal bool highlights,fingers,legacyLines,transparentLit,distanceFields;
+        internal bool highlights,fingers,legacyLines,transparentLit,distanceFields,spriteColors;
         readonly Dictionary<Texture,string> linearMasks=new Dictionary<Texture,string>();
         readonly Dictionary<Texture,string> textureCache=new Dictionary<Texture,string>();
         readonly Dictionary<AudioClip,string> audioCache=new Dictionary<AudioClip,string>();
@@ -434,6 +434,13 @@ namespace PolySpecs.Editor
                     if(image.anisoLevel!=1)info["anisoLevel"]=image.anisoLevel;
                     if(image.mipMapBias!=0)info["mipMapBias"]=image.mipMapBias;
                     if(image.alphaIsTransparency)info["alphaIsTransparency"]=true;
+                    if(image.streamingMipmaps){
+                        info["streamingMipmaps"]=true;
+                        info["streamingMipmapsPriority"]=image.streamingMipmapsPriority;
+                    }
+                    if(image.ignoreMipmapLimit)info["ignoreMipmapLimit"]=true;
+                    if(image.vtOnly)info["vtOnly"]=true;
+                    if(!string.IsNullOrEmpty(image.mipmapLimitGroup))info["mipmapLimitGroup"]=image.mipmapLimitGroup;
                 }
                 cache.Add(t,key);return key;
             }
@@ -478,7 +485,29 @@ namespace PolySpecs.Editor
         {
             if(!sprite)return -1;
             if(spriteCache.TryGetValue(sprite,out int index))return index;
-            var points=sprite.vertices.Select(x=>(Vector3)x).ToArray();
+            var points=sprite.GetVertexAttribute<Vector3>(VertexAttribute.Position).ToArray();
+            var normals=sprite.HasVertexAttribute(VertexAttribute.Normal)
+                ?sprite.GetVertexAttribute<Vector3>(VertexAttribute.Normal).ToArray()
+                :Enumerable.Repeat(Vector3.back,points.Length).ToArray();
+            byte[] colors=null,tangents=null;
+            if(sprite.HasVertexAttribute(VertexAttribute.Color)){
+                var channel=sprite.GetVertexAttribute<Color32>(VertexAttribute.Color);
+                colors=new byte[points.Length*4];
+                for(int i=0;i<channel.Length;i++){
+                    var c=channel[i];
+                    colors[i*4]=c.r;colors[i*4+1]=c.g;colors[i*4+2]=c.b;colors[i*4+3]=c.a;
+                }
+                spriteColors=true;
+            }
+            var uv=sprite.uv;
+            var indices=sprite.triangles;
+            if(sprite.HasVertexAttribute(VertexAttribute.Tangent)){
+                var src=sprite.GetVertexAttribute<Vector4>(VertexAttribute.Tangent);
+                using var data=new NativeArray<Vector4>(src.Length,Allocator.Temp);
+                src.CopyTo(data);
+                tangents=TangentFrame(points.ToList(),normals.ToList(),uv.ToList(),indices.ToList(),
+                    Enumerable.Range(0,points.Length).ToList(),data);
+            }
             JObject skin=null;
             if(sprite.HasVertexAttribute(VertexAttribute.BlendWeight)&&sprite.GetBindPoses().Length>0)
             {
@@ -486,7 +515,7 @@ namespace PolySpecs.Editor
                 catch(Exception ex)when(ex is InvalidDataException||ex is UnityException||ex is InvalidOperationException)
                 {report.Warn("PS141",sprite.name,ex.Message+" Using the undeformed sprite.");}
             }
-            var id=Store(sprite.name,points,Enumerable.Repeat(Vector3.back,points.Length).ToArray(),sprite.uv,sprite.triangles,skin);
+            var id=Store(sprite.name,points,normals,uv,indices,skin,tangent:tangents,colors:colors);
             var rect=sprite.rect;
             index=sprites.Count;
             sprites.Add(new JObject{{"name",sprite.name},{"mesh",id},{"texture",TextureId(sprite.texture)},
@@ -501,6 +530,8 @@ namespace PolySpecs.Editor
                 if(bones.Length==count)sprites[index]["boneNames"]=new JArray(bones.Select(b=>b.name));
             }
             spriteCache.Add(sprite,index);
+            SpriteObjects(sprite,index);
+            SpriteBlendData(sprite,index);
             return index;
         }
         // UI Toolkit paints in a unit rectangle. Keep the sprite's actual

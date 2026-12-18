@@ -135,7 +135,7 @@ namespace PolySpecs.Editor
                                 (source,dest)=>RunStudio(chosen.lensStudio,source,dest));
                             PackageVerifier.Verify(file,chosen,report,compiler?.data["navMesh"]?["builder"]!=null,
                                 compiler?.data["fontEngine"]?["native"]!=null,
-                                (compiler?.data["compute"]?["shaders"] as JObject)?.Count>0,compiler?.plugin!=null,compiler?.data["archive"]!=null,compiler?.data["fabric"]!=null,StreamAudio(compiler),compiler?.data["world2D"]?["nativeStep"]!=null);
+                                (compiler?.data["compute"]?["shaders"] as JObject)?.Count>0,compiler?.plugin!=null,compiler?.data["archive"]!=null,compiler?.data["fabric"]!=null,StreamAudio(compiler),compiler?.data["world2D"]?["nativeStep"]!=null,compiler?.data["imageNative"]!=null);
                             bool over=report.packageBytes>chosen.Budget;
                             bool smaller=chosen.fitTextures&&report.textureLimit>64&&report.textures>0;
                             checks.Add(new JObject{{"textureLimit",report.textureLimit},{"audio",chosen.audioEncoding.ToString()},
@@ -289,10 +289,34 @@ namespace PolySpecs.Editor
                 Emit("result = vec4(mixed, opacity);");
             });
         }
-        // Generate the extra texture connection in the developer's own Code
-        // Node preset. The pixel program is shared between sprites and batched
-        // tile meshes, with vertex tint enabled only where a color stream exists.
-        static void LightSurface(string assets,string presets,bool batch,bool linear,JArray styles)
+        // Bilinear filtering in a Linear project must decode each sRGB texel
+        // before interpolating. Panel materials write display-encoded RGB.
+        // alpha stays linear throughout. The pass also accepts linear textures
+        // and point filtering, both of which need only a single sample.
+        static void SampleSprite(Action<string> emit)
+        {
+            string Decode(string v)=>"mix("+v+"/12.92,pow(max(("+v+"+0.055)/1.055,vec3(0.0)),vec3(2.4)),step(vec3(0.04045),"+v+"))";
+            emit("vec2 uv=system.getSurfaceUVCoord0();");
+            emit("vec4 ink;");
+            emit("if(texelInfoInput.z>1.5){");
+            emit("    vec2 coords=uv*texelInfoInput.xy-0.5;");
+            emit("    vec2 blendUV=fract(coords);");
+            emit("    vec2 st=floor(coords)+0.5;");
+            for(int i=0;i<4;i++){
+                string v="tap"+i;
+                emit("    vec4 "+v+"=baseTexture.sample((st+vec2("+(i&1)+".0,"+(i>>1)+".0))/texelInfoInput.xy);");
+                emit("    "+v+".rgb="+Decode(v+".rgb")+";");
+            }
+            emit("    ink=mix(mix(tap0,tap1,blendUV.x),mix(tap2,tap3,blendUV.x),blendUV.y);");
+            emit("}else{");
+            emit("    ink=baseTexture.sample(uv);");
+            emit("    if(texelInfoInput.z>0.5)ink.rgb="+Decode("ink.rgb")+";");
+            emit("}");
+        }
+
+        // Use the same shading for individual sprites and tile batches.
+
+        static void LightSurface(string assets,string presets,bool batch,bool linear,JArray styles,bool colors=false)
         {
             PanelSurface(assets,presets,batch?"litBatch":"litSprite",batch?20:10,(Texture,Emit)=>{
                 string Decode(string c)=>linear?"mix("+c+" / 12.92, pow(("+c+" + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), "+c+"))":c;
@@ -302,6 +326,13 @@ namespace PolySpecs.Editor
                 if(batch)Emit("surfaceColor *= system.getSurfaceColor();");
                 Emit("vec3 c = max(surfaceColor.rgb, vec3(0.0));");
                 Emit("vec3 albedo = "+Decode("c")+";");
+                if(colors){
+                    Emit("if(spriteVertexInput.x>0.5){");
+                    Emit("    vec4 tint=system.getSurfaceColor();");
+                    Emit("    albedo*=tint.rgb;");
+                    Emit("    surfaceColor.a*=tint.a;");
+                    Emit("}");
+                }
                 if(masked){
                     Texture("spriteMask","Sprite mask");
                     Emit("vec4 maskValue = spriteMaskInput.sample(uv);");
@@ -339,7 +370,7 @@ namespace PolySpecs.Editor
                     Emit("shaded = mix(12.92 * shaded, 1.055 * pow(shaded, vec3(0.416666667)) - 0.055, step(vec3(0.0031308), shaded));");
                 }
                 Emit("result = vec4(shaded, surfaceColor.a);");
-            });
+            },parameters:colors?new[]{"spriteVertex"}:null);
         }
         static void PanelSurface(string assets,string presets,string slot,int first,Action<Action<string,string>,Action<string>> compile,bool contour=false,
             string[] parameters=null)
@@ -558,8 +589,11 @@ namespace PolySpecs.Editor
             }else if(scene?.data["canvasOrder"]!=null)js.AppendLine(Source("canvasMasks.js"));
             bool graphics=scene?.data["nodes"] is JArray list&&list.Any(n=>
                 (string)n["kind"]=="UI.Image"||(string)n["kind"]=="UI.RawImage");
+            bool spriteColors=scene?.data["spriteColors"]!=null;
+            bool sprites=!live&&(QualitySettings.activeColorSpace==ColorSpace.Linear||spriteColors)&&
+                (scene?.data["spriteAPI"]!=null||scene?.data["nodes"] is JArray items&&items.Any(n=>(string)n["kind"]=="SpriteRenderer"));
             bool layers=!live&&options.linearTransparency&&QualitySettings.activeColorSpace==ColorSpace.Linear&&
-                (graphics||scene?.assets.transparentLit==true||scene?.assets.fingers==true||scene?.assets.legacyLines==true);
+                (graphics||sprites||scene?.assets.transparentLit==true||scene?.assets.fingers==true||scene?.assets.legacyLines==true);
             if(layers){
                 Copy(Path.Combine(source,"Screen~"),assets);
                 js.AppendLine("// @input Asset.Texture sceneColor");
@@ -567,12 +601,16 @@ namespace PolySpecs.Editor
                 File.WriteAllText(stage,File.ReadAllText(stage).Replace("  ScriptTypes:",
                     "      sceneColor: !<reference.Texture> 9df4989e-fc47-41ac-a23e-768db40487d4\n  ScriptTypes:"));
             }
+            if(sprites&&!layers){
+                GraphicSurface(assets,presets,false,spriteColors,QualitySettings.activeColorSpace==ColorSpace.Linear);
+                js.AppendLine("// @input Asset.Material spriteColor");
+            }
             if(scene?.assets.distanceFields==true){
                 DistanceSurface(assets,presets);
                 js.AppendLine("// @input Asset.Material distanceField");
             }
-            if(layers&&graphics){
-                GraphicSurface(assets,presets);
+            if(layers&&(graphics||sprites)){
+                GraphicSurface(assets,presets,true,spriteColors,true);
                 js.AppendLine("// @input Asset.Material graphicLayer");
             }
             if(live||scene?.data["forward"]!=null){
@@ -638,7 +676,7 @@ namespace PolySpecs.Editor
                         }
                     }
                 }
-                LightSurface(assets,presets,false,linear,styles);
+                LightSurface(assets,presets,false,linear,styles,spriteColors);
                 LightSurface(assets,presets,true,linear,styles);
                 js.AppendLine("// @input Asset.Material litSprite\n// @input Asset.Material litBatch");
                 js.AppendLine(Source("lightPass.js"));
@@ -789,6 +827,11 @@ namespace PolySpecs.Editor
             if(scene?.data["jsonData"]!=null)js.AppendLine(Source("jsonData.js"));
             if(scene?.data["storage"]!=null)js.AppendLine(Source("storage.js"));
             if(scene?.data["pixels"]!=null)js.AppendLine(Source("pixels.js"));
+            if(scene?.data["imageAPI"]!=null)js.AppendLine(Source("imageConversion.js"));
+            if(scene?.data["atlasAPI"]!=null)js.AppendLine(Source("textureAtlas.js"));
+            if(scene?.data["spriteAPI"]!=null)js.AppendLine(Source("spriteAssets.js"));
+            if(scene?.data["spriteBlend"]!=null)js.AppendLine(Source("spriteBlend.js"));
+            if(scene?.data["spriteStreams"]!=null)js.AppendLine(Source("spriteStreams.js"));
             if(scene?.data["cubemaps"]!=null)js.AppendLine(Source("cubemaps.js"));
             if(scene?.data["probes"]!=null)js.AppendLine(Source("reflectionProbes.js"));
             if(scene?.data["graphs"]!=null)js.AppendLine(Source("graphs.js"));
@@ -898,6 +941,7 @@ namespace PolySpecs.Editor
             }
             bool bakeNav=scene?.data["navMesh"]?["builder"]!=null;
             bool faces=scene?.data["fontEngine"]?["native"]!=null;
+            if(scene?.data["imageNative"]!=null)IncludeNotice("images","Image codecs");
             if(scene?.data["archive"]!=null){
                 IncludeNotice("lz4","LZ4");
                 notices.AppendLine("Public-domain LZMA decoder by Igor Pavlov and SpookyHash V2 by Bob Jenkins.");
@@ -927,7 +971,7 @@ namespace PolySpecs.Editor
             File.WriteAllText(Path.Combine(Path.GetDirectoryName(project),"Licenses.txt"),noticeText);
             js.Append("var polyNotices=").Append(Quote(noticeText)).AppendLine(";");
             js.AppendLine(string.IsNullOrEmpty(options.extension)?Source("extension.js"):File.ReadAllText(options.extension));
-            string library="null",navigation="null",fontLibrary="null",computeLibrary="null",pluginLibrary="null",archiveLibrary="null",clothLibrary="null",planarLibrary="null";
+            string library="null",navigation="null",fontLibrary="null",computeLibrary="null",pluginLibrary="null",archiveLibrary="null",clothLibrary="null",planarLibrary="null",imageLibrary="null";
             if(options.native)
             {
                 var dir=Path.Combine(assets,"NativeModules");
@@ -959,6 +1003,13 @@ namespace PolySpecs.Editor
                         File.Copy(src,Path.Combine(dir,file));
                     }
                     computeLibrary="requireAsset('./NativeModules/libpolyspecscompute.so')";
+                }
+                if(scene?.data["imageNative"]!=null){
+                    foreach(string file in new[]{"libpolyspecsimages.so","libpolyspecsimages.dylib"}){
+                        var src=Path.Combine(source,"Native~","prebuilt",file);
+                        File.Copy(src,Path.Combine(dir,file));
+                    }
+                    imageLibrary="requireAsset('./NativeModules/libpolyspecsimages.so')";
                 }
                 if(scene?.data["archive"]!=null){
                     foreach(string file in new[]{"libpolyspecsarchive.so","libpolyspecsarchive.dylib"}){
@@ -1072,7 +1123,7 @@ namespace PolySpecs.Editor
                 }
                 js.AppendLine("};");
             }
-            js.AppendLine("polyHost(polyConfig,"+library+",polyTracks,polyExtension,"+(tracking?"polyHands":"null")+","+navigation+(planarLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary+","+clothLibrary+","+planarLibrary:clothLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary+","+clothLibrary:archiveLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary:pluginLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary:computeLibrary!="null"?","+fontLibrary+","+computeLibrary:faces?","+fontLibrary:"")+");");
+            js.AppendLine("polyHost(polyConfig,"+library+",polyTracks,polyExtension,"+(tracking?"polyHands":"null")+","+navigation+(imageLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary+","+clothLibrary+","+planarLibrary+","+imageLibrary:planarLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary+","+clothLibrary+","+planarLibrary:clothLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary+","+clothLibrary:archiveLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary:pluginLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary:computeLibrary!="null"?","+fontLibrary+","+computeLibrary:faces?","+fontLibrary:"")+");");
             File.WriteAllText(Path.Combine(assets,"Bridge.js"),js.ToString(),new UTF8Encoding(false));
             report.sourceBytes=Directory.GetFiles(project,"*",SearchOption.AllDirectories).Sum(f=>new FileInfo(f).Length);
         }

@@ -85,11 +85,22 @@ namespace PolySpecs.Editor
             if(InlineStorage(element))return;
             if(element.IsGenericType&&element.Namespace=="Unity.Collections")
                 throw new NotSupportedException("Nested native containers are unsupported.");
-            if(!element.IsPrimitive&&!element.IsEnum&&!scripts.Contains(element.Assembly)&&!BufferElement(element))
-                throw new NotSupportedException("Unsupported native element "+TypeKey(element)+".");
-            if(scripts.Contains(element.Assembly)&&element.IsValueType&&!element.IsEnum)
-                foreach(var field in element.GetFields(BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Instance))
-                    CheckNativeElement(field.FieldType);
+            if(element.IsPrimitive||element.IsEnum||BufferElement(element))return;
+            var fields=element.GetFields(BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Instance);
+            // Plain public records from engine modules and referenced assemblies
+            // have the same field semantics as a struct in the game's source.
+            // Keep opaque handles, pointers, overlapping storage and hidden
+            // implementation fields out of this path, including in nested records.
+            if(!scripts.Contains(element.Assembly)){
+                if(element.IsGenericType||!element.IsVisible||!element.IsLayoutSequential||
+                   fields.Length==0||fields.Any(f=>!f.IsPublic||f.Name=="__proto__"||f.Name.StartsWith("$",StringComparison.Ordinal)))
+                    throw new NotSupportedException("Unsupported native element "+TypeKey(element)+".");
+                foreach(var field in fields)CheckNativeElement(field.FieldType);
+                if(types["$structs"]==null)types["$structs"]=new Newtonsoft.Json.Linq.JObject();
+                types["$structs"][TypeKey(element)]=true;
+                return;
+            }
+            foreach(var field in fields)CheckNativeElement(field.FieldType);
         }
 
         static bool BufferElement(Type t)
@@ -101,7 +112,7 @@ namespace PolySpecs.Editor
                t==typeof(UnityEngine.Rendering.DepthState)||t==typeof(UnityEngine.Rendering.BlendState)||
                t==typeof(UnityEngine.Rendering.RenderTargetBlendState))return true;
             if(t==typeof(Unity.Jobs.JobHandle)||t.FullName is "UnityEngine.EntityId" or "UnityEngine.InstanceID")return true;
-            if(t==typeof(Vector2)||t==typeof(Vector3)||t==typeof(Vector4)||t==typeof(Quaternion)||
+            if(t==typeof(BoneWeight)||t==typeof(Vector2)||t==typeof(Vector3)||t==typeof(Vector4)||t==typeof(Quaternion)||
                 t==typeof(Vector2Int)||t==typeof(Vector3Int)||t==typeof(Color)||t==typeof(Color32)||
                 t==typeof(Rect)||t==typeof(Bounds)||t==typeof(Matrix4x4)||t==typeof(ParticleSystem.Particle))return true;
             return NumericData(t);
@@ -122,6 +133,9 @@ namespace PolySpecs.Editor
             if(owner.IsGenericType&&owner.GetGenericTypeDefinition()==typeof(Nullable<>)||
                owner==typeof(UnityEngine.Rendering.ScriptableRenderContext)&&name=="DrawRenderers"&&
                     (element==typeof(UnityEngine.Rendering.ShaderTagId)||element==typeof(UnityEngine.Rendering.RenderStateBlock))||
+               owner==typeof(UnityEngine.U2D.SpriteDataAccessExtensions)||
+               owner==typeof(Sprite)&&(name=="GetBlendShapeFrame"||name=="UpdateBlendShapeFrame"||name=="AddBlendShapeFrame")||
+               TypeKey(owner)=="ImageConversion"&&name.StartsWith("EncodeNativeArrayTo",StringComparison.Ordinal)||
                ComputeAPI(TypeKey(owner),name)||owner==typeof(Texture2D)&&(name=="SetPixelData"||name=="LoadRawTextureData")||
                owner==typeof(Resources)&&(name is "InstanceIDsToValidArray" or "EntityIdsToValidArray" or "InstanceIDToObjectList" or "EntityIdsToObjectList")||
                owner==typeof(UnityEngine.SceneManagement.SceneManager)&&name=="MoveGameObjectsToScene"&&element==typeof(int)||

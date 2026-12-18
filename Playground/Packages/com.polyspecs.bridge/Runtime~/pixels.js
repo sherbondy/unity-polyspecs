@@ -47,6 +47,11 @@ function polyPixels(M,S){
         allocation(plan.bytes);
         const id=':pixels:'+(++next);
         const t={$type:'Texture2D',id,name:'',width,height,wrap:0,filter:1};
+        const descriptor=args[6];
+        if(!cube&&descriptor?.$type==='MipmapLimitDescriptor'){
+            t.ignoreMipmapLimit=!descriptor.useMipmapLimit;
+            t.mipmapLimitGroup=descriptor.groupName||'';
+        }
         if(cube)Object.assign(t,{$type:'Cubemap',dimension:4,wrap:1,anisoLevel:1,updateCount:0});
         pool[id]=attach(t,plan,new Uint8Array(plan.bytes));
         return t;
@@ -102,6 +107,21 @@ function polyPixels(M,S){
         t.snapshot=t.uploaded=t.uploadLevels=t.gpuLayout=null;t.revision=(t.revision||0)+1;
         pool[t.id]=attach(t,plan,data);
         return 1;
+    }
+    function install(t,plan,data,discard){
+        if(t.$dead||t.target||t.builtin||data.length!==plan.bytes)fail('Invalid destination texture');
+        allocation(plan.bytes,t.data?t.bytes:0);
+        // All potentially failing decode/packing work precedes replacement.
+        // Invalidate old NativeArray views before exposing new CPU storage.
+        free(t);
+        S.adapter.upload?.(t,null);
+        t.width=t.sourceWidth=plan.levels[0].width;
+        t.height=t.sourceHeight=plan.levels[0].height;
+        t.snapshot=t.uploaded=t.uploadLevels=t.gpuLayout=null;
+        t.revision=(t.revision||0)+1;
+        t.updateCount=((t.updateCount||0)+1)>>>0;
+        pool[t.id]=attach(t,plan,data);
+        apply(t,false,discard);
     }
     function level(t,n=0){
         const info=t.levels[n];
@@ -309,7 +329,25 @@ function polyPixels(M,S){
         if(name==='get_isReadable')return +readable(t);
         if(name==='get_alphaIsTransparency')return +!!t.alphaIsTransparency;
         if(name==='set_alphaIsTransparency'){t.alphaIsTransparency=!!args[0];return}
-        if(name==='Reinitialize')return resize(t,args,mode);
+        if(name==='Reinitialize'||name==='Resize')return resize(t,args,mode);
+        if(name==='Compress')return S.images.shrink(t,args[0]);
+        if(name==='GenerateAtlas')return S.textureAtlas.generate(...args);
+        if(name==='PackTextures')return S.textureAtlas.pack(t,...args);
+        if(name==='get_streamingMipmaps'||name==='get_ignoreMipmapLimit'||name==='get_vtOnly')return +!!t[name.slice(4)];
+        if(name==='get_streamingMipmapsPriority')return t.streamingMipmapsPriority??0;
+        if(name==='get_mipmapLimitGroup')return t.mipmapLimitGroup||'';
+        if(name==='set_ignoreMipmapLimit'){t.ignoreMipmapLimit=!!args[0];return}
+        if(name==='get_activeMipmapLimit')return t.ignoreMipmapLimit?0:t.activeMipmapLimit??0;
+        if(name==='set_minimumMipmapLevel'||name==='set_requestedMipmapLevel'){t[name.slice(4)]=args[0];return}
+        if(name==='get_minimumMipmapLevel'||name==='get_requestedMipmapLevel')return t[name.slice(4)]??-1;
+        if(name==='ClearRequestedMipmapLevel'){t.requestedMipmapLevel=-1;return}
+        if(name==='ClearMinimumMipmapLevel'){t.minimumMipmapLevel=-1;return}
+        // Native Lens texture pages are fetched as a whole. The resident set
+        // contains the exported base image and all retained CPU mip levels.
+        if(name==='get_desiredMipmapLevel'||name==='get_calculatedMipmapLevel')
+            return t.streamingMipmaps?Math.max(0,Math.min(t.mipmapCount-1,t.requestedMipmapLevel??0)):0;
+        if(name==='get_loadingMipmapLevel'||name==='get_loadedMipmapLevel')return 0;
+        if(name==='IsRequestedMipmapLevelLoaded')return +!t.$dead;
         prepare(t);
         const [a,b,c,d,e,f]=args;
         if(name==='ReadPixels')return S.targets.read(t,a,b,c);
@@ -357,5 +395,5 @@ function polyPixels(M,S){
         t.snapshot=t.uploaded=t.uploadLevels=null;
     }
     return {pool,call,destroy,prepare,unpack,rgba,row,apply,readable,unload,copyStorage,copyPixels,copyUploaded,writeUploaded,
-        make,free,slice,index,buildMips,fmt,views,planes};
+        make,free,install,slice,index,bilinear,buildMips,fmt,views,planes};
 }

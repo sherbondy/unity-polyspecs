@@ -80,6 +80,11 @@ def generated(path, kind):
     if kind in ('XR-Survey', '2D-Survey'):
         return (bool(metadata(path / 'results.json').get('unity')) and
                 all(p.is_file() and not p.is_symlink() and p.suffix == '.json' for p in path.iterdir()))
+    if kind == 'SpritePress':
+        return ({p.name for p in path.iterdir()} == {'sprite-default', 'sprite-layers'} and
+                all(direct(p) and p.is_dir() and bridge(p) and
+                    metadata(p/'report.json').get('packageId') == 'dev.polyspecs.tests.spritepress'
+                    for p in path.iterdir()))
     if kind not in GROUPS:
         return False
     count = 0

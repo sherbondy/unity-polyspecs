@@ -42,31 +42,37 @@ function polyMorphs(M,S){
         }
         return cache.get(def);
     }
-    function add(vertices,frame,multiplier){
+    function add(vertices,frame,multiplier,tangent){
         if(!frame?.indices||!multiplier)return;
         for(let i=0;i<frame.indices.length;i++){
             const base=frame.indices[i]*8;
             for(let j=0;j<6;j++)vertices[base+j]+=frame.delta[i*6+j]*multiplier;
+            if(tangent&&frame.tangent)for(let j=0;j<3;j++)tangent[base/2+j]+=frame.tangent[i*3+j]*multiplier;
         }
     }
-    function deform(dst,source,sets,weights){
+    function deform(dst,source,sets,weights,tangent,basis){
+        if(tangent)for(let i=0;i<basis.length;i++)tangent[i]=basis[i];
         for(let i=0;i<source.length;i++)dst[i]=source[i];
         for(let k=0;k<weights.length;k++){
             const frames=sets[k],w=weights[k];
             if(!frames?.length)continue;
-            if(frames.length===1){add(dst,frames[0],1);continue}
+            if(frames.length===1){add(dst,frames[0],1,tangent);continue}
             let lo=0;
             while(lo<frames.length-2&&w>frames[lo+1].weight)lo++;
             const a=frames[lo],b=frames[lo+1];
             const t=(w-a.weight)/(b.weight-a.weight);
             // Unity extrapolates from the outer frame alone. A weight above
             // the final key does not subtract the previous frame's deltas.
-            add(dst,a,b.indices?Math.max(0,1-t):1-t);
-            add(dst,b,a.indices?Math.max(0,t):t);
+            add(dst,a,b.indices?Math.max(0,1-t):1-t,tangent);
+            add(dst,b,a.indices?Math.max(0,t):t,tangent);
         }
         for(let i=3;i<dst.length;i+=8){
             const l=Math.hypot(dst[i],dst[i+1],dst[i+2]);
             if(l>1e-8){dst[i]/=l;dst[i+1]/=l;dst[i+2]/=l}
+        }
+        if(tangent)for(let i=0;i<tangent.length;i+=4){
+            const length=Math.hypot(tangent[i],tangent[i+1],tangent[i+2]);
+            if(length>1e-8){tangent[i]/=length;tangent[i+1]/=length;tangent[i+2]/=length}
         }
         return dst;
     }

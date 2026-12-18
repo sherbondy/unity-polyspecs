@@ -65,6 +65,8 @@ This works in panel coordinates before the game camera transforms the input. A m
 
 ## Render sprites and tiles
 
+To [create a sprite at runtime](Sprites.md), load image bytes, pack an atlas and change the vertex data from C#. Check thin edges with the [sprite color comparison](Sprites.md#compare-sprite-colors).
+
 Keep the original sprite pivot, pixels per unit, sorting layers and SortingGroup hierarchy. The bridge carries atlas coordinates, flips, tiled and sliced sprites, Sprite Library changes and SpriteSkin rigs. Nine-slice borders use the sprite border in pixels. Test narrow panels, especially if a border is larger than half the target size. Check nested groups and transparency sort axes while moving behind objects. See [Unity sorting groups](https://docs.unity3d.com/6000.7/Documentation/Manual/class-SortingGroup.html).
 
 Each tilemap keeps logical cells separately from its render batches. The renderer groups nearby tiles by texture. `SetTile`, block edits, fills and matrix changes rebuild affected chunks. A changed RuleTile can refresh its neighbors. Random artwork choices for edited cells use a stable cell hash. The original choice is preserved on import. Large empty bounds can make the Unity scan costly. Compress sparse maps before exporting.

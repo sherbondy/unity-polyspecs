@@ -296,6 +296,7 @@ export function validation(){
             ['Types and color','Two Unity comparisons','<a href="/reports/pose.json">215 component and quaternion checks</a> and <a href="/reports/palette.json">1,102 palette, conversion and math checks</a>.']
         ]],
         ['Rendering and effects',[
+            ['<a href="/sprites/#compare-sprite-colors">Runtime sprites</a>','69 C# values and 132 camera samples per run','Compare <a href="/reports/sprite-default.json">hardware blending</a> with <a href="/reports/sprite-layers.json">Linear transparency</a> for an animated atlas, a custom mesh and color edits.'],
             ['<a href="/rendering/#change-the-ambient-probe">Ambient probe</a>','38 checks','<a href="/reports/ambient.json">27 shader coefficients</a> through five lighting phases.'],
             ['<a href="/rendering/#translate-a-mesh-shader-graph">Mesh Shader Graphs</a>','12 checks and 42 pixel samples','The <a href="/reports/enamel.json">three rendering passes</a> differed from Unity by at most 1 of 255 per channel for unlit surfaces and 3 of 255 for lit surfaces. All clipping decisions matched.'],
             ['Lit materials','2,916 positions per configuration','The same three light types and twelve materials, <a href="/rendering/#compare-lit-materials">with and without linear blending</a>. Peak error on the translucent panel was 1 level with linear blending and 14 without it.'],

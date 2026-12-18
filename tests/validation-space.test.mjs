@@ -428,3 +428,36 @@ with TemporaryDirectory() as d:
     assert not pointer.exists() and not run.exists() and (audit/'sky.json').is_file() and trace.is_file()
 `]);
 });
+
+test('Sprite Press cleanup verifies the two labeled exports, package IDs and the current build pointer',()=>{
+    execFileSync('python3',['-B','-c',`
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import json, runpy
+prune = runpy.run_path('tools/clean-validation.py')['clean']
+with TemporaryDirectory() as name:
+    root = Path(name).resolve()
+    base = root / 'Playground/Builds'
+    settings = base.parent / 'ProjectSettings'
+    settings.mkdir(parents=True)
+    (settings / 'ProjectVersion.txt').write_text('version')
+    def make(index, package='dev.polyspecs.tests.spritepress'):
+        path = base / ('SpritePress-' + '%032x' % index)
+        for label in ['sprite-default', 'sprite-layers']:
+            item = path/label
+            item.mkdir(parents=True)
+            (item/'report.json').write_text(json.dumps(dict(packageId=package, mode='Standalone',
+                unity='6000.7', objects=3, issues=[], sourceBytes=12)))
+            (item/'reference.json').write_text('{}')
+        return path
+    old, live, edited, renamed, missing = map(make,range(5))
+    other = make(5,'dev.polyspecs.private')
+    (base / 'latest-spritepress.txt').write_text(str(live))
+    (edited / 'sprite-default/keep.txt').touch()
+    (renamed / 'sprite-default').rename(renamed/'other')
+    (missing / 'sprite-layers/report.json').unlink()
+    assert prune(root, minutes=0, playground=True, apply=True)['runs'] == 1
+    assert not old.exists()
+    assert all(p.exists() for p in (live, edited, renamed, missing, other))
+`]);
+});

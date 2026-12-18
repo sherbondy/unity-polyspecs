@@ -1,6 +1,7 @@
 import './bindings.js';
 import './path.js';
 import './panel.js';
+import './sprites.js';
 import './lighting.js';
 import './rays.js';
 import './effects.js';

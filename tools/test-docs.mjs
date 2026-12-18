@@ -56,6 +56,43 @@ async function render(browser,width,height){
     };
     const one=selector=>page.locator(selector);
     {
+        await go('/sprites/#compare-sprite-colors');
+        const study=one('[data-sprite-study]'),pick=study.locator('input'),images=study.locator('img');
+        const colors=study.locator('.ss-colors output'),frame=study.locator('button[data-ss-frame]');
+        assert.equal(await images.count(),6);
+        await images.evaluateAll(xs=>Promise.all(xs.map(x=>x.decode())));
+        assert.equal(await pick.inputValue(),'13');
+        assert.deepEqual(await colors.allTextContents(),['208 172 31','187 155 30','208 172 31']);
+        await snap('sprite-study',study);
+        await frame.last().click();
+        assert.equal(await frame.last().getAttribute('aria-pressed'),'true');
+        assert(await images.last().isVisible());
+        await study.locator('[data-ss-worst]').click();
+        assert.equal(await pick.inputValue(),'17');
+        assert.deepEqual(await colors.allTextContents(),['24 9 12','16 9 13','24 9 13']);
+        await pick.press('Home');
+        assert.equal(await pick.inputValue(),'1');
+        await pick.press('ArrowRight');
+        assert.equal(await pick.inputValue(),'2');
+        const stage=study.locator('.ss-plane');
+        const box=await stage.boundingBox();
+        await stage.click({position:{x:box.width*.485,y:box.height*.396}});
+        assert.equal(await pick.inputValue(),'13');
+        const sources=['default','layers'].map(k=>JSON.parse(readFileSync('Validation/simulator/sprite-'+k+'.json')).comparison.observed.samples);
+        const ref=JSON.parse(readFileSync('Validation/Fixtures/sprite-press/reference.json'));
+        for(let i=0;i<6;i++){
+            await frame.nth(i).click();
+            assert.equal(await images.nth(i).getAttribute('src'),'/images/sprite-'+sources[0][i].frame+'.png');
+            await pick.press('Home');
+            for(let j=0;j<22;j++){
+                const start=i*66+j*3,values=[ref.samples.slice(start,start+3),...sources.map(data=>data[i].pixels.slice(j*3,j*3+3))];
+                assert.deepEqual(await colors.allTextContents(),values.map(row=>row.join(' ')));
+                if(j<21)await pick.press('ArrowRight');
+            }
+        }
+        await snap('sprite-mesh',study);
+    }
+    {
         await go('/cloth/#compare-the-meshes');
         const replay=one('[data-cloth]'),range=replay.locator('[data-scrub]');
         const canvas=replay.locator('[data-mesh]'),data=JSON.parse(readFileSync('Validation/simulator/cloth-50.json')).cloth.rows;

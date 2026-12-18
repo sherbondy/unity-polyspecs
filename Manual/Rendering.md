@@ -58,7 +58,7 @@ On the translucent panel, the peak difference across the three lights was **1 le
 
 The default pass uses hardware blending. It is inexpensive, but a bright foreground can add too much color when the target already contains a dark object. The optional pass samples the [current render target](https://developers.snap.com/lens-studio/api/lens-scripting/classes/Built-In.ScreenTextureProvider.html), blends in linear light and converts back for display. The extra texture stays on the GPU. Each visible layer may require another render-target update. This setting also affects uGUI Image and RawImage graphics in a linear project. [Compare the same UI with both blends](UI.md#compare-unity-ui-renders).
 
-This option applies to supported transparent Lit surfaces, the wrist shader and translucent Default-Line strips in a standalone or geometry-only Lens. An opaque Default-Line with no texture skips the background read. Play to Lens uses hardware blending. Stacked sprites, arbitrary shader graphs, text and order-dependent transparency within one draw have separate rendering paths. Check the cost and sorting on the glasses before enabling it for a large scene.
+This option applies to [unlit SpriteRenderers](Sprites.md#compare-sprite-colors), supported transparent Lit surfaces, the wrist shader and translucent Default-Line strips in a standalone or geometry-only Lens. An opaque Default-Line with no texture skips the background read. Play to Lens uses hardware blending. Custom sprite materials, text and order-dependent transparency within one draw have separate rendering paths. Check the cost and sorting on the glasses before enabling it for a large scene.
 
 ## Change a material from C#
 

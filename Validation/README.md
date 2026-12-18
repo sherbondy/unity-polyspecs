@@ -563,6 +563,21 @@ Open **Playground** and choose **Window / TextMeshPro / Import TMP Essential Res
 
 Use `GeometryTrials.cs` with `node tools/geometry.mjs`, `SkinTrials.cs` with `node tools/skin.mjs`, and `AnimationTrials.cs` with `node tools/animation.mjs`. These require the latest local build folders. Lens Studio automation requires a local project and Studio integration. Never check in an automation token.
 
+### Check runtime sprite images
+
+1. In Playground, run the Play Mode test `PolySpecs.Checks.SpritePressChecks.BuildAndBend`. Keep `Builds/Captures/sprite-press.json` from this run. It contains the C# values and camera samples for six poses.
+2. Copy [SpritePressTrials.cs](Editor/SpritePressTrials.cs) and [SpritePressTrace.js](Interop/SpritePressTrace.js) to `Playground/AgentScripts/`. With a single saved scene open in batch mode, run the C# file using Unity's `script eval`. It builds and signs two projects from identical sprite data.
+3. Open each generated `Project/PolySpecs.esproj` in turn. From the repository root, select the corresponding label and run the comparison with Lens Studio's Simulator connected.
+
+```sh
+BUILD=$(cat Playground/Builds/latest-spritepress.txt)
+LABEL=sprite-default  # repeat with sprite-layers
+PASS="Sprite Press | atlas, sprite change, override and blend PASS"
+node tools/accept.mjs "$BUILD/$LABEL/Project" "$LABEL" "$PASS" "$PASS" 62000
+```
+
+Review [the six frames](../Manual/Sprites.md) alongside the recorded results in `Validation/simulator/`. Compare each RGB reading and both timing windows. The first window includes camera readbacks. The final 240 frames measure the animated scene after those readbacks.
+
 ### Repeat the Unity UI checks
 
 1. Run `PolySpecs.Checks` in Unity Play Mode. In addition to the scripts’ assertions, ScrollChecks writes `Builds/scroll-reference.json` for [ScrollTrials](Editor/ScrollTrials.cs). Keep the same Unity and uGUI versions.

@@ -76,8 +76,8 @@ function polyUnbindRig(e){
 }
 
 // Real Lens Studio backend. Geometry stays in Unity units under a centimeter-scaled stage.
-function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibrary,computeLibrary,pluginLibrary,archiveLibrary,clothLibrary,planarLibrary) {
-    let openPlanar=null,openCloth=null,bakeNavigation=null,openFace=null,compute=null,archive=null;
+function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibrary,computeLibrary,pluginLibrary,archiveLibrary,clothLibrary,planarLibrary,imageLibrary) {
+    let openPlanar=null,openCloth=null,bakeNavigation=null,openFace=null,compute=null,archive=null,images=null;
     const M=polyMath(),camera=script.getSceneObject().getComponent('Component.Camera');
     const {v,q,vec,ar,add,sub,scale,inv,rotate,unit}=M;
     const xyz=p=>new vec3(p.x,p.y,-p.z);
@@ -106,7 +106,12 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     }
     function vertices(doc,id,uv,plain=false,derive=false,compact=false){
         const mesh=doc.meshes[id];
-        const unpacked=mesh.runtime?{vertices:mesh.runtime.vertices.slice(),indices:mesh.runtime.indices.slice()}:polyDecode(plain?{v:mesh.v,i:mesh.i}:mesh,decodeBytes,native,compact);
+        const src=mesh.runtime;
+        const unpacked=src?{vertices:src.vertices.slice(),indices:src.indices.slice(),
+            color32:src.color32,tangent:src.tangent,skin:plain?null:src.skin}:
+            polyDecode(plain?{v:mesh.v,i:mesh.i}:mesh,decodeBytes,native,compact);
+        if(src&&unpacked.skin?.collapsed)for(const i of unpacked.skin.collapsed)
+            unpacked.vertices[i*8]=unpacked.vertices[i*8+1]=unpacked.vertices[i*8+2]=0;
         if(derive&&!unpacked.tangent)unpacked.tangent=polyTangents(unpacked.vertices,unpacked.indices);
         if(uv)for(let p=6;p<unpacked.vertices.length;p+=8){
             unpacked.vertices[p]=unpacked.vertices[p]*uv[0]+uv[2];
@@ -159,11 +164,18 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     function sameUV(a,b){
         return a===b||!!(a&&b&&a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2]&&a[3]===b[3]);
     }
+    const generated=new WeakMap();
     function geometry(doc,id,uv,dynamic=false,plain=false,derive=false) {
         const key=(derive?'tangent:':'')+(plain?'static:':'')+(uv?id+'@'+uv.join(','):id);
-        if(!dynamic&&meshes[key])return meshes[key];
+        let pool=meshes;
+        if(!dynamic&&doc.meshes[id]?.runtime){
+            const asset=doc.meshes[id];
+            pool=generated.get(asset);
+            if(!pool){pool=Object.create(null);generated.set(asset,pool)}
+        }
+        if(!dynamic&&pool[key])return pool[key];
         const builder=meshBuilder(id,vertices(doc,id,uv,plain,derive,true));
-        if(!dynamic)meshes[key]=builder;
+        if(!dynamic)pool[key]=builder;
         return builder;
     }
     // setBones can split the index buffer and map global joints to
@@ -234,17 +246,19 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         b.updateMesh();item.visual.mesh=b.getMesh();
     }
     function morphSurface(state,n,item,part){
-        const doc=state.doc,def=doc.meshes[part.mesh]?.morph;
+        const doc=state.doc,def=n.morph?.spriteFrames||doc.meshes[part.mesh]?.morph;
         if(!def)return;
         let m=item.morph;
-        if(!m||m.id!==part.mesh||!sameUV(m.uv,part.uv)){
+        if(!m||m.id!==part.mesh||m.def!==def||!sameUV(m.uv,part.uv)){
             const base=vertices(doc,part.mesh,part.uv,false,item.derive,true);
             m=item.morph={builder:null,base,id:part.mesh,uv:part.uv?.slice(),version:0,output:base.vertices.slice(),
-                sets:state.morphs.prepare(def,base.vertices.length/8,s=>Base64.decode(s))};
+                basis:n.morph.spriteFrames&&base.tangent?base.tangent.slice():null,
+                def,sets:n.morph.spriteFrames||state.morphs.prepare(def,base.vertices.length/8,s=>Base64.decode(s))};
         }
         if(m.source===n.morph&&m.version===n.morph.version)return;
         m.source=n.morph;
-        const data=state.morphs.deform(m.output,m.base.vertices,m.sets,n.morph.weights);
+        const data=state.morphs.deform(m.output,m.base.vertices,m.sets,n.morph.weights,
+            m.basis?m.base.tangent:null,m.basis);
         if(!m.builder||m.base.skin){
             m.builder=meshBuilder(m.id,m.base,data);
             item.visual.mesh=m.builder.getMesh();
@@ -425,15 +439,25 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     function texture(doc,id,item,key='baseTex'){
         const pass=item.pass||(item.pass=item.mat.mainPass);
         pass[key]=white;
+        const sprite=key==='baseTex'&&(item.variant==='spriteColor'||item.variant==='graphic');
+        if(sprite)pass.texelInfo=new vec4(1,1,1,+!!item.vertexTint);
         if(!id)return;
         if(id.startsWith('movie')&&tracks[id]){pass[key]=tracks[id];return}
         const dynamic=id.startsWith(':pixels:')||!!world?.pixels?.pool[id],meta=doc.textureInfo?.[id];
         const info=dynamic?world?.pixels?.pool[id]:world?.visual?.texture(id)||meta;
         if(info&&pass.samplers&&pass.samplers[key]){
             const sampler=pass.samplers[key];
-            const wrap=info.wrapU??info.wrap;
-            sampler.wrap=wrap===0?WrapMode.Repeat:wrap===2?WrapMode.MirroredRepeat:WrapMode.ClampToEdge;
-            sampler.filtering=info.filter===0?FilteringMode.Nearest:FilteringMode.Bilinear;
+            const wrap=q=>q===0?WrapMode.Repeat:q===2?WrapMode.MirroredRepeat:WrapMode.ClampToEdge;
+            sampler.wrapU=wrap(info.wrapU??info.wrap);
+            sampler.wrapV=wrap(info.wrapV??info.wrap);
+            if(sprite&&!info.target){
+                // Imported color atlases are encoded by AssetCompiler. Uploads
+                // carry the Texture2D's actual format, also after Reinitialize.
+                const srgb=!doc.gammaSprites&&(!dynamic||info.sRGB!==false);
+                const mode=srgb?(info.filter===0?1:2):0;
+                pass.texelInfo=new vec4(info.width,info.height,mode,+!!item.vertexTint);
+            }
+            sampler.filtering=info.filter===0||sprite&&!doc.gammaSprites&&!info.target&&(!dynamic||info.sRGB!==false)?FilteringMode.Nearest:FilteringMode.Bilinear;
         }
         if(display&&info?.target){
             if(!info.$dead)pass[key]=textures[id]?.asset||display.target(doc,id)||white;
@@ -684,7 +708,8 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         const ribbon=line&&part.legacyLine&&script.ribbon?'ribbon':'vertex';
         const graphic=!line&&script.graphicLayer&&(n?.kind==='UI.Image'||n?.kind==='UI.RawImage');
         const distance=part.distanceField&&script.distanceField;
-        const variant=writer?'stencil':distance?'distanceField':graphic?'graphic':custom||(buffer?'litSprite':line?ribbon:part.falloff?'fingers':part.highlight?'highlight':part.lit?pbr:part.texture||part.transparent?'decal':'flat');
+        const sprite=n?.kind==='SpriteRenderer'&&(script.spriteColor||script.graphicLayer)&&part.texture&&!movie;
+        const variant=writer?'stencil':distance?'distanceField':graphic?'graphic':custom||(buffer?'litSprite':line?ribbon:part.falloff?'fingers':part.highlight?'highlight':part.lit?pbr:sprite?(script.graphicLayer?'graphic':'spriteColor'):part.texture||part.transparent?'decal':'flat');
         let layer=!!(script.sceneColor&&(variant==='graphic'||variant==='fingers'||detailed&&!spatial&&part.transparent&&script.paintedLayer));
         if(variant==='ribbon'&&script.ribbonLayer){
             // The standard XR Hands scene repeatedly draws fifty opaque
@@ -707,7 +732,13 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         else illumination(doc,item,buffer,mask,swap,n?.sprite?.normal);
         const revision=part.texture?(state.pixels?.pool[part.texture]?.revision||
             (doc.textureInfo?.[part.texture]?state.visual.texture(part.texture)?.revision||0:0)):0;
-        if(swap||item.tex!==part.texture||revision!==(item.textureRevision||0)){
+        const source=doc.spriteColors&&n?.sprite&&!part.slice&&doc.meshes[part.mesh];
+        const vertexTint=!!(source&&(source.color32||source.runtime?.color32));
+        const tintChanged=!!item.vertexTint!==vertexTint;
+        item.vertexTint=vertexTint;
+        if(variant==='litSprite'&&doc.spriteColors&&(tintChanged||swap))
+            pass.spriteVertex=new vec4(+vertexTint,0,0,0);
+        if(swap||tintChanged||item.tex!==part.texture||revision!==(item.textureRevision||0)){
             item.tex=part.texture;item.textureRevision=revision;
             if(variant!=='flat'&&!spatial)texture(doc,part.texture,item);
         }
@@ -747,7 +778,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             else if(detailed&&item.alpha)pass.blendMode=part.blend===3?BlendMode.Multiply:BlendMode.PremultipliedAlphaHardware;
             else if(spatial)pass.blendMode=!item.alpha?BlendMode.Disabled:part.blend===2?BlendMode.Add:part.blend===3?BlendMode.Multiply:part.blend===1?BlendMode.PremultipliedAlphaHardware:BlendMode.Normal;
             else if(custom||line)pass.blendMode=BlendMode.Normal;
-            else if((variant==='decal'||variant==='highlight'||part.lit)&&!line)pass.blendMode=item.alpha||item.overlay?BlendMode.Normal:BlendMode.Disabled;
+            else if((variant==='decal'||variant==='spriteColor'||variant==='highlight'||part.lit)&&!line)pass.blendMode=item.alpha||item.overlay?BlendMode.Normal:BlendMode.Disabled;
             pass.depthWrite=!!part.depthOnly||(!item.alpha&&!item.overlay);
             pass.depthTest=!item.overlay;
             if(spatial){
@@ -767,7 +798,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         if(part.slice)return sliceSurface(state,item,part.slice,uv);
         item.slice=null;
         const derive=(variant==='mappedNormal'||!!doc.panelShaders?.[variant]?.tangent)&&!doc.meshes[part.mesh]?.tangent;
-        const morph=n?.morph&&state.morphs&&doc.meshes[part.mesh]?.morph;
+        const morph=n?.morph&&state.morphs&&(n.morph.spriteFrames||doc.meshes[part.mesh]?.morph);
         if(item.mesh!==part.mesh||item.plain!==plain||item.derive!==derive||(item.morph&&!morph)){
             item.mesh=part.mesh;item.uv=uv?.slice();item.dynamic=null;item.plain=plain;
             item.derive=derive;item.morph=null;item.fabric=null;item.skinMesh=null;
@@ -1058,7 +1089,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             l[20]=n.flipX;l[21]=n.flipY;
         }
         if(l[8]!==sx||l[9]!==sy||l[10]!==s.z){t.setLocalScale(new vec3(sx,sy,s.z));l[8]=sx;l[9]=sy;l[10]=s.z}
-        const visible=n.visible&&n.sprite!==null&&!n.culled;
+        const visible=n.visible&&n.sprite!==null&&!n.sprite?.incomplete&&!n.culled;
         const unbind=e.rig&&(!n.skin||n.cloth);
         const vis=changed(l,11,visible)||!!unbind;
         const order=changed(l,18,drawOrder(n));
@@ -1444,7 +1475,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             clipData:id=>tracks[id].bytes?.slice()||Base64.decode(JSON.parse(tracks[id].encoded.getString()).song),
             unloadClip:id=>{if(tracks[id]?.decoded)tracks[id].decoded=null},
             webAudio:doc.webDecoders&&doc.voices?polyLensWebAudio:null,
-            online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,openPlanar,openCloth,bakeNavigation,openFace,compute,archive,openPlugins,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:decodeBytes,log,sync,destroy,audio:doc.voices?null:audio,upload,readTexture,releaseCube,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
+            online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,openPlanar,openCloth,bakeNavigation,openFace,compute,archive,images,openPlugins,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:decodeBytes,log,sync,destroy,audio:doc.voices?null:audio,upload,readTexture,releaseCube,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
             shadowMesh:id=>vertices(doc,id,null,true),videoControl:id=>tracks[id]?.control,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
         if(layoutOnly){
             log(doc.name+' | Layout only. Choose Run Simulator to load required native libraries.');
@@ -1658,8 +1689,9 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         const missingNav=!!config.data?.navMesh?.builder&&!bakeNavigation;
         const missingText=!!config.data?.fontEngine?.native&&!openFace;
         const missingPlugin=!!config.data?.plugins?.native&&!openPlugins;
+        const missingImages=!!config.data?.imageNative&&!images;
         const missingArchive=!!config.data?.archive&&!archive;
-        if(missingSound||missingCloth||missingArchive||missingPlugin||missingText||missingNav||config.data?.world3D?.required&&!native?.openPhysics3D){
+        if(missingSound||missingCloth||missingImages||missingArchive||missingPlugin||missingText||missingNav||config.data?.world3D?.required&&!native?.openPhysics3D){
             const editor=global.deviceInfoSystem?.isEditor();
             const banner=child(script.getSceneObject(),'PolySpecs native status');
             banner.getTransform().setLocalPosition(new vec3(0,12.8,-50));
@@ -1667,15 +1699,15 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             message.size=31;message.twoSided=true;message.depthTest=false;message.setRenderOrder(1000001);
             message.horizontalAlignment=HorizontalAlignment.Center;message.verticalAlignment=VerticalAlignment.Center;
             if(!editor){
-                message.text=missingSound?'Audio decoder unavailable':missingCloth?'Cloth unavailable':missingArchive?'Archive module unavailable':missingPlugin?'Native plugin unavailable':missingText?'Font engine unavailable':missingNav?'Runtime navigation unavailable':'Native physics unavailable';
-                log('FAULT '+(missingSound?'Audio decoder':missingCloth?'Cloth':missingArchive?'Archive':missingPlugin?'C/C++':missingText?'FreeType':missingNav?'Navigation':'PhysX')+' module missing. Check the SPECS native libraries.');
+                message.text=missingSound?'Audio decoder unavailable':missingCloth?'Cloth unavailable':missingImages?'Image conversion unavailable':missingArchive?'Archive module unavailable':missingPlugin?'Native plugin unavailable':missingText?'Font engine unavailable':missingNav?'Runtime navigation unavailable':'Native physics unavailable';
+                log('FAULT '+(missingSound?'Audio decoder':missingCloth?'Cloth':missingImages?'Images':missingArchive?'Archive':missingPlugin?'C/C++':missingText?'FreeType':missingNav?'Navigation':'PhysX')+' module missing. Check the SPECS native libraries.');
                 failed=true;return;
             }
             // The ordinary editor panel deliberately leaves NDK assets empty.
             // Show authoring geometry without advancing scripts or pretending
             // the portable contact solver can enforce a required constraint.
             layoutOnly=true;
-            message.text='Layout only   /   Run Simulator for '+(missingSound?'audio':missingCloth?'cloth':missingArchive?'AssetBundles and hashing':missingPlugin?'plugins':missingText?'fonts':missingNav?'navigation':'physics');
+            message.text='Layout only   /   Run Simulator for '+(missingSound?'audio':missingCloth?'cloth':missingImages?'runtime images':missingArchive?'AssetBundles and hashing':missingPlugin?'plugins':missingText?'fonts':missingNav?'navigation':'physics');
         }
         if(config.live)bridge=polyLive(config,mount,log,send);
         else mount(config.data,config.program);
@@ -1714,11 +1746,29 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         planarLibrary.load().then(loaded,()=>loaded(null));
     }
     function loadCloth(){
-        if(!clothLibrary){loadArchive();return}
+        if(!clothLibrary){loadImages();return}
         clothLibrary.load().then(module=>{
             if(module.version===1&&module.openCloth)openCloth=()=>module.openCloth();
+            loadImages();
+        },loadImages);
+    }
+    function loadImages(){
+        if(!imageLibrary){loadArchive();return}
+        imageLibrary.load().then(module=>{
+            if(module.version===1&&typeof module.convert==='function'){
+                images=(plan,data)=>{
+                    // The CoreJS ABI transfers a complete ArrayBuffer. Exclude
+                    // trailing mips and padding outside a selected array view.
+                    const src=data.byteOffset||data.byteLength!==data.buffer.byteLength?data.slice():data;
+                    const copy=module.convert(plan.buffer,src.buffer);
+                    const count=plan[6];
+                    if(typeof copy!=='function'||count<1||count>20971520)return null;
+                    const result=new Uint8Array(count);
+                    return copy(result.buffer)===1?result:null;
+                };
+            }
             loadArchive();
-        },loadArchive);
+        },e=>{log('Image module unavailable: '+e);loadArchive()});
     }
     function loadArchive(){
         if(!archiveLibrary){loadPlugins();return}

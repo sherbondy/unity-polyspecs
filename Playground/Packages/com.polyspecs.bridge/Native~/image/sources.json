@@ -1,0 +1,93 @@
+[
+  {
+    "origin": "https://raw.githubusercontent.com/nothings/stb/21866938dc8288aec83f31bb02e655a0d3847cd7/",
+    "prefix": "",
+    "files": {
+      "stb_dxt.h": "8f1a6cc3af7057679a36d32915aff15894521170bcdf95f47c101fdbb1f90500",
+      "stb_image.h": "dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020",
+      "stb_image_write.h": "5d89edc8bffd848f3e138b2a1dbec67aadbed591894bde16ade7c83dc233af9b"
+    }
+  },
+  {
+    "origin": "https://raw.githubusercontent.com/lvandeve/lodepng/95678a980e3f3d5633fa4a58a8d3e7b3854d64ee/",
+    "prefix": "",
+    "files": {
+      "lodepng.cpp": "e57210f585149d639533ed2d5f816400b3924544c244c641eed9adace1db4220",
+      "lodepng.h": "0af6855efe5ae33fabc342c1a5dc7866c39be5e23b69518c9a2cc9155db0808a"
+    }
+  },
+  {
+    "origin": "https://raw.githubusercontent.com/syoyo/tinyexr/b9502408878645e830583a87380bd2a3851438f6/",
+    "prefix": "tinyexr/",
+    "files": {
+      "LICENSE": "de05ca4e0ae280559f372298eb2c0c2c0e0a8ec64e64e590859cd1b5b613d893",
+      "NOTICE": "a55cc56713d43260ab706b77644786dae282b1cab79bb0a233e1e7e3cffaf7af",
+      "deps/math/exr_math.h": "e6674a7a9bb0706ea5a383bc013d6fae5782d683eeff196eb434fc1432d8946f",
+      "deps/math/exr_math_impl.h": "0122ed8ac6a7f1934c2ad735e4320a17082e5cbc1ca8f474278440882721dfd9",
+      "include/exr.h": "30704a97f672ab97e1c884de078827aed1ba53f9a33559ccd530cec50906d7b4",
+      "src/exr_attr.c": "c2822ef955730deb38b6a8957895583e4feb6799255c181be07ed825f15fb3ce",
+      "src/exr_b44.c": "ef9b28a66bf224428e209eba41dbe94216a084020a1526cc094cda1b070e62c6",
+      "src/exr_codec.c": "e66df391859f5f548b2aa49e5716e0c7dddea19589fc537b6df7a0d2faf9fae4",
+      "src/exr_color.c": "5954cf3c140f9f27282ed0a888a0375c2123d67da5bb497c4b963b3ce6628d24",
+      "src/exr_color_api.c": "f237d3d8da372f839ee0450e4b4881add5153e92e45a4c5da55578def313361e",
+      "src/exr_context.c": "7b787d91ef173f661944ee42c2ed4ade608035d2af8385bf686f80a93f0e7cae",
+      "src/exr_convert.c": "75ad606c5add32c6cdd5dff82cd077689a2cd5c700fd4f1f0405ea1bf2e11dc3",
+      "src/exr_convert_api.c": "467b8a215d33221b35dd84a17cd3dba893d5d3b0e75838d74867aaaac7cda0be",
+      "src/exr_core.c": "ca8a3f126ed97e3b0abbea5a376dc67311aea19a116818270833b1e236fc4e99",
+      "src/exr_cpu.c": "b79312603a59a098fff6952125e5b00275919972b152451e5198f46aa19a6e1d",
+      "src/exr_deep.c": "5e5d78492ee85a52b33809c141b65337683ea54dedf3795b76120b93baf05238",
+      "src/exr_deep_api.c": "a32b809000425f8b72f80d697af6c9935901cd37cdd59127ea99c475bcfdb7e3",
+      "src/exr_deflate.c": "29b45666453094fb17ded14f2e52bb29fef21cba37329683f17080da79b16506",
+      "src/exr_fpnge.c": "a0f3e4a76a0cfaae27fcd41df5bb1b5edbfa97c605d0314a2b822f0c0e0acf5b",
+      "src/exr_half.c": "1c994c9b4ba1516ef4f1cca065ec3d9e6f291b6b4d3fd0e42b3726ee17c432b7",
+      "src/exr_internal.h": "3af9ea2e9076f132568e31bdfc103dee1c40c458331c26a7a8e4625f3ba74ecc",
+      "src/exr_jph_block.h": "6ad45576d0781b606d1e5b06f3a366196c5558a927021e465594267dbf7dd0aa",
+      "src/exr_jph_entropy_reader.h": "a5491137a47614803222f100d4bc5bdefde302fc7aa43d3065f073a4b0ccc851",
+      "src/exr_jph_entropy_writer.h": "504b494c705dd399dd74980e65a5fa9c1c992ebec2d181160e414b43dc407f36",
+      "src/exr_jph_packet_encode.h": "3e322176ac9eb14ccb4cd9dffe7bdbb46e0a945e6be8d84400ee30711ab58ae8",
+      "src/exr_jph_plan.h": "0cf5a301c4411b50fe2d8b8fd92d77a40e670550eb4f25d55dbdd2496bd6902c",
+      "src/exr_jph_profile.h": "128a851e71c3248fb00b1708770ec55a9859fa8373f37422d0eeaca1667d4bd7",
+      "src/exr_jph_readers.h": "536c51f761dfd0b228f2b511a47e8e6594de81b0779d24a927c3772d8eaa463b",
+      "src/exr_jph_scalar.h": "6ed5b99171c68c7569ca43e09f677370c1da3d3e8f59ed35db77431f7c927351",
+      "src/exr_jph_workspace.h": "d26bf0b14d88b4af8db383679db69e923db851ad81b1262cdb088a0a0aa04ab6",
+      "src/exr_jph_writer.h": "a99bf75c66672f18febbc248d62deb0f5d060475088aab426817a2669b2ef8ba",
+      "src/exr_jph_x86_targets.h": "cbd4d615ce9552a40aa1513eb546b3c487013e4609d53b94dea640814bdd57b3",
+      "src/exr_math.c": "d17e581e95a8272134df77dd2c5b62ee0765c08c2899bfceb5137bef190fc936",
+      "src/exr_mip.c": "2eaee94135b3100c31988b88648efb659c1060c73d96fa1f522345b51ee9ac77",
+      "src/exr_out_buf.h": "51954eef86bb3c567ebab712f9a8f1c733690bb352a2bf8be30f00737195688f",
+      "src/exr_piz.c": "245c4dee84394c1f6e9e71c201e9f0944f18cfdc2a8f6e04136be774588c4ffa",
+      "src/exr_pxr24.c": "549454e0afcc4dbc6e8308937436ec46476e88d4eeb9a2e4669d4ac52455db02",
+      "src/exr_reader.c": "fe289bb60debd5110962e83cd0e3e2fd65ceb6d22a9226d6d0aac286ddaadf17",
+      "src/exr_reader_api.c": "a3056dbbe8838e80e5d5ee86a8736ecd376bfd8ac897e67ba65951b26a3616f0",
+      "src/exr_resize.c": "8682ea48c958fc54b23245b2c9f76ebe346326cc5f9c9c732410778b996a8786",
+      "src/exr_resize_api.c": "f9bb2f70244df0eef05d72e7b173862f4803bce519d8d83f61e0613a5a777d87",
+      "src/exr_rle.c": "104e8099476cc6209408eaf71898a688b1c3d5cc82ce7d1a36f7e5dc62a3a2b5",
+      "src/exr_safec_helpers.h": "27faf9aeea575e3082cad8de11e3ba73ae62e98c5189ca857467b3a3ed7f65e7",
+      "src/exr_safec_part.h": "64dbdb8d3d655e3c4a189496df6e99237250c05f82ec31211139c9fee48fc580",
+      "src/exr_simd_neon.c": "0a3452c4f290c2f562ec25170f8b6f7d3f9d91cabc1a70e40e2043653473d8d2",
+      "src/exr_simd_table.c": "d73f76a2e4e8a3df29037dd7175cf600392d160ff449d73c2e063e582a4f4038",
+      "src/exr_simd_x86.c": "7ad285c78ab9c9070f86a131b0d9f0dbb669280b05c405e5b2640b51fadd8477",
+      "src/exr_simd_x86_targets.h": "c2cd4077819c97b2ec1dd4992eb0b82d18c2f96e75c8f0decd5ce64dead355b7",
+      "src/exr_source.c": "de3b5b2e0f45981d4174b2590731051a03bc28bed9dae84e9de0bd8fe202941d",
+      "src/exr_source_part.c": "754ecfcdf1adcfa68924c1bc7f27f5b8c555553c96fbdb8ca3337f0c268035ed",
+      "src/exr_spectral.c": "07e565631c432c14263494c3cfd06fb6f702e1c5e20100e7c1cb409b70525399",
+      "src/exr_string.h": "10f2f5c24fb613535ddebafc6ce8ef03a9dd35bdf8054ce3b565513855b96954",
+      "src/exr_thread.c": "1dfeea511550c69076289eee9aa3b1722908472159d90073ac159593b39cc7bf",
+      "src/exr_tonemap.c": "fdfc783477749a27806b9831523d6d0ad3a064df2214e9344f12c46c01e3fa72",
+      "src/exr_util_simd_neon.c": "59106520e9f981e0a2816a6e19ce935e5f216ab3031ab817f353a2833ab77509",
+      "src/exr_util_simd_x86.c": "bd857000a9b9ce159d15ce62707c4b3ae2b6d3ec375d67d5dfb5cef0f95c96d6",
+      "src/exr_util_x86_targets.h": "16056406d6e7351f22bcc57d632168f92ece405b2729958cd75867c8dea7f142",
+      "src/exr_writer.c": "e94159b5295d38506dcf4a3e1179adc6172df45fd654ff45d4355cd8b0b4cbe8",
+      "src/exr_writer_api.c": "db9011de2b9ea006b238cc6c43d7e8a771f0a6eab1601d14a2c7119c6dced083",
+      "src/exr_zip.c": "5728140a1cf98dc3b4960098e8f55946fff987ec488f29732e3389d7328135fc",
+      "src/safec.h": "7358c7dcbffc3ae47d3405b20bd5491672cc55c833e62ba4ea879e4041225545"
+    }
+  },
+  {
+    "origin": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-21.1.8/",
+    "prefix": "",
+    "files": {
+      "llvm/LICENSE.TXT": "8d85c1057d742e597985c7d4e6320b015a9139385cff4cbae06ffc0ebe89afee"
+    }
+  }
+]

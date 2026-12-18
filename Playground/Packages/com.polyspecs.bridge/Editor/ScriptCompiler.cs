@@ -152,6 +152,9 @@ namespace PolySpecs.Editor
         static readonly HashSet<string> HumanMethods=new HashSet<string>("get_isHuman get_humanScale get_gravityWeight GetBoneTransform get_applyRootMotion set_applyRootMotion get_deltaPosition get_deltaRotation get_velocity get_angularVelocity get_rootPosition get_rootRotation get_bodyPosition get_bodyRotation get_pivotPosition get_pivotWeight ApplyBuiltinRootMotion".Split(' '));
         internal bool UsesCompute {get;private set;}
         internal bool UsesPixels {get;private set;}
+        internal bool UsesImageApi {get;private set;}
+        internal bool UsesImageNative {get;private set;}
+        internal bool UsesTextureAtlas {get;private set;}
         internal bool UsesVideo {get;private set;}
         internal bool UsesXRDisplay {get;private set;}
         internal bool UsesFog {get;private set;}
@@ -1456,9 +1459,21 @@ namespace PolySpecs.Editor
             if(t==typeof(JsonUtility)||t==typeof(File)||t==typeof(Path)||t==typeof(Application)&&UsesLocalPaths)
                 StorageCall(m);
             CubeOperation(type,name);
+            SpriteOperation(type,name);
+            if(type=="Sprite"&&name=="GetPhysicsOutline"&&m.GetParameters().Length==1||
+                type=="ImageConversion"&&name=="LoadImage"&&m.GetParameters().Any(p=>p.ParameterType.IsByRefLike))
+                UsesSpans=true;
+            if(type=="Object"&&name=="Instantiate"&&m.IsGenericMethod&&m.GetGenericArguments()[0]==typeof(Sprite))UsesSpriteApi=true;
             if(type=="Camera"&&name=="RenderToCubemap"&&m.GetParameters().Length>2)
                 throw new NotSupportedException("Stereoscopic RenderToCubemap requires separate left and right eye capture.");
             if(type=="Texture2D"&&!(m.IsStatic&&name.StartsWith("get_",StringComparison.Ordinal)))UsesPixels=true;
+            if(type=="Texture2D"&&(name=="GenerateAtlas"||name=="PackTextures"))UsesTextureAtlas=true;
+            if(type=="ImageConversion"||type=="Texture2D"&&(name=="Compress"||name=="PackTextures")){
+                UsesPixels=UsesImageApi=true;
+                if(!name.EndsWith("_EnableLegacyPngGammaRuntimeLoadBehavior",StringComparison.Ordinal))UsesImageNative=true;
+                if(name.StartsWith("EncodeArrayTo",StringComparison.Ordinal))UsesValues=arrayStorage=true;
+                if(name.StartsWith("EncodeNativeArrayTo",StringComparison.Ordinal))UsesBuffers=true;
+            }
             if(type=="Animator"&&(name=="get_cullingMode"||name=="set_cullingMode"))UsesAnimatorVisibility=true;
             if(type=="Renderer"&&name=="get_isVisible")UsesValues=UsesTargets=true;
             if(type=="Shader"&&(name.StartsWith("GetProperty",StringComparison.Ordinal)||name=="FindPropertyIndex"||
@@ -2026,7 +2041,7 @@ namespace PolySpecs.Editor
             if(type=="Object"&&(name=="InstantiateAsync"||name=="Instantiate"&&pars.Any(p=>
                 p.ParameterType.Name=="InstantiateParameters"||p.ParameterType==typeof(UnityEngine.SceneManagement.Scene))))
                 second=","+Quote(string.Join("|",pars.Skip(1).Select(p=>p.ParameterType.Name)));
-            if(type=="Texture2D"||type=="Cubemap")second=PixelOverload(m,pars);
+            if(type=="Texture2D"||type=="Cubemap"||type=="ImageConversion")second=PixelOverload(m,pars);
             if(ComputeAPI(type,name))second=ComputeOverload(m,type,pars);
             if(collection&&name=="Sort")UsesOrdering=true;
             if(collection)second=CollectionComparison(m,t,name,pars)??second;

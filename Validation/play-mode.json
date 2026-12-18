@@ -199,6 +199,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.SpritePressChecks.BuildAndBend",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.StrideChecks.LaunchWithHands",
       "result": "Passed"
     },

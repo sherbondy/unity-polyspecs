@@ -116,6 +116,9 @@ function polyScene(doc,program,adapter={},native=null) {
     S.physics=physics;
     if(doc.queries2D)S.queries2D=polyQueries2D(M,S);
     S.visual=polyVisual(M,S);
+    if(doc.spriteAPI)S.spriteAssets=polySpriteAssets(M,S);
+    if(doc.spriteBlend)S.spriteBlend=polySpriteBlend(M,S);
+    if(doc.spriteStreams)S.spriteStreams=polySpriteStreams(M,S);
     if(typeof polyInt64==='function')S.i64=polyInt64(exception);
     if(doc.decimal)S.decimal=polyDecimal(S);
     if(doc.civilTime)S.civil=polyCivilTime(S);
@@ -340,6 +343,7 @@ function polyScene(doc,program,adapter={},native=null) {
         run(id,[obj].concat(args));return obj;
     }
     function zero(type) {
+        if(type==='BoneWeight'||type==='U2D.SpriteBone')return S.spriteStreams?.zero(type)||{$type:type,$struct:true};
         if(type==='Hash128')return {$type:type,$struct:true,u64_0:0,u64_1:0};
         if(S.tasks&&S.tasks.value(type))return {$type:type,$struct:true};
         if(S.muscles&&(type.startsWith('Human')||type==='SkeletonBone')){
@@ -574,6 +578,8 @@ function polyScene(doc,program,adapter={},native=null) {
     if(typeof polyIK!=='undefined'&&doc.ik)S.ik=polyIK(M,S);
     if(typeof polyStorage!=='undefined'&&doc.storage)S.storage=polyStorage(M,S);
     if(typeof polyPixels!=='undefined'&&doc.pixels)S.pixels=polyPixels(M,S);
+    if(doc.imageAPI)S.images=polyImageConversion(M,S);
+    if(doc.atlasAPI)S.textureAtlas=polyTextureAtlas(M,S);
     if(doc.cubemaps)S.cubes=polyCubemaps(M,S);
     if(doc.probes)S.probes=polyReflectionProbes(M,S);
     if(typeof polyGraphs!=='undefined'&&doc.graphs)S.graphs=polyGraphs(M,S);
@@ -1461,7 +1467,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.vertexStream||n.raw.vertexStream!=null)raw.runtimeStream=n.vertexStream||null;
         if(n.line)raw.line=S.lines.serialize(n);
         if(n.trail)S.trails.snapshot(n,raw.line);
-        if(n.morph)raw.morph={mesh:n.raw.morph.mesh,weights:n.morph.weights.slice()};
+        if(n.morph&&n.raw.morph)raw.morph={mesh:n.raw.morph.mesh,weights:n.morph.weights.slice()};
+        if(n.spriteWeights)raw.spriteWeights=n.spriteWeights.slice();
         if(n.triggers)raw.triggers=n.triggers.map((c,i)=>({enabled:c.$enabled,events:n.raw.triggers[i].events}));
         if(n.slice)raw.slice=n.slice.slice();
         if(S.spriteMasks)S.spriteMasks.clone(n,raw);

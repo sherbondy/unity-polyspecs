@@ -7,6 +7,15 @@ function polyVisual(M,S){
     const sprites=(S.doc.sprites||[]).map((raw,index)=>Object.assign({index,$type:'Sprite'},raw));
     const users=Object.create(null);
     const litSprite={lit2D:true},plainSprite={};
+    // Authored sprites have fixed, non-negative indices and -1 is null.
+    // Runtime handles are never reused. Removing a negative property leaves
+    // the array and all exported indices intact, even after many reloads.
+    let nextSprite=-1;
+    function addSprite(asset){
+        asset.index=--nextSprite;
+        sprites[asset.index]=asset;
+        return asset;
+    }
     const ids=Object.assign(Object.create(null),S.doc.shaderProperties||{});
     const names=Object.create(null);
     for(const key in ids)names[ids[key]]=key;
@@ -60,13 +69,20 @@ function polyVisual(M,S){
         const driver=n.components&&n.components[skinType];
         if(driver&&enabled!==undefined)driver.$enabled=!!enabled;
         const image=sprites[id]||null;
+        const changed=n.sprite!==image;
         n.sprite=image;
+        if(S.spriteBlend&&n.kind==='SpriteRenderer')S.spriteBlend.bind(n);
         if(n.spriteRig)bindSprite(n);
-        if(!image){n.bounds={center:[0,0,0],size:[0,0,0]};return}
+        if(!image){
+            n.bounds={center:[0,0,0],size:[0,0,0]};
+            if(changed)S.spriteAssets?.change(n);
+            return;
+        }
         const part=n.parts[0];
         part.mesh=image.mesh;part.texture=image.texture;part.transparent=true;
         n.bounds={center:image.center,size:image.size};
         if(S.slices&&n.slice)S.slices.build(n);
+        if(changed)S.spriteAssets?.change(n);
     }
     function box(c,size){
         const extents=scale(size,.5);
@@ -129,6 +145,7 @@ function polyVisual(M,S){
             S.attach(n,skinType).$enabled=raw.spriteRig.enabled!==false;
         }
         if(raw.slice)n.slice=raw.slice.slice();
+        if(raw.spriteWeights)n.spriteWeights=raw.spriteWeights.slice();
         if((raw.kind==='SpriteRenderer'||raw.kind==='SpriteMask')&&raw.sprite!==undefined)sprite(n,raw.sprite);
         if(raw.paint!==undefined){
             const source=S.doc.paints[raw.paint];
@@ -424,12 +441,13 @@ function polyVisual(M,S){
         }
         if(type==='Sprite'){
             switch(name){
-                case 'get_texture':return texture(x.texture);
+                case 'get_texture':return x.texture?(texture(x.texture)?.$dead?null:texture(x.texture)):null;
                 case 'get_bounds':return box(vec(x.center),vec(x.size));
                 case 'get_pixelsPerUnit':return x.ppu;
                 case 'get_rect':return rect(x.rect);
                 case 'get_pivot':return vec(x.pivot);
                 case 'get_border':return M.q(...(x.border||[0,0,0,0]));
+                default:return S.spriteAssets.call(name,x,args);
             }
         }
         if(type==='SpriteRenderer'){
@@ -575,6 +593,8 @@ function polyVisual(M,S){
             delete textures[obj.id];
         }else if(obj.$type==='Sprite'&&sprites[obj.index]===obj){
             const i=obj.index;
+            if(i<0)return false;
+            S.spriteAssets?.dispose(obj,true);
             sprites[i]=Object.assign({index:i,$type:'Sprite'},S.doc.sprites[i]);
             for(const n of S.nodes)if(n.sprite===obj)sprite(n,null);
         }else if(obj.$type==='Material'&&shared[obj.id]===obj){
@@ -583,5 +603,5 @@ function polyVisual(M,S){
         }else return false;
         return true;
     }
-    return {globalParameter,keyword:k=>keywords.has(k),init,sprite,sprites,asset,texture,call,textures,shared,unload,setMaterial:set,getMaterial:get,referenceShader,shaderValue,release,cloneParts,bindSprite,propertyName,property,writeSlot,animation};
+    return {globalParameter,keyword:k=>keywords.has(k),init,sprite,sprites,addSprite,asset,texture,call,textures,shared,unload,setMaterial:set,getMaterial:get,referenceShader,shaderValue,release,cloneParts,bindSprite,propertyName,property,writeSlot,animation};
 }

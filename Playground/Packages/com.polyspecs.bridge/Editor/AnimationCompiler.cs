@@ -484,7 +484,8 @@ namespace PolySpecs.Editor
                     {
                         if(p=="m_Enabled")key="visible";
                         if(p=="m_SortingOrder")key="order";
-                        if(p.StartsWith("blendShape.",StringComparison.Ordinal)&&!target)key="blendName:"+p.Substring(11);
+                        if(p.StartsWith("blendShape.",StringComparison.Ordinal)&&(!target||channel.type==typeof(SpriteRenderer)))
+                            key="blendName:"+p.Substring(11);
                         if(p.StartsWith("blendShape.",StringComparison.Ordinal)&&t&&
                             t.TryGetComponent<SkinnedMeshRenderer>(out var skinned)&&skinned.sharedMesh){
                             var blend=skinned.sharedMesh.GetBlendShapeIndex(p.Substring(11));

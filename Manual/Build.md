@@ -80,6 +80,8 @@ Use [local Addressables or Resources](LocalAssets.md) for data and prefabs loade
 
 ### Scene data and memory
 
+For [runtime images](Sprites.md), keep **Include native module** enabled. Only scenes reaching image conversion, atlas packing or compression need the image library. Count the decoded texture and mip levels in the runtime memory budget.
+
 Keep the generated project together. For a large scene, `Assets/PolyScene.json` contains the same data as the export folder’s `scene.json`. The Lens reads it once from the signed package. Small scenes can store this data in `Bridge.js`. You do not need a server for either layout.
 
 The 25 MB cap applies to the packaged Lens. A compressed file can expand to many times its size during play. Check transitions on the glasses with both levels at their busiest. Unload additive scenes you no longer need and reserve `DontDestroyOnLoad` for objects you need in the next scene.

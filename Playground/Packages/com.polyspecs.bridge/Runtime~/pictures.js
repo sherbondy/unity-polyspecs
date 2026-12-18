@@ -3,6 +3,7 @@
 // The output is also the source for nested canvas clipping.
 function polyPicture(u,r,sprite,reference=100,source=null){
     const vertices=[],indices=[],result={vertices,indices};
+    if(sprite?.incomplete&&u.spriteMesh)return result;
     if(!r.every(Number.isFinite)||!(r[2]>0&&r[3]>0)||!Number.isFinite(u.multiplier??1))return result;
     const [sw,sh]=sprite?sprite.rect.slice(2):[1,1];
     const [du,dv,u0,v0]=sprite?.uv||[1,1,0,0],pad=sprite?.padding||[0,0,0,0];
@@ -137,7 +138,7 @@ function polyPicture(u,r,sprite,reference=100,source=null){
 // animation, a script or layout changes their dimensions.
 function polyPictures(M,S){
     const {v2,clamp,mix}=M,round=x=>M.scalar('RoundToInt',[x]);
-    const sprites=S.visual.sprites,sourceShapes=new Map(),alphaMaps=new Map();
+    const sprites=S.visual.sprites,sourceShapes=new WeakMap(),alphaMaps=new WeakMap();
     function active(u){return sprites[u.overrideSprite??u.sprite]||null}
     function reference(n){
         for(let t=n;t;t=S.map[t.parent])if(t.ui?.canvas)return t.ui.referencePixels||100;
@@ -195,8 +196,9 @@ function polyPictures(M,S){
         const s=active(u);
         let source=null;
         if(u.spriteMesh&&s){
-            if(!sourceShapes.has(s.mesh))sourceShapes.set(s.mesh,polyDecode(S.doc.meshes[s.mesh],S.adapter.bytes));
-            source=sourceShapes.get(s.mesh);
+            const mesh=S.doc.meshes[s.mesh];
+            if(!sourceShapes.has(mesh))sourceShapes.set(mesh,mesh.runtime||polyDecode(mesh,S.adapter.bytes));
+            source=sourceShapes.get(mesh);
         }
         u.pictureRect=[...r,u.fill,q];
         p.picture=polyPicture(u,r,s,q,source);u.rebuild=false;
@@ -227,9 +229,11 @@ function polyPictures(M,S){
         if(!(minimum>0))return true;
         if(minimum>1)return false;
         if(!s)return true;
-        const info=S.doc.textureInfo?.[s.texture];
-        if(!info?.alpha)return true;
-        const W=info.sourceWidth,H=info.sourceHeight,bytes=readAlpha(info);
+        const live=S.pixels?.pool[s.texture];
+        const info=live||S.doc.textureInfo?.[s.texture];
+        if(live?!S.pixels.readable(live):!info?.alpha)return true;
+        const W=info.sourceWidth??info.width,H=info.sourceHeight??info.height;
+        const bytes=live?S.pixels.rgba(S.pixels.prepare(live)):readAlpha(info);
         const rect=n.rect,ratio=s.ppu/reference(n),b=s.border||[0,0,0,0];
         const factor=u.aspect?Math.min(rect[2]/W,rect[3]/H):0;
         function position(axis,input,pivot){
@@ -249,7 +253,8 @@ function polyPictures(M,S){
         const ix=Math.floor(x),iy=Math.floor(y);
         const wrap=info.wrap===0?(i,n)=>i%n:(i,n)=>Math.min(n-1,i);
         const left=wrap(ix,W),right=wrap(ix+1,W);
-        const row=j=>mix(bytes[left+j*W],bytes[right+j*W],x-ix);
+        const alpha=i=>bytes[live?i*4+3:i];
+        const row=j=>mix(alpha(left+j*W),alpha(right+j*W),x-ix);
         return mix(row(wrap(iy,H)),row(wrap(iy+1,H)),y-iy)>=255*minimum;
     }
     const fields={

@@ -41,7 +41,7 @@ For a music game, [play Echo Keys](Manual/Audio.md#play-echo-keys). Repeat three
 
 For a character game, [try Stride Sync](Manual/Humanoid.md#race-the-walkers). It uses a single walk cycle on two Humanoid Avatars and shows how to handle root motion in C#. To experiment with cloth, [play Wind Chimes](Manual/Cloth.md#play-wind-chimes) and change the wind to ring three bells.
 
-For a 2D game, [reuse a collision query buffer](Manual/Physics.md#reuse-a-2d-query-buffer) and [update a TextMeshPro score](Manual/Text.md#update-a-textmeshpro-score). [Measure frame intervals](Manual/Performance.md#inspect-a-flight) during play and check for spikes when the score changes.
+For a 2D game, [pack and animate sprites](Manual/Sprites.md), [reuse a collision query buffer](Manual/Physics.md#reuse-a-2d-query-buffer) and [update a TextMeshPro score](Manual/Text.md#update-a-textmeshpro-score). [Measure frame intervals](Manual/Performance.md#inspect-a-flight) during play and check for spikes when the score changes.
 
 [Install the Unity packages](Manual/Install.md) in this order. The samples are optional.
 

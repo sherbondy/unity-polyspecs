@@ -26,11 +26,17 @@ function polyBuffers(M,S){
     }
     function check(x,write=false){
         const b=x?.block;
-        if(!b?.live)bad('unallocated or disposed storage');
+        if(!b?.live){
+            if(b?.spriteStream)throw S.exception('Sprite data has been replaced','System.ObjectDisposedException');
+            bad('unallocated or disposed storage');
+        }
         if(b.readback)throw S.exception('Storage is locked by an unfinished GPU readback','System.InvalidOperationException');
         if(x.version!==undefined&&x.version!==b.version)bad('stale view after a list resize');
         if(b.origin)S.pointers.check(b.origin,0,write);
-        if(write&&x.readOnly)bad('cannot modify a read-only view');
+        if(write&&x.readOnly){
+            if(b.spriteStream)throw S.exception('Sprite data is read-only','System.InvalidOperationException');
+            bad('cannot modify a read-only view');
+        }
         if(write)b.dirty=true;
         return b;
     }

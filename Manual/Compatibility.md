@@ -74,6 +74,7 @@ The default target uses Unity 6.7 LTS (6000.7.1f1) on Apple silicon, URP 17.7.0,
 
 | Feature | Standalone | Scope and limits |
 | --- | --- | --- |
+| [Runtime sprites](Sprites.md) | Partial | Image decoding and encoding, atlas packing, sprite creation and cloning, geometry, outlines, native streams and blend frames. Compare tight mesh outlines, custom materials and transparency. |
 | [Sprites and tiles](Panels.md) | Partial | Atlas, sprite libraries, skinning, nine-slicing, tiled rendering, masking, sorting groups, editable maps, RuleTile variants and prefabs. Check custom rules and complex sorting. |
 | URP 2D | Partial | Sorting layers, camera-specific buffers, secondary normals, selected shadow casters and four blend styles. Inspect highlights at overlapping lamps, silhouettes, softness, volumetric effects and post-processing. |
 | [Particle effects](Effects.md) | Partial | Shuriken billboards, stretched quads, mesh batches, three-axis spin, bursts, ring buffers, orbital motion, selected sheet modes and swept 3D impacts. Check PS142 and PS173. VFX Graph uses cached planar frames and selected refraction maps. Output events need an adapter. |

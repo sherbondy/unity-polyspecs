@@ -1,13 +1,13 @@
 [
   {
     "slug": "orbit-foundry",
-    "scriptSha256": "2f121fd3d26295e28552f3857b990b7dfe0caf6f3bac83be6275fe9cd51d5630",
+    "scriptSha256": "955add4c97059b8aac8673145228b885e0afd052d7f1eefd824b2a3f41447388",
     "frames": 60,
     "scene": "Orbit Foundry",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.orbit",
-    "sha256": "ccf972fa24bd59e164f0af59840132ae96a0b875ed0a86d6b7aa00cc6a4459ba",
-    "packageBytes": 1298690,
+    "sha256": "790a6e01ddf83ae1d2530ae381ccfa74840e461453fb120c287bcf52e72e944e",
+    "packageBytes": 1302115,
     "signatureVerified": true,
     "nativeBytes": 219616,
     "objects": 174,
@@ -27,19 +27,19 @@
         "severity": "warning",
         "code": "PS452",
         "path": "Orbit Foundry",
-        "message": "1 lighting atlases use RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
+        "message": "1 lighting atlas uses RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
       }
     ]
   },
   {
     "slug": "lantern-trail",
-    "scriptSha256": "976d0b8b8892f70a31ddb0b2d73834c1a0d256e48ada3a521ec51c3c619d26f9",
+    "scriptSha256": "8acf16bcdc86904f8895debe921a49c97c89c1b4a91c0926fac468b0f5234ec5",
     "frames": 60,
     "scene": "Lantern Trail",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.trail",
-    "sha256": "0c1512bc6e1ed1c945e7eb1d88dd584785c959ebea1a831dd31cd63e01ee493b",
-    "packageBytes": 1184705,
+    "sha256": "48dd34e96325a49f273142b06d83b7a4705d4f4b7cc76a2ea73734dc83466df8",
+    "packageBytes": 1189615,
     "signatureVerified": true,
     "nativeBytes": 25064,
     "objects": 408,
@@ -59,19 +59,19 @@
         "severity": "warning",
         "code": "PS452",
         "path": "Lantern Trail",
-        "message": "1 lighting atlases use RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
+        "message": "1 lighting atlas uses RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
       }
     ]
   },
   {
     "slug": "cloud-post",
-    "scriptSha256": "88ce1b372d7d11b6deb2a29417df6074a9005f03cbf4a0075c72f53f6cabf8df",
+    "scriptSha256": "d625deaed740a3d9141ee18f4af45c6c2f5c4396f742c5312633ff67015d0e1b",
     "frames": 60,
     "scene": "Cloud Post",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.post",
-    "sha256": "1e03616f5947171a324d756be628330d6ce03060ab959f4004e74a4c57810ee8",
-    "packageBytes": 1080695,
+    "sha256": "5f438a7926f107d5f12a30de79f4ed2330e7603be4698156061a44cf0961d691",
+    "packageBytes": 1082113,
     "signatureVerified": true,
     "nativeBytes": 25064,
     "objects": 138,
@@ -91,19 +91,19 @@
         "severity": "warning",
         "code": "PS452",
         "path": "Cloud Post",
-        "message": "1 lighting atlases use RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
+        "message": "1 lighting atlas uses RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
       }
     ]
   },
   {
     "slug": "signal-garden",
-    "scriptSha256": "2df4a519a023f18bfaee092a0c4fa9c1562364d1e9964cd5a23ec35c7a5edb56",
+    "scriptSha256": "8bd854bd44097cc9e52f787d72c8de9ab7271f12df34866c571da6d20c28eec3",
     "frames": 60,
     "scene": "Signal Garden",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.garden",
-    "sha256": "fba07a99ac704e7d0d10333d452292f12163686b52b1311face6ab16519b6bb3",
-    "packageBytes": 1123605,
+    "sha256": "581cee8d8d867155284ad5d8e1c64f0f286ba0bba5dc36a3f85a32156e08d6a6",
+    "packageBytes": 1124021,
     "signatureVerified": true,
     "nativeBytes": 25064,
     "objects": 241,
@@ -123,19 +123,19 @@
         "severity": "warning",
         "code": "PS452",
         "path": "Signal Garden",
-        "message": "1 lighting atlases use RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
+        "message": "1 lighting atlas uses RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
       }
     ]
   },
   {
     "slug": "tidepool",
-    "scriptSha256": "4e3d151d236453387840e6077770d147205c3375de8e046e79b1429594fa8082",
+    "scriptSha256": "1e610bff04123c61ec00da25baed8f12f8878ce8bdaeb66128b79fc1bb571d12",
     "frames": 60,
     "scene": "Tidepool",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.tidepool",
-    "sha256": "31702243027ae82d74d55f63490cec48139f8de3280ea7aa8c37987434e01ed0",
-    "packageBytes": 1641745,
+    "sha256": "61546f190c1a7c1dc537d2dd5cab4b986451dec93f8b27a0dd8fa20a42c9449e",
+    "packageBytes": 1648422,
     "signatureVerified": true,
     "nativeBytes": 219616,
     "objects": 89,
@@ -155,13 +155,13 @@
   },
   {
     "slug": "prism-relay",
-    "scriptSha256": "e971c9ec29ac8a337c4a76137ca9b6d40170be97bf5451f4bbbe402a0ef7c65c",
+    "scriptSha256": "41ec6e0b9eebbb8cb2ce7b33baa7c956c4c279334e4ff06a043bb965b9ffe09c",
     "frames": 60,
     "scene": "Prism Relay",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.prism",
-    "sha256": "61a674d6dd5f836b6a46449fe4c4e3c67e423535aa69cfa4b1472f3e42f93efb",
-    "packageBytes": 1106761,
+    "sha256": "0d7cb014421bf4a5db3bc7f0420434562c370b2fc423095cf48989e14be6d81d",
+    "packageBytes": 1110626,
     "signatureVerified": true,
     "nativeBytes": 219616,
     "objects": 113,
@@ -181,19 +181,19 @@
         "severity": "warning",
         "code": "PS452",
         "path": "Prism Relay",
-        "message": "1 lighting atlases use RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
+        "message": "1 lighting atlas uses RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
       }
     ]
   },
   {
     "slug": "hand-lab",
-    "scriptSha256": "12b996fa14a8f3b73581d067690812b18e43cd950e6a8a8e1ec28834a41e542b",
+    "scriptSha256": "f2d751c5c32684ef50cff41a6634ba0b95232903ee05af0821ba2aab3072d4a2",
     "frames": 60,
     "scene": "Hand Lab",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.handlab",
-    "sha256": "2ab3458c74003629c74707fdd642db4cf3df749fc26915d4f17a981da5a46f1b",
-    "packageBytes": 1600492,
+    "sha256": "b786752d50a4c53081cc34d53787e2ebe53d84ccd56d312df48c93a1d883fe25",
+    "packageBytes": 1603658,
     "signatureVerified": true,
     "nativeBytes": 25064,
     "objects": 247,
@@ -213,19 +213,19 @@
         "severity": "warning",
         "code": "PS452",
         "path": "Hand Lab",
-        "message": "1 lighting atlases use RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
+        "message": "1 lighting atlas uses RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
       }
     ]
   },
   {
     "slug": "beacon-atlas",
-    "scriptSha256": "aaad845c12aa0c2db902bda5cc889584475c1c05f9ad41c6473d2f61690dacc6",
+    "scriptSha256": "6a9ac84bdeb8a5b1d67ec542c72f2f8fa450db01dd87219b23dc98bf69ef633f",
     "frames": 60,
     "scene": "Beacon Atlas",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.beacon",
-    "sha256": "b1740bb38c4053af65c54ff40c1cff0bab191d9b56e513c640e7c4e582e2ea11",
-    "packageBytes": 1078138,
+    "sha256": "912b579a02417de5889622be76d3518facaba936402cd684f27c6e516ea15c46",
+    "packageBytes": 1083384,
     "signatureVerified": true,
     "nativeBytes": 25064,
     "objects": 170,
@@ -251,19 +251,19 @@
         "severity": "warning",
         "code": "PS452",
         "path": "Beacon Atlas",
-        "message": "1 lighting atlases use RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
+        "message": "1 lighting atlas uses RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
       }
     ]
   },
   {
     "slug": "port-shift",
-    "scriptSha256": "201f91c0dbccea996b006575ab2a7c88c1696ca6eba6f7eff667312a9738cca6",
+    "scriptSha256": "8d9e1c6591a9ff1aa3d326724436900d8deddf6219ae43afe94dc88c2be27f14",
     "frames": 60,
     "scene": "Port Shift",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.port",
-    "sha256": "916d1683ce16961e8b10330667d419785ca072a3983a87f18afbe2e82b148e66",
-    "packageBytes": 2088328,
+    "sha256": "b6e1e5d56f462a8454d54440a16e04f7e947f05bb42e29428d1befaa87f97b0b",
+    "packageBytes": 2090964,
     "signatureVerified": true,
     "nativeBytes": 2202632,
     "objects": 105,
@@ -283,19 +283,19 @@
         "severity": "warning",
         "code": "PS452",
         "path": "Port Shift",
-        "message": "1 lighting atlases use RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
+        "message": "1 lighting atlas uses RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
       }
     ]
   },
   {
     "slug": "dusk-rally",
-    "scriptSha256": "14ff81423d8cc1477b3c28f27ff9f3ebc34cf9399b25104f2aba713945f238d5",
+    "scriptSha256": "ef108c1246e53f9cf4cc2fa79a8714acd1076377c2c24a13fdc86ff5938c6d89",
     "frames": 60,
     "scene": "Dusk Rally",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.rally",
-    "sha256": "35c248b2f0ab246649092ee2bf8bb0f0a9110fd11c9efeeaacb2f7ee4187cd91",
-    "packageBytes": 1357276,
+    "sha256": "e2812d2866ceb52eef02b2abb1d661580c22b4f8486a6fedf57c77af9628c5de",
+    "packageBytes": 1361379,
     "signatureVerified": true,
     "nativeBytes": 25064,
     "objects": 121,
@@ -315,13 +315,13 @@
   },
   {
     "slug": "glasswing",
-    "scriptSha256": "fd0f0b63f982050a9f2518abc1fadad479ac14806a616b79acbf58d649a2ee69",
+    "scriptSha256": "281d152411ed7c46bb233ef0b45ce665952c754aeda59ae1248fe9ec2a65ec9b",
     "frames": 60,
     "scene": "Glasswing",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.wing",
-    "sha256": "2771ef16b391643c0c613d4245ce9b4f6b567540585940277e0f67294f57e741",
-    "packageBytes": 1533799,
+    "sha256": "ec1c141f2d6a39c1e3f03779bff23783825a2d502a05a3fb8305dcff125d2bb7",
+    "packageBytes": 1538136,
     "signatureVerified": true,
     "nativeBytes": 25064,
     "objects": 66,
@@ -341,13 +341,13 @@
   },
   {
     "slug": "sky-dial",
-    "scriptSha256": "861c85678e777cbe3907bb04811daf0b33bc741179780cfbfa5bad7ee3e3d437",
+    "scriptSha256": "5608a9bc18eac06a9a88b4fe19882bbf399546cac29f1e6faee67780401f1fea",
     "frames": 60,
     "scene": "Sky Dial",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.sky",
-    "sha256": "7d34aa821ab22333865503238e9daa22915418c713c326958b804c09979f9960",
-    "packageBytes": 1091118,
+    "sha256": "7799aaf10b15675a05dd9ef9fb7a7e00b14898dd7fa78b7e8b2a72463d5e5211",
+    "packageBytes": 1094237,
     "signatureVerified": true,
     "nativeBytes": 25064,
     "objects": 4,
@@ -367,13 +367,13 @@
   },
   {
     "slug": "ferry-desk",
-    "scriptSha256": "f150b4dd8fbdb6b71c13ddd6e8d80a637ff87b1535b2ac8e6d939ae0d7a07749",
+    "scriptSha256": "6246c23331aeead2d90994a3a261b043a9351681012b5441a7db3eee42db0ebb",
     "frames": 60,
     "scene": "Ferry Desk",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.desk",
-    "sha256": "a0f05dd6200c981c87e35d4b7120e173518597363870461a517a79c9a9ac1e1d",
-    "packageBytes": 1172714,
+    "sha256": "57ad7bc581d995dd8f025da4cb733c1f369dca203269c7cf34eba6cf98ff52a9",
+    "packageBytes": 1175328,
     "signatureVerified": true,
     "nativeBytes": 25064,
     "objects": 4,
@@ -399,13 +399,13 @@
   },
   {
     "slug": "pocket-rail",
-    "scriptSha256": "59204c30f8f9134108d53dd849bd750451451c72558e480e8369987bc9689f49",
+    "scriptSha256": "971ec7db32a84604279afa8457d2a30a5e3861b5e80b2a5200897f11addcc055",
     "frames": 60,
     "scene": "Pocket Rail",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.rail",
-    "sha256": "a453e9061617a806223c1940d4412ba7d7ee12ee633541cffc19d6d43564b6b2",
-    "packageBytes": 922210,
+    "sha256": "8c7604c46604cf9c74fc07a86172a3131da1412e023c66fe661b927d89e0ddca",
+    "packageBytes": 925274,
     "signatureVerified": true,
     "nativeBytes": 25064,
     "objects": 74,
@@ -425,13 +425,13 @@
   },
   {
     "slug": "glowbrook",
-    "scriptSha256": "ea6b7899ec1fe7f5724149fe7aa05569d16fe0095eb933f5d69deb6e245cf2a0",
+    "scriptSha256": "8ed399569ad9a843b769664ca606e3b6f3887b86b56c64b3e4aee1e98b761cdf",
     "frames": 60,
     "scene": "Glowbrook",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.brook",
-    "sha256": "b7cf720f1a55834020fcedcb28aee44aae794da0958e53bc69a4c5c2a23db017",
-    "packageBytes": 1071943,
+    "sha256": "56cba85b9d3604a87df8a20ae9fb98bb50532f8486feee512ab74e8b8db8be08",
+    "packageBytes": 1075496,
     "signatureVerified": true,
     "nativeBytes": 25064,
     "objects": 90,
@@ -451,13 +451,13 @@
   },
   {
     "slug": "field-notes",
-    "scriptSha256": "3fa62f09012b85ad77b3503476cebf9d8d7020243a69114b30a1bdc09e20f776",
+    "scriptSha256": "1e9071f4994a75c4400b2a31bfe2c7094f05fdb58f4c04b8f670c26dd91a4f27",
     "frames": 60,
     "scene": "Field Notes",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.field",
-    "sha256": "76e230d68cdff92bdfc3a7ee57e1d063bf6718abdce3823925f3fc0cd6ec5f77",
-    "packageBytes": 1151288,
+    "sha256": "0a6e221fa9284908ef5574e2285ad6b3697d52dd6b8454045226ad6158a0637a",
+    "packageBytes": 1156900,
     "signatureVerified": true,
     "nativeBytes": 25064,
     "objects": 125,
@@ -477,13 +477,13 @@
   },
   {
     "slug": "updraft",
-    "scriptSha256": "2f5dd1d36409597f893063b08df77ef7e48d5b713974d4a67799520d94a4d856",
+    "scriptSha256": "17fdfdd2affd1653bb66c17954cd805c42921a80956935ba24c5c766e9f553a2",
     "frames": 60,
     "scene": "Updraft",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.updraft",
-    "sha256": "76e898f351f385172fa0302f2339a1d0aab6310bedc38ce0a2ac4b2ab55cb602",
-    "packageBytes": 1193251,
+    "sha256": "847394f5b219789d3bd80dd816e065e519e78257a07e75a572790e9c20573eb0",
+    "packageBytes": 1196773,
     "signatureVerified": true,
     "nativeBytes": 25064,
     "objects": 94,
@@ -503,19 +503,19 @@
         "severity": "warning",
         "code": "PS452",
         "path": "Updraft",
-        "message": "1 lighting atlases use RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
+        "message": "1 lighting atlas uses RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
       }
     ]
   },
   {
     "slug": "breakwater",
-    "scriptSha256": "a48b41d10eabc0b682250a562c62bcf4497a5e60ed71b73737981627284d2b7d",
+    "scriptSha256": "ac45ca526d18188bf2257e23d37689f03bd55f5a2184c4afae8a7b17659c910e",
     "frames": 60,
     "scene": "Breakwater",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.breakwater",
-    "sha256": "d6a78a9bbcf194fc728e9b5bc24dfc56e11d44be5d932ac044ea699cfae77811",
-    "packageBytes": 1461994,
+    "sha256": "297a339594639d2771fa70e7b844de12ef0fd63dd532ac53e8979637503be85f",
+    "packageBytes": 1465554,
     "signatureVerified": true,
     "nativeBytes": 25064,
     "objects": 105,
@@ -535,19 +535,19 @@
         "severity": "warning",
         "code": "PS452",
         "path": "Breakwater",
-        "message": "1 lighting atlases use RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
+        "message": "1 lighting atlas uses RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
       }
     ]
   },
   {
     "slug": "stride-sync",
-    "scriptSha256": "337cab80eef36f8b5029cc80e3d6561a7fbedb6f2fb4106344b9bfde9caeb0c8",
+    "scriptSha256": "9516b98e56a06af622dc4fa7818c3d9bfee4226f3b033da23e290b1fa5e61da0",
     "frames": 60,
     "scene": "Stride Sync",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.stride",
-    "sha256": "2f0cbf1330ac9e5691609ea4414d4ad44789b8461bfe6ed5e4caebf1a46ff020",
-    "packageBytes": 1357622,
+    "sha256": "6d60f73b634a85a1f9498496b83a0d17f57a2c6983b299ae00c1823a0ca7dd81",
+    "packageBytes": 1361423,
     "signatureVerified": true,
     "nativeBytes": 25064,
     "objects": 112,
@@ -567,19 +567,19 @@
         "severity": "warning",
         "code": "PS452",
         "path": "Stride Sync",
-        "message": "1 lighting atlases use RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
+        "message": "1 lighting atlas uses RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data."
       }
     ]
   },
   {
     "slug": "wind-chimes",
-    "scriptSha256": "1eb1746ee0a3ede9971d6bb69e9f8b79fe995b65c881477fbddf3ec71b40c504",
+    "scriptSha256": "2412ea7a6d2cfc0f5b0b95e4f7a7cc9e1b59b93fce7fa0651a816c94ef8b715a",
     "frames": 60,
     "scene": "Wind Chimes",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.chimes",
-    "sha256": "7e68b03adc236228b05bfb199579fec5f7e8b4cb597b2b83e3a1fd8a34d579b0",
-    "packageBytes": 1264007,
+    "sha256": "c6fd7f35b147ad66bc1bb7d85d4c5f925e171003d1c2c030eda66d66b5f1d416",
+    "packageBytes": 1267465,
     "signatureVerified": true,
     "nativeBytes": 440872,
     "objects": 74,
@@ -599,13 +599,13 @@
   },
   {
     "slug": "echo-keys",
-    "scriptSha256": "690eebfa144286d7aae22e5cf952bd57f220a18679ebf091bbffc64c1898a395",
+    "scriptSha256": "afb76fe55b03c95eba29c1584927fc375b45b5607b83ed5c0c266d673f233c40",
     "frames": 60,
     "scene": "Echo Keys",
     "unity": "6000.7.1f1",
     "packageId": "dev.polyspecs.echo",
-    "sha256": "8e58e930192bbaaad1912e7f5e00cd209bb32a3d5898584a9789a889d5e1415b",
-    "packageBytes": 1090072,
+    "sha256": "96ab7f5f11da5d74437e4d132df805879e2789bb80e0864c43af9945247d018a",
+    "packageBytes": 1093562,
     "signatureVerified": true,
     "nativeBytes": 219616,
     "objects": 85,

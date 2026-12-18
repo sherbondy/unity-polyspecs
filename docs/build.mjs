@@ -10,6 +10,7 @@ import {clients,packageResults,references,trialNote} from './package-results.mjs
 import {archive} from './archive.mjs';
 import {stageManual} from './output.mjs';
 import {panelDemo} from './panel.mjs';
+import {spriteStudy} from './sprite-study.mjs';
 import {guideGroups,samples} from './content.mjs';
 import {layout,mark,home,esc,pill,icon,figure} from './design.mjs';
 import {manual,markdown,headings,code,bytes,table} from './render.mjs';
@@ -94,6 +95,11 @@ if(projects.schema!==2||projects.version!==kit.version)throw Error('Refresh the 
 archive(page,index,kit,parity,JSON.parse(read(out+'/downloads/history.json')));
 for(const [name,path] of Object.entries(manual)){
     let {title,description,body}=markdown(read('Manual/'+name+'.md'));
+    if(path==='/sprites/'){
+        const photo=/<figure>[^<]*<button [^>]*><img [^>]*src="\/images\/sprite-15\.png"[^]*?<\/figure>/;
+        if(!photo.test(body))throw Error('Missing Sprite Press capture');
+        body=body.replace(photo,()=>spriteStudy());
+    }
     if(path==='/benchmark/')body=body.replace('<h2>Compare releases</h2>',()=>'<h2>Compare releases</h2>'+scoreboard(parity))
         .replace('<h2>Package comparisons</h2>',()=>'<h2>Package comparisons</h2>'+trialNote(projects));
     if(path==='/packages/')body=body
@@ -179,7 +185,7 @@ page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>Po
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
 for(const name of ['parity','workflows','arcade-exports','stride','simulator/stride-motion','simulator/kit-stride','simulator/kit-chimes','simulator/kit-echo','music','simulator/lexical','simulator/lanes-compact','simulator/lanes-physx','simulator/audio-download','simulator/audio-meter','simulator/sample-data',...['quay','address','lookup','spatial','delivery'].map(name=>'simulator/'+name),
     'simulator/imports','simulator/intervals','simulator/scorecard','simulator/basin','text-layout','simulator/ranges','simulator/views',
-    'live-geometry',...['renderrequests','renderlist','renderstamp','vertexroom','colorgamma','colorlinear',
+    'live-geometry',...['sprite-default','sprite-layers','renderrequests','renderlist','renderstamp','vertexroom','colorgamma','colorlinear',
         'colorhdr','lensoptics','viewstudio','scalescreen','scenecopies','mirrorview','waterview','cubecapture',
         'probebox','residentcopy','arithmetic','libraryapi','regatta','streamdata','entity','conversion',
         'discovery','capacity','packedgrid','mediapages','rayfield','crosswind','vista','rootstep','gate','handpad','signals','steps','wake','channels','extent','highvolume'

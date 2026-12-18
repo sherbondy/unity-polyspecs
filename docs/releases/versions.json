@@ -186,9 +186,14 @@
   },
   "0.38.0": {
     "title": "Unity 6.7 LTS, input controls and hosted media",
-    "source": "138e28350497e532704aa90465c9e0daa7638512"
+    "source": "138e28350497e532704aa90465c9e0daa7638512",
+    "archive": "6fc9bf875808056e31ece04b766c365bac867480"
   },
   "0.39.0": {
-    "title": "Native 2D physics, UI Toolkit and material graphs"
+    "title": "Native 2D physics, UI Toolkit and material graphs",
+    "source": "6fc9bf875808056e31ece04b766c365bac867480"
+  },
+  "0.40.0": {
+    "title": "Runtime sprites, texture atlases and image conversion"
   }
 }

@@ -1,9 +1,9 @@
 {
   "runner": "Installed SDK · exported Bridge.js on the desktop host",
   "unity": "6000.7.1f1",
-  "packageSha256": "e6fb13f152fb51c3207efb641493bbefc67c49155942228a9b709c8cbd498434",
-  "scriptSha256": "afd28e8addc4aa49e4f8c8dbf7bc949a83a304f844abb9a0f48bd60149dd27ff",
-  "sceneSha256": "5bbf4370f9aa2b1b613104c94b1c5aa59ac53c98187e1151e0ac26703959242d",
+  "packageSha256": "34bb606cb2ebec208b0a603c4b102b4ce7a10cab877c8138aef5866e0570202c",
+  "scriptSha256": "09b14fd889a538d8b7ab40dfd0bd8afdb22afde17c77a2acb739d0c7904a35c5",
+  "sceneSha256": "eb987d6bc8cc4c22068e98484eaf992c9f534b9ca11624bccafb155925a020f2",
   "methodsSha256": "1c411547ac6c2a4f3c6d281a163317fd46e30e96a0acfe8ae769a12e453e41e8",
   "comparison": {
     "unity": "6000.7.1f1",

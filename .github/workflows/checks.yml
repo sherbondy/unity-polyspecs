@@ -36,6 +36,11 @@ jobs:
           CXX=clang++ python3 Playground/Packages/com.polyspecs.bridge/Native~/build-planar.py .work/planar-sdk --targets host --jobs 3 --node-include "$headers"
           test -f .work/planar-sdk/host/planar_driver.node
       - run: npm run test:planar
+      - name: Build the pinned image codecs and check conversions on Linux
+        run: |
+          CC=clang CXX=clang++ python3 Playground/Packages/com.polyspecs.bridge/Native~/build-images.py --host --output .work/image-sdk --jobs 3
+          test -x .work/image-sdk/image_tests
+          POLYSPECS_IMAGE_DRIVER=.work/image-sdk/image_tests node --test tests/image-conversion.test.mjs tests/sprite-assets.test.mjs
       - name: Check the pinned audio encoder and streaming decoder on Linux
         run: python3 Playground/Packages/com.polyspecs.bridge/Native~/build-audio.py .work/audio-sdk --targets host --jobs 3
       - run: node tools/rally-motion.mjs

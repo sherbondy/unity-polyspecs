@@ -217,6 +217,7 @@ PS462:'Turn on Include native module for Accelerated 2D physics or choose Box2D 
 PS463:'Check platform-specific asset callbacks. The active Unity player controls assets and Standalone script target controls script compilation.',
 PS464:'Inspect the runtime Collider2D.CreateMesh triangle winding, holes and mesh bounds against the authored collider.',
 PS465:'The scene uses ambient light for glossy reflections. Check Unity GPU readback, the default cubemap format and the texture size. Use a power-of-two face size up to 1024 pixels.',
+PS466:'Enable Include native module to load or encode images, pack textures or compress a Texture2D. For a fixed atlas, reference the imported sprites directly.',
 PS439:'Check the first XRI class in your inheritance chain. Base a custom control on XRBaseInteractable, XRSimpleInteractable or XRGrabInteractable. Test unsupported toolkit subclasses in Play to Lens.',
 PS438:'Set both the Gaze Interactor and its list of rays. Bind head tracking as a fallback when no eye pose is available.',
 PS437:'Enable Bluetooth gamepad and pair a rumble-capable controller, or supply a Lens haptic callback. Hand tracking alone has no actuator.',

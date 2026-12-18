@@ -107,15 +107,14 @@ function polyBundleAssets(M,S,codec,require){
             const p=mesh.vertices[i],uv=mesh.uv[i];
             vertices.push(p.x,p.y,-p.z,0,0,1,uv.x,uv.y);
         }
-        const id=':sprite:'+(++serial),sprites=S.visual.sprites;
+        const id=':sprite:'+(++serial);
         S.doc.meshes[id]={runtime:{vertices,indices}};
-        const result={$type:'Sprite',name:raw.m_Name,index:sprites.length,mesh:id,texture:tex.id,
+        const result={$type:'Sprite',name:raw.m_Name,runtimeMesh:true,mesh:id,texture:tex.id,
             // Unity expands a planar sprite by 0.1 units on both Z faces.
             center:ar(mesh.bounds.center),size:[mesh.bounds.size.x,mesh.bounds.size.y,Math.fround(.2)],ppu:raw.m_PixelsToUnits,
             pivot:[rect.width*raw.m_Pivot.x,rect.height*raw.m_Pivot.y],
             rect:[rect.x,rect.y,rect.width,rect.height],border:ar(raw.m_Border)};
-        sprites.push(result);
-        return result;
+        return S.visual.addSprite(result);
     }
     function material(raw,resolve){
         const props=raw.m_SavedProperties;
@@ -210,7 +209,12 @@ function polyBundleAssets(M,S,codec,require){
     function release(item){
         if(item.$node)return S.dispose(item.$node);
         if(item.$type==='Sprite'){
-            delete S.doc.meshes[item.mesh];S.visual.sprites[item.index]=null;
+            if(S.spriteAssets)S.spriteAssets.dispose(item,true);
+            else{
+                delete S.doc.meshes[item.mesh];
+                delete S.visual.sprites[item.index];
+                for(const n of S.nodes)if(!n.dead&&n.sprite===item)S.visual.sprite(n,-1);
+            }
             S.adapter.forgetMesh?.(item.mesh);
         }
         if(item.$type==='Texture2D')S.pixels.destroy(item);

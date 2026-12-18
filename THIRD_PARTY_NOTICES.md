@@ -19,6 +19,10 @@ Portions of this software are copyright © 2026 The FreeType Project (www.freety
 
 The host encoder and optional streaming module use the Xiph.Org Foundation's [libogg 1.3.6](Playground/Packages/com.polyspecs.bridge/Tools~/libogg-LICENSE.txt) and [libvorbis 1.3.7](Playground/Packages/com.polyspecs.bridge/Tools~/libvorbis-LICENSE.txt). The bridge includes both BSD notices and adds them to Lenses that use the module. Keep these notices with distributed binaries. The [build script](Playground/Packages/com.polyspecs.bridge/Native~/build-audio.py) pins the source archives.
 
+## Image conversion
+
+The optional image module uses [stb_image, stb_image_write and stb_dxt](https://github.com/nothings/stb/tree/21866938dc8288aec83f31bb02e655a0d3847cd7), [LodePNG](https://github.com/lvandeve/lodepng/tree/95678a980e3f3d5633fa4a58a8d3e7b3854d64ee) and [TinyEXR](https://github.com/syoyo/tinyexr/tree/b9502408878645e830583a87380bd2a3851438f6). The [source manifest](Playground/Packages/com.polyspecs.bridge/Native~/image/sources.json) identifies the inputs by hash. Keep the [copyright and license notices](Playground/Packages/com.polyspecs.bridge/Tools~/images-LICENSE.txt) with the binaries. The exporter copies them into the build’s `Licenses.txt` when it includes this module.
+
 ## Cloth simulation
 
 The optional native cloth module builds against the CPU solver and PxShared from [NvCloth](https://github.com/NVIDIAGameWorks/NvCloth/tree/6e86b1838ae185c527744d475d34777ff69c1b8a). The [NVIDIA Source Code License and notices](Playground/Packages/com.polyspecs.bridge/Tools~/nvcloth-LICENSE.txt) apply to those components. Keep the notice with redistributed binaries. PolySpecs includes it in exports that use the module. The PolySpecs bridge, host interface and tests are MIT licensed.

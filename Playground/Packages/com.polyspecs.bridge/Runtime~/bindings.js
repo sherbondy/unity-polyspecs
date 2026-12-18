@@ -1164,6 +1164,11 @@ function polyBindings(M,S) {
             const total=Math.trunc(x.ms/units[field]);
             return field==='Days'?total:total%size[field];
         }
+        if(type==='ImageConversion')return S.images.call(name,args,second);
+        if(type==='MipmapLimitDescriptor'){
+            if(name==='.ctor')return {$type:type,$struct:true,useMipmapLimit:!!a,groupName:b};
+            return name==='get_groupName'?x?.groupName??null:+!!x?.useMipmapLimit;
+        }
         if(type==='Cubemap')return S.cubes.call(name,x,args,second);
         if(type==='Camera'&&name==='RenderToCubemap')return S.cubes.capture(n,n.projection,a,b);
         if(type==='ReflectionProbe')return S.probes.call(name,n,args);
@@ -1172,6 +1177,12 @@ function polyBindings(M,S) {
             if(!x&&name.startsWith('get_')&&doc.builtins?.[name.slice(4)])return S.visual.texture(doc.builtins[name.slice(4)]);
             return S.pixels.call(name,x,args,generic,second);
         }
+        if(type==='U2D.SpriteDataAccessExtensions'||type==='U2D.SpriteRendererDataAccessExtensions'||
+            type==='U2D.SpriteBone'||type==='BoneWeight')return S.spriteStreams.call(type,name,x,args,generic);
+        if(type==='SecondarySpriteTexture')return S.spriteAssets.secondary(name,x,args);
+        if(type==='SpriteRenderer'&&(name==='GetBlendShapeWeight'||name==='SetBlendShapeWeight'))
+            return S.spriteBlend.weight(n,a,b,name==='SetBlendShapeWeight');
+        if(type==='SpriteRenderer'&&name.endsWith('SpriteChangeCallback'))return S.spriteAssets.observe(name,x,a);
         if(type==='SpriteMask'||type==='SpriteRenderer'&&name.endsWith('_maskInteraction'))
             return S.spriteMasks.call(n,name,x,a);
         if(type==='SpriteRenderer'&&S.slices&&(name.endsWith('_size')||name.endsWith('Mode')||name.endsWith('Threshold')))
@@ -2034,6 +2045,7 @@ function polyBindings(M,S) {
                     if(!now&&b>0){S.delay(null,()=>call('Object','Destroy',null,[a]),b);return}
                     // Mesh and texture assets own renderer state. Release all
                     // their users before considering ScriptableObject lifetime.
+                    if(a.$type==='Sprite'&&S.spriteAssets)return S.spriteAssets.dispose(a);
                     if(a.$type==='Mesh'&&a.users)return S.meshes.destroy(a);
                     if(a.$type==='AudioClip'&&(a.$downloaded||a.$runtime))return S.sounds.releaseClip(a);
                     if(a.$type==='Material'||a.$type==='PhysicsMaterial2D'||a.$type==='PhysicsMaterial'){
@@ -2049,6 +2061,7 @@ function polyBindings(M,S) {
                     return S.destroyObject(a,now);
                 }
                 case 'Instantiate':if(!isAlive(a))throw S.exception('Cannot clone a missing object');
+                    if(a.$type==='Sprite'&&S.spriteAssets)return S.spriteAssets.clone(a);
                     if(a.$type==='Mesh'&&a.users)return S.meshes.clone(a);
                     if(a.$type==='Material'){
                         const m=S.visual.asset(a,true);m.name=a.name+'(Clone)';return m;

@@ -62,7 +62,7 @@ namespace PolySpecs.Editor
                     return pars[2].ParameterType==typeof(bool)?"":","+Quote("levels");
                 return ","+Quote(pars[1].ParameterType==typeof(GraphicsFormat)?"graphics":"default");
             }
-            if(method.IsConstructor||method.Name=="Reinitialize"){
+            if(method.IsConstructor||method.Name=="Reinitialize"||method.Name=="Resize"){
                 if(pars.Length<3)return "";
                 if(pars[2].ParameterType==typeof(TextureFormat))
                     return pars[3].ParameterType==typeof(bool)?"":","+Quote("levels");

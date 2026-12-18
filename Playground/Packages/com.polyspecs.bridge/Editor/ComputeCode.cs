@@ -77,7 +77,7 @@ namespace PolySpecs.Editor
         {
             if(!arrayStorage)return;
             var entries=new JObject();
-            foreach(var t in runtimeSources.Where(t=>t.IsArray&&t.GetArrayRank()==1).OrderBy(RuntimeKey,StringComparer.Ordinal)){
+            foreach(var t in runtimeSources.Where(t=>t.IsArray).OrderBy(RuntimeKey,StringComparer.Ordinal)){
                 Type element=t.GetElementType();
                 if(!element.IsValueType||element.IsByRefLike||element.ContainsGenericParameters)continue;
                 try{entries[RuntimeKey(t)]=JToken.Parse(StorageLayout(element));}
