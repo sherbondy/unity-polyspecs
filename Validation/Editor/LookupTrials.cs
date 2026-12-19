@@ -41,9 +41,13 @@ try
         if (!preflight.Failed || !preflight.issues.Any(i=>i.code=="PS198"))
             throw new InvalidOperationException("Expected PS198 for "+reason+" "+preflight.ToJson());
     }
-    Reject("dynamic key");
-    options.addressableKeys = "  ; ;  ";
-    Reject("empty list");
+    foreach (var keys in new[]{ "", "  ; ;  " })
+    {
+        options.addressableKeys = keys;
+        var survey = LensBuild.Analyze(options);
+        if (survey.Failed || !survey.issues.Any(i=>i.code=="PS486"))
+            throw new InvalidOperationException("Expected a complete local catalog for computed keys. "+survey.ToJson());
+    }
     options.addressableKeys = "supply/ink; supply/ink";
     bool included = schema.IncludeInBuild;
     var original = schema.LoadPath.Id;

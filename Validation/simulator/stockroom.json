@@ -1,0 +1,61 @@
+{
+  "label": "stockroom",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.stockroom",
+  "packageSha256": "c4d6ef28d680c512a502fcf6630df7cacbd4bd6c2ddcba37259d5ecf8cdf4788",
+  "scriptSha256": "59564cee7d95c8888a9b62582c6046a399ec8dda981245b0ce3f8da627b81d96",
+  "packageBytes": 616863,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 6,
+  "scripts": 1,
+  "methods": 10,
+  "diagnostics": [
+    "PS486"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 6 objects | 0 meshes | 10 methods | NDK",
+    "60 frames | 6 objects",
+    "Stockroom | 16 checks, 21 measurements PASS"
+  ],
+  "usage": {
+    "id": "9d3983ae64334e42cfa544ca88161ddf1dfff69a489c86512f9a0b36fe087182",
+    "slots": 48,
+    "methods": 10,
+    "bits": "///////fnwI=",
+    "siteDeclarations": 48,
+    "reached": 47,
+    "emittedMethods": 10,
+    "entered": 7,
+    "enteredPublicDeclarations": 1
+  },
+  "catalog": {
+    "version": "4.2.0",
+    "source": "c29eb7b02765b65113b371a9fb9e7909d27073f81c38eeff5e9c7f4a85d064d1",
+    "assets": 6,
+    "red": 2,
+    "blue": 2,
+    "routes": 2
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/StockroomTrial.cs": "4c583d00ef930a10ecf4729d235ec8d3651039ae8e14cf32776ed88e59831079",
+      "Editor/StockroomTrials.cs": "a83a7f48b03612048429f603c619b237e16be030aebd4a4b6e37b4b283319e81",
+      "PlayMode/StockroomChecks.cs": "b7212d70bc29b395d6aeba08e0abf62e4773e72433e3b4b4edd6288981697118",
+      "Interop/StockroomTrace.js": "c8d4c1e4c341469fe3be09b69d84e56be38b1cdabf5fa5eb9a34202d01c340c6",
+      "Runtime/PolySpecs.AddressLab.asmdef": "1947f9c5889021c19fc7ed05a5e5578c1cb7bbf5f34af81e02cea63778fe97a0",
+      "PlayMode/PolySpecs.AddressTests.asmdef": "ef05c172f6e7ac9ed9da2e83233566946a917dca292a749c938619db7d5954a9"
+    },
+    "checks": 16,
+    "count": 21,
+    "reference": "AACAPwAAgD8AAHBBAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgEAAAIA/AABwQQAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAIA/",
+    "simulator": "AACAPwAAgD8AAHBBAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgEAAAIA/AABwQQAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAIA/"
+  }
+}

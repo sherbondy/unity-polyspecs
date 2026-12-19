@@ -3,19 +3,25 @@ import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-test('the Unity 6.7 method inventory uses signed replays from both projects, independently of the 6.2 profile',()=>{
+test('the Unity 6.7 method inventory uses signed replays from all three profiles, independently of the 6.2 profile',()=>{
     execFileSync('python3',['-B','tools/binding-evidence67.py']);
     const raw=readFileSync('Validation/bindings67.json','utf8');
     assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
     const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
-    assert.equal(Object.keys(latest.programs).length,220);
+    assert.equal(Object.keys(latest.programs).length,223);
     assert.equal(latest.inputs.SampleLab.unity,'6000.7.1f1');
+    assert.equal(latest.inputs.Catalog.unity,'6000.7.1f1');
+    const addresses=latest.bindingUsage['AddressableAssets.Addressables'];
+    for(const member of ['LoadAssetsAsync','LoadResourceLocationsAsync','LoadAssetAsync','InitializeAsync','GetDownloadSizeAsync'])
+        assert.ok(addresses.members[member][2]>0,member);
     const name='Networking.UnityWebRequest';
-    assert.deepEqual(latest.bindingUsage[name].totals,[89,85,85]);
+    assert.deepEqual(latest.bindingUsage[name].totals,[89,89,89]);
+    for(const k of ['get_httpForcedVersion','set_httpForcedVersion','GetResponseTrailer','GetResponseTrailers'])
+        assert.deepEqual(latest.bindingUsage[name].members[k],[1,1,1]);
     assert.deepEqual(previous.bindingUsage[name].totals,[85,85,85]);
     assert.deepEqual(latest.bindingUsage['InputSystem.UI.ExtendedPointerEventData'].members.get_uiToolkitPointerId,[1,1,1]);
     assert(latest.bindingUsage.Vector3.totals[2]<latest.bindingUsage.Vector3.totals[0]);
-    for(const label of ['pointerowners','transport-requests','ui-selection','cockpit','interactionqueue']){
+    for(const label of ['pointerowners','protocol','shelf','stockroom','transport-requests','ui-selection','cockpit','interactionqueue']){
         const proof=JSON.parse(readFileSync('Validation/simulator/'+label+'.json'));
         assert.equal(latest.programs[label].packageSha256,proof.packageSha256);
     }
@@ -35,6 +41,8 @@ def rejects(mutation):
     try: audit['verify'](test)
     except ValueError: return
     raise AssertionError('An inconsistent method inventory was accepted')
+rejects(lambda x: x['inputs'].pop('Catalog'))
+rejects(lambda x: x['programs'].pop('shelf'))
 rejects(lambda x: x['programs'].pop('pointerowners'))
 rejects(lambda x: x['programs']['cockpit'].update(usageSha256='f'*64))
 rejects(lambda x: x['inputs']['SampleLab'].update(unity='6000.2.6f2'))

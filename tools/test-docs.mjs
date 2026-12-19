@@ -228,10 +228,38 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/interactions/#follow-a-press-through-two-interactions');
+        assert.equal(await feature.getAttribute('href'),'/requests/#inspect-a-response-after-completion');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
+        {
+            const trace=one('[data-protocol]');
+            await trace.waitFor();
+            const field=key=>trace.locator('[data-'+key+']');
+            const examples=[
+                ['final','before','after',11,'200 · Success','a,b','0','5'],
+                ['empty','before','null',11,'200 · Success','null','null','null'],
+                ['redirect','before','after',11,'200 · Success','a,b','0','5'],
+                ['reject','before','after',11,'422 · ProtocolError','a,b','0','5'],
+                ['body','before','after',3,'200 · Success','a,b','3','5']
+            ];
+            for(const [i,[path,start,end,size,code,...values]] of examples.entries()){
+                const button=trace.locator('[data-case="'+i+'"]');
+                if(i===2){await button.focus();await page.keyboard.press('Enter')}
+                else await button.click();
+                assert.equal(await trace.locator('[aria-pressed=true]').count(),1);
+                assert.equal(await button.getAttribute('aria-pressed'),'true');
+                assert.equal(await field('route').textContent(),(i===4?'PUT':'GET')+' /trailers/'+path);
+                assert.equal(await field('code').textContent(),code);
+                assert.equal(await field('header').textContent(),start);
+                assert.equal(await field('trailer').textContent(),end);
+                assert.equal(await field('size').textContent(),size+' bytes');
+                for(const key of ['unity','lens'])assert.deepEqual(await field(key).allTextContents(),values);
+                assert(await trace.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+                if(i===0||i===3)await snap(i?'trailers-error':'trailers',trace);
+            }
+        }
+        await go('/interactions/#follow-a-press-through-two-interactions');
         {
             const record=one('[data-action-record]');
             await record.waitFor();
@@ -534,9 +562,28 @@ async function render(browser,width,height){
         await verifyScore(current);
     }
     await go('/local-assets/');
+    {
+        const shelf=one('[data-shelf]');
+        await shelf.waitFor();
+        for(const [index,names] of ['Apple, Berry, Cedar','Berry','Apple, Berry','Apple, Berry','Berry, Cedar'].entries()){
+            const select=one('[data-merge="'+index+'"]');
+            if(index===1){
+                await select.focus();
+                await page.keyboard.press('Enter');
+            }else await select.click();
+            assert.equal(await select.getAttribute('aria-pressed'),'true');
+            assert.equal(await one('[data-merge][aria-pressed="true"]').count(),1);
+            for(const host of [0,1])assert.equal(await one('[data-shelf] [data-host="'+host+'"]').textContent(),names);
+            assert.equal((await one('[data-shelf] .shelf-found b').allTextContents()).join(', '),names);
+            assert.ok(await shelf.evaluate(el=>el.scrollWidth<=el.clientWidth+1 &&
+                Array.from(el.querySelectorAll('button, .shelf-item')).every(k=>k.scrollWidth<=k.clientWidth+1)));
+            if(index===1)await snap('local-labels',shelf);
+        }
+    }
+
     await one('article a[href="/bindings/unityengine-addressableassets/"]').click();
     await one('article a[href="/local-assets/"]').first().waitFor();
-    assert.ok(await one('article a[href*="com.unity.addressables@2.7/"]').count());
+    assert.ok(await one('article a[href*="com.unity.addressables@4.2/"]').count());
     await one('article a[href="/local-assets/"]').first().click();
     await one('article a[href="/api/buildoptions/#addressableKeys"]').click();
     await one('#addressableKeys').first().waitFor();

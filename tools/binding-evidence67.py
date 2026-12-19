@@ -15,12 +15,19 @@ OUTPUT = ROOT / 'Validation/bindings67.json'
 libraries = runpy.run_path(str(ROOT / 'tools/library-declarations67.py'))
 audit = libraries['audit']
 check, read, digest = (audit[k] for k in ('check', 'read', 'digest'))
-SAMPLE = ('basin', 'conversion', 'hingeframes', 'scorecard', 'transport-http-adapter',
+SAMPLE = ('basin', 'conversion', 'hingeframes', 'protocol', 'scorecard', 'transport-http-adapter',
           'transport-http-direct', 'transport-localfiles', 'transport-requests', 'transport-transfer')
 PLAYGROUND = ('badge', 'cargo', 'composition', 'entity', 'keylayout', 'ui-choices', 'ui-keycaps',
               'ui-selection', 'cockpit', 'compositebindings', 'controlpaths', 'interactionqueue', 'lettercase',
               'pointerowners', 'posechain', 'rayvalues', 'shortcut')
-PROBES = PLAYGROUND + SAMPLE
+CATALOG = ('shelf', 'stockroom')
+PROBES = PLAYGROUND + SAMPLE + CATALOG
+
+
+def source_project(name):
+    if name in CATALOG:
+        return 'Catalog'
+    return 'SampleLab' if name in PROBES else 'CompatLab'
 
 
 def identifier(name):
@@ -45,7 +52,7 @@ def records():
 
 def report_for_input(testing, name):
     check(name in PROBES, 'Invalid scene')
-    folder = testing / ('Playground' if name in PLAYGROUND else 'SampleLab') / 'Builds'
+    folder = testing / ('Playground' if name in PLAYGROUND else source_project(name)) / 'Builds'
     link = 'request' if name == 'transport-requests' else identifier(name)
     directory = folder / ('latest-' + link + '.txt')
     check(directory.resolve() == directory, 'Unexpected test pointer')
@@ -57,14 +64,15 @@ def report_for_input(testing, name):
 
 
 def collect(root, testing):
-    roots = {'SampleLab': testing / 'SampleLab', 'CompatLab': root / '.work/CompatLab'}
+    roots = {'SampleLab': testing / 'SampleLab', 'Catalog': testing / 'Catalog',
+             'CompatLab': root / '.work/CompatLab'}
     public, _, inputs, excluded = audit['inventory'](roots, projects=roots)
     compiled, observed, programs = set(), set(), {}
     is_declared = audit['DECLARATIONS']
     for name, proof in records():
         report = (report_for_input(testing, name) if name in PROBES
                   else libraries['private_report'](root, name))
-        player = inputs['SampleLab' if name in PROBES else 'CompatLab']
+        player = inputs[source_project(name)]
         check(report['playerTarget'] == player['target'] and report['unity'] == proof['unity'] == player['unity']
               and report['accepted'] and report['signatureVerified'] and report['packageId'] == proof['packageId']
               and report['packageBytes'] == proof['packageBytes'], 'Mismatched build ' + name)
@@ -89,7 +97,7 @@ def signature(data):
 
 def verify(data):
     check(data['schema'] == 1 and data['inputsSha256'] == provenance(), 'Regenerate Unity 6.7 evidence')
-    check(data['ambiguous'] == 0 and set(data['inputs']) == {'SampleLab', 'CompatLab'}, 'Check assemblies')
+    check(data['ambiguous'] == 0 and set(data['inputs']) == {'SampleLab', 'Catalog', 'CompatLab'}, 'Check assemblies')
     for player in data['inputs'].values():
         check(player['target'] == 'StandaloneOSX' and player['unity'] == '6000.7.1f1'
               and player['assemblies'] >= player['compiled'] > 0, 'Inconsistent profiles')

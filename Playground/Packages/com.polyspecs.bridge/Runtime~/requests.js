@@ -13,6 +13,13 @@ function polyRequests(S){
     const safeAcross=/^(?:accept|accept-language|accept-encoding|cache-control|content-language|content-type|if-modified-since|range)$/;
     const redirects=[301,302,303,307,308];
     const allowed=u=>u&&origins.has(u.origin)&&(u.Scheme==='https'||S.doc.allowInsecureWeb);
+    const protocols=[undefined,'1.0','1.1','2.0'];
+    function setVersion(r,value){
+        if(!r.isModifiable)fail('Request already sent');
+        // Unity stores the raw enum integer, including unknown values.
+        r.httpForcedVersion=value|0;
+        return 0;
+    }
     const cookies=new Map();
     function remember(u,value){
         // Scope game cookies to the authorized origin, even for Domain
@@ -66,7 +73,7 @@ function polyRequests(S){
             fail('Expected live web request handlers');
         return {$type:requestType,url:urls.canonical(url),method:verb(method),downloadHandler:download,uploadHandler:upload,
             certificateHandler:null,disposeDownloadHandlerOnDispose:1,disposeUploadHandlerOnDispose:1,disposeCertificateHandlerOnDispose:1,
-            timeout:0,redirectLimit:32,chunkedTransfer:0,useHttpContinue:1,headers:new Map(),response:null,
+            timeout:0,redirectLimit:32,chunkedTransfer:0,useHttpContinue:1,headers:new Map(),response:null,trailers:null,httpForcedVersion:0,
             downloadProgress:-1,uploadProgress:-1,responseCode:0,downloadedBytes:0,uploadedBytes:0,error:null,
             result:0,isDone:0,isModifiable:1,disposed:false};
     }
@@ -107,7 +114,7 @@ function polyRequests(S){
     function destroy(x){
         if(!x||x.disposed)return;
         cancel(x,'Request aborted');
-        x.headers.clear();x.response=null;x.disposed=true;
+        x.headers.clear();x.response=x.trailers=null;x.disposed=true;
     }
     function dispatch(r){
         const t=ticket(r),{uri,method,body,headers}=r.hop;
@@ -133,7 +140,11 @@ function polyRequests(S){
         if(!token.test(method))return t.finish({error:'Invalid HTTP Method'});
         if(!allowed(uri))return t.finish({error:bad});
         if(!S.adapter.webRead)return t.finish({error:'No InternetModule in this host'});
-        const adapter=adapters.has(uri.origin);
+        const adapter=adapters.has(uri.origin),httpVersion=protocols[r.httpForcedVersion];
+        // Snap does not expose protocol selection. Do not silently send a
+        // constrained write to a destination that cannot check the wire.
+        if(r.httpForcedVersion&&!httpVersion)return t.finish({error:'Unsupported HTTP version'});
+        if(httpVersion&&!adapter)return t.finish({error:'HTTP/'+httpVersion+' requires a version-aware same-origin endpoint'});
         const values=Object.create(null);
         for(const [k,v] of headers)values[k]=v;
         if(values.cookie==null){
@@ -149,7 +160,7 @@ function polyRequests(S){
         if(r.redirects===0)handlers.begin(r.downloadHandler);
         try{
             r.cancel=S.adapter.webRead(uri.origin+uri.PathAndQuery,method,values,maxBytes,t,body,
-                {adapter,origin:uri.origin,path:uri.PathAndQuery,decode:codec.decode,limit:r.redirectLimit,
+                {adapter,httpVersion,origin:uri.origin,path:uri.PathAndQuery,decode:codec.decode,limit:r.redirectLimit,
                     useHttpContinue:r.useHttpContinue,chunkedTransfer:r.chunkedTransfer});
         }catch{t.finish({error:'Unable to start HTTP request'})}
     }
@@ -180,7 +191,7 @@ function polyRequests(S){
         if((code===302||code===303)&&(hop.method==='POST'||hop.method==='PUT'))hop.method='GET';
         if(code!==307)hop.body=null;
         r.redirects++;hop.uri=next;r.url=next.AbsoluteUri;
-        r.response=null;r.responseCode=0;
+        r.response=r.trailers=null;r.responseCode=0;
         dispatch(r);
     }
     const reasons={400:'Bad Request',401:'Unauthorized',402:'Payment Required',403:'Forbidden',404:'Not Found',
@@ -211,6 +222,8 @@ function polyRequests(S){
         }
         const code=p.status;
         if(!Number.isInteger(code)||code<100||code>599)return settle(r,2,'Invalid HTTP response');
+        if(r.httpForcedVersion&&!r.hop.uri.IsFile&&!p.fromCache&&p.httpVersion!==protocols[r.httpForcedVersion])
+            return settle(r,2,'The connection did not confirm the requested HTTP version');
         const final=p.url?urls.parse(p.url):r.hop.uri;
         if(r.hop.uri.IsFile){
             if(!final?.IsFile||final.AbsoluteUri!==r.hop.uri.AbsoluteUri)return settle(r,2,bad);
@@ -234,6 +247,16 @@ function polyRequests(S){
         const bytes=r.hop.method==='HEAD'||code===204||code===304||!p.bytes?new Uint8Array(0):new Uint8Array(p.bytes);
         r.downloadedBytes=bytes.length;
         if(p.excess||maxBytes&&bytes.length>maxBytes)return settle(r,4,'Response exceeds the configured byte limit');
+        if(p.trailers?.length){
+            r.trailers=new Map();
+            for(const [name,value] of p.trailers){
+                const key=name.toLowerCase(),prior=r.trailers.get(key);
+                // Unity joins repeated trailer fields with a bare comma.
+                // Preserve the original key spelling for dictionary enumeration.
+                if(prior)prior[1]+=','+value;
+                else r.trailers.set(key,[name,value]);
+            }
+        }
         handlers.receive(h,bytes,r.response);
         if(code<400&&S.bundles&&h?.kind===S.bundles.handler){
             S.bundles.receive(h,bytes,p.fromCache);
@@ -337,6 +360,9 @@ function polyRequests(S){
                 if(a<0)fail('Invalid timeout');
                 x.timeout=a/1000;return 0;
             case 'GetTimeoutMsec':return Math.round(x.timeout*1000);
+            case 'GetHttpForcedVersion':return x.httpForcedVersion;
+            case 'SetHttpForcedVersion':return setVersion(x,a);
+            case 'GetResponseTrailerKeys':return x.trailers?Array.from(x.trailers.values(),p=>p[0]):null;
             case 'GetResponseHeaderKeys':return x.response?Array.from(x.response.keys()):null;
             case 'InternalSetRequestHeader':header(x,a,b);return 0;
             case 'ClearCookieCache':return clearCookies(a,b);
@@ -403,6 +429,9 @@ function polyRequests(S){
             case 'SetRequestHeader':return header(x,a,b);
             case 'GetRequestHeader':return x.headers.get(a?.toLowerCase())??null;
             case 'GetResponseHeader':return x.response?.get(a?.toLowerCase())??null;
+            case 'set_httpForcedVersion':setVersion(x,a);return;
+            case 'GetResponseTrailer':return x.trailers?.get(a?.toLowerCase())?.[1]??null;
+            case 'GetResponseTrailers':return x.trailers?.size?forms.dict(x.trailers.values(),true):null;
             case 'GetResponseHeaders':return x.response?.size?forms.dict(x.response,true):null;
             case 'get_isNetworkError':return +(x.result===2);
             case 'get_isHttpError':return +(x.result===3);

@@ -895,8 +895,10 @@ function polyBindings(M,S) {
             if(!S.typeInfo)S.typeInfo=polyTypeInfo(S);
             return S.typeInfo(type,name,x,args,generic);
         }
-        if(S.addresses&&(type.startsWith('AddressableAssets.')||type.startsWith('ResourceManagement.AsyncOperations.')))
-            return S.addresses.call(type,name,target,args,generic);
+        if(S.addresses&&(type.startsWith('AddressableAssets.')||type.startsWith('ResourceManagement.AsyncOperations.')||
+            type==='ResourceManagement.ResourceLocations.IResourceLocation'||
+            type.startsWith('ResourceManagement.Exceptions.AsyncOperationHandleException')))
+            return S.addresses.call(type,name,target,args,generic,param,second);
         if(S.files&&(type==='TextAsset'||type==='ResourceRequest'||name==='ToString'&&x?.$type==='TextAsset'))
             return S.files.call(name,x,a);
         if(S.requests&&(type.startsWith('Networking.')||type==='WWWForm'||type==='System.Uri'||type==='System.Text.Encoding'||

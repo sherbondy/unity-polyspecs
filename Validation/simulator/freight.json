@@ -44,8 +44,8 @@
   },
   "transport": {
     "tools/bundle-server.mjs": "06009c94d83dfebd94af8ef66fa69e38549cb43667d63304e1d84814aaa47e50",
-    "tools/http-lab.mjs": "f91c67f675c0fe555b879c6b57e29b61a5541e9250d5803292297ab041225f0e",
-    "Playground/Packages/com.polyspecs.bridge/Tools~/http-adapter.mjs": "76900fd46b9b4c73b49cd6597d1b208bb6d737574ccb1a6c99cdddb478a3dfc1",
+    "tools/http-lab.mjs": "4bcb486b274b695a69fe807b3625618ecfb0b0e68f2d1c96f62ebb2f9e1bf15b",
+    "Playground/Packages/com.polyspecs.bridge/Tools~/http-adapter.mjs": "f394233f192021be4f3cf2f143a6999a10fe4bafd8b16cf449ab848c06a28cbb",
     "Validation/simulator/bundle.json": "11f12868e4efe5ba6991a312c0bd57c5de5f0c5e3653d06edeb6936e73109298"
   },
   "comparison": {

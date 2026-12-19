@@ -27,7 +27,8 @@ namespace PolySpecs.Editor
                 "Get" or "Delete" or "Head" or "Put" or "Post" or "PostWwwForm" or
                 "SetupPost" or "SetupPostWwwForm" or "GenerateBoundary" or "SerializeSimpleForm" or
                 "SerializeFormSections" or "EscapeURL" or "UnEscapeURL" or "SetRequestHeader" or
-                "GetResponseHeaders" or "get_isDone" or "get_isNetworkError" or "get_isHttpError" or "get_isError" or
+                "GetResponseHeaders" or "GetResponseTrailers" or "get_httpForcedVersion" or "set_httpForcedVersion" or
+                "get_isDone" or "get_isNetworkError" or "get_isHttpError" or "get_isError" or
                 "get_method" or "set_method" or "InternalSetMethod" or "InternalSetCustomMethod" or
                 "get_url" or "set_url" or "get_uri" or "set_uri" or "InternalSetUrl" or
                 "get_uploadProgress" or "get_downloadProgress" or "get_timeout" or "set_timeout" or
@@ -82,7 +83,8 @@ namespace PolySpecs.Editor
                 "GetWebErrorString" or "get_use100Continue" or "set_use100Continue" or
                 "GetUrl" or "SetUrl" or "GetUploadProgress" or "GetDownloadProgress" or "IsExecuting" or
                 "GetRedirectLimit" or "SetRedirectLimitFromScripting" or "GetChunked" or "SetChunked" or
-                "InternalSetRequestHeader" or "GetResponseHeaderKeys" or "SetUploadHandler" or
+                "InternalSetRequestHeader" or "GetResponseHeaderKeys" or "GetResponseTrailerKeys" or
+                "GetHttpForcedVersion" or "SetHttpForcedVersion" or "SetUploadHandler" or
                 "SetDownloadHandler" or "SetCertificateHandler" or "GetTimeoutMsec" or "SetTimeoutMsec" or
                 "ClearCookieCache")
                 return "R.requests.boundary("+Quote(name)+","+self+","+list+")";
@@ -166,6 +168,10 @@ namespace PolySpecs.Editor
                     report.Warn("PS320", "Direct web requests", "Some Lens hosts follow redirects internally and reject HEAD and OPTIONS. Use the same-origin HTTP adapter for explicit redirect control, sensitive headers and additional methods.");
                 if (scripts.WantsWireOptions)
                     report.Warn("PS321", "HTTP framing", "The transport controls chunking and 100-continue negotiation. The request retains the C# options but cannot force server wire behavior.");
+                if (scripts.UsesHttpVersion)
+                    report.Warn("PS484", "HTTP version", "The Lens negotiates its connection. A forced version requires a matching connection at the same-origin HTTP endpoint. Check connectionVersion before deploying.");
+                if (scripts.ReadsResponseTrailers)
+                    report.Warn("PS485", "Response trailers", "Direct Lens responses have no trailer API. Supply responseTrailers on the same-origin HTTP endpoint for routes that use trailing fields.");
                 if (scripts.UsesDownloadScript)
                     report.Warn("PS322", "Buffered download", "Lens buffers the response before script callbacks and audio decoding. Streaming and compression preferences cannot override the platform decoder.");
                 if (options.webResponseBytes > 0) data["webResponseBytes"] = options.webResponseBytes;

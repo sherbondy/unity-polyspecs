@@ -124,7 +124,7 @@ Use a fresh preparation after editing a scene, changing a dependency, switching 
 
 ### Local assets
 
-Use [local Addressables or Resources](LocalAssets.md) for data and prefabs loaded by script. Keep **Addressable keys** limited to the dynamic keys your game can request. Literal keys are detected automatically. Review each Resources.LoadAll folder for assets that add size without affecting play.
+Use [local Addressables or Resources](LocalAssets.md) for data and prefabs loaded by script. Literal keys are detected automatically. If you compute keys or enumerate the catalog, use **Addressable keys** to narrow the [set of assets that ships](LocalAssets.md#choose-what-ships). Leaving the list empty includes every eligible entry for those lookups. Review each Resources.LoadAll folder for assets that add size without affecting play.
 
 ### Scene data and memory
 

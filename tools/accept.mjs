@@ -428,6 +428,18 @@ try{
         const {captureAffine}=await import('./affine-evidence.mjs');
         captureAffine(lines,proof,folder);
     }
+    if(label==='stockroom'){
+        const {captureStockroom}=await import('./stockroom-evidence.mjs');
+        captureStockroom(lines,proof,folder);
+    }
+    if(label==='shelf'){
+        const {captureShelf}=await import('./shelf-evidence.mjs');
+        captureShelf(lines,proof,folder);
+    }
+    if(label==='protocol'){
+        const {captureProtocol}=await import('./protocol-evidence.mjs');
+        captureProtocol(lines,proof,folder);
+    }
     if(label==='pointerowners'){
         const {capturePointerOwners}=await import('./pointer-owners.mjs');
         capturePointerOwners(lines,proof,folder);

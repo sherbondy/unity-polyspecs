@@ -33,6 +33,8 @@ import {atlasViewer} from './atlas.mjs';
 import {gantryViewer} from './gantry.mjs';
 import {planarViewer} from './planar.mjs';
 import {controlReplay} from './input-menus.mjs';
+import {shelfViewer} from './shelf.mjs';
+import {protocolViewer} from './protocol.mjs';
 import {interactionViewer,pointerViewer} from './interactions.mjs';
 import {typingReplay,keyFinder} from './composition.mjs';
 import {lightwell} from './lightwell.mjs';
@@ -134,6 +136,8 @@ for(const [name,path] of Object.entries(manual)){
         .replace('<h2>Compare Unity UI renders</h2>','<h2>Compare Unity UI renders</h2>'+pictureDemo(copy));
     if(path==='/terrain/')body=body.replace(/(<h2>Play Breakwater<\/h2>\s*<p>.*?<\/p>)/s,match=>match+breakwater());
     if(path==='/trails/')body=body.replace(/(<h2>Inspect Ribbon Flight<\/h2>\s*<p>.*?<\/p>)/s,match=>match+ribbonViewer());
+    if(path==='/local-assets/')body=body.replace(/(<h2>Load a group by label<\/h2>\s*<p>.*?<\/p>)/s,match=>match+shelfViewer());
+    if(path==='/requests/')body=body.replace(/(<h2>Inspect a response after completion<\/h2>\s*<p>.*?<\/p>)/s,match=>match+protocolViewer());
     if(path==='/interactions/')body=body.replace(/(<h2>Follow a press through two interactions<\/h2>\s*<p>.*?<\/p>)/s,match=>match+interactionViewer());
     if(path==='/input-menus/')body=body.replace(/(<h2>Follow a control into play<\/h2>\s*<p>.*?<\/p>)/s,match=>match+controlReplay());
     if(path==='/composition/')body=body
@@ -243,7 +247,7 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
         'calendar','formatting','regex','softinput','producers','assembly'].map(name=>'simulator/'+name),
     ...['30','50','60','90','api'].map(x=>'simulator/cloth-'+x),
     ...['http-direct','http-adapter','transfer','localfiles','requests'].map(name=>'simulator/transport-'+name),
-    'http-evidence','simulator/http-direct','simulator/http-adapter','simulator/transfer','simulator/localfiles','simulator/guide-read','simulator/requests','simulator/transform-jobs','simulator/cues','simulator/muted','play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','port-clone-motion','port-clone-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
+    'http-evidence','simulator/protocol','simulator/shelf','simulator/stockroom','simulator/http-direct','simulator/http-adapter','simulator/transfer','simulator/localfiles','simulator/guide-read','simulator/requests','simulator/transform-jobs','simulator/cues','simulator/muted','play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','port-clone-motion','port-clone-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
     'installed-rally','installed-port','simulator/courier','courier-motion','box-boundaries','simulator/precision','simulator/deck','simulator/typepanel','simulator/menu','simulator/seed','simulator/table','simulator/fixed','random',
     'xri-controls','xri-sockets','xri-focus','simulator/harbor',
     'Fixtures/physics-rate','simulator/rally-native','simulator/rally-script','simulator/gem-pace','simulator/effectorsteps',
@@ -314,7 +318,7 @@ function browserRuntime(modules,...scenes){
     }
     return source;
 }
-await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/tide-bell.js','docs/web/composition.js','docs/web/input-menus.js','docs/web/interactions.js','docs/web/ribbon-flight.js','docs/web/lightwell.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
+await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/tide-bell.js','docs/web/composition.js','docs/web/input-menus.js','docs/web/interactions.js','docs/web/protocol.js','docs/web/shelf.js','docs/web/ribbon-flight.js','docs/web/lightwell.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
         ctx.onResolve({filter:/^polyspecs:blends$/},()=>({path:'weights',namespace:'blends'}));

@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "1c8300743033c9c5a89830d1a691890ef2b179688c766227dc2c7bd42a0ca792",
+  "sourcesSha256": "421347d116109f6a3b0a81d899e03fe8d7d274ce01a2fb341c6e476bac6effd2",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 13504,
-      "matchingNameUnused": 13117
+      "matchingName": 13549,
+      "matchingNameUnused": 13162
     },
     ".NET": {
       "methods": 24194,
@@ -3253,6 +3253,21 @@
         7
       ],
       "members": {
+        "DownloadDependenciesAsync": [
+          3,
+          0,
+          0
+        ],
+        "GetDownloadSizeAsync": [
+          3,
+          0,
+          0
+        ],
+        "InitializeAsync": [
+          2,
+          0,
+          0
+        ],
         "InstantiateAsync": [
           6,
           2,
@@ -3263,6 +3278,16 @@
           1,
           1
         ],
+        "LoadAssetsAsync": [
+          8,
+          0,
+          0
+        ],
+        "LoadResourceLocationsAsync": [
+          2,
+          0,
+          0
+        ],
         "Release": [
           3,
           2,
@@ -3272,6 +3297,11 @@
           3,
           2,
           2
+        ],
+        "get_ResourceLocators": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -3350,6 +3380,35 @@
           1,
           1,
           1
+        ]
+      }
+    },
+    "AddressableAssets.ResourceLocators.IResourceLocator": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "Locate": [
+          1,
+          0,
+          0
+        ],
+        "get_AllLocations": [
+          1,
+          0,
+          0
+        ],
+        "get_Keys": [
+          1,
+          0,
+          0
+        ],
+        "get_LocatorId": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -44542,12 +44601,32 @@
           0,
           0
         ],
+        "GetDependencies": [
+          1,
+          0,
+          0
+        ],
+        "GetDownloadStatus": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
         "IsValid": [
           1,
           1,
           1
         ],
         "Release": [
+          1,
+          0,
+          0
+        ],
+        "ReleaseHandleOnCompletion": [
           1,
           0,
           0
@@ -44563,6 +44642,11 @@
           0
         ],
         "add_Destroyed": [
+          1,
+          0,
+          0
+        ],
+        "get_DebugName": [
           1,
           0,
           0
@@ -44588,6 +44672,11 @@
           0
         ],
         "get_Status": [
+          1,
+          0,
+          0
+        ],
+        "get_Task": [
           1,
           0,
           0
@@ -44616,6 +44705,21 @@
           0,
           0
         ],
+        "GetDependencies": [
+          1,
+          0,
+          0
+        ],
+        "GetDownloadStatus": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
         "IsValid": [
           1,
           1,
@@ -44625,6 +44729,11 @@
           1,
           1,
           1
+        ],
+        "ReleaseHandleOnCompletion": [
+          1,
+          0,
+          0
         ],
         "WaitForCompletion": [
           1,
@@ -44645,6 +44754,11 @@
           1,
           1,
           1
+        ],
+        "get_DebugName": [
+          1,
+          0,
+          0
         ],
         "get_IsDone": [
           1,
@@ -44671,6 +44785,11 @@
           1,
           1
         ],
+        "get_Task": [
+          1,
+          0,
+          0
+        ],
         "op_Implicit": [
           1,
           0,
@@ -44687,6 +44806,74 @@
           0
         ],
         "remove_Destroyed": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "ResourceManagement.AsyncOperations.DownloadStatus": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "get_Percent": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "ResourceManagement.ResourceLocations.IResourceLocation": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {
+        "Hash": [
+          1,
+          0,
+          0
+        ],
+        "get_Data": [
+          1,
+          0,
+          0
+        ],
+        "get_Dependencies": [
+          1,
+          0,
+          0
+        ],
+        "get_DependencyHashCode": [
+          1,
+          0,
+          0
+        ],
+        "get_HasDependencies": [
+          1,
+          0,
+          0
+        ],
+        "get_InternalId": [
+          1,
+          0,
+          0
+        ],
+        "get_PrimaryKey": [
+          1,
+          0,
+          0
+        ],
+        "get_ProviderId": [
+          1,
+          0,
+          0
+        ],
+        "get_ResourceType": [
           1,
           0,
           0

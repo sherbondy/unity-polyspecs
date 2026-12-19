@@ -20,6 +20,7 @@ CASES = [
     ('localfiles', 'LocalRequest', 'localfiles', 'LocalRequestChecks.OfflineContent', 12, 5),
     ('http-direct', 'Http', 'http', 'HttpChecks.BasicGameTraffic', 202, 21),
     ('http-adapter', 'Http', 'http', 'HttpChecks.ExtendedGameTraffic', 662, 65),
+    ('protocol', 'Protocol', 'protocol', 'ProtocolChecks.TrailingFields', 58, 5),
 ]
 
 
@@ -48,6 +49,8 @@ def playmode(directory, name, test, checks, transfers, sources):
     check(sorted(t.get('fullname') for t in all_tests)==required, 'Unexpected NUnit selection')
     item=next(t for t in all_tests if t.get('fullname')==prefix+test)
     check(item.get('result')=='Passed', test)
+    if name=='protocol':
+        check(f'Protocol checks {checks}, measurements 655' in item.findtext('output',''), 'Incomplete trailer reference')
     if name=='http':
         message=f'HTTP reference {transfers} transfers {checks} checks'
         check(message in item.findtext('output',''), 'Unity did not execute the full transfer matrix')
@@ -70,7 +73,7 @@ def verify(directory=None):
             play.append(fixture)
         lens=[folder/'Editor'/(source+'Trials.cs'),folder/'Interop'/(source+'Trace.js')]
         # The older, separate API inventory retains its own 6.2 receipt set.
-        label='transport-'+key
+        label=key if key=='protocol' else 'transport-'+key
         proof_path=folder/'simulator'/(label+'.json')
         proof=json.loads(proof_path.read_text())
         check(proof['label']==label and proof['packageId']=='dev.polyspecs.tests.'+key.replace('-',''),key)
@@ -78,7 +81,12 @@ def verify(directory=None):
         check(proof['runner']=='Lens Studio Simulator' and proof['mode']=='Standalone',key)
         check(proof['signatureVerified'] is True and proof['errors']==0 and 0<proof['packageBytes']<=25_000_000,key)
         check(proof['methods']>0 and proof['scripts']>0 and proof['nativeBytes']>0, key)
-        if key=='transfer':
+        if key=='protocol':
+            marker=rf'Protocol \| {checks} checks, 655 measurements PASS'
+            check({'PS319','PS484','PS485'}.issubset(proof['diagnostics']), 'Missing protocol diagnostics')
+            check(proof['comparison']['count']==655 and proof['comparison']['checks']==checks and
+                  proof['comparison']['simulator']==proof['comparison']['reference'], 'Unexpected trailer data')
+        elif key=='transfer':
             marker=rf'Transfer contracts \| {checks} checks, requests, handlers, native data, encoding and multipart PASS'
         elif key=='requests':
             marker=r'HTTPS \| 22 checks, [1-9]\d{2,} bytes, GET, completion order, 404 and abort PASS'

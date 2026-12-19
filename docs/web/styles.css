@@ -28,6 +28,8 @@
 @import "./composition.css";
 @import "./input-menus.css";
 @import "./interactions.css";
+@import "./protocol.css";
+@import "./shelf.css";
 @import "./ribbon-flight.css";
 @import "./planar.css";
 @import "./gantry.css";

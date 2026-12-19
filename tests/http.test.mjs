@@ -368,3 +368,186 @@ test('default certificate settings never accept or silently ignore a custom trus
     const op=call(api+'AsyncOperation','.ctor');
     assert.equal(call(op,'get_webRequest'),null);
 });
+
+test('Unity 6.7 protocol constraints are checked before dispatch without implicit write retries',async()=>{
+    for(const [value,wire] of [[0,undefined],[1,'1.0'],[2,'1.1'],[3,'2.0']]){
+        const visits=[];
+        let checks=0;
+        const endpoint=createPolySpecsEndpoint({origin,
+            connectionVersion:async envelope=>{
+                assert.equal(envelope.url,origin+endpointPath);
+                ++checks;
+                return wire;
+            },
+            async dispatch(req){
+                visits.push([req.method,await req.text()]);
+                return new Response('ok');
+            }});
+        const {request,call,send,s}=app({webAdapterOrigins:[origin]},{webRead:asFetch(endpoint)});
+        const r=request('Put',url,'hello');
+        assert.equal(call(r,'get_httpForcedVersion'),0);
+        call(r,'set_httpForcedVersion',value);
+        assert.equal(call(r,'get_httpForcedVersion'),value);
+        send(r);
+        assert.throws(()=>call(r,'set_httpForcedVersion',0),/already sent/);
+        await flush(s,r);
+        assert.equal(r.result,1);
+        assert.equal(checks,value===0?0:1);
+        assert.deepEqual(visits,[['PUT','hello']]);
+        assert.equal(call(r,'get_httpForcedVersion'),value);
+        assert.throws(()=>call(r,'set_httpForcedVersion',value),/already sent/);
+    }
+    for(const wire of [undefined,'1.0','2.0','3.0','unavailable']){
+        let visits=0;
+        const endpoint=createPolySpecsEndpoint({origin,connectionVersion:wire?()=>wire:undefined,
+            dispatch:()=>{++visits;return new Response('ok')}});
+        const {request,call,send,s}=app({webAdapterOrigins:[origin]},{webRead:asFetch(endpoint)});
+        const r=request('Delete',url);
+        call(r,'SetRequestHeader','X-Protocol','1.1');
+        call(r,'set_httpForcedVersion',2);send(r);await flush(s,r);
+        assert.equal(r.result,2);
+        assert.match(r.error,/HTTP\/1\.1/);
+        assert.equal(visits,0);
+        assert.equal(call(r,'GetResponseTrailers'),null);
+    }
+    const {request,call,send,s,hops}=app();
+    const unknown=request('Get',url);
+    call(unknown,'set_httpForcedVersion',99);
+    assert.equal(call(unknown,'get_httpForcedVersion'),99);
+    send(unknown);await flush(s,unknown);
+    assert.equal(unknown.result,2);
+    const r=request('Put',url,[1]);
+    call(r,'set_httpForcedVersion',3);
+    send(r);await flush(s,r);
+    assert.equal(r.result,2);
+    assert.equal(hops.length,0);
+});
+
+test('protocol checks apply at every redirect, including when leaving the endpoint',async()=>{
+    for(const adapted of [true,false]){
+        const visits=[];
+        function service(server,wire){
+            return createPolySpecsEndpoint({origin:server,connectionVersion:()=>wire,
+                dispatch:req=>{
+                    visits.push([req.method,req.url]);
+                    return new Response(null,{status:307,headers:{Location:other+'/next'}});
+                }});
+        }
+        const first=service(origin,'1.1'),next=service(other,'2.0');
+        const {request,call,send,s}=app({webAdapterOrigins:adapted?[origin,other]:[origin]},
+            {webRead:asFetch(req=>req.url.startsWith(origin)?first(req):next(req))});
+        const r=request('Put',url,'score');call(r,'set_httpForcedVersion',2);send(r);await flush(s,r);
+        assert.equal(r.result,2);
+        assert.deepEqual(visits,[['PUT',url]]);
+        assert.equal(call(r,'GetResponseTrailers'),null);
+    }
+});
+
+test('trailers wait for the complete body, retain repeated values and never replace headers',async()=>{
+    const notes=new WeakMap();
+    let completed=false;
+    const handle=createPolySpecsEndpoint({origin,
+        dispatch:req=>{
+            if(req.url===url)return new Response('redirect',{status:307,headers:{Location:'/result'}});
+            const body=new ReadableStream({start(control){
+                control.enqueue(new Uint8Array([1,0,255]));
+                setImmediate(()=>{completed=true;control.close()});
+            }});
+            const result=new Response(body,{status:422,headers:{'X-Line':'before',Trailer:'X-Line, X-Dup'}});
+            notes.set(result,[['x-Line','after'],['X-DUP','a'],['x-Dup','b']]);
+            return result;
+        },
+        responseTrailers:async(res,req)=>{
+            assert(res.bodyUsed);
+            if(req.url===url)return {'X-Stale':'stale'};
+            assert(completed);
+            return notes.get(res);
+        }
+    });
+    const {request,call,send,s}=app({webAdapterOrigins:[origin]},{webRead:asFetch(handle)});
+    const r=request('Get',url);
+    assert.equal(call(r,'GetResponseTrailers'),null);
+    send(r);
+    assert.equal(call(r,'GetResponseTrailer','x-line'),null);
+    await flush(s,r);
+    assert.equal(r.result,3);
+    assert.equal(r.responseCode,422);
+    assert.equal(r.downloadedBytes,3);
+    assert.equal(call(r,'GetResponseHeader','X-Line'),'before');
+    assert.equal(call(r,'GetResponseTrailer','X-Line'),'after');
+    assert.equal(call(r,'GetResponseTrailer','x-Stale'),null);
+    assert.equal(call(r,'GetResponseTrailer','x-DUP'),'a,b');
+    assert.equal(call(r,'GetResponseHeader','x-DUP'),null);
+    const dict=call(r,'GetResponseTrailers');
+    const type='System.Collections.Generic.Dictionary'+String.fromCharCode(96)+'2';
+    assert.equal(s.call(type,'get_Count',dict,[]),2);
+    assert.deepEqual(Array.from(s.collections.items(dict),x=>x.Key),['x-Line','X-DUP']);
+    assert.equal(s.call(type,'get_Item',dict,['X-Line']),'after');
+    s.call(type,'set_Item',dict,['X-Dup','changed']);
+    assert.equal(call(r,'GetResponseTrailer','X-Dup'),'a,b');
+    assert.equal(s.call(type,'get_Item',call(r,'GetResponseTrailers'),['x-dup']),'a,b');
+    call(r,'Dispose');
+    assert.throws(()=>call(r,'GetResponseTrailers'),/disposed/);
+});
+
+test('direct responses, HEAD and content-free replies never turn ordinary header fields into trailers',async()=>{
+    let calls=0;
+    const handler=createPolySpecsEndpoint({origin,
+        dispatch:req=>new Response(null,{status:Number(new URL(req.url).search.slice(1)),headers:{'X-Score':'5'}}),
+        responseTrailers:()=>{calls++;return {'X-Score':'7'}}});
+    for(const [method,status] of [['Head',200],['Get',204],['Get',205],['Get',304]]){
+        const {request,call,send,s}=app({webAdapterOrigins:[origin]},{webRead:asFetch(handler)});
+        const r=request(method,url+'?'+status);send(r);await flush(s,r);
+        assert.equal(r.responseCode,status);
+        assert.equal(call(r,'GetResponseHeader','x-score'),'5');
+        assert.equal(call(r,'GetResponseTrailers'),null);
+    }
+    assert.equal(calls,0);
+    const {request,call,send,s}=app({},{webRead:asFetch(()=>new Response('5',{headers:{'X-Score':'5',Trailer:'X-Score'}}))});
+    const r=request('Get',url);send(r);await flush(s,r);
+    assert.equal(r.result,1);assert.equal(call(r,'GetResponseTrailer','X-Score'),null);
+});
+
+test('the endpoint and Lens validate late fields and version acknowledgments independently',async()=>{
+    function frame(meta){
+        const body=Buffer.from(JSON.stringify({v:1,status:200,statusText:'OK',headers:[],...meta}));
+        const size=Buffer.alloc(4);size.writeUInt32LE(body.length);
+        return new Response(Buffer.concat([size,body]),{headers:{'Content-Type':frameType}});
+    }
+    const invalid=[[['Set-Cookie','auth=bad']],[['Transfer-Encoding','chunked']],[['Content-Length','5']],
+        [['X-Ok','A\r\nB']],[['bad name','x']],[['X-Value',5]],[['Location',other]],['invalid']];
+    for(const trailers of invalid){
+        const denied=createPolySpecsEndpoint({origin,dispatch:()=>new Response('ok'),responseTrailers:()=>trailers});
+        for(const handle of [denied,()=>frame({trailers})]){
+            const {request,send,s,call}=app({webAdapterOrigins:[origin]},{webRead:asFetch(handle)});
+            const r=request('Get',url);send(r);await flush(s,r);
+            assert.equal(r.result,2);
+            assert.equal(call(r,'GetResponseTrailers'),null);
+        }
+    }
+    for(const meta of [{},{v:2},{v:2,httpVersion:'2.0'}]){
+        const {request,send,s,call}=app({webAdapterOrigins:[origin]},{webRead:asFetch(()=>frame(meta))});
+        const r=request('Get',url);call(r,'set_httpForcedVersion',2);send(r);await flush(s,r);
+        assert.equal(r.result,2);assert.equal(r.responseCode,0);
+    }
+});
+
+test('cancellation and timeout detach pending trailer producers without late callbacks',async()=>{
+    for(const abort of [true,false]){
+        let finish,started;
+        const ready=new Promise(resolve=>{started=resolve});
+        const endpoint=createPolySpecsEndpoint({origin,dispatch:()=>new Response('ok'),
+            responseTrailers:()=>new Promise(resolve=>{finish=resolve;started()})});
+        const {request,send,s,call}=app({webAdapterOrigins:[origin]},{webRead:asFetch(endpoint)});
+        const r=request('Get',url);
+        call(r,'set_timeout',1);send(r);await ready;
+        if(abort)call(r,'Abort');
+        else for(let k=0;k<12;k++)s.tick(.1);
+        assert.equal(r.result,2);
+        finish({'X-Late':'yes'});
+        await new Promise(resolve=>setImmediate(resolve));
+        s.tick(.1);
+        assert.equal(call(r,'GetResponseTrailers'),null);
+        assert.equal(r.downloadedBytes,0);
+    }
+});

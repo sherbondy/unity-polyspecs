@@ -6,6 +6,7 @@ Keep the Unity code that talks to your API. A standalone Lens routes [UnityWebRe
 | --- | --- |
 | GET, POST, PUT, PATCH or DELETE at a known final URL | Add the destination to **Web origins**. |
 | HEAD, OPTIONS, other application methods or control of each redirect | [Install the endpoint](#handle-additional-methods) on that origin. List the origin in both fields. |
+| Response trailers or version checks | Use the endpoint with [server callbacks](#return-trailers-from-the-server). |
 | Bundled files or local saves | Use a local `file:` URI with GET. Leave network access off. |
 
 ## Allow a destination
@@ -110,6 +111,88 @@ export function handle(request) {
 3. Add `https://api.example.com` to both **Web origins** and **HTTP adapter origins**. Every request to that origin takes this route. Add all origins in a controlled redirect chain to both lists.
 4. Build again. Test a HEAD, an OPTIONS and a redirect with `redirectLimit = 0`. Check your server logs for the inner method, status and byte count. A third-party service without this endpoint remains subject to the direct host’s limits.
 
+## Inspect a response after completion
+
+A response can carry extra fields after the last body byte. These fields are called *trailers*. Choose **Redirect** or **Error** to inspect the final response in the [recorded Unity and Simulator runs](../Validation/simulator/protocol.json). Each example uses the same request code with a different route. The inspector works offline.
+
+Read the header and trailer separately. In the example below, the server sends `X-Line: before` with the headers and `X-Line: after` at the end of the body. The second value is available to the completion callback and to the coroutine after it resumes.
+
+```csharp
+using System.Collections;
+using UnityEngine;
+using UnityEngine.Networking;
+
+public sealed class ReadRound : MonoBehaviour
+{
+    public IEnumerator Fetch(string url)
+    {
+        using var request = UnityWebRequest.Get(url);
+        request.timeout = 10;
+        yield return request.SendWebRequest();
+
+        if (request.result == UnityWebRequest.Result.ConnectionError)
+            yield break;
+
+        Debug.Log(request.GetResponseHeader("X-Line"));  // before
+        Debug.Log(request.GetResponseTrailer("X-Line")); // after
+        var fields = request.GetResponseTrailers();
+        if (fields != null && fields.TryGetValue("X-Round", out var round))
+            Debug.Log(round);
+    }
+}
+```
+
+[GetResponseTrailer](https://docs.unity.com/en-us/engine/6000.7/script-reference/unityengine/networking/unitywebrequest/getresponsetrailer) returns `null` for a missing field. [GetResponseTrailers](https://docs.unity.com/en-us/engine/6000.7/script-reference/unityengine/networking/unitywebrequest/getresponsetrailers) returns a case-insensitive copy, or `null` when no trailers arrived. Repeated values join with a comma. A response with HTTP status 422 can still have readable trailers. Check `result` before treating it as a successful save.
+
+### Return trailers from the server
+
+The [Lens response API](https://docs.lensstudio.com/api/lens-scripting/Response) exposes ordinary headers. On direct connections the trailer methods return `null`. For services you own, supply `responseTrailers(response, request)` on the [same-origin endpoint](#handle-additional-methods). It runs after the endpoint reads the game response body. Return field pairs to preserve repeats, or an object for unique names. Keep cookies, status, redirect and content metadata in the original response.
+
+```javascript
+const tails = new WeakMap();
+const lens = createPolySpecsEndpoint({
+    origin: 'https://api.example.com',
+    dispatch: async request => {
+        const response = await handleGameRequest(request);
+        if (new URL(request.url).pathname === '/round') {
+            tails.set(response, [
+                ['X-Line', 'after'],
+                ['X-Round', '5']
+            ]);
+        }
+        return response;
+    },
+    responseTrailers: response => tails.get(response)
+});
+```
+
+For a complete local example, [inspect the test server](https://github.com/sherbondy/unity-polyspecs/blob/main/tools/http-lab.mjs). It writes HTTP/1.1 trailers for the Unity Editor and supplies the same field pairs to the Lens endpoint.
+
+### Require a connection version
+
+Leave [httpForcedVersion](https://docs.unity.com/en-us/engine/6000.7/script-reference/unityengine/networking/unitywebrequest/httpforcedversion) at `HttpForcedVersion.NotForced` for automatic negotiation. Set a required version before `SendWebRequest()` only when your service needs it. For example, `request.httpForcedVersion = HttpForcedVersion.HTTP1_1;` requires HTTP/1.1.
+
+The Lens host negotiates the connection. PolySpecs can check a version at your endpoint, but cannot change that negotiation. A direct request with a forced version returns `ConnectionError` before sending. To use the endpoint, provide a `connectionVersion` callback that reads the negotiated version of the incoming connection. Supply it on every origin in the redirect chain.
+
+```javascript
+const versions = new WeakMap();
+const endpoint = createPolySpecsEndpoint({
+    origin: 'https://api.example.com',
+    dispatch: handleGameRequest,
+    connectionVersion: envelope => versions.get(envelope)
+});
+
+// Call with the original Node.js request and its Fetch Request wrapper.
+export function handleLens(incoming, envelope) {
+    versions.set(envelope, incoming.httpVersion);
+    return endpoint(envelope);
+}
+```
+
+Use `"1.0"`, `"1.1"` or `"2.0"` for the corresponding [Unity enum](https://docs.unity.com/en-us/engine/6000.7/script-reference/unityengine/networking/httpforcedversion). With a missing or mismatched version, the endpoint declines the request before running the game route. PolySpecs does not retry a write. Read the protocol from the server that terminates the Lens connection. Behind a proxy, the connection to the application can use a different version. Never trust a version string supplied by a client header.
+
+[PS484](https://polyspecs.dev/diagnostics/#PS484) flags version selection. [PS485](https://polyspecs.dev/diagnostics/#PS485) flags trailer reads. The signed loopback comparison covers HTTP/1.1 and automatic negotiation. To check the endpoint against HTTP/1.0, HTTP/1.1 and HTTP/2, run [the local connection test](https://github.com/sherbondy/unity-polyspecs/blob/main/tools/check-http-versions.mjs) from a repository checkout with `node tools/check-http-versions.mjs`. It uses three loopback listeners and the bridge runtime in Node. Only three of nine PUT requests should reach the game route. Check your production listener, network and glasses separately.
+
 ## Send a form
 
 In a coroutine, use a `Dictionary<string, string>` from `System.Collections.Generic` for values typed by players. Unity escapes the separators inside each key or value. For example, this sends `player=A%26B&team=red%3d1` in the Unity 6.7 comparison.
@@ -167,13 +250,13 @@ The byte limit applies to the downloaded payload. The host can buffer more befor
 
 ## Check the example
 
-The [combined guide test](../Validation/simulator/guide-read.json) runs WebRead with [DockCue](Audio.md#attach-a-sound-to-a-target) and [GroupShift](Compute.md#move-a-group-of-transforms). The [comparison report](../Validation/http-evidence.json) covers 1,148 checks in Unity 6.7 Play Mode and Lens Studio Simulator. They include public HTTPS, local files, request construction, direct requests and the same-origin endpoint. The [HTTP test component](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/HttpTrial.cs) exercises 35 method and redirect combinations. Repeat the flow on your target network and physical glasses.
+The [combined guide test](../Validation/simulator/guide-read.json) runs WebRead with [DockCue](Audio.md#attach-a-sound-to-a-target) and [GroupShift](Compute.md#move-a-group-of-transforms). The [comparison report](../Validation/http-evidence.json) covers 1,206 checks in Unity 6.7 Play Mode and Lens Studio Simulator. They include public HTTPS, local files, request construction, direct requests and the same-origin endpoint. The [HTTP test component](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/HttpTrial.cs) exercises 35 method and redirect combinations. Repeat the flow on your target network and physical glasses.
 
 The [argument and lifetime check](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/simulator/headers.json) compares 78 checks and 309 values, including exceptions before and after a send. The [disposal test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/simulator/ownership.json) counts managed overrides reached through base handler references. The [AssetBundle tests](AssetBundles.md#check-the-evidence) cover file and HTTP transfers.
 
 ### Read the coverage report
 
-The [Unity 6.7 LTS test set](../Validation/bindings67.json) reached **85 of 89** public `UnityWebRequest` methods. The four remaining methods read or set `httpForcedVersion` and read response trailers with `GetResponseTrailer` or `GetResponseTrailers`. These operations are unavailable in this build. The platform selects the wire protocol. Use ordinary response headers for metadata you need before reading the body.
+The [Unity 6.7 LTS test set](../Validation/bindings67.json) reached **89 of 89** public `UnityWebRequest` methods. The [trailer comparison](../Validation/simulator/protocol.json) includes 58 checks and 655 values across five requests. These counts measure calls and specific responses. They cannot establish support for every server configuration or transport option.
 
 The [Unity 6.2 network suite](../Validation/api-surface.json) also measures handlers, form data and bundle downloads. A declaration counts once if a call or field access reached it or the Simulator entered its managed body.
 

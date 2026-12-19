@@ -1,0 +1,59 @@
+{
+  "label": "shelf",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.shelf",
+  "packageSha256": "baaa893b107c3f7fc04b030fa1329aa3561151ece17c8c4251b9d6a7d67df11b",
+  "scriptSha256": "2cb20a4aa553c9274cf9c0e354d2004c5477adcfebdfe91ae95c8227cde2a570",
+  "packageBytes": 673471,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 5,
+  "scripts": 1,
+  "methods": 13,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 5 objects | 0 meshes | 13 methods | NDK",
+    "60 frames | 5 objects",
+    "Shelf | 34 checks, 49 measurements PASS"
+  ],
+  "usage": {
+    "id": "c9406d44e61fa530ba48971341ac77893d82e42f8ea30a42f885e85fd25e2258",
+    "slots": 81,
+    "methods": 13,
+    "bits": "/////////+//f38/",
+    "siteDeclarations": 81,
+    "reached": 79,
+    "emittedMethods": 13,
+    "entered": 12,
+    "enteredPublicDeclarations": 1
+  },
+  "catalog": {
+    "version": "4.2.0",
+    "source": "c29eb7b02765b65113b371a9fb9e7909d27073f81c38eeff5e9c7f4a85d064d1",
+    "assets": 5,
+    "red": 2,
+    "blue": 2,
+    "routes": 2
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/ShelfTrial.cs": "e308fab870c4bd3d6e3f62745477d62b47f20b44f4b23f7fb0a81764c9754e4b",
+      "Editor/ShelfTrials.cs": "8c44b5dc93ea255093488de107f9b022dd6e0c4eea51efb62cf43f640c7da489",
+      "PlayMode/ShelfChecks.cs": "abd998ca866c688471d2391976cee5498a898133f970cd8294b26b734563ae07",
+      "Interop/ShelfTrace.js": "97a099442be9a4f5df73f5ac0530a60d14777af65c40922892410396d3ac032d",
+      "Runtime/PolySpecs.AddressLab.asmdef": "1947f9c5889021c19fc7ed05a5e5578c1cb7bbf5f34af81e02cea63778fe97a0",
+      "PlayMode/PolySpecs.AddressTests.asmdef": "ef05c172f6e7ac9ed9da2e83233566946a917dca292a749c938619db7d5954a9"
+    },
+    "checks": 34,
+    "count": 49,
+    "reference": "AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAEBAAACAPwAAAAAAAIA/AACAPwAAAEAAAIA/AAAAQAAAgD8AAIA/AACAPwAAgD8AAIA/AADgQAAA4EAAAEBAAACAPwAAgD8AAMBAAACAPwAAQEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAQEEAAIA/AACAPwAAAAAAAIA/AACAPwAAAEAAAIA/AACAPwAAgEAAAIA/AABAQA==",
+    "simulator": "AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAEBAAACAPwAAAAAAAIA/AACAPwAAAEAAAIA/AAAAQAAAgD8AAIA/AACAPwAAgD8AAIA/AADgQAAA4EAAAEBAAACAPwAAgD8AAMBAAACAPwAAQEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAQEEAAIA/AACAPwAAAAAAAIA/AACAPwAAAEAAAIA/AACAPwAAgEAAAIA/AABAQA=="
+  }
+}

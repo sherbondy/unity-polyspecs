@@ -3,7 +3,8 @@
 // detaches the ticket before any later callback can reach game code.
 function polyLensRead(url,method,headers,limit,ticket,body,settings={}){
     const internet=require('LensStudio:InternetModule');
-    const adapted=settings.adapter;
+    const adapted=settings.adapter,version=settings.httpVersion;
+    if(version&&!adapted)return ticket.finish?.({error:'This Lens connection cannot enforce HTTP/'+version});
     const frameType='application/vnd.polyspecs.http-v1';
     const options={method,headers,redirect:'manual'};
     const unsupported=!/^(GET|POST|PUT|DELETE|PATCH)$/.test(method);
@@ -11,7 +12,8 @@ function polyLensRead(url,method,headers,limit,ticket,body,settings={}){
         method+' needs the same-origin HTTP adapter on this Lens host':'Unable to complete HTTP request'});
     let destination=url;
     if(adapted){
-        const meta=polyUtf8(JSON.stringify({v:1,path:settings.path,method,headers:Object.entries(headers),body:body!=null}));
+        const meta=polyUtf8(JSON.stringify({v:version?2:1,httpVersion:version,path:settings.path,method,
+            headers:Object.entries(headers),body:body!=null}));
         const frame=new Uint8Array(4+meta.length+(body?.length||0));
         new DataView(frame.buffer).setUint32(0,meta.length,true);frame.set(meta,4);
         if(body)frame.set(body,4+meta.length);
@@ -24,6 +26,8 @@ function polyLensRead(url,method,headers,limit,ticket,body,settings={}){
     function receive(response){
         if(!ticket.finish)return;
         if(adapted){
+            if(version&&response.status===505)
+                return ticket.finish({error:'HTTP/'+version+' unavailable on the connection to the game server'});
             if(response.status!==200||response.url&&response.url!==destination||
                response.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!==frameType)
                 return ticket.finish({error:'HTTP adapter rejected the request ('+response.status+')'});
@@ -33,10 +37,20 @@ function polyLensRead(url,method,headers,limit,ticket,body,settings={}){
                     const end=4+new DataView(frame.buffer,frame.byteOffset,frame.byteLength).getUint32(0,true);
                     if(end>frame.length)throw Error();
                     const meta=JSON.parse(settings.decode(frame.subarray(4,end)));
-                    if(meta.v!==1||!Number.isInteger(meta.status)||typeof meta.statusText!=='string'||
-                        !Array.isArray(meta.headers)||meta.headers.some(p=>!Array.isArray(p)||p.length!==2||
-                        !p.every(v=>typeof v==='string'&&!/[\r\n\0]/.test(v))))throw Error();
-                    const packet={url,status:meta.status,statusText:meta.statusText,headers:meta.headers};
+                    const prohibitedTrailer=/^(?:content-(?:type|encoding|range|length)|cache-control|pragma|location|age|expires|vary|retry-after|date|host|expect|via|warning|te|trailer|transfer-encoding|keep-alive|connection|upgrade|cookie2?|set-cookie2?|authorization|www-authenticate|authentication-info|proxy-.*|sec-.*)$/i;
+                    const valid=(pair,trailer)=>Array.isArray(pair)&&pair.length===2&&
+                        typeof pair[0]==='string'&&/^[!#$%&'*+.^_|\x60~0-9a-zA-Z-]+$/.test(pair[0])&&
+                        (!trailer||!prohibitedTrailer.test(pair[0]))&&typeof pair[1]==='string'&&
+                        !/[\0-\x08\x0a-\x1f\x7f]/.test(pair[1]);
+                    if(meta.v!==(version?2:1)||meta.httpVersion!==version||
+                        !Number.isInteger(meta.status)||meta.status<200||meta.status>599||
+                        typeof meta.statusText!=='string'||/[\r\n\0]/.test(meta.statusText)||
+                        !Array.isArray(meta.headers)||!meta.headers.every(p=>valid(p,false)))throw Error();
+                    const trailers=meta.trailers;
+                    if(trailers!==undefined&&(!Array.isArray(trailers)||!trailers.every(p=>valid(p,true))||
+                        trailers.length&&(version==='1.0'||method==='HEAD'||[204,205,304].includes(meta.status))))
+                        throw Error();
+                    const packet={url,httpVersion:meta.httpVersion,status:meta.status,statusText:meta.statusText,headers:meta.headers,trailers};
                     if(limit&&frame.length-end>limit)packet.excess=true;
                     else packet.bytes=frame.subarray(end);
                     ticket.finish(packet);

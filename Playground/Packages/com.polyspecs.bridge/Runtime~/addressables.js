@@ -4,16 +4,97 @@ function polyAddressables(S){
     const basic='ResourceManagement.AsyncOperations.AsyncOperationHandle',typed=basic+'`1';
     const keys=new Map(),cache=new Map(),pending=new Set(),delayed=new Set();
     const tracked=new Map(),pins=new Map(),active=new Set(),resolved=new Map();
-    for(const row of S.doc.addresses)for(const key of row.keys)keys.set(key,row);
+    // Several rows may share a label. The ordered entries are independent
+    // of the order in which the script compiler discovered the keys.
+    const place='ResourceManagement.ResourceLocations.IResourceLocation';
+    const catalog='AddressableAssets.ResourceLocators.IResourceLocator';
+    const listType='System.Collections.Generic.IList`1';
+    const download='ResourceManagement.AsyncOperations.DownloadStatus';
+    const locator={$type:catalog},locations=new Map(),identities=new Map();
+    const list=items=>S.collections.create('List',items,true);
+    const keysOf=keys=>typeof keys==='string'?[keys]:S.collections.items(keys);
+    const catalogRows=S.doc.addresses.slice().sort((a,b)=>(a.order??0)-(b.order??0));
+    for(const row of catalogRows){
+        identities.set(row,identities.size);
+        for(const key of row.keys){
+            let rows=keys.get(key);
+            if(!rows)keys.set(key,rows=[]);
+            if(!rows.includes(row))rows.push(row);
+        }
+    }
+    function location(row){
+        if(!locations.has(row))locations.set(row,{$type:place,row});
+        return locations.get(row);
+    }
+    function matches(row,type){
+        return row&&(!type||type==='System.Object'||row.types.includes(type));
+    }
+    function select(key,type){
+        if(key?.$type===place)
+            return locations.get(key.row)===key&&matches(key.row,type)?[key.row]:[];
+        return (keys.get(key?.$address??key)||[]).filter(row=>matches(row,type));
+    }
+    // UseFirst selects the first key with matches. Intersection fails for
+    // a missing key, while Union retains the keys which resolved.
+    function merge(values,mode,type){
+        const rows=new Set();
+        let first=true;
+        for(const key of values){
+            const found=select(key,type);
+            if(!mode&&found.length)return found;
+            if(mode===2&&!first){
+                const set=new Set(found);
+                for(const row of rows)if(!set.has(row))rows.delete(row);
+            }else for(const row of found)rows.add(row);
+            if(mode===2&&!rows.size)return [];
+            first=false;
+        }
+        return Array.from(rows);
+    }
+    function local(type,name,x,args){
+        const [a,b,c]=args;
+        if(type===download&&name==='get_Percent')return x.TotalBytes?x.DownloadedBytes/x.TotalBytes:+x.IsDone;
+        if(type===catalog){
+            if(name==='get_LocatorId')return 'PolySpecs.Local';
+            if(name==='get_Keys')return list(Array.from(keys.keys()));
+            if(name==='get_AllLocations')return list(catalogRows.map(location));
+            if(name==='Locate'){
+                const items=select(a,b);
+                S.write(c,items.length?list(items.map(location)):null);
+                return +!!items.length;
+            }
+        }
+        if(type===place){
+            const row=x?.row;
+            if(!row||locations.get(row)!==x)throw S.exception('Invalid local resource location');
+            // The archive stores a flat graph. Dependency pins on the lease
+            // represent embedded assets, not independently downloadable bundles.
+            switch(name){
+                case 'get_PrimaryKey':return row.primary??row.keys[0];
+                case 'get_InternalId':return 'polyspecs://local/'+identities.get(row);
+                case 'get_ProviderId':return 'PolySpecs.Local';
+                case 'get_ResourceType':return row.types[0];
+                case 'get_Dependencies':return null;
+                case 'get_DependencyHashCode':case 'get_HasDependencies':return 0;
+                case 'get_Data':return null;
+                case 'Hash':{
+                    let value=identities.get(row)+1;
+                    for(let i=0;i<(a?.length||0);i++)value=(Math.imul(value,31)+a.charCodeAt(i))|0;
+                    return value;
+                }
+            }
+        }
+        throw Error('Unknown Addressables catalog member '+type+'.'+name);
+    }
     const handles=type=>type===typed||type===basic;
     const handle=(op,type=typed)=>({$struct:true,$type:type,$addressOp:op});
     const empty=type=>handle(null,type);
     const reference=value=>({$type:value.kind,$address:value.$address,operation:null});
     const waiting=h=>!!h?.$addressOp?.valid&&!h.$addressOp.done;
     const invalid=()=>{throw S.exception('Attempting to use an invalid operation handle')};
-    let initializing=true;
+    let initializing=true,generation=0;
     function operation(kind,type,row){
-        const op={kind,type,row,valid:true,refs:1,done:false,failed:null,result:null,child:null,
+        const op={kind,type,row,serial:++generation,valid:true,refs:1,done:false,failed:null,result:null,child:null,
             handlers:[],destroyed:null};
         pending.add(op);active.add(op);
         return op;
@@ -39,9 +120,13 @@ function polyAddressables(S){
         forget(op);
         if(op.kind==='load'&&cache.get(op.key)===op)cache.delete(op.key);
         try{
-            if(op.destroyed)S.broadcast(op.destroyed,[handle(op,basic)]);
+            if(op.destroyed)invoke(op.destroyed,handle(op,basic),'Destroyed');
         }finally{
             op.valid=false;
+            if(op.registrations){
+                for(const reg of op.registrations)S.scheduling.unreg(reg);
+                op.registrations=null;
+            }
             if(op.kind==='instance'&&op.result&&!op.result.$node.dead)
                 S.destroyObject(op.result,false);
             if(op.leased){
@@ -53,7 +138,9 @@ function polyAddressables(S){
                 if(!--lease.refs)resolved.delete(op.row);
             }
             if(op.child)drop(op.child);
+            if(op.children)for(const child of op.children)drop(child);
             op.child=op.result=op.args=op.handlers=op.destroyed=op.failed=null;
+            op.children=op.rows=op.typedTask=op.basicTask=op.callback=null;
         }
     }
     function drop(op){
@@ -71,19 +158,41 @@ function polyAddressables(S){
         if(!op||instance&&op.kind!=='instance')return 0;
         return +drop(op);
     }
+    function invoke(fn,value,phase){
+        try{S.broadcast(fn,[value])}
+        catch(error){S.reportCallback(error,'Addressables.'+phase)}
+    }
     function notify(op){
         const handlers=op.handlers;
-        if(!handlers.length){retire(op);return}
+        if(!handlers.length&&!op.typedTask&&!op.basicTask){retire(op);return}
         op.handlers=[];
         op.busy=true;
         try{
-            for(const {fn,type} of handlers)S.broadcast(fn,[handle(op,type)]);
-        }finally{op.busy=false;retire(op)}
+            for(const {fn,type} of handlers)invoke(fn,handle(op,type),'Completed');
+        }finally{
+            op.typedTask?.resolve(op.result);
+            op.basicTask?.resolve(op.result);
+            op.busy=false;retire(op);
+        }
     }
     function complete(op){
         if(!op?.valid||op.done||op.busy)return;
         op.busy=true;pending.delete(op);
-        if(!op.row)op.failed=S.exception('No local entry for this Addressables key and type');
+        let fault;
+        try{resolve(op)}
+        catch(error){fault=op.failed=error}
+        op.done=true;op.busy=false;
+        if(op.result&&op.track)track(op);
+        notify(op);
+        if(fault)throw fault;
+    }
+    function resolve(op){
+        if(op.kind==='locations')op.result=list(op.rows.map(location));
+        else if(op.kind==='group')completeGroup(op);
+        else if(op.kind==='init')op.result=locator;
+        else if(op.kind==='size')op.result=0;
+        else if(op.kind==='download')op.result=null;
+        else if(!op.row)op.failed=S.exception('No local entry for this Addressables key and type');
         else if(op.kind==='load'){
             let lease=resolved.get(op.row);
             if(!lease){
@@ -103,9 +212,6 @@ function polyAddressables(S){
                 op.result=op.kind==='instance'?S.duplicate(template.$node,op.args,null,template):template;
             }
         }
-        op.done=true;op.busy=false;
-        if(op.result&&op.track)track(op);
-        notify(op);
     }
     function tick(){
         if(!pending.size&&!delayed.size)return;
@@ -117,8 +223,8 @@ function polyAddressables(S){
         for(const op of work)complete(op);
     }
     function acquire(row,type){
-        if(!row?.types.includes(type))return operation('load',type,null);
-        const key=row.keys[0]+'\u0000'+type;
+        if(!matches(row,type))return operation('load',type,null);
+        const key=identities.get(row)+'\u0000'+type;
         let op=cache.get(key);
         if(op){op.refs++;return op}
         op=operation('load',type,row);
@@ -126,7 +232,7 @@ function polyAddressables(S){
         return op;
     }
     function load(key,type){
-        const row=keys.get(key?.$address??key);
+        const row=select(key,type)[0];
         let op=acquire(row,type);
         if(initializing&&op.row){
             const outer=operation('startup',type,row);
@@ -138,7 +244,7 @@ function polyAddressables(S){
         return handle(op);
     }
     function spawn(key,args,trackHandle){
-        const entry=keys.get(key?.$address??key);
+        const entry=select(key,'GameObject')[0];
         const row=entry?.types.includes('GameObject')?entry:null;
         const child=row&&acquire(row,'GameObject');
         const op=operation('instance','GameObject',row);
@@ -146,19 +252,160 @@ function polyAddressables(S){
         op.child=child;
         return handle(op);
     }
-    function handleCall(type,name,target,x,a,generic){
+    function start(kind,type,rows,auto=false){
+        const op=operation(kind,type,null);
+        op.rows=rows;
+        op.track=kind==='group'||kind==='locations';
+        if(auto)releaseAfter(op);
+        return op;
+    }
+    function group(type,args,parameter,second){
+        const [a,b,c,d]=args;
+        const many=parameter==='System.Collections.IEnumerable';
+        const byLocation=parameter===listType;
+        const boolSecond=second==='System.Boolean';
+        const rows=byLocation?keysOf(a).map(loc=>select(loc,type)[0]):
+            many?merge(keysOf(a),c,type):select(a,type);
+        const op=start('group',listType,rows);
+        op.callback=boolSecond?c:b;
+        op.releaseOnError=boolSecond?!!b:many?args.length<4||!!d:args.length<3||!!c;
+        // Location lists preserve order and repeated entries, while key
+        // unions return each resource once. Each acquired child owns a ref.
+        op.children=rows.map(row=>acquire(row,type));
+        op.explicit=byLocation;
+        return handle(op);
+    }
+    function completeGroup(op){
+        if(!op.children.length&&!op.explicit){
+            op.failed=S.exception('No matching local entries for this Addressables request');
+            return;
+        }
+        const values=[];
+        for(const child of op.children){
+            complete(child);
+            if(child.failed)op.failed=op.failed||child.failed;
+            else if(op.callback)invoke(op.callback,child.result,'LoadAssetsAsync');
+            values.push(child.result);
+        }
+        if(!op.failed||!op.releaseOnError)op.result=list(values);
+        else{
+            for(const child of op.children)drop(child);
+            op.children=null;
+        }
+        op.callback=null;
+    }
+    function catalogCall(name,args,generic,parameter,second){
+        const [a,b,c]=args;
+        const many=parameter==='System.Collections.IEnumerable',byLocation=parameter===listType;
+        if(name==='get_ResourceLocators')return list([locator]);
+        if(name==='InitializeAsync')return handle(start('init',catalog,[],!args.length||!!a));
+        if(name==='LoadAssetsAsync')return group(generic,args,parameter,second);
+        if(name==='LoadResourceLocationsAsync'){
+            const rows=many?merge(keysOf(a),b,c):select(a,b);
+            return handle(start('locations',listType,rows));
+        }
+        if(name==='DownloadDependenciesAsync'||name==='GetDownloadSizeAsync'){
+            const size=name==='GetDownloadSizeAsync';
+            const request=many||byLocation?keysOf(a):[a];
+            const rows=many&&!size?merge(request,b):request.flatMap(k=>select(k));
+            const op=start(size?'size':'download',size?'System.Int64':'System.Object',rows,
+                !size&&!!(many?c:b));
+            if(size?request.some(key=>!select(key).length):!byLocation&&!rows.length)
+                op.failed=S.exception('No local entry for this Addressables key');
+            return handle(op,size?typed:basic);
+        }
+        throw Error('Unknown Addressables request '+name);
+    }
+    // Completed callbacks run before Task continuations. A Task resolves
+    // to the result (including a null on failure). The package's awaiter
+    // has separate failure ownership and cancellation semantics.
+    function taskFor(op,type){
+        const key=type===typed?'typedTask':'basicTask';
+        if(!op[key]){
+            op[key]=S.tasks.completion(true);
+            if(op.done&&!op.busy&&!op.handlers.length)op[key].resolve(op.result);
+        }
+        return op[key].task;
+    }
+    function schedule(op,fn){
+        op.handlers.push({type:basic,fn:{$nativeDelegate:fn}});
+        if(op.done)delayed.add(op);
+    }
+    function releaseAfter(op){
+        op.auto=true;
+        schedule(op,()=>drop(op));
+    }
+    const asyncFailure='ResourceManagement.Exceptions.AsyncOperationHandleException';
+    function asAwaitable(op,type,a,param){
+        const typedResult=type===typed,source=S.awaits.make(typedResult);
+        const token=param==='MonoBehaviour'?S.scheduling.call('MonoBehaviour','get_destroyCancellationToken',a,[]):a;
+        let resolved=false,holding=false,released=false;
+        const releaseCaller=()=>{
+            if(released)return;
+            released=true;
+            if(op.valid&&!op.auto)drop(op);
+        };
+        const releaseWait=()=>{if(holding){holding=false;drop(op)}};
+        function cancel(){
+            if(!resolved){
+                resolved=true;
+                const error=S.exception('The operation was canceled','System.OperationCanceledException');
+                error.token=token;
+                try{S.awaits.finish(source,null,error,true)}
+                finally{releaseWait();releaseCaller()}
+            }else releaseCaller();
+        }
+        function finish(){
+            if(resolved)return;
+            resolved=true;
+            try{
+                if(op.failed){
+                    const error=S.exception(op.failed.message,asyncFailure+(typedResult?'`1':''),op.failed);
+                    op.refs++;
+                    error.handle=handle(op,type);
+                    try{S.awaits.finish(source,null,error,true)}finally{releaseCaller()}
+                }else S.awaits.finish(source,typedResult?op.result:null,null,true);
+            }finally{releaseWait()}
+        }
+        if(token?.owner?.canceled)cancel();
+        else{
+            if(op.done&&!op.handlers.length)finish();
+            else{op.refs++;holding=true;schedule(op,finish)}
+            if(token?.owner&&op.valid){
+                if(!op.registrations)op.registrations=[];
+                op.registrations.push(S.scheduling.register(token.owner,cancel));
+            }
+        }
+        return source;
+    }
+    function handleCall(type,name,target,x,a,generic,param){
         const op=x?.$addressOp;
         if(name==='op_Implicit')return handle(a?.$addressOp,basic);
         if(name==='IsValid')return +!!op?.valid;
         if(name==='get_IsDone')return +(!op?.valid||op.done);
         if(name==='Equals')return +((op??null)===(a?.$addressOp??null));
+        if(name==='GetHashCode')return op?.serial??0;
         if(name==='WaitForCompletion'){
             if(!op?.valid)return null;
             if(op.busy&&!op.done)throw S.exception('Reentrant asset load');
             initializing=false;complete(op);
             return op.valid?op.result:null;
         }
+        if(name==='get_ReferenceCount')return op?.valid?op.refs:0;
+        if(name==='get_DebugName')return !op?.valid?'InvalidHandle':'Local '+op.kind+' ('+(op.row?.primary??op.row?.keys[0]??op.type)+')';
         if(!op?.valid)invalid();
+        if(name==='GetDownloadStatus')return {$type:download,$struct:true,DownloadedBytes:0,TotalBytes:0,IsDone:+op.done};
+        if(name==='GetDependencies'){
+            if(op.child)S.collections.addList(a,handle(op.child,basic));
+            if(op.children)for(const child of op.children)S.collections.addList(a,handle(child,basic));
+            return;
+        }
+        if(name==='ReleaseHandleOnCompletion'){releaseAfter(op);return}
+        if(name==='get_Task')return taskFor(op,type);
+        if(name==='ToAwaitable'||name==='GetAwaiter'){
+            const awaitable=asAwaitable(op,type,a,param);
+            return name==='GetAwaiter'?S.awaits.call(awaitable.$type,'GetAwaiter',awaitable,[]):awaitable;
+        }
         if(name==='Convert'){
             if(op.type!==generic)throw S.exception('Mismatched Addressables handle type');
             return handle(op);
@@ -199,14 +446,20 @@ function polyAddressables(S){
         }
         throw Error('Unknown Addressables handle call '+name);
     }
-    function call(type,name,target,args,generic){
+    function call(type,name,target,args,generic,param,second){
         const x=S.get(target),a=args[0];
-        if(handles(type))return handleCall(type,name,target,x,a,generic);
+        if(handles(type))return handleCall(type,name,target,x,a,generic,param);
+        if(type===place||type===catalog||type===download)return local(type,name,x,args);
+        if(name==='get_Handle'&&type.startsWith(asyncFailure)){
+            if(!x?.handle)throw S.exception('Missing operation exception');
+            return handle(x.handle.$addressOp,type===asyncFailure?basic:typed);
+        }
         if(type==='AddressableAssets.Addressables'){
             if(name==='LoadAssetAsync')return load(a,generic);
             if(name==='InstantiateAsync')return spawn(a,args.slice(1,-1),args[args.length-1]);
             if(name==='ReleaseInstance')return release(a,true);
             if(name==='Release')return release(a,false);
+            return catalogCall(name,args,generic,param,second);
         }
         if(!x)throw S.exception('Missing Addressables reference');
         const op=x.operation;

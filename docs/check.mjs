@@ -175,17 +175,29 @@ assert(panel.includes('data-distance')&&panel.includes('data-separation')&&panel
 assert(get('/input/index.html').includes('data-ray-lab'));
 assert(get('/input/index.html').includes('data-pointer-record')&&get('/input/index.html').includes('src="/assets/interactions.js"'));
 {
+    const page=get('/local-assets/index.html');
+    assert(page.includes('data-shelf=')&&page.includes('/assets/shelf.js'));
+    assert(page.includes('/reports/shelf.json'));
+    const shelf=json('/reports/shelf.json');
+    assert.equal(shelf.catalog.version,'4.2.0');
+    assert.equal(shelf.comparison.checks,34);
+    assert.equal(shelf.comparison.reference,shelf.comparison.simulator);
+}
+{
     const page=get('/requests/index.html');
     const {runs}=json('/reports/http-evidence.json');
     let count=0;
     for(const [label,record] of Object.entries(runs)){
-        const receipt=json('/reports/transport-'+label+'.json');
-        assert.equal(receipt.label,'transport-'+label);
+        const name=label==='protocol'?label:'transport-'+label;
+        const receipt=json('/reports/'+name+'.json');
+        assert.equal(receipt.label,name);
         assert.equal(receipt.packageSha256,record.packageSha256);
         assert.equal(receipt.unity,record.unity);
         count+=record.checks;
     }
-    assert.equal(Object.keys(runs).length,5);
+    assert.equal(Object.keys(runs).length,6);
+    assert(page.includes('data-protocol=')&&page.includes('/assets/protocol.js'));
+    assert(page.includes('/reports/protocol.json'));
     assert(page.includes(count.toLocaleString('en-US')+' checks'));
     assert(page.includes('/reports/transport-transfer.json'));
 }
@@ -229,7 +241,7 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/interactions/#follow-a-press-through-two-interactions" aria-label="Replay input actions in Unity and the Lens Studio Simulator"'));
+    assert(get('/index.html').includes('href="/requests/#inspect-a-response-after-completion" aria-label="Compare headers and trailers in Unity and the Lens Studio Simulator"'));
     const bundles=get('/asset-bundles/index.html');
     assert(bundles.includes('data-gantry')&&bundles.includes('data-g-step=\"5\"'));
     const physics=get('/physics/index.html');

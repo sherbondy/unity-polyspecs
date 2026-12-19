@@ -25,6 +25,9 @@ jobs:
       - run: node tools/bundle-physics.mjs
       - run: git diff --exit-code Playground/Packages/com.polyspecs.bridge/Runtime~/boxCore.js
       - run: node tools/math-bindings.mjs --check
+      - name: Verify version selection and trailers over loopback HTTP
+        run: npm run test:http
+        timeout-minutes: 1
       - name: Build the pinned Recast, NvCloth and Box2D modules and run their native checks
         run: |
           headers="$(dirname "$(dirname "$(command -v node)")")/include/node"

@@ -82,6 +82,25 @@ test('the target comparison uses measured values before rounding the display',()
     assert.equal(r.fps.toFixed(1),'30.0');assert.equal(r.meetsRate,false);assert.equal(r.meetsP95,false);
 });
 
+test('one ten-minute device log can be scored against 30 and 45 fps without changing the window',()=>{
+    // Synthetic intervals. A quarter of the last minute at 30 Hz is enough
+    // to change the mean without making the 95th percentile fail.
+    const entries=[...Array(60).fill([60000000,1000000]),...Array(26325).fill([22222222,7000000]),
+        ...Array(460).fill([33333333,10000000])];
+    const run={entries,clock:'ns',source:'Log'};
+    const baseline=frameSummary(run,{skip:60,seconds:600,target:30});
+    const release=frameSummary(run,{skip:60,seconds:600,target:45});
+    assert.equal(baseline.elapsedNs,release.elapsedNs);
+    assert.equal(baseline.count,release.count);
+    assert.equal(release.count,26325+451);
+    assert.equal(baseline.missed,0);
+    assert.equal(baseline.meetsRate,true);
+    assert.equal(release.missed,451);
+    assert.equal(release.meetsRate,false);
+    assert.equal(release.meetsP95,true);
+    assert.equal(frameSummary({entries:Array(30).fill([22222223,1])},{target:45}).meetsP95,false);
+});
+
 test('duration windows use wall time after warmup and include the crossing frame in full',()=>{
     const run={clock:'ns',source:'Log',entries:[[5000000000,1],...Array(17999).fill([33333333,2000]),
         [240000000,230000000],[850000000,0]]};

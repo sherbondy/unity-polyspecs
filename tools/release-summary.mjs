@@ -139,6 +139,29 @@ export function usageSummary(text,parity){
     assert.equal(text.match(pattern)?.length,1,'Expected one survey summary in Manual/Usage.md');
     return text.replace(pattern,'The bindings list matches '+total('names')+' distinct names and '+total('sites')+' recorded uses.');
 }
+export function installedMotion(text,rally,port){
+    const row=/^The \[installed package comparison\]\(\.\.\/Validation\/installed-rally\.json\).+$/gm;
+    assert.equal(text.match(row)?.length,1,'Expected a single installed course comparison');
+    const mm=n=>{
+        assert(Number.isFinite(n)&&n>=0);
+        return n.toFixed(3)+' mm';
+    };
+    for(const key of ['loaded','instantiated']){
+        const car=rally[key],crate=port[key];
+        for(const property of ['matchingZone','matchingStation','matchingArrival'])assert.equal(car[property],91);
+        assert.equal(car.contactChecks,484);
+        assert.equal(car.contactsMatched,car.contactChecks);
+        for(const property of ['matchingGuide','matchingContactStep','matchingScore'])assert.equal(crate[property],240);
+        assert(Number.isInteger(crate.within1mm)&&crate.within1mm>=0&&crate.within1mm<=240);
+    }
+    return text.replace(row,
+        'The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. '+
+        'Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. '+
+        'The largest tire position gap was '+mm(rally.loaded.maxTireMm)+' for the loaded course and '+mm(rally.instantiated.maxTireMm)+' for its clone. '+
+        'The [crane comparison](../Validation/installed-port.json) matched the guide color, first contact step and score for all 240 drops in each setup. '+
+        'The crate landed within 1 mm of Unity on '+port.loaded.within1mm+' drops in the loaded course and '+port.instantiated.within1mm+' in its clone.');
+}
+
 export function checkSummary(write=false){
     const file='Manual/Releases.md',manual=readFileSync(file,'utf8');
     const version=read('Playground/Packages/com.polyspecs.bridge/package.json').version;
@@ -155,7 +178,10 @@ export function checkSummary(write=false){
     const first=guide.indexOf('| Recording | Interaction |'),last=guide.indexOf('\n\n',first);
     assert(first>0&&last>first&&guide.lastIndexOf('| Recording | Interaction |')===first);
     const updated=libraryTables(guide.slice(0,first)+performanceTable()+guide.slice(last));
+    const physicsPath='Manual/Physics.md',physics=readFileSync(physicsPath,'utf8');
+    const courses=installedMotion(physics,read('Validation/installed-rally.json'),read('Validation/installed-port.json'));
     if(write){
+        if(courses!==physics)writeFileSync(physicsPath,courses);
         if(current!==manual)writeFileSync(file,current);
         if(survey!==usage)writeFileSync(usagePath,survey);
         if(updated!==guide)writeFileSync(perfPath,updated);
@@ -164,6 +190,7 @@ export function checkSummary(write=false){
         assert.equal(manual,current,hint);
         assert.equal(usage,survey,hint);
         assert.equal(guide,updated,hint);
+        assert.equal(physics,courses,hint);
     }
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){

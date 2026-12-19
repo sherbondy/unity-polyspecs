@@ -113,7 +113,7 @@ namespace PolySpecs.Editor
         public bool allowInsecureWeb;
         /// <summary>Optional response byte limit per web request. Zero uses the platform limit.</summary>
         public int webResponseBytes;
-        /// <summary>Additional local Addressables keys for dynamic lookups. Separate keys with semicolons.</summary>
+        /// <summary>Semicolon-separated local keys for computed Addressables lookups. An empty list includes all eligible entries for dynamic keys.</summary>
         public string addressableKeys = "";
         /// <summary>Opt into Snap's experimental Bluetooth game controller module for one local gamepad and rumble.</summary>
         public bool bluetoothGamepad;

@@ -1,23 +1,23 @@
 {
   "runner": "Installed SDK · exported Bridge.js on the desktop host",
   "unity": "6000.7.1f1",
-  "packageSha256": "d00db1613c368d93b2f1273b5f76129bbe865985a3033b3498cb020442f9747e",
-  "scriptSha256": "4edd6ed8c555a4e6fde30dd1f50e7d5a8273ee5e16accf1b69a95a9527b2168b",
-  "sceneSha256": "10e3dc1acd2d94d0e8dc770906b54b7afa56c375ded591753066d88d5ac4e877",
+  "packageSha256": "942c3fbaff47acfb99a1470f120503765ae92ee7cf40c8df6ef18968f4e81203",
+  "scriptSha256": "d8a7bbf16c930415939f26a9bea487f409bd204e7625f5da54278e1b1771eb20",
+  "sceneSha256": "fef82fb29f9c7529b5eb7dd7249cdef7c3c64da44fe2dd5c0f96dc2740523c7a",
   "methodsSha256": "6304bea4fa5a436e67905c1e317fd0487e1f62ba9179d2a485042b04ef8e14c1",
   "loaded": {
     "unity": "6000.7.1f1",
-    "sha256": "0aac5d51a3b7614231bcbc82995ad31bf6538115f8351ded777346b2a02d11ad",
+    "sha256": "0651b5626b27803ef907632638e4f0274900af76cbbbcd07895b511db9dee667",
     "matchingScore": 240,
     "matchingGuide": 240,
     "matchingContactStep": 240,
-    "within1mm": 240,
+    "within1mm": 239,
     "within1deg": 240,
     "maxLaunchMm": 0.00021,
     "maxGuideMm": 0.001162,
-    "maxAngleDegrees": 0.372349,
-    "maxArrivalMm": 0.433795,
-    "largestAtMs": 2080
+    "maxAngleDegrees": 0.773149,
+    "maxArrivalMm": 1.927983,
+    "largestAtMs": 4880
   },
   "instantiated": {
     "unity": "6000.7.1f1",

@@ -444,8 +444,8 @@ export function bindingPages(page,index){
         const prefix=name.slice(0,name.lastIndexOf('.')+1);
         const heading=prefix?`<span>${textBreak(prefix)}</span>${esc(name.slice(prefix.length))}`:name;
         const summary=`${words(types.length,'type')} · ${words(count,'compiler name')} in ${name}`;
-        const warning=name==='UnityEngine.AddressableAssets'||name==='UnityEngine.ResourceManagement.AsyncOperations'?
-            'Learn how to <a href="/local-assets/">load and release a local prefab</a>. Check group settings and register computed keys before export.':
+        const warning=name.startsWith('UnityEngine.AddressableAssets')||name.startsWith('UnityEngine.ResourceManagement.')?
+            'Learn how to <a href="/local-assets/">load and release a local prefab</a>. Compare <a href="/local-assets/#load-a-group-by-label">label queries</a> and register computed keys before export.':
             id==='ar'?
             'Try <a href="/tabletop/#place-the-harbor">placing the Tide Bell harbor</a> to see how a raycast hit becomes a tracked anchor.':
             name==='UnityEngine.Networking'?

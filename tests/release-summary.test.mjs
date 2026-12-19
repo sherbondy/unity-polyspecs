@@ -2,9 +2,28 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {editorOf} from '../tools/unity-version.mjs';
-import {checkSummary,releaseSummary,usageSummary,targetSummary} from '../tools/release-summary.mjs';
+import {installedMotion,checkSummary,releaseSummary,usageSummary,targetSummary} from '../tools/release-summary.mjs';
 
 const load=p=>JSON.parse(readFileSync(p,'utf8'));
+test('installed courses report the measured distances and reject missing or incomplete trials',()=>{
+    const file=readFileSync('Manual/Physics.md','utf8');
+    const rally=load('Validation/installed-rally.json'),port=load('Validation/installed-port.json');
+    const summary=()=>installedMotion(file,rally,port);
+    assert.equal(summary(),file);
+    assert.throws(()=>installedMotion(file+file,rally,port));
+    rally.loaded.maxTireMm=0.1457;
+    port.instantiated.within1mm=234;
+    assert.match(summary(),/0\.146 mm for the loaded course/);
+    assert.match(summary(),/234 in its clone/);
+    for(const [record,key,value] of [[port.loaded,'within1mm',241],[rally.loaded,'maxTireMm',NaN],
+        [port.instantiated,'matchingGuide',239],[rally.instantiated,'contactsMatched',483]]){
+        const saved=record[key];
+        record[key]=value;
+        assert.throws(summary);
+        record[key]=saved;
+    }
+});
+
 test('usage counts follow the matching release and reject impossible or ambiguous evidence',()=>{
     const manual=readFileSync('Manual/Usage.md','utf8');
     const data=load('Validation/parity.json');

@@ -140,3 +140,206 @@ test('Early release, synchronous completion and repeated spawn cycles retain no 
         assert.equal(s.nodes.filter(n=>!n.dead).length,2);
     }
 });
+
+const seq='System.Collections.IEnumerable',locs='System.Collections.Generic.IList`1';
+const location='ResourceManagement.ResourceLocations.IResourceLocation';
+const cb=f=>({$nativeDelegate:f});
+function shelf(){
+    const names=['Apple','Berry','Cedar'];
+    const doc={v:1,scale:100,origin:[0,0,0],rotation:[0,0,0,1],addressablesVersion:'4.2.0',
+        scheduling:true,collections:true,tasks:true,awaitables:true,i64:true,valueContracts:true,
+        nodes:[{id:1,name:'Root'},...names.map((name,i)=>({id:i+2,name,prefab:true}))],
+        addresses:[['red','a','a-key'],['red','b','blue'],['blue','c']].map((keys,i)=>({
+            keys,dependencies:[0,i+1],types:['GameObject','Object'],order:i,primary:names[i],
+            asset:{$id:i+2,kind:'GameObject'}})).reverse()};
+    const s=polyScene(doc,[]);
+    const call=(name,args,kind='GameObject',p='',q='')=>s.call(api,name,null,args,kind,p,q);
+    const run=(h,name,...args)=>h.$type.startsWith('Awaitable')?
+        s.awaits.call(h.$type,name,h,args):s.call(h.$type,name,h,args);
+    const locations=(keys,mode=1,type='GameObject')=>Array.isArray(keys)?
+        call('LoadResourceLocationsAsync',[keys,mode,type],'',seq):call('LoadResourceLocationsAsync',[keys,type]);
+    const batch=(keys,mode=1,f=null)=>call('LoadAssetsAsync',[keys,f,mode],'GameObject',seq);
+    const release=h=>call('Release',[h]);
+    const result=h=>run(h,'get_Result');
+    const valid=h=>!!run(h,'IsValid');
+    const frame=()=>s.tick(1/60);
+    return {s,call,run,locations,batch,frame,result,valid,release,empty:()=>assert.equal(s.addresses.count(),0)};
+}
+const toNames=values=>Array.from(values,x=>x?.$node?.name??null);
+test('Label queries preserve catalog order, deduplicate union and intersect aliases by asset identity',()=>{
+    const {run,locations,frame,result,release,empty}=shelf();
+    for(const [keys,mode,expected] of [
+        [['unknown','blue','red'],0,['Berry','Cedar']],
+        [['red','unknown','a','red','blue'],1,['Apple','Berry','Cedar']],
+        [['blue','red'],1,['Berry','Cedar','Apple']],
+        [['red','blue'],2,['Berry']],
+        [['red','a-key'],2,['Apple']],
+        [['red','unknown'],2,[]],[[],1,[]],['unknown',0,[]]
+    ]){
+        const h=locations(keys,mode);
+        frame();
+        assert.equal(run(h,'get_Status'),1);
+        assert.deepEqual(Array.from(result(h),x=>run(x,'get_PrimaryKey')),expected);
+        for(const row of result(h)){
+            assert.equal(run(row,'get_ResourceType'),'GameObject');
+            assert.equal(run(row,'get_HasDependencies'),0);
+            assert.equal(run(row,'get_ProviderId'),'PolySpecs.Local');
+            assert.match(run(row,'get_InternalId'),/^polyspecs:\/\/local\/\d+$/);
+        }
+        release(h);empty();
+    }
+    const wrong=locations('red',1,'TextAsset');
+    frame();assert.equal(result(wrong).length,0);release(wrong);empty();
+});
+test('parallel batch operations preserve callbacks, optional parameters, tracking and location list order',()=>{
+    const {s,call,run,locations,batch,frame,result,release,valid,empty}=shelf();
+    const callbacks=[];
+    const callback=cb(x=>callbacks.push(x.$node.name));
+    const union=batch(['red','blue'],1,callback),intersection=batch(['blue','red'],2);
+    const single=call('LoadAssetsAsync',['red',true,callback],'GameObject','System.String','System.Boolean');
+    const all=locations(['red','blue']);
+    run(union,'add_Completed',cb(h=>callbacks.push('Done '+result(h).length)));
+    frame();
+    assert.deepEqual(callbacks,['Apple','Berry','Cedar','Done 3','Apple','Berry']);
+    assert.deepEqual(toNames(result(union)),['Apple','Berry','Cedar']);
+    assert.deepEqual(toNames(result(intersection)),['Berry']);
+    assert.equal(result(intersection)[0],result(single)[1]);
+    const [a,b,c]=result(all);
+    const request=call('LoadAssetsAsync',[[c,b,c],null,true],'GameObject',locs);
+    release(all);
+    const item=call('LoadAssetAsync',[a],'GameObject',location);
+    const instance=call('InstantiateAsync',[b,s.component(s.map[1],'Transform'),false,true],'',location);
+    frame();
+    assert.deepEqual(toNames(result(request)),['Cedar','Berry','Cedar']);
+    assert.equal(result(item),result(union)[0]);
+    assert.equal(result(instance).$node.name,'Berry(Clone)');
+    assert.equal(call('ReleaseInstance',[instance]),1);
+    release(result(single));
+    assert(!valid(single));
+    for(const h of [union,request,intersection])release(h);
+    assert(valid(item));
+    release(item);frame();empty();
+});
+test('failed batches release dependencies or return null slots exactly where loading failed',()=>{
+    const {call,run,locations,batch,frame,result,release,empty}=shelf();
+    const find=locations('red');
+    const [a,b]=run(find,'WaitForCompletion');
+    const seen=[];
+    const inputs=[a,null,b];
+    for(const releaseOnFailure of [true,false]){
+        const h=call('LoadAssetsAsync',[inputs,cb(v=>seen.push(v.$node.name)),releaseOnFailure],'GameObject',locs);
+        const values=run(h,'WaitForCompletion');
+        assert.equal(run(h,'get_Status'),2);
+        assert(run(h,'get_OperationException'));
+        if(releaseOnFailure)assert.equal(values,null);
+        else assert.deepEqual(toNames(values),['Apple',null,'Berry']);
+        release(h);
+    }
+    assert.deepEqual(seen,['Apple','Berry','Apple','Berry']);
+    release(find);
+    const missing=batch(['unknown'],0);
+    frame();
+    assert.equal(run(missing,'get_Status'),2);
+    assert.equal(result(missing),null);
+    release(missing);empty();
+});
+test('early releases, in-callback releases and reentrant batches keep the surviving child alive',()=>{
+    const {call,run,batch,frame,result,release,valid,empty}=shelf();
+    let follow;
+    const early=batch(['red']);
+    release(early);
+    const live=batch(['red','blue'],1,cb(value=>{
+        if(value.$node.name==='Berry')follow=call('LoadAssetAsync',['b']);
+    }));
+    run(live,'add_Completed',cb(h=>{
+        assert.equal(result(h)[1],result(follow));
+        release(h);
+        assert(valid(h));
+    }));
+    frame();
+    assert(!valid(early)&&!valid(live)&&valid(follow));
+    assert.equal(result(follow).$node.name,'Berry');
+    release(follow);frame();empty();
+});
+test('typed tasks, typeless tasks, awaiters, cancellation and automatic release can share a load',()=>{
+    const {s,call,run,frame,valid,release,empty}=shelf();
+    const h=call('LoadAssetAsync',['a']);
+    const task=run(h,'get_Task');
+    assert.equal(run(h,'get_Task'),task);
+    const plain=s.call(typed,'op_Implicit',null,[h]);
+    const second=run(plain,'get_Task');
+    const waiter=run(h,'GetAwaiter');
+    assert.equal(run(waiter,'get_IsCompleted'),0);
+    const pending=s.tasks.call('System.Threading.Tasks.Task`1','get_IsCompleted',task,[],'',1);
+    assert.equal(pending,0);
+    frame();
+    const asset=run(waiter,'GetResult');
+    assert.equal(task.output,asset);
+    assert.equal(second.output,asset);
+    assert.equal(asset.$node.name,'Apple');
+    assert.throws(()=>run(waiter,'GetResult'),/only be consumed once/);
+    release(h);empty();
+    const control=(action,owner)=>s.scheduling.call('System.Threading.CancellationTokenSource',action,owner,[]);
+    for(const n of [0,1,2]){
+        const source=control('.ctor',null),token=control('get_Token',source);
+        const next=call('LoadAssetAsync',['blue']);
+        const keep=call('LoadAssetAsync',['b']);
+        if(n===0)control('Cancel',source);
+        const wait=run(run(next,'ToAwaitable',token),'GetAwaiter');
+        if(n===1)control('Cancel',source);
+        frame();
+        if(n===2){
+            assert.equal(run(wait,'GetResult'),run(keep,'get_Result'));
+            control('Cancel',source);
+        }else assert.throws(()=>run(wait,'GetResult'),e=>e.$type==='System.OperationCanceledException');
+        assert(valid(keep));
+        release(keep);
+        assert(!valid(next));
+        control('Dispose',source);
+        empty();
+    }
+    const auto=call('LoadAssetAsync',['c']);
+    run(auto,'ReleaseHandleOnCompletion');
+    const ready=run(auto,'GetAwaiter');
+    frame();assert.equal(run(ready,'GetResult').$node.name,'Cedar');
+    assert(!valid(auto));empty();
+});
+test('a failed await transfers ownership to the exception and an ordinary Task retains the failed result',()=>{
+    const {call,run,frame,release,empty}=shelf();
+    const h=call('LoadAssetAsync',['none']);
+    const wait=run(h,'GetAwaiter'),task=run(h,'get_Task');
+    frame();
+    assert.equal(task.output,null);
+    assert.throws(()=>run(wait,'GetResult'),error=>{
+        assert.match(error.$type,/AsyncOperationHandleException/);
+        const owned=run(error,'get_Handle');
+        assert.equal(run(owned,'get_Status'),2);
+        release(owned);
+        return true;
+    });
+    empty();
+});
+test('the local locator answers type-filtered queries and reports no network bytes for embedded assets',()=>{
+    const {s,call,run,frame,release,result,empty,valid}=shelf();
+    const init=call('InitializeAsync',[false]);
+    const catalog=run(init,'WaitForCompletion');
+    const box={};
+    const ptr={$ref:true,owner:box,key:'target'};
+    assert.equal(run(catalog,'Locate','red','GameObject',ptr),1);
+    assert.equal(box.target.length,2);
+    assert.equal(run(catalog,'Locate','red','TextAsset',ptr),0);
+    assert.equal(box.target,null);
+    assert.equal(run(catalog,'get_AllLocations').length,3);
+    assert.equal(call('get_ResourceLocators',[])[0],catalog);
+    const size=call('GetDownloadSizeAsync',[['red','blue']],'',seq);
+    const bad=call('GetDownloadSizeAsync',['unknown']);
+    const down=call('DownloadDependenciesAsync',[['red','blue'],1,true],'',seq);
+    assert.equal(run(run(size,'GetDownloadStatus'),'get_Percent'),0);
+    frame();
+    assert.equal(result(size),0);
+    assert.equal(run(size,'get_Status'),1);
+    assert.equal(run(bad,'get_Status'),2);
+    assert.equal(run(run(size,'GetDownloadStatus'),'get_Percent'),1);
+    assert(!valid(down));
+    release(init);release(size);release(bad);empty();
+});

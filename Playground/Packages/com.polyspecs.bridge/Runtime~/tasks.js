@@ -791,9 +791,9 @@ function polyTasks(S){
         }
         throw Error('Missing task operation '+type+'.'+name);
     }
-    function completion(){
-        const t=task(false,null,ASYNC);
-        return {task:t,resolve:()=>finish(t,DONE,null,true)};
+    function completion(generic=false){
+        const t=task(generic,null,ASYNC);
+        return {task:t,resolve:value=>finish(t,DONE,generic?value:null,true)};
     }
     return {completion,io,semaphore,cancelled,lazy,call,stream,asyncResult,advance,close,dispose,owns,value};
 }

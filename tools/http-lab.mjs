@@ -35,6 +35,9 @@ export async function startHttpLab({trace=()=>{},payloads=new Map(),ports=[0,0]}
     if(ports.length!==2||!ports.every(n=>Number.isInteger(n)&&(n===0||n>=1024&&n<65536)))
         throw Error('Expected two private loopback ports');
     const origins=[],servers=[];
+    // Connection metadata belongs to the transport. Response trailers
+    // are separate fields, finalized after the last body bytes.
+    const versions=new WeakMap(),tails=new WeakMap();
     for(let i=0;i<2;i++){
         const dispatch=async(request,mode)=>{
             const url=new URL(request.url),path=url.pathname,method=request.method;
@@ -47,7 +50,16 @@ export async function startHttpLab({trace=()=>{},payloads=new Map(),ports=[0,0]}
                 'X-Lab-Custom':custom?'yes':'no','X-Lab-Cookie':cookie?'yes':'no','X-Lab-Bytes':String(body.length),
                 'X-Lab-Type':type||'none','X-Lab-Route':path+url.search,'Content-Type':type||'text/plain; charset=utf-8'};
             let data=body.length?body:Buffer.from('café / 雪'),status=200;
-            if(path==='/payload/link'&&payloads.has('/payload/chunk')){
+            let tail;
+            if(path==='/trailers/redirect'){
+                status=307;headers.Location='./final';tail={'X-Stale':'redirect'};
+            }else if(path==='/trailers/empty'){
+                headers['X-Line']='before';
+            }else if(['/trailers/final','/trailers/reject','/trailers/body'].includes(path)){
+                status=path==='/trailers/reject'?422:200;
+                headers['X-Line']='before';
+                tail={'X-Round':'5','x-Line':'after','X-Dup':['a','b'],'X-Size':String(body.length)};
+            }else if(path==='/payload/link'&&payloads.has('/payload/chunk')){
                 status=307;headers.Location='./chunk';data=null;
             }else if(method==='GET'&&payloads.has(path)){
                 data=payloads.get(path);headers['Content-Type']='application/octet-stream';
@@ -78,8 +90,11 @@ export async function startHttpLab({trace=()=>{},payloads=new Map(),ports=[0,0]}
             else if(path==='/bad'){status=422;data=Buffer.from('invalid')}
             else if(path==='/merge'){status=200;headers['X-Lab-Merged']='1'}
             else if(path!=='/echo'){status=404;data=Buffer.from('unknown route')}
-            if(data!=null)headers['Content-Length']=String(data.length);
-            return new Response(method==='HEAD'?null:data,{status,headers});
+            if(tail)headers.Trailer=Object.keys(tail).join(', ');
+            else if(data!=null)headers['Content-Length']=String(data.length);
+            const response=new Response(method==='HEAD'?null:data,{status,headers});
+            if(tail)tails.set(response,tail);
+            return response;
         };
         let handle,origin;
         const server=createServer(async(req,res)=>{
@@ -91,16 +106,26 @@ export async function startHttpLab({trace=()=>{},payloads=new Map(),ports=[0,0]}
                 for await(const chunk of req){n+=chunk.length;if(n>4_000_000)return invalid();chunks.push(chunk)}
                 const request=new Request(origin+req.url,{method:req.method,headers:req.headers,body:n?Buffer.concat(chunks):undefined,redirect:'manual'});
                 if(new URL(request.url).origin!==origin)return invalid();
+                versions.set(request,req.httpVersion);
                 const result=req.url===endpointPath?await handle(request):await dispatch(request,'direct');
                 const buffer=Buffer.from(await result.arrayBuffer());
-                res.writeHead(result.status,Object.fromEntries(result.headers.entries()));
-                res.end(buffer);
+                const hdr=Object.fromEntries(result.headers.entries()),tail=tails.get(result);
+                if(tail&&(req.method==='HEAD'||req.httpVersion!=='1.1'))delete hdr.trailer;
+                res.writeHead(result.status,hdr);
+                if(tail&&hdr.trailer){
+                    res.write(buffer);
+                    res.addTrailers(tail);
+                    res.end();
+                }else res.end(buffer);
             }catch{if(!res.headersSent)invalid();else res.destroy()}
         });
         await new Promise((resolve,reject)=>server.once('error',reject).listen(ports[i],'127.0.0.1',resolve));
         origin='http://127.0.0.1:'+server.address().port;
         origins.push(origin);servers.push(server);
         handle=createPolySpecsEndpoint({origin,allowHttp:true,maxRequestBytes:4_000_000,
+            connectionVersion:request=>versions.get(request),
+            responseTrailers:result=>Object.entries(tails.get(result)??{})
+                .flatMap(([name,data])=>[data].flat().map(value=>[name,value])),
             dispatch:request=>dispatch(request,'adapter')});
     }
     return {origins,close:()=>Promise.all(servers.map(server=>new Promise(resolve=>{

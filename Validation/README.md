@@ -110,6 +110,10 @@ python3 -B tools/api-audit.py
 python3 -B tools/http-evidence.py
 ```
 
+### Compare HTTP versions on a local connection
+
+Run `npm run test:http` from the repository root. The [transport test](../tools/check-http-versions.mjs) uses temporary loopback listeners for HTTP/1.0, HTTP/1.1 and cleartext HTTP/2. It checks the bytes sent to the application and verifies that the two mismatched PUT requests on each connection stop before the application runs. The 1.1 and 2.0 replies also exercise response trailers. This test measures the connection to the endpoint on the host. The [Simulator comparison](simulator/protocol.json) covers the request lifecycle in the Lens. Neither test measures the radio link to physical glasses.
+
 ### Verify original library files
 
 Keep the private projects together under a separate directory called `LAB`. Use `LAB/.work/CompatLab` for URP and `LAB/HighDefinition/.work/CompatLab` for HDRP. Copy `Validation/Editor`, `Validation/Interop`, `Validation/Packages` and `Validation/Metadata` into `LAB/Validation`. Keep the source files byte-identical. Run the capture commands from `LAB` using the absolute path to this checkout’s tools. Run the aggregation commands from this checkout. That separates new recordings from the existing Unity 6.2 [package](package-survey.json) and [API](api-surface.json) reports.
@@ -136,7 +140,7 @@ Review [the results](unity67-library/results.json) before retiring any private b
 
 ### Verify binding evidence in Unity 6.7
 
-The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 26 [engine tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground` and `SampleLab`. For the latter, run [ApiInventory](Editor/ApiInventory.cs) with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in both inventory projects.
+The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 29 [engine tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground`, `SampleLab` and `Catalog`. Run [ApiInventory](Editor/ApiInventory.cs) in `SampleLab` and `Catalog` with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in all three inventory projects, including `CompatLab`.
 
 ```sh
 python3 -B tools/binding-evidence67.py --record LAB UNITY67
@@ -175,7 +179,7 @@ For `tmp28` use `28 - HDRP Shader Example` with geometry. For `dnphdrp` use `DNP
 - **Declaration inventory.** The [Unity 6.7 report](unity67-library/declarations.json) uses the signed player and Play Mode comparisons, plus the separate C# clients. Its counts distinguish compiled declarations, executed call sites and method body entries. The [project usage survey](../Manual/Usage.md) has a different corpus and groups overloads.
 - **Tasks and cleanup.** [ExceptionCases](Runtime/ExceptionCases.cs) runs in Unity, .NET 10 and a standalone Lens. The [verifier](../tools/exception-evidence.mjs) keeps the distinct results when a filter calls a second filtered catch that rethrows. Verify the .NET result with `dotnet run --project Validation/Metadata/ExceptionReference.csproj`.
 - **Manual examples.** In a prepared SampleLab, run `node tools/guide-examples.mjs --stage` to copy the exact [async](../Manual/Async.md) and [GPU](../Manual/GPU.md) snippets into their validation assemblies. Run [GuideChecks](PlayMode/GuideChecks.cs) as a Play Mode test and save the NUnit result in `.work/nunit31/guide.xml`. Run [GuideTrials](Editor/GuideTrials.cs) and use `guideexamples` for the Simulator label. The test checks cancellation, the surviving round and the GPU total.
-- **HTTP.** [Transfer contracts](Runtime/TransferTrial.cs), [local files](Runtime/LocalRequestTrial.cs), [HTTPS](Runtime/RequestTrial.cs) and [method, header and redirect cases](Runtime/HttpTrial.cs) run in Unity and the Simulator. [The local service](../tools/http-lab.mjs) exercises both direct access and the same-origin server endpoint. Use only private test data on loopback. The [five Unity 6.7 transport receipts](http-evidence.json) include checksums for the runtime, clients and Play Mode results. Copy [the UTF-8 fixture](Fixtures/archive-note.txt) to `Assets/StreamingAssets/Archive/résumé 02.txt` before running the local file check. Use the Simulator labels `transport-transfer`, `transport-requests`, `transport-localfiles`, `transport-http-direct` and `transport-http-adapter`. The Unity 6.2 declaration inventory has its own receipts. Separate comparisons exercise [request and response headers](simulator/headers.json), [disposal](simulator/ownership.json), [file and texture downloads](simulator/downloads.json) and [bundle transfers](../Manual/AssetBundles.md#check-the-evidence).
+- **HTTP.** [Transfer contracts](Runtime/TransferTrial.cs), [local files](Runtime/LocalRequestTrial.cs), [HTTPS](Runtime/RequestTrial.cs), [method, header and redirect cases](Runtime/HttpTrial.cs) and [version and trailer checks](Runtime/ProtocolTrial.cs) run in Unity and the Simulator. [The local service](../tools/http-lab.mjs) exercises both direct access and the same-origin server endpoint. Use only private test data on loopback. The [six Unity 6.7 transport receipts](http-evidence.json) include checksums for the runtime, clients and Play Mode results. Copy [the UTF-8 fixture](Fixtures/archive-note.txt) to `Assets/StreamingAssets/Archive/résumé 02.txt` before running the local file check. Use the Simulator labels `transport-transfer`, `transport-requests`, `transport-localfiles`, `transport-http-direct`, `transport-http-adapter` and `protocol`. The [trailer comparison](simulator/protocol.json) also checks the body size, dictionary counts and individual fields from the completion callback and the coroutine. The Unity 6.2 declaration inventory has its own receipts. Separate comparisons exercise [request and response headers](simulator/headers.json), [disposal](simulator/ownership.json), [file and texture downloads](simulator/downloads.json) and [bundle transfers](../Manual/AssetBundles.md#check-the-evidence).
 
 ## Analyze the 3D games
 
@@ -367,9 +371,26 @@ To generate fresh data, run Unity 6000.7.1f1 in batch mode on a disposable macOS
 4. Evaluate `Editor/<Name>Trials.cs`, open the generated Lens Studio project and run the comparison from the repository root. For example, `node tools/accept.mjs "$EXPORT/Project" gantry "Gantry | 33 checks" "72 measurements PASS" 114000`. The comparison reads the exact bytes in the player, the Lens, and the local staged files. Keep them in place through verification.
 5. For the Bundle round trip, build the [host codec](../Playground/Packages/com.polyspecs.bridge/Native~/build-archive.py) with `--host-only --output .work/archive --node-headers "$NODE_INCLUDE"`, where the include directory contains `node_api.h`. Run `node tools/asset-unity67.mjs --stage`, evaluate [BundleReadback](Editor/BundleReadback.cs) in Unity, then run `node tools/asset-unity67.mjs --write`. The check compares decompressed bytes, CRCs and six Unity loads. Keep [bundle67.json](simulator/bundle67.json) separate from the [local HTTP fixture](simulator/bundle.json).
 
+## Reproduce local asset groups
+
+Use a disposable Unity 6000.7.1f1 project named `Catalog`. Install the bridge tarball, Addressables 4.2.0, Unity Pipeline 1.1.0, the Unity Test Framework and Performance Testing 6.7.0. The last package writes the NUnit XML used for this comparison. Use the built-in render pipeline with a saved, empty scene and the **Use Asset Database** Play Mode script. Keep the default local load path, catalog keys and labels enabled. Use a fresh catalog.
+
+1. In `Assets/AddressLab`, place [ShelfTrial](Runtime/ShelfTrial.cs) and [the assembly definition](Runtime/PolySpecs.AddressLab.asmdef). In `Assets/AddressTests`, place [ShelfChecks](PlayMode/ShelfChecks.cs) and [the test assembly definition](PlayMode/PolySpecs.AddressTests.asmdef). Put [ShelfTrace](Interop/ShelfTrace.js) under `Inputs`.
+2. With the batch Editor, evaluate [ShelfSetupTrials](Editor/ShelfSetupTrials.cs) from `AgentScripts/ShelfSetupTrials.cs`. This creates four prefab entries and an Addressable folder with two text assets. The game uses three prefabs, including one with two labels. Verify the extra prefab is absent from the Lens.
+3. Run `PolySpecs.Measurements.ShelfChecks` in Play Mode. Keep the NUnit result at `.work/nunit31/shelf.xml` in this repository and leave `Builds/shelf.values` with the project. Evaluate [ShelfTrials](Editor/ShelfTrials.cs) and open the exported project in Lens Studio.
+4. Run the following commands from the repository root. The verifier checks the [signed comparison](simulator/shelf.json), both binary records, the catalog and the inputs to the build.
+
+```sh
+marker='Shelf | 34 checks, 49 measurements PASS'
+node tools/accept.mjs "$EXPORT/Project" shelf "$marker" "$marker" 109000
+node --test tests/shelf.test.mjs tests/addressables.test.mjs
+```
+
+Repeat the steps for [Stockroom](Runtime/StockroomTrial.cs) using the same setup and catalog. Copy its [Play Mode test](PlayMode/StockroomChecks.cs) and [trace](Interop/StockroomTrace.js), save `stockroom.xml`, and evaluate [StockroomTrials](Editor/StockroomTrials.cs). Accept with label `stockroom` and marker `Stockroom | 16 checks, 21 measurements PASS`. The [second run](simulator/stockroom.json) expects PS486. It selects the fourth prefab at runtime. Run `node --test tests/stockroom.test.mjs` to check the records.
+
 ## Reproduce local assets and Spatial UI
 
-Use a disposable Unity 6000.7.1f1 project in `.work/SampleLab` with a saved scene and the three SDK tarballs. Keep the upstream checkout, generated Lenses and raw test XML outside Git. The [combined report](workflows.json) records test names, content hashes and replays.
+The Addressables 2.7 and Spatial UI recordings use Unity 6000.2.6f2. To reproduce them, use a disposable project in `.work/SampleLab` with a saved scene and the three SDK tarballs. Keep the upstream checkout, generated Lenses and raw test XML outside Git. The [combined report](workflows.json) records test names, content hashes and replays.
 
 1. Install Addressables 2.7.6. Use the default local group, an empty catalog and the **Use Asset Database** Play Mode script. Run `python3 -B tools/local-lab.py` from the repository root. It stages the local asset tests and the [crate guide](../Manual/LocalAssets.md) verbatim.
 2. In Unity, evaluate [AddressSetupTrials](Editor/AddressSetupTrials.cs) and [QuaySetupTrials](Editor/QuaySetupTrials.cs) with the script runner. The first creates three explicit entries. The second imports four small files. Run `PolySpecs.Measurements.AddressChecks` and `PolySpecs.Measurements.ResourceChecks` separately in Play Mode. Save the two successful test reports as `addresses.xml` and `files.xml`.

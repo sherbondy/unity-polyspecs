@@ -304,7 +304,7 @@ namespace PolySpecs.Editor
             {
                 options.contentBaseUrl=EditorGUILayout.TextField(new GUIContent("Content URL","Optional HTTPS directory for binary media. Leave empty to package everything in the Lens."),options.contentBaseUrl);
                 options.webOrigins=EditorGUILayout.TextField(new GUIContent("Web origins","Space-separated exact origins for UnityWebRequest, including optional ports. Leave empty to disable requests."), options.webOrigins);
-                options.addressableKeys=EditorGUILayout.TextField(new GUIContent("Addressable keys","Extra local keys for dynamic Addressables lookups, separated by semicolons. Literal keys and Inspector references are automatic."), options.addressableKeys);
+                options.addressableKeys=EditorGUILayout.TextField(new GUIContent("Addressable keys","List computed keys or labels, separated by semicolons. An empty list includes all eligible entries when a script computes keys or enumerates the catalog. Literal keys and Inspector references are automatic."), options.addressableKeys);
                 if (!string.IsNullOrWhiteSpace(options.webOrigins)||!string.IsNullOrEmpty(options.contentBaseUrl))
                 {
                     options.webAdapterOrigins=EditorGUILayout.TextField(new GUIContent("HTTP adapter origins","Optional subset of Web origins with the PolySpecs endpoint installed. Enables HEAD, OPTIONS and explicit redirect limits."),options.webAdapterOrigins);

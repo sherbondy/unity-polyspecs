@@ -83,6 +83,20 @@ with TemporaryDirectory() as name:
     lock.unlink()
     assert prune(root, apply=True, minutes=0, keep=[base])['runs'] == 1
     assert not quiet.exists() and pinned.exists()
+    # Computed and stripped asset groups run as separate exports in one lab.
+    store = root / '.work/Unity67/Catalog'
+    (store / 'ProjectSettings').mkdir(parents=True)
+    (store / 'ProjectSettings/ProjectVersion.txt').write_text('m_EditorVersion: 6000.7.1f1')
+    for i, kind in enumerate(('Shelf','Stockroom')):
+        paths = []
+        for key in [20+2*i,21+2*i]:
+            generated = run(key, store / 'Builds', 'dev.polyspecs.tests.'+kind.lower())
+            paths.append(generated.rename(generated.with_name(generated.name.replace('Quay',kind))))
+        (store / 'Builds' / ('latest-'+kind.lower()+'.txt')).write_text(str(paths[1]))
+        assert prune(root, minutes=0, keep=[base])['runs'] == 1
+        assert all(p.exists() for p in paths)
+        assert prune(root, minutes=0, apply=True, keep=[base])['runs'] == 1
+        assert not paths[0].exists() and paths[1].is_dir()
     # Text layout captures have no SPK. Only retire an exact, complete set.
     def text_capture(n):
         out = lab / 'Builds' / ('TextLayout-' + '%032x' % n)

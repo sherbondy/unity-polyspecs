@@ -55,6 +55,8 @@ namespace PolySpecs.Editor
         internal bool UsesLocalPaths {get;private set;}
         internal bool WebDecoders {get;private set;}
         internal bool WantsRedirectControl {get;private set;}
+        internal bool UsesHttpVersion {get;private set;}
+        internal bool ReadsResponseTrailers {get;private set;}
         internal bool WantsWireOptions {get;private set;}
         internal bool UsesDownloadScript {get;private set;}
         internal bool SetsCertificateHandler {get;private set;}
@@ -1682,9 +1684,11 @@ namespace PolySpecs.Editor
                     Storage??=new JObject();
                 }
                 if(name=="Head"||name=="set_redirectLimit"||name=="SetRequestHeader"||name=="ClearCookieCache")WantsRedirectControl=true;
+                if(name=="set_httpForcedVersion")UsesHttpVersion=true;
+                if(name=="GetResponseTrailer"||name=="GetResponseTrailers")ReadsResponseTrailers=true;
                 if(name=="set_chunkedTransfer"||name=="set_useHttpContinue")WantsWireOptions=true;
                 if(type=="Networking.DownloadHandlerScript"||name=="set_streamAudio"||name=="set_compressed")UsesDownloadScript=true;
-                if(name=="GetResponseHeaders"||name=="SerializeSimpleForm"||type=="WWWForm"||name=="Post")UsesCollections=true;
+                if(name=="GetResponseHeaders"||name=="GetResponseTrailers"||name=="SerializeSimpleForm"||type=="WWWForm"||name=="Post")UsesCollections=true;
                 if(type=="Networking.UploadHandlerFile"||type=="Networking.DownloadHandlerFile")Storage??=new JObject();
                 if(type=="Networking.DownloadHandlerTexture"||type=="Networking.UnityWebRequestTexture")WebDecoders=UsesPixels=true;
                 if(type=="Networking.DownloadHandlerAudioClip"||type=="Networking.UnityWebRequestMultimedia")UsesWebAudio=WebDecoders=UsesVoices=true;
@@ -2246,6 +2250,8 @@ namespace PolySpecs.Editor
             if(type=="Object"&&(name=="InstantiateAsync"||name=="Instantiate"&&pars.Any(p=>
                 p.ParameterType.Name=="InstantiateParameters"||p.ParameterType==typeof(UnityEngine.SceneManagement.Scene))))
                 second=","+Quote(string.Join("|",pars.Skip(1).Select(p=>p.ParameterType.Name)));
+            if(type=="AddressableAssets.Addressables"&&name=="LoadAssetsAsync"&&pars.Length>1)
+                second=","+Quote(TypeKey(pars[1].ParameterType));
             if(type=="Texture2D"||type=="Cubemap"||type=="ImageConversion")second=PixelOverload(m,pars);
             if(ComputeAPI(type,name))second=ComputeOverload(m,type,pars);
             if(collection&&name=="Sort")UsesOrdering=true;

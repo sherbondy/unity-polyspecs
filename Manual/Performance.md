@@ -6,7 +6,7 @@ Start with a scene you can play twice in the same way. Record the number of deli
 
 Aim for **at least 30 fps in the SPECS Simulator** during normal play. At 30 fps the entire frame has about **33.3 ms**. Leave room for rendering and tracking. A short run on the Mac helps you pick a scene to optimize. The [sustained performance check](Benchmark.md) requires separate measurements on glasses.
 
-For a release on glasses, follow [Snap’s performance checklist](https://developers.snap.com/spectacles/get-started/start-building/publishing-lens). Aim for 60 fps on the device and check power and temperature with the [Lens Performance Overlay](https://developers.snap.com/spectacles/best-practices/profiling/lens-performance-overlay). The 30 fps goal here is a quick development check on the Mac.
+For release, [Snap’s SPECS performance guide](https://docs.lensstudio.com/publish/performance-and-optimization/optimizing-lens-performance) recommends **45 fps** on the glasses. That gives a frame about **22.2 ms**. Use the [Lens Performance Overlay](https://docs.lensstudio.com/publish/performance-and-optimization/lens-performance-overlay) to check frame time, CPU, GPU and memory. If a run starts fast and settles around 30 fps, check the [power manager and frame factor](https://docs.lensstudio.com/publish/performance-and-optimization/device-power-management) for throttling.
 
 1. Use one Simulator session. Let the scene load and record startup separately. Pick a repeatable action such as [swapping two gems](Projects.md#gem-hunter-match) or landing a flight.
 2. Divide completed frames by elapsed wall time. For example, 300 frames in 12 seconds gives 25 fps. A 30 Hz input recording sets the timing of the controls. It cannot tell you how many frames the Simulator rendered each second.
@@ -75,6 +75,8 @@ node Packages/com.polyspecs.bridge/Tools~/frame-times.mjs glasses.log \
 
 The window begins after the first 60 intervals and keeps the entire frame that crosses 600 seconds, even during a stall. A shorter recording fails. Record each [device test](Device.md#record-useful-evidence) separately. The sustained benchmark needs a 2D game and a 3D game, each with its own ten-minute run on SPECS.
 
+Keep the 30 fps run for the [fixed benchmark](Benchmark.md). To evaluate the same recording against Snap’s 45 fps target, rerun the command with `--target 45`. Use `--require` to apply the PolySpecs 95th percentile check at the tighter budget. The sample count can be the same even when the verdict changes. Watch for sustained drops as the glasses warm up.
+
 ## Inspect a flight
 
 This [Updraft recording](../Validation/simulator/intervals.json) follows two hands through a cancelled drag, a midair reset and three deliveries. It includes the first slow interval after startup and every complete log block before the finish. [Reproduce the route](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#time-an-updraft-flight) to compare a change.
@@ -90,7 +92,7 @@ Choose a recording and a stage. The blue bars show complete frame intervals. The
 | [Dusk Rally with native Box2D](../Validation/simulator/rally-native.json) | Drive and park | 30.05 fps | 35.55 ms | 2.71 ms | Average only |
 | [Dusk Rally with script Box2D](../Validation/simulator/rally-script.json) | Drive and park | 29.79 fps | 36.80 ms | 5.67 ms | Neither |
 | [Gem Hunter Match](../Validation/simulator/gem-pace.json) | Play the first move | 29.97 fps | 35.92 ms | 9.98 ms | Neither |
-| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.06 fps | 35.60 ms | 2.22 ms | Average only |
+| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.04 fps | 35.62 ms | 2.16 ms | Average only |
 | [Rebinding UI](../Validation/simulator/remapping.json) | Remap, reset and play | 30.03 fps | 36.08 ms | 6.53 ms | Average only |
 | [Input parameters](../Validation/simulator/parameters.json) | Check 70 values | 29.99 fps | 34.98 ms | 0.28 ms | Neither |
 | [IME Input](../Validation/simulator/composition.json) | Compose and commit | 29.92 fps | 36.64 ms | 0.86 ms | Neither |

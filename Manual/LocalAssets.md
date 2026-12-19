@@ -10,9 +10,9 @@ Use `DeleteKey` to clear one value. `DeleteAll` resets game preferences without 
 
 ## Spawn a labeled crate
 
-This example loads a destination from a file, gives a crate that name and releases the instance after three seconds. It uses [Unity Addressables 2.7](https://docs.unity3d.com/Packages/com.unity.addressables@2.7/manual/index.html). You can skip that package in projects that only use Resources.
+This example loads a destination from a file, gives a crate that name and releases the instance after three seconds. It uses [Unity Addressables 4.2](https://docs.unity3d.com/Packages/com.unity.addressables@4.2/manual/index.html). You can skip that package in projects that only use Resources.
 
-1. Install `com.unity.addressables` in Unity Package Manager. The test project uses 2.7.6. Open **Window / Asset Management / Addressables / Groups** and create settings if prompted.
+1. Install `com.unity.addressables` in Unity Package Manager. The label example uses 4.2.0 in Unity 6.7. Open **Window / Asset Management / Addressables / Groups** and create settings if prompted.
 2. Save a small cube as a prefab. Add the prefab to the default local group with the address `supply/crate`. Remove the original cube from the scene.
 3. Create `Assets/Resources/Quay/North.txt` with a short name such as `North pier`. The load path omits the Resources directory and extension.
 4. Create an empty object in view of the camera and attach `CrateDelivery.cs`. In Play Mode check the name in the Hierarchy. The crate should appear once and disappear after three seconds.
@@ -61,15 +61,68 @@ public sealed class CrateDelivery : MonoBehaviour
 
 Choose **Tools / PolySpecs / Build and Preview** and **Standalone game**. Run **Analyze**, then **Build SPK**. Open the generated project in Lens Studio and check the same appearance and release in Simulator.
 
+## Load a group by label
+
+Give three prefabs the addresses `supply/Apple`, `supply/Berry` and `supply/Cedar`. In the Groups window, assign the label `red` to Apple and Berry. Assign `blue` to Berry and Cedar. In the group Inspector keep **Include Labels in Catalog** on.
+
+Pick a [merge mode](https://docs.unity3d.com/Packages/com.unity.addressables@4.2/api/UnityEngine.AddressableAssets.Addressables.MergeMode.html) for the keys `red` and `blue`.
+
+| Mode | Result | When to use it |
+| --- | --- | --- |
+| `Union` | Apple, Berry, Cedar | Prepare every prop needed by either team. Berry appears once. |
+| `Intersection` | Berry | Find props both teams can use. |
+| `UseFirst` | Apple, Berry | Try red first and fall back to blue if red has no matches. |
+
+Add this coroutine to a game script with the same imports as `CrateDelivery`. Start it with `StartCoroutine(ShowSupplies());`. Each prefab appears for three seconds. Set the prefab scale small enough to see all three at arm’s length.
+
+```csharp
+IEnumerator ShowSupplies()
+{
+    var group = Addressables.LoadAssetsAsync<GameObject>(
+        new[] { "red", "blue" }, null, Addressables.MergeMode.Union, false);
+    yield return group;
+    if (group.Status == AsyncOperationStatus.Succeeded)
+    {
+        var props = new GameObject[group.Result.Count];
+        for (int i = 0; i < props.Length; ++i)
+        {
+            props[i] = Instantiate(group.Result[i], transform);
+            props[i].transform.localPosition = Vector3.right * (i - 1) * .08f;
+        }
+        yield return new WaitForSeconds(3);
+        foreach (var prop in props) Destroy(prop);
+        yield return null;
+    }
+    if (group.IsValid()) Addressables.Release(group);
+}
+```
+
+[LoadAssetsAsync](https://docs.unity3d.com/Packages/com.unity.addressables@4.2/api/UnityEngine.AddressableAssets.Addressables.LoadAssetsAsync.html) accepts a callback for each asset. The example passes `null` and waits for the group. The last argument, `false`, keeps successful loads available after a partial failure. Release this handle on both success and failure. If your game can stop the coroutine early, keep the handle and clones on the component and clean them up in `OnDestroy`.
+
+### Resolve locations before loading
+
+Use `LoadResourceLocationsAsync("red", typeof(GameObject))` to get prefab locations. A query with no matches succeeds with an empty list. Check the count before indexing it. Use `PrimaryKey` to identify each item. For a specific order, pass an ordered list of locations to `LoadAssetsAsync`. A merged group offers no portable ordering guarantee.
+
+A [single load](https://docs.unity3d.com/Packages/com.unity.addressables@4.2/manual/MemoryManagement.html) and a group can hold the same prefab. Release each handle once. Copies of a handle share one reference. Keep the load alive while any clones created with `Object.Instantiate` still use its data. For instances created with `Addressables.InstantiateAsync`, call `ReleaseInstance` instead.
+
+In Addressables 4.2 you can yield the handle, await its `Task` and check `Status`, or use `await handle` or `handle.ToAwaitable()` to receive the result or catch an operation exception. Release your handle after use. Download size for embedded dependencies is zero. The data already counts toward the signed Lens size.
+
+The [Shelf comparison](../Validation/simulator/shelf.json) exercises labels, locations, two text files from a folder, shared handles and async results. [Read the same C# client](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/ShelfTrial.cs) that ran in Unity and the Simulator.
+
 ## Choose what ships
 
 See [Host large media separately](Build.md#host-large-media-separately) to put bulk media in verified downloads. The game still resolves Resources and Addressables keys from its exported catalog.
 
 - **Literal keys and Inspector references.** The compiler follows constant strings, supported AssetReference fields and the assets they reference. The same prefab or texture can be reached through different keys without adding another copy.
-- **Computed keys.** For `"supply/" + itemName`, enter each possible key under **Addressable keys**. For example, `supply/crate; supply/ink` includes those two entries. In a scripted build, set [BuildOptions.addressableKeys](https://polyspecs.dev/api/buildoptions/#addressableKeys) or pass `-polyAddressableKeys "supply/crate;supply/ink"`.
+- **Labels and folders.** Select a label on a local group or an Addressable folder. All matching main assets and their dependencies count toward the build size. Test the name of each location with the active group settings. An address, GUID or label excluded from the catalog cannot be used as a key.
+- **Computed keys.** A key such as `"supply/" + itemName` can resolve to any entry. With no list, PolySpecs includes all eligible entries from groups marked **Include in Build** and reports PS486. Enumerating a locator’s keys or locations has the same effect. Review these entries before sharing a Lens.
 - **Resources.** Use literal paths with `Load`, `LoadAll` or `LoadAsync`. Generic and inline `typeof(T)` calls select the exported type. Loading a folder includes all matching items, up to 1,024. Keep folders small and check the [signed package size](Build.md#verify-the-exact-artifact).
 
-A standalone Lens uses the local catalog baked at export. Rebuild it after changing entries. Releasing a handle ends its use and releasing a tracked instance removes the object. The bundled data stays in the package. Test loading and cleanup under [Unity’s ownership rules](https://docs.unity3d.com/Packages/com.unity.addressables@2.7/manual/MemoryManagement.html).
+To limit dynamic lookup, enter `supply/crate; supply/ink` under **Addressable keys**. This includes these two keys alongside any literal keys and Inspector references. Entries matching a label count individually. Verify that your script can still find every item it might request. In a scripted build use [BuildOptions.addressableKeys](https://polyspecs.dev/api/buildoptions/#addressableKeys) or pass `-polyAddressableKeys "supply/crate;supply/ink"`.
+
+Compare [Shelf](../Validation/simulator/shelf.json) with [Stockroom](../Validation/simulator/stockroom.json). Both run against the same six local assets. Shelf asks for three prefabs and a folder of two text files. Stockroom also finds a fourth prefab by name at runtime. Check the export report and [verify the signed size](Build.md#verify-the-exact-artifact) after changing your keys.
+
+A standalone Lens uses the local catalog baked at export. Rebuild it after changing entries. Releasing a handle ends its use and releasing a tracked instance removes the object. The bundled data stays in the package. Test loading and cleanup under [Unity’s ownership rules](https://docs.unity3d.com/Packages/com.unity.addressables@4.2/manual/MemoryManagement.html).
 
 ## Read text and binary data
 
@@ -108,10 +161,11 @@ The [file replay](../Validation/simulator/fileio.json) checks append, seek, shar
 
 | Message | What to check |
 | --- | --- |
-| PS198 | Use an explicit entry in an included local group. Check for duplicate keys, a label that matches multiple assets, an excluded dependency or a missing list of computed keys. |
-| PS199 | Check the spelling, catalog settings and active address. A missing entry produces a failed handle. |
+| PS198 | Use an explicit entry in an included local group. Check for remote paths, excluded dependencies, unsupported asset types or a computed lookup that reaches one of those assets. Limit the catalog to the local keys your game uses. |
+| PS199 | Check the spelling, catalog settings and active address. An asset load fails for a missing key. A location query can return an empty list. |
+| PS486 | A computed key or catalog query includes every eligible entry. Review the list and set **Addressable keys** to narrow the export. |
 | PS226 | Check the Resources path and requested type. A missing resource returns null or an empty array. |
 
-The local loader covers single main assets, unique keys, coroutines, selected callbacks and reference counting. For UnityFS files and typed subassets, use the [AssetBundle APIs](AssetBundles.md). Remote Addressables catalogs, Addressables subobjects and multi-asset labels require separate support. See the supported [Addressables calls](https://polyspecs.dev/bindings/unityengine-addressableassets/) and [operation handles](https://polyspecs.dev/bindings/unityengine-resourcemanagement-asyncoperations/).
+The local catalog covers main assets. Use a unique address to select a particular prefab. For UnityFS files and typed subassets, use the [AssetBundle APIs](AssetBundles.md). Remote Addressables catalogs, custom providers, scene loading through Addressables and subobject keys require separate support. See the supported [Addressables calls](https://polyspecs.dev/bindings/unityengine-addressableassets/) and [operation handles](https://polyspecs.dev/bindings/unityengine-resourcemanagement-asyncoperations/).
 
 The [validation results](https://polyspecs.dev/validation/) include two loads of a shared prefab, a separately loaded texture, release and reload, plus text and binary files. The checks compare Unity Play Mode with Lens Studio and offline replays.

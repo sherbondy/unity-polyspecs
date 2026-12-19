@@ -271,8 +271,10 @@ namespace PolySpecs.Editor
                     try{CaptureAddress(key);}
                     catch(Exception ex){report.Error("PS198",key,ex.Message);}
                 }
-                else if(extraAddresses.Length==0)
-                    report.Error("PS198",scene.name,"For computed Addressables keys, set Addressable keys in Build and Preview. Alternatively use a literal key or Inspector reference.");
+                else if(extraAddresses.Length==0){
+                    try{CaptureCatalog();}
+                    catch(Exception ex){report.Error("PS198",scene.name,ex.Message+" Set Addressable keys to limit computed lookups.");}
+                }
                 CapturePending();
             };
             scripts.CaptureResource=(type,key,all)=>{

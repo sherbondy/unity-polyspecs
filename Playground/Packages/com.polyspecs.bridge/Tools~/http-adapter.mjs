@@ -36,28 +36,53 @@ function sameRoute(path){
     if(typeof path!=='string'||!path.startsWith('/')||path.startsWith('//')||/[\0-\x20\\#\x7f]/.test(path))return false;
     return true;
 }
+// The server supplies the actual connection protocol. Never infer it
+// from a header or ask a handler to replay a request after a mismatch.
+const protocols=new Set(['1.0','1.1','2.0']);
+const prohibitedTrailer=/^(?:content-(?:type|encoding|range|length)|cache-control|pragma|location|age|expires|vary|retry-after|date|host|expect|via|warning|te|trailer|transfer-encoding|keep-alive|connection|upgrade|cookie2?|set-cookie2?|authorization|www-authenticate|authentication-info|proxy-.*|sec-.*)$/i;
+function readTrailers(values){
+    if(values==null)return [];
+    if(typeof values!=='object')throw new TypeError('Expected a field collection');
+    const fields=values[Symbol.iterator]?values:Object.entries(values);
+    const pairs=[];
+    for(const pair of fields){
+        if(!Array.isArray(pair)||pair.length!==2)throw new TypeError('Expected a trailer pair');
+        const [key,value]=pair;
+        if(typeof key!=='string'||!/^[!#$%&'*+.^_|\x60~0-9a-zA-Z-]+$/.test(key)||prohibitedTrailer.test(key)||
+           typeof value!=='string'||/[^\t\x20-\x7e\x80-\xff]/.test(value))throw new TypeError('Invalid response trailer');
+        pairs.push([key,value.replace(/^[ \t]+|[ \t]+$/g,'')]);
+    }
+    return pairs;
+}
 // dispatch receives an untrusted game request. Authorize it like every
 // public API call. Never use request headers as trusted proxy metadata.
-export function createPolySpecsEndpoint({origin,dispatch,methods,allowHttp=false,maxRequestBytes=0,maxResponseBytes=0}){
+export function createPolySpecsEndpoint({origin,dispatch,methods,allowHttp=false,maxRequestBytes=0,maxResponseBytes=0,
+                                         connectionVersion,responseTrailers}){
     const host=new URL(origin);
     if(host.origin!==origin||host.protocol!=='https:'&&!(allowHttp&&host.protocol==='http:'))
         throw new TypeError('Use a canonical HTTPS origin, without a trailing slash');
     if(typeof dispatch!=='function')throw new TypeError('Provide a game API route handler');
     if(![maxRequestBytes,maxResponseBytes].every(n=>Number.isSafeInteger(n)&&n>=0))
         throw new TypeError('Byte limits must be nonnegative integers');
+    if([connectionVersion,responseTrailers].some(f=>f!==undefined&&typeof f!=='function'))
+        throw new TypeError('Connection version and response trailers must be supplied by callbacks');
     const enabled=methods?new Set(methods.map(s=>s.toUpperCase())):null;
     return async function handle(envelope){
         if(envelope.method!=='POST'||envelope.url!==origin+endpointPath||
            envelope.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!==frameType)return deny(400);
-        let request;
+        let request,version;
         try{
             const frame=await read(envelope.body,maxRequestBytes);
             if(!frame)return deny(413);
             if(frame.length<4)return deny();
             const end=4+new DataView(frame.buffer,frame.byteOffset,frame.byteLength).getUint32(0,true);
             if(end>frame.length)return deny();
-            const {v,path,method,headers,body}=JSON.parse(decoder.decode(frame.subarray(4,end)));
-            if(v!==1||!sameRoute(path)||typeof method!=='string'||!verb.test(method)||typeof body!=='boolean'||
+            const {v,path,method,headers,body,httpVersion}=JSON.parse(decoder.decode(frame.subarray(4,end)));
+            // Version 2 is mandatory for a protocol constraint so an older
+            // endpoint will reject the envelope before invoking a game route.
+            if(v===1?httpVersion!==undefined:v!==2||!protocols.has(httpVersion))return deny();
+            version=httpVersion;
+            if(!sameRoute(path)||typeof method!=='string'||!verb.test(method)||typeof body!=='boolean'||
                !Array.isArray(headers)||!body&&frame.length!==end||body&&(method==='GET'||method==='HEAD'))return deny();
             if(/^(?:CONNECT|TRACE|TRACK)$/.test(method)||enabled&&!enabled.has(method))return deny(405);
             const url=new URL(path,host);
@@ -71,6 +96,12 @@ export function createPolySpecsEndpoint({origin,dispatch,methods,allowHttp=false
             request=new Request(url,{method,headers:safe,body:body?frame.subarray(end):undefined,
                 redirect:'manual',signal:envelope.signal,credentials:'omit'});
         }catch{return deny()}
+        if(version!==undefined){
+            let actual;
+            try{actual=await connectionVersion?.(envelope)}catch{return deny(502)}
+            if(actual!==version)return deny(505);
+        }
+        if(envelope.signal?.aborted)return deny(408);
         const result=await dispatch(request);
         if(!(result instanceof Response)||result.redirected||result.status<200||result.url&&new URL(result.url).origin!==origin)
             return deny(502);
@@ -83,6 +114,16 @@ export function createPolySpecsEndpoint({origin,dispatch,methods,allowHttp=false
         if(head&&result.body)await result.body.cancel();
         const bytes=await read(head?null:result.body,maxResponseBytes);
         if(!bytes)return deny(413);
-        return pack({v:1,status:result.status,statusText:result.statusText,headers},bytes);
+        const meta={v:version?2:1,status:result.status,statusText:result.statusText,headers};
+        if(version)meta.httpVersion=version;
+        if(responseTrailers&&!head&&![204,205,304].includes(result.status)&&version!=='1.0'){
+            // Producers can finalize fields while the last chunk is read.
+            // Preserve repeated fields and never merge them with headers.
+            if(envelope.signal?.aborted)return deny(408);
+            let pairs;
+            try{pairs=readTrailers(await responseTrailers(result,request))}catch{return deny(502)}
+            if(pairs.length)meta.trailers=pairs;
+        }
+        return pack(meta,bytes);
     };
 }

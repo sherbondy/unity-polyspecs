@@ -1,0 +1,41 @@
+.wire-record .ar-links{margin:18px 0}
+.wire-route,.wire-stages,.wire-results{font:500 13px/1.55 var(--mono)}
+.wire-route{display:flex;align-items:center;gap:5px 14px;flex-wrap:wrap;justify-content:space-between;margin-bottom:12px}
+.wire-route strong{font-weight:520}
+.wire-route [data-code]{color:var(--ok)}
+.wire-route [data-code].wire-error{color:#ffb5a2}
+.wire-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.wire-stages>div{
+    position:relative;display:flex;flex-direction:column;gap:6px;
+    background:#0e1421;border-radius:10px;border:1px solid #404c64;padding:13px 14px
+}
+.wire-stages>div+div::before{content:'→';position:absolute;left:-23px;width:22px;top:calc(50% - .75em);text-align:center;color:var(--dim)}
+.wire-stages b{font:640 19px/1.35 var(--mono);color:var(--beam)}
+.wire-stages [data-size]{color:inherit}
+.wire-stages span{font:600 14px/1.4 var(--font)}
+.wire-stages small,.wire-note{font-size:12px;color:var(--dim)}
+.wire-caption{margin:16px 0;line-height:1.55}
+.wire-results>div{
+    display:grid;grid-template-columns:1.17fr 1fr 1fr;column-gap:4px;
+    border-top:1px solid #404c64;padding:8px 1px
+}
+.wire-results>div:first-child{color:var(--dim);font-family:var(--font)}
+.wire-results [role=cell]{color:var(--ok)}
+.wire-note{padding-top:8px}
+@container (max-width:430px){
+    .wire-record .ar-links{display:flex;flex-wrap:wrap;gap:6px}
+    .wire-record .ar-links button{flex:1 1 28%;min-height:42px}
+    .wire-stages{gap:6px;grid-template-columns:1fr}
+    .wire-stages>div{display:grid;grid-template-columns:1fr 1fr auto;align-items:center;gap:4px;padding:9px}
+    .wire-stages>div+div::before{display:none}
+    .wire-stages b{grid-column:3;grid-row:1;font-size:14px}
+    .wire-stages small{font-size:11px;grid-column:2;grid-row:1}
+    .wire-results>div{grid-template-columns:1fr .8fr 1.06fr}
+    .wire-results{font-size:12px}
+    .wire-route{font-size:12px}
+}
+@container (max-width:243px){
+    .wire-stages>div{grid-template-columns:1fr auto}
+    .wire-stages b{grid-column:2}
+    .wire-stages small{grid-column:1/-1;grid-row:2}
+}

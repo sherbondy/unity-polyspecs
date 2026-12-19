@@ -90,7 +90,7 @@ const extra={
     'BuildOptions.bluetoothGamepad':'Opt in to the experimental Snap game controller API on SPECS. Defaults to false. Use a private test Lens and check PS313. In Lens Studio, inject simulation states with global.PolySpecs.setGamepad instead.',
     'BuildOptions.includeAudio':'Set false to keep clip timing and omit audio payloads. The default is true. Live audio stays in Unity.',
     'SpatialInput.TryGetSource':'Match an Enhanced Touch contact to Touch, Left or Right in a Lens or on the Play to Lens virtual touchscreen. A false result means no PolySpecs source is available. Ignore the output in that case.',
-    'BuildOptions.addressableKeys':'List possible computed keys for local Addressables loads, separated by semicolons. Inline strings and supported Inspector references are captured automatically.',
+    'BuildOptions.addressableKeys':'List possible computed addresses, labels or GUIDs for local Addressables loads, separated by semicolons. If a script computes keys or enumerates locations, an empty list includes all eligible entries. Literal keys and supported Inspector references are always included.',
     'BuildOptions.webOrigins':'Space-separated exact game origins, including a port when needed. An empty list disables web access through UnityWebRequest. Local file reads are separate.',
     'BuildOptions.webAdapterOrigins':'Subset of webOrigins running the same-origin server endpoint. Use for HEAD, OPTIONS and per-hop redirect control.',
     'BuildOptions.webResponseBytes':'Maximum delivered response bytes. Zero leaves the size to the platform. The host may still buffer larger responses.',
