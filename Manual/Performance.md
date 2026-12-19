@@ -63,7 +63,7 @@ Choose a recording and a stage. The blue bars show complete frame intervals. The
 | [Dusk Rally with native Box2D](../Validation/simulator/rally-native.json) | Drive and park | 30.08 fps | 35.30 ms | 3.16 ms | Average only |
 | [Dusk Rally with script Box2D](../Validation/simulator/rally-script.json) | Drive and park | 29.85 fps | 37.01 ms | 5.08 ms | Neither |
 | [Gem Hunter Match](../Validation/simulator/gem-pace.json) | Play the first move | 29.97 fps | 35.92 ms | 9.98 ms | Neither |
-| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.01 fps | 35.73 ms | 2.27 ms | Average only |
+| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.06 fps | 35.57 ms | 2.21 ms | Average only |
 | [Rebinding UI](../Validation/simulator/remapping.json) | Remap, reset and play | 30.03 fps | 36.08 ms | 6.53 ms | Average only |
 | [Input parameters](../Validation/simulator/parameters.json) | Check 70 values | 29.99 fps | 34.98 ms | 0.28 ms | Neither |
 | [IME Input](../Validation/simulator/composition.json) | Compose and commit | 29.92 fps | 36.64 ms | 0.86 ms | Neither |
@@ -82,6 +82,8 @@ To try the same comparison, use [Dusk Rally](Physics.md#park-at-a-checkpoint). D
 In [Gem Hunter Match](Projects.md#gem-hunter-match), select **Play the first move**, then choose **Slowest**. The measurement includes the cascade and the search for the next legal move. Compare that interval with **Open the board** to separate startup costs from recurring work.
 
 In [Lightwell](Lightwell.md), use **Hint, undo and reset** to inspect feedback, then select the third puzzle. The table uses **Play all three boards**, from the first controls through the replay command. **Entire recording** includes startup. The run uses 15 ray selections and 15 direct pokes.
+
+Under **Particle trails**, compare **Fire a shot** with **Impact and cleanup**. The latter covers 61 intervals around the 50-particle burst in Unity’s Rebinding UI game. The same menu includes [Ribbon Flight](RibbonFlight.md). Both play windows omit 24 startup intervals. Use the options with startup to see the complete recordings.
 
 Under **Input System menus**, select **Change controls** and compare the [rebinding steps](InputMenus.md) with the frame chart. **Check parameters** runs the separate 70-value survey. The table excludes the first 24 intervals for each run. Select the corresponding option with startup to see the full recording.
 

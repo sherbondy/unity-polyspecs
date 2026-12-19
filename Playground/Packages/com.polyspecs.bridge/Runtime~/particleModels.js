@@ -50,10 +50,10 @@ function polyParticleModels(M,S){
         }
         return view;
     }
-    function geometry(n,rightAxis,upAxis,frame,appearance,items){
+    function geometry(n,rightAxis,upAxis,frame,appearance,items,bake=null){
         const f=n.fx,c=f.cfg,w=S.world(n),iq=inv(w.q);
         const view=look(cross(rightAxis,upAxis),upAxis);
-        const camera=S.map[S.doc.camera],eye=camera?S.world(camera).p:null;
+        const camera=S.map[S.doc.camera],eye=bake?.eye||(camera?S.world(camera).p:null);
         const pivot=c.pivot||[0,0,0],padding=Math.hypot(...pivot);
         const scale3=c.scale==='Shape'?v(1,1,1):c.scale==='Local'?n.s:w.s;
         const batches=new Map(),pages=new Map();
@@ -62,8 +62,8 @@ function polyParticleModels(M,S){
         for(const p of items){
             const index=choose(c,p),model=c.models[index];
             const t=M.clamp(p.life>0?p.age/p.life:0);
-            const {dimensions:dim,rgba}=appearance(c,p,t,n.parts[0].color);
-            if(rgba.a<=0||(!dim.x&&!dim.y&&!dim.z))continue;
+            const {dimensions:dim,rgba}=appearance(c,p,t,bake?M.color():n.parts[0].color);
+            if(!bake&&(rgba.a<=0||(!dim.x&&!dim.y&&!dim.z)))continue;
             if(c.flipUV){
                 if(p.k<c.flipUV[0])dim.x=-dim.x;
                 if(p.u<c.flipUV[1])dim.y=-dim.y;
@@ -72,7 +72,7 @@ function polyParticleModels(M,S){
             const point=c.world?p.p:S.project(n,p.p);
             const size=mul(scale3,dim);
             const radius=(model.radius+padding)*Math.max(Math.abs(size.x),Math.abs(size.y),Math.abs(size.z));
-            if(S.visibility?.enabled&&!S.visibility.sphere(point,radius,n.layer))continue;
+            if(!bake&&S.visibility?.enabled&&!S.visibility.sphere(point,radius,n.layer))continue;
             const data=decode(model),src=data.vertices,count=src.length/8;
             if(vertices+count>131072||indices+data.indices.length>786432){
                 if(!f.overBudget)S.adapter.log?.('PS142 Particle mesh draw limit reached on '+n.name);
@@ -84,7 +84,7 @@ function polyParticleModels(M,S){
                 if(model.bytes.length!==count*4)throw Error('Invalid particle mesh colors');
             }
             const colors=model.bytes;
-            const img=frame(c,p,t,index),key=index+'/'+(img.texture||'');
+            const img=frame(c,p,t,index,!!bake?.indices),key=index+'/'+(img.texture||'');
             let page=pages.get(key);
             if(!page||page.vertices.length/12+count>65535){
                 const part=(page?.part??-1)+1;
@@ -92,7 +92,11 @@ function polyParticleModels(M,S){
                 pages.set(key,page);
                 batches.set(key+'/'+part,page);
             }
-            const orientation=product(basis(c,p,w,view,point,eye),euler((p.spinX||0)*deg,(p.spinY||0)*deg,p.spin*deg));
+            // A scalar rotation turns around the particle axis. Explicit
+            // three-axis rotation takes precedence, even for (0, 0, angle).
+            const spin=p.axis&&!(p.euler??c.rotate3D)&&!p.spinX&&!p.spinY&&len(p.axis)>1e-7?
+                M.axisAngle(p.spin*deg,p.axis):euler((p.spinX||0)*deg,(p.spinY||0)*deg,p.spin*deg);
+            const orientation=product(basis(c,p,w,view,point,eye),spin);
             const local=c.align==='Local'&&!c.world&&c.scale==='Hierarchy';
             const center=c.world?div(rotate(iq,sub(point,w.p)),w.s):p.p;
             const rotation=product(iq,orientation);
@@ -107,7 +111,11 @@ function polyParticleModels(M,S){
             const nx=scale(cross(y,z),sign),ny=scale(cross(z,x),sign),nz=scale(cross(x,y),sign);
             const out=page.vertices,first=out.length/12,uv=img.uv;
             const du=uv[2]-uv[0],dv=uv[3]-uv[1];
+            const sample=bake?.indices?{...bake.indices.get(p),size:dim,center:bake.place(p.p),image:img,model:index,first}:null;
+            const axis=bake?.tangents?unit(x):null;
             for(let i=0;i<src.length;i+=8){
+                if(sample)(page.samples||=[]).push(sample);
+                if(axis)(page.tangents||=[]).push(q(axis.x,axis.y,axis.z,-1));
                 const X=src[i],Y=src[i+1],Z=src[i+2],u=src[i+3],k=src[i+4],l=src[i+5];
                 const ax=nx.x*u+ny.x*k+nz.x*l,ay=nx.y*u+ny.y*k+nz.y*l,az=nx.z*u+ny.z*k+nz.z*l;
                 const length=Math.sqrt(ax*ax+ay*ay+az*az),gain=length>1e-18?1/length:0;

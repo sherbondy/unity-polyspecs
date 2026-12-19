@@ -65,7 +65,9 @@ For [batch exports](#automate-an-export), pass each list as a JSON array. On mac
 
 Turn on **Unity build callbacks** for projects that generate assets during a build or depend on serialized registration order. Save all open scenes, select an installed desktop target and export from Edit Mode. For batch builds use `-polyRunUnityBuild true`. In C# set `BuildOptions.runUnityBuild = true`. Unity builds a temporary player and runs the project's build processors. Allow time and disk space for that build. PolySpecs removes the temporary player after capture.
 
-Check `playerPrepared`, `playerRankedScripts` and `playerRankedPhysics` in the report. The counts identify how many components could be matched to the player's serialized scenes. PS350 means some ordering information was unavailable. Resolve duplicate root names and check whether a build callback changes the hierarchy. When a match is unavailable, physics uses hierarchy order. On Unity 6.7, scripts at equal priority follow scene, hierarchy and component order. Projects on Unity 6.2 use Editor instance order for script ties. Unity leaves the order of equal-priority callbacks unspecified. Set [Script Execution Order](https://docs.unity3d.com/6000.7/Documentation/Manual/script-execution-order.html) when one script must run first.
+Check `playerPrepared`, `playerRankedScripts` and `playerRankedPhysics` in the report. PS350 means some ordering information was unavailable. The registration reader recognizes uncompressed desktop scenes in serialized format 22. A Unity 6.7 build in format 26 still runs the build callbacks and uses the default component order.
+
+In the default order, physics follows the hierarchy. Scripts at equal priority follow scene, hierarchy and component order on Unity 6.7 and Editor instance order on Unity 6.2. Set [Script Execution Order](https://docs.unity3d.com/6000.7/Documentation/Manual/script-execution-order.html) when one script must run first. Check duplicate root names and hierarchy changes made by build processors if some components cannot be matched.
 
 ## Reduce the largest contributions
 

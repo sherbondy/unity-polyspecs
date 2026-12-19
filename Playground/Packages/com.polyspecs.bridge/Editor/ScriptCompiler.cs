@@ -1754,6 +1754,7 @@ namespace PolySpecs.Editor
                 UsesCurves=true;
             if(type=="TrailRenderer")UsesTrails=UsesLines=true;
             if((type=="TrailRenderer"||type=="LineRenderer")&&name=="BakeMesh")BakesRibbons=UsesMeshes=true;
+            if(type=="ParticleSystemRenderer"&&(name=="BakeTrailsMesh"||name=="BakeMesh"))UsesMeshes=true;
             if(type=="LineRenderer"||(type=="GameObject"&&name=="AddComponent"&&m.IsGenericMethod&&TypeKey(m.GetGenericArguments()[0])=="LineRenderer"))
                 UsesLines=true;
             if(type=="GameObject"&&name=="AddComponent"&&m.IsGenericMethod&&TypeKey(m.GetGenericArguments()[0]).StartsWith("XR.Hands.",StringComparison.Ordinal))
@@ -2027,7 +2028,7 @@ namespace PolySpecs.Editor
             if(type=="ParticleSystem"&&name=="Emit"&&!(pars.Length==1&&pars[0].ParameterType==typeof(int)||
                 pars.Length==2&&pars[0].ParameterType==typeof(ParticleSystem.EmitParams)))
                 throw new NotSupportedException("Use Emit(int count) or Emit(EmitParams, count).");
-            if(type=="ParticleSystem"&&(name=="GetParticles"||name=="SetParticles")&&
+            if(type=="ParticleSystem"&&(name=="GetParticles"||name=="SetParticles"||name=="SetParticlesAndTrails")&&
                pars[0].ParameterType!=typeof(ParticleSystem.Particle[])&&!IsBuffer(pars[0].ParameterType))
                 throw new NotSupportedException("Use a managed ParticleSystem.Particle array for particle access.");
             if((type=="LineRenderer"||type=="TrailRenderer")&&(name=="SetPositions"||name=="GetPositions"||name=="GetVisiblePositions"||name=="AddPositions")&&(pars.Length!=1||pars[0].ParameterType!=typeof(Vector3[])&&!IsBuffer(pars[0].ParameterType)))

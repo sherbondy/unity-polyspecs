@@ -316,6 +316,7 @@ export function validation(){
             ['<a href="/terrain/">Terrain</a>','Height, holes and collision','<a href="/reports/highland.json">Grid and neighbors</a> · <a href="/reports/ridge.json">Recast and PhysX</a> · <a href="/reports/granite.json">Mesh changes</a>'],
             ['<a href="/samples/breakwater/">Breakwater</a>','3 crossings in 6 moves','<a href="/reports/kit-breakwater.json">Terrain edits, focus, cancelled selection, two hands and reset</a>'],
             ['<a href="/performance/">Quality and mesh detail</a>','8 unchanged scripts','<a href="/reports/tiers.json">Per-camera visibility and settings</a> plus <a href="/reports/detail.json">12 pixel checks</a>.'],
+            ['<a href="/trails/">Trails and ribbons</a>','24 captures','Compare the <a href="/reports/ribbon-flight.json">signed mesh checks</a> and the <a href="/reports/rebinding-shot.json">50-particle impact</a> in Rebinding UI.'],
             ['Particle geometry','3,456 coordinates','<a href="/effects/#compare-billboard-corners">288 billboard pairs</a> across six settings. A separate <a href="/reports/confetti.json">mesh comparison</a> includes 432 contact values and ring lifetimes.'],
             ['Runtime emitter','96 paths','<a href="/reports/flight.json">1,632 motion and UV checks</a> with force, orbital velocity and a changing speed modifier. <a href="/reports/xr-confetti.json">XRI Starter Assets</a> checks the overlap of two mesh bursts.']
         ]],

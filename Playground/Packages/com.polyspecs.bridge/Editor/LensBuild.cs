@@ -688,6 +688,7 @@ namespace PolySpecs.Editor
                 if(live||scene?.data["particleModels"]!=null)js.AppendLine(Source("particleModels.js"));
                 if(scene?.data["particleContacts"]!=null)js.AppendLine(Source("particleContacts.js"));
                 if(scene?.data["surfaceEmission"]!=null)js.AppendLine(Source("surfaceEmission.js"));
+                if(live||scene?.data["particleTrails"]!=null)js.AppendLine(Source("particleTrails.js"));
                 if(live||scene?.data["particles"]!=null)js.AppendLine(Source("particles.js"));
             }
             ValidateSurfaceInputs(js.ToString(),File.ReadAllText(Path.Combine(assets,"Stage.scene")),

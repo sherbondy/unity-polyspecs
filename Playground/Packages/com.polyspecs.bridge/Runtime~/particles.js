@@ -6,6 +6,8 @@ function polyParticles(M,S){
     const active=new Set(),tau=2*Math.PI;
     const models=typeof polyParticleModels==='function'?polyParticleModels(M,S):null;
     const contacts=typeof polyParticleContacts==='function'?polyParticleContacts(M,S,value):null;
+    const trails=typeof polyParticleTrails==='function'&&S.doc.particleTrails?
+        polyParticleTrails(M,S,{value,tint,sizeAt,colorAt}):null;
     let used=0;
     function rand(f){
         f.state=(Math.imul(1664525,f.state)+1013904223)>>>0;
@@ -125,7 +127,7 @@ function polyParticles(M,S){
         return paint;
     }
     const appearance=(c,p,t,tint)=>({dimensions:sizeAt(c,p,t,true),rgba:times(colorAt(c,p,t),tint)});
-    function emit(f,count,phase,params){
+    function emit(f,count,phase,params,birth){
         const c=f.cfg,w=S.world(f.n);
         count=Math.min(Math.max(0,Math.floor(count)),c.ringBufferMode?4096:Math.min(c.capacity-f.items.length,4096-used));
         const frame=count&&c.shape&&c.shape.enabled!==false&&surfaces?.source(c.shape)?surfaces.prepare(f,c.shape):null;
@@ -163,6 +165,7 @@ function polyParticles(M,S){
             }
             if(params)S.particleApi.override(item,params,c,w);
             if(!(item.life>0))continue;
+            if(birth)item.birthStep=fp(birth(i));
             if(c.ringBufferMode&&f.items.length>=c.capacity){
                 const slot=f.cursor%c.capacity,old=f.items[slot];
                 // A looping particle finishes its current life outside
@@ -176,12 +179,15 @@ function polyParticles(M,S){
                 if(used>=4096)break;
                 f.items.push(item);used++;
             }
+            if(c.trails?.enabled)trails?.born(f,item,w);
         }
+        if(c.trails?.enabled&&c.ringBufferMode)trails?.step(f,0,w);
         if(f.items.length)active.add(f);
     }
     function clear(f){
         used-=f.items.length;
         f.items.length=0;f.cursor=0;f.events?.clear();
+        if(f.history)trails.clear(f);
     }
     function begin(f,restart=false,due=null){
         if(restart)clear(f);
@@ -190,7 +196,7 @@ function polyParticles(M,S){
         f.state=f.cfg.seed||((f.n.id*131071+f.serial++*7331)>>>0);
         f.running=true;f.paused=false;f.scroll=0;f.shapeTravel=0;
         if(f.emitterTable)f.emitterTable.cursor=0;
-        f.clock=-Math.max(0,value(f.cfg.delay,0,rand(f)));f.fraction=0;f.first=true;
+        f.clock=-Math.max(0,value(f.cfg.delay,0,rand(f)));f.fraction=0;f.first=true;f.wrap=false;
         f.last=S.world(f.n).p;f.motion=null;
         active.add(f);
         if(f.cfg.prewarm&&f.cfg.loop){
@@ -254,22 +260,71 @@ function polyParticles(M,S){
         }
         return c.world?rotate(w.q,extra):extra;
     }
-    function advance(f,dt,w,batch){
+    // Unity advances particle age in percentage points. At the last step the
+    // rounded value controls whether the particle moves, even when the
+    // remaining seconds would round to zero in both cases.
+    const fp=Math.fround;
+    function advanceAge(p,dt){
+        if(p.life===Infinity){p.age+=dt;return 0}
+        if(!(p.life>0))return Infinity;
+        if(p.ageStamp!==p.age||p.lifeStamp!==p.life){
+            p.inverse=fp(1/fp(p.life));
+            p.percent=p.age?fp(100*fp(p.age/p.life)):0;
+            p.lifeStamp=p.life=fp(1/p.inverse);
+        }
+        p.percent=fp(p.percent+fp(fp(fp(dt)*100)*p.inverse));
+        const t=fp(p.percent*fp(.01));
+        p.ageStamp=p.age=p.life-fp(fp(1-t)*p.life);
+        return p.percent;
+    }
+    // Unity fills a free slot from the last live particle. Append-only
+    // ribbon order stays in the trail records, independent of array order.
+    function retire(items,index){
+        items[index]=items[items.length-1];items.pop();used--;
+    }
+    function updateData(c,p,t){
+        // A script can read its edits immediately. A baked vertex stream
+        // picks them up at the next simulation, after module evaluation.
+        for(let i=0;i<2;i++){
+            const channel=c.customEnabled&&c.customChannels?.[i];
+            const key=i?'customData2':'customData1';
+            if(channel?.mode===1){
+                const a=p[key]?ar(p[key]):[0,0,0,0];
+                for(let j=0;j<channel.count;j++)a[j]=value(channel.values[j],t,p.k);
+                p[key]=q(...a);
+            }else if(channel?.mode===2)p[key]=q(...ar(tint(channel.color,t,p.k)));
+            if(p[key])p[i?'customRender2':'customRender1']=p[key];
+        }
+    }
+    function advance(f,stepTime,w,batch,start=null){
         const c=f.cfg,items=f.items;
-        if(c.noise?.enabled){
+        if(start===null&&c.noise?.enabled){
             const phase=clamp(f.clock/Math.max(.0001,c.duration));
-            f.scroll=(f.scroll||0)+dt*value(c.noise.scrollSpeed,phase,.5);
+            f.scroll=(f.scroll||0)+stepTime*value(c.noise.scrollSpeed,phase,.5);
         }
         // Physics cannot advance between substeps of one simulation.
         // Delay the first lookup until after the first particle is born.
         const space=contacts&&items.length&&(batch?
             (batch.space??=(contacts.prepare(f,w)||false)):contacts.prepare(f,w));
-        let write=0;
-        for(const p of items){
+        for(let index=start??0;index<items.length;index++){
+            const p=items[index],dt=p.birthStep??stepTime;
+            if(p.birthStep!==undefined)p.birthStep=undefined;
+            if(!dt)continue;
+            // A trail can outlive its particle. Keep the final state
+            // addressable by GetParticles, with a zero remaining lifetime.
+            if(p.afterglow){
+                if(!trails?.retain(f,p))retire(items,index--);
+                continue;
+            }
             const t=clamp(p.age/p.life);
-            p.age+=dt;
+            if(c.customEnabled||p.customData1||p.customData2)updateData(c,p,t);
+            const percent=advanceAge(p,dt);
             if(p.leaving||!c.ringBufferMode){
-                if(p.age+(p.leaving?-1:1)*1e-8>=p.life){used--;continue}
+                if(percent>100){
+                    if(!c.trails?.enabled||!trails?.retain(f,p)){retire(items,index--);continue}
+                    p.age=p.life;p.afterglow=true;
+                    continue;
+                }
             }else if(c.ringBufferMode===1||p.life===Infinity)p.age=Math.min(p.age,p.life);
             else{
                 const [start,end]=c.ringBufferLoopRange||[0,1],low=p.life*start,high=p.life*end;
@@ -295,8 +350,11 @@ function polyParticles(M,S){
             if(c.limit?.enabled)speed=limit(c,p,t,dt,w,speed);
             p.total=speed;
             if(space&&travel>0){
-                if(!contacts.move(f,p,space,travel,t,sizeAt(c,p,t))){used--;continue}
+                if(!contacts.move(f,p,space,travel,t,sizeAt(c,p,t))){retire(items,index--);continue}
             }else p.p=add(p.p,scale(speed,travel));
+            if(c.trails?.enabled){
+                p.p.x=Math.fround(p.p.x);p.p.y=Math.fround(p.p.y);p.p.z=Math.fround(p.p.z);
+            }
             let x=p.angularX||0,y=p.angularY||0,z=p.angular||0;
             if(c.rotationLife!==undefined&&c.rotationOn!==false){
                 x=y=0;
@@ -316,67 +374,79 @@ function polyParticles(M,S){
             if(x)p.spinX=(p.spinX||0)+x*dt;
             if(y)p.spinY=(p.spinY||0)+y*dt;
             p.spin+=z*dt;
-            items[write++]=p;
         }
-        items.length=write;
     }
-    function fire(f,a,b,dist){
-        const c=f.cfg,dur=Math.max(.0001,c.duration),phase=clamp(b/dur);
+    function fire(f,a,b,dist,remaining,frame){
+        const c=f.cfg,dur=fp(Math.max(.0001,c.duration)),phase=clamp(b/dur);
         if(c.emitting){
-            f.fraction+=Math.max(0,value(c.rate,phase,rand(f)))*(b-a)+Math.max(0,value(c.distance,phase,rand(f)))*dist;
-            const count=Math.floor(f.fraction+1e-7);
+            const rate=Math.max(0,fp(value(c.rate,phase,rand(f))));
+            const travel=Math.max(0,value(c.distance,phase,rand(f)))*dist;
+            const elapsed=fp(b-a);
+            f.fraction=fp(f.fraction+fp(rate*elapsed)+travel);
+            const count=Math.floor(f.fraction);
             f.fraction-=count;
-            if(count)emit(f,count,phase);
+            if(count){
+                const interval=elapsed/fp(rate*elapsed+travel);
+                // Rate births fill aligned groups before the partial group.
+                // Keep Unity's order for GetParticles and for ribbon strips.
+                const gap=Math.min(count,(4-(f.items.length&3))&3);
+                emit(f,count,phase,null,i=>Math.min(frame,Math.max(frame*1e-6,remaining+(f.fraction+(i+count-gap)%count)*interval)));
+            }
             for(const burst of c.bursts){
-                const interval=Math.max(.0001,burst.every);
-                const start=f.first?0:Math.max(0,Math.floor((a-burst.at+1e-8)/interval)+1);
-                const end=Math.min((burst.cycles||Infinity)-1,start+1023,Math.floor((b-burst.at+1e-8)/interval));
+                const start=f.first?0:Math.max(0,Math.floor((a-burst.at)/Math.max(.0001,burst.every)));
+                const end=Math.min((burst.cycles||Infinity)-1,start+1023);
                 for(let i=start;i<=end;i++){
-                    const eventTime=burst.at+i*interval;
-                    if(eventTime>=dur||rand(f)>=burst.probability)continue;
-                    emit(f,Math.round(value(burst.count,eventTime/dur,rand(f))),eventTime/dur);
+                    const when=fp(fp(burst.at)+fp(i*fp(Math.max(.0001,burst.every))));
+                    if(when>=b||when>=dur)break;
+                    if(when<a||rand(f)>=burst.probability)continue;
+                    const tick=when/dur;
+                    const age=f.wrap&&when===0?frame:Math.min(frame,Math.max(0,fp(b-when)+remaining));
+                    emit(f,Math.round(value(burst.count,tick,rand(f))),tick,null,()=>age);
                 }
             }
         }
-        f.first=false;
+        f.first=false;f.wrap=false;
     }
     function step(f,dt,batch){
-        const c=f.cfg,w=S.world(f.n),dur=Math.max(.0001,c.duration);
+        const c=f.cfg,w=S.world(f.n),dur=fp(Math.max(.0001,c.duration));
         const displacement=f.last?sub(w.p,f.last):null;
         if(c.inherit?.enabled||enabled(c.lifeSpeed)||S.particleApi){
             const body=(c.motionMode??1)===1&&(S.physics.owner(f.n,false)||S.physics.owner(f.n,true));
             f.motion=f.overrideMotion||(c.motionMode===2?v():body?body.body.velocity:displacement?scale(displacement,1/dt):v());
         }
         f.last=w.p;
-        // In a ring the new slot AND the retiring slot age during a
-        // zero-time burst's first step. This matters even at capacity.
-        if(c.ringBufferMode&&f.running&&f.first&&f.clock===0&&c.bursts?.some(b=>b.at===0))
-            fire(f,0,0,0);
         if(c.shape&&c.shape.enabled!==false){
             const s=c.shape,edge=s.type==='SingleSidedEdge';
             const mesh=surfaces?.source(s),mode=mesh?s.meshSpawnMode:edge?s.radiusMode:s.arcMode;
             if(mode===1||mode===2)f.shapeTravel=(f.shapeTravel||0)+dt*value(
                 (mesh?s.meshSpawnSpeed:edge?s.radiusSpeed:s.arcSpeed)??1,clamp(f.clock/dur),.5);
         }
-        advance(f,dt,w,batch);
+        // Free expired slots before spawning. A ring replaces active slots,
+        // so its new and retiring particles must be advanced together.
+        if(!c.ringBufferMode)advance(f,dt,w,batch);
+        const first=f.items.length;
         if(f.running){
             const delta=displacement?len(displacement):0;
-            let left=dt;
+            let left=fp(dt);
             if(f.clock<0){
                 const skip=Math.min(-f.clock,left);
-                f.clock+=skip;left-=skip;
+                f.clock=fp(f.clock+skip);left=fp(left-skip);
             }
-            // Bound a malformed duration without running an unbounded loop.
-            for(let cycle=0;left>1e-9&&cycle<128&&f.running;cycle++){
-                const stop=Math.min(dur,f.clock+left);
-                fire(f,f.clock,stop,delta*(stop-f.clock)/dt);
-                left-=stop-f.clock;f.clock=stop;
-                if(stop>=dur-1e-8){
-                    if(c.loop){f.clock=0;f.first=true}
+            for(let cycle=0;left>0&&cycle<128&&f.running;cycle++){
+                const a=fp(f.clock),end=fp(a+left);
+                const b=Math.min(dur,end);
+                left=fp(Math.max(0,end-dur));
+                fire(f,a,b,delta*(b-a)/dt,left,dt);
+                f.clock=b;
+                if(b>=dur){
+                    if(c.loop){f.clock=0;f.first=true;f.wrap=true}
                     else f.running=false;
-                }
+                }else break;
             }
         }
+        if(c.ringBufferMode)advance(f,dt,w,batch);
+        else if(f.items.length>first)advance(f,dt,w,batch,first);
+        if(c.trails?.enabled||f.history)trails?.step(f,dt,w);
         if(!f.running&&!f.items.length){
             if(batch)batch.space=null; // a stop callback can move a collider and restart
             finish(f);
@@ -392,7 +462,7 @@ function polyParticles(M,S){
         let left=Math.min(Math.max(t,0),60);
         const max=Math.max(.001,S.time.maximumParticleDeltaTime||.1);
         const dt=fixed?Math.max(.001,S.time.fixedDeltaTime):left/Math.max(1,Math.ceil(left/max-1e-6));
-        const batch=contacts&&left>dt?{}:null;
+        const batch=contacts&&(left>dt||f.cfg.contacts)?{}:null;
         while(left>1e-8&&(f.items.length||f.running)){
             const d=Math.min(dt,left);step(f,d,batch);left-=d;
             if(due&&left>1e-8&&due())yield;
@@ -416,6 +486,7 @@ function polyParticles(M,S){
     function release(n){
         const f=n.fx;
         if(!f.cfg.live)clear(f);
+        else if(f.history)trails.clear(f);
         active.delete(f);
     }
     function tick(){
@@ -430,6 +501,7 @@ function polyParticles(M,S){
     }
     function live(n,rows){
         if(!Array.isArray(rows)||rows.length>256)throw Error('Bad live particle count');
+        const before=n.fx.items;
         n.fx.items=rows.map(r=>{
             if(!Array.isArray(r)||r.length!==13&&r.length!==20||!r.every(Number.isFinite))throw Error('Bad live particle');
             const k=(r[12]>>>0)/4294967296;
@@ -437,6 +509,7 @@ function polyParticles(M,S){
                 age:r[10],life:S.decode(r[11]),k,u:k,start:value(n.fx.cfg.startFrame,0,k),
                 depth:r[13],spinX:r[14],spinY:r[15],total:v(r[16],r[17],r[18]),meshIndex:r[19]};
         });
+        if(n.fx.cfg.trails?.enabled)trails?.stream(n.fx,before);
     }
     function each(n,include,fn){
         if(n.fx&&!n.fx.graph)fn(n.fx);
@@ -455,7 +528,10 @@ function polyParticles(M,S){
             if(field==='capacity'){
                 c.capacity=clamp(a|0,1,1024);
                 f.cursor%=c.capacity;
-                if(c.capacity<f.items.length){used-=f.items.length-c.capacity;f.items.length=c.capacity}
+                if(c.capacity<f.items.length){
+                    used-=f.items.length-c.capacity;f.items.length=c.capacity;
+                    if(f.history)trails.step(f,0,S.world(f.n));
+                }
             }else c[field]=field==='speedScale'?Math.max(0,a):!!a;
             return;
         }
@@ -472,7 +548,7 @@ function polyParticles(M,S){
             case 'set_randomSeed':c.seed=f.state=a>>>0;return;
             case 'get_useAutoRandomSeed':return +!c.seed;
             case 'set_useAutoRandomSeed':c.seed=a?0:f.state||1;return;
-            case 'Emit':emit(f,b===undefined?a:b,clamp(f.clock/c.duration),b===undefined?null:a);return;
+            case 'Emit':if(f.paused)f.paused=false;emit(f,b===undefined?a:b,clamp(f.clock/c.duration),b===undefined?null:a);return;
             case 'Simulate':each(f.n,b===undefined||b,fx=>{
                 if(d===undefined||d)begin(fx,true);
                 simulate(fx,a,fixed===undefined||fixed);fx.paused=true;
@@ -482,39 +558,64 @@ function polyParticles(M,S){
         each(f.n,a===undefined||a,fx=>{
             switch(name){
                 case 'Play':begin(fx);break;
-                case 'Stop':fx.running=fx.paused=false;
+                case 'Stop':fx.running=false;
                     if(b===0)clear(fx);
                     if(!fx.items.length)finish(fx);
                     break;
                 case 'Pause':if(fx.running||fx.items.length)fx.paused=true;break;
-                case 'Clear':clear(fx);break;
-                case 'IsAlive':alive=alive||fx.running||!!fx.items.length;break;
+                case 'Clear':clear(fx);if(fx.paused)finish(fx,false);break;
+                case 'IsAlive':alive=alive||fx.running||!!(fx.items.length);break;
             }
         });
         if(name==='IsAlive')return +alive;
     }
-    function page(c,p,t,indexIn){
+    function page(c,p,t,indexIn,includeFrame){
         const sheet=c.sheet;
-        if(sheet&&!sheet.enabled)return c.image||c.frames[0];
+        const base=c.image||c.frames[0];
+        if(sheet&&!sheet.enabled)return base;
+        const mask=sheet?.uvChannelMask??-1;
+        const primary=mask&1,secondary=mask&2;
         const grid=sheet?(sheet.mode?null:[sheet.x,sheet.y]):c.tiles;
         const single=sheet?(sheet.animation?sheet.rowMode===2?-2:sheet.rowMode===1?-1:sheet.rowIndex:undefined):c.row;
         const range=sheet?(sheet.time===1?sheet.range:null):c.sheetRange;
         const fps=sheet?(sheet.time===2?sheet.fps:undefined):c.fps;
         const n=grid?Math.max(1,grid[0]*(single===undefined?grid[1]:1)):c.frames.length;
         const step=range?phaseOf(range,len(p.total||p.velocity||v())):t;
-        const offset=p.start+(fps!==undefined?p.age*fps/n:value(c.frame,step,p.k)*(c.cycles||1));
-        const index=((Math.floor(offset*n)%n)+n)%n;
-        if(!grid)return c.frames[index];
-        const [cols,rows]=grid,col=index%cols,row=single===undefined?Math.floor(index/cols):single===-2?indexIn%rows:single<0?Math.floor(p.u*rows):single%rows;
-        return {texture:c.frames[0].texture,uv:[col/cols,1-(row+1)/rows,(col+1)/cols,1-row/rows]};
+        const cycles=c.cycles??1;
+        const clock=cycles===1?step:(step*cycles)%1;
+        // The serialized curve already includes Unity's multiplier.
+        // Re-apply the cycle to its input, leaving the start frame alone.
+        const offset=p.start+(fps!==undefined?p.age*fps/n:value(c.frame,clock,p.k));
+        const current=((offset*n)%n+n)%n,index=Math.floor(current),blend=current-index;
+        if(!grid){
+            const sprite=primary?c.frames[index]:base;
+            if(!includeFrame)return sprite;
+            return {...sprite,frame:current,blend,next:secondary?c.frames[(index+1)%n].uv:base.uv};
+        }
+        const [cols,rows]=grid;
+        const row=i=>single===undefined?Math.floor(i/cols):single===-2?indexIn%rows:
+            single<0?Math.floor(p.u*rows):single%rows;
+        const tile=i=>{
+            const x=i%cols,y=row(i);
+            return [x/cols,1-(y+1)/rows,(x+1)/cols,1-y/rows];
+        };
+        const img={texture:base.texture,uv:primary?tile(index):base.uv};
+        if(includeFrame){
+            img.frame=single===undefined?current:row(index)*cols+current;
+            img.blend=blend;img.next=secondary?tile(index+1):base.uv;
+        }
+        return img;
     }
-    function frame(c,p,t,indexIn=0){
-        const image=page(c,p,t,indexIn);
+    function frame(c,p,t,indexIn=0,includeFrame=false){
+        const image=page(c,p,t,indexIn,includeFrame);
         if(!c.flipUV||c.mode==='Mesh')return image;
-        const uv=image.uv.slice();
-        if(p.k<c.flipUV[0])[uv[0],uv[2]]=[uv[2],uv[0]];
-        if(p.u<c.flipUV[1])[uv[1],uv[3]]=[uv[3],uv[1]];
-        return {texture:image.texture,uv};
+        const flip=input=>{
+            const uv=input.slice();
+            if(p.k<c.flipUV[0])[uv[0],uv[2]]=[uv[2],uv[0]];
+            if(p.u<c.flipUV[1])[uv[1],uv[3]]=[uv[3],uv[1]];
+            return uv;
+        };
+        return {...image,uv:flip(image.uv),next:image.next?flip(image.next):undefined};
     }
     // Sort the draw list without changing GetParticles order or ring
     // slot ownership. Back-to-front order is local to one texture batch.
@@ -598,21 +699,37 @@ function polyParticles(M,S){
     }
     const eulerRotation=(x,y,z)=>M.euler(x*M.deg,y*M.deg,z*M.deg);
     function geometry(n,right=v(1),up=v(0,1)){
+        const data=faces(n,right,up);
+        if(n.fx.cfg.trails?.enabled&&trails)trails.append(n,right,up,data);
+        return data;
+    }
+    // A billboard's corner normals blend the rounded silhouette with
+    // the facing direction. Preserve the opposite pairs for a shifted pivot.
+    function corners(x,y,pivot,normalDirection,dead,right,up){
+        const u=unit(add(scale(x,pivot[0]-.5),scale(y,pivot[1]+.5)));
+        const r=unit(add(scale(x,pivot[0]+.5),scale(y,pivot[1]+.5)));
+        const factor=Math.SQRT1_2*Math.cos(.5*Math.PI*normalDirection);
+        const normal=dead?unit(cross(right,up)):scale(cross(u,r),1-factor);
+        const a=scale(u,factor),b=scale(r,factor);
+        return [sub(normal,b),sub(normal,a),add(normal,b),add(normal,a)];
+    }
+    function faces(n,right,up,bake=null){
         const f=n.fx,c=f.cfg,batches=new Map(),w=S.world(n);
         if(!f.items.length||c.mode==='None')return batches;
-        const items=ordered(n,right,up);
-        if(c.mode==='Mesh'&&c.models?.length&&models)return models.geometry(n,right,up,frame,appearance,items);
+        let items=ordered(n,right,up);
+        if(!bake&&f.history)items=items.filter(p=>!p.afterglow&&p.age<p.life);
+        if(c.mode==='Mesh'&&c.models?.length&&models)return models.geometry(n,right,up,frame,appearance,items,bake);
         const pivot=c.pivot||[0,0,0],iq=inv(w.q);
-        const camera=S.map[S.doc.camera],eye=camera?S.world(camera).p:null;
+        const camera=S.map[S.doc.camera],eye=bake?.eye||(camera?S.world(camera).p:null);
         if(c.mode==='HorizontalBillboard'){right=v(1);up=v(0,0,1)}
         else if(c.mode==='VerticalBillboard'){right=unit(v(right.x,0,right.z));up=v(0,1)}
         else if(c.align==='World'){right=v(1);up=v(0,1)}
         else if(c.align==='Local'){right=rotate(w.q,v(1));up=rotate(w.q,v(0,1))}
-        const axes=[div(rotate(iq,right),w.s),div(rotate(iq,up),w.s)];
+        const axes=bake?[right,up]:[div(rotate(iq,right),w.s),div(rotate(iq,up),w.s)];
         const size=c.scale==='Shape'?v(1,1,1):c.scale==='Local'?n.s:w.s;
         for(const p of items){
-            const t=clamp(p.life>0?p.age/p.life:0),img=frame(c,p,t);
-            const center=c.world?div(rotate(iq,sub(p.p,w.p)),w.s):p.p;
+            const t=clamp(p.life>0?p.age/p.life:0),img=frame(c,p,t,0,!!bake?.indices);
+            const center=bake?bake.place(p.p):c.world?div(rotate(iq,sub(p.p,w.p)),w.s):p.p;
             const dim=sizeAt(c,p,t,true);
             const width=dim.x*Math.abs(size.x),h=dim.y*Math.abs(size.y);
             const aligned=c.mode==='HorizontalBillboard'||c.mode==='VerticalBillboard'||c.align==='Facing'||
@@ -620,34 +737,51 @@ function polyParticles(M,S){
             const point=aligned||S.visibility?.enabled?(c.world?p.p:S.project(n,center)):null;
             const sheet=aligned?sheetAxes(n,w,iq,c,p,point,eye,right,up,width,h):null;
             if(aligned&&!sheet)continue;
-            if(S.visibility?.enabled){
+            if(!bake&&S.visibility?.enabled){
                 const radius=sheet?sheet.radius*(1+Math.hypot(...pivot)):
                     Math.hypot((.5+Math.abs(pivot[0]))*width,(.5+Math.abs(pivot[1]))*h);
                 if(!S.visibility.sphere(point,radius,n.layer))continue;
             }
             const paint=colorAt(c,p,t);
-            if(paint.a<=0||!width||!h)continue;
-            const rgba=times(paint,n.parts[0].color);
+            if(!bake&&(paint.a<=0||!width||!h))continue;
+            const rgba=bake?paint:times(paint,n.parts[0].color);
             const cos=Math.cos(p.spin),sin=Math.sin(p.spin);
-            const x=sheet?.x||scale(sub(scale(axes[0],cos),scale(axes[1],sin)),width);
-            const y=sheet?.y||scale(add(scale(axes[0],sin),scale(axes[1],cos)),h);
+            const worldAxis=a=>rotate(w.q,mul(a,w.s));
+            const x=sheet?(bake?worldAxis(sheet.x):sheet.x):scale(sub(scale(axes[0],cos),scale(axes[1],sin)),width);
+            const y=sheet?(bake?worldAxis(sheet.y):sheet.y):scale(add(scale(axes[0],sin),scale(axes[1],cos)),h);
+            const dead=p.afterglow||p.age>=p.life;
+            const normals=bake||c.normalDirection!==undefined?corners(x,y,pivot,c.normalDirection??1,dead,right,up):null;
             let part=batches.get(img.texture);
             if(!part){part={vertices:[],indices:[]};batches.set(img.texture,part)}
             const base=part.vertices.length/12;
+            if(bake?.indices){
+                const row={...bake.indices.get(p),size:dim,center,image:img};
+                (part.samples||=[]).push(row,row,row,row);
+            }
+            if(bake?.tangents){
+                const a=unit(x),tangent=q(a.x,a.y,a.z,-1);
+                (part.tangents||=[]).push(tangent,tangent,tangent,tangent);
+            }
             for(let i=0;i<4;i++){
                 const a=i===1||i===2?1:0,b=i>1?1:0;
-                const point=add(center,add(scale(x,a-.5+pivot[0]+(sheet?.shift||0)),scale(y,b-.5+pivot[1])));
-                part.vertices.push(point.x,point.y,-point.z,0,0,1,img.uv[2*a],img.uv[2*b+1],rgba.r,rgba.g,rgba.b,rgba.a);
+                const point=dead&&bake?center:add(center,add(scale(x,a-.5+pivot[0]+(sheet?.shift||0)),scale(y,b-.5+pivot[1])));
+                const normal=normals?.[i];
+                part.vertices.push(point.x,point.y,-point.z,normal?.x??0,normal?.y??0,normal?-normal.z:1,img.uv[2*a],img.uv[2*b+1],rgba.r,rgba.g,rgba.b,rgba.a);
             }
             part.indices.push(base,base+2,base+1,base,base+3,base+2);
         }
         return batches;
     }
-    function replace(f,list){
+    function replace(f,list,slots){
         const count=Math.min(list.length,f.cfg.capacity,4096-used+f.items.length);
         used+=count-f.items.length;
+        if(f.history)for(let i=0;i<count;i++){
+            // The particle array and its history can be restored separately.
+            list[i].trailId=f.items[slots?slots[i]:i]?.trailId;
+        }
         f.items=list.slice(0,count);f.cursor=0;
+        if(f.cfg.trails?.enabled)trails?.step(f,0,S.world(f.n));
         if(count)active.add(f);
     }
-    return {attach,enable,call,live,release,tick,geometry,replace,value,tint,times,models,surfaces,contacts,sizeAt,colorAt};
+    return {attach,enable,call,live,release,tick,geometry,faces,trails,replace,value,tint,times,models,surfaces,contacts,sizeAt,colorAt};
 }

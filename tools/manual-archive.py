@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / 'docs/dist'
 FOLDER = 'PolySpecsManual'
 REPO = 'sherbondy/unity-polyspecs'
+EXAMPLES = {f'examples/{source}.txt': ROOT / 'Validation/Runtime' / source
+            for source in ('BadgeValidator.cs', 'RibbonFlight.cs')}
 
 
 def require(ok, message):
@@ -55,7 +57,7 @@ def contents():
         require(file.is_file(), 'Unexpected file ' + name)
         if not name.startswith('downloads/'):
             require(file.suffix in {'.css', '.html', '.jpg', '.js', '.json', '.png', '.svg', '.woff2'} or
-                    name == 'examples/BadgeValidator.cs.txt' or
+                    name in EXAMPLES or
                     (re.fullmatch(r'reports/cloth/sheet-[0-5]\.bin', name) and file.stat().st_size == 110 * 143 * 18),
                     'Unknown manual file ' + name)
             yield name, file.read_bytes()
@@ -63,8 +65,8 @@ def contents():
 
 def prepare():
     files = dict(contents())
-    require(files.get('examples/BadgeValidator.cs.txt') == (ROOT / 'Validation/Runtime/BadgeValidator.cs').read_bytes(),
-            'Missing or outdated TMP validator example')
+    for name, source in EXAMPLES.items():
+        require(files.get(name) == source.read_bytes(), 'Missing or outdated example ' + name)
     downloads = DIST / 'downloads'
     kit = json.loads((downloads / 'packages.json').read_bytes())
     version = kit['version']

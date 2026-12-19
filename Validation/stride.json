@@ -5,14 +5,14 @@
   "sceneSha256": "9528eb74d276ce78e36976713410da89b0f7f0900bdc61abdd7bc856aeb748eb",
   "methodsSha256": "a462763d6ae121b612364b6095c348ebaf0c3fd2a4b746a8f50d2221b6cb10bd",
   "sample": {
-    "scriptSha256": "ca22479226f7dc61100f6bf11f0ddb0def472205cc6fffe91b509c4b7000fda1",
-    "packageSha256": "8da69de7afa679e012f9ace21e42ab947fa0d05297aec543cb120c734ce5a58e"
+    "scriptSha256": "28d3e1a352403cf6931c31a484050b4631b1ff674b8546cbe02380cc87a48e5b",
+    "packageSha256": "45ccc181b04aad9e2051d96bc68376870c367ac739eb4bc12dd9b713fa571a49"
   },
   "simulator": {
     "scriptSha256": "a72cabe419f1e07ca24c3c08d60c7348b56993600e2ee9587d8e85d04b07da41",
     "packageSha256": "29dc9fb136e92b33e691912feccf82b88f613a87bbbd990b74dafcd21cda31cd",
-    "positions": 1976,
-    "errorMm": 0.300401
+    "positions": 1984,
+    "errorMm": 0.294489
   },
   "rate": 60,
   "bones": [

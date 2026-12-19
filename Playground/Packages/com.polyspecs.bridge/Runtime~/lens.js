@@ -930,10 +930,14 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         }
     }
     function batches(e,doc,n,parts,culling){
+        // Count only submitted trail triangles. Profiling can see a missed
+        // upload without rebuilding another copy of the mesh every frame.
+        const submitted=doc.host?.intervals&&n.fx?(n.fx.submitted||={triangles:0}):null;
+        if(submitted)submitted.source=submitted.triangles=0;
         const field=n.fx?.clip?.flow;
         const back=field&&display?.backdrop();
         const buffer=back?null:lightPass?.buffer(n);
-        const variant=(n.paint?.view||n.raw).shader||(back?'refraction':buffer?'litBatch':'vertex');
+        const batchVariant=(n.paint?.view||n.raw).shader||(back?'refraction':buffer?'litBatch':'vertex');
         e.buffer=buffer;
         if(!e.batches)e.batches=new Map();
         for(const [id,item] of e.batches)if(!parts||!parts.has(id)){
@@ -943,6 +947,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         }
         if(!parts)return;
         for(const [id,data] of parts){
+            const variant=data.trail?'vertex':batchVariant;
             let item=e.batches.get(id);
             if(culling&&!culling.inside(n,data.bounds)){
                 if(item&&!item.culled){item.visual.enabled=false;item.culled=true}
@@ -954,24 +959,27 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                     {name:'texture0',components:2},{name:'color',components:4}]);
                 builder.topology=MeshTopology.Triangles;
                 builder.indexType=MeshIndexType.UInt16;
-                const tex=n.tilemap||n.fx?.cfg?.mode==='Mesh'&&n.fx.cfg.models?data.texture:id;
+                const tex=data.trail||n.tilemap||n.fx?.cfg?.mode==='Mesh'&&n.fx.cfg.models?data.texture:id;
                 item={visual,builder,tex};e.batches.set(id,item);
             }
-            const swap=item.variant!==variant;
+            const swap=item.variant!==variant||data.trail&&item.tex!==data.texture;
+            if(data.trail)item.tex=data.texture;
             if(swap){
                 if(!script[variant])throw Error('Missing Lens batch material '+variant+' on '+n.name);
                 item.mat=script[variant].clone();
                 item.visual.mainMaterial=item.mat;item.variant=variant;item.pass=null;
-                item.field=back?field:null;item.back=null;
+                item.field=back&&!data.trail?field:null;item.back=null;
                 item.mat.mainPass.depthWrite=false;
                 item.mat.mainPass.baseColor=new vec4(1,1,1,1);
                 item.mat.mainPass.blendMode=BlendMode.Normal;
                 texture(doc,item.tex,item);
                 if(item.field)texture(doc,item.field,item,'fieldTex');
             }
-            if(back&&item.back!==back){item.mat.mainPass.backTex=back;item.back=back}
-            if((n.paint?.view||n.raw).shader)panelShader(world,item,n,data,buffer?.maps,display?.backdrop(),swap);
-            else illumination(doc,item,buffer,data.mask,swap,data.normal);
+            if(!data.trail){
+                if(back&&item.back!==back){item.mat.mainPass.backTex=back;item.back=back}
+                if((n.paint?.view||n.raw).shader)panelShader(world,item,n,data,buffer?.maps,display?.backdrop(),swap);
+                else illumination(doc,item,buffer,data.mask,swap,data.normal);
+            }
             if(n.fx?.graph&&(!textures[item.tex]?.asset||item.field&&!textures[item.field]?.asset)){
                 // Never flash the white placeholder while an atlas decodes.
                 item.visual.enabled=false;item.visible=false;
@@ -984,7 +992,8 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             if(n.tilemap&&item.data===data)continue;
             if(n.tilemap)item.data=data;
             const b=item.builder;
-            const topology=!!n.tilemap||b.getIndicesCount()!==data.indices.length;
+            // A trail can split while keeping the same triangle count.
+            const topology=!!n.tilemap||!!data.trail||b.getIndicesCount()!==data.indices.length;
             if(topology&&b.getIndicesCount())b.eraseIndices(0,b.getIndicesCount());
             if(b.getVerticesCount())b.eraseVertices(0,b.getVerticesCount());
             b.appendVerticesInterleaved(data.vertices);
@@ -992,6 +1001,10 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             if(topology&&!b.isValid())throw Error('Invalid batch geometry on '+n.name);
             b.updateMesh();
             if(topology)item.visual.mesh=b.getMesh();
+            if(submitted&&data.trail){
+                submitted.triangles+=b.getIndicesCount()/3;
+                submitted.source+=data.sourceTriangles??data.indices.length/3;
+            }
         }
     }
     function createLabel(n,e){

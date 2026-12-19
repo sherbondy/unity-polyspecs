@@ -19,7 +19,7 @@ namespace PolySpecs.Editor
             var c=p.startColor;
             return new JObject{{"$particle",new JArray(V(p.position),V(p.velocity),V(p.animatedVelocity),
                 ParticleNumber(p.remainingLifetime),ParticleNumber(p.startLifetime),new JArray(c.r,c.g,c.b,c.a),p.randomSeed,V(p.startSize3D),
-                V(p.rotation3D),V(p.angularVelocity3D))}};
+                V(p.rotation3D),V(p.angularVelocity3D),V(p.axisOfRotation))}};
         }
         // An infinite lifetime is a supported way to keep a particle alive until
         // Clear or a manual kill. Keep the scene JSON finite and preserve the
@@ -84,7 +84,7 @@ namespace PolySpecs.Editor
                 {"rate",Range(e.rateOverTime)},{"distance",Range(e.rateOverDistance)},
                 {"bursts",new JArray(Enumerable.Range(0,e.burstCount).Select(i=>Bursts(e.GetBurst(i))))}
             };
-            if(!live)moduleSources.Add((em,system));
+            if(!live)moduleSources.Add((node,em,system,path));
             if(m.gravitySource==ParticleSystemGravitySource.Physics2D)em["gravity2"]=true;
             if(m.emitterVelocityMode==ParticleSystemEmitterVelocityMode.Custom){
                 em["motion"]=V(m.emitterVelocity);
@@ -102,7 +102,7 @@ namespace PolySpecs.Editor
                 gaps.Add("custom space");
                 if(m.customSimulationSpace)em["customSpace"]=Id(m.customSimulationSpace);
             }
-            if(system.customData.enabled){em["customEnabled"]=true;gaps.Add("custom data curves");}
+            if(system.customData.enabled)ParticleCustomData(em,system);
             if(m.ringBufferMode!=ParticleSystemRingBufferMode.Disabled){
                 em["ringBufferMode"]=(int)m.ringBufferMode;
                 em["ringBufferLoopRange"]=V(m.ringBufferLoopRange);
@@ -132,7 +132,7 @@ namespace PolySpecs.Editor
                 else disabledNoise.Add((em,system));
             }
             ParticleContacts(em,system,gaps);
-            if(system.trails.enabled)gaps.Add("trails");
+            if(live&&system.trails.enabled)gaps.Add("trails reconstructed from streamed particle positions");
             if(system.subEmitters.enabled)gaps.Add("sub-emitters");
             if(system.lights.enabled)gaps.Add("lights");
             var limit=system.limitVelocityOverLifetime;
@@ -171,6 +171,7 @@ namespace PolySpecs.Editor
             }
             var atlas=system.textureSheetAnimation;
             var frames=new JArray();
+            var image=new JObject{{"texture",texture?assets.TextureId(texture):null},{"uv",new JArray(0,0,1,1)}};
             if(atlas.enabled){
                 AtlasSettings(em,atlas);
                 if(atlas.timeMode==ParticleSystemAnimationTimeMode.FPS)em["fps"]=atlas.fps;
@@ -190,12 +191,17 @@ namespace PolySpecs.Editor
                             atlas.rowMode==ParticleSystemAnimationRowMode.MeshIndex?-2:atlas.rowIndex;
                 }
             }
-            if(frames.Count==0)frames.Add(new JObject{{"texture",texture?assets.TextureId(texture):null},{"uv",new JArray(0,0,1,1)}});
+            if(frames.Count==0)frames.Add(image);
+            else em["image"]=image;
             em["frames"]=frames;
             if(renderer){
                 em["align"]=renderer.alignment.ToString();
                 em["mode"]=renderer.renderMode.ToString();
                 em["pivot"]=V(renderer.pivot);
+                if(renderer.normalDirection!=1)em["normalDirection"]=renderer.normalDirection;
+                ParticleStreams(em,renderer,false);
+                if(em.Value<bool>("customStreams")&&((JArray)em["streams"]).Any(x=>(int)x>4))
+                    gaps.Add("extra vertex channels are available to BakeMesh, not custom GPU shaders");
                 if(renderer.flip!=Vector3.zero)em["flipUV"]=V(renderer.flip);
                 if(renderer.sortMode!=ParticleSystemSortMode.None)em["particleSort"]=(int)renderer.sortMode;
                 if(renderer.renderMode==ParticleSystemRenderMode.Mesh)ParticleModels(em,renderer,gaps);
@@ -211,6 +217,7 @@ namespace PolySpecs.Editor
             node["kind"]="ParticleSystemRenderer";
             node["parts"]=new JArray(new JObject{{"color",V(tint)},{"transparent",true}});
             node["particles"]=em;
+            if(system.trails.enabled)ParticleTrails(node,em,system,renderer,path);
             if(gaps.Count>0)report.Warn("PS142",path,"Particle approximations: "+string.Join(", ",gaps.Distinct())+".");
         }
         // In Play Mode Unity simulates all particle modules. Send the visible

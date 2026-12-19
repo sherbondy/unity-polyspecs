@@ -156,6 +156,7 @@ function polyVisual(M,S){
             set(n.paint,asset(source),false);
         }
         if(!n.parts)return;
+        if(n.paintParts&&raw.particles?.trails&&n.parts[1])n.paintParts.push(n.parts[1]);
         for(let i=0;i<n.parts.length;i++){
             const p=n.parts[i],id=p.materialId;
             if(p.slot!==undefined){

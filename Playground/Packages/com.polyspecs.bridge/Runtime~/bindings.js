@@ -1142,7 +1142,7 @@ function polyBindings(M,S) {
         if(type==='TrailRenderer')return S.trails.call(n,name,args);
         if(type==='LineRenderer')return S.lines.call(n,name,args);
         if(type==='VFX.VisualEffect')return S.graphs.call(name,x,args);
-        if(type==='ParticleSystemRenderer')return S.particleApi.renderer(n,name,args[0]);
+        if(type==='ParticleSystemRenderer')return S.particleApi.renderer(n,name,args);
         if(type==='ParticlePhysicsExtensions')return S.particles.contacts.read(name,args);
         if(type==='ParticleCollisionEvent')return copy(x[name.slice(4)]);
         if(type==='ParticleSystem'||type.startsWith('ParticleSystem+'))

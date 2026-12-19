@@ -211,11 +211,11 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/input-menus/');
+        assert.equal(await feature.getAttribute('href'),'/trails/');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
-        await one('[data-control-demo]').waitFor();
+        await one('[data-trail-study]').waitFor();
         await go('/#how-it-works');
         const summary=one('#how-it-works');
         assert.equal(await summary.locator('.pathways h3').count(),3);
@@ -1145,6 +1145,14 @@ async function render(browser,width,height){
         await inspect('parameters','play');
         await stage.selectOption({label:'Parameter survey with startup'});
         await inspect('parameters');
+        await run.selectOption({label:'Particle trails'});
+        await inspect('rebinding-shot','play');
+        await stage.selectOption({label:'Impact and cleanup'});
+        await inspect('rebinding-shot','impact');
+        await stage.selectOption({label:'Ribbon Flight'});
+        await inspect('ribbon-flight','play');
+        await stage.selectOption({label:'Ribbon Flight with startup'});
+        await inspect('ribbon-flight');
         await run.selectOption({label:'PhysicsExamples2D'});
         assert.equal(await stage.locator('option').count(),94);
         assert.equal(await gallery.locator('[data-stage-label]').textContent(),'Scene');
@@ -1315,6 +1323,47 @@ async function render(browser,width,height){
     }else await action(sky,'Stop test run');
     assert.equal(await sky.getAttribute('data-links'),'0');
     assert.deepEqual(errors,[]);
+    await go('/trails/');
+    {
+        const demo=one('[data-trail-study]'),range=demo.locator('input');
+        const title=demo.locator('[data-title]'),play=demo.locator('[data-play]');
+        const drawn=()=>demo.locator('canvas').evaluate(c=>{
+            const {data}=c.getContext('2d').getImageData(0,0,c.width,c.height);
+            let pixels=0,light=0;
+            for(let i=0;i<data.length;i+=4){
+                if(data[i+3])pixels++;
+                light+=data[i]+data[i+1]+data[i+2];
+            }
+            return [pixels,light];
+        });
+        assert.equal(await range.inputValue(),'4');
+        assert.equal(await title.innerText(),'Join the ribbons');
+        const color=await drawn();
+        assert(color[0]>10000);
+        await snap('trails',demo);
+        await action(demo,'Mesh');
+        assert((await drawn())[0]>color[0]);
+        await action(demo,'Next capture');
+        assert.equal(await title.innerText(),'Attach to the emitter');
+        await snap('trails-mesh',demo);
+        await action(demo,'Previous capture');
+        await action(demo,'UV');
+        assert.notEqual((await drawn())[1],color[1]);
+        await range.press('Home');
+        assert.equal(await title.innerText(),'Launch');
+        await range.press('ArrowRight');
+        assert.equal(await demo.locator('[data-at]').innerText(),'Tick 08');
+        await range.press('End');
+        assert.deepEqual(await drawn(),[0,0]);
+        assert(await demo.locator('[data-empty]').isVisible());
+        await play.click();
+        assert.equal(await play.innerText(),'Pause');
+        assert.equal(await range.inputValue(),'0');
+        await play.click();
+        assert.equal(await play.innerText(),'Play');
+        await action(demo,'Color');
+        assert((await drawn())[0]>0);
+    }
     await go('/input-menus/');
     {
         const demo=one('[data-control-demo]');

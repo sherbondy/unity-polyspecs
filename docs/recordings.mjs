@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {verifyFlight} from '../tools/particle-trails.mjs';
+import {verifyShot} from '../tools/rebinding-shot.mjs';
 import {verifyRemapping,verifyInputValues} from '../tools/remapping.mjs';
 import {verifyComposition,verifyKeyLayout} from '../tools/composition.mjs';
 import {verifyBadge} from '../tools/badge.mjs';
@@ -26,6 +28,7 @@ function stages(run,labels){
 
 export function recordings(){
     const [script,native]=drivingResults(),gem=boardResult();
+    const trails=verifyFlight(),shot=verifyShot();
     const game=verifyRemapping(),params=verifyInputValues();
     const edits=verifyComposition(),keys=verifyKeyLayout(),badge=verifyBadge();
     const {runs,timing}=catalogResults();
@@ -55,7 +58,10 @@ export function recordings(){
         {name:'Input System menus',hint:'Choose Change controls or the parameter survey. Look at the full frame and bridge times when the game resets its labels.',rows:[
             windowFor(game,'Change controls','play'),windowFor(game,'Game with startup'),
             windowFor(params,'Check parameters','play'),windowFor(params,'Parameter survey with startup')]},
-        {name:'PhysicsExamples2D',hint:`Of ${scenes.length} PhysicsExamples2D scenes, ${timing.meanPass} averaged at least 30 fps and ${timing.p95Pass} kept 95% of intervals within 33.3 ms. Each scene runs for 60 updates. The first scene in each batch starts after its first update. Later scenes include the switch.`,rows:scenes}
+        {name:'PhysicsExamples2D',hint:`Of ${scenes.length} PhysicsExamples2D scenes, ${timing.meanPass} averaged at least 30 fps and ${timing.p95Pass} kept 95% of intervals within 33.3 ms. Each scene runs for 60 updates. The first scene in each batch starts after its first update. Later scenes include the switch.`,rows:scenes},
+        {name:'Particle trails',hint:'Inspect the hit and cleanup in Rebinding UI. Compare the 50-particle burst with two passes of Ribbon Flight.',rows:[
+            windowFor(shot,'Fire a shot','play'),windowFor(shot,'Impact and cleanup','impact'),windowFor(shot,'Shot with startup'),
+            windowFor(trails,'Ribbon Flight','play'),windowFor(trails,'Ribbon Flight with startup')]}
     ];
     return {sets,timing};
 }

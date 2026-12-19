@@ -1,0 +1,56 @@
+.trail-study{
+    container-type:inline-size;
+    margin:1.4rem 0 1.6rem;
+    padding:clamp(12px,3%,20px);
+    color:#f6f7ff;
+    background:linear-gradient(145deg,#232739,#131624 75%);
+    border-radius:16px;
+    border:1px solid #383e55;
+    font:500 15px/1.45 var(--font);
+    font-variant-numeric:tabular-nums;
+    color-scheme:dark;
+}
+.trail-heading,.trail-metrics,.trail-scrub,.trail-heading [role=group]{
+    display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap
+}
+.trail-heading{font-size:17px;font-weight:640}
+.trail-heading span,.trail-metrics span{
+    display:block;font:500 12px/1.65 var(--mono);color:#b9c4de
+}
+.trail-heading [role=group]{gap:4px}
+.trail-study button{
+    border-radius:8px;background:#2c3146;border:1px solid #454e69;min-height:36px;
+    padding:5px 11px;color:#eef1ff;font:550 13px/1.2 var(--font)
+}
+.trail-study button[aria-pressed=true],.trail-study button:enabled:hover,.trail-study [data-play]{
+    background:#ffec74;border-color:#ffec74;color:#121317
+}
+.trail-study [data-play]{min-width:68px}
+.trail-study [data-play]:enabled:hover{background:#fff6b6}
+.trail-study button:disabled{opacity:.42;cursor:default}
+.trail-study :focus-visible{outline:2px solid #9aeacf;outline-offset:3px}
+.trail-space{
+    position:relative;overflow:hidden;border:1px solid #363d56;border-radius:12px;margin:16px 0 12px;
+    background:radial-gradient(#626c953c .9px,transparent 1px) center/17px 17px,
+        radial-gradient(ellipse at 46% 68%,#27284a4d,transparent 70%),#0c0e19;
+}
+.trail-space canvas{width:100%;height:auto;display:block}
+.trail-space span{
+    position:absolute;top:3%;font:510 clamp(11px,2.7cqi,13px)/1.4 var(--mono);color:#a1ecd7
+}
+.trail-space [data-at]{left:3%}
+.trail-space [data-uv]{right:3%;color:#c1cbe3}
+.trail-space [data-empty]{inset:50% 0 auto;text-align:center;transform:translateY(-50%);color:#bbc3db}
+.trail-scrub{flex-wrap:nowrap;gap:8px}
+.trail-scrub input{flex:auto;min-width:0;accent-color:#98f4d3;min-height:32px;cursor:pointer}
+.trail-scrub [data-step]{padding:2px 0;width:36px;font-size:24px;line-height:1}
+.trail-metrics{margin-top:14px;padding-top:14px;border-top:1px solid #363d56;gap:4px 10px}
+.trail-study [data-note]{color:#d1d9f3;margin-top:6px;min-height:3lh;font-weight:430}
+@container(max-width:460px){
+    .trail-space{padding-top:10px}
+    .trail-heading [role=group]{width:100%}
+    .trail-heading button{flex:1}
+    .trail-metrics{flex-direction:column;align-items:flex-start}
+    .trail-study [data-note]{min-height:5lh}
+    .trail-scrub input{width:10px}
+}

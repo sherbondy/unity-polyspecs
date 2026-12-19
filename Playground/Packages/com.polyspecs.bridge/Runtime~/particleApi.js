@@ -42,8 +42,9 @@ function polyParticleApi(M,S){
         if(type===curveType)return curve();
         if(type===paintType)return paint();
         if(type===paramsType)return {$type:type,$struct:true};
+        if(type==='ParticleSystem+Trails')return {$type:type,$struct:true,capacity:0};
         return {$type:type,$struct:true,position:v(),velocity:v(),animatedVelocity:v(),remainingLifetime:0,startLifetime:0,
-            startColor:clear(),randomSeed:0,startSize3D:v(),rotation3D:v(),angularVelocity3D:v()};
+            startColor:clear(),randomSeed:0,axisOfRotation:v(),startSize3D:v(),rotation3D:v(),angularVelocity3D:v()};
     }
     function range(type,name,target,x,args){
         const [a,b,d]=args;
@@ -66,8 +67,9 @@ function polyParticleApi(M,S){
     function snapshot(p){
         const t=zero(particleType);
         t.position=copy(p.p);t.velocity=copy(p.velocity);t.startColor=bytes(p.base);
+        t.axisOfRotation=copy(p.axis||v(0,0,1));t.euler=p.euler;
         t.animatedVelocity=p.total?sub(p.total,p.velocity):v();
-        t.startLifetime=p.life;t.remainingLifetime=p.life-p.age;
+        t.startLifetime=p.life;t.remainingLifetime=Math.fround(p.life-p.age);
         t.startSize3D=v(p.width,p.height,p.depth??p.width);
         t.rotation3D=v((p.spinX||0)*M.deg,(p.spinY||0)*M.deg,p.spin*M.deg);
         t.angularVelocity3D=v((p.currentX??p.angularX??0)*M.deg,(p.currentY??p.angularY??0)*M.deg,(p.currentZ??p.angular??0)*M.deg);
@@ -87,7 +89,9 @@ function polyParticleApi(M,S){
         if(t.startColor)p.base=rgba(t.startColor);
         if(t.randomSeed!==undefined){p.seed=t.randomSeed>>>0;p.k=p.seed/4294967296}
         if(t.startSize3D){p.width=t.startSize3D.x;p.height=t.startSize3D.y;p.depth=t.startSize3D.z}
+        if(t.axisOfRotation)p.axis=copy(t.axisOfRotation);
         if(t.rotation3D){
+            if(t.euler!==undefined)p.euler=t.euler;
             p.spinX=t.rotation3D.x*M.rad;p.spinY=t.rotation3D.y*M.rad;p.spin=t.rotation3D.z*M.rad;
         }
         if(t.angularVelocity3D){
@@ -100,15 +104,45 @@ function polyParticleApi(M,S){
         const p=t.state?{...t.state}:{start:0,gravity:0,k:0,u:0};
         override(p,t,{},null);
         p.total=add(p.velocity,t.animatedVelocity||v());
+        if(t.remainingLifetime>0)p.afterglow=false;
+        if(p.life>0&&Number.isFinite(p.life)){
+            const f=Math.fround;
+            p.inverse=f(1/f(p.life));
+            p.percent=f(100*f(1-f(f(t.remainingLifetime)/f(p.life))));
+            p.lifeStamp=p.life=f(1/p.inverse);
+            p.ageStamp=p.age=p.life-f(f(1-f(p.percent*f(.01)))*p.life);
+            return p;
+        }
         p.age=p.life===Infinity&&t.remainingLifetime===Infinity?(p.age||0):p.life-t.remainingLifetime;
         return p;
     }
+    function custom(f,name,args){
+        const c=f.cfg,[stream,b,d]=args;
+        if(name==='get_enabled')return +!!c.customEnabled;
+        if(name==='set_enabled'){c.customEnabled=!!stream;return}
+        if(stream!==0&&stream!==1)throw S.exception('Expected a custom data stream','System.ArgumentOutOfRangeException');
+        const channels=c.customChannels||=[];
+        const data=channels[stream]||={mode:0,count:4,values:[0,0,0,0],color:[1,1,1,1]};
+        switch(name){
+            case 'GetMode':return data.mode;
+            case 'SetMode':data.mode=clamp(b|0,0,2);return;
+            case 'GetVectorComponentCount':return data.count;
+            case 'SetVectorComponentCount':data.count=clamp(b|0,1,4);return;
+            case 'GetColor':return paint(data.color);
+            case 'SetColor':data.color=colors(b);return;
+            case 'GetVector':case 'SetVector':
+                if(b<0||b>=4)throw S.exception('Expected a vector component between 0 and 3','System.ArgumentOutOfRangeException');
+                if(name==='GetVector')return curve(data.values[b]);
+                data.values[b]=pack(d);return;
+        }
+    }
     function transfer(f,name,args){
-        const [array,size=-1,offset=0]=args;
+        const [array,size=-1,offset=0,trails]=args;
         if(array?.$buffer){
             if(name==='GetParticles')return S.buffers.exchange(array,arr=>transfer(f,name,[arr,size,offset]));
-            return transfer(f,name,[S.buffers.toArray(array),size,offset]);
+            return transfer(f,name,[S.buffers.toArray(array),size,offset,trails]);
         }
+        if(!array)throw S.exception('Expected a particle array','System.ArgumentNullException');
         const count=size<0?array.length:Math.min(size,array.length);
         if(offset<0)throw S.exception('Particle offset must be nonnegative');
         if(name==='GetParticles'){
@@ -116,17 +150,39 @@ function polyParticleApi(M,S){
             for(let i=0;i<n;i++)array[i]=snapshot(f.items[offset+i]);
             return n;
         }
-        const list=f.items.slice(0,offset);
+        if(offset>f.items.length)throw S.exception('Particle offset exceeds the active count','System.ArgumentException');
+        if(!f.running&&!f.paused&&!f.items.length)return;
+        const paired=name==='SetParticlesAndTrails';
+        const t=f.cfg.trails,list=f.items.slice(0,offset);
+        const slots=list.map((_,i)=>i);
+        // The offset addresses the destination particle array. The paired
+        // snapshot is a full, slot-indexed buffer, including the prefix.
         for(let i=0;i<count&&list.length<f.cfg.capacity;i++){
-            const item=array[i];
-            if(item&&item.remainingLifetime>0)list.push(restore(item));
+            const item=array[i],slot=list.length;
+            let p=null;
+            if(item&&item.remainingLifetime>0)p=restore(item);
+            else if(item&&paired&&t?.enabled&&!t.mode&&!t.dieWithParticles&&
+                    trails?.entries?.[slot]?.points.length){
+                p=restore({...item,remainingLifetime:0});
+                p.age=p.life;p.afterglow=true;
+            }
+            list.push(p);slots.push(slot);
         }
-        fx.replace(f,list);
+        // Unity compacts by moving the last live slot into each hole.
+        for(let i=0;i<list.length;){
+            if(list[i]){i++;continue}
+            const last=list.length-1;
+            list[i]=list[last];slots[i]=slots[last];
+            list.pop();slots.pop();
+        }
+        fx.replace(f,list,slots);
+        if(paired)fx.trails.restore(f,trails,slots);
     }
     function particle(type,name,x,a){
         if(name.startsWith('Reset')){
             let key=name[5].toLowerCase()+name.slice(6);
             if(['rotation','angularVelocity','startSize'].includes(key))key+='3D';
+            if(key==='rotation3D')delete x.euler;
             delete x[key];return;
         }
         if(name==='SetMeshIndex'){x.meshIndex=a;return}
@@ -150,6 +206,7 @@ function polyParticleApi(M,S){
             for(const key of Object.keys(a))if(!key.startsWith('$'))x[key]=copy(a[key]);
             return;
         }
+        if(key==='rotation3D')x.euler=!scalar;
         x[key]=scalar?(k==='startSize'?v(a,a,a):v(0,0,a)):copy(a);
     }
     const burstType='ParticleSystem+Burst';
@@ -242,8 +299,15 @@ function polyParticleApi(M,S){
     }
     const renderModes=['Billboard','Stretch','HorizontalBillboard','VerticalBillboard','Mesh','None'];
     const spaces=['View','World','Local','Facing','Velocity'];
-    function renderer(n,name,a){
+    function renderer(n,name,args){
+        const a=args[0];
+        if(name==='BakeMesh'||name.includes('Trail')||name.endsWith('_trailMaterial')||name.includes('VertexStreams'))
+            return fx.trails.renderer(n,name,args);
         const c=n.fx.cfg,read=name.startsWith('get_'),k=name.slice(4);
+        if(k==='normalDirection'){
+            if(read)return c.normalDirection??1;
+            c.normalDirection=a;return;
+        }
         if(k==='renderMode'){
             if(read)return renderModes.indexOf(c.mode);
             if(!renderModes[a]||a===4&&!c.models?.length)throw S.exception('Mesh mode requires an exported particle source mesh');
@@ -286,6 +350,36 @@ function polyParticleApi(M,S){
         remap:'remapX',remapX:'remapX',remapY:'remapY',remapZ:'remapZ',scrollSpeed:'scrollSpeed',
         positionAmount:'positionAmount',rotationAmount:'rotationAmount',sizeAmount:'sizeAmount'};
     const options={separateAxes:'axes',multiplyDragByParticleSize:'bySize',multiplyDragByParticleVelocity:'bySpeed'};
+    function spriteFrame(s,image){
+        if(!s)return image;
+        const fallback=[0,0,1,1],tex=S.visual.texture(s.texture);
+        const width=tex?.sourceWidth||tex?.width,height=tex?.sourceHeight||tex?.height;
+        let uv=fallback;
+        if(s.particleUV)uv=s.particleUV.slice();
+        else if(s.uv?.length===4){
+            const [w,h,x,y]=s.uv;
+            uv=[x,y,x+w,y+h];
+        }else if((s.textureRect||s.rect)&&width&&height){
+            const [x,y,w,h]=s.textureRect||s.rect;
+            uv=[x/width,y/height,(x+w)/width,(y+h)/height];
+        }
+        return {texture:s.texture,uv};
+    }
+    function updateSheet(c,sheet,name,args){
+        const a=args[0],slots=sheet.slots||=[-1];
+        if(name==='get_spriteCount')return slots.length;
+        if(name!=='AddSprite'&&(a<0||a>=slots.length))
+            throw S.exception('Sprite index exceeds the texture sheet','System.ArgumentOutOfRangeException');
+        if(name==='GetSprite')return S.visual.sprites[slots[a]]||null;
+        if(name==='AddSprite'){
+            if(slots.length===1&&slots[0]===-1)slots[0]=a?.index??-1;
+            else slots.push(a?.index??-1);
+        }else if(name==='SetSprite')slots[a]=args[1]?.index??-1;
+        else if(name==='RemoveSprite')slots.splice(a,1);
+        const image=c.image||c.frames[0];
+        c.frames=slots.map(id=>S.visual.sprites[id]).filter(Boolean).map(sprite=>spriteFrame(sprite,image));
+        if(!c.frames.length)c.frames.push(image);
+    }
     function moduleCall(f,type,name,x,args){
         const c=f.cfg,read=name.startsWith('get_'),a=args[0],k=name.slice(4);
         let fields,settings=c;
@@ -306,6 +400,14 @@ function polyParticleApi(M,S){
             owner[key]=colors(a);
         }
         switch(type){
+            case 'ParticleSystem+TrailModule':{
+                settings=fx.trails.settings(f);
+                if(k==='colorOverLifetime'||k==='colorOverTrail')return ink(settings,k);
+                if(k==='textureScale')return interval(settings,k,[1,1]);
+                if(k!=='lifetime'&&k!=='lifetimeMultiplier'&&k!=='widthOverTrail'&&k!=='widthOverTrailMultiplier')
+                    return fx.trails.option(f,k,read,a);
+                fields={lifetime:'lifetime',widthOverTrail:'widthOverTrail'};break;
+            }
             case 'ParticleSystem+ShapeModule':
                 settings=c.shape||(c.shape={...defaultShape(),enabled:false});
                 if(!k.includes('Speed'))return shapeParam(c,k,read,a);
@@ -339,9 +441,17 @@ function polyParticleApi(M,S){
                     if(c.frame==null)c.frame={factor:.9999,max:S.curves.decode({$curve:[[0,0,1,1],[1,1,1,1]]})};
                 }
                 const sheet=c.sheet;
+                c.image??=c.frames[0];
                 if(k==='speedRange')return interval(sheet,'range',[0,1]);
-                if(k==='cycleCount')return prop('cycles',c.cycles??1);
-                if(k==='spriteCount')return sheet.mode===1?c.frames.length:0;
+                if(k==='cycleCount'){
+                    if(read)return c.cycles??1;
+                    c.cycles=Math.max(0,a|0);return;
+                }
+                if(k==='spriteCount'||name.endsWith('Sprite'))return updateSheet(c,sheet,name,args);
+                if(k==='uvChannelMask'){
+                    if(read)return sheet.uvChannelMask??-1;
+                    sheet.uvChannelMask=a|0;return;
+                }
                 if(k.startsWith('frameOverTime')||k.startsWith('startFrame')){
                     fields={frameOverTime:'frame',startFrame:'startFrame'};break;
                 }
@@ -487,6 +597,12 @@ function polyParticleApi(M,S){
                 else raw.factor=a;
             }else if(read)return curve(raw);
             else settings[field]=pack(a);
+            if(field==='startFrame'||field==='frame'){
+                const entry=settings[field],limit=x=>clamp(x,0,.9999);
+                if(typeof entry==='number')settings[field]=limit(entry);
+                else if(Array.isArray(entry))settings[field]=entry.map(limit);
+                else entry.factor=limit(entry.factor);
+            }
             return;
         }
         if(fields===turbulence){
@@ -507,12 +623,20 @@ function polyParticleApi(M,S){
         if(type===burstType)return burstCall(name,target,x,args);
         if(type===curveType||type===paintType)return range(type,name,target,x,args);
         if(type===paramsType||type===particleType)return particle(type,name,x,args[0]);
-        const f=x.$node.fx;
-        if(type==='ParticleSystem+CustomDataModule'){
-            if(name==='get_enabled')return +!!f.cfg.customEnabled;
-            f.cfg.customEnabled=!!args[0];return;
+        if(type==='ParticleSystem+Trails'){
+            if(name==='get_capacity')return x.capacity;
+            if(args[0]<0)throw S.exception('Expected nonnegative capacity','System.ArgumentOutOfRangeException');
+            x.capacity=args[0]|0;
+            if(target?.$ref)S.write(target,x);
+            return;
         }
+        const f=x.$node.fx;
+        if(type==='ParticleSystem+CustomDataModule')return custom(f,name,args);
         if(type!=='ParticleSystem')return moduleCall(f,type,name,x,args);
+        if(name==='get_trails')return {$type:'ParticleSystem+TrailModule',$node:f.n};
+        if(name==='GetTrails')return fx.trails.capture(f,args[0]);
+        if(name==='SetTrails')return fx.trails.restore(f,args[0]);
+        if(name==='SetParticlesAndTrails')return transfer(f,name,[args[0],args[2],args[3],args[1]]);
         if(name==='get_customData')return {$type:'ParticleSystem+CustomDataModule',$node:f.n};
         if(name==='GetCustomParticleData'||name==='SetCustomParticleData'){
             const [list,stream]=args;
@@ -545,7 +669,7 @@ function polyParticleApi(M,S){
         const p=raw.$particle;
         return {$type:particleType,$struct:true,position:v(...p[0]),velocity:v(...p[1]),animatedVelocity:v(...p[2]),
             remainingLifetime:S.decode(p[3]),startLifetime:S.decode(p[4]),startColor:color(...p[5]),randomSeed:p[6],
-            startSize3D:v(...p[7]),rotation3D:v(...p[8]),angularVelocity3D:v(...p[9])};
+            startSize3D:v(...p[7]),rotation3D:v(...p[8]),angularVelocity3D:v(...p[9]),axisOfRotation:p[10]?v(...p[10]):v()};
     }
     return {call,override,zero,decode,addEmitter,renderer};
 }

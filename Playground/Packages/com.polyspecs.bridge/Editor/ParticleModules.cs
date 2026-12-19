@@ -10,7 +10,7 @@ namespace PolySpecs.Editor
     {
         // Only keep dormant settings if the compiled program can read or
         // enable the module. Unity remembers them across an enabled toggle.
-        readonly List<(JObject emitter,PS system)> moduleSources=new List<(JObject,PS)>();
+        readonly List<(JObject node,JObject emitter,PS system,string path)> moduleSources=new List<(JObject,JObject,PS,string)>();
 
         static void ParticleMotion(JObject em,PS system,bool velocity,bool force)
         {
@@ -80,12 +80,32 @@ namespace PolySpecs.Editor
             return row;
         }
 
+        void ParticleSprites(JObject em,PS ps)
+        {
+            var atlas=ps.textureSheetAnimation;
+            AtlasSettings(em,atlas);
+            var slots=new JArray();
+            var frames=new JArray();
+            for(int i=0;i<atlas.spriteCount;i++){
+                var sprite=atlas.GetSprite(i);
+                int id=assets.SpriteId(sprite);
+                slots.Add(id);
+                if(id<0)continue;
+                var uv=UnityEngine.Sprites.DataUtility.GetOuterUV(sprite);
+                var coords=new JArray(uv.x,uv.y,uv.z,uv.w);
+                assets.sprites[id]["particleUV"]=coords;
+                frames.Add(new JObject{{"texture",assets.TextureId(sprite.texture)},{"uv",coords}});
+            }
+            em["sheet"]["slots"]=slots;
+            if(atlas.mode==ParticleSystemAnimationMode.Sprites&&frames.Count>0)em["frames"]=frames;
+        }
+
         static void AtlasSettings(JObject em,PS.TextureSheetAnimationModule atlas)
         {
             em["sheet"]=new JObject{
                 {"enabled",atlas.enabled},{"time",(int)atlas.timeMode},{"mode",(int)atlas.mode},
                 {"animation",(int)atlas.animation},{"rowMode",(int)atlas.rowMode},{"rowIndex",atlas.rowIndex},
-                {"fps",atlas.fps},{"range",V(atlas.speedRange)},{"x",atlas.numTilesX},{"y",atlas.numTilesY}
+                {"uvChannelMask",(int)atlas.uvChannelMask},{"fps",atlas.fps},{"range",V(atlas.speedRange)},{"x",atlas.numTilesX},{"y",atlas.numTilesY}
             };
             em["cycles"]=atlas.cycleCount;
             em["startFrame"]=Range(atlas.startFrame);
@@ -96,9 +116,74 @@ namespace PolySpecs.Editor
             {"length",r.lengthScale},{"velocity",r.velocityScale},{"free",r.freeformStretching},{"rotate",r.rotateWithStretchDirection}
         };
 
+        void ParticleCustomData(JObject em,PS ps)
+        {
+            var custom=ps.customData;
+            em["customEnabled"]=custom.enabled;
+            var channels=new JArray();
+            foreach(var key in new[]{ParticleSystemCustomData.Custom1,ParticleSystemCustomData.Custom2}){
+                var values=new JArray();
+                for(int i=0;i<4;i++)values.Add(Range(custom.GetVector(key,i)));
+                channels.Add(new JObject{
+                    {"mode",(int)custom.GetMode(key)},{"count",custom.GetVectorComponentCount(key)},
+                    {"values",values},{"color",Tints(custom.GetColor(key))}
+                });
+            }
+            em["customChannels"]=channels;
+        }
+
+        static void ParticleStreams(JObject raw,ParticleSystemRenderer renderer,bool tail)
+        {
+            var streams=new List<ParticleSystemVertexStream>();
+            if(tail)renderer.GetActiveTrailVertexStreams(streams);
+            else renderer.GetActiveVertexStreams(streams);
+            // Explicitly choosing the standard list also changes how Unity
+            // generates trail tangents. Preserve the inspector toggle.
+            using var state=new UnityEditor.SerializedObject(renderer);
+            var flag=state.FindProperty(tail?"m_UseCustomTrailVertexStreams":"m_UseCustomVertexStreams");
+            bool custom=flag?.boolValue??(streams.Count!=4||!streams.TrueForAll(x=>x==ParticleSystemVertexStream.Position||
+                x==ParticleSystemVertexStream.Normal||x==ParticleSystemVertexStream.Color||x==ParticleSystemVertexStream.UV));
+            if(tail||custom)raw["streams"]=new JArray(streams.ConvertAll(x=>(int)x));
+            if(custom)raw["customStreams"]=true;
+        }
+
+        void ParticleTrails(JObject node,JObject em,PS ps,ParticleSystemRenderer renderer,string path)
+        {
+            data["particleTrails"]=true;
+            var t=ps.trails;
+            var raw=new JObject{
+                {"enabled",t.enabled},{"mode",(int)t.mode},{"ratio",t.ratio},{"lifetime",Range(t.lifetime)},
+                {"minVertexDistance",t.minVertexDistance},{"textureMode",(int)t.textureMode},{"textureScale",V(t.textureScale)},
+                {"worldSpace",t.worldSpace},{"dieWithParticles",t.dieWithParticles},{"sizeAffectsWidth",t.sizeAffectsWidth},
+                {"sizeAffectsLifetime",t.sizeAffectsLifetime},{"inheritParticleColor",t.inheritParticleColor},
+                {"colorOverLifetime",Tints(t.colorOverLifetime)},{"widthOverTrail",Range(t.widthOverTrail)},
+                {"colorOverTrail",Tints(t.colorOverTrail)},{"generateLightingData",t.generateLightingData},
+                {"ribbonCount",t.ribbonCount},{"shadowBias",t.shadowBias},
+                {"splitSubEmitterRibbons",t.splitSubEmitterRibbons},{"attachRibbonsToTransform",t.attachRibbonsToTransform}
+            };
+            em["trails"]=raw;
+            if(!renderer)return;
+            ParticleStreams(raw,renderer,true);
+            var material=renderer.trailMaterial;
+            if(!material){
+                if(t.enabled)report.Warn("PS142",path,"Assign a trail material in the Particle System Renderer. Trails without a material have no visible surface.");
+                return;
+            }
+            var surface=assets.Surface(material,path,true);
+            surface["transparent"]=true;
+            ((JArray)node["parts"]).Add(surface);
+            if(t.enabled&&(surface.Value<bool>("lit")||surface["blend"]!=null))
+                report.Warn("PS142",path,"Check the particle trail material. The Lens draws its texture and vertex colors with transparent unlit blending.");
+        }
+
         void ScriptedParticleModules(string program)
         {
             if(scripts.UsesEmitterSources)data["surfaceEmission"]=true;
+            bool trail=program.Contains("ParticleSystem+Trail")||program.Contains("\"get_trails\"")||program.Contains("\"GetTrails\"")||
+                program.Contains("\"SetTrails\"")||program.Contains("SetParticlesAndTrails")||program.Contains("trailMaterial")||
+                program.Contains("VertexStreams")||program.Contains("BakeTrailsMesh")||
+                (program.Contains("\"ParticleSystemRenderer\"")&&program.Contains("\"BakeMesh\""));
+            if(trail)data["particleTrails"]=true;
             if(moduleSources.Count==0)return;
             // All emitters share the same reachable program. Inspect each
             // module once, including those dormant on every authored system.
@@ -110,8 +195,10 @@ namespace PolySpecs.Editor
                     program.Contains("\"get_"+char.ToLowerInvariant(module[0])+module.Substring(1)+"\"");
             }
             bool renderer=program.Contains("\"ParticleSystemRenderer\"");
-            foreach(var (em,ps) in moduleSources){
+            foreach(var (node,em,ps,path) in moduleSources){
+                if(trail&&em["trails"]==null)ParticleTrails(node,em,ps,ps.GetComponent<ParticleSystemRenderer>(),path);
                 var m=ps.main;
+                if(Uses("CustomData")&&em["customChannels"]==null)ParticleCustomData(em,ps);
                 if(Uses("Main")){
                     em["height"]=Range(m.startSizeY);em["depth"]=Range(m.startSizeZ);
                     em["size3D"]=m.startSize3D;
@@ -122,7 +209,7 @@ namespace PolySpecs.Editor
                 if(Uses("Shape")&&(!ps.shape.enabled||scripts.UsesEmitterSources))em["shape"]=ParticleShape(ps.shape);
                 ParticleMotion(em,ps,Uses("VelocityOverLifetime")&&!ps.velocityOverLifetime.enabled,
                     Uses("ForceOverLifetime")&&!ps.forceOverLifetime.enabled);
-                if(Uses("TextureSheetAnimation"))AtlasSettings(em,ps.textureSheetAnimation);
+                if(Uses("TextureSheetAnimation"))ParticleSprites(em,ps);
                 if(Uses("SizeOverLifetime")){
                     var size=ps.sizeOverLifetime;
                     em["sizeOn"]=size.enabled;em["sizeAxes"]=size.separateAxes;

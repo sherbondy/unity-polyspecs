@@ -114,7 +114,14 @@ function polyTurbulence(M,S){
         p.spin+=flow.z*value(n.rotationAmount,t,k)*M.rad*dt;
         // Mesh only. Particle.GetCurrentSize does not include this gain.
         p.noiseScale=Math.max(0,1+flow.x*value(n.sizeAmount,t,k));
-        return M.scale(flow,2*value(n.positionAmount,t,k));
+        // Shader streams report the field before positionAmount, even
+        // when noise only affects size or rotation.
+        const impulse=M.scale(flow,2);
+        if(S.doc.particleTrails){
+            p.noiseImpulse=impulse;
+            p.noiseSum=M.add(p.noiseSum||M.v(),M.scale(impulse,dt));
+        }
+        return M.scale(impulse,value(n.positionAmount,t,k));
     }
     function defaults(){
         const linear=()=>({factor:1,max:S.curves.decode({$curve:[[0,-1,2,2],[1,1,2,2]]})});

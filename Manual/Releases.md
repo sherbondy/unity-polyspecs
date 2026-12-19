@@ -1,8 +1,8 @@
 # Current release
 
-PolySpecs 0.45.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
+PolySpecs 0.46.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
 
-[Connect a settings menu](InputMenus.md) with keyboard, gamepad and pointer actions. Follow a new binding into play, adjust sensitivity and compare 25 observations from Unity’s Rebinding UI scene with the signed 2.70 MB Lens. The [Simulator run](Performance.md#compare-simulator-runs) averaged 30.03 fps with a frame p95 of 36.08 ms. Check hardware input, lighting and timing on glasses.
+[Build a particle trail](RibbonFlight.md) and inspect its geometry in the browser. The signed 0.85 MB Ribbon Flight Lens matched the 24 Unity checkpoints and averaged 30.00 fps with a 35.59 ms frame p95. The [Rebinding UI game](InputMenus.md) fired a shot, recycled the projectile and drew 50 trails at impact. Its [impact window](Performance.md#compare-simulator-runs) averaged 29.92 fps with a 39.41 ms frame p95. Both runs used the Simulator. Check timing on glasses.
 
 ## Compatibility at a glance
 
@@ -12,7 +12,7 @@ Top priorities include [2D physics](Physics.md#read-the-comparisons) · [Happy H
 
 Unity 6000.7.1f1 passed 170 [Edit Mode](../Validation/edit-mode.json) and 73 [Play Mode](../Validation/play-mode.json) checks. The 22 signed [Arcade builds](../Validation/arcade.json) range from 0.94 to 2.23 MB. The benchmark also includes results from earlier Unity versions.
 
-In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.08 fps with native Box2D and 29.85 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 29.97 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged 30.01 fps with a frame p95 of 35.73 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
+In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.08 fps with native Box2D and 29.85 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 29.97 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged 30.06 fps with a frame p95 of 35.57 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
 
 The [Updraft flight](Performance.md#inspect-a-flight) completed three deliveries in the Simulator. It missed the 30 fps average target at **29.01 fps** over 261 intervals. Frame p95 was 37.20 ms, above the 33.3 ms budget. Device performance remains a separate check.
 

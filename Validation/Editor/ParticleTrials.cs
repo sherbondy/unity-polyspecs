@@ -51,16 +51,27 @@ try{
     sm.startColor=new PS.MinMaxGradient(Color.cyan,new Color(.65f,.5f,1));
     var ss=stream.shape;ss.enabled=true;ss.shapeType=ParticleSystemShapeType.Circle;ss.radius=.14f;
     var emission=stream.emission;emission.rateOverTime=20;emission.SetBursts(new PS.Burst[0]);
+    var probe=new PS.Particle[64];var details=new List<object>();
+    void Read(int step){
+        var active=pulse.GetParticles(probe);
+        var head=active>0?probe[0]:default;
+        var streamCount=stream.GetParticles(probe);
+        details.Add(new {frame=step,pulse=active,stream=streamCount,
+            remaining=head.remainingLifetime,alpha=active>0?(int)head.GetCurrentColor(pulse).a:0,
+            streamAges=probe.Take(streamCount).Select(a=>a.remainingLifetime).ToArray()});
+    }
     var opts=new PolySpecs.Editor.BuildOptions{packageId="dev.polyspecs.tests.particles",includeAudio=false};
     var report=LensBuild.Build(dir,opts);
     if(!report.accepted)return new{dir,report.issues};
     var rows=new List<object>();
     for(int i=0;i<120;i++){
         pulse.Simulate(1f/60,false,i==0,false);stream.Simulate(1f/60,false,i==0,false);
+        Read(i+1);
         rows.Add(new{frame=i+1,pulse=pulse.particleCount,stream=stream.particleCount});
     }
     File.WriteAllText(dir+"/reference.json",JsonConvert.SerializeObject(rows));
     File.WriteAllText("Builds/latest-particles.txt",dir);
+    File.WriteAllText(dir+"/particle-age.json",JsonConvert.SerializeObject(details));
     return new{dir,report.accepted,report.methods,report.packageBytes,report.issues};
 }finally{
     SceneManager.SetActiveScene(previous);

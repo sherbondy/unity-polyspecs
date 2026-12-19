@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "25e9309d1594e83a4d24c7f85617abc8c0dffc166624be419df44d88ba319165",
+  "sourcesSha256": "b6b089c58f2160ec985aad56ef6092dd9b92eac374c6325f49aa77b9c9336087",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 11130,
-      "matchingNameUnused": 9170
+      "matchingName": 11223,
+      "matchingNameUnused": 9263
     },
     "Unity packages": {
       "methods": 35861,
@@ -27619,6 +27619,11 @@
           0,
           0
         ],
+        "GetTrails": [
+          2,
+          0,
+          0
+        ],
         "IsAlive": [
           2,
           0,
@@ -27641,6 +27646,16 @@
         ],
         "SetParticles": [
           6,
+          0,
+          0
+        ],
+        "SetParticlesAndTrails": [
+          6,
+          0,
+          0
+        ],
+        "SetTrails": [
+          1,
           0,
           0
         ],
@@ -27770,6 +27785,11 @@
           0
         ],
         "get_time": [
+          1,
+          0,
+          0
+        ],
+        "get_trails": [
           1,
           0,
           0
@@ -28134,6 +28154,46 @@
         0
       ],
       "members": {
+        "GetColor": [
+          1,
+          0,
+          0
+        ],
+        "GetMode": [
+          1,
+          0,
+          0
+        ],
+        "GetVector": [
+          1,
+          0,
+          0
+        ],
+        "GetVectorComponentCount": [
+          1,
+          0,
+          0
+        ],
+        "SetColor": [
+          1,
+          0,
+          0
+        ],
+        "SetMode": [
+          1,
+          0,
+          0
+        ],
+        "SetVector": [
+          1,
+          0,
+          0
+        ],
+        "SetVectorComponentCount": [
+          1,
+          0,
+          0
+        ],
         "get_enabled": [
           1,
           0,
@@ -28247,6 +28307,11 @@
           0,
           0
         ],
+        "ResetAxisOfRotation": [
+          1,
+          0,
+          0
+        ],
         "ResetMeshIndex": [
           1,
           0,
@@ -28298,6 +28363,11 @@
           0
         ],
         "get_applyShapeToPosition": [
+          1,
+          0,
+          0
+        ],
+        "get_axisOfRotation": [
           1,
           0,
           0
@@ -28363,6 +28433,11 @@
           0
         ],
         "set_applyShapeToPosition": [
+          1,
+          0,
+          0
+        ],
+        "set_axisOfRotation": [
           1,
           0,
           0
@@ -29788,6 +29863,11 @@
           0,
           0
         ],
+        "get_axisOfRotation": [
+          1,
+          0,
+          0
+        ],
         "get_position": [
           1,
           0,
@@ -29849,6 +29929,11 @@
           0
         ],
         "set_angularVelocity3D": [
+          1,
+          0,
+          0
+        ],
+        "set_axisOfRotation": [
           1,
           0,
           0
@@ -30787,6 +30872,26 @@
         0
       ],
       "members": {
+        "AddSprite": [
+          1,
+          0,
+          0
+        ],
+        "GetSprite": [
+          1,
+          0,
+          0
+        ],
+        "RemoveSprite": [
+          1,
+          0,
+          0
+        ],
+        "SetSprite": [
+          1,
+          0,
+          0
+        ],
         "get_animation": [
           1,
           0,
@@ -30867,6 +30972,11 @@
           0,
           0
         ],
+        "get_uvChannelMask": [
+          1,
+          0,
+          0
+        ],
         "set_animation": [
           1,
           0,
@@ -30938,6 +31048,259 @@
           0
         ],
         "set_timeMode": [
+          1,
+          0,
+          0
+        ],
+        "set_uvChannelMask": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "ParticleSystem+TrailModule": {
+      "totals": [
+        44,
+        0,
+        0
+      ],
+      "members": {
+        "get_attachRibbonsToTransform": [
+          1,
+          0,
+          0
+        ],
+        "get_colorOverLifetime": [
+          1,
+          0,
+          0
+        ],
+        "get_colorOverTrail": [
+          1,
+          0,
+          0
+        ],
+        "get_dieWithParticles": [
+          1,
+          0,
+          0
+        ],
+        "get_enabled": [
+          1,
+          0,
+          0
+        ],
+        "get_generateLightingData": [
+          1,
+          0,
+          0
+        ],
+        "get_inheritParticleColor": [
+          1,
+          0,
+          0
+        ],
+        "get_lifetime": [
+          1,
+          0,
+          0
+        ],
+        "get_lifetimeMultiplier": [
+          1,
+          0,
+          0
+        ],
+        "get_minVertexDistance": [
+          1,
+          0,
+          0
+        ],
+        "get_mode": [
+          1,
+          0,
+          0
+        ],
+        "get_ratio": [
+          1,
+          0,
+          0
+        ],
+        "get_ribbonCount": [
+          1,
+          0,
+          0
+        ],
+        "get_shadowBias": [
+          1,
+          0,
+          0
+        ],
+        "get_sizeAffectsLifetime": [
+          1,
+          0,
+          0
+        ],
+        "get_sizeAffectsWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_splitSubEmitterRibbons": [
+          1,
+          0,
+          0
+        ],
+        "get_textureMode": [
+          1,
+          0,
+          0
+        ],
+        "get_textureScale": [
+          1,
+          0,
+          0
+        ],
+        "get_widthOverTrail": [
+          1,
+          0,
+          0
+        ],
+        "get_widthOverTrailMultiplier": [
+          1,
+          0,
+          0
+        ],
+        "get_worldSpace": [
+          1,
+          0,
+          0
+        ],
+        "set_attachRibbonsToTransform": [
+          1,
+          0,
+          0
+        ],
+        "set_colorOverLifetime": [
+          1,
+          0,
+          0
+        ],
+        "set_colorOverTrail": [
+          1,
+          0,
+          0
+        ],
+        "set_dieWithParticles": [
+          1,
+          0,
+          0
+        ],
+        "set_enabled": [
+          1,
+          0,
+          0
+        ],
+        "set_generateLightingData": [
+          1,
+          0,
+          0
+        ],
+        "set_inheritParticleColor": [
+          1,
+          0,
+          0
+        ],
+        "set_lifetime": [
+          1,
+          0,
+          0
+        ],
+        "set_lifetimeMultiplier": [
+          1,
+          0,
+          0
+        ],
+        "set_minVertexDistance": [
+          1,
+          0,
+          0
+        ],
+        "set_mode": [
+          1,
+          0,
+          0
+        ],
+        "set_ratio": [
+          1,
+          0,
+          0
+        ],
+        "set_ribbonCount": [
+          1,
+          0,
+          0
+        ],
+        "set_shadowBias": [
+          1,
+          0,
+          0
+        ],
+        "set_sizeAffectsLifetime": [
+          1,
+          0,
+          0
+        ],
+        "set_sizeAffectsWidth": [
+          1,
+          0,
+          0
+        ],
+        "set_splitSubEmitterRibbons": [
+          1,
+          0,
+          0
+        ],
+        "set_textureMode": [
+          1,
+          0,
+          0
+        ],
+        "set_textureScale": [
+          1,
+          0,
+          0
+        ],
+        "set_widthOverTrail": [
+          1,
+          0,
+          0
+        ],
+        "set_widthOverTrailMultiplier": [
+          1,
+          0,
+          0
+        ],
+        "set_worldSpace": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "ParticleSystem+Trails": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "get_capacity": [
+          1,
+          0,
+          0
+        ],
+        "set_capacity": [
           1,
           0,
           0
@@ -31331,6 +31694,46 @@
         0
       ],
       "members": {
+        "BakeMesh": [
+          4,
+          0,
+          0
+        ],
+        "BakeTrailsMesh": [
+          4,
+          0,
+          0
+        ],
+        "GetActiveTrailVertexStreams": [
+          1,
+          0,
+          0
+        ],
+        "GetActiveVertexStreams": [
+          1,
+          0,
+          0
+        ],
+        "SetActiveTrailVertexStreams": [
+          1,
+          0,
+          0
+        ],
+        "SetActiveVertexStreams": [
+          1,
+          0,
+          0
+        ],
+        "get_activeTrailVertexStreamsCount": [
+          1,
+          0,
+          0
+        ],
+        "get_activeVertexStreamsCount": [
+          1,
+          0,
+          0
+        ],
         "get_alignment": [
           1,
           0,
@@ -31356,6 +31759,11 @@
           0,
           0
         ],
+        "get_normalDirection": [
+          1,
+          0,
+          0
+        ],
         "get_pivot": [
           1,
           0,
@@ -31372,6 +31780,11 @@
           0
         ],
         "get_sortMode": [
+          1,
+          0,
+          0
+        ],
+        "get_trailMaterial": [
           1,
           0,
           0
@@ -31401,6 +31814,11 @@
           0,
           0
         ],
+        "set_normalDirection": [
+          1,
+          0,
+          0
+        ],
         "set_pivot": [
           1,
           0,
@@ -31417,6 +31835,11 @@
           0
         ],
         "set_sortMode": [
+          1,
+          0,
+          0
+        ],
+        "set_trailMaterial": [
           1,
           0,
           0

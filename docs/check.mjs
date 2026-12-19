@@ -17,6 +17,8 @@ import {checkSummary} from '../tools/release-summary.mjs';
 import {clothFrames} from '../tools/cloth-traces.mjs';
 import {checkManual} from './check-manual.mjs';
 import {recordings} from './recordings.mjs';
+import {verifyFlight} from '../tools/particle-trails.mjs';
+import {verifyShot} from '../tools/rebinding-shot.mjs';
 import {verifyRemapping,verifyInputValues} from '../tools/remapping.mjs';
 import {verifyComposition,verifyKeyLayout} from '../tools/composition.mjs';
 import {verifyBadge} from '../tools/badge.mjs';
@@ -216,6 +218,35 @@ assert(get('/bindings/unityengine-xr-interaction-toolkit-interactors/index.html'
 assert(get('/controls/index.html').includes('data-updraft'));
 assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
+    const page=get('/trails/index.html');
+    assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
+    assert(get('/index.html').includes('href="/trails/" aria-label="Inspect recorded particle trails and ribbons"'));
+    const data=JSON.parse(page.match(/<script type="application\/json" data-frames>(.*?)<\/script>/)[1]);
+    const ref=json('/reports/ribbon-flight-reference.json');
+    assert.deepEqual(ref,JSON.parse(readFileSync('Validation/ribbon-flight.json','utf8')));
+    assert.equal(get('/examples/RibbonFlight.cs.txt'),readFileSync('Validation/Runtime/RibbonFlight.cs','utf8'));
+    const run=verifyFlight(json('/reports/ribbon-flight.json'));
+    verifyShot(json('/reports/rebinding-shot.json'));
+    assert.equal(data.length,12);
+    assert.equal(run.comparison.observed.length,data.length*2);
+    for(const [i,row] of data.entries()){
+        const f=ref.frames[i];
+        assert.equal(row.tick,f.tick);
+        assert.equal(row.particles,f.jetCount+f.ribbonCount);
+        assert.equal(row.vertices,f.jet.v.length+f.ribbon.v.length);
+        for(const [j,mesh] of [f.ribbon,f.jet,f.heads].entries()){
+            const m=row.meshes[j];
+            assert.deepEqual(m.indices,mesh.i);
+            assert.equal(m.points.length,mesh.v.length);
+            m.points.forEach((p,k)=>{
+                assert.equal(p.length,8);
+                const expected=[...mesh.v[k].slice(0,2),...mesh.c[k],...mesh.uv[k]];
+                assert(p.every((x,axis)=>Math.abs(expected[axis]-x)<.000001));
+            });
+        }
+    }
+}
+{
     const page=get('/input-menus/index.html');
     assert(page.includes('data-control-demo')&&page.includes('src="/assets/input-menus.js"'));
     const demo=JSON.parse(page.match(/<script type="application\/json" data-samples>(.*?)<\/script>/)[1]);
@@ -257,7 +288,7 @@ assert(get('/performance/index.html').includes('FrameTimingManager'));
     assert(records,'Recordings are missing from the performance guide');
     const sets=JSON.parse(records[1]);
     assert.deepEqual(sets,JSON.parse(JSON.stringify(recordings().sets)));
-    assert.deepEqual(sets.map(s=>s.rows.length),[8,8,6,6,7,10,6,4,94]);
+    assert.deepEqual(sets.map(s=>s.rows.length),[8,8,6,6,7,10,6,4,94,5]);
     assert.equal((page.match(/data-flight data-series=/g)||[]).length,2);
     const reports=new Map();
     for(const {rows} of sets)for(const {report,first,entries,summary} of rows){
@@ -267,7 +298,7 @@ assert(get('/performance/index.html').includes('FrameTimingManager'));
         assert.equal(summary.count,entries.length);
         assert(summary.slowest>=1&&summary.slowest<=entries.length);
     }
-    assert.equal(reports.size,28);
+    assert.equal(reports.size,30);
 }
 assert(get('/bindings/unityengine/index.html').includes('Quality and diagnostics'));
 for(const [slug,poses,size,bound] of [['controls',46,59,1.2e-7],['sockets',10,26,0],['focus',25,28,0]]){

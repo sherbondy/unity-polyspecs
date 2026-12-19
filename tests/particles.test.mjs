@@ -9,25 +9,33 @@ const {v}=polyMath();
 test('120 frames of bursts and continuous emission compared to Unity ParticleSystem.Simulate',()=>{
     const {state:s,tick,script}=fixture();
     const p=script('ParticleProbe'),pulse=s.find('Pulse'),stream=s.find('Current');
-    const delta=[];
+    const details=JSON.parse(readFileSync('Validation/Fixtures/particles/particle-age.json'));
+    assert.equal(details.length,120);
+    assert.equal(ref.length,details.length);
     for(const sample of ref){
         tick();
         // Update reads the last simulation result. The mesh sees this frame's simulation.
         assert.equal(p.count,ref[sample.frame-2]?.pulse??0,'Update '+sample.frame);
         assert.equal(pulse.fx.items.length,sample.pulse,'burst frame '+sample.frame);
-        const n=stream.fx.items.length;
-        if(n!==sample.stream)delta.push(sample.frame);
-        assert(Math.abs(n-sample.stream)<=1,'rate emission drift at '+sample.frame);
+        const d=details[sample.frame-1];
+        assert.deepEqual([d.frame,d.pulse,d.stream],[sample.frame,sample.pulse,sample.stream]);
+        assert.equal(stream.fx.items.length,d.stream,'rate emission frame '+sample.frame);
+        assert.equal(d.streamAges.length,d.stream);
+        for(const [i,current] of stream.fx.items.entries()){
+            const seconds=current.life-current.age;
+            assert(Math.abs(seconds-d.streamAges[i])<1e-6,'stream age at '+sample.frame+' particle '+i);
+        }
         const geo=s.particles.geometry(pulse);
         if(!sample.pulse){assert.equal(geo.size,0);continue}
         const part=[...geo.values()][0];
         assert.equal(part.vertices.length,48*sample.pulse);
         assert.equal(part.indices.length,6*sample.pulse);
         assert(part.vertices.every(Number.isFinite));
-        assert(Math.abs(part.vertices[11]-(1-.75*(sample.frame-1)/42))<1e-5);
+        const particle=pulse.fx.items[0];
+        assert(Math.abs(particle.life-particle.age-d.remaining)<1e-6);
+        assert(Math.abs(255*part.vertices[11]-d.alpha)<=1,'burst alpha at '+sample.frame);
+        assert(Math.abs(part.vertices[11]-(1-.75*sample.frame/42))<1e-5);
     }
-    // The Unity emitter crosses three fractional thresholds one frame later.
-    assert(delta.length<=3,delta.toString());
     assert.equal(p.callbacks,1);
     assert.equal(p.playing,0);
 });

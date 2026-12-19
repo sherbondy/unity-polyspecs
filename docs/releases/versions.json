@@ -216,9 +216,14 @@
   },
   "0.44.0": {
     "title": "Text composition, live editing and the Input System",
-    "source": "bbc9a43e02287552a605764445f6a61117de0d8e"
+    "source": "bbc9a43e02287552a605764445f6a61117de0d8e",
+    "archive": "afc03058ed96d7945941eddd6a01b62feb430266"
   },
   "0.45.0": {
-    "title": "Input System menus and playable rebinding"
+    "title": "Input System menus and playable rebinding",
+    "source": "afc03058ed96d7945941eddd6a01b62feb430266"
+  },
+  "0.46.0": {
+    "title": "Particle trails, ribbons and custom vertex streams"
   }
 }
