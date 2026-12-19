@@ -1,0 +1,94 @@
+.pose-study{
+    --mint:#77eaca;--lemon:#ffe257;--grid:#343d49;
+    container-type:inline-size;
+    background:#171c25;
+    color:#f5f7fb;color-scheme:dark;
+    margin:1.2rem 0 1.6rem;padding:clamp(13px,3%,21px);
+    border-radius:16px;border:1px solid #353e50;
+    font:500 14px/1.5 var(--font);font-variant-numeric:tabular-nums
+}
+.pose-title,.pose-select,.pose-tools,.pose-foot,.pose-cursor{
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px
+}
+.pose-title{color:#b8c4d6;font:500 12px/1.4 var(--mono)}
+.pose-title span:first-child{color:var(--mint)}
+.pose-select{margin:16px 0 11px;gap:12px}
+.pose-select span,.pose-cursor span{font-size:13px;color:#c3cbd9}
+.pose-study select{
+    font:550 14px/1.4 var(--mono);padding:10px 8px;flex:1 1 230px;
+    width:100%;max-width:100%;min-width:0;text-overflow:ellipsis;
+    border-radius:8px;border:1px solid #414b5b;background:#232b38;color:inherit
+}
+.pose-tools [role=group]{
+    background:#0e131b;border-radius:9px;
+    display:flex;gap:3px;padding:3px;max-width:100%;flex:1 0 auto
+}
+.pose-tools button,.pose-foot button{
+    color:#c4cddd;font:550 13px/1.25 var(--font);flex:1;
+    border:0;background:none;cursor:pointer;border-radius:6px;min-height:34px
+}
+.pose-tools button{white-space:nowrap;padding:6px 10px}
+.pose-tools button[aria-pressed=true]{background:#303c4c;color:white}
+.pose-tools button:hover,.pose-foot button:hover{background:#36445a;color:white}
+.pose-study :is(input,button,select):focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.pose-study p.pose-note{font:450 14px/1.5 var(--font);margin:14px 0 18px;color:#cbd4df}
+.pose-score{
+    display:grid;grid-template-columns:1fr 1fr auto;gap:12px;
+    border-top:1px solid var(--grid);padding:15px 0 22px
+}
+.pose-score small{font-size:13px;color:#d3dbeb;display:flex;align-items:center;gap:7px}
+.pose-score span:not(:last-child) small:before{content:'';width:9px;height:9px;border-radius:2px;background:var(--mint)}
+.pose-score span:nth-child(2) small:before{background:var(--lemon)}
+.pose-score span:last-child{border-left:1px solid var(--grid);padding-left:20px}
+.pose-score strong{display:block;font:550 clamp(17px,4.5cqw,26px)/1.3 var(--font);letter-spacing:-.035em;margin-top:3px;color:#f6f9fc}
+.pose-score strong.is-over{color:#ffab91}
+.pose-graph{display:flex;gap:10px;position:relative;margin-bottom:25px}
+.pose-axis{
+    min-width:5.4ch;white-space:nowrap;font:500 11px/1 var(--mono);color:#bac5d5;
+    display:flex;flex-direction:column;justify-content:space-between;align-items:end;margin:-5px 0
+}
+.pose-bars{
+    height:clamp(128px,29cqw,203px);flex:1;position:relative;
+    display:grid;grid-template-columns:repeat(11,minmax(0,1fr));
+    background:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 25%;
+    box-shadow:0 1px var(--grid);cursor:crosshair
+}
+.pose-bars>[data-limit-line]:not([hidden]){
+    position:absolute;left:0;right:0;border-top:1px dashed #aab8d4;z-index:1;pointer-events:none
+}
+.pose-bars>div{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:5%;border-radius:3px}
+.pose-bars>div:hover,.pose-bars>div.is-current{background:#8badff18}
+.pose-bars div i{display:block;width:27%;background:var(--mint);border-radius:3px 3px 0 0;opacity:.72}
+.pose-bars div i.nonzero{min-height:1px}
+.pose-bars div i:nth-child(2){background:var(--lemon)}
+.pose-bars .is-current i,.pose-bars div:hover i{opacity:1}
+.pose-bars div span{
+    position:absolute;bottom:-19px;white-space:nowrap;width:max-content;font:500 11px/1 var(--mono);color:#aebacb;left:50%;transform:translateX(-50%)
+}
+.pose-bars .is-current span{color:white;font-weight:bold}
+.pose-cursor{gap:12px;margin-top:36px}
+.pose-cursor input{
+    width:auto;min-width:80px;flex:1;margin:0;height:26px;cursor:pointer;accent-color:var(--mint)
+}
+.pose-foot{margin-top:5px}
+.pose-foot output{font:500 13px/1.3 var(--mono);color:white}
+.pose-foot button{padding:4px 9px;border:1px solid #414c60;flex:0 0 auto}
+@container (width<498px){
+    .pose-tools [role=group]{width:100%}
+    .pose-title,.pose-tools button,.pose-score small{font-size:12px}
+    .pose-score{gap:6px}
+    .pose-score span:last-child{padding-left:12px}
+    .pose-bars div i{width:34%;border-radius:2px 2px 0 0}
+    .pose-study select{font-size:12px}
+    .pose-foot output{font-size:12px}
+}
+@container (width<335px){
+    .pose-study .pose-title{font-size:11px}
+    .pose-tools button{white-space:normal;font-size:12px;padding:5px 7px}
+    .pose-score span:last-child{padding-left:8px}
+    .pose-score strong{font-size:15px}
+    .pose-score small{font-size:11px;gap:4px}
+    .pose-bars>div:nth-of-type(even):not(.is-current) span{visibility:hidden}
+    .pose-graph{gap:4px}
+    .pose-foot button{font-size:12px;padding:3px 6px}
+}

@@ -5,7 +5,7 @@ Use a Unity AssetBundle to load content after startup. PolySpecs reads the Unity
 ## Prepare a bundle
 
 1. In Unity, create a text file called `Readme.txt` and a static mesh prefab called `Lantern.prefab`. Assign both assets to a bundle called `journey` in the Inspector.
-2. Build with [BuildPipeline.BuildAssetBundles](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/BuildPipeline.BuildAssetBundles.html). Start with the Unity 6.7 LTS macOS target, embedded type trees and `ChunkBasedCompression`. Keep the build output outside `Assets`.
+2. Build with [BuildPipeline.BuildAssetBundles](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/BuildPipeline.BuildAssetBundles.html). Check the archive format first. The reader accepts UnityFS 6–8 with serialized format 22. Unity 6.7 produces UnityFS 9 with format 26 on macOS, which this build cannot load. For a new Unity 6.7 game, include assets directly in the scene or use [Resources](LocalAssets.md). For a compatible archive, use embedded type trees and `ChunkBasedCompression`. Keep the build output outside `Assets`.
 3. Copy the `journey` file into `Assets/StreamingAssets`. For delivery over HTTPS, upload it to your own service instead and [allow the origin](Requests.md#allow-a-destination).
 4. In **Tools / PolySpecs / Build and Preview**, choose **Standalone game** and enable **Include native module**. Build and check `report.json` for **PS355**, the native library size and the final package size.
 

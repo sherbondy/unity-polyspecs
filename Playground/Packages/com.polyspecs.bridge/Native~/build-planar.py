@@ -127,6 +127,11 @@ struct b2PolySettings
         text = replace(text, key, 'void b2PolyCells(b2Contact**,int);\n'+key)
         first='contactSolverDef.contacts = m_contacts;'
         text = text.replace(first, 'b2PolyCells(m_contacts,m_contactCount);\n\t'+first,1)
+        impact = 'b2Assert(toiIndexA < m_bodyCount);'
+        text = replace(text, impact, '''// Keep the contact that selected the impact in slot zero.
+    // Other cells in the same pair follow ordinary constraint order.
+    if (m_contactCount > 2) b2PolyCells(m_contacts + 1, m_contactCount - 1);
+    b2Assert(toiIndexA < m_bodyCount);''')
         marker = 'void b2Island::SolveTOI('
         a, b = text.split(marker)
         def limits(part, name):

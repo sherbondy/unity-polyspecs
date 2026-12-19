@@ -221,9 +221,14 @@
   },
   "0.45.0": {
     "title": "Input System menus and playable rebinding",
-    "source": "afc03058ed96d7945941eddd6a01b62feb430266"
+    "source": "afc03058ed96d7945941eddd6a01b62feb430266",
+    "archive": "de93c456f75fac1070e458b5f50e1f0b68496fb8"
   },
   "0.46.0": {
-    "title": "Particle trails, ribbons and custom vertex streams"
+    "title": "Particle trails, ribbons and custom vertex streams",
+    "source": "de93c456f75fac1070e458b5f50e1f0b68496fb8"
+  },
+  "0.47.0": {
+    "title": "2D physics and Unity player registration order"
   }
 }

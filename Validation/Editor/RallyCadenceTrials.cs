@@ -26,13 +26,13 @@ try{
         var report=LensBuild.Build(Path.Combine(dir,label),new BuildOptions{
             packageId="dev.polyspecs.trial."+label.Replace("-",""),
             physics2D=accelerated?PhysicsBackend2D.Accelerated:PhysicsBackend2D.Box2D,
-            native=true,recordFrameIntervals=true,extension=input
+            native=true,runUnityBuild=true,recordFrameIntervals=true,extension=input
         });
         if(!report.accepted||!report.signatureVerified||report.nativePlanar!=accelerated||
             report.packageBytes>BuildOptions.MaximumBytes)
             throw new InvalidDataException(report.ToJson());
         results.Add(new{label,report.objects,report.methods,report.nativePlanar,report.packageBytes,
-            report.nativeBytes,report.sha256,warnings=report.issues.Count});
+            report.nativeBytes,report.sha256,report.playerPrepared,report.playerRankedScripts,report.playerRankedPhysics,warnings=report.issues.Count});
     }
     return new{dir,results};
 }finally{

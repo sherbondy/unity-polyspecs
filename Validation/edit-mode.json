@@ -475,6 +475,14 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.PlayerLoads2DRootsByTransformAndConstraintsByComponent(22)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.PlayerLoads2DRootsByTransformAndConstraintsByComponent(26)",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.PlayerRanksFollowReferencesEvenWithRepeatedNamesAndAReversedObjectTable",
       "result": "Passed"
     },
@@ -484,6 +492,22 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.ReplacingASceneObjectCannotReuseItsLiveHandle",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.UnknownLayoutOrInvalidScriptPointerFallsBack(25,0,0)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.UnknownLayoutOrInvalidScriptPointerFallsBack(26,1,37)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.UnknownLayoutOrInvalidScriptPointerFallsBack(26,2,0)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.UnknownLayoutOrInvalidScriptPointerFallsBack(27,0,0)",
       "result": "Passed"
     },
     {

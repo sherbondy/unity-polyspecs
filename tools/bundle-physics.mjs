@@ -1,5 +1,6 @@
 // Build a self-contained Lens module from the exact dependency in package-lock.json.
 import { build } from 'esbuild';
+import { planarFloat } from './planar-float.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
@@ -49,6 +50,18 @@ function axisContact(a,xf,b,yf){
 }
 function polygonContacts(js){
     const lines=[
+        // When polygon B supplies the reference face, swap both features
+        // atomically. Overwriting A first aliases the IDs of distinct points
+        // and reuses the wrong impulse the next time the pair is solved.
+        [`cf.indexA = cf.indexB;
+                cf.indexB = cf.indexA;
+                cf.typeA = cf.typeB;
+                cf.typeB = cf.typeA;`,`
+                const { indexA, typeA } = cf;
+                cf.indexA = cf.indexB;
+                cf.indexB = indexA;
+                cf.typeA = cf.typeB;
+                cf.typeB = typeA;`],
         ['if (separationA > totalRadius) {',
             'const tested = polyA.polyBoxBody && polyB.polyBoxBody && Math.abs(separationA-totalRadius)<0.00001 ? '+
             'axisContact(polyA,xfA,polyB,xfB) : null;'+
@@ -173,6 +186,15 @@ function orderCompoundPairs(pairs,count){
     for(let i=0;i<count;i++){
         const p=pairs[i],a=p[0].userData.fixture,b=p[1].userData.fixture;
         if(!a.m_body.polyCompound&&!b.m_body.polyCompound){
+            // For two decomposed polygons, collision calculations are
+            // sensitive to which local frame comes first. Orient the
+            // pair by verified collider order without moving its slot.
+            const xCell=a.m_userData,yCell=b.m_userData;
+            if(xCell?.cell!=null&&yCell?.cell!=null&&a.m_shape.m_type===2&&b.m_shape.m_type===2){
+                const left=xCell.source?.shape.source.proxyOrder,right=yCell.source?.shape.source.proxyOrder;
+                if(left&&right&&left>right){const tmp=p[0];p[0]=p[1];p[1]=tmp}
+                continue;
+            }
             // Only sort newly discovered segments against the same
             // opposing fixture. New pairs do not displace existing
             // contacts on a reversal or reorder unrelated islands.
@@ -206,11 +228,16 @@ function orderCompoundPairs(pairs,count){
     for(let i=0;i<slots.length;i++)pairs[slots[i]]=sorted[i];
 }
 function firstCompoundContact(candidate,prev){
-    // Only break an exact TOI tie. Never move a later impact ahead of
-    // an earlier one, or change the priority of unrelated contact pairs.
+    // Called only on exact time-of-impact ties, with the older contact
+    // first. This is a scan of the contact list, not a sort comparator.
+    if(!prev||candidate===prev)return false;
     let a=candidate.m_fixtureA,b=candidate.m_fixtureB,c=prev.m_fixtureA,d=prev.m_fixtureB;
     if(!(a.m_body.polyCompound||b.m_body.polyCompound)||
        !(c.m_body.polyCompound||d.m_body.polyCompound))return false;
+    // The world prepends new contacts. If two simultaneous impacts
+    // compete for a body, let its earlier registration win. Sorting
+    // the fixtures alone loses the age of an existing contact.
+    if(a.m_body===c.m_body||a.m_body===d.m_body||b.m_body===c.m_body||b.m_body===d.m_body)return true;
     if(compareFixture(a,b)>0){const f=a;a=b;b=f}
     if(compareFixture(c,d)>0){const f=c;c=d;d=f}
     return (compareFixture(a,c)||compareFixture(b,d))<0;
@@ -247,7 +274,14 @@ function islands(js) {
     // reorder the contact that determines a continuous time of impact.
     const marker='contactSolverDef.contacts = this.m_contacts;';
     if(js.split(marker).length!==3)throw Error('Review island contact order');
-    js=js.replace(marker,'orderCells(this.m_contacts,this.m_contactCount);'+marker);
+    let continuous=false;
+    js=js.replaceAll(marker,()=>{
+        // Preserve the primary impact. The remaining polygon cells still
+        // enter the constraints in reverse registration order.
+        const skip=continuous?1:0;
+        continuous=true;
+        return 'orderCells(this.m_contacts,this.m_contactCount,'+skip+');'+marker;
+    });
     js+=`
 // A moving edge or sharp corner supplies independent constraints. Keep
 // the original pair lifetime only when rolling over a continuous seam.
@@ -264,8 +298,8 @@ function rolling(contacts,first,end,left){
     }
     return true;
 }
-function orderCells(contacts,count) {
-    for(let i=0;i<count;){
+function orderCells(contacts,count,start) {
+    for(let i=start;i<count;){
         const a=contacts[i].m_fixtureA.m_userData,b=contacts[i].m_fixtureB.m_userData;
         let end=i+1;
         if(a&&b&&(a.cell!=null||b.cell!=null)){
@@ -327,16 +361,50 @@ function sweptBounds(js){
     if(js.split(key).length!==3)throw Error('Review broad phase prediction');
     return js.replaceAll(key,'2 * displacement.');
 }
+// Preserve the C++ evaluation order for (vB + wB x rB) - vA - wA x rA.
+// Subtracting two precomputed vectors loses the intermediate rounding.
+function relativeVelocity(js) {
+    const expression = /b2_math_1\.b2Vec2\.Subtract\(b2_math_1\.b2Vec2\.AddCrossScalarVec2\(vB, wB, (vcp|cp1|cp2)\.rB, b2_math_1\.b2Vec2\.s_t0\), b2_math_1\.b2Vec2\.AddCrossScalarVec2\(vA, wA, \1\.rA, b2_math_1\.b2Vec2\.s_t1\), (dv[12]?|b2_math_1\.b2Vec2\.s_t0)\)/g;
+    let count=0;
+    js=js.replace(expression,(_,point,out)=>{
+        count++;
+        return out+'.Set(vB.x-wB*'+point+'.rB.y-vA.x+wA*'+point+'.rA.y,'+
+            'vB.y+wB*'+point+'.rB.x-vA.y-wA*'+point+'.rA.x)';
+    });
+    if(count!==5)throw Error('Review Box2D closing velocity');
+    return js;
+}
+function motors(js) {
+    let count=0;
+    js=js.replace(/^ *b2_math_1\.b2Vec2\.Subtract\(b2_math_1\.b2Vec2\.Add\(cB.*this\.m_linearError\);/m,()=>{
+        count++;
+        return `
+            this.m_linearError.x=cB.x+rB.x-cA.x-rA.x;
+            this.m_linearError.y=cB.y+rB.y-cA.y-rA.y;`;
+    });
+    js=js.replace(/^ *b2_math_1\.b2Vec2\.AddScaled\(b2_math_1\.b2Vec2\.Subtract\(b2_math_1\.b2Vec2\.AddCrossScalarVec2\(vB.*this\.m_linearError, Cdot\);/m,()=>{
+        count++;
+        return `
+            Cdot.x=vB.x-wB*this.m_rB.y-vA.x+wA*this.m_rA.y+inv_h*this.m_correctionFactor*this.m_linearError.x;
+            Cdot.y=vB.y+wB*this.m_rB.x-vA.y-wA*this.m_rA.x+inv_h*this.m_correctionFactor*this.m_linearError.y;`;
+    });
+    if(count!==2)throw Error('Review Box2D motor constraints');
+    return js;
+}
+const changes = {
+    dynamic_tree:sweptBounds, broad_phase:broadPhase, world:continuous, island:islands,
+    prismatic_joint:sliders, revolute_joint:hinges, wheel_joint:wheels, motor_joint:motors,
+    collide_edge:adjacent, collide_polygon:polygonContacts, contact:manifold,
+    contact_solver:js=>relativeVelocity(contacts(js)),
+};
 const physics = {
     name: 'unity-physics2d',
     setup(b) {
-        b.onLoad({filter: /b2_(contact_solver|contact|island|world|broad_phase|dynamic_tree|collide_edge|collide_polygon|wheel_joint|revolute_joint|prismatic_joint)\.js$/}, async ({path}) => {
+        b.onLoad({filter: /b2_[a-z_]+\.js$/}, async ({path}) => {
             const js = await readFile(path, 'utf8');
-            const transform = path.endsWith('dynamic_tree.js') ? sweptBounds : path.endsWith('broad_phase.js') ? broadPhase :
-                path.endsWith('world.js') ? continuous : path.endsWith('island.js') ? islands : path.endsWith('prismatic_joint.js') ? sliders :
-                path.endsWith('revolute_joint.js') ? hinges : path.endsWith('wheel_joint.js') ? wheels : path.endsWith('collide_edge.js') ? adjacent :
-                path.endsWith("b2_collide_polygon.js") ? polygonContacts : path.endsWith("b2_contact.js") ? manifold : contacts;
-            return { contents: transform(js), loader: 'js' };
+            const name = path.match(/b2_([a-z_]+)\.js$/)[1];
+            const adjusted = Object.hasOwn(changes,name) ? changes[name](js) : js;
+            return { contents: planarFloat(adjusted,path), loader: 'js' };
         });
     }
 };
@@ -347,7 +415,7 @@ const { outputFiles } = await build({
     // Only Box2D's optional profile counters use the browser timer.
     define: { 'performance.now': 'Date.now' }, lineLimit: 1000,
     platform: 'neutral', target: 'es2020', legalComments: 'none', charset: 'ascii',
-    banner: { js: '/*! @box2d/core ' + version + ' | https://github.com/lusito/box2d.ts\nPolySpecs changes: directional contact impulses, joint velocity locks, angular-only hinges, slider limits, suspension mass, adjacent edges, axis-aligned box contact precision, capsule manifolds, edge registration and swept bounds, compound pair order, world settings and substeps, discrete contacts, per-world motion limits, profiling clock.\n' + license + '*/' }
+    banner: { js: '/*! @box2d/core ' + version + ' | https://github.com/lusito/box2d.ts\nPolySpecs changes: directional contact impulses, joint velocity locks, angular-only hinges, slider limits, suspension mass, adjacent edges, axis-aligned box contact precision, capsule manifolds, edge registration and swept bounds, polygon fixture orientation, flipped contact IDs, float arithmetic, motor and contact evaluation order, secondary impact order, compound pair order, world settings and substeps, discrete contacts, per-world motion limits, profiling clock.\n' + license + '*/' }
 });
 const js = outputFiles[0].text;
 if (/\b(?:require|eval|Function)\s*\(/.test(js)) throw Error('Dynamic code in physics bundle');

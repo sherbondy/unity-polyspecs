@@ -126,7 +126,10 @@ try{
         const sources=['Editor/RallyCadenceTrials.cs','Interop/RallyTrace.js'];
         const trace=readFileSync('Validation/Interop/RallyTrace.js','utf8');
         assert(readFileSync(join(folder,'Assets','Bridge.js'),'utf8').includes(trace),'Driving inputs differ from the signed course');
-        proof.comparison={...rallySummary(prints,backend),sources:Object.fromEntries(
+        assert(report.playerPrepared&&!report.issues.some(x=>x.code==='PS350'),'Rally needs a complete desktop registration table');
+        const registration={scripts:report.playerRankedScripts,physics:report.playerRankedPhysics};
+        assert(registration.scripts>0&&registration.physics>0);
+        proof.comparison={...rallySummary(prints,backend),registration,sources:Object.fromEntries(
             sources.map(k=>[k,hash(readFileSync('Validation/'+k))]))};
     }
     if(measurePhysics){

@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using NUnit.Framework;
+using Newtonsoft.Json.Linq;
 using PolySpecs.Editor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -236,13 +237,15 @@ namespace PolySpecs.Checks.Editor
             while((w.BaseStream.Position&3)!=0)w.Write((byte)0);
         }
         static void Packed(string path,params (long id,int type,Action<BinaryWriter> payload)[] rows)
+            =>PackedVersion(path,22,rows);
+        static void PackedVersion(string path,int format,params (long id,int type,Action<BinaryWriter> payload)[] rows)
         {
             using var file=new BinaryWriter(File.Create(path));
             void Big(long value,int bytes){
                 for(int i=bytes-1;i>=0;i--)file.Write((byte)(value>>(i*8)));
             }
             const int start=2048;
-            file.Write(0L);Big(22,4);file.Write(new byte[12]);
+            file.Write(0L);Big(format,4);file.Write(new byte[12]);
             file.Write(0L);Big(start,8);file.Write(0L);
             file.Write(Encoding.UTF8.GetBytes(Application.unityVersion+"\0"));
             file.Write(0);file.Write(false);
@@ -280,6 +283,103 @@ namespace PolySpecs.Checks.Editor
             foreach(int id in children)Pointer(w,id);
             Pointer(w,parent);
         }
+        [TestCase(22)]
+        [TestCase(26)]
+        public void PlayerLoads2DRootsByTransformAndConstraintsByComponent(int format)
+        {
+            string folder=Path.Combine(Path.GetTempPath(),"PolySpecs-"+Guid.NewGuid().ToString("N"));
+            string data=Path.Combine(folder,"Player_Data"),level=Path.Combine(data,"level0");
+            var scene=EditorSceneManager.NewPreviewScene();
+            try{
+                var a=new GameObject("Carrier");
+                var b=new GameObject("Payload");
+                SceneManager.MoveGameObjectToScene(a,scene);
+                SceneManager.MoveGameObjectToScene(b,scene);
+                var first=a.AddComponent<Rigidbody2D>();
+                var second=b.AddComponent<Rigidbody2D>();
+                var circle=a.AddComponent<CircleCollider2D>();
+                var box=a.AddComponent<BoxCollider2D>();
+                var capsule=b.AddComponent<CapsuleCollider2D>();
+                var link=a.AddComponent<RelativeJoint2D>();
+                link.connectedBody=second;
+                Directory.CreateDirectory(data);
+                PackedVersion(Path.Combine(data,"globalgamemanagers.assets"),format,(1,1,w=>w.Write(0)));
+                // GameObject, Transform and component orders are independent.
+                // A null script pointer must leave all other ranks intact.
+                PackedVersion(level,format,
+                    (1,1,w=>ObjectRecord(w,"Carrier",7,88,42,50,71,28)),
+                    (2,1,w=>ObjectRecord(w,"Payload",5,84,53)),
+                    (7,4,w=>TransformRecord(w,1,0)),(5,4,w=>TransformRecord(w,2,0)),
+                    (88,114,w=>{Pointer(w,1);w.Write(1);Pointer(w,0);}),
+                    (42,50,w=>Pointer(w,1)),(84,50,w=>Pointer(w,2)),
+                    (50,58,w=>Pointer(w,1)),(71,61,w=>Pointer(w,1)),
+                    (53,70,w=>Pointer(w,2)),(28,254,w=>Pointer(w,1)));
+                var report=new BuildReport();
+                var player=new PlayerOrder();
+                player.Read(Path.Combine(folder,"Player.exe"),new[]{scene.path},report);
+                var ranks=player.Resolve(scene);
+                Assert.AreEqual(6,ranks.Count);
+                Assert.AreEqual(28,ranks[link]);
+                Assert.AreEqual(53,ranks[capsule]);
+                Assert.AreEqual(71,ranks[box]);
+                var one=new JObject();var two=new JObject();var joint=new JObject();
+                var c=new JObject{{"proxyOrder",2}};var d=new JObject{{"proxyOrder",1}};
+                var e=new JObject();
+                bool Apply()=>SceneCompiler.RegistrationSequence2D(
+                    new (Component,JObject)[]{(second,two),(first,one),(link,joint)},
+                    new (Collider2D,JObject)[]{(box,d),(circle,c),(capsule,e)},player,report);
+                Assert.IsTrue(Apply());
+                Assert.IsEmpty(report.issues);
+                Assert.AreEqual(6,report.playerRankedPhysics);
+                Assert.AreEqual(1,(int)joint["solverOrder"]);
+                Assert.AreEqual(2,(int)one["solverOrder"]);
+                Assert.AreEqual(3,(int)two["solverOrder"]);
+                Assert.AreEqual(1,(int)c["proxyOrder"]);
+                Assert.AreEqual(2,(int)d["proxyOrder"]);
+                Assert.IsNull(e["proxyOrder"]);
+                Assert.AreEqual(1,(int)e["loadOrder"]);
+                Assert.AreEqual(2,(int)c["loadOrder"]);
+                Assert.AreEqual(2,(int)d["loadOrder"]);
+                b.name="Renamed while building";
+                one["solverOrder"]=100;
+                d.Remove("loadOrder");
+                Assert.IsFalse(Apply());
+                Assert.AreEqual("PS350",report.issues.Single().code);
+                Assert.AreEqual(6,report.playerRankedPhysics);
+                Assert.AreEqual(100,(int)one["solverOrder"]);
+                Assert.IsNull(d["loadOrder"]);
+            }finally{
+                EditorSceneManager.ClosePreviewScene(scene);
+                if(Directory.Exists(folder))Directory.Delete(folder,true);
+            }
+        }
+
+        [TestCase(25,0,0)]
+        [TestCase(27,0,0)]
+        [TestCase(26,2,0)]
+        [TestCase(26,1,37)]
+        public void UnknownLayoutOrInvalidScriptPointerFallsBack(int format,int file,int script)
+        {
+            string folder=Path.Combine(Path.GetTempPath(),"PolySpecs-"+Guid.NewGuid().ToString("N"));
+            string data=Path.Combine(folder,"Player_Data");
+            var scene=EditorSceneManager.NewPreviewScene();
+            try{
+                Directory.CreateDirectory(data);
+                Packed(Path.Combine(data,"globalgamemanagers.assets"),(1,1,w=>w.Write(0)));
+                PackedVersion(Path.Combine(data,"level0"),format,
+                    (1,1,w=>ObjectRecord(w,"Root",2,3)),(2,4,w=>TransformRecord(w,1,0)),
+                    (3,114,w=>{Pointer(w,1);w.Write(1);Pointer(w,script,file);}));
+                var report=new BuildReport();
+                var player=new PlayerOrder();
+                player.Read(Path.Combine(folder,"Player.exe"),new[]{scene.path},report);
+                Assert.IsNull(player.Resolve(scene));
+                Assert.AreEqual("PS350",report.issues.Single().code);
+            }finally{
+                EditorSceneManager.ClosePreviewScene(scene);
+                if(Directory.Exists(folder))Directory.Delete(folder,true);
+            }
+        }
+
         [Test]
         public void PlayerRanksFollowReferencesEvenWithRepeatedNamesAndAReversedObjectTable()
         {

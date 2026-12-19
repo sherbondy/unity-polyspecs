@@ -65,7 +65,9 @@ For [batch exports](#automate-an-export), pass each list as a JSON array. On mac
 
 Turn on **Unity build callbacks** for projects that generate assets during a build or depend on serialized registration order. Save all open scenes, select an installed desktop target and export from Edit Mode. For batch builds use `-polyRunUnityBuild true`. In C# set `BuildOptions.runUnityBuild = true`. Unity builds a temporary player and runs the project's build processors. Allow time and disk space for that build. PolySpecs removes the temporary player after capture.
 
-Check `playerPrepared`, `playerRankedScripts` and `playerRankedPhysics` in the report. PS350 means some ordering information was unavailable. The registration reader recognizes uncompressed desktop scenes in serialized format 22. A Unity 6.7 build in format 26 still runs the build callbacks and uses the default component order.
+Check `playerPrepared`, `playerRankedScripts` and `playerRankedPhysics` in the build report. The reader supports uncompressed desktop scenes in serialized formats 22 and 26, including the tested Unity 6.2 and 6.7 macOS players. A Lens uses the registration order extracted from that build. The desktop player stays on the build machine.
+
+If the report includes PS350, check the scene path, duplicate roots and any hierarchy changes made by build processors. Components that cannot be identified keep their default order. A partial match in a 2D physics scene keeps the [whole scene’s 2D registration order](Physics.md#match-a-desktop-player) together.
 
 In the default order, physics follows the hierarchy. Scripts at equal priority follow scene, hierarchy and component order on Unity 6.7 and Editor instance order on Unity 6.2. Set [Script Execution Order](https://docs.unity3d.com/6000.7/Documentation/Manual/script-execution-order.html) when one script must run first. Check duplicate root names and hierarchy changes made by build processors if some components cannot be matched.
 

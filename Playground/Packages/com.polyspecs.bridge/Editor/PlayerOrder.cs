@@ -18,6 +18,13 @@ namespace PolySpecs.Editor
         // PhysX registers actors and constraints in file order, which affects
         // solver partitioning even when all initial transforms are identical.
         static readonly Dictionary<int,Type> PhysicsTypes=new Dictionary<int,Type>{
+            {50,typeof(Rigidbody2D)},{58,typeof(CircleCollider2D)},{60,typeof(PolygonCollider2D)},
+            {61,typeof(BoxCollider2D)},{66,typeof(CompositeCollider2D)},{68,typeof(EdgeCollider2D)},
+            {70,typeof(CapsuleCollider2D)},{19719996,typeof(UnityEngine.Tilemaps.TilemapCollider2D)},
+            {893571522,typeof(CustomCollider2D)},{231,typeof(SpringJoint2D)},{232,typeof(DistanceJoint2D)},
+            {233,typeof(HingeJoint2D)},{234,typeof(SliderJoint2D)},{235,typeof(WheelJoint2D)},
+            {254,typeof(RelativeJoint2D)},{255,typeof(FixedJoint2D)},{256,typeof(FrictionJoint2D)},
+            {257,typeof(TargetJoint2D)},
             {54,typeof(Rigidbody)},{59,typeof(HingeJoint)},{64,typeof(MeshCollider)},
             {65,typeof(BoxCollider)},{135,typeof(SphereCollider)},{136,typeof(CapsuleCollider)},
             {138,typeof(FixedJoint)},{143,typeof(CharacterController)},{144,typeof(CharacterJoint)},
@@ -30,6 +37,7 @@ namespace PolySpecs.Editor
             public long[] components;
             public long[] children;
             public bool root;
+            public long transform;
             public (Vector3 position,Quaternion rotation,Vector3 scale) pose;
         }
         sealed class Level
@@ -40,8 +48,9 @@ namespace PolySpecs.Editor
         }
         readonly Dictionary<string,Level> levels=new Dictionary<string,Level>(StringComparer.Ordinal);
 
-        // Unity 6 uncompressed desktop players use SerializedFile 22,
-        // big-endian offsets in the header and little-endian object data.
+        // Unity 6.2 and 6.7 uncompressed macOS players share these fields
+        // in SerializedFile 22 and 26. The header stores big-endian offsets,
+        // while the object data uses little-endian values.
         // Read only object tables, identity fields and hierarchy edges.
         // A version or layout mismatch invalidates this optimization.
         sealed class Table : IDisposable
@@ -111,7 +120,8 @@ namespace PolySpecs.Editor
             internal void Read(Level scene,Dictionary<long,string> classes)
             {
                 Seek(8);
-                Require(Big(4)==22);
+                long format=Big(4);
+                Require(format==22||format==26);
                 Seek(16);
                 Require(reader.ReadByte()==0);
                 Seek(24);
@@ -171,8 +181,14 @@ namespace PolySpecs.Editor
                     }else if(row.type==114){
                         long owner=Pointer();
                         Skip(4);
-                        Require(global!=0);
-                        string type=classes[Pointer(global)];
+                        int file=reader.ReadInt32();
+                        long script=reader.ReadInt64();
+                        // A missing behaviour has a null script pointer. It
+                        // carries no rank, but the other components still do.
+                        Require(Position<=end);
+                        if(file==0&&script==0)continue;
+                        Require(global!=0&&global==file&&script!=0);
+                        string type=classes[script];
                         if(owner!=0)scene.registrations.Add(row.id,(owner,type));
                     }else{
                         scene.owners.Add(row.id,Pointer());
@@ -188,6 +204,7 @@ namespace PolySpecs.Editor
                     Require(node.children==null);
                     node.children=t.children.Select(id=>scene.owners[id]).ToArray();
                     node.root=t.root;
+                    node.transform=t.id;
                     if(t.root)node.pose=(t.position,t.rotation,t.scale);
                 }
             }
@@ -217,10 +234,11 @@ namespace PolySpecs.Editor
         // Resolve same-name children in sibling order and repeated scripts
         // in component order. Ambiguous roots and build-time changes must
         // never transfer a rank from a different type or object.
-        internal Dictionary<Component,long> Resolve(Scene scene)
+        internal Dictionary<Component,long> Resolve(Scene scene,Dictionary<Transform,long> rootsByTransform=null)
         {
             if(!levels.TryGetValue(scene.path,out var level))return null;
             var ranks=new Dictionary<Component,long>();
+            var rootIds=rootsByTransform!=null?new Dictionary<Transform,long>():null;
             var pending=new Stack<(Transform transform,long id)>();
             var roots=level.nodes.Where(pair=>pair.Value.root).ToLookup(x=>x.Value.name,x=>x.Key);
             foreach(var group in scene.GetRootGameObjects().GroupBy(g=>g.name)){
@@ -249,10 +267,12 @@ namespace PolySpecs.Editor
                 var (t,id)=pending.Pop();
                 if(!seen.Add(id))return null;
                 var node=level.nodes[id];
+                if(node.root&&rootIds!=null)rootIds.Add(t,node.transform);
                 var registrations=node.components.Where(x=>level.registrations.TryGetValue(x,out var s)&&s.owner==id)
                     .ToLookup(x=>level.registrations[x].type);
                 foreach(var group in t.GetComponents<Component>().Where(b=>b&&
-                    (b is MonoBehaviour||b is Rigidbody||b is Collider||b is Joint)).GroupBy(b=>b.GetType())){
+                    (b is MonoBehaviour||b is Rigidbody||b is Collider||b is Joint||
+                     b is Rigidbody2D||b is Collider2D||b is Joint2D)).GroupBy(b=>b.GetType())){
                     string key=Key(group.Key);
                     var ids=registrations[key].ToArray();
                     if(ids.Length!=group.Count())continue;
@@ -268,6 +288,7 @@ namespace PolySpecs.Editor
                     foreach(var child in group)pending.Push((child,ids[i++]));
                 }
             }
+            if(rootIds!=null)foreach(var entry in rootIds)rootsByTransform.Add(entry.Key,entry.Value);
             return ranks;
         }
     }

@@ -116,6 +116,51 @@ namespace PolySpecs.Editor
             }
         }
 
+        // The serialized player has two relevant orders. Bodies and joints
+        // use component path IDs. Shapes on separate body roots enter the
+        // broad phase in root Transform order, with children in sibling order.
+        // Do not mix a subset of the player ranks with unrelated scene ranks.
+        internal static bool RegistrationSequence2D(
+            IEnumerable<(Component component,JObject record)> constraints,
+            IEnumerable<(Collider2D collider,JObject shape)> shapes,PlayerOrder player,BuildReport report)
+        {
+            if(player==null)return false;
+            var all=constraints.Select(e=>(e.component,e.record,key:"solverOrder"))
+                .Concat(shapes.Select(e=>(component:(Component)e.collider,record:e.shape,key:"proxyOrder")));
+            int next=0;
+            foreach(var scene in all.GroupBy(r=>r.component.gameObject.scene)){
+                var roots=new Dictionary<Transform,long>();
+                var ids=player.Resolve(scene.Key,roots);
+                if(ids==null)continue;
+                var rows=scene.ToArray();
+                int found=rows.Count(r=>ids.ContainsKey(r.component)&&roots.ContainsKey(r.component.transform.root));
+                if(found!=rows.Length){
+                    report.Warn("PS350",scene.Key.path,"Matched "+found+" of "+rows.Length+
+                        " 2D physics components. This scene keeps the Editor's solver and collider order.");
+                    continue;
+                }
+                report.playerRankedPhysics+=found;
+                foreach(var group in rows.GroupBy(r=>r.key)){
+                    int rank=0;
+                    foreach(var row in group.OrderBy(r=>ids[r.component])){
+                        // Compound contacts and multi-cell polygons use the
+                        // player's fixture order. Leave single shapes unranked.
+                        if(row.key=="solverOrder"||row.record[row.key]!=null||
+                            row.record["pieces"] is JArray cells&&cells.Count>1)
+                            row.record[row.key]=++rank;
+                    }
+                }
+                var attached=rows.Where(r=>r.component is Collider2D c&&c.attachedRigidbody)
+                    .GroupBy(r=>r.component.transform.root).OrderBy(g=>roots[g.Key]).ToArray();
+                if(attached.Length<2)continue;
+                foreach(var group in attached){
+                    ++next;
+                    foreach(var row in group)row.record["loadOrder"]=next;
+                }
+            }
+            return next!=0;
+        }
+
         void SelectSolver2D()
         {
             // Inspect after the script and prefab queues have drained. AddComponent
@@ -158,6 +203,11 @@ namespace PolySpecs.Editor
                 {"maxRotation",Physics2D.maxRotationSpeed}
             };
             if(accelerate)data["world2D"]["nativeStep"]=true;
+            if(options.preparedAssets!=null&&RegistrationSequence2D(
+                solverOrder2D.Where(e=>!string.IsNullOrEmpty(e.component.gameObject.scene.path)),
+                meshSources2D.Where(e=>!string.IsNullOrEmpty(e.collider.gameObject.scene.path)).Select(e=>(e.collider,e.shape)),
+                options.preparedAssets.Order,report))
+                data["world2D"]["playerOrder"]=true;
         }
 
         static JObject JointValue(object value)

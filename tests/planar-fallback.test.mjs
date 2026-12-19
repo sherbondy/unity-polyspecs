@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {polyScene} from '../tools/runtime.mjs';
+// These tests supply their own native opens, including deliberate failures.
+import {sceneFactory as polyScene} from '../tools/runtime.mjs';
 import {nativePlanar,driverPath} from '../tools/planar-host.mjs';
 
 const host=existsSync(driverPath);

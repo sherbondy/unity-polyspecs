@@ -119,15 +119,15 @@
     "steps": 100,
     "samples": 1900,
     "within1mmAnd1deg": 1900,
-    "maxPositionErrorMm": 0.021,
-    "maxAngleErrorDegrees": 0.0013
+    "maxPositionErrorMm": 0.0114,
+    "maxAngleErrorDegrees": 0.0005
   },
   "effectors": {
     "bodies": 14,
     "steps": 60,
     "samples": 840,
     "within1mmAnd1deg": 840,
-    "maxPositionErrorMm": 0.0959,
+    "maxPositionErrorMm": 0.096,
     "maxAngleErrorDegrees": 0.0232
   }
 }

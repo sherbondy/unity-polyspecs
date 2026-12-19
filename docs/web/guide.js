@@ -8,6 +8,7 @@ import './rays.js';
 import './effects.js';
 import './inspection.js';
 import './physics.js';
+import './planar.js';
 import './port.js';
 import './cloth.js';
 import './rally.js';

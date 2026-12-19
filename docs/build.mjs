@@ -28,6 +28,7 @@ import {recordingView} from './recordings.mjs';
 import {echo} from './echo.mjs';
 import {harbor} from './tide-bell.mjs';
 import {ribbonViewer} from './ribbon-flight.mjs';
+import {planarViewer} from './planar.mjs';
 import {controlReplay} from './input-menus.mjs';
 import {typingReplay,keyFinder} from './composition.mjs';
 import {lightwell} from './lightwell.mjs';
@@ -115,7 +116,8 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/cloth/')body=body.replace('<h2>Compare the meshes</h2>',()=>'<h2>Compare the meshes</h2>'+clothViewer(write));
     if(path==='/physics/')body=body.replace('<h3>Replay a drop</h3>','<h3>Replay a drop</h3>'+portViewer())
         .replace('<h3>Test the braking window</h3>','<h3>Test the braking window</h3>'+rallyViewer(copy))
-        .replace('<h2>Compare a cast</h2>','<h2>Compare a cast</h2>'+castViewer(write));
+        .replace('<h2>Compare a cast</h2>','<h2>Compare a cast</h2>'+castViewer(write))
+        .replace(/(<h3>Inspect the 2D measurements<\/h3>\s*<p>.*?<\/p>)/s,match=>match+planarViewer());
     if(path==='/rigs/')body=body.replace('<h3>Compare hand update costs</h3>','<h3>Compare hand update costs</h3>'+handSceneChart());
     if(path==='/ui/')body=body.replace('<h2>Drag beyond a button</h2>','<h2>Drag beyond a button</h2>'+dragBoard())
         .replace(/(<h2>Read a screen pointer<\/h2>\s*<p>.*?<\/p>)/s,match=>match+raycastInspector())
@@ -250,7 +252,7 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
     'usage','live-wing','simulator/touches','simulator/touchlab','simulator/glasswing-trace','simulator/confetti','simulator/flight','gem-effects','simulator/sheets','simulator/xr-confetti','simulator/comfort',
     'pictures','pictures-layers','canvas-masks','canvas-masks-layers','simulator/choices','simulator/scroll','simulator/transitions',
     'hand-frames','forward','forward-layers','live-material','simulator/lit','simulator/lit-layers','simulator/ribbons','simulator/wrist','simulator/xr-wrist','simulator/graphics','simulator/canvas-space','simulator/hand-lab-skin','hand-skin','hand-simulation','simulator/xr-hand-visualizer-clean','simulator/xr-gestures-clean',
-    'simulator/xr-hand-visualizer','simulator/xr-gestures-poses','edit-mode','farm','board','stencil','lighting','normals','shadows','physics','native-physics','mechanisms',
+    'simulator/xr-hand-visualizer','simulator/xr-gestures-poses','edit-mode','farm','board','stencil','lighting','normals','shadows','physics','native-physics','mechanisms','planar-player','planar-simulator',
     ...['xr-start','xr-ui','xr-keys','xr-hands','xr-gestures','xr-visualizer',
         'xr-start-input','xr-hands-input','xr-keys-input','xr-ui-input','gem-scenes','harvest-scenes','gem-swipe','harvest-walk',
         'inputs','follow','rays','manipulation','motion','travel','capsules','responses','morphs','camera','layout','bindings','panels','highlights','drag','slices',

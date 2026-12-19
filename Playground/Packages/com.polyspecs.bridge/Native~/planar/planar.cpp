@@ -743,6 +743,14 @@ Keys ordered(b2Fixture* a,b2Fixture* b){
 bool b2PolyFirst(b2Contact* a,b2Contact* b){
     if(!b||!compound(a->GetFixtureA(),a->GetFixtureB())||
        !compound(b->GetFixtureA(),b->GetFixtureB()))return false;
+    // The world prepends new contacts. If two simultaneous impacts
+    // compete for a body, let its earlier registration win. Sorting
+    // the fixtures alone loses the age of an existing contact.
+    const auto* a0=a->GetFixtureA()->GetBody();
+    const auto* a1=a->GetFixtureB()->GetBody();
+    const auto* b0=b->GetFixtureA()->GetBody();
+    const auto* b1=b->GetFixtureB()->GetBody();
+    if(a0==b0||a0==b1||a1==b0||a1==b1)return true;
     return ordered(a->GetFixtureA(),a->GetFixtureB())<ordered(b->GetFixtureA(),b->GetFixtureB());
 }
 void b2PolyPairs(b2Pair* pairs,int count,const b2DynamicTree& tree){
@@ -765,6 +773,16 @@ void b2PolyPairs(b2Pair* pairs,int count,const b2DynamicTree& tree){
         auto* a=static_cast<b2FixtureProxy*>(tree.GetUserData(pair.proxyIdA))->fixture;
         auto* b=static_cast<b2FixtureProxy*>(tree.GetUserData(pair.proxyIdB))->fixture;
         if(!compound(a,b)){
+            // A pair of polygon cells can enter the tree from either
+            // end. Preserve the player's fixture orientation. Swapping
+            // the arguments also changes single-precision contact math.
+            const auto& x=get(a);
+            const auto& y=get(b);
+            if(x.cell>=0&&y.cell>=0&&x.proxy>0&&y.proxy>0&&
+               a->GetType()==b2Shape::e_polygon&&b->GetType()==b2Shape::e_polygon){
+                if(x.proxy>y.proxy)std::swap(pairs[i].proxyIdA,pairs[i].proxyIdB);
+                continue;
+            }
             const bool first=a->GetType()==b2Shape::e_edge;
             if(!first&&b->GetType()!=b2Shape::e_edge)continue;
             auto* edge=first?a:b;

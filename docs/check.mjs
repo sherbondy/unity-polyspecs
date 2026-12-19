@@ -220,7 +220,12 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/trails/" aria-label="Inspect recorded particle trails and ribbons"'));
+    assert(get('/index.html').includes('href="/physics/#inspect-the-2d-measurements" aria-label="Compare 2D physics with Unity"'));
+    const physics=get('/physics/index.html');
+    assert(physics.includes('data-pose-study')&&physics.includes('data-pose-step'));
+    for(const name of ['planar-player','planar-simulator']){
+        assert.deepEqual(json('/reports/'+name+'.json'),JSON.parse(readFileSync('Validation/'+name+'.json','utf8')));
+    }
     const data=JSON.parse(page.match(/<script type="application\/json" data-frames>(.*?)<\/script>/)[1]);
     const ref=json('/reports/ribbon-flight-reference.json');
     assert.deepEqual(ref,JSON.parse(readFileSync('Validation/ribbon-flight.json','utf8')));

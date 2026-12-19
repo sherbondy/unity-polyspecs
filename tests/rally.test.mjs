@@ -9,6 +9,9 @@ test('braking results in the physics guide match both recorded courses',()=>{
     const guide=readFileSync('Manual/Physics.md','utf8');
     const {loaded,instantiated}=JSON.parse(readFileSync('Validation/rally-motion.json','utf8'));
     const columns=[loaded.stats,instantiated.stats];
+    const size=backend=>JSON.parse(readFileSync('Validation/simulator/rally-'+backend+'.json','utf8'))
+        .packageBytes.toLocaleString('en-US');
+    assert(guide.includes(size('native')+' bytes with native Box2D and '+size('script')+' with script Box2D'));
     function row(title,cell){
         const expected='| '+title+' | '+columns.map(cell).join(' | ')+' |';
         assert(guide.includes(expected),expected);

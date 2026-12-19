@@ -70,10 +70,10 @@ test('Runtime construction, masks, enable, removal and cloning respect independe
     assert.equal(body.totalForce.x,10);assert.equal(body.velocity.x,0);
     s.call('Effector2D','set_colliderMask',c,[0]);step();
     assert.equal(body.totalForce,null);
-    // Ten newtons integrated for a single step. The C++ solver uses
+    // Ten newtons integrated for a single step. Both solvers use
     // single precision for both the timestep and the resulting velocity.
     const single=Math.fround(Math.fround(.02)*10);
-    assert.equal(body.velocity.x,s.physics.planar.steps.native?single:.2);
+    assert.equal(body.velocity.x,single);
     s.call('Effector2D','set_useColliderMask',c,[0]);step();
     assert.equal(body.totalForce.x,10);
     s.call('Behaviour','set_enabled',c,[0]);step();

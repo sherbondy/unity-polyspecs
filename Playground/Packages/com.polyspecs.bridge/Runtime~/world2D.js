@@ -146,7 +146,10 @@ function polyWorld2D(M,S,api){
         const skin=c.skin2D??S.doc.skin2D??.01;
         // Unity serializes shortest round-tripping decimals. Restore the
         // float32 local coordinates before deciding overlap versus TOI.
-        const origin=S.world(record.node).p;
+        // A collider without a Rigidbody2D stores physics vertices in world space.
+        // Moving an implicit body would subtract and re-add the transform in
+        // single precision, changing the time of impact at a grazing contact.
+        const origin=record.implicit?body.GetPosition():S.world(record.node).p;
         const local=p=>{
             const q=body.GetLocalVector(v2(p.x-origin.x,p.y-origin.y),v2());
             q.x=Math.fround(q.x);q.y=Math.fround(q.y);
@@ -241,18 +244,27 @@ function polyWorld2D(M,S,api){
             old.stamp=stamp;return;
         }
         const w=S.world(b.n),s=w.s;
-        const attached=b.n===r.node;
-        const p=attached?v2():r.body.GetLocalPoint(w.p,v2());
-        const a=attached?0:angle(w)-r.body.GetAngle();
+        // Keep a fixed child offset stable in scene precision. Reading back
+        // rounded physics transforms would move a child as its parent travels,
+        // destroying the fixtures and throwing away warm-start impulses.
+        let x=0,y=0,a=0;
+        if(r.implicit){
+            x=w.p.x;y=w.p.y;a=angle(w);
+        }else if(b.n!==r.node){
+            const root=S.world(r.node),theta=angle(root);
+            const dx=w.p.x-root.p.x,dy=w.p.y-root.p.y;
+            const cs=Math.cos(theta),sn=Math.sin(theta);
+            x=dx*cs+dy*sn;y=dy*cs-dx*sn;a=angle(w)-theta;
+        }
         const o=c.center,u=c.size;
         if(old&&old.paths===c.paths&&old.pieces===c.pieces&&old.edge===c.edge&&old.cap===c.capsule&&old.ball===c.sphere&&
             old.layer===b.n.layer&&old.trigger===c.trigger&&old.density===c.density&&
             old.sx===s.x&&old.sy===s.y&&old.cx===o.x&&old.cy===o.y&&old.w===u.x&&old.h===u.y&&
-            Math.abs(p.x-old.x)<1e-7&&Math.abs(p.y-old.y)<1e-7&&Math.abs(diff(a,old.a))<1e-7){
+            Math.abs(x-old.x)<1e-7&&Math.abs(y-old.y)<1e-7&&Math.abs(diff(a,old.a))<1e-7){
             old.shape=b;old.stamp=stamp;return;
         }
         if(old)clear(r,old);
-        const slot={shape:b,stamp,layer:b.n.layer,x:p.x,y:p.y,a,sx:s.x,sy:s.y,cx:o.x,cy:o.y,w:u.x,h:u.y,
+        const slot={shape:b,stamp,layer:b.n.layer,x,y,a,sx:s.x,sy:s.y,cx:o.x,cy:o.y,w:u.x,h:u.y,
             paths:c.paths,pieces:c.pieces,edge:c.edge,cap:c.capsule,ball:c.sphere,trigger:c.trigger,density:c.density,bounce:c.bounce,friction:c.friction,fixtures:[]};
         if(fast){
             slot.send=c.send;slot.receive=c.receive;
@@ -267,23 +279,27 @@ function polyWorld2D(M,S,api){
     function ensure(n,b){
         let r=bodies.get(n);
         if(r?.stamp===stamp)return r;
-        const w=S.world(n),type=b?2-(b.bodyType??+!!b.kinematic):0;
-        if(r&&r.pose===w&&r.body.GetType()===type&&(!b||r.body.IsFixedRotation()===!!(b.constraints&4))){
+        const w=S.world(n),implicit=!b,type=b?2-(b.bodyType??+!!b.kinematic):0;
+        if(r&&r.implicit===implicit&&r.pose===w&&r.body.GetType()===type&&(!b||r.body.IsFixedRotation()===!!(b.constraints&4))){
             r.stamp=stamp;
             return r;
         }
-        const p=v2(Math.fround(w.p.x),Math.fround(w.p.y)),a=angle(w);
+        const p=b?v2(Math.fround(w.p.x),Math.fround(w.p.y)):v2(),a=b?angle(w):0;
         if(!r){
             // Native worlds own their dynamic tree. Script fixtures still
             // supply authoring data and masses, and create proxies on fallback.
             const body=world.CreateBody({position:p,angle:a,type,enabled:!fast,fixedRotation:!!(b?.constraints&4),
                 bullet:!!b?.continuous,allowSleep:b?.sleepMode!==0});
             motion(body);
-            r={node:n,body,slots:new Map(),fixtureCount:0,fresh:true,dirty:true};
+            r={node:n,body,implicit,slots:new Map(),fixtureCount:0,fresh:true,dirty:true};
             bodies.set(n,r);
         }
         r.stamp=stamp;
         const body=r.body;
+        if(r.implicit!==implicit){
+            for(const slot of r.slots.values())clear(r,slot);
+            r.pose=null;r.implicit=implicit;r.fresh=true;
+        }
         if(r.pose!==w){
             const q=body.GetPosition(),t=body.GetAngle(),d=diff(a,t);
             if(q.x!==p.x||q.y!==p.y||Math.abs(d)>1e-8){
@@ -390,7 +406,7 @@ function polyWorld2D(M,S,api){
         b.velocity=v(b.constraints&1?0:travel.x,b.constraints&2?0:travel.y);
         b.angular=v(0,0,b.constraints&4?0:b.turnTo!=null?b.angular.z:body.GetAngularVelocity());
         b.moveTo=b.turnTo=null;
-        b.angle=fast?Math.fround(a*deg):a*deg;b.asleep=!body.IsAwake();
+        b.angle=Math.fround(a*deg);b.asleep=!body.IsAwake();
         if(n.character)r.pose=S.world(n);
     }
     const neg=p=>v(-p.x,-p.y);
@@ -488,6 +504,17 @@ function polyWorld2D(M,S,api){
             for(const n of fresh)ensure(n,n.body);
         }
         const shapes=api.all(true,layers,fields?null:retained).filter(b=>!b.owner||(layers&(1<<b.owner.layer)));
+        // The player loads scene roots by serialized Transform order.
+        // Keep sibling order and leave runtime-created shapes in place.
+        if(stamp===1&&S.doc.world2D?.playerOrder){
+            const slots=[],loaded=[];
+            for(let i=0;i<shapes.length;i++)if(shapes[i].owner&&shapes[i].source.loadOrder){
+                slots.push(i);
+                loaded.push(shapes[i]);
+            }
+            loaded.sort((a,b)=>a.source.loadOrder-b.source.loadOrder);
+            for(let i=0;i<slots.length;i++)shapes[slots[i]]=loaded[i];
+        }
         for(const b of shapes){
             const n=b.owner||b.n;
             syncShape(ensure(n,planar(n)),b);

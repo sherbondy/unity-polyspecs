@@ -32,6 +32,7 @@ export function drivingResults(){
             'Dusk Rally ray overshoot, reverse, 3 stops, poke reset PASS','Rally timing complete PASS']);
         const c=p.comparison;
         assert.equal(c.backend,backend);
+        assert.deepEqual(c.registration,{scripts:7,physics:15});
         assert(Number.isSafeInteger(c.steps[backend])&&c.steps[backend]>0);
         assert.equal(c.steps[backend==='script'?'native':'script'],0);
         const {startup,driving,overshoot,recovery,middle,finish,poke}=c.sections;

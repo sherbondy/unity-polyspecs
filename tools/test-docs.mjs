@@ -211,11 +211,55 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/trails/');
+        assert.equal(await feature.getAttribute('href'),'/physics/#inspect-the-2d-measurements');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
-        await one('[data-trail-study]').waitFor();
+        {
+            const poses=one('[data-pose-study]');
+            await poses.waitFor();
+            const panel=JSON.parse(readFileSync('Validation/planar-player.json','utf8'));
+            const names=panel.results.map(r=>r.name);
+            const select=poses.locator('[data-pose-scene]'),step=poses.locator('[data-pose-step]');
+            assert.deepEqual(await select.locator('option').allTextContents(),names);
+            assert.equal(await select.inputValue(),String(names.indexOf('CircleCollider2D')));
+            assert.equal(await step.inputValue(),'10');
+            assert.equal(await poses.locator('[data-pose-a]').textContent(),'8.63 mm');
+            assert.equal(await poses.locator('[data-pose-time]').textContent(),'Step 100 · 2.00 s');
+            const checkAxis=async()=>{
+                const labels=await poses.locator('[data-pose-bars] span').evaluateAll(items=>items
+                    .filter(el=>getComputedStyle(el).visibility==='visible')
+                    .map(el=>el.getBoundingClientRect().toJSON()));
+                assert(labels.length>=6);
+                for(const [i,label] of labels.entries()){
+                    assert(label.height<16&&label.left>=0&&label.right<=width);
+                    if(i)assert(labels[i-1].right<=label.left);
+                }
+            };
+            await checkAxis();
+            await snap('physics-player',poses);
+            await poses.locator('[data-comparison="1"]').click();
+            assert.equal(await poses.locator('[data-pose-a]').textContent(),'0 mm');
+            assert.equal(await poses.locator('[data-pose-b]').textContent(),'25.03 mm');
+            assert(await poses.locator('[data-pose-b]').evaluate(el=>el.classList.contains('is-over')));
+            await step.press('Home');
+            assert.equal(await step.inputValue(),'0');
+            assert.equal(await step.getAttribute('aria-valuetext'),'Step 1 · 0.02 s');
+            await poses.locator('[data-pose-peak]').click();
+            assert.equal(await step.inputValue(),'10');
+            await poses.locator('[data-dimension="1"]').click();
+            assert.equal(await poses.locator('[data-pose-limit]').textContent(),'1°');
+            assert.equal(await poses.locator('[data-pose-b]').textContent(),'2.42°');
+            await select.selectOption({label:'RelativeJoint2D_AngularOffset'});
+            assert.equal(await poses.locator('[data-pose-b]').textContent(),'164.84°');
+            await snap('physics-variation',poses);
+            await select.selectOption({label:'CompositeCollider2D_Stacked'});
+            await poses.locator('[data-comparison="0"]').click();
+            await poses.locator('[data-pose-bars]').click();
+            assert.equal(await step.inputValue(),'5');
+            await checkAxis();
+            assert.equal(await poses.locator('[data-pose-bars] .is-current span').textContent(),'50');
+        }
         await go('/#how-it-works');
         const summary=one('#how-it-works');
         assert.equal(await summary.locator('.pathways h3').count(),3);

@@ -810,9 +810,53 @@ The separate motion test disables scripts. The script and native solvers each ma
 3. Check each signature and capture the complete Simulator output through `Physics timing complete PASS`. A 60-update scene can include multiple fixed physics steps per update. The [route reader](../tools/route-intervals.mjs) checks the scene order and separates elapsed frame intervals from work inside the bridge.
 4. Build the local [Box2D driver](../Playground/Packages/com.polyspecs.bridge/Native~/build-planar.py) with `--targets host` and the Node headers. Set `POLYSPECS_PLANAR_DRIVER` to the resulting `host/planar_driver.node`. Run `npm run test:planar` and `node tools/compare-mechanisms.mjs --unity67 --write`. Compare the aggregate and run reports before publishing.
 
+#### Repeat the 24 short Simulator scenes
+
+The [focused comparison](planar-simulator.json) uses the same scripts and measurements as the 94-scene test. It keeps its own signatures, intervals and solver counts. Run `node tools/planar-replays.mjs` to check the saved results.
+
+1. In the scripted Unity 6.7 project, save any existing `Builds/latest-series.txt` value. Set `AgentScripts/packs.txt` to `1,2,7` and run DynamicsBundles. Record the new absolute output directory as `batch`. Restore the original series pointer and pack selection.
+2. From the repository root, prepare an empty scratch directory. This keeps the full-series receipts intact.
+
+```sh
+root="$PWD"
+scratch=$(mktemp -d "$root/.work/replay.XXXXXX")
+mkdir -p "$scratch/Validation/Editor" "$scratch/Validation/Interop"
+cp Validation/Editor/DynamicsBundles.cs "$scratch/Validation/Editor/"
+cp Validation/Interop/DynamicsTrace.js "$scratch/Validation/Interop/"
+```
+
+3. For each of `physics-01`, `physics-02` and `physics-07`, set `label` to that name. Open `$batch/$label/Project/PolySpecs.esproj` in Lens Studio. Run the following once per project with the Simulator active. Close the test window before opening the next project.
+
+```sh
+(cd "$scratch" && node "$root/tools/accept.mjs" "$batch/$label/Project" "$label" \
+  "physics catalog PASS" "Physics timing complete PASS" 96500)
+```
+
+4. From the root, run `node tools/planar-replays.mjs --write "$batch" "$scratch/Validation/simulator"`. This verifies the scene order, package and script hashes, raw frame intervals and native step counts. Review the resulting changes before discarding the scratch copy.
+
+#### Compare a desktop player separately
+
+The [player measurements](planar-player.json) use the same 54 dynamic scenes and pose tolerances as the Editor comparison. The Unity 6.7 macOS player reloads each scene in an isolated 2D world on five passes. The two PolySpecs solvers run on the Mac. This check measures physical state without scripts or artwork. The release benchmark still uses the five independent Editor captures.
+
+1. Complete the data-only `MechanismTrials` run above. In the private `.work/Unity67/Mechanisms` project, copy [PlanarPlayerCapture.cs](Runtime/PlanarPlayerCapture.cs) to `Assets` and [PlanarPlayerBuild.cs](Editor/PlanarPlayerBuild.cs) to `AgentScripts`. Refresh and run the latter in batch Edit Mode with the macOS player target. It builds the original scenes plus a temporary bootstrap and writes `Builds/selected-order.txt`.
+2. Close that batch Editor. From the repository root, run the new player with a fresh output directory. Keep the app until the comparison is complete.
+
+```sh
+lab="$PWD/.work/Unity67/Mechanisms"
+player=$(cat "$lab/Builds/selected-order.txt")
+app="$player/Order.app/Contents"
+binary=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Info.plist")
+run="$player/$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
+"$app/MacOS/$binary" -batchmode -nographics -noaudio -logFile "$run.log" -polyOrders "$run"
+```
+
+3. Check the exit status and all 270 captures. Remove the temporary copy of `PlanarPlayerCapture.cs` and its meta file from this project. Copy [PlanarPlayerExport.cs](Editor/PlanarPlayerExport.cs) to `AgentScripts`, refresh and run it in batch Edit Mode. The exporter reads the app’s serialized scene tables independently of the recorded positions and ranks. It reuses that one build for all 54 exports.
+4. With the host driver configured, run `node tools/compare-planar-player.mjs "$run" --unity67`. Add `--write` to record the aggregate. The [comparator](../tools/compare-planar-player.mjs) checks all 1,134 registrations. It pairs bodies once by their unique starting pose and motion type, fails on ambiguity, then compares step one and each tenth step through step 100. Each solver must match every moving body on every pass.
+5. Keep the aggregate, then remove the private player, exported scenes and individual captures when finished.
+
 #### Short game and material checks
 
-- [Dusk Rally](Editor/RallyCadenceTrials.cs) compares the same controls on both solvers. Check all three stops, an overshoot and recovery, the time display and a poke to reset. The [lap fixtures](Fixtures/rally-laps) include a two-step change in brake timing. The [native](simulator/rally-native.json) and [script](simulator/rally-script.json) recordings measure elapsed frames in the Simulator.
+- [Dusk Rally](Editor/RallyCadenceTrials.cs) compares the same controls on both solvers. Place [RallyTrace.js](Interop/RallyTrace.js) beside the trial under `AgentScripts` in an isolated Playground project with the Dusk Rally sample. Use batch Edit Mode with macOS player support. Each build runs Unity build callbacks. Verify that the report matched seven scripts and 15 physics components before timing the Lens. Check all three stops, an overshoot and recovery, the time display and a poke to reset. The [lap fixtures](Fixtures/rally-laps) include a two-step change in brake timing. The [native](simulator/rally-native.json) and [script](simulator/rally-script.json) recordings measure elapsed frames in the Simulator.
 - [Gem Hunter Match](simulator/gem-pace.json) times loading, opening the board, the first move and the cascade. The full recording includes startup. See the [frame budget](../Manual/Performance.md#compare-simulator-runs) for the shorter windows.
 - [Cargo](simulator/cargo.json) compares serialized fields and dictionary behavior. [Styles](simulator/customstyles.json) compares colors, layout and event order. [Enamel](simulator/enamel.json) compares three Unity renders with sampled Lens pixels while changing materials and clipping. Recheck the original tolerances using `node --test tests/scene-studies.test.mjs`.
 

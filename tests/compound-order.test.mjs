@@ -27,14 +27,43 @@ test('compound candidate order is independent of BVH traversal, including the tw
         if(!reverse)pairs.reverse();
         orderCompoundPairs(pairs,pairs.length);
         assert.deepEqual(pairs,sorted);
+        // Independent islands with these same ranks break ties strictly by
+        // fixture rank. A competing contact on a shared body is tested below.
         for(let i=1;i<sorted.length;i++){
-            const prev=hit(...sorted[i-1]),next=hit(...sorted[i]);
+            const prev=hit(...sorted[i-1]),next=hit(...structuredClone(sorted[i]));
             assert(firstCompoundContact(prev,next));
             assert(!firstCompoundContact(next,prev));
             assert(firstCompoundContact(hit(...[...sorted[i-1]].reverse()),next));
             assert(!firstCompoundContact(prev,prev));
         }
     }
+});
+
+test('a simultaneous impact sharing a body favors the older contacted fixture',()=>{
+    // World processing visits newer contacts first. When two cells collide
+    // at the same instant, reversing the ranks cannot override contact age.
+    const shared=fixture(8,0),low=fixture(1),high=fixture(200);
+    for(const [a,b] of [[low,high],[high,low]]){
+        for(const first of [hit(shared,a),hit(a,shared)]){
+            assert(firstCompoundContact(hit(shared,b),first));
+            assert(firstCompoundContact(hit(b,shared),first));
+        }
+    }
+    assert(!firstCompoundContact(hit(high,fixture(201)),hit(low,fixture(3))));
+});
+
+test('multi-cell polygons use component order only when both ranks are known',()=>{
+    function cell(order,kind=2) {
+        const proxy=fixture(order,0,{m_type:2});
+        proxy.userData.fixture.m_shape={m_type:kind};
+        return proxy;
+    }
+    const late=cell(9),early=cell(7),edge=cell(3,1),unknown=cell(undefined);
+    const pairs=[[late,early],[late,edge],[late,unknown],[early,late],[late,early]];
+    const identity=[...pairs];
+    orderCompoundPairs(pairs,4);
+    assert.deepEqual(pairs,[[early,late],[late,edge],[late,unknown],[early,late],[late,early]]);
+    assert(pairs.every((pair,i)=>pair===identity[i]));
 });
 
 test('simple pairs and unused pair-buffer capacity retain their exact slots and orientation',()=>{
