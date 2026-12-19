@@ -52,6 +52,8 @@ try{
     const timing=card||libraryPace||label==='intervals'&&report.packageId==='dev.polyspecs.tests.intervals';
     const effectorSteps=label==='effectorsteps';
     const hingeFrames=label==='hingeframes';
+    const shortcut=label==='shortcut';
+    const poseChain=label==='posechain';
     const rallyTiming=label==='rally-script'||label==='rally-native';
     if(rallyTiming)assert.equal(report.packageId,'dev.polyspecs.trial.'+label.replace('-',''));
     const surface=/^surface-(single|multiple|events|anchors|cycle)$/.test(label);
@@ -66,12 +68,12 @@ try{
     const spritePress=label==='sprite-layers'||label==='sprite-default';
     const harbor=label==='tide-bell'||label==='tide-import';
     const textTrial=label==='rebinding-shot'||label==='ribbon-flight'||label==='parameters'||label==='remapping'||label==='badge'||label==='composition'||label==='keylayout';
-    const prints=textTrial||harbor||surface||cueSheet||spritePress||source||cloth||timing||boardTiming||wellTiming||measurePhysics||rallyTiming||effectorSteps||hingeFrames?projectPrints(result,waitFor):result.prints;
+    const prints=textTrial||harbor||surface||cueSheet||spritePress||source||cloth||timing||boardTiming||wellTiming||measurePhysics||rallyTiming||effectorSteps||hingeFrames||shortcut||poseChain?projectPrints(result,waitFor):result.prints;
     const lines=prints.filter(p=>p.includes('[PolySpecs]')).map(p=>p.slice(p.indexOf('[PolySpecs]')+11).trim());
     // Pixel and pose transfers contain large private samples. Keep failure
     // diagnostics useful without printing the transfer payloads.
     const diagnostic=lines.filter(v=>!/(?:^Pose data |^Surface data |^Surface checkpoint |^Ink |^Window \d|^Grade \d|^Motion row |^Renderer pixels |[A-Za-z0-9+/]{96})/.test(v)).slice(-12);
-    if(errors.length||result.status!=='success'||result.errorsCapped||!textTrial&&!harbor&&!surface&&!cueSheet&&!spritePress&&!source&&!cloth&&!timing&&!boardTiming&&!wellTiming&&!rallyTiming&&!measurePhysics&&!effectorSteps&&!hingeFrames&&result.printsCapped)throw Error(JSON.stringify({
+    if(errors.length||result.status!=='success'||result.errorsCapped||!textTrial&&!harbor&&!surface&&!cueSheet&&!spritePress&&!source&&!cloth&&!timing&&!boardTiming&&!wellTiming&&!rallyTiming&&!measurePhysics&&!effectorSteps&&!hingeFrames&&!shortcut&&!poseChain&&result.printsCapped)throw Error(JSON.stringify({
         status:result.status,errorsCapped:result.errorsCapped,printsCapped:result.printsCapped,
         events:lines.length,diagnostic,errors:errors.slice(0,6)
     }));
@@ -425,6 +427,38 @@ try{
     if(label==='affine'){
         const {captureAffine}=await import('./affine-evidence.mjs');
         captureAffine(lines,proof,folder);
+    }
+    if(label==='pointerowners'){
+        const {capturePointerOwners}=await import('./pointer-owners.mjs');
+        capturePointerOwners(lines,proof,folder);
+    }
+    if(label==='lettercase'){
+        const {captureLetterCase}=await import('./letter-case.mjs');
+        captureLetterCase(lines,proof,folder);
+    }
+    if(poseChain){
+        const {capturePoseChain}=await import('./pose-chain.mjs');
+        capturePoseChain(lines,proof,folder);
+    }
+    if(label==='shortcut'){
+        const {captureShortcut}=await import('./shortcut.mjs');
+        captureShortcut(lines,proof,folder);
+    }
+    if(label==='interactionqueue'){
+        const {captureInteractionQueue}=await import('./interaction-queue.mjs');
+        captureInteractionQueue(lines,proof,folder);
+    }
+    if(label==='compositebindings'){
+        const {captureCompositeBindings}=await import('./composite-bindings.mjs');
+        captureCompositeBindings(lines,proof,folder);
+    }
+    if(label==='controlpaths'){
+        const {captureControlPaths}=await import('./control-paths.mjs');
+        captureControlPaths(lines,proof,folder);
+    }
+    if(label==='rayvalues'){
+        const {captureRayValues}=await import('./ray-values.mjs');
+        captureRayValues(lines,proof,folder);
     }
     if(label==='raysurfaces'){
         const {captureRays}=await import('./rays-evidence.mjs');

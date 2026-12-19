@@ -22,7 +22,7 @@ The public [survey](../Validation/usage.json) contains 4,222 C# files in 41 pinn
 | Listed | The declaring type and method name appear in the [standalone binding list](https://polyspecs.dev/bindings/). Overloads are grouped. Test arguments, return values, callbacks and performance separately. |
 | Unlisted | No exact name match. An editor-only path, translation rule, alias or unused script can make the result irrelevant to the game. Check **Analyze** in the real scene. |
 
-The bindings list matches **3,129 of 3,536** distinct names and **55,996 of 57,125** recorded uses. A name can cover several overloads with different behavior. An unlisted method can also run as compiled C# from a package. For example, the [Focus test](Packages.md#what-ran-in-the-simulator) compiles `TMPro.TMP_Text.set_text(System.String)`. Check the local build report for the overload your project uses. Check the [feature limits](Compatibility.md) and test the call with real inputs.
+The bindings list matches **3,148 of 3,536** distinct names and **56,037 of 57,125** recorded uses. A name can cover several overloads with different behavior. An unlisted method can also run as compiled C# from a package. For example, the [Focus test](Packages.md#what-ran-in-the-simulator) compiles `TMPro.TMP_Text.set_text(System.String)`. Check the local build report for the overload your project uses. Check the [feature limits](Compatibility.md) and test the call with real inputs.
 
 ## Read runtime evidence
 
@@ -30,13 +30,15 @@ Open a namespace such as [UnityEngine.Networking](https://polyspecs.dev/bindings
 
 | Count | Question it answers |
 | --- | --- |
-| Public | How many current public method declarations were found for that name on the declaring type? |
+| Public | How many public method declarations did the reference player expose for that name on the declaring type? |
 | Compiled | How many appeared in accepted test programs, including code that may never run? |
 | Observed | How many appeared at executed call sites or in method bodies entered by the instrumented programs? |
 
 The type summary includes all its public method declarations, even those reached through managed code or missing from the binding list. It excludes fields, inherited declarations and members that Unity marks obsolete with a compile error. Deprecated members that still compile can appear. **No matching public declaration** means the installed player profile did not supply an exact match. An alias or an inherited member can still work. Check the owning type, the selected player target and the build report.
 
-These counters combine the instrumented [test clients and scenes](Packages.md) across this release. They do not measure the proportion of correct results. For example, an HTTP call with an invalid argument can reach a method, throw the expected exception and tell you nothing about a valid upload. Compare [observed HTTP outcomes](Requests.md#read-the-coverage-report) and verify the actual operation.
+Choose a **Test set** to see which methods ran under that Unity version. The default [Unity 6.7 LTS inventory](../Validation/bindings67.json) includes 26 focused engine tests and 194 [package replays](Packages.md#check-dependency-coverage). The [Unity 6.2 set](../Validation/api-surface.json) has a different mix of tests. A change in the counts alone cannot establish a regression or a fix.
+
+For example, open [UnityWebRequest](https://polyspecs.dev/bindings/unityengine-networking/?evidence=1#type-networking-unitywebrequest), find **method** and check the read and write counts. A call with an invalid argument can reach a method, throw the expected exception and tell you nothing about a valid upload. Compare [observed HTTP outcomes](Requests.md#read-the-coverage-report) and verify the actual operation.
 
 ## Record calls in a running Lens
 

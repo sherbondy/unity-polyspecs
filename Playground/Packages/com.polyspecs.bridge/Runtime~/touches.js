@@ -95,8 +95,12 @@ function polyTouches(M,S,settings,screen,control){
         }else{
             c.delta=v2(c.delta.x+(point.x-c.position.x),c.delta.y+(point.y-c.position.y));
         }
-        if(e.source>=3&&S.ui)S.ui.contact(e.source,e.x,e.y,began||e.phase===Moved,e.phase===Canceled,
-            e.id,i,primary===e.id,e.pressure);
+        // The first screen contact also feeds the compatibility pointer.
+        // The Input System module needs the original finger and lifetime
+        // even after a different contact becomes Point.activeControl.
+        if(S.ui&&(e.source>=3||e.source===0&&S.doc.moduleInput))
+            S.ui.contact(e.source,e.x,e.y,began||e.phase===Moved,e.phase===Canceled,
+                e.id,i,primary===e.id,e.pressure);
         c.deltaTime=began?0:now-c.time;
         c.position=point;c.phase=e.phase;c.pressure=e.pressure;c.time=now;
         c.isTap=false;

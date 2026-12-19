@@ -320,6 +320,42 @@ namespace PolySpecs.Editor
             }
             else {options.allowInsecureWeb=false;options.webAdapterOrigins="";}
         }
+        static void FallbackFonts(BuildOptions options)
+        {
+            var paths=options.fallbackFontPaths??Array.Empty<string>();
+            var title=new GUIContent("Text fallback fonts","Ordered project fonts for TextCore fallback lookups. Drag a font here to include it in the Lens.");
+            EditorGUILayout.LabelField(title,EditorStyles.boldLabel);
+            if(paths.Length>0)EditorGUILayout.LabelField("Checked from top to bottom. Include only fonts you can distribute.",EditorStyles.wordWrappedMiniLabel);
+            for(int i=0;i<paths.Length;i++){
+                var font=AssetDatabase.LoadAssetAtPath<Font>(paths[i]);
+                using(new EditorGUILayout.HorizontalScope()){
+                    var selected=(Font)EditorGUILayout.ObjectField(font,typeof(Font),false);
+                    if(selected!=font){
+                        if(selected)paths[i]=AssetDatabase.GetAssetPath(selected);
+                        else{options.fallbackFontPaths=paths.Where((_,j)=>j!=i).ToArray();return;}
+                    }
+                    using(new EditorGUI.DisabledScope(i==0)){
+                        if(GUILayout.Button(new GUIContent("Up","Check this font earlier"),GUILayout.Width(36))){
+                            (paths[i-1],paths[i])=(paths[i],paths[i-1]);
+                            GUI.changed=true;
+                        }
+                    }
+                    if(GUILayout.Button(new GUIContent("Remove","Leave this asset in the project"),GUILayout.Width(66))){
+                        options.fallbackFontPaths=paths.Where((_,j)=>j!=i).ToArray();
+                        GUI.changed=true;
+                        return;
+                    }
+                }
+                if(!font)EditorGUILayout.HelpBox("Missing project font "+paths[i],MessageType.Warning);
+                else if(!SceneCompiler.FallbackFont(paths[i]))
+                    EditorGUILayout.HelpBox("Select an imported TrueType or OpenType face with Include Font Data enabled.",MessageType.Warning);
+            }
+            var added=(Font)EditorGUILayout.ObjectField("Add font",null,typeof(Font),false);
+            if(!added)return;
+            string path=AssetDatabase.GetAssetPath(added);
+            if(!paths.Contains(path))options.fallbackFontPaths=paths.Append(path).ToArray();
+        }
+
         void SourceOptions(BuildOptions options)
         {
             string scenes=options.includeBuildScenes?"Build scenes":"Active scene";
@@ -336,6 +372,7 @@ namespace PolySpecs.Editor
                 if(options.mode==BuildMode.Standalone||options.runUnityBuild)
                     options.assetBundleManifestPath=FileField("AssetBundle manifest",options.assetBundleManifestPath??"",
                         extension:"manifest",tooltip:"Optional top-level .manifest file produced by Unity. Keeps scripts and physics used only in bundles.");
+                if(options.mode==BuildMode.Standalone)FallbackFonts(options);
                 EditorGUILayout.LabelField(new GUIContent("Additional source packages","Optional Unity package IDs, one per line. Compile their reachable player C# in standalone builds. Third-party packages are discovered automatically."));
                 string sourceIds=string.Join("\n",options.managedPackages??Array.Empty<string>());
                 string editedIds=EditorGUILayout.TextArea(sourceIds,GUILayout.MinHeight(36),GUILayout.MaxHeight(120));

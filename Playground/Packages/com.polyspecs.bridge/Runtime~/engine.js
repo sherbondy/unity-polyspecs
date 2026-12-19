@@ -16,14 +16,17 @@ function polyScene(doc,program,adapter={},native=null) {
         if(resident+incoming>maxNodes)
             throw Error('Scene instance exceeds the loaded object limit ('+(resident+incoming)+' > '+maxNodes+')');
     }
+    const toSingle=Math.fround;
     const S={nodes,map,requireCapacity,world,move,turn,active,hook,invoke,component,input,time,native,doc,adapter,
-        v,v2,q,color,
+        v,v2,q,color,vectorValue,vectorField,setVector,setMember,
+        rotationProduct:M.rotationProduct,rotationBetween:M.rotationBetween,
+        rotation:M.rotation,vectorOps:M.vectorOps,writeAxes,writePosition,writeRotation,writePose,
         // The compiler inlines these managed constructors. Their fields
         // have Single storage even if an IL intermediate used a double.
-        fv:(x=0,y=0,z=0)=>v(Math.fround(x),Math.fround(y),Math.fround(z)),
-        fv2:(x=0,y=0)=>v2(Math.fround(x),Math.fround(y)),
-        fq:(x=0,y=0,z=0,w=1)=>q(Math.fround(x),Math.fround(y),Math.fround(z),Math.fround(w)),
-        fcolor:(r=1,g=1,b=1,a=1)=>color(Math.fround(r),Math.fround(g),Math.fround(b),Math.fround(a)),
+        fv:(x=0,y=0,z=0)=>v(toSingle(x),toSingle(y),toSingle(z)),
+        fv2:(x=0,y=0)=>v2(toSingle(x),toSingle(y)),
+        fq:(x=0,y=0,z=0,w=1)=>q(toSingle(x),toSingle(y),toSingle(z),toSingle(w)),
+        fcolor:(r=1,g=1,b=1,a=1)=>color(toSingle(r),toSingle(g),toSingle(b),toSingle(a)),
         clamp:M.clamp,setLocalScale,qnorm:M.localRotation,
         gravity:vec(doc.gravity||[0,-9.81,0]),gravity2:vec(doc.gravity2D||[0,-9.81]),
         statics:Object.assign(Object.create(null),doc.statics),inbox:Object.create(null),
@@ -397,6 +400,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='JointMotor2D')return {$type:type,$struct:true,motorSpeed:0,maxMotorTorque:0};
         if(type==='JointAngleLimits2D'||type==='JointTranslationLimits2D')return {$type:type,$struct:true,min:0,max:0};
         if(type==='JointSuspension2D')return {$type:type,$struct:true,frequency:0,dampingRatio:0,angle:0};
+        if(type==='Ray')return {origin:v(),direction:v()};
+        if(type==='Ray2D')return {origin:v2(),direction:v2()};
         if(type==='Pose')return {position:v(),rotation:q(0,0,0,0)};
         if(S.numerics&&type.startsWith('Unity.Mathematics.'))return S.numerics.zero(type.slice(18));
         if(type==='Unity.Mathematics.float2')return v2();
@@ -433,6 +438,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='UIVertex')return S.graphicMeshes.blank();
         if(type==='System.Guid')return S.guids.value();
         if(type==='InputSystem.LowLevel.IMECompositionString')return {$type:type,$struct:true,text:''};
+        if(type==='InputSystem.Utilities.InternedString')return {$type:type,$struct:true,text:null};
+        if(type==='InputSystem.InputControlPath+ParsedPathComponent')return {$type:type,$struct:true,name:'',layout:'',displayName:'',usages:[]};
         if(type==='InputSystem.InputBinding')return S.actions.bindings.empty();
         if(type==='UI.Navigation')return {$type:type,$struct:true,mode:0,wrapAround:false,
             selectOnLeft:null,selectOnUp:null,selectOnRight:null,selectOnDown:null};
@@ -464,6 +471,35 @@ function polyScene(doc,program,adapter={},native=null) {
         if(owner==null)throw exception('Null reference at '+key,'System.NullReferenceException');
         if(!own(owner,key))owner[key]=zero(type);
         return owner[key];
+    }
+    // A typed load copies a value even when its storage is already a
+    // Vector or Quaternion. Read each component once and leave the stored
+    // floats unchanged. A missing field creates no persistent storage.
+    function vectorValue(a,width){
+        if(!a||typeof a!=='object')return a;
+        const x=a.x,y=a.y;
+        return width===3?{x,y,z:a.z}:width===2?{x,y}:{x,y,z:a.z,w:a.w};
+    }
+    function writeAxes(a,b,c){
+        // Read every input before assigning output slots, even for aliases.
+        const axes=M.orthoNormalize(get(a),get(b),c?get(c):null);
+        write(a,axes[0]);write(b,axes[1]);
+        if(c)write(c,axes[2]);
+    }
+    // A field write preserves the identity of reference values. The
+    // aggregate and array paths still handle boxed structs and integer slots.
+    function setMember(owner,key,value){
+        if(owner==null)throw exception('Null reference at '+key,'System.NullReferenceException');
+        owner[key]=value;
+    }
+    function setVector(owner,key,value,width){
+        if(owner==null)throw exception('Null reference at '+key,'System.NullReferenceException');
+        owner[key]=vectorValue(value,width);
+    }
+    function vectorField(owner,key,width){
+        if(owner==null)throw exception('Null reference at '+key,'System.NullReferenceException');
+        if(own(owner,key))return vectorValue(owner[key],width);
+        return width===3?v():width===2?v2():q(0,0,0,0);
     }
     function write(r,value){if(!r||!r.$ref)throw Error('Expected reference');set(r.owner,r.key,value)}
     function field(owner,key,fallback){if(owner==null)throw exception('Null reference at '+key,'System.NullReferenceException');return own(owner,key)?copy(owner[key]):fallback}
@@ -972,6 +1008,21 @@ function polyScene(doc,program,adapter={},native=null) {
         const t=viewLocal(parent),p=unrotate(map[parent.parent],rotation);
         return relativeRotation(t.s,M.transformProduct(inv(t.q),p));
     }
+    // Snapshot watched local channels before the write so a round trip
+    // to the old pose still invalidates hasChanged. Unwatched writes only
+    // need the parent chain for the world-to-local conversion.
+    function writePosition(n,p){
+        if(n.watchTransform)viewWorld(n);
+        S.unityMove(n,p);
+    }
+    function writeRotation(n,q){
+        if(n.watchTransform)viewWorld(n);
+        S.unityTurn(n,q);
+    }
+    function writePose(n,p,q){
+        writePosition(n,p);
+        S.unityTurn(n,q);
+    }
     function viewTurn(n,q){
         n.q=M.localRotation(unrotate(map[n.parent],q));
         if(S.spatialRead)physics.moved(n);
@@ -980,7 +1031,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(depth>128)throw Error('Scene hierarchy depth or cycle');
         const parent=map[n.parent];
         if(inverse&&parent)p=unityProject(parent,p,true,vector,direction,depth+1);
-        const value=M.transformPoint(viewLocal(n),p,inverse,vector,direction);
+        const value=M.transformPoint(viewLocal(n),p,inverse,vector,direction,direction&&depth>0);
         return parent&&!inverse?unityProject(parent,value,false,vector,direction,depth+1):value;
     }
     function unityMove(n,p){

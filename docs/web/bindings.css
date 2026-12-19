@@ -87,7 +87,11 @@
 .call-row:target{padding-left:.42rem;background:color-mix(in srgb,var(--yellow) 7%,var(--bg));box-shadow:-3px 0 var(--link)}
 .call-row:target>:first-child{color:var(--link)}
 .call-row .il-names,.use-il .call-label,.method-counts{display:none}
-.ns-evidence{font-size:.91rem;color:var(--dim)}
+.ns-evidence{font-size:.91rem;color:var(--dim);margin:1rem 0 1.25rem;padding:.95rem 1rem;background:var(--subtle);border-radius:.65rem}
+.ns-evidence:not([hidden]){display:flex;align-items:baseline;gap:.9rem 1.2rem;flex-wrap:wrap}
+.ns-evidence label{display:flex;align-items:center;gap:.65rem;color:var(--text);font-weight:510}
+.ns-evidence select{font:inherit;color:var(--text);border:1px solid var(--bound);border-radius:.42rem;background:var(--bg);padding:.42rem .5rem;cursor:pointer}
+.ns-evidence p{font-size:inherit;margin:0;flex:1 1 24rem;line-height:1.6;color:inherit}
 .show-evidence .call-row{flex-wrap:wrap;row-gap:0}
 .show-evidence .method-counts{display:grid;gap:.13rem;flex:1 0 100%;font:435 .835rem/1.52 var(--font);color:var(--dim);letter-spacing:normal;font-variant-numeric:tabular-nums}
 .show-evidence p.method-counts{background:var(--subtle);padding:.6rem .75rem;border-radius:.42rem;margin:.35rem 0 .7rem}

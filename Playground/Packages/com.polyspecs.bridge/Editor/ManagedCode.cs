@@ -58,7 +58,7 @@ namespace PolySpecs.Editor
 
         bool ManagedRecord(Type type)
         {
-            if(ARManaged(type))return true;
+            if(ARManaged(type)||StandardInteraction(type)||type==CardinalUtilityType)return true;
             // UnityEvent serialization normalizes qualified type names in
             // both callback directions. Use the project's own string logic.
             if(type.Assembly==typeof(UnityEngine.Events.UnityEvent).Assembly&&
@@ -218,7 +218,7 @@ namespace PolySpecs.Editor
                                 if (item.operand is string name && item.code=="ldstr") reflectionQueries.Add(name);
                     }
                 }
-                else if (step.operand is Type type && step.code=="ldtoken"){typeLiterals.Add(type);InputProcessorType(type);}
+                else if (step.operand is Type type && step.code=="ldtoken"){typeLiterals.Add(type);InputProcessorType(type);InputCompositeType(type);InputInteractionType(type);}
                 else if (step.operand is string s && step.code=="ldstr" && s.Length>0 && s.Length<=1024)
                     literalNames.Add(s.Split(',')[0].Trim());
             }

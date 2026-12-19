@@ -510,3 +510,66 @@ with TemporaryDirectory() as name:
     assert all(p.exists() for p in (live, edited, renamed, missing, other))
 `]);
 });
+
+
+test('timing cleanup checks the scene, latest recorded candidate, signed package and closed lab',()=>{
+    execFileSync('python3',['-B','-c',`
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from hashlib import sha256
+import json, runpy
+prune = runpy.run_path('tools/clean-validation.py')['compact_pacing']
+with TemporaryDirectory() as name:
+    root = Path(name).resolve()
+    base = root / '.work/compat49/.work/CompatLab/Builds'
+    settings = base.parent / 'ProjectSettings'
+    settings.mkdir(parents=True)
+    (settings / 'ProjectVersion.txt').write_text('6000.7.1f1')
+    (root / 'Validation').mkdir()
+    proof = dict(packageId='dev.polyspecs.tests.paceccd', unity='6000.7.1f1', signatureVerified=True)
+    proof.update(runner='Lens Studio Simulator', packageSha256=sha256(b'0').hexdigest(),
+                 comparison=dict(sceneSha256='b'*64, preparedSha256='a'*64, preparedSceneCount=82,
+                                 sources={'Interop/LibraryPace.js':'c'*64}))
+    evidence = root / 'Validation/library-pairs.json'
+    evidence.write_text(json.dumps(dict(ccd=[dict(measure=proof)])))
+    def run(i, source='b', package=proof['packageId'], signed=True):
+        path=base / ('Pacing-%032x' % i)
+        (path/'Project/Assets').mkdir(parents=True)
+        (path/'Project/PolySpecs.esproj').touch()
+        (path/'Project/Assets/Bridge.js').touch()
+        s=str(i).encode()
+        (path/'PolySpecs.spk').write_bytes(s)
+        details = dict(sha256=sha256(s).hexdigest(), packageBytes=len(s), methods=18, objects=12)
+        (path/'report.json').write_text(json.dumps(dict(packageId=package, unity=proof['unity'],
+            mode='Standalone', signatureVerified=signed, accepted=True, sourceBytes=40, issues=[], **details)))
+        (path/'timing.json').write_text(json.dumps(dict(id='ccd', source=source*64,
+            preparedSha256='a'*64, preparedSceneCount=82, trace='c'*64, **details)))
+        return path
+    paths = [run(i) for i in range(7)]
+    live, old, keep, marked, extra, modified, linked = paths
+    invalid = [run(7,'f'),run(8,package='dev.polyspecs.other'),run(9,signed=False)]
+    (marked/'Project/.keep').touch()
+    (extra/'notes.txt').touch()
+    (modified/'PolySpecs.spk').write_bytes(b'x')
+    (linked/'Project/Assets/link').symlink_to(evidence)
+    pointer = base / 'latest-paceccd.txt'
+    assert not prune(root,minutes=0)
+    pointer.write_text(str(old))
+    assert not prune(root,minutes=0)
+    pointer.write_text(str(live))
+    lock = base.parent / 'Temp/UnityLockfile'
+    lock.parent.mkdir()
+    lock.touch()
+    assert not prune(root,minutes=0,apply=True)
+    lock.unlink()
+    assert not prune(root)
+    (live/'PolySpecs.spk').write_bytes(b'unrelated')
+    assert not prune(root,minutes=0)
+    (live/'PolySpecs.spk').write_bytes(b'0')
+    assert prune(root,minutes=0)['runs']==2 and old.is_dir()
+    assert prune(root,minutes=0,apply=True,keep=[keep/'Project'])['runs']==1
+    assert not old.exists()
+    assert all(p.is_dir() for p in [live,*paths[2:],*invalid])
+    assert pointer.read_text()==str(live) and evidence.is_file()
+`])
+});

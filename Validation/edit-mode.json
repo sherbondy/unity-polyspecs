@@ -387,6 +387,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.SignedScriptCheckParsesWithoutExecutingAndRejectsDuplicateBindings",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.SigningOnlyRetriesAnIsolatedTransientStudioDisconnect",
       "result": "Passed"
     },
@@ -412,6 +416,22 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.ExportChecks.ValidatesSceneScreen(\"width\",\"PS314\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.FontCoverageChecks.AtlasAndSpriteTablesBothCountWithoutMatchingByName",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.FontCoverageChecks.ImportedFaceIsCheckedWithUnityFontEngine",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.FontCoverageChecks.ImportedFallbackRejectsSystemPathsAndTraversal",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.FontCoverageChecks.ScalarsIncludeBothEscapedAndLiteralLabels",
       "result": "Passed"
     },
     {
@@ -828,6 +848,10 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.UniversalSurfaceChecks.RecognizeInputsRegardlessOfNamesWhitespaceAndComments",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.VectorStorageChecks.VectorAndRotationValueLoads",
       "result": "Passed"
     }
   ]

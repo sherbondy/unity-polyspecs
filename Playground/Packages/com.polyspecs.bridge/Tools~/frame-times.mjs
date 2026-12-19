@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A single uninterrupted game session. A stream contains integer nanoseconds
 // between completed updates and the time inside each update. Preserve order.
-import {readFileSync} from 'node:fs';
+import {readFileSync,statSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
 
@@ -54,8 +54,25 @@ function bounds(series){
     return {mean:ms(sum)/x.length,p50:pct(50),p95:pct(95),p99:pct(99),peak:ms(x.at(-1))};
 }
 
-export function frameSummary(run,{skip=0,count=run.entries.length-skip,target=30}={}){
+// A fixed-duration run keeps the entire frame that crosses the deadline.
+// Dropping or shortening that frame would hide long end-of-run stalls.
+function durationCount(entries,skip,seconds){
+    const ns=Math.round(seconds*1e9);
+    requireThat(Number.isFinite(seconds)&&Number.isSafeInteger(ns)&&ns>0,'Invalid duration in seconds');
+    let total=0;
+    for(let i=skip;i<entries.length;i++){
+        total+=entries[i][0];
+        if(total>=ns)return i-skip+1;
+    }
+    throw new Error('Incomplete duration. Record for longer after warmup.');
+}
+
+export function frameSummary(run,{skip=0,count,seconds,target=30}={}){
     requireThat(Number.isSafeInteger(skip)&&skip>=0,'Skip must be a non-negative integer');
+    if(seconds!==undefined){
+        requireThat(count===undefined,'Choose either --count or --seconds');
+        count=durationCount(run.entries,skip,seconds);
+    }else if(count===undefined)count=run.entries.length-skip;
     requireThat(Number.isSafeInteger(count)&&count>0&&count<=run.entries.length-skip,'Incomplete measurement window');
     requireThat(Number.isFinite(target)&&target>0&&target<=1000,'Expected target in (0, 1000]');
     const slice=run.entries.slice(skip,skip+count);
@@ -70,23 +87,59 @@ export function frameSummary(run,{skip=0,count=run.entries.length-skip,target=30
         meetsRate:fps>=target,meetsP95:missed*100<=count*5};
 }
 
+function midpoint(numbers){
+    const sorted=numbers.slice().sort((a,b)=>a-b),i=sorted.length>>1;
+    return sorted.length%2?sorted[i]:(sorted[i-1]+sorted[i])/2;
+}
+
+// Report each pair before computing the median change. Independent medians
+// on either side can erase a regression on a slower device.
+export function compareFrameRuns(baseline,candidate,options={}){
+    requireThat(baseline.length&&baseline.length===candidate.length,'Supply one baseline per candidate run');
+    const first=baseline[0];
+    const origin=run=>run.source?.replace(/^(Preview|Simulator) \d+$/,'$1');
+    const summarize=run=>{
+        requireThat(run.clock===first.clock&&origin(run)===origin(first),'Mixed capture sources or clock resolutions');
+        return frameSummary(run,options);
+    };
+    const pairs=baseline.map((run,i)=>{
+        const before=summarize(run),after=summarize(candidate[i]);
+        const delta={fps:after.fps-before.fps,frameP95Ms:after.frameMs.p95-before.frameMs.p95,
+            tickP95Ms:after.tickMs.p95-before.tickMs.p95,missedFraction:after.missed/after.count-before.missed/before.count};
+        return {before,after,delta};
+    });
+    if(options.seconds===undefined)
+        requireThat(pairs.every(p=>p.before.count===pairs[0].before.count&&p.after.count===p.before.count),
+            'Unequal frame counts. Choose a common --count or --seconds window.');
+    const medianChange=Object.fromEntries(Object.keys(pairs[0].delta).map(k=>[k,midpoint(pairs.map(p=>p.delta[k]))]));
+    return {pairs,medianChange,meetsRate:pairs.every(p=>p.after.meetsRate),meetsP95:pairs.every(p=>p.after.meetsP95)};
+}
+
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
     try{
         const {values,positionals}=parseArgs({allowPositionals:true,options:{
-            skip:{type:'string'},count:{type:'string'},target:{type:'string'},
+            skip:{type:'string'},count:{type:'string'},seconds:{type:'string'},target:{type:'string'},
+            baseline:{type:'string',multiple:true},
             simulator:{type:'boolean'},require:{type:'boolean'},help:{type:'boolean'}
         }});
-        const usage='node frame-times.mjs <log> [--simulator] [--skip 60] [--count 300] [--target 30] [--require]';
+        const usage='node frame-times.mjs [--baseline old.log] <log> [--simulator] [--skip 60] [--count 300 | --seconds 600] [--target 30] [--require]';
         if(values.help)console.log(usage);
         else{
-            requireThat(positionals.length===1,usage);
-            const run=readFrameLog(readFileSync(positionals[0],'utf8'),values);
+            requireThat(positionals.length===(values.baseline?.length??1),usage);
+            const used=new Set();
+            const read=file=>{
+                const {dev,ino}=statSync(file,{bigint:true}),key=dev+':'+ino;
+                requireThat(!used.has(key),'Use a separate log for each run');
+                used.add(key);
+                return readFrameLog(readFileSync(file,'utf8'),values);
+            };
             const options={};
-            for(const name of ['skip','count','target'])if(values[name]!==undefined){
+            for(const name of ['skip','count','seconds','target'])if(values[name]!==undefined){
                 requireThat(/^\d+(?:\.\d+)?$/.test(values[name]),'Expected a number for --'+name);
                 options[name]=Number(values[name]);
             }
-            const r=frameSummary(run,options);
+            const r=values.baseline?compareFrameRuns(values.baseline.map(read),positionals.map(read),options):
+                frameSummary(read(positionals[0]),options);
             console.log(JSON.stringify(r,null,2));
             if(values.require&&(!r.meetsRate||!r.meetsP95))process.exitCode=2;
         }

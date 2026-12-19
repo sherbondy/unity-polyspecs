@@ -27,7 +27,7 @@
   "errors": 0,
   "sources": {
     "Playground/Packages/com.polyspecs.bridge/Runtime~/fontEngine.js": "1f30bd61081896c8e4027c175cbd745f9a49f7c11c3b731af9f91c2d4c9dec2c",
-    "Playground/Packages/com.polyspecs.bridge/Runtime~/textCore.js": "8f0429ff5c4e5f1aa1f6e4d7e7711143a4880eec455257eff62a80da8ce838a8",
+    "Playground/Packages/com.polyspecs.bridge/Runtime~/textCore.js": "d48ef08c51533536fa6422423a1f5457eeb1d657502c7e5014dd5a1bb88ad325",
     "Playground/Packages/com.polyspecs.bridge/Runtime~/textRuns.js": "ab41dc8c9f83b1e96dd4959f0ba629c3a5e75aa607a2cc3a0acbf81ef497fe00",
     "Playground/Packages/com.polyspecs.bridge/Runtime~/textEditing.js": "c9b111d28a5add42aba120498f1ef604723435119e2531f764770fe46e5ffc28",
     "Playground/Packages/com.polyspecs.bridge/Native~/build-text.py": "60f670a60550e0e64506084b6bf208e9646cdfa183a3dd4cac108a48ca991381",

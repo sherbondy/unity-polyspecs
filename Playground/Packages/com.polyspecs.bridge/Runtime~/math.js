@@ -142,11 +142,18 @@ function polyMath(native=null,version=0) {
         r=f32(r*f32(2-n*r));
         return f32(r*f32(2-n*r));
     }
-    function transformPoint(t,p,inverse,vector,direction){
+    // Direction conversion excludes the receiver's own scale. Ancestors
+    // contribute axis reflections without stretching the direction. For an
+    // inverse conversion undo the rotation before reflecting those axes.
+    function transformPoint(t,p,inverse,vector,direction,reflect=false){
         const a=t.q,w=f32(inverse?-a.w:a.w),x=f32(a.x),y=f32(a.y),z=f32(a.z);
         let u=f32(p.x),b=f32(p.y),c=f32(p.z);
         if(inverse){
             if(!vector){u=f32(u-f32(t.p.x));b=f32(b-f32(t.p.y));c=f32(c-f32(t.p.z))}
+        }else if(reflect){
+            if(t.s.x<0)u=-u;
+            if(t.s.y<0)b=-b;
+            if(t.s.z<0)c=-c;
         }else if(!direction){
             u=mul32(u,t.s.x);b=mul32(b,t.s.y);c=mul32(c,t.s.z);
         }
@@ -158,6 +165,7 @@ function polyMath(native=null,version=0) {
         const r=f32(f32(mul32(2*(xy-zw),b)+mul32(2*(xz+yw),c))+f32(u-mul32(2*(yy+zz),u)));
         const s=f32(f32(mul32(2*(yz-xw),c)-mul32(2*(zz+xx),b))+f32(b+mul32(2*(xy+zw),u)));
         const d=f32(f32(mul32(2*(yz+xw),b)-mul32(2*(xx+yy),c))+f32(c+mul32(2*(xz-yw),u)));
+        if(inverse&&reflect)return v(t.s.x<0?-r:r,t.s.y<0?-s:s,t.s.z<0?-d:d);
         if(inverse&&!direction)return v(f32(r*inverseScale(t.s.x)),f32(s*inverseScale(t.s.y)),f32(d*inverseScale(t.s.z)));
         if(inverse||vector)return v(r,s,d);
         return v(f32(r+f32(t.p.x)),f32(s+f32(t.p.y)),f32(d+f32(t.p.z)));
@@ -459,50 +467,63 @@ function polyMath(native=null,version=0) {
     function scalarOrVector(a,name){
         return typeof a==='object'?single(a):name==='GetHashCode'?a:f32(a);
     }
+    // Both generated calls and the dynamic path cross the same Single
+    // boundaries. In particular this is not the transform composition rule.
+    function rotationProduct(a,b){
+        return single(b.w===undefined?multiplyVector(a,b):product(single(a),single(b)));
+    }
+    function rotationBetween(a,b){return single(fromTo(a,b))}
+    // Direct calls from statically bound IL and late-bound calls use the
+    // same routines. Return fresh Single values in both cases. The managed
+    // dot product narrows only on return, unlike the native interpolation.
+    function rotationDot(a,b){
+        return f32(f32(a.x)*f32(b.x)+f32(a.y)*f32(b.y)+f32(a.z)*f32(b.z)+f32(a.w)*f32(b.w));
+    }
+    function rotationAngle(a,b){
+        const cos=Math.abs(rotationDot(a,b));
+        return cos>aligned?0:f32(2*f32(deg)*f32(Math.acos(clamp(cos))));
+    }
+    const rotation={
+        Dot:rotationDot,Angle:rotationAngle,
+        op_Equality:(a,b)=>+(rotationDot(a,b)>aligned),
+        op_Inequality:(a,b)=>+(rotationDot(a,b)<=aligned),
+        AngleAxis:(angle,axis)=>single(angleAxisRotation(angle,axis)),
+        LookRotation:(forward,up)=>single(lookSingle(forward,up)),
+        Inverse:a=>q(f32(-a.x),f32(-a.y),f32(-a.z),f32(a.w)),
+        Normalize:a=>localRotation(a,true),
+        Lerp:(a,b,t)=>single(interpolateRotation(a,b,t,true)),
+        LerpUnclamped:(a,b,t)=>single(interpolateRotation(a,b,t,true,true)),
+        Slerp:(a,b,t)=>single(interpolateRotation(a,b,t,false)),
+        SlerpUnclamped:(a,b,t)=>single(interpolateRotation(a,b,t,false,true)),
+        RotateTowards(a,b,t){
+            const angle=rotationAngle(a,b);
+            return angle===0?single(b):single(interpolateRotation(a,b,Math.min(1,f32(t)/angle),false,true));
+        },
+        Euler(a,b,t){
+            // Unity converts each supplied degree value to single-precision
+            // radians. At 180 degrees the sign selects the slerp arc.
+            return single(eulerSingle(typeof a==='number'?v(a,b,t):a));
+        }
+    };
     function quat(name,x,args){
+        if(name==='op_Multiply')return rotationProduct(args[0],args[1]);
+        if(name==='FromToRotation')return rotationBetween(args[0],args[1]);
+        if(name==='Normalize')return rotation.Normalize(args[0]||x);
+        if(Object.prototype.hasOwnProperty.call(rotation,name))return rotation[name](args[0],args[1],args[2]);
         return scalarOrVector(rotationOp(name,x,args),name);
     }
     function rotationOp(name,x,args) {
-        const [a,b,t]=args;
-        // The managed dot product narrows once on return. Native
-        // interpolation above also rounds its intermediate products.
-        const cosine=()=>f32(f32(a.x)*f32(b.x)+f32(a.y)*f32(b.y)+f32(a.z)*f32(b.z)+f32(a.w)*f32(b.w));
-        const dist=()=>{
-            const cos=Math.abs(cosine());
-            return cos>aligned?0:f32(2*f32(deg)*f32(Math.acos(clamp(cos))));
-        };
+        const a=args[0],b=args[1];
         switch(name) {
             case 'get_identity':return q();
             case 'get_eulerAngles':return angles(x);
             case 'get_normalized':return localRotation(x,true);
-            case 'Dot':return cosine();
             case 'Set':return q(...args);
             case 'set_eulerAngles':return eulerSingle(a);
             case 'SetFromToRotation':return fromTo(a,b);
             case 'SetLookRotation':return lookSingle(...args);
             case 'Equals':return +(a!=null&&x.x===a.x&&x.y===a.y&&x.z===a.z&&x.w===a.w);
             case 'GetHashCode':return floatHash(x.x)^(floatHash(x.y)<<2)^(floatHash(x.z)>>2)^(floatHash(x.w)>>1);
-            case 'LerpUnclamped':case 'SlerpUnclamped':return interpolateRotation(a,b,t,name==='LerpUnclamped',true);
-            case 'Euler':{
-                // Unity converts each supplied degree value to single-precision
-                // radians. At 180 degrees the sign selects the slerp arc.
-                const p=typeof a==='number'?v(a,b,t):a;
-                return eulerSingle(p);
-            }
-            case 'LookRotation':return lookSingle(...args);
-            case 'FromToRotation':return fromTo(a,b);
-            case 'AngleAxis':return angleAxisRotation(a,b);
-            case 'Inverse':return inv(a);
-            case 'Normalize':return localRotation(a||x,true);
-            case 'Lerp':case 'Slerp':return interpolateRotation(a,b,t,name==='Lerp');
-            case 'Angle':return dist();
-            case 'RotateTowards':{
-                const angle=dist();
-                return angle===0?copy(b):interpolateRotation(a,b,Math.min(1,f32(t)/angle),false,true);
-            }
-            case 'op_Multiply':return b.w===undefined?multiplyVector(a,b):product(single(a),single(b));
-            case 'op_Equality':return +(cosine()>aligned);
-            case 'op_Inequality':return +(cosine()<=aligned);
             default:throw Error('Quaternion.'+name);
         }
     }
@@ -551,7 +572,31 @@ function polyMath(native=null,version=0) {
             mul32(length,dot32(v(xy+sz,yy+t,yz-sx),start)),
             mul32(length,dot32(v(xz-sy,yz+sx,zz+t),start)));
     }
+    // The result width of these operations is determined by their vector
+    // operand. They do not read or write a managed receiver.
+    function lerpVector(a,b,t){
+        const r=add(a,scale(sub(b,a),t));
+        return a.z===undefined?v2(f32(r.x),f32(r.y)):single(r);
+    }
+    function normalizedVector(a){
+        const p=single(a),m=f32(len(p));
+        if(!(m>1e-5))return a.z===undefined?v2():v();
+        const k=1/m;
+        return a.z===undefined?v2(f32(p.x*k),f32(p.y*k)):single(scale(p,k));
+    }
+    const vectorOps={
+        get_magnitude:a=>f32(len(a)),get_sqrMagnitude:a=>f32(dot(a,a)),
+        get_normalized:normalizedVector,Normalize:normalizedVector,
+        op_Equality:(a,b)=>+(len(sub(a,b))<1e-5),
+        op_Inequality:(a,b)=>+(len(sub(a,b))>=1e-5),
+        Distance:(a,b)=>f32(len(sub(a,b))),
+        Dot:(a,b)=>f32(dot(a,b)),Cross:(a,b)=>single(cross(a,b)),
+        Lerp:(a,b,t)=>lerpVector(a,b,clamp(t)),LerpUnclamped:lerpVector
+    };
     function vector(type,name,x,args){
+        if(name==='Normalize')return normalizedVector(args[0]||x);
+        if(Object.prototype.hasOwnProperty.call(vectorOps,name))
+            return vectorOps[name](args[0]||x,args[1],args[2]);
         return scalarOrVector(vectorOp(type,name,x,args),name);
     }
     function vectorOp(type,name,x,args) {
@@ -561,13 +606,7 @@ function polyMath(native=null,version=0) {
             case 'Magnitude':return len(a);
             case 'Slerp':case 'SlerpUnclamped':return turnVector(a,b,name==='Slerp'?clamp(t):t);
             case 'RotateTowards':return turnVector(a,b,t,args[3]);
-            case 'get_magnitude':return len(x);
-            case 'get_sqrMagnitude':return dot(x,x);
             case 'SqrMagnitude':return dot(a,a);
-            case 'get_normalized':case 'Normalize':{
-                const input=single(a||x),magnitude=f32(len(input));
-                return cast(magnitude>1e-5?scale(input,1/magnitude):v());
-            }
             case 'Equals':return +(a!=null&&a.w===undefined&&a.width===undefined&&a.x===x.x&&a.y===x.y&&a.z===x.z);
             case 'GetHashCode':return floatHash(x.x)^(floatHash(x.y)<<2)^(type==='Vector3'?floatHash(x.z)>>2:0);
             case 'get_positiveInfinity':return cast(v(Infinity,Infinity,Infinity));
@@ -586,12 +625,6 @@ function polyMath(native=null,version=0) {
             case 'op_Multiply':return cast(typeof a==='number'?scale(b,a):typeof b==='number'?scale(a,b):mul(a,b));
             case 'op_Division':return cast(typeof b==='number'?scale(a,1/b):div(a,b));
             case 'op_Implicit':return a.z===undefined?v3(a):v2(a.x,a.y);
-            case 'op_Equality':return +(len(sub(a,b))<1e-5);
-            case 'op_Inequality':return +(len(sub(a,b))>=1e-5);
-            case 'Distance':return len(sub(a,b));
-            case 'Dot':return dot(a,b);
-            case 'Cross':return cross(a,b);
-            case 'Lerp':case 'LerpUnclamped':return cast(add(a,scale(sub(b,a),name==='Lerp'?clamp(t):t)));
             case 'ClampMagnitude':return cast(len(a)>b?scale(unit(a),b):a);
             case 'MoveTowards':{const delta=sub(b,a);return cast(len(delta)<=t?b:add(a,scale(unit(delta),t)))}
             case 'Scale':return cast(b===undefined?mul(x,a):mul(a,b));
@@ -698,5 +731,5 @@ function polyMath(native=null,version=0) {
             default:return Math[name.toLowerCase()](...(Array.isArray(a)?a:args));
         }
     }
-    return {transformBasis,transformColumn,localMatrix,composeMatrix,transformScale,matrixScale,matrixRotation,orthoNormalize,localRotation,transformProduct,transformPoint,rad,deg,axes,round,single,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,rgbToHsv,floatHash,scalar};
+    return {transformBasis,transformColumn,localMatrix,composeMatrix,transformScale,matrixScale,matrixRotation,orthoNormalize,localRotation,transformProduct,transformPoint,rad,deg,axes,round,single,rotationProduct,rotationBetween,rotation,vectorOps,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,rgbToHsv,floatHash,scalar};
 }

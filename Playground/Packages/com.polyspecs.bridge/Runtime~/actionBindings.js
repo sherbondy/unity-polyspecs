@@ -15,7 +15,7 @@ function polyActionBindings(M,S,hooks){
     }
     function view(b){
         const path=b.composite??b.path??null;
-        return {$type:'InputSystem.InputBinding',$struct:true,id:S.guids.value(b.id),action:b.action||null,name:b.name||b.part||null,groups:b.groups||null,
+        return {$type:'InputSystem.InputBinding',$struct:true,id:S.guids.value(b.noId?undefined:b.id),action:b.action||null,name:b.name||b.part||null,groups:b.groups||null,
             path:own(b,'originalPath')?b.originalPath:path,overridePath:own(b,'originalPath')?path:null,
             processors:own(b,'originalProcessors')?b.originalProcessors:b.processors??null,
             overrideProcessors:own(b,'originalProcessors')?b.processors??'':null,
@@ -136,7 +136,14 @@ function polyActionBindings(M,S,hooks){
         if(name.startsWith('get_'))return x[name.slice(4)];
         throw S.exception('Unknown control scheme operation '+name);
     }
-    function human(path,options=0){
+    function human(path,options=0,target=null){
+        if(hooks.paths){
+            const info={};
+            const flags=(options&1?0:4)|(options&2?0:2);
+            const text=hooks.paths.call('InputSystem.InputControlPath','ToHumanReadableString',null,
+                [path,S.ref(info,'layout',null),S.ref(info,'path',null),flags,target]);
+            return [text,info.layout,info.path];
+        }
         const match=/^<([^>]+)>(?:\{[^}]+\})?\/(.+)$/.exec(path||'');
         if(!match)return [path||'',null,null];
         const [,device,control]=match;
@@ -149,10 +156,12 @@ function polyActionBindings(M,S,hooks){
         // only for a caller that needs the public value, never just to
         // look up a label. Overrides can change between two notifications.
         const original=!!(options&8),override=own(b,'originalPath');
-        if(!options&&!override&&!own(b,'originalInteractions')&&b.display!==undefined)
+        if(!hooks.paths&&!options&&!override&&!own(b,'originalInteractions')&&b.display!==undefined)
             return [b.display,b.layout||null,b.control||null];
         const path=original&&override?b.originalPath:b.composite??b.path;
-        const info=human(path,options);
+        const first=hooks.paths&&path&&hooks.pipeline.expand(path)[0];
+        const active=first?hooks.control(first):null;
+        const info=human(path,options,active&&hooks.sources.available(active)?active:null);
         return title(info,b.interaction&&interaction?b.interaction+';'+interaction:b.interaction||interaction,options);
     }
     function title(info,spec,opts){

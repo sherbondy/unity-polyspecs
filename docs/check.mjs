@@ -173,6 +173,7 @@ const panel=get('/2d/index.html');
 assert.ok(panel.includes('data-diff')&&panel.includes('data-mapping'));
 assert(panel.includes('data-distance')&&panel.includes('data-separation')&&panel.includes('data-contact'));
 assert(get('/input/index.html').includes('data-ray-lab'));
+assert(get('/input/index.html').includes('data-pointer-record')&&get('/input/index.html').includes('src="/assets/interactions.js"'));
 {
     const page=get('/requests/index.html');
     const {runs}=json('/reports/http-evidence.json');
@@ -228,7 +229,7 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/packages/#compare-the-scenes" aria-label="Compare Unity package scenes in Lens Studio"'));
+    assert(get('/index.html').includes('href="/interactions/#follow-a-press-through-two-interactions" aria-label="Replay input actions in Unity and the Lens Studio Simulator"'));
     const bundles=get('/asset-bundles/index.html');
     assert(bundles.includes('data-gantry')&&bundles.includes('data-g-step=\"5\"'));
     const physics=get('/physics/index.html');
@@ -260,6 +261,14 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
             });
         }
     }
+}
+{
+    const page=get('/interactions/index.html');
+    assert(page.includes('data-action-record')&&page.includes('src="/assets/interactions.js"'));
+    for(const key of ['CompositeBindingsTrial','InteractionQueueTrial'])
+        assert.equal(get('/examples/'+key+'.cs.txt'),readFileSync('Validation/Runtime/'+key+'.cs','utf8'));
+    for(const key of ['controlpaths','compositebindings','interactionqueue','shortcut','rayvalues'])
+        assert.deepEqual(json('/reports/'+key+'.json'),JSON.parse(readFileSync('Validation/simulator/'+key+'.json')));
 }
 {
     const page=get('/input-menus/index.html');
@@ -863,8 +872,10 @@ assert(get('bindings/unityengine-playables/index.html').includes('Build a graph'
 assert(get('bindings/unityengine-timeline/index.html').includes('Signals and markers'));
 assert.equal(new Set(namespaces.map(n=>n.path)).size,namespaces.length);
 const urls=new Set(search.map(row=>row[2]));
-const bindingUsage=json('/reports/api-surface.json').bindingUsage;
-assert(bindingUsage&&Object.keys(bindingUsage).length>1000);
+const bindings67=json('/reports/bindings67.json'),bindingUsage=bindings67.bindingUsage;
+assert.deepEqual(bindings67,JSON.parse(readFileSync('Validation/bindings67.json','utf8')));
+const previousUsage=json('/reports/api-surface.json').bindingUsage;
+for(const inventory of [bindingUsage,previousUsage])assert(inventory&&Object.keys(inventory).length>1000);
 const undocumented=new Set(['XR.Hands.Analytics.XRHandAnalyticsData','XR.Interaction.Toolkit.Utilities.ComponentLocatorUtility\x601']);
 for(const [key,slug,methods] of listing){
     const target=bindingPath(key),html=published.get(key);
@@ -877,12 +888,19 @@ for(const [key,slug,methods] of listing){
     const memberList=methods.split(' ');
     const body=html.split('data-type="'+key+'">')[1]?.split('</section>')[0];
     assert(body,key);
-    const measured=bindingUsage[key];
+    const measured=bindingUsage[key],prior=previousUsage[key];
     assert(body.includes('data-methods="'+(measured?.totals.join(',')||'-')+'"'),key);
     assert(html.includes('data-evidence> Runtime evidence'),key);
-    for(const [,stats,names] of body.matchAll(/data-measured="([^"]+)" id="[^"]+" data-calls="([^"]+)"/g)){
-        const wanted=names.split(' ').map(k=>Object.hasOwn(measured?.members||{},k)?measured.members[k].join(','):'-');
-        assert.deepEqual(stats.split('|'),wanted,key+' '+names);
+    assert(html.includes('Unity 6000.2 reference player') && html.includes('/packages/#check-dependency-coverage'),key);
+    assert(html.includes('data-profile aria-label="Unity test set"')&&html.includes('<option value="6.7">Unity 6.7 LTS</option>'),key);
+    assert(body.includes('data-baseline="'+(prior?.totals.join(',')||'-')+'" data-methods='),key);
+    const measurements=[...body.matchAll(/data-baseline="([^"]+)" data-measured="([^"]+)" id="[^"]+" data-calls="([^"]+)"/g)];
+    assert.equal(measurements.length,body.match(/data-calls="/g)?.length,key);
+    for(const [,old,stats,names] of measurements){
+        for(const [map,actual] of [[measured,stats],[prior,old]]){
+            const wanted=names.split(' ').map(k=>Object.hasOwn(map?.members||{},k)?map.members[k].join(','):'-');
+            assert.deepEqual(actual.split('|'),wanted,key+' '+names);
+        }
     }
     const raw=[...body.matchAll(/data-calls="([^"]+)"/g)].flatMap(m=>m[1].split(' '));
     assert.deepEqual(raw.sort(),memberList.sort(),key);

@@ -37,8 +37,16 @@ try
     var rt = (RectTransform)canvas.transform;
     rt.sizeDelta = new Vector2(1280, 720);
     rt.localScale = Vector3.one * .01f;
+    // The recorded drive crosses x = -500. A 4:3 batch player would
+    // crop that contact outside the viewport on this 1280 by 720 canvas.
+    cam.aspect = rt.sizeDelta.x / rt.sizeDelta.y;
     var eventSystem = new GameObject("UI", typeof(UnityEngine.EventSystems.EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
     var client = new GameObject("Client").AddComponent<RallyTrial>();
+    // Compare the entire serialization against this installation's writer.
+    // Generate the reference from Unity's wrapper with all default priorities.
+    var controls = new Rally();
+    try { client.unityJson = controls.asset.ToJson(); }
+    finally { Object.DestroyImmediate(controls.asset); }
     var paths = new[] { "<Gamepad>/leftStick", "<Gamepad>/buttonSouth", "<Gamepad>/select" };
     for (int i = 0; i < 3; i++)
     {
@@ -68,6 +76,7 @@ try
     {
         packageId = "dev.polyspecs.tests.cockpit",
         includeBuildScenes = false,
+        displayAspect = cam.aspect,
         apiUsageFrame = 75,
         extension = Path.GetFullPath("AgentScripts/CockpitTrace.js")
     };

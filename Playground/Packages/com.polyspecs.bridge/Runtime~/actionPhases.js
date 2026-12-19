@@ -1,7 +1,7 @@
 // Phase transitions are separate from physical press/release edges. For
 // example, a held thumbstick outside an XRI sector may stay pressed while
 // the associated action is waiting. Keep a single unscaled clock for both.
-function polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players){
+function polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players,interactions){
     const {zero}=pipeline;
     const event=['','','started','performed','canceled'];
     function equal(a,b){
@@ -10,15 +10,20 @@ function polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players){
         if(a.isTracked!==undefined)return a.isTracked===b.isTracked&&equal(a.position,b.position)&&equal(a.rotation,b.rotation);
         return a.x===b.x&&a.y===b.y&&a.z===b.z&&a.w===b.w;
     }
-    function fire(a,phase){
-        if(phase===3)a.performedFrame=frame();
-        if(a.phase===3&&phase!==3)a.completedFrame=frame();
+    function fire(a,phase,time=clock()){
+        if(phase===3){
+            a.performedFrame=frame();
+            // Snapshot the event before a callback disables or resets
+            // its own action and releases the driving binding.
+            if(a.monitor){a.monitor.entry=a.driving}
+        }
+        if(a.enabled&&a.phase===3&&phase!==3)a.completedFrame=frame();
         a.phase=phase;
-        const time=clock(),startTime=a.start??time;
+        const startTime=a.start??time;
         if(notify)notify(a,phase+2);
         if(a[event[phase]]||a.map?.actionTriggered||a.map?.asset?.players?.size){
             const context={$type:'InputSystem.InputAction+CallbackContext',action:a,control:a.activeControl,phase,
-                interaction:a.handler?.spec||a.driving?.interactions?.[0]||null,
+                interaction:a.owner?.spec||a.handler?.spec||a.driving?.interactions?.[0]||null,
                 value:a.value,duration:time-startTime,startTime,time};
             if(a[event[phase]])S.broadcast(a[event[phase]],[context]);
             if(a.map?.actionTriggered)S.broadcast(a.map.actionTriggered,[context]);
@@ -27,7 +32,7 @@ function polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players){
         return a.enabled;
     }
     function reset(a){
-        a.activeControl=null;a.value=zero(a.value);a.timeout=null;
+        a.activeControl=null;a.value=zero(a.value);a.timeout=null;a.controlMagnitude=0;
         a.phase=a.enabled?1:0;
     }
     function end(a,force=false){
@@ -37,6 +42,11 @@ function polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players){
         reset(a);
     }
     function cancel(a){
+        if(a.driving?.managed){
+            const plan=a.driving;
+            if(a.phase>1)end(a);
+            if(a.driving===plan)interactions.clear(a);
+        }
         a.pressed=a.latched=a.blocked=false;a.initial=null;a.driving=null;a.raw=undefined;a.handler=null;a.pending=null;a.plan=null;
         end(a);
     }
@@ -49,16 +59,26 @@ function polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players){
         if(canceled)end(a);
         else reset(a);
     }
-    function physical(a,size){
-        const point=settings.defaultButtonPressPoint;
+    // Unity 6.7 consults the first explicit PressInteraction override
+    // before the control or project default, including on composites.
+    // Read the live field since parameter overrides can change mid-press.
+    function threshold(entry,control){
+        if(entry)for(const p of entry.interactions){
+            const instance=p.custom;
+            if(instance?.h?instance.h.builtin!=='Press':p.name!=='press')continue;
+            const point=instance?.h?instance.x[instance.h.parameters.presspoint[0]]:p.presspoint;
+            if(point>0)return point;
+        }
+        return control?.pressPoint>0?control.pressPoint:settings.defaultButtonPressPoint;
+    }
+    function physical(a,size,point){
         const next=a.pressed?size>point*settings.buttonReleaseThreshold:size>=point;
         if(next!==a.pressed){
             a.pressed=next;
             a[next?'pressFrame':'releaseFrame']=frame();
         }
     }
-    function button(a,size,p){
-        const point=p?.presspoint>0?p.presspoint:settings.defaultButtonPressPoint;
+    function button(a,size,p,point){
         const behavior=p?.behavior||0;
         if(a.latched){
             if(size<=point*settings.buttonReleaseThreshold){
@@ -161,7 +181,9 @@ function polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players){
     function advance(a,s){
         const {entry,strength,used,value}=s;
         const changed=a.driving!==entry||!equal(a.raw,s.raw);
-        physical(a,strength);
+        const start=a.driving!==entry;
+        const point=threshold(entry,used);
+        if(changed)physical(a,strength,point);
         if(!entry){
             if(a.driving){cancel(a);a.phase=a.enabled?1:0}
             return;
@@ -169,18 +191,20 @@ function polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players){
         if(a.driving!==entry){
             if(a.driving&&(a.handler||a.driving.interactions.length)){
                 end(a);if(!a.enabled)return;
+                if(a.driving.managed)interactions.clear(a);
             }
             a.handler=null;a.latched=a.phase===3&&a.kind===1;a.blocked=false;
         }
-        a.driving=entry;a.raw=s.raw;
+        a.driving=entry;a.raw=s.raw;a.controlMagnitude=strength;
         if(a.phase>1||strength>0){
             a.activeControl=used;a.value=value;
         }else a.value=zero(value);
         const p=entry.interactions[0];
-        if(p?.name==='sector')sector(a,s,changed);
+        if(entry.managed)interactions.process(a,s,changed&&(!start||strength!==0),fire,zero);
+        else if(p?.name==='sector')sector(a,s,changed);
         else if(p&&p.name!=='press')timed(a,s,changed);
         else if(p||a.kind===1){
-            if(changed)button(a,strength,p);
+            if(changed)button(a,strength,p,point);
         }else if(a.kind===2){
             if(changed&&(strength||a.phase===3)){
                 a.start=clock();a.value=value;a.activeControl=used;fire(a,3);

@@ -50,6 +50,31 @@ node Packages/com.polyspecs.bridge/Tools~/frame-times.mjs play.log \
 
 The [Lens clock](https://developers.snap.com/lens-studio/api/lens-scripting/documents/Global_Methods_and_Properties) supplies real time independently of game time, replay inputs and fixed physics steps. The report identifies the timer as `ns` or `ms`. Both record integer nanosecond durations. Timing messages contain only counters and durations. Keep the rest of the log private. Turn off logging for the shipping build.
 
+## Compare two builds
+
+Record the same route twice on the same host. Keep the camera, input, render settings and debug options consistent. Switch the order for the second pair to check whether warmup affects the result. Supply one `--baseline` file for every candidate log, in matching order.
+
+```sh
+node Packages/com.polyspecs.bridge/Tools~/frame-times.mjs \
+  --simulator --skip 60 --count 240 --require \
+  --baseline before-1.log --baseline before-2.log after-1.log after-2.log
+```
+
+For each pair, `delta` subtracts the baseline from the candidate. Higher `fps` is better. Lower `frameP95Ms`, `tickP95Ms` and `missedFraction` are better. A change of −0.04 in the fraction of late frames means four percentage points fewer. `medianChange` is the median of the paired differences. Check each pair for regressions. With `--require`, every candidate recording must meet both targets.
+
+Use separate files for each uninterrupted capture. The tool checks the channel type, clock resolution and window length. It cannot tell which game, Mac or glasses produced a log. Keep those details with your recordings.
+
+## Time ten minutes on glasses
+
+Save a device log with frame intervals enabled. Start recording before the Lens launches. Play beyond the ten-minute mark to allow for warmup and the last block. To measure elapsed time, replace `--count` with `--seconds` and use the device log directly.
+
+```sh
+node Packages/com.polyspecs.bridge/Tools~/frame-times.mjs glasses.log \
+  --skip 60 --seconds 600 --target 30 --require
+```
+
+The window begins after the first 60 intervals and keeps the entire frame that crosses 600 seconds, even during a stall. A shorter recording fails. Record each [device test](Device.md#record-useful-evidence) separately. The sustained benchmark needs a 2D game and a 3D game, each with its own ten-minute run on SPECS.
+
 ## Inspect a flight
 
 This [Updraft recording](../Validation/simulator/intervals.json) follows two hands through a cancelled drag, a midair reset and three deliveries. It includes the first slow interval after startup and every complete log block before the finish. [Reproduce the route](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#time-an-updraft-flight) to compare a change.
@@ -65,7 +90,7 @@ Choose a recording and a stage. The blue bars show complete frame intervals. The
 | [Dusk Rally with native Box2D](../Validation/simulator/rally-native.json) | Drive and park | 30.05 fps | 35.55 ms | 2.71 ms | Average only |
 | [Dusk Rally with script Box2D](../Validation/simulator/rally-script.json) | Drive and park | 29.79 fps | 36.80 ms | 5.67 ms | Neither |
 | [Gem Hunter Match](../Validation/simulator/gem-pace.json) | Play the first move | 29.97 fps | 35.92 ms | 9.98 ms | Neither |
-| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.03 fps | 35.78 ms | 2.25 ms | Average only |
+| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.06 fps | 35.60 ms | 2.22 ms | Average only |
 | [Rebinding UI](../Validation/simulator/remapping.json) | Remap, reset and play | 30.03 fps | 36.08 ms | 6.53 ms | Average only |
 | [Input parameters](../Validation/simulator/parameters.json) | Check 70 values | 29.99 fps | 34.98 ms | 0.28 ms | Neither |
 | [IME Input](../Validation/simulator/composition.json) | Compose and commit | 29.92 fps | 36.64 ms | 0.86 ms | Neither |
@@ -103,14 +128,37 @@ Select **Library scenes** in the chart. Each test starts an original scene with 
 
 | Scene | Average | Frame p95 | Bridge p95 | Over budget |
 | --- | --- | --- | --- | --- |
-| [CCD IK](../Validation/simulator/pace-ccd.json) | 30.012 fps | 34.95 ms | 9.40 ms | 116 / 240 |
-| [FABRIK](../Validation/simulator/pace-fab.json) | 30.016 fps | 35.30 ms | 12.61 ms | 120 / 240 |
-| [Leg IK](../Validation/simulator/pace-leg.json) | 29.974 fps | 34.90 ms | 3.00 ms | 132 / 240 |
-| [VRIK (Moving Platform Controller)](../Validation/simulator/pace-vrcontrol.json) | 29.992 fps | 35.36 ms | 18.24 ms | 108 / 240 |
-| [Mech Spider](../Validation/simulator/pace-spider.json) | 24.643 fps | 44.77 ms | 30.43 ms | 240 / 240 |
-| [DNP_UI](../Validation/simulator/pace-dnpui.json) | 30.003 fps | 35.10 ms | 2.20 ms | 122 / 240 |
+| [CCD IK](../Validation/simulator/pace-ccd.json) | 30.037 fps | 35.03 ms | 4.23 ms | 88 / 240 |
+| [FABRIK](../Validation/simulator/pace-fab.json) | 30.000 fps | 34.64 ms | 3.16 ms | 115 / 240 |
+| [Leg IK](../Validation/simulator/pace-leg.json) | 29.976 fps | 34.67 ms | 1.28 ms | 102 / 240 |
+| [VRIK (Moving Platform Controller)](../Validation/simulator/pace-vrcontrol.json) | 29.998 fps | 34.73 ms | 8.71 ms | 112 / 240 |
+| [Mech Spider](../Validation/simulator/pace-spider.json) | 30.056 fps | 36.61 ms | 14.57 ms | 79 / 240 |
+| [DNP_UI](../Validation/simulator/pace-dnpui.json) | 30.002 fps | 34.80 ms | 2.02 ms | 92 / 240 |
 
-For a short reproduction, start with Leg IK. Compare it with Mech Spider to see how much more of the frame goes to bridge work. DNP_UI shows the cost of an idle interface. Spawn and animate numbers when profiling a combat scene. These short measurements exclude hand interaction and device thermals.
+For a short reproduction, start with Leg IK. Compare it with Mech Spider to see how much more of the frame goes to bridge work. DNP_UI can add and remove objects without input. Reproduce the damage effects in your own scene before using its timing to predict combat performance.
+
+### Measure a runtime change
+
+The baseline uses [PolySpecs 0.49.0](https://github.com/sherbondy/unity-polyspecs/releases/tag/v0.49.0). The candidate uses the 0.50 vector and transform changes. Both builds use the same prepared Unity player and the same original scenes. These are short Simulator runs. Measure again on the glasses before setting a device budget.
+
+To reproduce the comparison, close the Unity Editor before timing. Run each pair three times, changing which build goes first. Use the same 60-interval warmup and 240-interval window for every run. The chart above shows the first candidate run, including cases where a later run was faster.
+
+This table compares **bridge p95**. Baseline and candidate show the median of the three p95 values on each build. Paired change takes the difference within each pair first, then the median of those differences. A negative change means less time in the bridge.
+
+| Scene | Baseline | Candidate | Paired change | Matching activity |
+| --- | --- | --- | --- | --- |
+| CCD IK | 8.59 ms | 4.23 ms | -4.45 ms | 3 / 3 |
+| FABRIK | 11.43 ms | 3.20 ms | -8.27 ms | 3 / 3 |
+| Leg IK | 2.92 ms | 1.28 ms | -1.59 ms | 3 / 3 |
+| VRIK (Moving Platform Controller) | 16.70 ms | 8.71 ms | -8.02 ms | 3 / 3 |
+| Mech Spider | 27.15 ms | 14.57 ms | -12.58 ms | 3 / 3 |
+| DNP_UI | 2.08 ms | 2.02 ms | -0.04 ms | 0 / 3 |
+
+**Mech Spider** averaged at least 30 fps in all three candidate runs. The median rate rose from 25.88 to 30.06 fps. Median frame p95 fell from 43.07 to 35.45 ms, still above the 33.33 ms budget. In **VRIK**, median bridge p95 fell from 16.70 to 8.71 ms while the complete frame still took about 35 ms at p95. Profile the rest of the frame before adding more gameplay.
+
+**DNP_UI** spawned a different mix of objects in every pair. Treat its small timing change as inconclusive.
+
+Matching activity counts pairs with the same number of active objects and running scripts at frames 60, 180 and 301. A match at three frames cannot establish equal work on every frame. Use the [complete recordings](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/library-pairs.json) to check variation in the full frame time. [Repeat the comparison](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#time-the-library-scenes) with input and rendering representative of your own game. These Simulator measurements exclude hand interaction and device thermals.
 
 ## Instrument one operation
 

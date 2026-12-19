@@ -2,7 +2,7 @@
 // Keep persistent masks on each map/asset and live values on each resolved
 // binding. A path override can rebuild one action without losing a group
 // override, cancelling the other actions, or mutating the serialized asset.
-function polyActionParameters(S,values,processors){
+function polyActionParameters(S,values,processors,composites,interactions){
     const scopes=new WeakMap(),plans=new WeakMap();
     const own=(x,k)=>Object.prototype.hasOwnProperty.call(x,k);
     const lower=s=>s.toLowerCase();
@@ -102,7 +102,9 @@ function polyActionParameters(S,values,processors){
         const body=expr.body?.kind===10?expr.body.operand:expr.body;
         if(body?.kind!==23)fail('Expected a field access or a conversion of a field');
         if(generic.kind==='invalid')fail('Expected a processor, interaction or composite');
-        const name=generic.kind==='processor'?processors.find(generic.source):generic.registration;
+        const name=generic.kind==='processor'?processors.find(generic.source):
+            generic.kind==='playerComposite'?composites.find(generic.source):
+            generic.kind==='playerInteraction'?interactions.find(generic.source):generic.registration;
         return name+':'+body.member.name;
     }
     function result(f,signature){

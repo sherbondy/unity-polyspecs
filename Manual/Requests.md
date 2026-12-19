@@ -173,9 +173,11 @@ The [argument and lifetime check](https://github.com/sherbondy/unity-polyspecs/b
 
 ### Read the coverage report
 
-The [player API inventory](../Validation/api-surface.json) compares Unity 6000.2 public declarations with the calls made by the network test clients. A declaration counts once if a call or field access reached it or the Simulator entered its managed body.
+The [Unity 6.7 LTS test set](../Validation/bindings67.json) reached **85 of 89** public `UnityWebRequest` methods. The four remaining methods read or set `httpForcedVersion` and read response trailers with `GetResponseTrailer` or `GetResponseTrailers`. These operations are unavailable in this build. The platform selects the wire protocol. Use ordinary response headers for metadata you need before reading the body.
 
-| Public declarations | Observed | How to read the result |
+The [Unity 6.2 network suite](../Validation/api-surface.json) also measures handlers, form data and bundle downloads. A declaration counts once if a call or field access reached it or the Simulator entered its managed body.
+
+| Unity 6.2 declarations | Observed | How to read the result |
 | --- | --- | --- |
 | UnityWebRequest | 85 of 85 | Includes the constructor overloads and error cases. |
 | Handlers, form data and related types | 93 of 93 | 89 appeared at executed call sites. Four additional disposal overrides ran through base references. |

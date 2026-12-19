@@ -45,6 +45,8 @@ For a 2D game, [compare movement against Unity](Manual/Physics.md#inspect-the-2d
 
 For projectiles and streamers, [inspect Ribbon Flight](Manual/RibbonFlight.md). Replay a saved particle trail, join a line of particles and read the mesh data in C#.
 
+For an inventory, [combine tap and hold](Manual/Interactions.md) on one button. Compare the Unity and Lens Studio callbacks frame by frame. For touch controls, [steer with one finger and boost with another](Manual/Input.md#steer-and-press-at-the-same-time).
+
 For a settings menu, [follow Unity’s Rebinding UI sample](Manual/InputMenus.md). Navigate with a controller, adjust sensitivity and test the new controls in play.
 
 For player names and chat, [try the keyboard guide](Manual/Composition.md). Follow a word from draft to commit, check a TMP validator and test editing through Play to Lens.

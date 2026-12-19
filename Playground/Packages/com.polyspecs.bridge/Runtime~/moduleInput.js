@@ -52,7 +52,7 @@ function polyModuleInput(M,S,slots){
         if(enabled&&!m.actionsAsset&&!names.some(k=>k!=='move'&&action(m,k)))install(m);
         m.repeats=0;
         m.listening=enabled;
-        m.previousPointers=null;m.lastPointer=null;
+        m.previousPointers=null;m.lastPointer=null;m.buttonOwners=null;m.touchPool=null;
         for(const key of names)track(action(m,key),enabled);
         const sys=m.eventSystem;
         if(enabled&&!sys.currentInputModule){sys.currentInputModule=m;sys.started=false}
@@ -126,34 +126,70 @@ function polyModuleInput(M,S,slots){
         if(performed(cancel))run(m,e);
         if(!e.used&&performed(submit)){e.event='OnSubmit';run(m,e)}
     }
-    // Unity can bind the click action to a different device (for example
-    // a keyboard or gamepad button). The pointer still belongs to Point.
+    const buttons=[['','leftClick'],['Right','rightClick'],['Middle','middleClick']];
+    // A keyboard key or gamepad button has no pointing pose. Associate the
+    // press with the current pointer once. Keep a touch lifetime (not just
+    // its reusable slot) so cancellation cannot transfer a held button.
+    function routeButtons(m){
+        for(const [key,name] of buttons){
+            const a=action(m,name);
+            const down=a?.pressFrame===S.time.frameCount;
+            if(!a?.enabled||!actions().unpositioned(a)||!a.pressed&&!down){
+                if(m.buttonOwners)m.buttonOwners[key]=null;
+                continue;
+            }
+            if(!down)continue;
+            const current=m.previousPointers?.[m.lastPointer]||slots.find(p=>p.data)?.data;
+            if(!current)continue;
+            if(!m.buttonOwners)m.buttonOwners=Object.create(null);
+            m.buttonOwners[key]={id:current.pointerId,frame:S.time.frameCount};
+        }
+    }
+    function routed(m,input){
+        if(!input||!m.buttonOwners)return input;
+        let result=input;
+        for(const [key,name] of buttons){
+            const owner=m.buttonOwners[key];
+            if(owner?.id!==input.pointerId)continue;
+            if(result===input)result={...input};
+            if(action(m,name)?.pressed)result[key+'Held']=true;
+            if(owner.frame===S.time.frameCount)result[key+'Down']=true;
+        }
+        return result;
+    }
+    // Keep a cursor at its own position while a hand or a touch drives
+    // Point. A simulated hand also updates the legacy compatibility pointer.
+    // Feeding that value back into this module would send two clicks.
     function primary(m,input,cam){
-        const a=action(m,'point'),ctrl=a?.activeControl;
-        if(!m.listening||m.eventSystem.currentInputModule!==m||!a?.enabled||!cam)return null;
-        if(!ctrl||!a.value||typeof a.value.x!=='number')return null;
-        // A contact with its own Lens slot is delivered separately. Do
-        // not dispatch the same touch twice through the virtual mouse.
-        if(ctrl.device==='touchscreen'&&S.contacts?.source(ctrl.name)>=3)return null;
-        if(input?.Canceled||S.spatial&&S.input.source>0&&!input?.Tracked)return null;
-        const touch=ctrl.device==='touchscreen';
-        const pointerType=touch?2:1;
-        const position=a.value;
+        const a=action(m,'point');
+        if(!m.listening||m.eventSystem.currentInputModule!==m||!a?.enabled||!cam||input?.Canceled)return null;
+        let ctrl=a.activeControl,position=a.value;
+        if(ctrl?.device==='touchscreen'||S.spatial&&S.input.source!==0){
+            const last=m.previousPointers?.[0];
+            const entry=last?.pointerType===1&&actions().entries(a).find(e=>e.c===last.control);
+            if(!entry)return null;
+            ctrl=last.control;
+            if(S.input.source===0){
+                const width=S.screen.width,height=Math.round(width/(S.doc.aspect||1.5));
+                position=actions().project(entry,M.v2(S.input.point.x*width,S.input.point.y*height));
+            }else position=last.cursorPosition;
+        }
+        if(!ctrl||!position||typeof position.x!=='number')return null;
         let x=position.x/S.screen.width,y=position.y*(S.doc.aspect||1.5)/S.screen.width;
-        if(!touch&&S.screen.lockState===1){
+        if(S.screen.lockState===1){
             if(!m.cursorLockBehavior)return null;
             x=y=.5;
         }
         if(!Number.isFinite(x)||!Number.isFinite(y))return null;
         const point=M.v2(x,y);
         const ray=S.call('Camera','ViewportPointToRay',S.component(cam,'Camera'),[M.v(x,y,0)]);
-        const mouse=device(a),touchId=touch?S.contacts?.read(ctrl.name.split('/')[0]+'/touchid')||0:0;
-        const result={Ray:ray,Tracked:true,Viewport:point,screenDirect:touch,
-            pointerType,mouse,control:ctrl,touchId,pointerId:touch?(mouse.deviceId<<24)+touchId:mouse.deviceId};
-        for(const [key,name] of [['','leftClick'],['Right','rightClick'],['Middle','middleClick']]){
-            const click=action(m,name);
-            result[key+'Held']=!!(click?.enabled&&click.pressed);
-            result[key+'Down']=!!(click?.enabled&&click.pressFrame===S.time.frameCount);
+        const mouse=actions().call('InputSystem.InputControl','get_device',ctrl,[]);
+        const result={Ray:ray,Tracked:true,Viewport:point,cursorPosition:position,
+            pointerType:1,mouse,control:ctrl,pointerId:mouse.deviceId};
+        for(const [key,name] of buttons){
+            const click=actions().cursorButton(action(m,name));
+            result[key+'Held']=!!click?.held;
+            result[key+'Down']=!!click?.down;
         }
         return result;
     }
@@ -178,6 +214,7 @@ function polyModuleInput(M,S,slots){
         const held=!!(t.held&&press&&actions().project(press,1)>0);
         return {Tracked:true,Ray:ray,Viewport:pos,screenDirect:true,Strength:t.pressure,
             Held:held,control:point.c,mouse:device,touchId:t.id,pointerType:2,
+            uiToolkitPointerId:point.c.name.startsWith(key)?t.index+1:1,
             pointerId:(device.deviceId<<24)+t.id};
     }
     // A generic <XRController> path resolves once per actual hand. Never
@@ -226,12 +263,38 @@ function polyModuleInput(M,S,slots){
                 b&&(a.origin.x!==b.origin.x||a.origin.y!==b.origin.y||a.origin.z!==b.origin.z||
                     a.direction.x!==b.direction.x||a.direction.y!==b.direction.y||a.direction.z!==b.direction.z);
         }
-        if(changed||m.lastPointer==null)m.lastPointer=index;
+        if(changed||m.lastPointer==null){
+            m.lastPointer=index;
+            m.lastPointerType=input.pointerType;
+        }
+    }
+    function forget(m,t){
+        // A release, cancellation and new press can share a slot in one
+        // update. A later contact may already have claimed it.
+        if(m.previousPointers?.[t.slot]?.touchId===t.id)m.previousPointers[t.slot]=null;
     }
     function allowed(m,index){
         if(m.pointerBehavior===2)return true;
         if(m.pointerBehavior===1)return m.lastPointer===index;
-        return (m.lastPointer===0)===(index===0);
+        // A primary touch can occupy slot zero. It belongs with the
+        // other touch and tracked devices, not with mouse and pen.
+        return (m.lastPointerType===1)===(m.previousPointers?.[index]?.pointerType===1);
+    }
+    // Unity pools ExtendedPointerEventData when contacts end. The new
+    // pointer model resets press and drag state, while the old click and
+    // lastPress remain observable until the next pointer-down handler.
+    function recycle(m,data){
+        if(!m?.listening||data.pointerType!==2)return;
+        const pool=m.touchPool||(m.touchPool=[]);
+        if(pool.length>=10)return;
+        data.device=data.control=data.pressEventCamera=data.enterEventCamera=null;
+        data.pointerCurrentRaycast=S.zero('EventSystems.RaycastResult');
+        data.pointerPressRaycast=S.zero('EventSystems.RaycastResult');
+        data.rayPoints=data.$world=null;
+        pool.push(data);
+    }
+    function acquire(m,input){
+        return m&&input.pointerType===2?m.touchPool?.pop():null;
     }
     function event(m,data,index,input){
         if(!m)return;
@@ -244,7 +307,7 @@ function polyModuleInput(M,S,slots){
         data.device=device;
         data.touchId=touchId;
         data.pointerId=input.pointerId??index;
-        data.uiToolkitPointerId=index;
+        data.uiToolkitPointerId=input.uiToolkitPointerId??0;
         data.trackedDevicePosition=input.trackedDevicePosition||M.v();
         data.trackedDeviceOrientation=input.trackedDeviceOrientation||M.q(0,0,0,1);
         data.pressure=input.Strength??(input.Held?1:0);
@@ -282,5 +345,5 @@ function polyModuleInput(M,S,slots){
         }
         throw Error('Unsupported UI module method '+name);
     }
-    return {attach,create,hydrate,active,process,call,scroll,assign,primary,contact,tracked,claim,allowed,event,dispose:n=>listen(n.uiModule,false)};
+    return {attach,create,hydrate,active,process,call,scroll,assign,primary,contact,tracked,claim,routeButtons,routed,forget,allowed,acquire,recycle,event,dispose:n=>listen(n.uiModule,false)};
 }

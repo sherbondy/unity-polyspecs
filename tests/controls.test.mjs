@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {polyScene} from '../tools/runtime.mjs';
@@ -40,6 +41,28 @@ const make=(args={})=>polyScene({v:1,nodes:[],input:[],guids:true,setupActions:t
 const asset=(s,name,x,...args)=>call(s,'InputActionAsset',name,x,...args);
 const read=(s,data)=>asset(s,'FromJson',null,typeof data==='string'?data:JSON.stringify(data));
 const save=(s,x)=>asset(s,'ToJson',x);
+
+test('Input System 6.7 preserves priority and writes the same bytes as Unity, even for zero priorities',()=>{
+    const source=readFileSync('Validation/Fixtures/Rally.inputactions','utf8');
+    // InputActionAsset.FromJson followed by ToJson on 6000.7.1f1, package 6.7.0.
+    const sha=text=>createHash('sha256').update(text).digest('hex');
+    const s=make({actionJson:2}),x=read(s,source),normal=save(s,x);
+    assert.equal(normal.length,6277);
+    assert.equal(sha(normal),'88798f79509bdfb3e94169d2257302c5a7c1c6f99f12e43cb3e4d2d6c33d35e8');
+    const drive=asset(s,'FindAction',x,'Drive',true);
+    for(const [index,n] of [-1,0,1,127,65535,65536,2147483647].entries()){
+        call(s,'InputAction','set_Priority',drive,n);
+        assert.equal(call(s,'InputAction','get_Priority',drive),[0,0,1,127,65535,65535,65535][index]);
+    }
+    call(s,'InputAction','set_Priority',drive,127);
+    const prioritized=save(s,x);
+    assert.equal(sha(prioritized),'5de1cb70d6f35c91effeb329454fbff7cc4bfb075a969d74cf8d19c82984414d');
+    const y=read(s,prioritized);
+    assert.equal(save(s,y),prioritized);
+    assert.equal(call(s,'InputAction','get_Priority',asset(s,'FindAction',y,'Drive',true)),127);
+    const legacy=make({actionJson:1});
+    assert.equal(save(legacy,read(legacy,prioritized)),save(legacy,read(legacy,source)));
+});
 
 test('Input action assets retain declaration order, IDs and composite parts after a binding override',()=>{
     const s=make();

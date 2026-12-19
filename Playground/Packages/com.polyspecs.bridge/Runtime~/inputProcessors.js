@@ -48,11 +48,15 @@ function polyInputProcessors(M,S){
         const entry=registry.get(p.name);
         if(!entry)return;
         if(entry.builtin){p.name=entry.builtin;return}
+        instance(entry,p);
+    }
+    function instance(entry,p){
         const h=entry.hooks;
         if(!h)fail('Processor '+entry.name+' has no retained player implementation.','System.NotSupportedException');
         const x=Object.create(null);
         x.$type=entry.type;
-        S.run(h.ctor,[x]);
+        if(h.struct)x.$struct=true;
+        if(h.ctor!=null)S.run(h.ctor,[h.struct?S.ref([x],0):x]);
         for(const k of Object.keys(p)){
             if(k==='name'||!Object.prototype.hasOwnProperty.call(h.parameters,k))continue;
             const [field,t]=h.parameters[k],n=p[k];
@@ -75,5 +79,5 @@ function polyInputProcessors(M,S){
             value?.w!==undefined?'Quaternion':value?.z!==undefined?'Vector3':value?.x!==undefined?'Vector2':value?.$type;
         return type===entry.h.value?invoke(entry.h,entry.x,value,control):value;
     }
-    return {call,find,configure,apply,parameters:name=>registry.get(key(name))?.hooks?.parameters};
+    return {call,find,configure,instance,apply,parameters:name=>registry.get(key(name))?.hooks?.parameters};
 }

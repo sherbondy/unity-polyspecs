@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {requireComparison} from './simulator-receipt.mjs';
 
 const hash=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
-export function componentEvidence({name,id,probe=name,label=id,test,count,checks,validate,tolerance=.0001,assets=[],captureClock=false,clientDir='CanvasLab',testsDir='CanvasTests',assetDirs=[]}){
+export function componentEvidence({name,id,probe=name,label=id,test,count,checks,validate,tolerance=.0001,assets=[],captureClock=false,localBuild=false,clientDir='CanvasLab',testsDir='CanvasTests',assetDirs=[]}){
     const files=['Runtime/'+name+'Trial.cs','Editor/'+probe+'Trials.cs',
         'PlayMode/'+name+'Checks.cs','Interop/'+probe+'Trace.js',...assets];
     const sources=()=>Object.fromEntries(files.map(file=>[file,hash('Validation/'+file)]));
@@ -34,7 +34,8 @@ export function componentEvidence({name,id,probe=name,label=id,test,count,checks
         return max;
     }
     function capture(lines,proof,folder){
-        const lab='.work/SampleLab',root=lab+'/Builds/'+id+'.values';
+        const lab=localBuild?join(folder,'../../..'):'.work/SampleLab';
+        const root=join(lab,'Builds',id+'.values');
         const ref=readFileSync(root);
         assert.equal(ref.readInt32LE(),checks);
         assert.equal(ref.length,4+count*4);

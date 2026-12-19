@@ -171,11 +171,12 @@ def group(assembly, namespace):
         return 'Unity packages'
 
 
-def inventory(labs=LABS, workspace=ROOT/'.work'):
+def inventory(labs=LABS, workspace=ROOT/'.work', *, projects=None):
     public, dependencies, inputs = {}, defaultdict(set), {}
     ambiguities = set()
     for lab in labs:
-        path = workspace / lab / 'Builds' / ('api-'+lab+'.tsv')
+        project = projects[lab] if projects is not None else workspace / lab
+        path = project / 'Builds' / ('api-'+lab+'.tsv')
         info = read(path.with_suffix('.tsv.json'))
         check(info['lab'] == lab and info['size'] == path.stat().st_size, 'Incomplete survey of '+lab)
         check(info['compiled'] == info['sources'] and info['sources'] > 0, 'Player compilation missing assemblies')
@@ -290,12 +291,11 @@ def binding_usage(public, bindings, compiled, seen):
             for key, row in sorted(rows.items())}
 
 
-def verify_binding_usage(data):
+def verify_method_counts(evidence):
     listed = names()
     def validate(values):
         check(isinstance(values, list) and len(values)==3 and all(type(n) is int for n in values)
               and 0<=values[2]<=values[1]<=values[0] and values[0]>0, 'Invalid method counters')
-    evidence = data['bindingUsage']
     check(evidence and evidence.keys()<=listed.keys(), 'Unlisted declaring type')
     for key, row in evidence.items():
         check(set(row)=={'totals', 'members'} and row['members'].keys()<=listed[key], 'Unexpected binding '+key)
@@ -304,6 +304,11 @@ def verify_binding_usage(data):
             validate(values)
         other=[n-sum(v[i] for v in row['members'].values()) for i,n in enumerate(row['totals'])]
         check(0<=other[2]<=other[1]<=other[0], 'Inconsistent method totals for '+key)
+
+
+def verify_binding_usage(data):
+    evidence = data['bindingUsage']
+    verify_method_counts(evidence)
     for owner, row in data['features'].items():
         key=owner.removeprefix('UnityEngine.')
         if key in evidence:

@@ -90,7 +90,25 @@ Call `SetScore(0)` at the start of the round. Call it again after an award. Unit
 2. In the font asset’s Inspector, check the character table. Add a project font with the missing characters to **Fallback Font Assets**. For a dynamic fallback, include its source face in the player. Use fonts you have permission to distribute.
 3. Export the label, look for missing character warnings and inspect the fallback submesh in the Simulator. Recheck the [size report](Build.md) after adding fonts.
 
-The desktop can find a character in an installed system font that the Lens cannot use. For example, compare the last glyph in [12a - Text Interactions](https://polyspecs.dev/packages/#player-sample-tmp12a). The missing U+1F60A changes both the glyph and the mesh count.
+The desktop may use an installed system font when a character is missing. A standalone Lens can only use fonts included in the build. To check the difference, inspect the final glyph in [12a - Text Interactions](https://polyspecs.dev/packages/#player-sample-tmp12a). Its U+1F60A is absent from all six exported faces.
+
+### Supply a fallback font
+
+1. Import a TrueType or OpenType font that covers the missing characters. Enable **Include Font Data** in the font’s Inspector. For a monochrome emoji test you can use [Noto Emoji and its license](https://github.com/google/fonts/tree/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/notoemoji).
+2. In **Build and Preview**, choose **Standalone game** and expand **Scenes and code**. Drag the font to **Text fallback fonts → Add font**. Use **Up** to give a font priority. The label’s primary font and explicit fallbacks still take precedence.
+3. Run **Analyze**. [PS483](https://polyspecs.dev/diagnostics/#PS483) lists missing characters by Unicode number. Check the text in the Simulator, including a name typed during play. Budget for the font file and the generated atlas. Remove any unused faces.
+
+The list applies to TextCore requests for a system fallback. The first listed font containing the requested glyph wins. Other embedded faces are tried afterward. Text settings that disable system fallback still apply. Use a unique filename for each font. A font collection uses its first face.
+
+```csharp
+var options = new PolySpecs.Editor.BuildOptions {
+    fallbackFontPaths = new[] { "Assets/Fonts/Symbols.ttf", "Assets/Fonts/Body.otf" }
+};
+```
+
+For a command-line build, pass `-polyFallbackFonts "Assets/Fonts/Symbols.ttf;Assets/Fonts/Body.otf"`. Separate project paths under `Assets/` or `Packages/` with a semicolon. The exporter never searches the Mac’s system fonts.
+
+**Analyze** checks the first 16,384 distinct non-ASCII characters in saved labels against character tables, sprite tables and the first face of each embedded font. It can’t predict text supplied at runtime or which glyphs a shaping engine will select. Preview the actual strings in your game. The [signed fallback replay](../Validation/simulator/lettercase.json) compares 240 measurements for four symbols against Unity using the same fonts.
 
 ### Compare the two text modes
 

@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
+import {libraryPacing} from './library-pace.mjs';
+import {libraryPairs} from './library-pairs.mjs';
 import {flightNote} from './flight.mjs';
 import {routeNote,performanceTable} from './route-results.mjs';
 import {editorOf,matchingEditor} from './unity-version.mjs';
@@ -99,6 +101,33 @@ export function releaseSummary(version,parity,projects,currentTarget){
         ''
     ].join('\n');
 }
+function libraryTables(text){
+    const runs=libraryPacing(),pairs=libraryPairs();
+    const linked=r=>'['+r.name+'](../Validation/simulator/pace-'+r.id+'.json)';
+    const ms=x=>x.toFixed(2)+' ms';
+    const median=ns=>ns.sort((a,b)=>a-b)[1];
+    function table(heading,rows){
+        const first=text.indexOf(heading);
+        const last=text.indexOf('\n\n',first);
+        assert(first>0&&last>first&&text.lastIndexOf(heading)===first);
+        const ruler='|'+Array(heading.split('|').length-2).fill(' --- |').join('');
+        text=text.slice(0,first)+[heading,ruler,...rows].join('\n')+text.slice(last);
+    }
+    table('| Scene | Average | Frame p95 | Bridge p95 | Over budget |',runs.map(r=>{
+        const t=r.summary;
+        return '| '+[linked(r),t.fps.toFixed(3)+' fps',ms(t.frameMs.p95),ms(t.tickMs.p95),t.missed+' / '+t.count].join(' | ')+' |';
+    }));
+    table('| Scene | Baseline | Candidate | Paired change | Matching activity |',runs.map((r,i)=>{
+        assert.equal(pairs[i].id,r.id);
+        const {pairs:rows,medianChange}=pairs[i].summary;
+        const p95=key=>ms(median(rows.map(row=>row[key].tickMs.p95)));
+        const delta=medianChange.tickP95Ms;
+        return '| '+[r.name,p95('before'),p95('after'),(delta>0?'+':'')+ms(delta),
+            rows.filter(p=>p.matchingActivity).length+' / '+rows.length].join(' | ')+' |';
+    }));
+    return text;
+}
+
 export function usageSummary(text,parity){
     const now=parity.releases[parity.version];
     function total(key){
@@ -125,7 +154,7 @@ export function checkSummary(write=false){
     const perfPath='Manual/Performance.md',guide=readFileSync(perfPath,'utf8');
     const first=guide.indexOf('| Recording | Interaction |'),last=guide.indexOf('\n\n',first);
     assert(first>0&&last>first&&guide.lastIndexOf('| Recording | Interaction |')===first);
-    const updated=guide.slice(0,first)+performanceTable()+guide.slice(last);
+    const updated=libraryTables(guide.slice(0,first)+performanceTable()+guide.slice(last));
     if(write){
         if(current!==manual)writeFileSync(file,current);
         if(survey!==usage)writeFileSync(usagePath,survey);

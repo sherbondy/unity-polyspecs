@@ -137,6 +137,8 @@ namespace PolySpecs.Editor
                         string file=null;
                         if(package)
                         {
+                            CheckBridge(project,report);
+                            if(report.Failed)return report;
                             file=SignProject(project,stage,Path.Combine(output,"build.log"),
                                 (source,dest)=>RunStudio(chosen.lensStudio,source,dest));
                             PackageVerifier.Verify(file,chosen,report,compiler?.data["navMesh"]?["builder"]!=null,
@@ -945,10 +947,13 @@ namespace PolySpecs.Editor
             if(scene?.data["rebind"]!=null)js.AppendLine(Source("rebinding.js"));
             if(scene?.data["inputValues"]!=null)js.AppendLine(Source("inputValues.js"));
             if(scene?.data["inputLayouts"]!=null)js.AppendLine(Source("inputLayouts.js"));
+            if(scene?.data["inputPaths"]!=null)js.AppendLine(Source("inputPaths.js"));
             if(scene?.data["actionParameters"]!=null)js.AppendLine(Source("actionParameters.js"));
             if(scene?.data["players"]!=null)js.AppendLine(Source("players.js"));
             if(scene?.data["inputUsers"]!=null)js.AppendLine(Source("inputUsers.js"));
             if(scene?.data["inputProcessors"]!=null)js.AppendLine(Source("inputProcessors.js"));
+            if(scene?.data["inputComposites"]!=null)js.AppendLine(Source("inputComposites.js"));
+            if(scene?.data["inputInteractions"]!=null)js.AppendLine(Source("inputInteractions.js"));
             if(scene?.data["setupActions"]!=null)js.AppendLine(Source("actionSetup.js"));
             if(scene?.data["onScreen"]!=null)js.AppendLine(Source("onScreen.js"));
             if(scene?.data["actionJson"]!=null)js.AppendLine(Source("actionJson.js"));
@@ -1163,6 +1168,35 @@ namespace PolySpecs.Editor
             File.WriteAllText(Path.Combine(assets,"Bridge.js"),js.ToString(),new UTF8Encoding(false));
             report.sourceBytes=Directory.GetFiles(project,"*",SearchOption.AllDirectories).Sum(f=>new FileInfo(f).Length);
         }
+        // A signed archive can still omit a script that failed to parse.
+        // Check the final concatenation, including the selected feature set
+        // and any project extension, before asking Lens Studio to package it.
+        internal static void CheckBridge(string project,BuildReport report)
+        {
+            var checker=Path.Combine(PackageRoot,"Tools~","check-bridge.cjs");
+            var start=new ProcessStartInfo(Format.Node){
+                WorkingDirectory=Path.Combine(project,"Assets"),Arguments="\""+checker+"\"",
+                UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true
+            };
+            const string help="Install Node 20+ or set POLYSPECS_NODE to check generated scripts.";
+            try{
+                using var process=Process.Start(start)??throw new IOException(help);
+                var output=process.StandardOutput.ReadToEndAsync();
+                _=process.StandardError.ReadToEndAsync();
+                if(!process.WaitForExit(15000)){
+                    process.Kill();
+                    report.Error("PS482","Bridge.js","Script validation timed out. "+help);
+                    return;
+                }
+                var message=output.Result;
+                if(process.ExitCode==0&&message=="ok")return;
+                report.Error("PS482","Bridge.js",process.ExitCode==1&&message.StartsWith("Syntax error",StringComparison.Ordinal)
+                    ?message+" Check the extension and generated script for conflicting names or invalid JavaScript."
+                    :"Could not validate the generated script. "+help);
+            }catch(Exception ex)when(ex is System.ComponentModel.Win32Exception||ex is IOException||ex is InvalidOperationException){
+                report.Error("PS482","Bridge.js",help);
+            }
+        }
         // A partial analytics response can include account data in the JSON
         // parser's diagnostic. Strip that payload before writing either log.
         const string AnalyticsReader=@"E \d\d:\d\d:\d\d\.\d{3} StudioKit/Analytics/Src/Blizzard/SCATokenProvider\.cpp:\d+ Es::Blizzard::SCATokenProvider::onReadyRead\] Failed to fetch SCA token: ";
@@ -1224,6 +1258,7 @@ namespace PolySpecs.Editor
             opts.textureLimit=int.Parse(Option("-polyTexture","512"));
             opts.native=bool.Parse(Option("-polyNative","true"));
             opts.nativePluginRoots=Option("-polyNativePluginRoots","");
+            opts.fallbackFontPaths=Option("-polyFallbackFonts","").Split(new[]{';'},StringSplitOptions.RemoveEmptyEntries);
             opts.includeAudio=bool.Parse(Option("-polyAudio","true"));
             opts.audioEncoding=(AudioEncoding)Enum.Parse(typeof(AudioEncoding),Option("-polyAudioEncoding","Adaptive"),true);
             opts.contentBaseUrl=Option("-polyContentBaseUrl","");

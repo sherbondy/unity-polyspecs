@@ -13,7 +13,7 @@ DIST = ROOT / 'docs/dist'
 FOLDER = 'PolySpecsManual'
 REPO = 'sherbondy/unity-polyspecs'
 EXAMPLES = {f'examples/{source}.txt': ROOT / 'Validation/Runtime' / source
-            for source in ('BadgeValidator.cs', 'RibbonFlight.cs')}
+            for source in ('BadgeValidator.cs', 'RibbonFlight.cs', 'CompositeBindingsTrial.cs', 'InteractionQueueTrial.cs')}
 
 
 def require(ok, message):

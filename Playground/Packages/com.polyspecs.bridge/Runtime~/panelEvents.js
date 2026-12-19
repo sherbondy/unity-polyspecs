@@ -8,8 +8,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive){
         OnPointerDown:'PointerDown',OnPointerUp:'PointerUp',OnPointerClick:'Click'};
     // UI Toolkit reserves separate ID ranges for mouse, touch, pen and XR.
     // XR hands occupy the first two tracked pointer slots in Unity 6.
-    const pointerId=slot=>slot?22+slot:0;
-    const slot=id=>id>=23?id-22:id;
+    const pointerId=data=>data.$panelId??(data.pointerId?22+data.pointerId:0);
     const now=()=>Math.floor(S.time.unscaledTime*1000);
     const clickables=e=>e.clickable?[e.clickable,...e.manipulators||[]]:e.manipulators||[];
     const canFocus=e=>!!e?.focusable&&enabled(e)&&e.tabIndex>=0&&e.style?.display!==1&&e.style?.visibility!==1;
@@ -105,7 +104,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive){
         e.clickEvent=null;
     }
     function info(e,data){
-        const point=data.$world,panel=e.panel,id=pointerId(data.pointerId);
+        const point=data.$world,panel=e.panel,id=pointerId(data);
         let position;
         if(point&&panel?.draw){
             const p=S.project(panel.draw,point,true);
@@ -114,13 +113,13 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive){
         const prior=data.$last;
         const deltaPosition=prior&&data.$panel===panel?M.sub(position,prior):v();
         const direct=data.$direct;
-        return {modifiers:data.modifiers??S.panel?.modifiers?.()??0,position,deltaPosition,world:point,pointerId:id,pointerType:id?'tracked':'mouse',
-            isPrimary:+(id===0||id===23||!S.spatial?.slots[1]?.Tracked),button:-1,
-            pressedButtons:held.has(id)?1:0,pressure:data.$pressure||0,clickCount:data.clickCount||0,
+        return {modifiers:data.modifiers??S.panel?.modifiers?.()??0,position,deltaPosition,world:point,pointerId:id,pointerType:id>=23?'tracked':id?'touch':'mouse',
+            isPrimary:+(id>=23?id===23||!S.spatial?.slots[1]?.Tracked:id<2),button:-1,
+            pressedButtons:held.has(id)?1:0,pressure:data.$pressure||0,clickCount:0,
             deltaTime:S.time.unscaledDeltaTime||0,direct};
     }
     function move(e,data){
-        const cap=captures.get(pointerId(data.pointerId));
+        const cap=captures.get(pointerId(data));
         e=cap||e;
         if(!e?.panel||!enabled(e))return;
         const detail=info(e,data);
@@ -129,10 +128,10 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive){
         data.$last=detail.position;data.$panel=e.panel;
     }
     function cancel(data){
-        const id=pointerId(data.pointerId),owner=captures.get(id)||held.get(id);
+        const id=pointerId(data),owner=captures.get(id)||held.get(id);
         if(owner?.panel){
             const props=info(owner,data);
-            props.pressedButtons=0;
+            props.pressedButtons=0;props.clickCount=Math.max(1,data.clickCount||0);
             emit(owner,'PointerCancel',props,true);
         }
         end(id);
@@ -167,7 +166,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive){
             if(!item.target?.panel||!enabled(item.target)||!held.has(r.id)){repeat.delete(item);continue}
             if(now()>=r.at){
                 r.at=now()+Math.max(1,item.interval);
-                if(S.ui.slots[slot(r.id)]?.hover?.element===item.target)invoke(item,r.data);
+                if(S.ui.slots[r.slot]?.hover?.element===item.target)invoke(item,r.data);
             }
         }
         for(const [id,e] of captures)if(!e.node||!S.active(e.node)||!enabled(e))capture(id,null);
@@ -175,12 +174,20 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive){
     function pointer(e,hook,data){
         const event=names[hook];
         if(!event||!data||data.$canceled&&event==='PointerUp')return;
-        const id=pointerId(data.pointerId);
+        const id=pointerId(data);
         if(event==='PointerUp'||event==='PointerDown')e=captures.get(id)||e;
         if(!e?.panel||!enabled(e))return;
         const enter=event==='PointerEnter',leave=event==='PointerLeave';
         const detail=info(e,data);
-        if(!enter&&!leave)detail.button=0;
+        if(!enter&&!leave){
+            detail.button=data.button||0;
+            // PanelEventHandler receives uGUI's previous count on down.
+            // Its activation filters expect the new click, including the first.
+            let clicks=data.clickCount||0;
+            if(event==='PointerDown')clicks=now()>(e.panel.lastClickMs||0)+300?1:clicks+1;
+            if(event==='Click')e.panel.lastClickMs=now();
+            detail.clickCount=Math.max(1,clicks);
+        }
         if(event==='PointerDown'){held.set(id,e);detail.pressedButtons=1;e.clickEvent=null}
         if(event==='PointerUp'||event==='Click')detail.pressedButtons=0;
         const result=emit(e,event,detail,!enter&&!leave);
@@ -195,7 +202,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive){
             }
             if(!result.defaultPrevented)for(const item of clickables(e)){
                 if(!item.delay&&!item.interval)continue;
-                repeat.set(item,{id,data:result,at:now()+Math.max(0,item.delay)});
+                repeat.set(item,{id,slot:data.$panelSlot,data:result,at:now()+Math.max(0,item.delay)});
                 invoke(item,result);
             }
         }
@@ -325,5 +332,5 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive){
             x.stopped=true;if(name==='StopImmediatePropagation')x.immediate=true;
         }
     }
-    return {call,emit,detach,activate,move,pointer,capture:id=>captures.get(pointerId(id)),cancel,end:id=>end(pointerId(id)),focus,tick,clickable,getTarget,setTarget,setButton};
+    return {call,emit,detach,activate,move,pointer,capture:id=>captures.get(id),cancel,end,focus,tick,clickable,getTarget,setTarget,setButton};
 }

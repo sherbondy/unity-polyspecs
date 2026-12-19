@@ -11,6 +11,7 @@ public sealed class RallyTrial : MonoBehaviour, Rally.ICockpitActions
     public Vector2 drive, observed, raw;
     public float magnitude, axis;
     public string summary = "";
+    public string unityJson;
     public bool ready, boosting;
     Rally controls;
 
@@ -35,7 +36,7 @@ public sealed class RallyTrial : MonoBehaviour, Rally.ICockpitActions
         var saved = controls.asset.ToJson();
         var restored = InputActionAsset.FromJson(saved);
         Check(restored.ToJson() == saved);
-        Check(saved.Length == 6172);
+        Check(!string.IsNullOrEmpty(unityJson) && saved == unityJson);
         Check(restored.FindAction("Recover").id == cockpit.Recover.id);
         Destroy(restored);
         Check(stick.controlPath == "<Gamepad>/leftStick" && boost.controlPath == "<Gamepad>/buttonSouth");

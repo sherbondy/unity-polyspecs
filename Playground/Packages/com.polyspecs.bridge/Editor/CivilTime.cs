@@ -35,7 +35,8 @@ namespace PolySpecs.Editor
         void NumberCall(System.Reflection.MethodBase method,Type type,string name)
         {
             var conversion=ConvertValue(type,name);
-            if(!(conversion||type==typeof(NumberFormatInfo)||type==typeof(CultureInfo)&&name.Contains("NumberFormat")||
+            if(!(conversion||(type==typeof(UnityEngine.Ray)||type==typeof(UnityEngine.Ray2D))&&name=="ToString"||
+               type==typeof(NumberFormatInfo)||type==typeof(CultureInfo)&&name.Contains("NumberFormat")||
                type==typeof(System.Threading.Thread)&&name.Contains("Culture")||
                NumericType(type)&&(name=="Parse"||name=="TryParse"||name=="ToString"||name=="TryFormat")||
                type==typeof(string)&&name=="Format"||type==typeof(System.Text.StringBuilder)&&name=="AppendFormat"))return;

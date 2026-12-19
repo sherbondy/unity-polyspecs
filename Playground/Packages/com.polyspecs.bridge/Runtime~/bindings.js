@@ -103,6 +103,45 @@ function polyBindings(M,S) {
         const prefix=type==='Color'||type==='Color32'?'RGBA(':'(';
         return prefix+ar(x).map(n=>integral?String(n):n.toFixed(digits)).join(', ')+')';
     }
+    // Unity formats a ray with the invariant number format unless the
+    // caller supplies a provider. The camera and physics paths use the
+    // same value shape, without a managed object wrapper.
+    function rayText(ray,style,provider){
+        const kind=ray.origin.z===undefined?'Vector2':'Vector3';
+        const fmt=style||'F2';
+        const info=provider??S.numbers?.info('get_InvariantInfo',null,[]);
+        const part=p=>S.numbers?
+            '('+ar(p).map(n=>S.numbers.format('System.Single',Math.fround(n),fmt,info)).join(', ')+')':
+            tupleText(p,fmt,kind);
+        return 'Origin: '+part(ray.origin)+', Dir: '+part(ray.direction);
+    }
+    function rayCall(type,name,target,args){
+        const flat=type==='Ray2D',kind=flat?'Vector2':'Vector3',p=S.get(target);
+        const dir=n=>M.vector(kind,'get_normalized',n,[]);
+        const a=args[0];
+        switch(name){
+            case '.ctor':{
+                // The in overload supplies two managed addresses. Snapshot
+                // both before replacing the destination.
+                const value={origin:M.single(S.get(a)),direction:dir(S.get(args[1]))};
+                if(target?.$ref)S.write(target,value);
+                else if(p)Object.assign(p,value);
+                return value;
+            }
+            case 'set_origin':p.origin=M.single(a);return;
+            case 'set_direction':p.direction=dir(a);return;
+            case 'get_origin':return M.single(p.origin);
+            case 'get_direction':return M.single(p.direction);
+            case 'GetPoint':{
+                const o=p.origin,d=p.direction,f=Math.fround,t=f(a);
+                // Unity 6.7 stores the multiply-add once per component.
+                if(flat)return v2(f(o.x+d.x*t),f(o.y+d.y*t));
+                return v(f(o.x+d.x*t),f(o.y+d.y*t),f(o.z+d.z*t));
+            }
+            case 'ToString':return rayText(p,a,args[1]);
+            default:throw Error('Unsupported ray member '+type+'.'+name);
+        }
+    }
     function poseText(x,f){
         return '('+tupleText(x.position,f,'Vector3')+', '+tupleText(x.rotation,f,'Quaternion')+')';
     }
@@ -127,6 +166,7 @@ function polyBindings(M,S) {
         if(x.$type==='System.Decimal')return S.decimal.format(x,f);
         if(x.$node)return x.$node.name;
         if(x.$type==='System.Text.StringBuilder')return x.text;
+        if(x.origin?.x!==undefined&&x.direction?.y!==undefined&&!x.$type)return rayText(x,f);
         if(x.position?.x!==undefined&&x.rotation?.w!==undefined&&!x.$type)return poseText(x,f);
         if(typeof x.x==='number'&&typeof x.y==='number'&&x.width===undefined)
             return tupleText(x,f,x.$type);
@@ -169,6 +209,9 @@ function polyBindings(M,S) {
     }
     function transform(n,name,args,second) {
         const [a,b,c,d]=args;
+        if(name==='set_rotation')return S.writeRotation(n,a);
+        if(name==='set_position')return S.writePosition(n,a);
+        if(name==='SetPositionAndRotation')return S.writePose(n,a,b);
         const w=S.unityWorld(n),local=S.unityLocal(n);
         const writable=local!==n&&S.physics.smooth.has(n)?n:local;
         if(name==='get_hasChanged'){
@@ -184,9 +227,7 @@ function polyBindings(M,S) {
         }
         switch(name){
             case 'get_position':return copy(w.p);
-            case 'set_position':return S.unityMove(n,a);
             case 'get_rotation':return copy(w.q);
-            case 'set_rotation':return S.unityTurn(n,a);
             case 'get_localPosition':return copy(local.p);
             case 'set_localPosition':writable.p=copy(a);return;
             case 'get_localRotation':return copy(local.q);
@@ -220,7 +261,6 @@ function polyBindings(M,S) {
             case 'Find':return component(S.find(a,n),'Transform');
             case 'GetPositionAndRotation':S.write(a,w.p);S.write(b,w.q);return;
             case 'GetLocalPositionAndRotation':S.write(a,local.p);S.write(b,local.q);return;
-            case 'SetPositionAndRotation':S.unityMove(n,a);S.unityTurn(n,b);return;
             case 'SetLocalPositionAndRotation':writable.p=copy(a);writable.q=M.localRotation(b);return;
             case 'Translate':{
                 const xyz=typeof a==='number'?v(a,b,c):a,space=typeof a==='number'?d:b;
@@ -906,6 +946,7 @@ function polyBindings(M,S) {
         if(name==='ToString'&&x?.$type==='System.Guid')return S.guids.format(x,a);
         if(name==='ToString'&&/^(?:Vector[234]|Quaternion|Color(?:32)?)$/.test(type))
             return tupleText(x,a,type);
+        if(type==='Ray'||type==='Ray2D')return rayCall(type,name,target,args);
         if(type==='Assertions.Assert'){
             const ok=name==='IsTrue'?!!a:name==='IsFalse'?!a:name==='IsNull'?!isAlive(a):!!isAlive(a);
             if(!ok)throw S.exception(b||'Unity assertion '+name+' failed');
@@ -1051,8 +1092,6 @@ function polyBindings(M,S) {
         if(type==='RenderSettings'&&!name.includes('_fog'))
             return S.probes?S.probes.setting(name,a):S.harmonics.setting(name,a);
         if(S.values?.has(type))return S.values.call(type,name,target,args,param);
-        if(S.curves&&(type==='AnimationCurve'||type==='Keyframe'||type==='Gradient'||type==='GradientColorKey'||type==='GradientAlphaKey'))
-            return S.curves.call(type,name,target,args);
         if(type==='System.Threading.Interlocked'){
             // Managed scripts execute on the scene thread. Capture the prior
             // value before mutating the exact address supplied by ld(fld|loc)a.
@@ -1145,8 +1184,6 @@ function polyBindings(M,S) {
         if(type==='ParticleSystemRenderer')return S.particleApi.renderer(n,name,args);
         if(type==='ParticlePhysicsExtensions')return S.particles.contacts.read(name,args);
         if(type==='ParticleCollisionEvent')return copy(x[name.slice(4)]);
-        if(type==='ParticleSystem'||type.startsWith('ParticleSystem+'))
-            return S.particleApi?S.particleApi.call(type,name,target,x,args):S.particles.call(type,name,x,args);
         if(type.startsWith('U2D.Animation.Sprite')&&type!=='U2D.Animation.SpriteSkin')return S.libraries.call(type,name,x,args);
         if(type==='U2D.Animation.SpriteSkin'){
             const rig=n.spriteRig;
@@ -1502,7 +1539,6 @@ function polyBindings(M,S) {
                 case 'Color':value=S.fcolor(...args);break;
                 case 'Quaternion':value=S.fq(...args);break;
                 case 'Pose':value={position:copy(a),rotation:copy(b)};break;
-                case 'Ray':value={origin:a,direction:unit(b)};break;
                 case 'GameObject':{
                     const go=component(S.makeNode({name:a}),'GameObject');
                     if(b)for(const key of b)call('GameObject','AddComponent',go,[key]);
@@ -1530,48 +1566,6 @@ function polyBindings(M,S) {
                 return {position:add(parent.p,rotate(parent.q,mul(parent.s,x.position))),rotation:product(parent.q,x.rotation)};
             }
             return rotate(x.rotation,name==='get_forward'?v(0,0,1):name==='get_up'?v(0,1):v(1));
-        }
-        if(type==='Vector3'||type==='Vector2'){
-            if(name==='OrthoNormalize'){
-                const [normal,tangent,binormal]=M.orthoNormalize(S.get(a),S.get(b),c?S.get(c):null);
-                S.write(a,normal);S.write(b,tangent);
-                if(c)S.write(c,binormal);
-                return;
-            }
-            if(name==='Set'){
-                const value=type==='Vector2'?v2(a,b):v(a,b,c);
-                if(target?.$ref)S.write(target,value);
-                else Object.assign(x,value);
-                return;
-            }
-            if(name==='get_Item'||name==='set_Item'){
-                if(a<0||a>=(type==='Vector2'?2:3))throw S.exception('Vector index out of range');
-                const key=M.axes[a];
-                if(name==='get_Item')return x[key];
-                x[key]=b;return;
-            }
-            const value=M.vector(type,name,x,args);
-            if((name==='Normalize'||name==='Scale')&&target&&target.$ref)S.write(target,value);
-            return value;
-        }
-        if(type==='Quaternion'){
-            if(name==='get_Item'||name==='set_Item'){
-                if(a<0||a>=4)throw S.exception('Quaternion index out of range');
-                const key=M.axes[a];
-                if(name==='get_Item')return x[key];
-                x[key]=b;
-                if(target?.$ref)S.write(target,x);
-                return;
-            }
-            if(name==='ToAngleAxis'){
-                const r=M.qnorm(x),mag=Math.hypot(r.x,r.y,r.z);
-                S.write(a,2*M.deg*Math.acos(clamp(r.w,-1,1)));
-                S.write(b,mag>1e-7?v(r.x/mag,r.y/mag,r.z/mag):v(1,0,0));
-                return;
-            }
-            const value=M.quat(name,x,args);
-            if(target?.$ref&&(name==='Normalize'||name.startsWith('Set')||name==='set_eulerAngles'))S.write(target,value);
-            return value;
         }
         if(type==='ColorUtility'){
             if(name==='TryParseHtmlString'){
@@ -1607,17 +1601,6 @@ function polyBindings(M,S) {
             return color(...ar(a).map((z,i)=>Math.trunc(M.mix(z,to[i],t))&255));
         }
         if(type==='Color')return M.tint(name,args,x);
-        if(type==='Mathf'||type==='System.Math'||type==='System.MathF'){
-            if(name==='PerlinNoise1D'||name==='PerlinNoise')return perlin(a,b??0);
-            if(name==='Sign'&&type!=='Mathf')return Math.sign(a);
-            if(name==='Clamp'&&type!=='Mathf'&&b>args[2])
-                throw S.exception('Minimum exceeds maximum','System.ArgumentException');
-            // A Single call parameter is rounded before the callee sees
-            // the value, including halfway results of a multiplication.
-            if((name==='Round'||name==='RoundToInt')&&type!=='System.Math'&&args.length===1)
-                return M.scalar(name,[Math.fround(a)]);
-            return M.scalar(name,args);
-        }
         if(type==='Experimental.Rendering.GraphicsFormatUtility')return S.formats.utility(name,args,generic);
         if(type==='SystemInfo'&&S.formats&&generic)return S.formats.system(name,args,generic);
         if(type==='SystemInfo')return S.host.device(name,a);
@@ -2025,46 +2008,13 @@ function polyBindings(M,S) {
                 const hits=S.physics.cast({origin:a,direction},line?len(direction):c,args[offset],0,true,args[offset+1],args[offset+2]);
                 return name.endsWith('All')?hits:hits[0]||S.zero('RaycastHit2D');
             }
-            if(name==='Linecast'){
-                const out=c?.$ref?c:null,k=out?3:2,direction=sub(b,a);
-                return writeHit(out,S.physics.raycast({origin:a,direction},len(direction),args[k],args[k+1]));
-            }
-            const ray=a.origin?a:{origin:a,direction:b},rest=args.slice(a.origin?1:2);
-            const out=rest[0]&&(rest[0].$ref||Array.isArray(rest[0]))?rest.shift():null;
-            const hits=S.physics.cast(ray,rest[0],rest[1],rest[2]);
-            if(name==='RaycastAll')return hits;
-            if(name==='RaycastNonAlloc')return writeHits(out,hits);
-            return writeHit(out,hits[0]);
-        }
-        if(type==='RaycastHit'){
-            switch(name){
-                case 'set_point':case 'set_normal':case 'set_distance':x[name.slice(4)]=copy(a);return;
-                case 'set_barycentricCoordinate':{
-                    // Unity accepts x and y as the two stored coordinates.
-                    // The getter prepends the remaining weight, even if
-                    // the caller supplied a vector whose sum is not one.
-                    x.barycentricCoordinate=v(1-Math.fround(a.x+a.y),a.x,a.y);
-                    if(x.uvAt){
-                        x.textureCoord=x.uvAt(x.barycentricCoordinate,false);
-                        x.textureCoord2=x.uvAt(x.barycentricCoordinate,true);
-                    }
-                    return;
-                }
-                case 'get_colliderInstanceID':return x.collider?identity(x.collider):0;
-                case 'get_lightmapCoord':{
-                    if(!x.collider)throw S.exception('RaycastHit has no collider','System.NullReferenceException');
-                    const uv=x.textureCoord2,owner=x.transform?.$node,st=owner?.lightmapST||owner?.raw.lightmapST;
-                    return st?v2(uv.x*st[0]+st[2],uv.y*st[1]+st[3]):copy(uv);
-                }
-            }
-            return copy(x[name.slice(4)]);
+            return rayQuery(name,args);
         }
         if(type==='RaycastHit2D'){
             if(name==='op_Implicit')return +!!a?.collider;
             if(name.startsWith('set_')){x[name.slice(4)]=copy(a);return}
             return copy(x[name.slice(4)]);
         }
-        if(type==='Ray'&&name==='GetPoint')return add(x.origin,scale(x.direction,a));
         if(type==='Bounds'&&name==='Contains')return +['x','y','z'].every(k=>a[k]>=x.min[k]&&a[k]<=x.max[k]);
         if((type==='Collision2D'||type==='Collision')&&name==='get_contacts')return (x.contacts||(x.contactCount?[x]:[])).slice();
         if((type==='Collision2D'||type==='Collision')&&name==='GetContacts'){
@@ -2492,10 +2442,88 @@ function polyBindings(M,S) {
             default:throw Error('Missing adapter '+type+'.'+name);
         }
     }
+    // Numeric calls dominate transform and IK work. Handle these types
+    // before optional packages, object queries and managed collections.
+    // Resolve references at the call site, including mutating overloads.
+    function vectors(type,name,target,args){
+        const x=S.get(target),a=args[0],b=args[1],c=args[2];
+        if(name==='OrthoNormalize')return S.writeAxes(a,b,c);
+        if(name==='Set'){
+            const value=type==='Vector2'?v2(a,b):v(a,b,c);
+            if(target?.$ref)S.write(target,value);
+            else Object.assign(x,value);
+            return;
+        }
+        if(name==='get_Item'||name==='set_Item'){
+            if(a<0||a>=(type==='Vector2'?2:3))throw S.exception('Vector index out of range');
+            const key=M.axes[a];
+            if(name==='get_Item')return x[key];
+            x[key]=b;return;
+        }
+        const value=M.vector(type,name,x,args);
+        if((name==='Normalize'||name==='Scale')&&target&&target.$ref)S.write(target,value);
+        return value;
+    }
+    function quaternion(name,target,args){
+        const x=S.get(target),a=args[0],b=args[1];
+        if(name==='get_Item'||name==='set_Item'){
+            if(a<0||a>=4)throw S.exception('Quaternion index out of range');
+            const key=M.axes[a];
+            if(name==='get_Item')return x[key];
+            x[key]=b;
+            if(target?.$ref)S.write(target,x);
+            return;
+        }
+        if(name==='ToAngleAxis'){
+            const r=M.qnorm(x),mag=Math.hypot(r.x,r.y,r.z);
+            S.write(a,2*M.deg*Math.acos(clamp(r.w,-1,1)));
+            S.write(b,mag>1e-7?v(r.x/mag,r.y/mag,r.z/mag):v(1,0,0));
+            return;
+        }
+        const value=M.quat(name,x,args);
+        if(target?.$ref&&(name==='Normalize'||name.startsWith('Set')||name==='set_eulerAngles'))S.write(target,value);
+        return value;
+    }
+    function scalarMath(type,name,args){
+        const a=args[0],b=args[1];
+        if(name==='PerlinNoise1D'||name==='PerlinNoise')return perlin(a,b??0);
+        if(name==='Sign'&&type!=='Mathf')return Math.sign(a);
+        if(name==='Clamp'&&type!=='Mathf'&&b>args[2])
+            throw S.exception('Minimum exceeds maximum','System.ArgumentException');
+        // A Single call parameter is rounded before the callee sees
+        // the value, including halfway results of a multiplication.
+        if((name==='Round'||name==='RoundToInt')&&type!=='System.Math'&&args.length===1)
+            return M.scalar(name,[Math.fround(a)]);
+        return M.scalar(name,args);
+    }
     // Keep frequent queries out of the full engine dispatch path.
     // The type and operation are the same ones the compiler validates.
     // Read the live receiver on every invocation, including byref values.
+    // Both direct and PhysicsScene queries use the current physics
+    // domain. Keep all overloads on the same hit and output-buffer path.
+    function rayQuery(name,args){
+        const a=args[0],b=args[1],c=args[2];
+        if(name==='Linecast'){
+            const out=c?.$ref?c:null,k=out?3:2,direction=sub(b,a);
+            return writeHit(out,S.physics.raycast({origin:a,direction},len(direction),args[k],args[k+1]));
+        }
+        const ray=a.origin?a:{origin:a,direction:b};
+        let k=a.origin?1:2;
+        const next=args[k];
+        const out=next&&(next.$ref||Array.isArray(next))?args[k++]:null;
+        const hits=S.physics.cast(ray,args[k],args[k+1],args[k+2]);
+        if(name==='RaycastAll')return hits;
+        if(name==='RaycastNonAlloc')return writeHits(out,hits);
+        return writeHit(out,hits[0]);
+    }
     function dispatch(type,name,target,args,generic,param,second){
+        if(type==='Quaternion'){
+            if(name!=='.ctor'&&name!=='ToString')return quaternion(name,target,args);
+        }else if(type==='Vector3'||type==='Vector2'){
+            if(name!=='.ctor'&&name!=='ToString'&&name!=='SmoothDamp')return vectors(type,name,target,args);
+        }else if(type==='Mathf'||type==='System.Math'||type==='System.MathF'){
+            if(name!=='SmoothDamp'&&name!=='SmoothDampAngle')return scalarMath(type,name,args);
+        }
         if(type==='System.String'){
             if(name==='op_Equality')return +(args[0]===args[1]);
             if(name==='op_Inequality')return +(args[0]!==args[1]);
@@ -2525,6 +2553,38 @@ function polyBindings(M,S) {
             const x=S.get(target);
             if(x?.signals)return S.listen(x,name,args);
         }
+        if(type==='Physics'&&(name==='Raycast'||name==='RaycastAll'||name==='RaycastNonAlloc'||name==='Linecast'))
+            return rayQuery(name,args);
+        if(type==='RaycastHit'){
+            const x=S.get(target),a=args[0];
+            switch(name){
+                case 'set_point':case 'set_normal':case 'set_distance':x[name.slice(4)]=copy(a);return;
+                case 'set_barycentricCoordinate':{
+                    // Unity accepts x and y as the two stored coordinates.
+                    // The getter prepends the remaining weight, even if
+                    // the caller supplied a vector whose sum is not one.
+                    x.barycentricCoordinate=v(1-Math.fround(a.x+a.y),a.x,a.y);
+                    if(x.uvAt){
+                        x.textureCoord=x.uvAt(x.barycentricCoordinate,false);
+                        x.textureCoord2=x.uvAt(x.barycentricCoordinate,true);
+                    }
+                    return;
+                }
+                case 'get_colliderInstanceID':return x.collider?identity(x.collider):0;
+                case 'get_lightmapCoord':{
+                    if(!x.collider)throw S.exception('RaycastHit has no collider','System.NullReferenceException');
+                    const uv=x.textureCoord2,owner=x.transform?.$node,st=owner?.lightmapST||owner?.raw.lightmapST;
+                    return st?v2(uv.x*st[0]+st[2],uv.y*st[1]+st[3]):copy(uv);
+                }
+            }
+            return copy(x[name.slice(4)]);
+        }
+        if(type==='ParticleSystem'||type.startsWith('ParticleSystem+')){
+            const x=S.get(target);
+            return S.particleApi?S.particleApi.call(type,name,target,x,args):S.particles.call(type,name,x,args);
+        }
+        if(S.curves&&(type==='AnimationCurve'||type==='Keyframe'||type==='Gradient'||type==='GradientColorKey'||type==='GradientAlphaKey'))
+            return S.curves.call(type,name,target,args);
         return call(type,name,target,args,generic,param,second);
     }
     return dispatch;

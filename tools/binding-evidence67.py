@@ -1,0 +1,125 @@
+"""Match public Unity 6.7 method declarations to actual signed Lens replays.
+
+The three source sets (probe scenes, package clients and original projects)
+use the same editor and player target. Keep the older inventory separate.
+"""
+from argparse import ArgumentParser
+from hashlib import sha256
+from pathlib import Path
+import json
+import re
+import runpy
+
+ROOT = Path(__file__).resolve().parents[1]
+OUTPUT = ROOT / 'Validation/bindings67.json'
+libraries = runpy.run_path(str(ROOT / 'tools/library-declarations67.py'))
+audit = libraries['audit']
+check, read, digest = (audit[k] for k in ('check', 'read', 'digest'))
+SAMPLE = ('basin', 'conversion', 'hingeframes', 'scorecard', 'transport-http-adapter',
+          'transport-http-direct', 'transport-localfiles', 'transport-requests', 'transport-transfer')
+PLAYGROUND = ('badge', 'cargo', 'composition', 'entity', 'keylayout', 'ui-choices', 'ui-keycaps',
+              'ui-selection', 'cockpit', 'compositebindings', 'controlpaths', 'interactionqueue', 'lettercase',
+              'pointerowners', 'posechain', 'rayvalues', 'shortcut')
+PROBES = PLAYGROUND + SAMPLE
+
+
+def identifier(name):
+    return name.removeprefix('ui-').removeprefix('transport-')
+
+
+def provenance():
+    return digest([sha256(Path(__file__).read_bytes()).hexdigest(),
+                   audit['source_digest'](), libraries['provenance'](),
+                   libraries['hash_file'](ROOT / 'Validation/unity67-library/declarations.json')])
+
+
+def records():
+    for name in PROBES:
+        proof = read(ROOT / 'Validation/simulator' / (name + '.json'))
+        check(proof['unity'] == '6000.7.1f1' and proof['packageId'] == 'dev.polyspecs.tests.' + identifier(name).replace('-', '')
+              and proof['packageSha256'] == audit['proof_id'](name) and proof['warningCount'] == 0,
+              'Check input receipt ' + name)
+        yield name, proof
+    yield from libraries['receipts']()
+
+
+def report_for_input(testing, name):
+    check(name in PROBES, 'Invalid scene')
+    folder = testing / ('Playground' if name in PLAYGROUND else 'SampleLab') / 'Builds'
+    link = 'request' if name == 'transport-requests' else identifier(name)
+    directory = folder / ('latest-' + link + '.txt')
+    check(directory.resolve() == directory, 'Unexpected test pointer')
+    build = Path(directory.read_text().strip())
+    report = build / 'report.json'
+    expected = folder / "Tests" if name.startswith("ui-") else folder
+    check(build.parent == expected and report.resolve() == report, 'Unexpected export directory ' + name)
+    return read(report)
+
+
+def collect(root, testing):
+    roots = {'SampleLab': testing / 'SampleLab', 'CompatLab': root / '.work/CompatLab'}
+    public, _, inputs, excluded = audit['inventory'](roots, projects=roots)
+    compiled, observed, programs = set(), set(), {}
+    is_declared = audit['DECLARATIONS']
+    for name, proof in records():
+        report = (report_for_input(testing, name) if name in PROBES
+                  else libraries['private_report'](root, name))
+        player = inputs['SampleLab' if name in PROBES else 'CompatLab']
+        check(report['playerTarget'] == player['target'] and report['unity'] == proof['unity'] == player['unity']
+              and report['accepted'] and report['signatureVerified'] and report['packageId'] == proof['packageId']
+              and report['packageBytes'] == proof['packageBytes'], 'Mismatched build ' + name)
+        direct, entered = audit['activity'](name, report, proof)
+        refs = report['apiReferences']
+        check('blocked' not in refs.values(), 'Blocked member ' + name)
+        present = {key for key, value in refs.items() if value in is_declared}
+        reached = present & (direct | entered)
+        compiled.update(present)
+        observed.update(reached)
+        programs[name] = {'packageSha256': proof['packageSha256'], 'compiledSha256': digest(present),
+                          'observedSha256': digest(reached), 'usageSha256': audit['snapshot_hash'](name)
+                          if name in PROBES else libraries['hash_file'](ROOT / 'Validation/unity67-library/simulator' / (name + '.json'))}
+    data = audit['binding_usage'](public, audit['names'](), compiled, observed)
+    return dict(schema=1, inputsSha256=provenance(), inputs=inputs, ambiguous=excluded,
+                programs=programs, bindingUsage=data, usageSha256=signature(data))
+
+
+def signature(data):
+    return sha256(json.dumps(data, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def verify(data):
+    check(data['schema'] == 1 and data['inputsSha256'] == provenance(), 'Regenerate Unity 6.7 evidence')
+    check(data['ambiguous'] == 0 and set(data['inputs']) == {'SampleLab', 'CompatLab'}, 'Check assemblies')
+    for player in data['inputs'].values():
+        check(player['target'] == 'StandaloneOSX' and player['unity'] == '6000.7.1f1'
+              and player['assemblies'] >= player['compiled'] > 0, 'Inconsistent profiles')
+    original = read(ROOT / 'Validation/unity67-library/declarations.json')
+    check(data['inputs']['CompatLab'] == original['player'], 'Player profile')
+    programs = data['programs']
+    check(set(programs) == set(PROBES) | set(original['packages']), 'Missing replays')
+    for name, proof in records():
+        row = programs[name]
+        check(set(row) == {'packageSha256', 'compiledSha256', 'observedSha256', 'usageSha256'}
+              and all(re.fullmatch('[0-9a-f]{64}', value) for value in row.values()), 'Invalid replay ' + name)
+        check(row['packageSha256'] == proof['packageSha256'], 'Unexpected package ' + name)
+        if name in PROBES:
+            check(row['usageSha256'] == audit['snapshot_hash'](name), 'Check usage ' + name)
+        else:
+            check(row['usageSha256'] == libraries['hash_file'](ROOT / 'Validation/unity67-library/simulator' / (name + '.json'))
+                  and all(row[k] == v for k, v in original['packages'][name].items()), 'Check package replay ' + name)
+    usage = data['bindingUsage']
+    check(signature(usage) == data['usageSha256'], 'Check method counts')
+    audit['verify_method_counts'](usage)
+    check(len(usage) > 1000 and all(usage[k]['totals'][2] > 0 for k in (
+        'Transform', 'Vector3', 'Quaternion', 'InputSystem.InputAction')), 'Missing observed overloads')
+
+
+if __name__ == '__main__':
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument('--record', nargs=2, type=Path, metavar=('LIBRARIES', 'UNITY67'))
+    args = parser.parse_args()
+    data = collect(*(folder.resolve() for folder in args.record)) if args.record else read(OUTPUT)
+    verify(data)
+    if args.record:
+        OUTPUT.write_text(json.dumps(data, separators=(',', ':')) + '\n')
+    print(len(data['programs']), 'signed programs,', len(data['bindingUsage']), 'declaring types')

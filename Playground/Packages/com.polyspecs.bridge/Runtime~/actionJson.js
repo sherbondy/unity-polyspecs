@@ -116,7 +116,7 @@ function polyActionJson(S,h,B,setup,processors){
             const x={type:'action',kind:type,name,map:m,bindings:[],guid:key(a.id)||B.id(),noId:!a.id,
                 expected:text(a.expectedControlLayout)||text(a.expectedControlType)||null,
                 processors:(legacy?migrate(raw):raw)||null,interaction:text(a.interactions)||null,
-                wantsInitialStateCheck:type===0||!!a.initialStateCheck};
+                priority:S.doc.actionJson>=2?Math.min(65535,Math.max(0,a.priority|0)):0,wantsInitialStateCheck:type===0||!!a.initialStateCheck};
             m.actions.push(x);
             for(const b of list(a.bindings))addBinding(m,b||{},x);
         }
@@ -165,6 +165,7 @@ function polyActionJson(S,h,B,setup,processors){
         const actions=m.actions.map(a=>({name:text(a.name),type:kinds[a.kind],id:a.noId?'':text(a.guid),
             expectedControlType:text(a.expected),processors:text(a.processors),interactions:text(a.interaction),
             initialStateCheck:a.kind===0||!!a.wantsInitialStateCheck}));
+        if(S.doc.actionJson>=2)for(let i=0;i<actions.length;i++)actions[i].priority=m.actions[i].priority||0;
         const bindings=B.entries(m,true).map(({binding:b})=>{
             const v=B.view(b);
             return {name:text(v.name),id:b.noId?'':text(b.id),path:text(v.path),interactions:text(v.interactions),

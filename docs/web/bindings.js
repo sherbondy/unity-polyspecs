@@ -133,48 +133,66 @@ function directory(controls,input,report){
 function evidenceMode(controls,items){
     const box=controls.querySelector('[data-evidence]');
     const host=document.querySelector('.ns-types'),summary=document.querySelector('.ns-evidence');
-    box.checked=new URL(location.href).searchParams.get('evidence')==='1';
+    const source=summary.querySelector('[data-profile]');
+    const current=summary.querySelector('[data-current-tests]'),earlier=summary.querySelector('[data-earlier-tests]');
+    const initial=new URL(location.href).searchParams;
+    box.checked=initial.get('evidence')==='1';
+    source.value=initial.get('profile')==='6.2'?'6.2':'6.7';
     const counts=value=>{
         if(value==='-')return 'No matching public declaration';
         const [all,compiled,seen]=value.split(',');
         return all+' public · '+compiled+' compiled · '+seen+' observed';
     };
     const access={get:'Read',set:'Write',add:'Add',remove:'Remove'};
+    // Decorate lazily. Switching profiles must preserve search, disclosure
+    // and the focused control, even for a namespace with thousands of calls.
+    const labels=[];
     function attach(){
         for(const {el,rows} of items){
             const type=el.querySelector('.type-body');
             const caption=document.createElement('p');
             caption.className='method-counts';
-            caption.textContent='Declared on this type · '+counts(type.dataset.methods);
+            labels.push({item:caption,prefix:'Declared on this type · ',now:type.dataset.methods,then:type.dataset.baseline});
             type.querySelector('.type-handle').after(caption);
             for(const {row} of rows){
-                const keys=row.dataset.calls.split(' '),data=row.dataset.measured.split('|');
+                const keys=row.dataset.calls.split(' '),data=row.dataset.measured.split('|'),prior=row.dataset.baseline.split('|');
                 const label=document.createElement('span');
                 label.className='method-counts';
                 for(const [i,k] of keys.entries()){
                     const item=document.createElement('span');
                     const tag=access[k.split('_')[0]];
-                    item.textContent=(keys.length>1?(tag||k)+' · ':'')+counts(data[i]);
+                    labels.push({item,prefix:keys.length>1?(tag||k)+' · ':'',now:data[i],then:prior[i]});
                     label.append(item);
                 }
                 row.append(label);
             }
         }
     }
-    let built=false;
+    let selected;
     function update(){
-        if(box.checked&&!built){attach();built=true}
+        const baseline=source.value==='6.2';
+        if(box.checked&&selected!==source.value){
+            if(!labels.length)attach();
+            for(const {item,prefix,now,then} of labels)item.textContent=prefix+counts(baseline?then:now);
+            selected=source.value;
+        }
+        current.hidden=baseline;
+        earlier.hidden=!baseline;
         summary.hidden=!box.checked;
         host.classList.toggle('show-evidence',box.checked);
     }
-    update();
-    box.addEventListener('change',()=>{
+    function change(){
         update();
         const url=new URL(location.href);
         if(box.checked)url.searchParams.set('evidence','1');
         else url.searchParams.delete('evidence');
+        if(box.checked&&source.value==='6.2')url.searchParams.set('profile','6.2');
+        else url.searchParams.delete('profile');
         history.replaceState(history.state,'',url);
-    });
+    }
+    update();
+    box.addEventListener('change',change);
+    source.addEventListener('change',change);
 }
 
 function local(controls,input,report){

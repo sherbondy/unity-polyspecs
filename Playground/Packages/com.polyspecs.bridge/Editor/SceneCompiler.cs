@@ -55,6 +55,7 @@ namespace PolySpecs.Editor
             scripts=new ScriptCompiler(report,opts.mode==BuildMode.Standalone?opts.managedPackages:null){IncludeGizmos=opts.drawGizmos};
             if(!live)scripts.BundleManifestPath=opts.assetBundleManifestPath;
             inputs=new ActionCatalog(report);
+            if(Standalone)inputs.RetainInteractions=scripts.RequireInteractionContext;
             adapters=TypeCache.GetTypesDerivedFrom<ISceneAdapter>().Where(t=>!t.IsAbstract&&!t.IsInterface)
                 .OrderBy(t=>t.FullName,StringComparer.Ordinal).Select(t=>(ISceneAdapter)Activator.CreateInstance(t)).ToArray();
             views=adapters.OfType<IViewAdapter>().ToArray();
@@ -398,6 +399,7 @@ namespace PolySpecs.Editor
                    program.Contains("\"set_sortingLayerID\"")||program.Contains("\"set_sortingLayerName\""))
                     data["canvasOrder"]=true;
                 if(scripts.Creates("EventSystems.Physics2DRaycaster")||scripts.RaycasterEditsBlocking)data["queries2D"]=true;
+                AddFallbackFonts();
                 CaptureTypography(nodes);
                 if(scripts.UsesRaycasters||program.Contains("\"UI.GraphicRaycaster\"")||program.Contains("\"EventSystems.BaseRaycaster\"")||
                    program.Contains("\"EventSystems.PhysicsRaycaster\"")||program.Contains("\"EventSystems.Physics2DRaycaster\""))
@@ -566,13 +568,6 @@ namespace PolySpecs.Editor
                         properties.Add(key,++propertyIndex);
                     data["shaderProperties"]=properties;
                 }
-                if(scripts.UsesInputLayouts||options.bluetoothGamepad){
-                    // Capture registration names, never connected controller identifiers.
-                    var registrations=new JArray();
-                    foreach(var key in UnityEngine.InputSystem.InputSystem.ListLayouts())
-                        registrations.Add(new JArray(key,UnityEngine.InputSystem.InputSystem.GetNameOfBaseLayout(key)??""));
-                    data["inputLayouts"]=registrations;
-                }
                 if(scripts.UsesLightBar)
                     report.Warn("PS370","DualShock light bar","Lens GameControllerSession supports rumble but exposes no light bar output. Pair color cues with visual or audio feedback.");
                 if(scripts.UsesKeyIndex){
@@ -611,16 +606,32 @@ namespace PolySpecs.Editor
                     inputs.Details();
                     data["bindingDetails"]=true;
                 }
+                // Project actions and UI modules may add bindings at the end
+                // of collection. Only request device metadata after that point.
+                bool controlLookup=scripts.UsesInputPaths||scripts.UsesActionSetup||scripts.UsesRebinding||inputs.lookups;
+                if(scripts.UsesInputLayouts||options.bluetoothGamepad||controlLookup){
+                    var registrations=new JArray();
+                    foreach(var key in UnityEngine.InputSystem.InputSystem.ListLayouts())
+                        registrations.Add(new JArray(key,UnityEngine.InputSystem.InputSystem.GetNameOfBaseLayout(key)??""));
+                    data["inputLayouts"]=registrations;
+                }
+                if(controlLookup)CollectControlPaths();
                 if(scripts.UsesRebinding)data["rebind"]=true;
                 if(scripts.UsesInputValues)data["inputValues"]=true;
                 if(scripts.UsesActionParameters)data["actionParameters"]=true;
                 if(scripts.UsesActionSetup)data["setupActions"]=true;
                 if(scripts.UsesInputProcessors)data["inputProcessors"]=true;
+                if(scripts.UsesInputComposites)data["inputComposites"]=true;
+                if(scripts.UsesInputInteractions)data["inputInteractions"]=true;
                 if(scripts.UsesActionJson){
-                    // Input System 1.14 packages ship with two file formats.
-                    // Ask this project's writer whether to emit a version.
-                    var blank=UnityEngine.InputSystem.InputActionAsset.FromJson("{}");
-                    try{data["actionJson"]=JObject.Parse(blank.ToJson())["version"]==null?0:1;}
+                    // Ask the installed writer for both parts of its schema.
+                    // A priority-bearing asset still uses file version 1.
+                    const string probe=@"{""maps"":[{""name"":""Map"",""actions"":[{""name"":""Action""}]}]}";
+                    var blank=UnityEngine.InputSystem.InputActionAsset.FromJson(probe);
+                    try{
+                        var json=JObject.Parse(blank.ToJson());
+                        data["actionJson"]=json["version"]==null?0:json["maps"]?[0]?["actions"]?[0]?["priority"]==null?1:2;
+                    }
                     finally{UnityEngine.Object.DestroyImmediate(blank);}
                 }
                 if(scripts.UsesPreferences)data["preferences"]=true;

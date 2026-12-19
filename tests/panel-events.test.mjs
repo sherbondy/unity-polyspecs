@@ -125,6 +125,18 @@ test('Button Clickable replacement, event information, default cancellation and 
     hit(go,true);hit(go,false);assert.equal(received.length,3);
 });
 
+test('Toolkit down includes the current click, releases keep the count and moves carry no clicks',()=>{
+    const {go,hit,on,tick}=setup();
+    const clicks=[],moves=[];
+    for(const name of ['PointerDown','PointerUp','Click'])on(go,name,e=>clicks.push([name,e.clickCount]));
+    on(go,'PointerMove',e=>moves.push(e.clickCount));
+    hit(go);hit(go,true);hit(go,false);hit(go,false,3);
+    hit(go,true,3);hit(go,false,3);
+    tick(21);hit(go,true,3);hit(go,false,3);
+    assert.deepEqual(clicks,[1,2,1].flatMap(n=>['PointerDown','PointerUp','Click'].map(name=>[name,n])));
+    assert(moves.length>0&&moves.every(n=>n===0));
+});
+
 test('managed PointerManipulator attaches callbacks to the current target and releases only the hand that started a drag',()=>{
     const {s,go,stop,hit,fn}=setup(),p='UIElements.PointerManipulator',m='UIElements.MouseManipulator';
     const f='UIElements.ManipulatorActivationFilter',ext='UIElements.VisualElementExtensions';

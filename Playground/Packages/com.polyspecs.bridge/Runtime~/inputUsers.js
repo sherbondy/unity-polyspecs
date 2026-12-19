@@ -345,7 +345,7 @@ function polyInputUsers(M,S,h,B){
             const m={$type:map.$type,type:'map',name:map.name,guid:map.guid,order:map.order?.slice(),asset:dst,actions:[]};
             for(const a of map.actions){
                 const fresh=h.create({name:a.name,type:'action',guid:a.guid,kind:a.kind,expected:a.expected,
-                    wantsInitialStateCheck:a.wantsInitialStateCheck,processors:a.processors,interaction:a.interaction,
+                    wantsInitialStateCheck:a.wantsInitialStateCheck,priority:a.priority,processors:a.processors,interaction:a.interaction,
                     map:m,bindings:a.bindings},true);
                 m.actions.push(fresh);
             }

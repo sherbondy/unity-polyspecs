@@ -1,12 +1,12 @@
 {
   "label": "cockpit",
   "runner": "Lens Studio Simulator",
-  "unity": "6000.2.6f2",
+  "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cockpit",
-  "packageSha256": "59183650035c8f20aad00406bc7b546a152d3df699aae3dfac4250aeedd242c8",
-  "scriptSha256": "adce397b7d655f01e111d13ff4b4dc01afdee1d2341aafe03b1ada2dea269c67",
-  "packageBytes": 933291,
+  "packageSha256": "b21febfb5768fe9c63eaabed5fd1d6e25f5c1b2c2f6b5f6f6b4af3feff333d92",
+  "scriptSha256": "080293b8bb1c97224952ae6711015e871b9c3ced99f28800674169f7645897bf",
+  "packageBytes": 1119312,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -14,26 +14,27 @@
   "nativeBytes": 25064,
   "objects": 7,
   "scripts": 1,
-  "methods": 29,
+  "methods": 67,
   "diagnostics": [
-    "PS003"
+    "PS003",
+    "PS329"
   ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 7 objects | 1 meshes | 29 methods | NDK",
+    "ready | 7 objects | 1 meshes | 67 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 7 objects",
     "Cockpit | 14 generated wrapper checks, 9 two-touch samples, cancellation PASS"
   ],
   "usage": {
-    "id": "d5253b46fd5ee915579252874e4fe4de7f3fdec1b571ba7f614e72a9fb040869",
-    "slots": 101,
-    "methods": 29,
-    "bits": "/////////+fH//f9//7/5wM=",
-    "siteDeclarations": 101,
-    "reached": 94,
-    "emittedMethods": 29,
+    "id": "7ba463367eb4c66705bed035d922d1a70fa03d3dc80816a3bb5a9eb6dc05c73e",
+    "slots": 146,
+    "methods": 67,
+    "bits": "/////////8+PBwCA/z4AAPg/3P8AAPwTAMAD",
+    "siteDeclarations": 146,
+    "reached": 95,
+    "emittedMethods": 67,
     "entered": 26,
     "enteredPublicDeclarations": 22
   }

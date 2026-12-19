@@ -41,15 +41,17 @@ polyExtension.beforeTick=(function(){
                 aim(1,28);aim(2,152);break;
             case 2:
                 west=left.owner;east=right.owner;
+                // Capture is keyed by the UI Toolkit event ID. Hand slots 1
+                // and 2 can coexist with touches that have those panel IDs.
                 check(west>=23&&east>=23&&west!==east,'independent tracked pointers');
-                check(s.toolkit.input.capture(1)===left&&s.toolkit.input.capture(2)===right,'capture owners');
+                check(s.toolkit.input.capture(west)===left&&s.toolkit.input.capture(east)===right,'capture owners');
                 target(1,728,282,true);target(2,230,282,true);break;
             case 3:
                 check(near(left.angle,0)&&near(right.angle,180),'drag through opposite dial');
                 check(left.owner===west&&right.owner===east,'retained capture');
                 drop(1);aim(2,313);break;
             case 4:
-                check(left.owner<0&&left.canceled===1&&!s.toolkit.input.capture(1)&&right.owner===east,'single hand loss');
+                check(left.owner<0&&left.canceled===1&&!s.toolkit.input.capture(west)&&right.owner===east&&s.toolkit.input.capture(east)===right,'single hand loss');
                 aim(2,313,false);aim(1,230);break;
             case 5:
                 check(left.owner===west&&right.owner<0,'return and release');

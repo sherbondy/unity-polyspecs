@@ -33,6 +33,7 @@ import {atlasViewer} from './atlas.mjs';
 import {gantryViewer} from './gantry.mjs';
 import {planarViewer} from './planar.mjs';
 import {controlReplay} from './input-menus.mjs';
+import {interactionViewer,pointerViewer} from './interactions.mjs';
 import {typingReplay,keyFinder} from './composition.mjs';
 import {lightwell} from './lightwell.mjs';
 import {filterViewer} from './filters.mjs';
@@ -133,6 +134,7 @@ for(const [name,path] of Object.entries(manual)){
         .replace('<h2>Compare Unity UI renders</h2>','<h2>Compare Unity UI renders</h2>'+pictureDemo(copy));
     if(path==='/terrain/')body=body.replace(/(<h2>Play Breakwater<\/h2>\s*<p>.*?<\/p>)/s,match=>match+breakwater());
     if(path==='/trails/')body=body.replace(/(<h2>Inspect Ribbon Flight<\/h2>\s*<p>.*?<\/p>)/s,match=>match+ribbonViewer());
+    if(path==='/interactions/')body=body.replace(/(<h2>Follow a press through two interactions<\/h2>\s*<p>.*?<\/p>)/s,match=>match+interactionViewer());
     if(path==='/input-menus/')body=body.replace(/(<h2>Follow a control into play<\/h2>\s*<p>.*?<\/p>)/s,match=>match+controlReplay());
     if(path==='/composition/')body=body
         .replace('<h2>Follow a word</h2>',()=>'<h2>Follow a word</h2>'+typingReplay())
@@ -160,7 +162,9 @@ for(const [name,path] of Object.entries(manual)){
         .replace('<a href="/forms/#play-ferry-desk">Play in the browser</a> or <a href="/samples/ferry-desk/">open the sample</a>. ','');
     if(path==='/toolkit/')body=body.replace(/(<h2>Play Sky Dial<\/h2>\s*<p>.*?<\/p>)/s,match=>match+skyDial());
     if(path==='/rebinding/')body=body.replace(/(<h2>Try the picker<\/h2>\s*<p>.*?<\/p>)/s,match=>match+picker());
-    if(path==='/input/')body=body.replace('<h2>Inspect a ray</h2>','<h2>Inspect a ray</h2>'+rayDemo());
+    if(path==='/input/')body=body
+        .replace('<h2>Inspect a ray</h2>','<h2>Inspect a ray</h2>'+rayDemo())
+        .replace(/(<h2>Follow a drag through uGUI<\/h2>\s*<p>.*?<\/p>)/s,match=>match+pointerViewer());
     if(path==='/generation/')body=body.replace(/(<h2>Check a string before storing it<\/h2>\s*<p>.*?<\/p>)/s,match=>match+inlineTool());
     if(path==='/projects/'){
         const {runs}=JSON.parse(read('Validation/gem-effects.json'));
@@ -195,11 +199,11 @@ catalogPages(page,index,kit);
 const [vTitle,intro,body]=validation();
 page('/validation/',vTitle,intro,'Test results',body);
 copy('Validation/ribbon-flight.json','reports/ribbon-flight-reference.json');
-copy('Validation/Runtime/RibbonFlight.cs','examples/RibbonFlight.cs.txt');
+for(const example of ['RibbonFlight','BadgeValidator','CompositeBindingsTrial','InteractionQueueTrial'])
+    copy('Validation/Runtime/'+example+'.cs','examples/'+example+'.cs.txt');
 copy('Validation/remapping.json','reports/remapping-reference.json');
 copy('Validation/parameters.json','reports/parameters-reference.json');
 copy('Validation/composition.json','reports/composition-reference.json');
-copy('Validation/Runtime/BadgeValidator.cs','examples/BadgeValidator.cs.txt');
 copy('docs/unity-links.json','reports/unity-links.json');
 const deviceMD=read('Validation/device.md').replace('simulator/world-hands.json','/reports/world-hands.json')
     .replace('simulator/xr-hand-mesh-only.json','/reports/xr-hand-mesh-only.json')
@@ -228,7 +232,7 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
     'simulator/ui-choices','simulator/ui-selection','simulator/ui-keycaps',
     'tide-session','simulator/tide-bell','simulator/tide-import','simulator/surface-single','simulator/surface-multiple',
     'simulator/surface-events','simulator/surface-anchors','simulator/surface-cycle',
-    'api-surface','package-survey','rendering-profiles','simulator/obscurance',
+    'api-surface','bindings67','package-survey','rendering-profiles','simulator/obscurance',
     'sample-imports','sample-imports67','package-imports','house-reference','house-reference67','simulator/house','simulator/house67',
     'farm-assigned','farm-stress','simulator/assigned-scenes','simulator/assigned-walk',
     ...projects.clients.map(({id,receipt})=>{
@@ -263,7 +267,7 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
     'pictures','pictures-layers','canvas-masks','canvas-masks-layers','simulator/choices','simulator/scroll','simulator/transitions',
     'hand-frames','forward','forward-layers','live-material','simulator/lit','simulator/lit-layers','simulator/ribbons','simulator/wrist','simulator/xr-wrist','simulator/graphics','simulator/canvas-space','simulator/hand-lab-skin','hand-skin','hand-simulation','simulator/xr-hand-visualizer-clean','simulator/xr-gestures-clean',
     'simulator/xr-hand-visualizer','simulator/xr-gestures-poses','edit-mode','farm','board','stencil','lighting','normals','shadows','physics','native-physics','mechanisms','planar-player','planar-simulator',
-    ...['xr-start','xr-ui','xr-keys','xr-hands','xr-gestures','xr-visualizer',
+    ...['pointerowners','lettercase','posechain','shortcut','interactionqueue','compositebindings','controlpaths','rayvalues','xr-start','xr-ui','xr-keys','xr-hands','xr-gestures','xr-visualizer',
         'xr-start-input','xr-hands-input','xr-keys-input','xr-ui-input','gem-scenes','harvest-scenes','gem-swipe','harvest-walk',
         'inputs','follow','rays','manipulation','motion','travel','capsules','responses','morphs','camera','layout','bindings','panels','highlights','drag','slices',
         'terrain','constraints','video','tiles','contours','pressure','toolkit','levels','pixels','storage','lights','particles','lines','noise','composite',
@@ -310,7 +314,7 @@ function browserRuntime(modules,...scenes){
     }
     return source;
 }
-await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/tide-bell.js','docs/web/composition.js','docs/web/input-menus.js','docs/web/ribbon-flight.js','docs/web/lightwell.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
+await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/tide-bell.js','docs/web/composition.js','docs/web/input-menus.js','docs/web/interactions.js','docs/web/ribbon-flight.js','docs/web/lightwell.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
         ctx.onResolve({filter:/^polyspecs:blends$/},()=>({path:'weights',namespace:'blends'}));

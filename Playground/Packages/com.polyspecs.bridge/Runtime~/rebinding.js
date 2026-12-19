@@ -112,7 +112,8 @@ function polyRebinding(M,S,h,B){
             }
             case 'GetBindingForControl':
             case 'GetBindingIndexForControl':{
-                const index=a.bindings.findIndex(v=>v.path&&B.accepts(a,v)&&lower(v.path)===lower(b?.path));
+                const index=a.bindings.findIndex(v=>v.path&&B.accepts(a,v)&&
+                    (h.paths?h.pipeline.expand(v.path).some(path=>h.control(path,a)===b):lower(v.path)===lower(b?.path)));
                 if(name==='GetBindingForControl')return index<0?null:B.view(a.bindings[index]);
                 return index;
             }

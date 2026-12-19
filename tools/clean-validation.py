@@ -56,6 +56,8 @@ def bridge(folder, kind=None):
         if item.name == 'Project' and item.is_dir():
             if not (item / 'PolySpecs.esproj').is_file() or not (item / 'Assets/Bridge.js').is_file():
                 return False
+        elif kind == 'Pacing' and item.name == 'timing.json' and item.is_file():
+            continue
         elif kind == 'Trials' and item.name == 'reparented.json' and item.is_file():
             # Secondary reference produced by MechanismTrials.Record.
             continue
@@ -236,6 +238,88 @@ def protected(path, pointers):
     return any(p == path or path in p.parents or p in path.parents for p in pointers)
 
 
+def compact_pacing(root, apply=False, keep=(), minutes=15, verbose=False):
+    """Retire superseded LibraryPace builds only after a matching paired recording."""
+    if apply and not shutil.rmtree.avoids_symlink_attacks:
+        raise RuntimeError('This Python cannot safely remove validation directories.')
+    counts = Counter()
+    pairs = metadata(root / 'Validation/library-pairs.json')
+    work = root / '.work'
+    if not pairs or not direct(work) or not work.is_dir():
+        return counts
+    labs = [root] + [p for p in work.iterdir() if re.fullmatch(r'compat[0-9]{2,4}', p.name) and direct(p)]
+    cutoff = time.time() - minutes * 60
+    for lab in labs:
+        base = lab / '.work/CompatLab/Builds'
+        if (not direct(base) or not base.is_dir() or not idle_project(base)
+                or not (base.parent / 'ProjectSettings/ProjectVersion.txt').is_file()):
+            continue
+        pins = list(current(base))
+        for path in sorted(base.glob('Pacing-*')):
+            if (not re.fullmatch('Pacing-[a-f0-9]{32}', path.name) or not direct(path) or path.is_mount()
+                    or not path.is_dir() or protected(path, keep) or protected(path, pins)):
+                continue
+            timing = metadata(path / 'timing.json')
+            key = timing.get('id')
+            if not isinstance(key, str) or not re.fullmatch('[a-z0-9]{1,32}', key):
+                continue
+            try:
+                proof = pairs[key][0]['measure']
+                ref = proof['comparison']
+                trace = ref['sources']['Interop/LibraryPace.js']
+            except (KeyError, TypeError, IndexError):
+                continue
+            stamp = 'pace' + key
+            package = 'dev.polyspecs.tests.' + stamp
+            pointer = base / ('latest-' + stamp + '.txt')
+            spk = path / 'PolySpecs.spk'
+
+            def complete():
+                if (not idle_project(base) or not direct(path) or path.is_mount()
+                        or not direct(pointer) or not pointer.is_file() or pointer.stat().st_size > 16384
+                        or not bridge(path, 'Pacing') or not direct(spk) or not spk.is_file()):
+                    return False
+                latest = Path(pointer.read_text().strip())
+                if (latest == path or latest.parent != base or not re.fullmatch('Pacing-[a-f0-9]{32}', latest.name)
+                        or not direct(latest) or not latest.is_dir()):
+                    return False
+                current_report = metadata(latest / 'report.json')
+                current_spk = latest / 'PolySpecs.spk'
+                if (not direct(current_spk) or not current_spk.is_file() or not 0 < current_spk.stat().st_size <= 25_000_000
+                        or current_report.get('accepted') is not True or current_report.get('signatureVerified') is not True
+                        or sha256(current_spk.read_bytes()).hexdigest() != current_report.get('sha256')):
+                    return False
+                report = metadata(path / 'report.json')
+                return (current_report.get('packageId') == package == report.get('packageId') == proof.get('packageId')
+                        and proof.get('runner') == 'Lens Studio Simulator' and proof.get('signatureVerified') is True
+                        and proof.get('packageSha256') == current_report.get('sha256')
+                        and re.fullmatch('[a-f0-9]{64}', str(current_report.get('sha256')))
+                        and report.get('accepted') is True and report.get('signatureVerified') is True
+                        and report.get('mode') == 'Standalone' and report.get('unity') == proof.get('unity')
+                        and metadata(path / 'timing.json') == timing
+                        and timing.get('trace') == trace and timing.get('source') == ref.get('sceneSha256')
+                        and timing.get('preparedSha256') == ref.get('preparedSha256')
+                        and timing.get('preparedSceneCount') == ref.get('preparedSceneCount')
+                        and all(re.fullmatch('[a-f0-9]{64}', str(timing.get(k))) for k in ('source', 'trace', 'preparedSha256'))
+                        and timing.get('objects') == report.get('objects') and timing.get('methods') == report.get('methods')
+                        and 0 < spk.stat().st_size <= 25_000_000
+                        and spk.stat().st_size == report.get('packageBytes') == timing.get('packageBytes')
+                        and sha256(spk.read_bytes()).hexdigest() == report.get('sha256') == timing.get('sha256'))
+
+            info = inventory(path, cutoff)
+            if not info or not complete():
+                continue
+            if verbose:
+                print(path.relative_to(root), *info)
+            if apply:
+                if (not complete() or inventory(path, cutoff) != info or not idle_project(base)
+                        or protected(path, current(base))):
+                    continue
+                shutil.rmtree(path)
+            counts.update(runs=1, files=info[0], bytes=info[1])
+    return counts
+
+
 def compact_scenes(root, apply=False, keep=(), minutes=15, verbose=False):
     """Remove only verified scene exports with a separate byte-identical audit report.
 
@@ -388,11 +472,17 @@ if __name__ == '__main__':
     parser.add_argument('--finish', action='store_true', help='Also retire latest lab runs with matching published package and script hashes.')
     parser.add_argument('--compact-scenes', action='store_true',
                         help='Only retire signed original-scene runs with separate reports and matching Simulator evidence.')
+    parser.add_argument('--compact-pacing', action='store_true',
+                        help='Only retire superseded signed LibraryPace tests with a matching paired recording.')
     opts = parser.parse_args()
     if opts.minutes < 0 or any(not path.exists() for path in opts.keep):
         parser.error('Check the retention period and every --keep path.')
     keep = [p.resolve() for p in opts.keep]
-    if opts.compact_scenes:
+    if opts.compact_pacing:
+        if opts.finish or opts.playground or opts.compact_scenes:
+            parser.error('Use --compact-pacing by itself.')
+        result = compact_pacing(ROOT, opts.apply, keep, opts.minutes, opts.verbose)
+    elif opts.compact_scenes:
         if opts.finish or opts.playground:
             parser.error('Use --compact-scenes by itself.')
         result = compact_scenes(ROOT, opts.apply, keep, opts.minutes, opts.verbose)

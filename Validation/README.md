@@ -12,6 +12,41 @@ The default test target is Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, XRI 3.7.0
 
 Use separate projects for the [installed SDK checks](#compare-the-installed-games) in `.work/Unity67/SampleLab` and the individual source comparisons in `.work/SampleLab`. This lets you compare the release tarballs without changing a reference project. `tools/guide-lab.py` uses the installed project by default. Pass `--project .work/SampleLab` to stage or check inputs for the other project.
 
+## Replay controls, poses and text
+
+Use a clean, disposable copy of [Playground](../Playground) named `Playground`. Open it in batch mode with Unity 6000.7.1f1. Save a scene, exit Play Mode and create `AgentScripts` and `Builds` alongside `Assets`. Each row uses an ordinary Unity component, a Play Mode test and a Lens input trace.
+
+| Client | Report | Exercise |
+| --- | --- | --- |
+| ControlPaths | [controlpaths](simulator/controlpaths.json) | Compare paths, usages, labels and matches |
+| CompositeBindings | [compositebindings](simulator/compositebindings.json) | Drive a custom C# composite and change its gain |
+| InteractionQueue | [interactionqueue](simulator/interactionqueue.json) | Switch between taps, holds, custom timers and XRI sectors |
+| Shortcut | [shortcut](simulator/shortcut.json) | Share buttons between two maps and change priority |
+| PointerOwners | [pointerowners](simulator/pointerowners.json) | Follow two contacts through click, drag, drop, exit and reuse |
+| RayValues | [rayvalues](simulator/rayvalues.json) | Mutate ray arrays, copy values and format labels |
+| PoseChain | [posechain](simulator/posechain.json) | Change sign on both parent and child transforms |
+| LetterCase | [lettercase](simulator/lettercase.json) | Find missing symbols in a dynamic TMP fallback |
+
+1. Pick a row. For `LetterCase`, import TMP Essential Resources and follow the [font setup](Editor/LetterCaseTrials.cs) first. Keep the original font and license in your local project.
+2. Copy `Runtime/<Client>Trial.cs` to `Assets/BridgeChecks/Runtime`, `PlayMode/<Client>Checks.cs` to `Assets/BridgeChecks/PlayMode` and `Interop/<Client>Trace.js` to `AgentScripts`. Use the assembly definitions already in Playground. Refresh and wait for a clean compile.
+3. Run `PolySpecs.Measurements.<Client>Checks` in Play Mode. Keep `Builds/<id>.values` inside the project. Save the passing NUnit report as `.work/nunit31/<id>.xml` under the repository root. Use the lowercase report name for `<id>`.
+4. In Edit Mode, evaluate `Editor/<Client>Trials.cs`. Open the generated `Project/PolySpecs.esproj` inside the folder named in `Builds/latest-<id>.txt`. Select the SPECS Simulator. The last line of the trace gives the check and measurement counts.
+5. From the repository root, use that same line twice as the expected marker and the stop condition. Replace the project path and counts for your selected row.
+
+```bash
+marker="CompositeBindings | 134 checks, 153 measurements PASS"
+node tools/accept.mjs "$BUILD/Project" compositebindings "$marker" "$marker" 51000
+node --test tests/composite-bindings.test.mjs
+```
+
+The [comparison](../tools/component-evidence.mjs) reads the compiled source files, checks the Play Mode result and compares the complete ordered arrays. Editing a source invalidates its report. For simultaneous touch input, [generate the Rally wrapper](Editor/RallyGenerate.cs) from [Rally.inputactions](Fixtures/Rally.inputactions), add [RallyTrial](Runtime/RallyTrial.cs) under `Assets`, copy [CockpitTrace](Interop/CockpitTrace.js) into `AgentScripts` and run [CockpitTrials](Editor/CockpitTrials.cs). This test uses a 1280 by 720 canvas and Unity’s default stick dead zones.
+
+```bash
+node tools/accept.mjs "$BUILD/Project" cockpit \
+  "Cockpit | 14 generated wrapper checks, 9 two-touch samples, cancellation PASS" "API end " 47000
+node --test tests/controls.test.mjs tests/module-input.test.mjs
+```
+
 ## Compare keyboard input
 
 Use an isolated copy of Playground with Unity 6000.7.1f1, Input System 6.7.0, uGUI 2.7.0 and TMP Essential Resources. Keep the original Unity package, imported samples and full build folders private. Run the C# files in [Editor](Editor) with Unity Pipeline in batch mode. Use a saved, clean scene and leave the scripts outside Assets.
@@ -67,6 +102,7 @@ Run the following from the repository root. They verify saved observations offli
 node tools/package-traces.mjs
 node tools/packages-67.mjs
 python3 -B tools/library-declarations67.py
+python3 -B tools/binding-evidence67.py
 node tools/guide-examples.mjs
 node tools/avatar-traces.mjs
 node tools/muscle-traces.mjs
@@ -98,11 +134,35 @@ node --test tests/libraries-67.test.mjs
 
 Review [the results](unity67-library/results.json) before retiring any private build. The [cleanup procedure](../CONTRIBUTING.md) explains how to inspect generated files.
 
+### Verify binding evidence in Unity 6.7
+
+The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 26 [engine tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground` and `SampleLab`. For the latter, run [ApiInventory](Editor/ApiInventory.cs) with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in both inventory projects.
+
+```sh
+python3 -B tools/binding-evidence67.py --record LAB UNITY67
+python3 -B tools/binding-evidence67.py
+```
+
+The recorder checks the signed package, usage bitmap, method slots, build target and exact signatures for each run. Counts include each reached public declaration once. Only aggregate counts and digests go into the published inventory. The Unity 6.2 reference uses a separate [inventory](api-surface.json). Compare the same tests before drawing conclusions about behavior.
+
 ### Time the library scenes
 
 Keep the same complete `Inputs/project-reference.txt`. Copy [LibraryPace.js](Interop/LibraryPace.js) to `Inputs` and put one scene ID per line in `Inputs/library-timing.txt` for `ccd`, `fab`, `leg`, `vrcontrol`, `spider` and `dnpui`. Run [LibraryPace.cs](Editor/LibraryPace.cs). Read each `Builds/latest-pace<id>.txt` and open its project in Lens Studio. After any Unity builds finish, run `node tools/accept.mjs <project> pace-<id> "Library timing complete" "Library timing complete" 32000`. Verify with `node --test tests/library-pace.test.mjs`.
 
 Each run uses the live Simulator clock without input or pose transfer. The [verifier](../tools/library-pace.mjs) checks the signed export, ordered scene digests and counts against the player comparison. It keeps all 300 intervals. The comparison window uses intervals 61 through 300, including slow frames. A failed, incomplete or interrupted capture is unusable.
+
+For an A/B comparison, build the same six scenes with both SDKs. Keep the native libraries, project preparation, graphics settings, clock and input identical. Capture each build three times, using a single Simulator with other Editors closed. Alternate which build launches first between neighboring scenes and reverse both the scene order and the pair order on the second pass. Rotate the scene order on the third pass. Preserve each group of six `pace-*.json` files in its own directory.
+
+```bash
+node tools/library-pairs.mjs control1 measure1 control2 measure2 control3 measure3
+node tools/library-pairs.mjs
+node --test tests/library-pace.test.mjs tests/library-pairs.test.mjs
+npm run release:summary
+```
+
+With six folders the command replaces the [paired archive](library-pairs.json) and copies the first candidate run to the ordinary reports. Without arguments it reads the archive. Keep all results, including slow runs. Compare the activity counts as well as the timings. Different numbers of active objects or running scripts can change the measured workload. See [the guide](../Manual/Performance.md#measure-a-runtime-change) for the paired median and clock window.
+
+After recording the pairs, close Unity and Lens Studio. Run `python3 -B tools/clean-validation.py --compact-pacing --verbose` to list superseded timing exports in `.work/CompatLab` and `.work/compatNN/.work/CompatLab`. Review the list and add `--apply` to reclaim the space. Each scene keeps its current build, timing results and Unity sources. The command checks the current build against the paired recording and skips changed packages, extra files, recent builds and projects with an Editor lock. Use `--keep <path>` for any other run you need.
 
 ### Check the render pipeline
 

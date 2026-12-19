@@ -535,6 +535,7 @@ namespace PolySpecs.Editor
             int width=FloatWidth(t);
             if(width!=0)return FloatBuilder(width)+(width==4?"(0,0,0,0)":"()");
             if(ARType(t))return "R.ar.values.zero("+Quote(TypeKey(t))+(t.IsGenericType?","+Quote(TypeKey(t.GetGenericArguments()[0])):"")+")";
+            if(t==typeof(Quaternion))return "R.q(0,0,0,0)";
             if(t==typeof(Vector2Int))return "R.v2()";
             if(t==typeof(Vector3Int))return "R.v()";
             if(t==typeof(RectInt))return "({x:0,y:0,width:0,height:0})";
@@ -622,7 +623,7 @@ namespace PolySpecs.Editor
                     "SetFloat" or "SetInteger" or "SetBool" or "get_deltaPosition" or "get_deltaRotation";
             if(type==typeof(Time))return name.StartsWith("get_",StringComparison.Ordinal);
             return type==typeof(Mathf)||type==typeof(Math)||type==typeof(System.MathF)||
-                type==typeof(Ray)||type==typeof(RaycastHit)||type==typeof(Bounds)||type==typeof(Plane)||
+                type==typeof(Ray)||type==typeof(Ray2D)||type==typeof(RaycastHit)||type==typeof(Bounds)||type==typeof(Plane)||
                 type==typeof(Vector2)||type==typeof(Vector3)||type==typeof(Vector4)||type==typeof(Quaternion)||
                 type==typeof(Matrix4x4);
         }
@@ -788,8 +789,12 @@ namespace PolySpecs.Editor
             // Argument and local slots already contain a single evaluated
             // value. Copy the known fields without probing unrelated layouts.
             // Keep individual snapshots for ref aliases and array elements.
+            static int VectorWidth(Type type)=>type==typeof(Vector2)?2:type==typeof(Vector3)?3:
+                type==typeof(Vector4)||type==typeof(Quaternion)?4:0;
             static string Value(string expression,Type type)
             {
+                int width=VectorWidth(type);
+                if(width!=0)return "R.vectorValue("+expression+","+width+")";
                 if(type==typeof(Vector2Int))return "({x:"+expression+".x,y:"+expression+".y})";
                 if(type==typeof(Vector3Int))return "({x:"+expression+".x,y:"+expression+".y,z:"+expression+".z})";
                 if(type==typeof(RectInt))return "({x:"+expression+".x,y:"+expression+".y,width:"+expression+".width,height:"+expression+".height})";
@@ -1020,6 +1025,11 @@ namespace PolySpecs.Editor
                             Push("("+Pop()+".charCodeAt(0)|0)");break;
                         }
                         var key=field.IsStatic?TypeKey(field.DeclaringType)+"."+field.Name:field.Name;
+                        if(op=="ldsfld"&&field.DeclaringType==typeof(UnityEngine.InputSystem.Controls.ButtonControl)&&
+                            field.Name is "s_GlobalDefaultButtonPressPoint" or "s_GlobalDefaultButtonReleaseThreshold"){
+                            UsesInput=true;
+                            Push("R.actions.settings."+(field.Name.EndsWith("PressPoint",StringComparison.Ordinal)?"defaultButtonPressPoint":"buttonReleaseThreshold"));break;
+                        }
                         if(op=="ldsfld"&&field.DeclaringType==typeof(UnityEngine.Display)&&field.Name=="displays"){
                             Push("R.screen.displays");break;
                         }
@@ -1152,7 +1162,15 @@ namespace PolySpecs.Editor
                             !typeof(Exception).IsAssignableFrom(field.DeclaringType)&&
                             !typeof(Delegate).IsAssignableFrom(field.DeclaringType)&&
                             !field.DeclaringType.IsArray&&field.DeclaringType!=typeof(string));
-                        if(storing)Emit("R.set("+receiver+","+Quote(key)+","+NumericSlot(assigned,field.FieldType)+");");
+                        if(storing){
+                            int width=VectorWidth(field.FieldType);
+                            string slot=receiver+","+Quote(key)+","+NumericSlot(assigned,field.FieldType);
+                            // stfld and stsfld know the destination type. Evaluate the
+                            // receiver and value once, then check the receiver for null.
+                            if(width!=0)Emit("R.setVector("+slot+","+width+");");
+                            else if(ownField&&!NeedsCopy(field.FieldType))Emit("R.setMember("+slot+");");
+                            else Emit("R.set("+slot+");");
+                        }
                         else if(op.EndsWith("a",StringComparison.Ordinal)){
                             if(InlineGridRead(index,field.FieldType,true)){
                                 gridReads.Add(index+1);
@@ -1169,7 +1187,9 @@ namespace PolySpecs.Editor
                         else {
                             string zero=Default(field.FieldType);
                             bool cloneField=NeedsCopy(field.FieldType);
-                            string read=ownField&&!cloneField?
+                            int width=VectorWidth(field.FieldType);
+                            string read=width!=0?"R.vectorField("+receiver+","+Quote(key)+","+width+")":
+                                ownField&&!cloneField?
                                 "("+receiver+"==null?R.nullCall():("+receiver+"["+Quote(key)+"]??"+zero+"))":
                                 (cloneField?"R.field(":"R.member(")+receiver+","+Quote(key)+","+zero+")";
                             Push(field.FieldType==typeof(float)?NumericSlot(read,field.FieldType):read);
@@ -1767,9 +1787,31 @@ namespace PolySpecs.Editor
             if(type=="Animator"||type=="AnimatorControllerParameter"||type=="AnimatorClipInfo"||type=="Animation"||type=="AnimationState"||type=="AnimatorTransitionInfo"||type=="AnimatorStateInfo"||type=="AnimationClip"||type=="Motion"||type=="RuntimeAnimatorController")UsesAnimator=true;
             if(type.StartsWith("XR.Hands.Gestures.",StringComparison.Ordinal))UsesFingerShapes=true;
             if(type=="XR.Hands.XRHandDevice"||type.StartsWith("InputSystem.",StringComparison.Ordinal))UsesInput=true;
+            ControlPathCall(type,name);
             if(type=="InputSystem.UI.InputSystemUIInputModule"){
                 UsesUIInputModule=UsesBindingDetails=UsesCollections=true;
                 if(name=="AssignDefaultActions"||name=="UnassignActions")UsesDefaultUIActions=true;
+            }
+            if(type.StartsWith("InputSystem.",StringComparison.Ordinal)&&name=="ReadValueAsObject")UsesValueContracts=true;
+            // Serialized actions may be reached late through Resources. Their
+            // pipeline is retained by ActionCatalog. Scripted bindings and JSON
+            // can introduce an interaction without a RegisterInteraction call.
+            if(type.StartsWith("InputSystem.InputAction",StringComparison.Ordinal)&&
+                (name is "FromJson" or "LoadFromJson" or "LoadBindingOverridesFromJson" or
+                        "WithInteraction" or "WithInteractions" or "ApplyBindingOverride" or "ApplyBindingOverrides" ||
+                 m.GetParameters().Any(p=>p.Name=="interactions"))||
+                type=="InputSystem.InputBinding"&&name is ".ctor" or "set_interactions" or "set_overrideInteractions")
+                RequireInteractionContext();
+            if(type=="InputSystem.InputSystem"&&name is "RegisterInteraction" or "TryGetInteraction" or "ListInteractions"||
+                type=="InputSystem.InputActionSetupExtensions+BindingSyntax"&&name=="WithInteraction"&&m.IsGenericMethod||
+                type=="InputSystem.InputInteractionContext"||type=="InputSystem.InputAction+CallbackContext"&&name=="get_interaction"){
+                RequireInteractionContext();
+                if(m.IsGenericMethod&&type!="InputSystem.InputInteractionContext")InputInteractionType(m.GetGenericArguments()[0]);
+            }
+            if(type=="InputSystem.InputSystem"&&name is "RegisterBindingComposite" or "TryGetBindingComposite"||
+                type.StartsWith("InputSystem.InputBindingComposite",StringComparison.Ordinal)&&name!="GetExpectedControlLayoutName"){
+                UsesInputComposites=true;
+                if(type=="InputSystem.InputSystem"&&m.IsGenericMethod)InputCompositeType(m.GetGenericArguments()[0]);
             }
             if(type=="InputSystem.InputSystem"&&name is "RegisterProcessor" or "ListProcessors" or "TryGetProcessor"||
                 type=="InputSystem.InputActionSetupExtensions+BindingSyntax"&&name=="WithProcessor"&&m.IsGenericMethod||
@@ -1806,6 +1848,7 @@ namespace PolySpecs.Editor
                 if(m.IsStatic&&name=="ToJson")UsesCollections=true;
             }
             if(type=="InputSystem.InputActionMap"&&name==".ctor"||
+                (type=="InputSystem.InputActionMap"||type=="InputSystem.InputAction")&&name=="Clone"||
                 type=="InputSystem.InputActionSetupExtensions"||
                 type.StartsWith("InputSystem.InputActionSetupExtensions+",StringComparison.Ordinal))
                 UsesActionSetup=true;
@@ -2066,13 +2109,13 @@ namespace PolySpecs.Editor
                 UsesGuid=true;
                 if(pars.Any(p=>p.ParameterType.IsByRefLike))UsesSpans=true;
             }
-            if(type=="InputSystem.InputSystem"&&name=="GetDevice"&&(!m.IsGenericMethod||pars.Length!=0))
-                throw new NotSupportedException("Use InputSystem.GetDevice<TDevice>() without a usage filter.");
-            if(type=="InputSystem.InputActionSetupExtensions+BindingSyntax"&&m.IsGenericMethod&&name!="WithProcessor")
+            if(type=="InputSystem.InputActionSetupExtensions+BindingSyntax"&&m.IsGenericMethod&&name!="WithProcessor"&&name!="WithInteraction")
                 throw new NotSupportedException("Describe the interaction or processor by name.");
             if(type=="InputSystem.InputActionSetupExtensions"&&name=="AddBinding"&&TypeKey(pars[0].ParameterType)!="InputSystem.InputAction")
                 throw new NotSupportedException("Add the binding to an action, so it has an unambiguous owner.");
-            if(type.StartsWith("InputSystem.",StringComparison.Ordinal)&&name=="ReadValue"&&pars.Length!=0)
+            if(type.StartsWith("InputSystem.",StringComparison.Ordinal)&&name=="ReadValue"&&pars.Length!=0&&
+                !(type=="InputSystem.InputBindingCompositeContext"&&m.IsGenericMethod)&&
+                !(type=="InputSystem.InputBindingComposite`1"&&pars.Length==1&&pars[0].ParameterType.IsByRef))
                 throw new NotSupportedException("Use ReadValue<T>() without an unsafe buffer.");
             if(type=="System.Delegate"&&pars.Length!=2)throw new NotSupportedException("Use two single delegates for Combine or Remove.");
             if(type=="ParticleSystem+ShapeModule"&&(name.EndsWith("_shapeType",StringComparison.Ordinal)||
@@ -2147,6 +2190,8 @@ namespace PolySpecs.Editor
                 typeArgument=LambdaSignature(m);
             if(m.IsGenericMethod&&type=="InputSystem.InputActionRebindingExtensions"&&name is "ApplyParameterOverride" or "GetParameterValue")
                 typeArgument=ParameterSignature(m);
+            if(type=="InputSystem.InputBindingCompositeContext"&&name=="ReadValue")
+                typeArgument=CompositeReadSignature(m);
             if(type=="Screen"&&name=="SetResolution"&&pars.Length>=3)
                 typeArgument=Quote(TypeKey(pars[2].ParameterType));
             if(type=="InputSystem.Utilities.PrimitiveValue"&&name=="From"&&m.IsGenericMethod){
@@ -2300,6 +2345,41 @@ namespace PolySpecs.Editor
                 string fn=t==typeof(Vector3)?"v":t==typeof(Vector2)?"v2":t==typeof(Quaternion)?"q":"color";
                 return "R.f"+fn+"("+string.Join(",",args)+")";
             }
+            // Only lower statically bound value signatures. Keep ref receivers,
+            // indexed writes and instance mutators on their managed paths.
+            if(t==typeof(Quaternion)&&m.IsStatic&&!pars.Any(p=>p.ParameterType.IsByRef)){
+                if(name=="get_identity"&&args.Length==0)return "R.q()";
+                if(args.Length==2){
+                    if(name=="op_Multiply")return "R.rotationProduct("+args[0]+","+args[1]+")";
+                    if(name=="FromToRotation")return "R.rotationBetween("+args[0]+","+args[1]+")";
+                }
+                if(args.Length==1&&name is "Inverse" or "Normalize"||
+                    args.Length==2&&name is "Dot" or "Angle" or "op_Equality" or "op_Inequality" or "AngleAxis"||
+                    args.Length==3&&name is "Lerp" or "LerpUnclamped" or "Slerp" or "SlerpUnclamped" or "RotateTowards"||
+                    name=="Euler"&&args.Length is 1 or 3||name=="LookRotation"&&args.Length is 1 or 2)
+                    return "R.rotation."+name+"("+string.Join(",",args)+")";
+            }
+            if(t==typeof(Vector2)||t==typeof(Vector3)){
+                if(!m.IsStatic&&args.Length==0&&name is "get_magnitude" or "get_sqrMagnitude" or "get_normalized")
+                    return "R.vectorOps."+name+"(R.get("+self+"))";
+                if(t==typeof(Vector3)&&name=="OrthoNormalize"&&m.IsStatic&&args.Length is 2 or 3&&
+                    pars.All(p=>p.ParameterType==typeof(Vector3).MakeByRefType()))
+                    return "R.writeAxes("+string.Join(",",args)+")";
+                if(m.IsStatic&&!pars.Any(p=>p.ParameterType.IsByRef)){
+                    if(args.Length==0){
+                        string axis=name switch{
+                            "get_left"=>"-1","get_right"=>"1","get_up"=>"0,1","get_down"=>"0,-1",
+                            "get_forward" or "get_fwd" when t==typeof(Vector3)=>"0,0,1",
+                            "get_back" when t==typeof(Vector3)=>"0,0,-1",_=>null
+                        };
+                        if(axis!=null)return (t==typeof(Vector3)?"R.v(":"R.v2(")+axis+")";
+                    }
+                    if(args.Length==1&&name=="Normalize"||
+                        args.Length==2&&name is "Distance" or "Dot" or "Cross" or "op_Equality" or "op_Inequality"||
+                        args.Length==3&&name is "Lerp" or "LerpUnclamped")
+                        return "R.vectorOps."+name+"("+string.Join(",",args)+")";
+                }
+            }
             if((t==typeof(Vector2)||t==typeof(Vector3)||t==typeof(Vector4))&&
                 FlatFloatCall(m,args) is string vectorCall)return vectorCall;
             if(t==typeof(Time)&&name is "get_deltaTime" or "get_fixedDeltaTime" or "get_time" or
@@ -2366,11 +2446,29 @@ namespace PolySpecs.Editor
             if(t==typeof(Transform)){
                 string member=name.EndsWith("localScale",StringComparison.Ordinal)?"s":
                     name.EndsWith("localRotation",StringComparison.Ordinal)?"q":name.EndsWith("localPosition",StringComparison.Ordinal)?"p":null;
-                if(member!=null&&name.StartsWith("get_",StringComparison.Ordinal))return "R.val(R.unityLocal("+self+".$node)."+member+")";
+                if(member!=null&&name.StartsWith("get_",StringComparison.Ordinal))return "R.vectorValue(R.unityLocal("+self+".$node)."+member+","+(member=="q"?"4":"3")+")";
                 if(name=="set_localRotation")return "R.localWrite("+self+".$node).q=R.qnorm("+args[0]+")";
                 if(name=="set_localScale")return "R.setLocalScale("+self+".$node,"+args[0]+")";
                 if(member!=null&&name.StartsWith("set_",StringComparison.Ordinal))return "R.localWrite("+self+".$node)."+member+"=R.val("+args[0]+")";
-                if(name=="get_position"||name=="get_rotation")return "R.val(R.unityWorld("+self+".$node)."+(name=="get_position"?"p":"q")+")";
+                string node=self+".$node";
+                if(name=="get_position"||name=="get_rotation")
+                    return "R.vectorValue(R.unityWorld("+node+")."+(name=="get_position"?"p,3":"q,4")+")";
+                if(name is "get_right" or "get_up" or "get_forward")
+                    return "R.rotationProduct(R.unityWorld("+node+").q,R.v("+(name=="get_right"?"1":name=="get_up"?"0,1":"0,0,1")+"))";
+                if(name=="set_position")return "R.writePosition("+node+","+args[0]+")";
+                if(name=="set_rotation")return "R.writeRotation("+node+","+args[0]+")";
+                if(name=="SetPositionAndRotation"&&args.Length==2&&!pars.Any(p=>p.ParameterType.IsByRef))
+                    return "R.writePose("+node+","+args[0]+","+args[1]+")";
+                if(name is "TransformPoint" or "TransformVector" or "TransformDirection" or
+                    "InverseTransformPoint" or "InverseTransformVector" or "InverseTransformDirection"){
+                    string value=args.Length==1&&pars[0].ParameterType==typeof(Vector3)?args[0]:
+                        args.Length==3&&pars.All(p=>p.ParameterType==typeof(float))?"R.v("+string.Join(",",args)+")":null;
+                    if(value!=null){
+                        string mode=name.EndsWith("Direction",StringComparison.Ordinal)?",true,true":
+                            name.EndsWith("Vector",StringComparison.Ordinal)?",true":"";
+                        return "R.unityProject("+node+","+value+(name.StartsWith("Inverse",StringComparison.Ordinal)?",true":",false")+mode+")";
+                    }
+                }
             }
             if(type=="UIElements.CustomStyleProperty`1"||type=="UIElements.ICustomStyle"&&name=="TryGetValue"){
                 // Preserve the closed property type, including for a missing key.

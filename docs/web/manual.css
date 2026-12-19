@@ -44,10 +44,10 @@ article h2:hover .anchor,article h3:hover .anchor,article .anchor:focus{opacity:
 article :not(pre)>code{font-family:var(--mono);font-size:.87em;font-weight:450;background:var(--lift);padding:.1rem .28rem;border:1px solid var(--bound);border-radius:.33rem;letter-spacing:-.03em;color:var(--text);box-decoration-break:clone;-webkit-box-decoration-break:clone}
 article a>code{color:inherit}
 figure{margin:1.9rem 0 2.15rem;max-width:100%}
-figure button{width:100%;display:flex;position:relative;justify-content:center;align-items:center;overflow:hidden;border-radius:var(--round);border:1px solid var(--bound);background:var(--subtle);cursor:zoom-in}
+figure button[data-zoom]{width:100%;display:flex;position:relative;justify-content:center;align-items:center;overflow:hidden;border-radius:var(--round);border:1px solid var(--bound);background:var(--subtle);cursor:zoom-in}
 figure img{max-width:100%;max-height:min(68svh,34rem);object-fit:contain}
-figure button span{position:absolute;bottom:.75rem;right:.75rem;border:1px solid #c8ccda45;border-radius:.44rem;color:white;background:#11131dbb;width:2.35rem;height:2.35rem;display:grid;place-items:center}
-figure button:hover span{background:#141827}
+figure button[data-zoom] span{position:absolute;bottom:.75rem;right:.75rem;border:1px solid #c8ccda45;border-radius:.44rem;color:white;background:#11131dbb;width:2.35rem;height:2.35rem;display:grid;place-items:center}
+figure button[data-zoom]:hover span{background:#141827}
 figcaption{font-size:.9rem;line-height:1.58;color:var(--dim);margin:.65rem 0 0;text-align:center}
 .snippet,.table-wrap,.legal{border:1px solid var(--bound);border-radius:var(--round);margin:1.4rem 0 1.9rem;overflow:auto;background:var(--box)}
 .snippet-bar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--bound);padding:.43rem .71rem .43rem 1.18rem;color:var(--dim);font-size:.87rem;font-weight:490}

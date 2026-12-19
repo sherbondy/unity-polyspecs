@@ -1,0 +1,44 @@
+import test from 'node:test';
+import {execFileSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+test('the Unity 6.7 method inventory uses signed replays from both projects, independently of the 6.2 profile',()=>{
+    execFileSync('python3',['-B','tools/binding-evidence67.py']);
+    const raw=readFileSync('Validation/bindings67.json','utf8');
+    assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
+    const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
+    assert.equal(Object.keys(latest.programs).length,220);
+    assert.equal(latest.inputs.SampleLab.unity,'6000.7.1f1');
+    const name='Networking.UnityWebRequest';
+    assert.deepEqual(latest.bindingUsage[name].totals,[89,85,85]);
+    assert.deepEqual(previous.bindingUsage[name].totals,[85,85,85]);
+    assert.deepEqual(latest.bindingUsage['InputSystem.UI.ExtendedPointerEventData'].members.get_uiToolkitPointerId,[1,1,1]);
+    assert(latest.bindingUsage.Vector3.totals[2]<latest.bindingUsage.Vector3.totals[0]);
+    for(const label of ['pointerowners','transport-requests','ui-selection','cockpit','interactionqueue']){
+        const proof=JSON.parse(readFileSync('Validation/simulator/'+label+'.json'));
+        assert.equal(latest.programs[label].packageSha256,proof.packageSha256);
+    }
+});
+
+test('dropped programs, crossed profiles, stale use maps and inflated method counts fail verification',()=>{
+    execFileSync('python3',['-B','-c',String.raw`
+from runpy import run_path
+from copy import deepcopy
+audit=run_path('tools/binding-evidence67.py')
+data=audit['read'](audit['OUTPUT'])
+def rejects(mutation):
+    test=deepcopy(data)
+    mutation(test)
+    # Even a recomputed digest must not legitimize inconsistent totals.
+    test['usageSha256']=audit['signature'](test['bindingUsage'])
+    try: audit['verify'](test)
+    except ValueError: return
+    raise AssertionError('An inconsistent method inventory was accepted')
+rejects(lambda x: x['programs'].pop('pointerowners'))
+rejects(lambda x: x['programs']['cockpit'].update(usageSha256='f'*64))
+rejects(lambda x: x['inputs']['SampleLab'].update(unity='6000.2.6f2'))
+rejects(lambda x: x['bindingUsage']['Vector3'].update(totals=[91,40,92]))
+rejects(lambda x: x['bindingUsage']['Networking.UnityWebRequest']['members'].update(set_method=[1,0,1]))
+`]);
+});

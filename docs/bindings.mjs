@@ -143,8 +143,8 @@ function memberRow(key,id,name,keys,usage){
     const chip=swatch?`<span class="palette-color" style="--ink:${swatch.hex}" aria-hidden="true"></span>`+
         copyText(name+' hex '+swatch.hex,swatch.hex,swatch.hex):'';
     const extra=swatch?` data-swatch="${swatch.hex}" data-family="${esc(swatch.family)}"`:'';
-    const counts=keys.map(k=>Object.hasOwn(usage?.members||{},k)?usage.members[k].join(','):'-').join('|');
-    return `<div class="call-row" data-measured="${counts}" id="${id}--${name}" data-calls="${esc(keys.join(' '))}"${extra}>${link}${chip}${!swatch&&access.length?`<small>${access.join(' · ')}</small>`:''}<a class="call-hash" href="#${id}--${name}" aria-label="Link to ${label}">#</a></div>`;
+    const counts=profile=>keys.map(k=>Object.hasOwn(profile?.members||{},k)?profile.members[k].join(','):'-').join('|');
+    return `<div class="call-row" data-baseline="${counts(usage.baseline)}" data-measured="${counts(usage.current)}" id="${id}--${name}" data-calls="${esc(keys.join(' '))}"${extra}>${link}${chip}${!swatch&&access.length?`<small>${access.join(' · ')}</small>`:''}<a class="call-hash" href="#${id}--${name}" aria-label="Link to ${label}">#</a></div>`;
 }
 // Keep deep links stable when a large type gains new calls. Categories
 // only change disclosure and filtering, never the type or member id.
@@ -291,7 +291,7 @@ function typeView({key,label,members,usage},index){
     const link=ref?`<a class="type-doc" href="${ref[1]}" aria-label="${esc(label)} · ${ref[0]} reference">${icon('docs')}${ref[0]}</a>`:'';
     return `<section class="bound-type" id="${id}" data-type="${esc(key)}">
         <details><summary><span>${esc(label)}</span><small>${words(byName.size,'member')}</small></summary>
-        <div class="type-body" data-methods="${usage?.totals.join(',')||'-'}"><div class="type-handle"><a class="type-link" href="#${id}" title="${esc(label)}" aria-label="Link to ${esc(label)}"># ${esc(label)}</a>${link}${copyText(label,namespace(key)+'.'+label,'Copy type')}</div>
+        <div class="type-body" data-baseline="${usage.baseline?.totals.join(',')||'-'}" data-methods="${usage.current?.totals.join(',')||'-'}"><div class="type-handle"><a class="type-link" href="#${id}" title="${esc(label)}" aria-label="Link to ${esc(label)}"># ${esc(label)}</a>${link}${copyText(label,namespace(key)+'.'+label,'Copy type')}</div>
         ${hint?`<p>${hint}</p>`:''}${calls(key,id,ordered,usage)}</div></details>${link}</section>`;
 }
 
@@ -429,8 +429,10 @@ function sections(name,types,index){
     return buckets.map((rows,i)=>rows.length?'<details data-initial class="ns-topic"><summary><h2>'+parts[i][0]+'</h2><small>'+words(rows.length,'type')+'</small></summary>'+
         rows.map(t=>typeView(t,index)).join('')+'</details>':'').join('');
 }
-export function bindingPages(page,index,evidence=JSON.parse(readFileSync('Validation/api-surface.json','utf8')).bindingUsage){
-    if(!evidence)throw Error('Missing API usage inventory');
+export function bindingPages(page,index){
+    const current=JSON.parse(readFileSync('Validation/bindings67.json','utf8'));
+    const baseline=JSON.parse(readFileSync('Validation/api-surface.json','utf8'));
+    if(!current.bindingUsage||!baseline.bindingUsage)throw Error('Missing API usage inventory');
     overview(page,index);
     const uses=new Map();
     for(const [call,,,ids] of JSON.parse(readFileSync('Validation/usage.json','utf8')).members){
@@ -479,7 +481,7 @@ export function bindingPages(page,index,evidence=JSON.parse(readFileSync('Valida
             name.startsWith('UnityEngine.XR.Interaction.Toolkit')?
             'See <a href="/controls/#keep-focus-after-release">focus by hand group</a>, <a href="/controls/#fly-updraft">custom instruments</a> and <a href="/rigs/">using a sample rig</a>.':
             name==='UnityEngine.InputSystem'?
-            'See <a href="/input/">input mapping</a>, <a href="/composition/">key lookup and composition</a>, <a href="/rebinding/">runtime rebinding</a>, <a href="/input-menus/#adjust-sensitivity">sensitivity settings</a> and <a href="/touch/">hand-driven touch</a>.':
+            'See <a href="/input/">input mapping</a>, <a href="/interactions/">binding and interaction callbacks</a>, <a href="/composition/">key lookup and composition</a>, <a href="/rebinding/">runtime rebinding</a>, <a href="/input-menus/#adjust-sensitivity">sensitivity settings</a> and <a href="/touch/">hand-driven touch</a>.':
             name==='UnityEngine.InputSystem.UI'?
             'Connect an <a href="/input-menus/#connect-the-actions">Input System UI Input Module</a>. <a href="/input-menus/#follow-a-control-into-play">Follow a rebinding</a> from the menu into gameplay.':
             name==='UnityEngine.InputSystem.Utilities'?
@@ -493,8 +495,16 @@ export function bindingPages(page,index,evidence=JSON.parse(readFileSync('Valida
         const external=source?` · <a data-namespace-doc href="${esc(source[1])}">${esc(source[0])} ↗</a>`:'';
         const body=`<h1 class="ns-title">${heading}</h1><p>${words(types.length,'type')} · ${words(count,'compiler name')}${external}${samples}</p>
         <p class="ns-tip">${warning}</p>${browser(false)}
-        <p class="ns-evidence" hidden><strong>Runtime evidence</strong> counts public declarations in the Unity player assemblies, references in the compiled tests and overloads seen running. A call can run and still return a different result. <a href="/usage/#read-runtime-evidence">How to read the counts</a></p>
-        <div class="ns-types">${sections(name,types.map(t=>({...t,usage:evidence[t.key]})),index)}</div>
+        <div class="ns-evidence" hidden>
+            <label>Test set <select data-profile aria-label="Unity test set">
+                <option value="6.7">Unity 6.7 LTS</option>
+                <option value="6.2">Unity 6.2</option>
+            </select></label>
+            <p aria-live="polite"><span data-current-tests>${Object.keys(current.programs).length} signed Simulator replays across <a href="/packages/#check-dependency-coverage">packages</a>, input, UI and engine tests.</span>
+            <span data-earlier-tests hidden>Separate Unity 6000.2 reference player with the earlier engine and networking suites.</span>
+            Counts show public declarations, compiled references and observed calls. <a href="/usage/#read-runtime-evidence">How to read the counts</a></p>
+        </div>
+        <div class="ns-types">${sections(name,types.map(t=>({...t,usage:{current:current.bindingUsage[t.key],baseline:baseline.bindingUsage[t.key]}})),index)}</div>
         <div class="ns-foot"><a href="/bindings/#group-${id}">Browse ${title}</a><a href="/bindings/#reading-the-reference">Reading the reference</a></div>`;
         page(path,name,summary,title,body);
     }

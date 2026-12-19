@@ -1,10 +1,10 @@
 # Current release
 
-PolySpecs 0.49.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
+PolySpecs 0.50.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
 
-[Test a Unity package](Packages.md#try-a-dependency) in a standalone Lens. A prepared [Unity player](Build.md#reuse-a-desktop-player-across-exports) lets you reuse the same scene list, scripts and font assets across several exports. [Compare 84 original scenes](Packages.md#compare-the-scenes), [inspect a dynamic font](Text.md#inspect-the-font-pages) as it adds pages and check [frame times](Performance.md#compare-library-scenes) for six library examples.
+[Try tap and hold](Interactions.md#follow-a-press-through-two-interactions) on one button. Step through the Unity and Simulator recordings to see when each callback runs. Use a C# interaction or composite for a custom control. [Connect an on-screen stick](Input.md#steer-and-press-at-the-same-time) and boost button to the same generated action class.
 
-[Replay a crane drop](Physics.md#replay-a-drop) in a saved scene and on an instantiated copy. The native solver uses a hinge’s local axis to orient its constraints. Both setups match Unity’s first contact step and score across 240 release times each.
+[Choose a fallback font](Text.md#supply-a-fallback-font) for missing symbols, or [compare scene timings](Performance.md#measure-a-runtime-change) for five Final IK rigs and a Damage Numbers Pro interface. Across three short Simulator runs per build, the original Mech Spider scene improved from 25.88 to 30.06 fps at the median. Full-frame p95 still exceeded 33.33 ms.
 
 ## Compatibility at a glance
 
@@ -12,9 +12,9 @@ PolySpecs 0.49.0 includes the Unity bridge, XR integration and 22 editable sampl
 
 Top priorities include [2D physics](Physics.md#read-the-comparisons) · [Happy Harvest](Projects.md#happy-harvest) · [On-device frame times](Device.md#record-useful-evidence).
 
-Unity 6000.7.1f1 passed 207 [Edit Mode](../Validation/edit-mode.json) and 73 [Play Mode](../Validation/play-mode.json) checks. The 22 signed [Arcade builds](../Validation/arcade.json) range from 0.94 to 2.23 MB. The benchmark also includes results from earlier Unity versions.
+Unity 6000.7.1f1 passed 213 [Edit Mode](../Validation/edit-mode.json) and 73 [Play Mode](../Validation/play-mode.json) checks. The 22 signed [Arcade builds](../Validation/arcade.json) range from 0.95 to 2.24 MB. The benchmark also includes results from earlier Unity versions.
 
-In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.05 fps with native Box2D and 29.79 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 29.97 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged 30.03 fps with a frame p95 of 35.78 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
+In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.05 fps with native Box2D and 29.79 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 29.97 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged 30.06 fps with a frame p95 of 35.60 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
 
 The [Updraft flight](Performance.md#inspect-a-flight) completed three deliveries in the Simulator. It missed the 30 fps average target at **29.01 fps** over 261 intervals. Frame p95 was 37.20 ms, above the 33.3 ms budget. Device performance remains a separate check.
 

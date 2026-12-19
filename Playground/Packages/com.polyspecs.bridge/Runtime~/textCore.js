@@ -2,7 +2,7 @@
 // current face. Typography code can rasterize a different glyph in a nested
 // callback without changing the font used for the next shaped run.
 function polyTextFaces(S){
-    const doc=S.doc.fontEngine;
+    const doc=S.doc.fontEngine||{};
     const byPointer=new Map(),byAsset=new WeakMap(),settings=new Map(),updates=new Set();
     const emptyTable=[];
     let next=1,revision=1,language=null;
@@ -154,6 +154,14 @@ function polyTextFaces(S){
         return new Int32Array(out,32,new Int32Array(out,0,1)[0]*6);
     }
     const dirty=new Set(),fallbackFaces=new Map();
+    // An explicit order applies only to fallback queries. Font IDs and
+    // ordinary loads by family, file, handle or byte array stay unchanged.
+    const fallbackOrder=new Set();
+    for(const id of doc.fallbackFonts||[]){
+        const entry=(doc.faces||[]).find(x=>x.font===id);
+        if(entry)fallbackOrder.add(entry);
+    }
+    for(const entry of doc.faces||[])fallbackOrder.add(entry);
     function assetApi(name,x,args){
         const [a,b]=args;
         switch(name){
@@ -234,7 +242,7 @@ function polyTextFaces(S){
     function reference(cp,out){
         // Lens only sees fonts embedded in the project. Never resolve an
         // editor path or return an unrelated face for an absent character.
-        for(const entry of doc.faces||[]){
+        for(const entry of fallbackOrder){
             let run=fallbackFaces.get(entry);
             if(!run){
                 run=polyFontFace(S,{immediate:false});

@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "d32b78dec42a6436a5d8552ae5896ceb93c031ccb6a1f0dc6f00323531704d97",
+  "sourcesSha256": "1c8300743033c9c5a89830d1a691890ef2b179688c766227dc2c7bd42a0ca792",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 11263,
-      "matchingNameUnused": 9303
+      "matchingName": 11277,
+      "matchingNameUnused": 9317
     },
     "Unity packages": {
       "methods": 35861,
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 13374,
-      "matchingNameUnused": 12987
+      "matchingName": 13504,
+      "matchingNameUnused": 13117
     },
     ".NET": {
       "methods": 24194,
@@ -18247,10 +18247,20 @@
         2
       ],
       "members": {
+        "IsValueConsideredPressed": [
+          1,
+          0,
+          0
+        ],
         "get_isPressed": [
           1,
           1,
           1
+        ],
+        "get_pressPointOrDefault": [
+          1,
+          0,
+          0
         ],
         "get_wasPressedThisFrame": [
           1,
@@ -19029,6 +19039,11 @@
           0,
           0
         ],
+        "Clone": [
+          1,
+          0,
+          0
+        ],
         "Disable": [
           1,
           0,
@@ -19040,6 +19055,11 @@
           0
         ],
         "Enable": [
+          1,
+          0,
+          0
+        ],
+        "GetControlMagnitude": [
           1,
           0,
           0
@@ -19069,7 +19089,22 @@
           0,
           0
         ],
+        "Reset": [
+          1,
+          0,
+          0
+        ],
+        "WasCompletedThisDynamicUpdate": [
+          1,
+          0,
+          0
+        ],
         "WasCompletedThisFrame": [
+          1,
+          0,
+          0
+        ],
+        "WasPerformedThisDynamicUpdate": [
           1,
           0,
           0
@@ -19079,7 +19114,17 @@
           0,
           0
         ],
+        "WasPressedThisDynamicUpdate": [
+          1,
+          0,
+          0
+        ],
         "WasPressedThisFrame": [
+          1,
+          0,
+          0
+        ],
+        "WasReleasedThisDynamicUpdate": [
           1,
           0,
           0
@@ -19114,6 +19159,11 @@
           0,
           0
         ],
+        "get_activeValueType": [
+          1,
+          0,
+          0
+        ],
         "get_bindingMask": [
           1,
           0,
@@ -19140,6 +19190,11 @@
           0
         ],
         "get_id": [
+          1,
+          0,
+          0
+        ],
+        "get_inProgress": [
           1,
           0,
           0
@@ -19274,6 +19329,11 @@
           0
         ],
         "get_time": [
+          1,
+          0,
+          0
+        ],
+        "get_valueSizeInBytes": [
           1,
           0,
           0
@@ -19413,6 +19473,11 @@
       "members": {
         ".ctor": [
           2,
+          0,
+          0
+        ],
+        "Clone": [
+          1,
           0,
           0
         ],
@@ -20212,7 +20277,124 @@
         0
       ],
       "members": {
+        "EvaluateMagnitude": [
+          1,
+          0,
+          0
+        ],
         "GetExpectedControlLayoutName": [
+          1,
+          0,
+          0
+        ],
+        "ReadValueAsObject": [
+          1,
+          0,
+          0
+        ],
+        "get_valueSizeInBytes": [
+          1,
+          0,
+          0
+        ],
+        "get_valueType": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.InputBindingCompositeContext": {
+      "totals": [
+        10,
+        0,
+        0
+      ],
+      "members": {
+        "EvaluateMagnitude": [
+          1,
+          0,
+          0
+        ],
+        "GetPressTime": [
+          1,
+          0,
+          0
+        ],
+        "ReadValue": [
+          5,
+          0,
+          0
+        ],
+        "ReadValueAsButton": [
+          1,
+          0,
+          0
+        ],
+        "ReadValueAsObject": [
+          1,
+          0,
+          0
+        ],
+        "get_controls": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.InputBindingCompositeContext+PartBinding": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "get_control": [
+          1,
+          0,
+          0
+        ],
+        "get_part": [
+          1,
+          0,
+          0
+        ],
+        "set_control": [
+          1,
+          0,
+          0
+        ],
+        "set_part": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.InputBindingComposite`1": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        "ReadValue": [
+          2,
+          0,
+          0
+        ],
+        "ReadValueAsObject": [
+          1,
+          0,
+          0
+        ],
+        "get_valueSizeInBytes": [
+          1,
+          0,
+          0
+        ],
+        "get_valueType": [
           1,
           0,
           0
@@ -20231,6 +20413,36 @@
           0,
           0
         ],
+        "GetChildControl": [
+          2,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "TryGetChildControl": [
+          2,
+          0,
+          0
+        ],
+        "get_Item": [
+          1,
+          0,
+          0
+        ],
+        "get_aliases": [
+          1,
+          0,
+          0
+        ],
+        "get_children": [
+          1,
+          0,
+          0
+        ],
         "get_device": [
           1,
           0,
@@ -20246,7 +20458,17 @@
           1,
           1
         ],
+        "get_magnitude": [
+          1,
+          0,
+          0
+        ],
         "get_name": [
+          1,
+          0,
+          0
+        ],
+        "get_noisy": [
           1,
           0,
           0
@@ -20266,7 +20488,27 @@
           0,
           0
         ],
+        "get_synthetic": [
+          1,
+          0,
+          0
+        ],
+        "get_usages": [
+          1,
+          0,
+          0
+        ],
+        "get_valueSizeInBytes": [
+          1,
+          0,
+          0
+        ],
         "get_valueType": [
+          1,
+          0,
+          0
+        ],
+        "get_variants": [
           1,
           0,
           0
@@ -20286,6 +20528,11 @@
           0
         ],
         "IsPressed": [
+          1,
+          0,
+          0
+        ],
+        "ReadValueAsObject": [
           1,
           0,
           0
@@ -20395,6 +20642,104 @@
           0
         ],
         "set_Item": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.InputControlPath": {
+      "totals": [
+        16,
+        0,
+        0
+      ],
+      "members": {
+        "Combine": [
+          1,
+          0,
+          0
+        ],
+        "Matches": [
+          1,
+          0,
+          0
+        ],
+        "MatchesPrefix": [
+          1,
+          0,
+          0
+        ],
+        "Parse": [
+          1,
+          0,
+          0
+        ],
+        "ToHumanReadableString": [
+          2,
+          0,
+          0
+        ],
+        "TryFindChild": [
+          2,
+          0,
+          0
+        ],
+        "TryFindControl": [
+          2,
+          0,
+          0
+        ],
+        "TryFindControls": [
+          3,
+          0,
+          0
+        ],
+        "TryGetControlLayout": [
+          1,
+          0,
+          0
+        ],
+        "TryGetDeviceLayout": [
+          1,
+          0,
+          0
+        ],
+        "TryGetDeviceUsages": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.InputControlPath+ParsedPathComponent": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        "Matches": [
+          1,
+          0,
+          0
+        ],
+        "get_displayName": [
+          1,
+          0,
+          0
+        ],
+        "get_layout": [
+          1,
+          0,
+          0
+        ],
+        "get_name": [
+          1,
+          0,
+          0
+        ],
+        "get_usages": [
           1,
           0,
           0
@@ -20658,7 +21003,126 @@
         0
       ],
       "members": {
+        "get_added": [
+          1,
+          0,
+          0
+        ],
+        "get_all": [
+          1,
+          0,
+          0
+        ],
+        "get_allControls": [
+          1,
+          0,
+          0
+        ],
         "get_deviceId": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.InputInteractionContext": {
+      "totals": [
+        19,
+        0,
+        0
+      ],
+      "members": {
+        "Canceled": [
+          1,
+          0,
+          0
+        ],
+        "ComputeMagnitude": [
+          1,
+          0,
+          0
+        ],
+        "ControlIsActuated": [
+          1,
+          0,
+          0
+        ],
+        "Performed": [
+          1,
+          0,
+          0
+        ],
+        "PerformedAndStayPerformed": [
+          1,
+          0,
+          0
+        ],
+        "PerformedAndStayStarted": [
+          1,
+          0,
+          0
+        ],
+        "ReadValue": [
+          1,
+          0,
+          0
+        ],
+        "SetTimeout": [
+          1,
+          0,
+          0
+        ],
+        "SetTotalTimeoutCompletionTime": [
+          1,
+          0,
+          0
+        ],
+        "Started": [
+          1,
+          0,
+          0
+        ],
+        "Waiting": [
+          1,
+          0,
+          0
+        ],
+        "get_action": [
+          1,
+          0,
+          0
+        ],
+        "get_control": [
+          1,
+          0,
+          0
+        ],
+        "get_isStarted": [
+          1,
+          0,
+          0
+        ],
+        "get_isWaiting": [
+          1,
+          0,
+          0
+        ],
+        "get_phase": [
+          1,
+          0,
+          0
+        ],
+        "get_startTime": [
+          1,
+          0,
+          0
+        ],
+        "get_time": [
+          1,
+          0,
+          0
+        ],
+        "get_timerHasExpired": [
           1,
           0,
           0
@@ -20824,13 +21288,33 @@
         1
       ],
       "members": {
+        "AddDeviceUsage": [
+          2,
+          0,
+          0
+        ],
+        "DisableAllEnabledActions": [
+          1,
+          0,
+          0
+        ],
         "FindControl": [
           1,
           0,
           0
         ],
+        "FindControls": [
+          3,
+          0,
+          0
+        ],
         "GetDevice": [
           5,
+          0,
+          0
+        ],
+        "GetDeviceById": [
+          1,
           0,
           0
         ],
@@ -20849,6 +21333,11 @@
           0,
           0
         ],
+        "ListInteractions": [
+          1,
+          0,
+          0
+        ],
         "ListLayouts": [
           1,
           0,
@@ -20864,8 +21353,38 @@
           0,
           0
         ],
+        "RegisterBindingComposite": [
+          2,
+          0,
+          0
+        ],
+        "RegisterInteraction": [
+          2,
+          0,
+          0
+        ],
         "RegisterProcessor": [
           2,
+          0,
+          0
+        ],
+        "RemoveDeviceUsage": [
+          2,
+          0,
+          0
+        ],
+        "SetDeviceUsage": [
+          2,
+          0,
+          0
+        ],
+        "TryGetBindingComposite": [
+          1,
+          0,
+          0
+        ],
+        "TryGetInteraction": [
+          1,
           0,
           0
         ],
@@ -22871,6 +23390,80 @@
       ],
       "members": {
         "AndPairRemainingDevices": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.Utilities.InternedString": {
+      "totals": [
+        18,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "CompareTo": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "ToLower": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_length": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          3,
+          0,
+          0
+        ],
+        "op_GreaterThan": [
+          1,
+          0,
+          0
+        ],
+        "op_Implicit": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          3,
+          0,
+          0
+        ],
+        "op_LessThan": [
           1,
           0,
           0
@@ -35718,6 +36311,11 @@
           1,
           1
         ],
+        "ToString": [
+          3,
+          0,
+          0
+        ],
         "get_direction": [
           1,
           1,
@@ -35727,6 +36325,60 @@
           1,
           1,
           1
+        ],
+        "set_direction": [
+          1,
+          0,
+          0
+        ],
+        "set_origin": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Ray2D": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "GetPoint": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          3,
+          0,
+          0
+        ],
+        "get_direction": [
+          1,
+          0,
+          0
+        ],
+        "get_origin": [
+          1,
+          0,
+          0
+        ],
+        "set_direction": [
+          1,
+          0,
+          0
+        ],
+        "set_origin": [
+          1,
+          0,
+          0
         ]
       }
     },

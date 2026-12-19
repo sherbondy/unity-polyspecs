@@ -25,6 +25,8 @@ This view uses browser fonts and a flat color renderer. Use Simulator to judge t
 
 Register callbacks on the element that should own the drag. Labels and decorations use `PickingMode.Ignore` so they cannot steal the hit. Keep `evt.pointerId` for the whole drag. A hovered element can change while the captured element still owns the gesture.
 
+On Sky Dial’s projected panel, each hand keeps its tracked pointer ID when it moves between a ray and a poke. A touchscreen contact gets a separate ID. Use the ID from the UI Toolkit callback when you call `CapturePointer` or `ReleasePointer`. The [uGUI touch replay](Input.md#follow-a-drag-through-ugui) shows why a touch ID from another input API can be different.
+
 ```csharp
 // Inside SkyDial.Dial, a VisualElement subclass.
 void Begin(PointerDownEvent evt)

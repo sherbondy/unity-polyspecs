@@ -236,9 +236,14 @@
   },
   "0.48.0": {
     "title": "Unity 6.7 AssetBundles and scripted prefabs",
-    "source": "1719efe925335912c984a3dc46e355ca2b4e2df1"
+    "source": "1719efe925335912c984a3dc46e355ca2b4e2df1",
+    "archive": "2c8bc2cf4652555201a31f44d868a07a84c3e794"
   },
   "0.49.0": {
-    "title": "Unity 6.7 package playback and font atlases"
+    "title": "Unity 6.7 package playback and font atlases",
+    "source": "2c8bc2cf4652555201a31f44d868a07a84c3e794"
+  },
+  "0.50.0": {
+    "title": "Input interactions, font fallbacks and faster rigs"
   }
 }

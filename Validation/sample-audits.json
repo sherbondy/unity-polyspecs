@@ -1,6 +1,6 @@
 {
   "unity": "6000.7.1f1",
-  "release": "0.49.0",
+  "release": "0.50.0",
   "mode": "Standalone",
   "urp": "17.7.0",
   "scope": "Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.",
@@ -47,7 +47,7 @@
       "scene": "Starter Assets",
       "missing": 0,
       "objects": 523,
-      "methods": 1061,
+      "methods": 1098,
       "errors": 0,
       "warnings": 17,
       "diagnostics": {
@@ -71,7 +71,7 @@
       "scene": "Hands Interaction Demo",
       "missing": 0,
       "objects": 926,
-      "methods": 1308,
+      "methods": 1345,
       "errors": 0,
       "warnings": 31,
       "diagnostics": {
@@ -101,7 +101,7 @@
       "scene": "World Space UI",
       "missing": 0,
       "objects": 360,
-      "methods": 1479,
+      "methods": 1516,
       "errors": 0,
       "warnings": 30,
       "diagnostics": {
@@ -133,7 +133,7 @@
       "scene": "Spatial Keyboard",
       "missing": 0,
       "objects": 968,
-      "methods": 1583,
+      "methods": 1620,
       "errors": 0,
       "warnings": 24,
       "diagnostics": {

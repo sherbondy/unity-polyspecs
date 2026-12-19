@@ -5,6 +5,29 @@ function polyActionSetup(S,h,B){
     const key=name=>String(name||'').toLowerCase();
     const asset=()=>({$type:'InputSystem.InputActionAsset',$asset:true,$clone:true,name:'',maps:[],type:'asset'});
     const map=name=>({$type:'InputSystem.InputActionMap',type:'map',name,guid:B.id(),actions:[],asset:null});
+    // Map.Clone in 6.7 clears binding IDs and creates fresh action
+    // identities. A detached action clone preserves its bindings and
+    // priority. Both start without delegates, masks or live timers.
+    function clone(source){
+        const remap=new Map();
+        function binding(b){
+            const fresh={...b,id:B.id(),noId:true};
+            remap.set(b,fresh);
+            return fresh;
+        }
+        function action(a,owner){
+            return h.create({type:'action',name:a.name,kind:a.kind,expected:a.expected,map:owner,
+                guid:B.id(),noId:true,processors:a.processors,interaction:a.interaction,
+                priority:owner?0:a.priority,wantsInitialStateCheck:a.wantsInitialStateCheck,
+                bindings:owner?a.bindings.map(binding):a.bindings},true);
+        }
+        if(!source.actions)return action(source,null);
+        const copy=map(source.name);
+        copy.actions=source.actions.map(a=>action(a,copy));
+        if(source.unassigned)copy.unassigned=source.unassigned.map(binding);
+        copy.order=B.entries(source,true).map(row=>remap.get(row.binding).id);
+        return copy;
+    }
     function mutable(x){
         if(h.enabled(x))fail('Disable input before changing the action map.');
     }
@@ -122,5 +145,5 @@ function polyActionSetup(S,h,B){
             default:fail('Unknown action setup operation '+name);
         }
     }
-    return {asset,map,call};
+    return {asset,map,clone,call};
 }

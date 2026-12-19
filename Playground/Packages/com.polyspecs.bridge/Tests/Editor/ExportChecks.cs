@@ -17,6 +17,28 @@ namespace PolySpecs.Checks.Editor
     // opening sockets, reading a saved pairing key or producing a Lens.
     public sealed class ExportChecks
     {
+        [Test]
+        public void SignedScriptCheckParsesWithoutExecutingAndRejectsDuplicateBindings()
+        {
+            var dir=Path.GetFullPath(Path.Combine("Temp","Bridge syntax "+Guid.NewGuid().ToString("N")));
+            var assets=Path.Combine(dir,"Assets");
+            Directory.CreateDirectory(assets);
+            try{
+                var path=Path.Combine(assets,"Bridge.js");
+                File.WriteAllText(path,"throw new Error('must never execute');\nconst box=1;");
+                var valid=new BuildReport();
+                LensBuild.CheckBridge(dir,valid);
+                Assert.IsFalse(valid.Failed,string.Join("\n",valid.issues.Select(i=>i.message)));
+                File.AppendAllText(path,"\nconst box='private extension data';");
+                var invalid=new BuildReport();
+                LensBuild.CheckBridge(dir,invalid);
+                Assert.IsTrue(invalid.Failed);
+                var reason=invalid.issues.Single(i=>i.code=="PS482").message;
+                StringAssert.Contains("line 3",reason);
+                StringAssert.DoesNotContain("private extension data",reason);
+            }finally{Directory.Delete(dir,true);}
+        }
+
         [TestCase(null,null)]
         [TestCase("",null)]
         [TestCase("https://media.example.com","https://media.example.com/")]

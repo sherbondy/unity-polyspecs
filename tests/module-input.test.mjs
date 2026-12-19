@@ -116,7 +116,7 @@ function pointers({point='<Mouse>/position',click='<Mouse>/leftButton',extra={},
     const paths=[point,click,'<Mouse>/rightButton','<Mouse>/middleButton','<Mouse>/scroll'];
     const input=[{type:'asset',name:'Interface',maps:[1]},{type:'map',name:'UI',actions:[2,3,4,5,6]},
         ...paths.map((path,i)=>({type:'action',map:1,name:['Point','Click','RightClick','MiddleClick','ScrollWheel'][i],kind:2,
-            bindings:[{path}]})),...paths.map((_,i)=>({type:'reference',action:2+i}))];
+            bindings:[path].flat().map(path=>({path}))})),...paths.map((_,i)=>({type:'reference',action:2+i}))];
     if(tracked){
         input[1].actions.push(12,13);
         input.push({type:'action',map:1,name:'TrackedDevicePosition',kind:2,bindings:[{path:'<XRController>/pointerPosition'}]},
@@ -240,6 +240,9 @@ test('Two contacts have independent raycasts, device IDs, clicks and one-frame r
     assert.equal(downs.length,2);
     assert.notEqual(downs[0].id,downs[1].id);
     assert.equal(downs[0].device,downs[1].device);
+    // Contact slots 3 and 4 are routed to the first two TouchControls.
+    // A device-packed EventSystem id is never a panel pointer index.
+    assert.deepEqual([3,4].map(slot=>s.ui.slots[slot].data.uiToolkitPointerId),[1,2]);
     for(const {id,touch,device} of downs){
         assert.equal(id,(device<<24)+touch);
         for(const k of [id,touch,device]){
@@ -258,6 +261,195 @@ test('Two contacts have independent raycasts, device IDs, clicks and one-frame r
     assert.equal(call('IsPointerOverGameObject',downs[1].id),0);
     assert.equal(events.filter(e=>e.name==='OnPointerExit').length,2);
     assert.equal(button.value,1);
+});
+
+const multiPoint=['<Mouse>/position','<Touchscreen>/touch*/position'];
+const multiPress=['<Mouse>/leftButton','<Touchscreen>/touch*/press'];
+test('A second touchscreen contact never steals the primary drag or leaves a stuck click',()=>{
+    for(const pointerBehavior of [0,2]){
+        const {s,events,send,tick,call,button}=pointers({point:multiPoint,click:multiPress,extra:{pointerBehavior}});
+        const touches=name=>events.filter(e=>e.name===name).map(e=>e.touch);
+        send(.5,true);
+        const initial=s.ui.slots[0].data;
+        assert(initial.touchId>0);
+        assert.deepEqual(touches('OnPointerDown'),[1]);
+        s.contacts.sample(3,.53,.5,true,.8);tick();tick();
+        assert.deepEqual(touches('OnPointerDown'),[1,2]);
+        assert.deepEqual(touches('OnPointerUp'),[]);
+        assert.equal(s.ui.slots[0].data,initial);
+        assert.equal(call('IsPointerOverGameObject',initial.pointerId),1);
+        send(.52,true);
+        assert.equal(s.ui.slots[0].data.control.name,'touch0/position');
+        assert.equal(s.ui.slots[3].data.control.name,'touch1/position');
+        assert(s.ui.slots[0].held&&s.ui.slots[3].held);
+        s.contacts.end(3);tick();tick();
+        assert.deepEqual(touches('OnPointerUp'),[2]);
+        assert.deepEqual(touches('OnPointerClick'),[]);
+        assert(s.ui.slots[0].held);
+        send(.52);tick();
+        assert.deepEqual(touches('OnPointerUp'),[2,1]);
+        assert.deepEqual(touches('OnPointerClick'),[1]);
+        assert.equal(button.value,1);
+        assert.equal(call('IsPointerOverGameObject',initial.pointerId),0);
+    }
+});
+
+test('Synchronous touch release and reuse have independent lifetimes when a menu is open',()=>{
+    const {s,events,tick,call}=pointers({point:multiPoint,click:multiPress});
+    const at=held=>s.pointer(.5,.5,held);
+    at(true);at(false);at(true);tick();
+    const downs=events.filter(e=>e.name==='OnPointerDown');
+    assert.deepEqual(downs.map(e=>e.touch),[1,2]);
+    assert.notEqual(downs[0].id,downs[1].id);
+    assert.deepEqual(events.filter(e=>e.name==='OnPointerClick').map(e=>e.touch),[1]);
+    assert.equal(call('IsPointerOverGameObject',downs[0].id),0);
+    assert.equal(call('IsPointerOverGameObject',downs[1].id),1);
+    s.contacts.end(0);tick();
+    assert.equal(call('IsPointerOverGameObject',downs[1].id),0);
+    assert.equal(events.filter(e=>e.name==='OnPointerClick').length,1);
+});
+
+test('A unified pointer allows only one active finger while default mode retains touch and tracked inputs',()=>{
+    for(const pointerBehavior of [0,1,2]){
+        const {s,send,tick}=pointers({point:multiPoint,click:multiPress,extra:{pointerBehavior},tracked:true,xr:{hands:true}});
+        send(.5,true);
+        const active=()=>Array.from(s.ui.slots).flatMap((p,i)=>p.hit?[i]:[]);
+        s.contacts.sample(3,.51,.5,true);tick();
+        assert.deepEqual(active(),pointerBehavior===1?[3]:[0,3]);
+        s.spatial.update({slot:1,x:.5,y:.5,ray:[0,0,-1,0,0,1],held:false,mode:1});tick();
+        assert.deepEqual(active(),pointerBehavior===1?[1]:[0,1,3]);
+        tick();
+        assert.deepEqual(active(),pointerBehavior===1?[1]:[0,1,3]);
+    }
+});
+
+test('One pinch owns one tracked press even with a prior mouse hover and a shared Click action',()=>{
+    for(const pointerBehavior of [0,1,2]){
+        const {s,events,tick,send,button}=pointers({point:multiPoint,click:[...multiPress,'<XRController>/trigger'],
+            tracked:true,xr:{hands:true},extra:{pointerBehavior}});
+        const aim=(held,x=.5)=>{s.spatial.update({slot:1,x,y:.5,ray:[0,0,-1,0,0,1],held,mode:1});tick()};
+        send(.5);
+        const cursor=s.ui.slots[0].data.pointerId;
+        aim(false);
+        const hand=s.ui.slots[1].data.pointerId;
+        assert.notEqual(hand,cursor);
+        aim(true);aim(true,.98);aim(false,.98);tick();
+        for(const name of ['OnPointerDown','OnPointerUp','OnPointerClick'])
+            assert.deepEqual(events.filter(e=>e.name===name).map(e=>e.id),[hand]);
+        assert.equal(button.value,1);
+        if(pointerBehavior===2)assert.equal(s.ui.slots[0].hit?.n.id,3);
+    }
+});
+
+test('AllPointersAsIs releases a mouse button while the other device continues to hold Click',()=>{
+    const {s,events,tick,send}=pointers({point:multiPoint,click:[...multiPress,'<XRController>/trigger'],
+        tracked:true,xr:{hands:true},extra:{pointerBehavior:2}});
+    const aim=held=>{s.spatial.update({slot:2,x:.5,y:.5,ray:[0,0,-1,0,0,1],held,mode:1});tick()};
+    const mouse=click=>{s.actions.setMouse({click});tick()};
+    const clicks=()=>events.filter(e=>e.name==='OnPointerClick').map(e=>e.id);
+    send(.5);aim(false);
+    const cursor=s.ui.slots[0].data.pointerId,hand=s.ui.slots[2].data.pointerId;
+    mouse(true);aim(true);mouse(false);
+    assert.deepEqual(clicks(),[cursor]);
+    assert(s.ui.slots[2].held);
+    aim(false);
+    assert.deepEqual(clicks(),[cursor,hand]);
+    aim(true);mouse(true);aim(false);
+    assert.deepEqual(clicks(),[cursor,hand,hand]);
+    mouse(false);
+    assert.deepEqual(clicks(),[cursor,hand,hand,cursor]);
+});
+
+test('AllPointersAsIs preserves a stationary cursor when a separate touch drives Point',()=>{
+    const {s,events,tick,send}=pointers({point:multiPoint,click:multiPress,extra:{pointerBehavior:2}});
+    send(.5);
+    const cursor=s.ui.slots[0].data.pointerId;
+    const finger=held=>{s.contacts.sample(3,.53,.5,held);tick()};
+    finger(true);
+    const touch=s.ui.slots[3].data.pointerId;
+    assert.equal(s.ui.slots[0].data?.pointerId,cursor);
+    assert.equal(s.ui.slots[0].held,false);
+    finger(false);tick();
+    assert.deepEqual(events.filter(e=>e.name==='OnPointerClick').map(e=>e.id),[touch]);
+    assert.deepEqual(events.filter(e=>e.name==='OnPointerExit').map(e=>e.id),[touch]);
+});
+
+test('Keyboard and gamepad clicks use the current pointer and keep that owner until release',()=>{
+    for(const bind of ['<Keyboard>/space','<Gamepad>/buttonSouth']){
+        const {s,events,tick,send}=pointers({point:multiPoint,click:bind,tracked:true,xr:{hands:true},extra:{pointerBehavior:2}});
+        const key=held=>{
+            if(bind.includes('Keyboard'))s.actions.setKeys(held?['space']:[]);
+            else s.actions.setGamepad({buttonSouth:held});
+            tick();
+        };
+        const aim=x=>{s.spatial.update({slot:1,x:.5,y:.5,ray:[x,0,-1,0,0,1],held:false,mode:1});tick()};
+        const clicks=()=>events.filter(e=>e.name==='OnPointerClick').map(e=>e.id);
+        s.actions.setGamepad({});
+        send(.5);
+        const mouse=s.ui.slots[0].data.pointerId;
+        s.contacts.sample(3,.52,.5,true);tick();
+        const touch=s.ui.slots[3].data.pointerId;
+        key(true);
+        assert(s.ui.slots[3].held);
+        aim(0);
+        assert(s.ui.slots[3].held);
+        assert.equal(s.ui.slots[1].held,false);
+        const hand=s.ui.slots[1].data.pointerId;
+        key(false);
+        assert.deepEqual(clicks(),[touch]);
+        key(true);key(false);
+        assert.deepEqual(clicks(),[touch,hand]);
+        send(.48);
+        key(true);key(false);
+        assert.deepEqual(clicks(),[touch,hand,mouse]);
+    }
+});
+
+test('A canceled lifetime cannot capture another key press or pass it to a reused finger slot',()=>{
+    const {s,events,tick,send}=pointers({point:multiPoint,click:'<Keyboard>/space',extra:{pointerBehavior:2}});
+    const key=held=>{s.actions.setKeys(held?['space']:[]);tick()};
+    send(.5);
+    const mouse=s.ui.slots[0].data.pointerId;
+    s.contacts.sample(3,.52,.5,true);tick();
+    key(true);
+    assert(s.ui.slots[3].held);
+    s.contacts.end(3);s.contacts.sample(3,.53,.5,true);tick();
+    assert(!s.ui.slots[3].held);
+    key(false);
+    s.contacts.end(3);tick();
+    key(true);key(false);
+    assert.deepEqual(events.filter(e=>e.name==='OnPointerClick').map(e=>e.id),[mouse]);
+});
+
+test('Input System dispatches a successful drag click before end-drag and never drops it too',()=>{
+    const {s,tick,send}=pointers({point:multiPoint,click:multiPress});
+    const target=s.map[3],log=[],hook=s.hook;
+    target.triggers=[{$enabled:1}];
+    s.hook=(n,name,args=[])=>{
+        const e=args[0];
+        if(n!==target||e?.pointerId==null)return hook(n,name,args);
+        if(name!=='OnSelect')log.push([name,e.clickCount,+!!e.pointerPress,+!!e.eligibleForClick,+!!e.dragging]);
+    };
+    send(.5,true);send(.56,true);send(.56);tick();
+    assert.deepEqual(log,[
+        ['OnPointerEnter',0,0,0,0],['OnPointerDown',0,0,1,0],['OnInitializePotentialDrag',0,1,1,0],
+        ['OnBeginDrag',0,1,1,0],['OnDrag',0,1,1,1],
+        ['OnPointerUp',1,1,1,1],['OnPointerClick',1,1,1,1],['OnEndDrag',1,0,0,1],['OnPointerExit',1,0,0,0]
+    ]);
+});
+
+test('Click count advances at release and a drag that is released off-target never increments it',()=>{
+    const {s,send,tick}=pointers();
+    const target=s.map[3],log=[],hook=s.hook;
+    target.triggers=[{$enabled:1}];
+    s.hook=(n,name,args=[])=>{
+        if(n!==target||args[0]?.pointerId==null)return hook(n,name,args);
+        if(name==='OnPointerUp'||name==='OnPointerClick')log.push([name,args[0].clickCount]);
+    };
+    send(.5);send(.5,true);send(.5);send(.5,true);send(.5);
+    for(let i=0;i<12;i++)tick();
+    send(.5,true);send(.96,true);send(.96);
+    assert.deepEqual(log,[['OnPointerUp',1],['OnPointerClick',1],['OnPointerUp',2],['OnPointerClick',2],['OnPointerUp',0]]);
 });
 
 test('Hand ray actions use their own origin, pose and trigger after an XR origin shift',()=>{

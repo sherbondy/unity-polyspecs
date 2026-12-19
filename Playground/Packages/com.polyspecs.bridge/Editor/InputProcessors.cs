@@ -55,12 +55,45 @@ namespace PolySpecs.Editor
                     "ButtonWithTwoModifiers","OneModifier","TwoModifiers"})
                     if(InputSystem.TryGetBindingComposite(name)==source){registration=name;break;}
             }
+            if(kind=="interaction"&&scripts.Contains(source.Assembly)){
+                InputInteractionType(source);
+                kind="playerInteraction";
+            }
+            if(kind=="composite"&&scripts.Contains(source.Assembly)){
+                InputCompositeType(source);
+                registration=TypeKey(source);
+                kind="playerComposite";
+            }
             if(kind=="interaction"||kind=="composite")
                 if(registration==null)throw new NotSupportedException("No exported "+kind+" registration for "+source.FullName);
             var signature=new JObject{
                 {"source",TypeKey(source)},{"kind",kind},{"registration",registration},{"result",TypeKey(value)}
             };
             return signature.ToString(Newtonsoft.Json.Formatting.None);
+        }
+
+        JObject InputParameterFields(Type type,Type current,JObject parts)
+        {
+            var fields=new JObject();
+            for(var owner=type;owner!=current;owner=owner.BaseType)
+                foreach(var field in owner.GetFields(BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.DeclaredOnly)){
+                    if(field.IsInitOnly||(!field.FieldType.IsPrimitive&&!field.FieldType.IsEnum))continue;
+                    string name=field.Name.ToLowerInvariant();
+                    if(fields[name]!=null||parts?[name]!=null)continue;
+                    var spec=new JArray(field.Name,TypeKey(field.FieldType.IsEnum?Enum.GetUnderlyingType(field.FieldType):field.FieldType));
+                    if(field.IsPublic&&field.FieldType.IsEnum){
+                        var values=new JArray();
+                        foreach(var member in Enum.GetValues(field.FieldType))values.Add(Enum.Format(field.FieldType,member,"D"));
+                        spec.Add(values);
+                    }
+                    if(parts!=null&&field.FieldType==typeof(int)){
+                        var part=field.GetCustomAttribute<UnityEngine.InputSystem.Layouts.InputControlAttribute>();
+                        parts[name]=new JArray(field.Name,field.IsPublic?part?.layout:null);
+                        if(part!=null)continue;
+                    }
+                    fields[name]=spec;
+                }
+            return fields;
         }
 
         // Keep the player's own processor and constructor, including inherited
@@ -83,20 +116,7 @@ namespace PolySpecs.Editor
             if(ctor==null||process==null||process.IsAbstract||!scripts.Contains(process.DeclaringType.Assembly))
                 throw new NotSupportedException(type.Name+" must have a public parameterless constructor and a compiled Process implementation.");
             UsesInputProcessors=UsesInput=true;
-            var fields=new JObject();
-            for(var owner=type;owner!=current;owner=owner.BaseType)
-                foreach(var field in owner.GetFields(BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.DeclaredOnly)){
-                    if(field.IsInitOnly||(!field.FieldType.IsPrimitive&&!field.FieldType.IsEnum))continue;
-                    string name=field.Name.ToLowerInvariant();
-                    if(fields[name]!=null)continue;
-                    var spec=new JArray(field.Name,TypeKey(field.FieldType.IsEnum?Enum.GetUnderlyingType(field.FieldType):field.FieldType));
-                    if(field.IsPublic&&field.FieldType.IsEnum){
-                        var values=new JArray();
-                        foreach(var member in Enum.GetValues(field.FieldType))values.Add(Enum.Format(field.FieldType,member,"D"));
-                        spec.Add(values);
-                    }
-                    fields[name]=spec;
-                }
+            var fields=InputParameterFields(type,current,null);
             types["$processors"]??=new JObject();
             var row=new JObject{{"value",TypeKey(value)},{"name",type.Name},{"parameters",fields}};
             types["$processors"][key]=row;

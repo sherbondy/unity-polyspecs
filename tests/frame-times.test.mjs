@@ -7,7 +7,7 @@ import {flight,flightNote} from '../tools/flight.mjs';
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {polyScene} from '../tools/runtime.mjs';
-import {readFrameLog,frameSummary} from '../Playground/Packages/com.polyspecs.bridge/Tools~/frame-times.mjs';
+import {readFrameLog,frameSummary,compareFrameRuns} from '../Playground/Packages/com.polyspecs.bridge/Tools~/frame-times.mjs';
 
 function exercise(spacings,work=5000000,dt=1/60,host={measure:true,intervals:true}){
     const logs=[],reports=[];
@@ -80,6 +80,70 @@ test('separate Simulator and Preview channels, reject truncation, clock changes,
 test('the target comparison uses measured values before rounding the display',()=>{
     const r=frameSummary(readFrameLog(exercise(Array(30).fill(33333334),0).logs));
     assert.equal(r.fps.toFixed(1),'30.0');assert.equal(r.meetsRate,false);assert.equal(r.meetsP95,false);
+});
+
+test('duration windows use wall time after warmup and include the crossing frame in full',()=>{
+    const run={clock:'ns',source:'Log',entries:[[5000000000,1],...Array(17999).fill([33333333,2000]),
+        [240000000,230000000],[850000000,0]]};
+    const r=frameSummary(run,{skip:1,seconds:600});
+    assert.equal(r.count,18000);
+    assert.equal(r.slowest,18001);
+    assert.equal(r.elapsedNs,17999*33333333+240000000);
+    assert.equal(r.frameMs.peak,240);
+    assert.equal(r.meetsRate,false);
+    assert.equal(r.meetsP95,true);
+    const exact={entries:[[250000000,1],[250000000,2],[1000000000,3]]};
+    assert.equal(frameSummary(exact,{seconds:.5}).count,2);
+    assert.throws(()=>frameSummary(run,{skip:1,seconds:602}),/Incomplete duration/);
+    assert.throws(()=>frameSummary(run,{count:3,seconds:600}),/either/);
+    for(const seconds of [0,-1,NaN,Infinity,1e-11,'1'])
+        assert.throws(()=>frameSummary(run,{seconds}),/duration/);
+});
+
+test('paired comparisons preserve individual regressions and compute changes inside each pair',()=>{
+    const session=(ms,tick=1,n=10)=>({source:'Simulator 1',clock:'ns',entries:Array(n).fill([ms*1e6,tick*1e6])});
+    const a=[session(10,3),session(30,4),session(80,21)];
+    const b=[session(11,1),session(50,14),session(30,5)];
+    b[0].source='Simulator 3';
+    const report=compareFrameRuns(a,b,{target:30});
+    assert.equal(report.pairs.length,3);
+    assert.equal(report.pairs[1].after.missed,10);
+    assert.equal(report.pairs[1].delta.missedFraction,1);
+    assert.equal(report.medianChange.frameP95Ms,1);
+    assert.equal(report.medianChange.tickP95Ms,-2);
+    assert.equal(report.meetsRate,false);
+    assert.equal(report.meetsP95,false);
+    const timed=compareFrameRuns([session(10),session(16)],[session(20),session(32)],{seconds:.1});
+    assert.deepEqual(timed.pairs.map(p=>[p.before.count,p.after.count]),[[10,5],[7,4]]);
+    assert.equal(timed.medianChange.frameP95Ms,13);
+    assert(timed.meetsRate&&timed.meetsP95);
+    assert.throws(()=>compareFrameRuns(a,b.slice(0,2)),/baseline/);
+    assert.throws(()=>compareFrameRuns(a,[...b.slice(0,2),session(1,1,11)]),/Unequal/);
+    assert.throws(()=>compareFrameRuns(a,[...b.slice(0,2),{...session(3),source:'Preview 1'}]),/Mixed/);
+    assert.throws(()=>compareFrameRuns(a,[...b.slice(0,2),{...session(3),clock:'ms'}]),/Mixed/);
+});
+
+test('CLI pairs uninterrupted logs in order and refuses a reused log or short capture',t=>{
+    const dir=mkdtempSync(join(tmpdir(),'polyspecs-pairs-'));
+    t.after(()=>rmSync(dir,{recursive:true,force:true}));
+    const paths=[50,40,32,36].map(ms=>{
+        const f=join(dir,ms+'.log');
+        writeFileSync(f,exercise(Array(96).fill(ms*1e6)).logs.join('\n'));
+        return f;
+    });
+    const cmd=(...args)=>spawnSync(process.execPath,[
+        'Playground/Packages/com.polyspecs.bridge/Tools~/frame-times.mjs',...args
+    ],{encoding:'utf8'});
+    const [a,b,c,d]=paths;
+    assert.equal(cmd('--baseline',a,a).status,1);
+    assert.equal(cmd('--baseline',a,b,c).status,1);
+    assert.equal(cmd('--seconds','600',a).status,1);
+    assert.equal(cmd('--seconds','2','--baseline',a,c,'--require').status,0);
+    const r=cmd('--baseline',a,'--baseline',b,c,d,'--count','48','--require');
+    assert.equal(r.status,2);
+    const report=JSON.parse(r.stdout);
+    assert.deepEqual(report.pairs.map(p=>p.delta.frameP95Ms),[-18,-4]);
+    assert.equal(report.medianChange.frameP95Ms,-11);
 });
 
 test('CLI distinguishes mixed streams, missing coverage and a measurable slowdown',t=>{

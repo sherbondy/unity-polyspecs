@@ -23,6 +23,8 @@ The standalone query, pointer, UI hit test and line visual share the sampled pat
 
 An unconnected control and a connected control reading zero can have different effects. XRI fallback composites can use a secondary source when the primary device is absent. A supported device reading zero still owns its control. PS421 flags optional layouts that require an explicit adapter, including eye gaze and the spatial Android mouse.
 
+For tap and hold timing, [follow one press through the interaction callbacks](Interactions.md). Compare a release, a second tap and an XRI stick sweep.
+
 ## Use an action in C#
 
 The following component reads a controller trigger and counts performed events. Place it on an active GameObject. Set a breakpoint in Unity first, then display the values on a label or inspect them in a test. A hand-only map with its own native controls should bind the action directly to those controls.
@@ -58,11 +60,11 @@ A processor changes the value you read. Button thresholds, press interactions an
 | Layer | Portable subset | Check in your scene |
 | --- | --- | --- |
 | Sources | Hands, wrist, poke and aim poses, selected HMD controls, pointer, pinch and twist, injected keys, gamepad and controller controls | Handedness, tracking flags and whether a fallback is active |
-| [Bindings](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/bindings.html) | Project-wide maps, binding masks, saved overrides, selected runtime setup calls, 1D, 2D and 3D composites, one or two modifiers and selected XRI fallback composites | Part names, order of modifiers and which side wins on simultaneous input |
+| [Bindings](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/bindings.html) | Project-wide maps, binding masks, saved overrides, selected runtime setup calls, 1D, 2D and 3D composites, one or two modifiers, selected XRI fallbacks and [typed C# composites](Interactions.md#combine-parts-in-c) | Part names, order of modifiers and which side wins on simultaneous input |
 | Processors | Scale, invert, normalize, clamp, axis and stick dead zones, selected vector variants, registered C# processors | Order and parameters on both binding and action |
-| [Interactions](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/Interactions.html) | Press behaviors, tap, slow tap, multi tap, hold and selected XRI sector tests | Project press and release thresholds, duration and the frame when a callback arrives |
+| [Interactions](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/Interactions.html) | Press behaviors, tap, slow tap, multi-tap, hold, XRI sector sweeps and [registered C# interactions](Interactions.md#write-a-timed-interaction) | Project press and release thresholds, duration and the frame when a callback arrives |
 
-Standalone runs on sampled frames. Several changes between frames may collapse into one. Custom layouts, arbitrary interaction stacks, vendor extensions and exact Input System event timing are outside this test. Use [Play to Lens](Player.md) to keep project-specific C# in Unity while testing a mapped input.
+Standalone runs on sampled frames. Several changes between frames may collapse into one. Test custom layouts, conflicting controls, device extensions and rapid event sequences on your target. Use [Play to Lens](Player.md) to keep project-specific C# in Unity while testing a mapped input.
 
 ## Use a generated action class
 
@@ -99,9 +101,29 @@ Use [on-screen controls](https://docs.unity3d.com/Packages/com.unity.inputsystem
 
 A stick can have a nonzero vector and two zero child axes. The vector uses a circular dead zone. Each child has its own one-dimensional dead zone. With Unity’s default thresholds of 0.125 and 0.925, a horizontal half throw reads 0.46875. Use `ReadUnprocessedValue()` to inspect the raw position.
 
+In the UI module, use **Pass Through** actions for Point and Click. Keep the touch wildcard in both bindings, for example `<Touchscreen>/touch*/position` and `<Touchscreen>/touch*/press`. A binding to `primaryTouch` follows only one contact. Check the [pointer behavior](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/api/UnityEngine.InputSystem.UI.UIPointerBehavior.html) before testing simultaneous input.
+
+| Pointer behavior | When to choose it |
+| --- | --- |
+| Single Mouse or Pen But Multi Touch and Track | Default for a steering pad and boost button. Touches and tracked hands keep separate targets. Moving the mouse switches back to the cursor. |
+| All Pointers As Is | Keep a cursor active while pointing with hands or interacting with a separate touch surface. |
+| Single Unified Pointer | Use one cursor for every device. A second contact takes control, so a two-finger steering pad needs a different setting. |
+
+For a hand ray, assign **Tracked Device Position** and **Tracked Device Orientation** and bind Click to the trigger. For [XRI direct poke](UI.md), use the XR UI Input Module instead. Keep a single active input module on the EventSystem. Test release over the original control, release over a different control and tracking loss during a drag.
+
 An extension sending raw stick axes can call `global.PolySpecs.setGamepad({leftStick: [0.5, 0], rawSticks: true})`. Omit `rawSticks` when the sender already applied the dead zone. Bluetooth and on-screen sticks supply raw values.
 
 PS440 flags missing UI parents and custom isolated action bindings. Use the standard pointer path for this test. The virtual controls share a logical device with other sources of the same layout. Test simultaneous input from the actual peripherals before assigning two players.
+
+## Follow a drag through uGUI
+
+The replay follows five touches on two Images with pointer handlers. Select **Drop** and step back once. The first Image still receives `OnPointerUp` even though the finger is over the second. Step forward again to see the second Image receive `OnDrop`.
+
+For a custom inventory, read the source object from `eventData.pointerDrag`. Read the current hit from `eventData.pointerCurrentRaycast.gameObject`. With `InputSystemUIInputModule` or `XRUIInputModule`, an eligible release over the original click target delivers a click. Otherwise a drag can deliver a drop to the handler under the pointer. The legacy `StandaloneInputModule` can deliver both a click and a drop on the same release. Clear the drag preview in `OnEndDrag` for every path.
+
+Use the incoming `pointerId` to identify an active interaction. It can change when the same finger touches the screen again. Snapshot the values you need during the callback. Unity can reuse the event object after the contact ends.
+
+[Inspect the recording](../Validation/simulator/pointerowners.json) or [repeat the Unity and Lens Studio test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#replay-controls-poses-and-text). The comparison checks 17 fields per callback, including the hit, press owner, click count and UI Toolkit pointer ID. Compare the second touch with **New touch**. The panel reuses a free finger slot even when the Input System assigns a new touch ID. Keep each capture keyed by the pointer ID from the event system that delivered it. It uses simulated touch input. Check pinch and poke separately on your [hand rig](Rig.md).
 
 ## Keep existing Input Manager controls
 

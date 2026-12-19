@@ -126,6 +126,18 @@ test('An overlay exposes Unity pixels to scripts while tracked hands intersect t
     close(s.canvasSpace.pointer(s.map[2],s.world(s.map[2]).p,null),[360,220]);
     close(call('TransformPoint',v(30,10,0)),[384,228,0]);
     close(call('InverseTransformVector',v(8,40,0)),[10,50,0]);
+    // Compiled Transform writes and runtime dispatch share the overlay conversion.
+    const tilt=m.axisAngle(90,v(0,0,1));
+    s.writePose(s.map[2],v(376,244,0),tilt);
+    close(call('get_localPosition'),[70,5,0]);
+    close(call('TransformVector',v(1,0,0)),[0,.8,0]);
+    s.writeRotation(s.map[2],m.q());
+    close(call('TransformVector',v(1,0,0)),[.8,0,0]);
+    call('SetPositionAndRotation',v(312,240,0),m.q());
+    close(call('get_localPosition'),[-10,0,0]);
+    s.writePose(s.map[1],v(40,12,0),tilt);
+    close(s.world(s.map[1]).p,[1,2,3]);
+    close(s.call('Transform','get_position',r,[]),[320,240,0]);
     call('set_position',v(400,256,0));
     close(call('get_localPosition'),[100,20,0]);
     const corners=new Array(4);

@@ -89,6 +89,8 @@ namespace PolySpecs.Editor
         public bool native = true;
         /// <summary>Optional project-relative folders with trusted, portable C/C++ sources, separated by semicolons. Empty discovers reachable Plugins libraries.</summary>
         public string nativePluginRoots = "";
+        /// <summary>Ordered project font paths for TextCore OS fallback lookups. Include only redistributable font assets with Include Font Data enabled.</summary>
+        public string[] fallbackFontPaths=Array.Empty<string>();
         /// <summary>Platform identity used by runtime Application.platform checks.</summary>
         public PlayerProfile playerProfile = PlayerProfile.Mobile;
         /// <summary>Managed player compilation target. Application.platform and Lens native compilation are independent.</summary>

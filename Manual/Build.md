@@ -21,7 +21,7 @@ On macOS, if Lens Studio stalls when opening a preview, save and close older pre
 | Runtime and physics | Select a player profile and the 2D and 3D physics engines. |
 | Screen and input | Set the game camera’s screen size, hand controls, keyboard shortcuts and gamepad input. |
 | Content and networking | Bundle local keys, host media separately or allow requests to specific servers. |
-| Scenes and code | Choose a C# compilation target, include additional scenes, run build callbacks, bake effects or supply package IDs and launch arguments. |
+| Scenes and code | Choose a C# compilation target, include additional scenes, run build callbacks, bake effects or supply [fallback fonts](Text.md#supply-a-fallback-font), package IDs and launch arguments. |
 | Development | Measure frame times, draw gizmos or log the APIs your game uses. |
 | Advanced settings | Set the output folder, choose Lens Studio and verify an existing package. |
 

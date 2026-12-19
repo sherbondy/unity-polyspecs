@@ -19,6 +19,8 @@ namespace PolySpecs.Editor
             var faces=new JArray();
             var engine=new JObject{{"faces",faces}};
             data["fontEngine"]=engine;
+            if(fallbackFaces.Count>0)engine["fallbackFonts"]=new JArray(fallbackFaces);
+            var coverage=new FontCoverage((JArray)data["nodes"],data["assets"] as JArray);
             for(int i=0;i<typefaces.Count;i++){
                 var font=typefaces[i];
                 var path=AssetDatabase.GetAssetPath(font);
@@ -46,9 +48,16 @@ namespace PolySpecs.Editor
                 try{
                     FontEngine.InitializeFontEngine();
                     bool needsRecords=report.callSites.Keys.Any(k=>k.StartsWith("UnityEngine.TextCore.LowLevel.FontEngine.Get",StringComparison.Ordinal)&&k.Contains("Records("));
-                    CaptureFace(font,face,needsRecords);
+                    CaptureFace(font,face,needsRecords,coverage);
                 }
                 catch(Exception ex){report.Error("PS327",font.name,ex.GetBaseException().Message);}
+            }
+            coverage.Report(report);
+            if(fallbackFaces.Count>0){
+                // FontReference.filePath must reopen exactly the selected face.
+                var names=faces.OfType<JObject>().GroupBy(f=>(string)f["file"],StringComparer.OrdinalIgnoreCase);
+                foreach(var group in names.Where(g=>g.Count()>1&&g.Any(f=>fallbackFaces.Contains((int)f["font"]))))
+                    report.Error("PS483",group.Key,"Two embedded fonts have the same filename. Choose a fallback font with a distinct filename.");
             }
             if(faces.Count>0||report.callSites.Keys.Any(k=>k.StartsWith("UnityEngine.TextCore.LowLevel.FontEngine.LoadFontFace(System.Byte[]",StringComparison.Ordinal))){
                 engine["native"]=true;
@@ -90,7 +99,7 @@ namespace PolySpecs.Editor
             typeof(FontEngine).GetMethod(name,FaceMethods,null,parameters,null)
                 ??throw new MissingMethodException(typeof(FontEngine).FullName,name);
 
-        internal static void CaptureFace(Font font,JObject face,bool needsRecords)
+        internal static void CaptureFace(Font font,JObject face,bool needsRecords,FontCoverage coverage=null)
         {
             var handle=typeof(FontEngine).Assembly.GetType("UnityEngine.TextCore.LowLevel.FontFaceHandle");
             var types=handle==null?Type.EmptyTypes:new[]{handle};
@@ -111,6 +120,7 @@ namespace PolySpecs.Editor
                 var info=(UnityEngine.TextCore.FaceInfo)details.Invoke(null,arguments);
                 face["family"]=info.familyName;
                 face["style"]=info.styleName;
+                coverage?.Inspect(types,arguments);
                 if(needsRecords)CaptureFeatures(face,types,arguments);
             }finally{release.Invoke(null,arguments);}
         }

@@ -226,7 +226,9 @@ The [five-scene build](../Validation/simulator/gem-scenes.json) measures 11,972,
 
 ## Happy Harvest
 
-Get [Happy Harvest from Unity](https://assetstore.unity.com/packages/templates/packs/happy-harvest-2d-sample-project-259218) separately. On Unity 6.7, Package Manager delivered **1.62**. Check the installed version under **My Assets**. If `PlasticApp.cs` reports a missing `Localization.Init`, update the Editor’s **Version Control** package to `2.15.0`. The [6.7 import](../Validation/sample-imports67.json) preserves all 68 scripts, 97 prefabs and four scenes. Unity updated nine materials and two settings assets.
+Get [Happy Harvest from Unity](https://assetstore.unity.com/packages/templates/packs/happy-harvest-2d-sample-project-259218) separately. Check the installed version under **My Assets**. Unity’s release notes list 1.63 for Unity 6.3 LTS. On Unity 6.7, Package Manager delivered **1.62**, built with 6000.6.0b3.
+
+If `PlasticApp.cs` reports a missing `Localization.Init`, update the Editor’s **Version Control** package to `2.15.0`. The [6.7 import](../Validation/sample-imports67.json) preserves all 68 scripts, 97 prefabs and four scenes. Unity updated nine materials and two settings assets.
 
 Open **MainMenu**. Include **Loader**, **House_Interior** and **Farm_Outdoor**. Under **Screen and input**, set **Screen keys** to `Q E F5 F9` and use **Adaptive** movement. Set the texture limit to 1024. The full-game replay used 1.61. Its [four-scene Lens](../Validation/simulator/harvest-scenes.json) measures 22,531,502 bytes. The [37 tracks](../Validation/farm.json) use Vorbis at up to 24 kHz, including four stereo clips.
 

@@ -39,4 +39,6 @@ Use [Play to Lens](Player.md) to build a separate development player. Start Play
 
 Save the package hash, Unity and Lens Studio versions, device software version, build mode, sample and reproducible actions. Describe the delay or offset relative to a stationary object. Remove keys, URLs and tracking data from shared reports. Capture other people or private surroundings only with permission.
 
+To measure sustained frame times, [capture ten minutes of play](Performance.md#time-ten-minutes-on-glasses) in each game. Save the complete interval log privately and share the frame summary with the build details.
+
 [Device observations](../Validation/device.md) describe what was actually tested. A simulator preview cannot establish sensor accuracy or device frame rate.

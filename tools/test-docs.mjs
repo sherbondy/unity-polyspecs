@@ -23,6 +23,15 @@ const sites=rows=>count(rows.reduce((n,r)=>n+r[2],0));
 if(screenshot)mkdirSync('.work/qa',{recursive:true});
 
 async function render(browser,width,height){
+    const action=(panel,name)=>panel.getByRole('button',{name,exact:true}).click();
+    const checkScrubber=async record=>{
+        const size=await record.locator('.ar-row').evaluate(row=>({
+            panel:row.clientWidth,range:row.querySelector('input').getBoundingClientRect().width,
+            steps:[...row.querySelectorAll('button')].map(el=>el.getBoundingClientRect().width)
+        }));
+        assert(size.steps.length===2&&size.steps.every(n=>n>=38&&n<=48),JSON.stringify(size));
+        assert(size.range>=90&&size.range>=size.panel*.42,JSON.stringify(size));
+    };
     const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',serviceWorkers:'block'});
     page.setDefaultTimeout(12000);
     const errors=[];
@@ -219,10 +228,94 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/packages/#compare-the-scenes');
+        assert.equal(await feature.getAttribute('href'),'/interactions/#follow-a-press-through-two-interactions');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
+        {
+            const record=one('[data-action-record]');
+            await record.waitFor();
+            const select=key=>record.locator('[data-'+key+']');
+            const check=async(time,title,value)=>{
+                assert.equal(await select('clock').textContent(),time+' ms');
+                assert.equal(await select('state').textContent(),title);
+                assert.equal(await select('unity').textContent(),value);
+                assert.equal(await select('lens').textContent(),value);
+                assert(await record.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+            };
+            await check(160,'Hold takes over','Hold 74%');
+            await checkScrubber(record);
+            await snap('tap-hold',record);
+            await action(record,'Quick tap');
+            await check(80,'Tap performed','Tap fired');
+            await action(record,'Hold');
+            await check(180,'Hold performed','Hold fired');
+            await action(record,'Trigger');
+            await check(180,'Only the action is pressed','75% · down / up');
+            await select('next').click();
+            await check(200,'Both pressed','100% · down / down');
+            await action(record,'Double tap');
+            await check(280,'Double tap performed','Performed');
+            await action(record,'Expired');
+            await check(640,'Second tap expired','Waiting');
+            await action(record,'Stick sweep');
+            await check(120,'Outside the sector','1 of 4 active');
+            await action(record,'Return');
+            await check(160,'Back in the sector','3 of 4 active');
+            await snap('stick-sweep',record);
+            await action(record,'From east');
+            await check(340,'Entered from the east','1 of 4 active');
+            const timeline=record.locator('input');
+            await timeline.press('Home');
+            assert(await select('prev').isDisabled());
+            await timeline.press('End');
+            assert(await select('next').isDisabled());
+            await action(record,'Shared button');
+            await check(220,'Two actions share priority','2 in map · clone on');
+            assert.equal(await select('record-source').getAttribute('href'),'/reports/shortcut.json');
+            await action(record,'All four');
+            await check(640,'All four actions fired','4 in map · clone on');
+            await snap('shortcuts',record);
+            await action(record,'Two bindings');
+            await check(120,'Two controls, two actions','2 of 4 fired');
+            await action(record,'New value');
+            await check(200,'Glow gets the next change','1 of 4 fired');
+            await timeline.press('End');
+            assert.equal(await select('clock').textContent(),'780 ms');
+            await action(record,'Tap or hold');
+            await check(160,'Hold takes over','Hold 74%');
+            assert.equal(await select('record-source').getAttribute('href'),'/reports/interactionqueue.json');
+        }
+        await go('/input/#follow-a-drag-through-ugui');
+        {
+            const panel=one('[data-pointer-record]');
+            const current=panel.locator('[data-event]');
+            const event=async(title,value)=>{
+                assert.equal(await current.textContent(),title);
+                for(const k of ['unity','lens'])assert.equal(await panel.locator('[data-'+k+']').textContent(),value);
+                assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+            };
+            await event('OnDrop','Hit B · Drag A');
+            await checkScrubber(panel);
+            await snap('pointer-drop',panel);
+            await panel.locator('[data-prev]').click();
+            await event('OnPointerUp','Hit B · Drag A');
+            await action(panel,'Two touches');
+            assert.equal(await panel.locator('[data-contacts] span').count(),2);
+            await event('OnDrag','Hit A · Drag A');
+            await action(panel,'Click');
+            await event('OnPointerClick','Hit A · Drag A');
+            await action(panel,'Outside');
+            await event('OnPointerUp','Hit none · Drag B');
+            await action(panel,'New touch');
+            await event('OnPointerDown','Hit B · Drag none');
+            assert.match(await panel.locator('[data-owner]').innerText(),/Touch 5 .*Panel ID 1$/);
+            await panel.locator('input').press('Home');
+            assert(await panel.locator('[data-prev]').isDisabled());
+            await panel.locator('input').press('End');
+            assert(await panel.locator('[data-next]').isDisabled());
+        }
+        await go('/packages/#compare-the-scenes');
         await one('[data-trials]').waitFor();
         assert.equal(await page.locator('[data-trials] [data-scene]').count(),168);
         await go('/asset-bundles/#follow-a-prefab-through-a-load');
@@ -492,14 +585,40 @@ async function render(browser,width,height){
     const requestType=one('[data-type="Networking.UnityWebRequest"]'),methodRow=requestType.locator('[data-calls="get_method set_method"]');
     const coverage=one('[data-evidence]');
     assert(await coverage.isChecked());
-    assert.match(await requestType.locator('p.method-counts').innerText(),/85 public · 85 compiled · 85 observed/);
+    const testSet=one('select[data-profile]');
+    assert.equal(await testSet.inputValue(),'6.7');
+    const measured67=JSON.parse(readFileSync(join(root,'reports/bindings67.json'),'utf8'));
+    const [declared,compiled,seen]=measured67.bindingUsage['Networking.UnityWebRequest'].totals;
+    const currentCaption='Declared on this type · '+declared+' public · '+compiled+' compiled · '+seen+' observed';
+    const totalCaption=requestType.locator('p.method-counts');
+    assert.equal(await totalCaption.innerText(),currentCaption);
+    assert(seen>0&&seen<=compiled&&compiled<=declared);
+    assert(await one('[data-current-tests]').isVisible());
+    assert(!await one('[data-earlier-tests]').isVisible());
+    assert.equal(await methodRow.locator('.method-counts > span').count(),2);
+    await snap('network-usage',requestType);
+    await testSet.selectOption('6.2');
+    assert.equal(new URL(page.url()).searchParams.get('profile'),'6.2');
+    assert(await one('[data-earlier-tests]').isVisible());
+    assert(!await one('[data-current-tests]').isVisible());
+    assert.match(await totalCaption.innerText(),/85 public · 85 compiled · 85 observed/);
+    await page.reload();
+    assert.equal(await testSet.inputValue(),'6.2');
+    assert.match(await totalCaption.innerText(),/85 public · 85 compiled · 85 observed/);
     assert.equal(await methodRow.locator('.method-counts > span').count(),2);
     assert.match(await methodRow.locator('.method-counts').innerText(),/Write · 1 public · 1 compiled · 1 observed/);
-    await snap('network-usage',requestType);
     await coverage.uncheck();
+    assert(!await testSet.isVisible());
+    assert(!new URL(page.url()).searchParams.has('profile'));
     assert(!await methodRow.locator('.method-counts').isVisible());
     assert(!new URL(page.url()).searchParams.has('evidence'));
     await coverage.check();
+    assert.equal(await testSet.inputValue(),'6.2');
+    await testSet.selectOption('6.7');
+    assert.equal(await totalCaption.innerText(),currentCaption);
+    assert.equal(await methodRow.locator('.method-counts > span').count(),2);
+    assert(!new URL(page.url()).searchParams.has('profile'));
+    assert.equal(new URL(page.url()).hash,'#type-networking-unitywebrequest--method');
     await page.reload();
     assert(await methodRow.locator('.method-counts').isVisible());
     await one('[data-il]').check();
@@ -618,7 +737,6 @@ async function render(browser,width,height){
     await links.first().locator('a').first().click();
     await one('#type-transform--position').waitFor();
 
-    const action=(panel,name)=>panel.getByRole('button',{name,exact:true}).click();
     await go('/bindings/unityengine/#type-color--aliceBlue');
     const alice=one('#type-color--aliceBlue');
     await alice.waitFor();

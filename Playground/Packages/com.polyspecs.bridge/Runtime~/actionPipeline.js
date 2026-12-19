@@ -1,6 +1,6 @@
 // Compile the serialized Input System expressions once per action. These are
 // named operations with numeric parameters, never evaluated JavaScript.
-function polyActionPipeline(M,S,settings,control,read,magnitude,available,processors,parameters){
+function polyActionPipeline(M,S,settings,control,read,magnitude,available,processors,parameters,resolvePaths,composites,interactions){
     const {v,v2,clamp,len}=M;
     function parse(text){
         if(!text||typeof text!=='string'||text.length>4096)return [];
@@ -59,6 +59,8 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
         return value;
     }
     function expand(path){
+        const resolved=resolvePaths?.(path);
+        if(resolved)return resolved;
         if(!/^<touchscreen>\/touch\*(?:\/|$)/i.test(path))return [path];
         return Array.from({length:10},(_,i)=>path.replace('*',String(i)));
     }
@@ -70,8 +72,17 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
             const b=bindings[i];
             if(b.part)continue;
             const entry={pipe:prepare(b.processors).concat(prepare(a.processors)),
-                interactions:parse(b.interaction).concat(parse(a.interaction)).filter(p=>/^(press|tap|slowtap|hold|multitap|sector)$/.test(p.name))};
-            if(b.composite)entry.composite=parse(b.composite)[0];
+                interactions:parse(b.interaction).concat(parse(a.interaction)).filter(p=>
+                    interactions?interactions.configure(p)||p.name==='sector':/^(press|tap|slowtap|hold|multitap|sector)$/.test(p.name))};
+            if(interactions&&entry.interactions.length){
+                entry.managed=entry.interactions.every(p=>!!p.state);
+                if(!entry.managed&&entry.interactions.some(p=>p.state))
+                    throw S.exception('Separate a sector and timed interactions into different bindings.','System.NotSupportedException');
+            }
+            if(b.composite){
+                entry.composite=parse(b.composite)[0];
+                if(entry.composite&&composites)composites.configure(entry.composite);
+            }
             if(parameters){
                 if(entry.composite)parameters.remember(a,b,[entry.composite]);
                 parameters.remember(a,b,entry.interactions);
@@ -79,14 +90,19 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
             }
             if(b.composite){
                 entry.parts=[];
+                entry.complexity=1;
                 while(i+1<bindings.length&&bindings[i+1].part){
                     const part=bindings[++i];
+                    // Shortcut resolution counts part bindings. One part
+                    // can resolve to any number of connected controls.
+                    ++entry.complexity;
                     if(!part.path||!accepts(part))continue;
                     const pipe=prepare(part.processors);
                     if(parameters)parameters.remember(a,part,pipe);
-                    entry.parts.push({key:part.part.toLowerCase(),c:control(part.path,a),pipe});
+                    for(const path of expand(part.path))entry.parts.push({key:part.part.toLowerCase(),c:control(path,a),pipe});
                 }
                 if(!entry.composite)continue;
+                if(entry.composite.custom?.h)composites.setup(entry,a,process);
             }else if(b.path&&accepts(b)){
                 for(const path of expand(b.path))result.push({...entry,c:control(path,a)});
                 continue;
@@ -100,9 +116,9 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
     // Buttons ignore unchanged controls that were already down at Enable().
     // This filter belongs to one action. A second action may opt in to an
     // initial state check on the same device.
-    function arm(a){
+    function arm(a,reset=false){
         a.initial=null;
-        if(a.wantsInitialStateCheck||S.time.frameCount===0)return;
+        if(!reset&&(a.wantsInitialStateCheck||S.time.frameCount===0))return;
         if(!a.plan)a.plan=compile(a);
         function remember(c){
             if(!available(c))return;
@@ -132,11 +148,14 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
             if(!available(c))continue;
             const raw=read(c,action);
             if(idle(action,c,raw))continue;
-            const value=process(p.pipe,raw,p.c),d=magnitude(value),part=parts[p.key];
-            if(!part||d>part.d||d===part.d&&c===previous)parts[p.key]={value,d,c};
+            // Custom ReadValue reads and processes each part itself. A second
+            // processor call here would duplicate player side effects.
+            const value=spec.custom?.h?raw:process(p.pipe,raw,p.c),d=magnitude(value),part=parts[p.key];
+            if(!spec.custom?.h&&(!part||d>part.d||d===part.d&&c===previous))parts[p.key]={value,d,c};
             if(d>strongest||d===strongest&&c===previous){strongest=d;used=c}
         }
         if(!used)return null;
+        if(spec.custom?.h)return composites.sample(entry,used,strongest);
         if(kind.endsWith('fallback')){
             const x=parts.first||parts.second||parts.third;
             return x?{value:x.value,used:x.c,strength:x.d}:null;
@@ -144,7 +163,7 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
         if(kind.endsWith('modifier')||kind.endsWith('modifiers')){
             const target=parts.binding;
             if(!target)return null;
-            const ordered=spec.modifiersorder===1||!spec.modifiersorder&&!spec.overridemodifiersneedtobepressedfirst&&settings.shortcutKeysConsumeInput;
+            const ordered=spec.modifiersorder===1||!spec.modifiersorder&&!spec.overridemodifiersneedtobepressedfirst&&settings.shortcutKeysConsumeInput&&!settings.shortcutKeysUseActionPriority;
             const down=p=>p?.c.pressed&&(!ordered||!isButton(target.c)||p.c.down<=target.c.down);
             const ok=kind.endsWith('modifiers')?down(parts.modifier1)&&down(parts.modifier2):down(parts.modifier);
             return {value:ok?target.value:zero(target.value),strength:ok?target.d:0,used:target.c};
