@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {libraryPacing} from '../tools/library-pace.mjs';
 import {verifyFlight} from '../tools/particle-trails.mjs';
 import {verifyShot} from '../tools/rebinding-shot.mjs';
 import {verifyRemapping,verifyInputValues} from '../tools/remapping.mjs';
@@ -61,7 +62,10 @@ export function recordings(){
         {name:'PhysicsExamples2D',hint:`Of ${scenes.length} PhysicsExamples2D scenes, ${timing.meanPass} averaged at least 30 fps and ${timing.p95Pass} kept 95% of intervals within 33.3 ms. Each scene runs for 60 updates. The first scene in each batch starts after its first update. Later scenes include the switch.`,rows:scenes},
         {name:'Particle trails',hint:'Inspect the hit and cleanup in Rebinding UI. Compare the 50-particle burst with two passes of Ribbon Flight.',rows:[
             windowFor(shot,'Fire a shot','play'),windowFor(shot,'Impact and cleanup','impact'),windowFor(shot,'Shot with startup'),
-            windowFor(trails,'Ribbon Flight','play'),windowFor(trails,'Ribbon Flight with startup')]}
+            windowFor(trails,'Ribbon Flight','play'),windowFor(trails,'Ribbon Flight with startup')]},
+        {name:'Library scenes',hint:'Choose a scene to inspect 240 intervals after startup. The longer recording includes the first 60 intervals. These runs use the live Simulator clock and no input.',
+            rows:libraryPacing().flatMap(({name,proof})=>[
+                windowFor(proof,name),windowFor(proof,name+' with startup','all')])}
     ];
     return {sets,timing};
 }

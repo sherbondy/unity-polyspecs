@@ -163,8 +163,8 @@ namespace PolySpecs.Checks.Editor
                     if(success)Assert.That(File.ReadAllText(Run()),Is.EqualTo(expected.ToString()));
                     else Assert.Throws<InvalidDataException>(()=>Run());
                     Assert.That(calls,Is.EqualTo(expected));
-                    Assert.That(File.ReadAllText(file),Is.EqualTo(expected==1?log:retry));
-                    if(expected>1)Assert.That(File.ReadAllText(Path.ChangeExtension(file,"retry.log")),Is.EqualTo(log));
+                    Assert.That(File.ReadAllText(file),Is.EqualTo(LensBuild.SafeExportLog(expected==1?log:retry)));
+                    if(expected>1)Assert.That(File.ReadAllText(Path.ChangeExtension(file,"retry.log")),Is.EqualTo(LensBuild.SafeExportLog(log)));
                 }
                 finally{if(Directory.Exists(dir))Directory.Delete(dir,true);}
             }
@@ -181,6 +181,15 @@ namespace PolySpecs.Checks.Editor
             Check(0,analytics+"\n"+fatal,"",1,false);
             Check(0,analytics+" during export","",1,false);
             Check(1,analytics,"",1,false);
+            const string prefix="E 03:40:21.259 StudioKit/Analytics/Src/Blizzard/SCATokenProvider.cpp:58 Es::Blizzard::SCATokenProvider::onReadyRead] Failed to fetch SCA token: ";
+            const string partial=prefix+"[json.exception.parse_error.101] parse error at line 1, column 10: last read: sample";
+            Assert.AreEqual(prefix+"[response removed]\r\n"+fatal,LensBuild.SafeExportLog(partial+"\r\n"+fatal));
+            Check(0,partial+"\n"+partial,"",2,true);
+            Check(0,partial,partial,2,false);
+            Check(0,partial+"\n"+fatal,"",1,false);
+            Check(0,partial.Replace("Blizzard/","Exporter/"),"",1,false);
+            Check(0,prefix+"Unknown failure","",1,false);
+            Check(1,partial,"",1,false);
         }
 
         [Test]

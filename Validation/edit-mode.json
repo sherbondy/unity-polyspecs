@@ -55,6 +55,50 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.CompilerLocationChecks.RecognizeDefaultAssemblyAndSourceReferences",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CompilerLocationChecks.SelectCompilerFromRunningEditor",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CompilerLocationChecks.UncertainIdentityOrConfigurationRemainsAnError(Forced)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CompilerLocationChecks.UncertainIdentityOrConfigurationRemainsAnError(ForeignHeader)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CompilerLocationChecks.UncertainIdentityOrConfigurationRemainsAnError(LongerIdentifier)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CompilerLocationChecks.UncertainIdentityOrConfigurationRemainsAnError(MissingSetting)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CompilerLocationChecks.UncertainIdentityOrConfigurationRemainsAnError(OtherAssembly)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CompilerLocationChecks.UncertainIdentityOrConfigurationRemainsAnError(OtherComponent)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CompilerLocationChecks.UncertainIdentityOrConfigurationRemainsAnError(OtherFile)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CompilerLocationChecks.UncertainIdentityOrConfigurationRemainsAnError(OtherObject)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.CompilerLocationChecks.UncertainIdentityOrConfigurationRemainsAnError(RepeatedScript)",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ControlFlowChecks.CaptureLoopsAndUnwindPaths",
       "result": "Passed"
     },
@@ -539,6 +583,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.SavedScriptsAndBodiesKeepSeparateRegistrationOrders",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.UnknownLayoutOrInvalidScriptPointerFallsBack(25,0,0)",
       "result": "Passed"
     },
@@ -559,11 +607,35 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.PreparedPlayerChecks.PreparationRequiresEachRequestedSceneInTheCurrentBuild",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PreparedPlayerChecks.RecheckTheManifestAndSceneSetOnEveryExport",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PreparedPlayerChecks.RejectAClosedPlayerAndLeaveTheCallersOptionsAlone",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PreparedPlayerChecks.RejectInvalidSceneCollectionsBeforeBuilding",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PreparedPlayerChecks.SceneProcessingAcceptsAllRequestedPathsAndExtraCallbacks",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.SceneObjectChecks.VolumeLookupFollowsTheSelectedScene",
       "result": "Passed"
     },
     {
       "name": "PolySpecs.Checks.Editor.SceneOrderChecks.PrefabInstancesRetainTheirOwnContactOrder",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SceneOrderChecks.SavedPhysicsIncludesShapesAndJointsWithoutChangingPlanarRanks",
       "result": "Passed"
     },
     {
@@ -580,6 +652,10 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.SceneOrderChecks.ScenesWithoutLocalOverridesUseTheEditorOrdering(ZeroId)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SceneOrderChecks.ScriptRecordsResolveOldAndNewPrefabReferencesWithoutChangingContactOrder",
       "result": "Passed"
     },
     {

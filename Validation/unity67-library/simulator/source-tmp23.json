@@ -1,0 +1,285 @@
+{
+  "label": "source-tmp23",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sourcetmp23",
+  "packageSha256": "79d3ce987a27553c9138ab1120bf5476a360ba4a39fe01d37c9f20966988ba22",
+  "scriptSha256": "7840e3f3eddfbd2b84b6e9ec408e23c7281c4a55af0dd55dc6726266e5f945fc",
+  "packageBytes": 4293492,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 14,
+  "nativeBytes": 1207640,
+  "objects": 4,
+  "scripts": 3,
+  "methods": 909,
+  "diagnostics": [
+    "PS003",
+    "PS110",
+    "PS327",
+    "PS171",
+    "PS325",
+    "PS171",
+    "PS171",
+    "PS325",
+    "PS325",
+    "PS325",
+    "PS167",
+    "PS324",
+    "PS153",
+    "PS327",
+    "PS103",
+    "PS103",
+    "PS103",
+    "PS103",
+    "PS103",
+    "PS103",
+    "PS103",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "23 - Animating Vertex Attributes ready | 4 objects | 0 meshes | 909 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 4 objects",
+    "Project 4 active, 3 scripts, 0 renderers, 0 duplicate paths, 0 generated, 1.0000s sampled"
+  ],
+  "usage": {
+    "id": "901dd4a6e1f13c399f909a108ff47d2301aa32c748ebb3637a51eecadf1ab66f",
+    "slots": 1011,
+    "methods": 909,
+    "bits": "A+X+R75//f/7v///YGD4HwAAuP6ef/3m/3//H+3/f9g/sgD5P0b4ph/e/98/ePf//+6/DwL//j9AxP///////////x9gfvb/BwAQSAD+YFJ0AB8EgAAAgKd//2fuhwPYAgJADgEAoEAHBg8AMHggAAIAEAAAAACAAAAAAAAACIDOL/8+/E8vAX4//3+EDgDw/5gdwH82Dwzff3vkAfAdZdT/DQ4OBPAi/7/P/3gAAAACRAD+AULBJAMCIAAAAAAAABoAQz7Afn4DAAAEGAAKAAAAgAEAwGEAfgAAhyEAAAEAAAAAAAAoAAAAAAAAAAAA",
+    "siteDeclarations": 1011,
+    "reached": 513,
+    "emittedMethods": 909,
+    "entered": 286,
+    "enteredPublicDeclarations": 143
+  },
+  "playback": {
+    "sample": "23 - Animating Vertex Attributes",
+    "timeline": [
+      {
+        "frame": 1,
+        "sha256": "550726392a2da4dd89df5bc3099b8f632647df5f73b29e8e038cf996d10f3c89",
+        "unity": 4,
+        "lens": 4,
+        "compared": 4,
+        "withinTolerance": 4,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0,
+        "maxDegrees": 0,
+        "maxScale": 0,
+        "geometry": {
+          "unity": {
+            "meshes": 1,
+            "vertices": 104,
+            "indices": 156,
+            "sha256": "9ae287d3afbeef221fb67a0350853240a391448cc18dc9d03e70b3c91f1e81d1"
+          },
+          "lens": {
+            "meshes": 1,
+            "vertices": 104,
+            "indices": 156,
+            "sha256": "b436c372b5f739ae7802d2f77f579bdc1cd582f949090f7b7fb10f25a84479d6"
+          },
+          "compared": 1,
+          "matches": {
+            "position": 1,
+            "uv": 0,
+            "color": 1,
+            "topology": 1
+          },
+          "exact": 0
+        }
+      },
+      {
+        "frame": 15,
+        "sha256": "550726392a2da4dd89df5bc3099b8f632647df5f73b29e8e038cf996d10f3c89",
+        "unity": 4,
+        "lens": 4,
+        "compared": 4,
+        "withinTolerance": 4,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0,
+        "maxDegrees": 0,
+        "maxScale": 0,
+        "geometry": {
+          "unity": {
+            "meshes": 1,
+            "vertices": 104,
+            "indices": 156,
+            "sha256": "817ddc23f743b2eeb3cb346a66c3867fa0fef65018fd2c0baf634ea1cb9e4aa3"
+          },
+          "lens": {
+            "meshes": 1,
+            "vertices": 104,
+            "indices": 156,
+            "sha256": "6a9c7b9875729fd154674480a93fe1190279515984755fa641bc55ba69356452"
+          },
+          "compared": 1,
+          "matches": {
+            "position": 1,
+            "uv": 0,
+            "color": 1,
+            "topology": 1
+          },
+          "exact": 0
+        }
+      },
+      {
+        "frame": 30,
+        "sha256": "550726392a2da4dd89df5bc3099b8f632647df5f73b29e8e038cf996d10f3c89",
+        "unity": 4,
+        "lens": 4,
+        "compared": 4,
+        "withinTolerance": 4,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0,
+        "maxDegrees": 0,
+        "maxScale": 0,
+        "geometry": {
+          "unity": {
+            "meshes": 1,
+            "vertices": 104,
+            "indices": 156,
+            "sha256": "efd564c73bfaa07857585a3374ee354ee8d0c938484f8abbd47068a8fa658a68"
+          },
+          "lens": {
+            "meshes": 1,
+            "vertices": 104,
+            "indices": 156,
+            "sha256": "17ef330b23d37dd5c0a53e7cb3f06d057cbef1f1ec96e62b8308fbf12e544296"
+          },
+          "compared": 1,
+          "matches": {
+            "position": 1,
+            "uv": 0,
+            "color": 1,
+            "topology": 1
+          },
+          "exact": 0
+        }
+      },
+      {
+        "frame": 45,
+        "sha256": "550726392a2da4dd89df5bc3099b8f632647df5f73b29e8e038cf996d10f3c89",
+        "unity": 4,
+        "lens": 4,
+        "compared": 4,
+        "withinTolerance": 4,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0,
+        "maxDegrees": 0,
+        "maxScale": 0,
+        "geometry": {
+          "unity": {
+            "meshes": 1,
+            "vertices": 104,
+            "indices": 156,
+            "sha256": "306ae4984ac2877f7aa8fc24e547cf7ed3dc8c17abdb5ea85ac083dad06d2435"
+          },
+          "lens": {
+            "meshes": 1,
+            "vertices": 104,
+            "indices": 156,
+            "sha256": "0cd4ee3f8fc827ed1700a63bae77bc326263731a45a517619a7da392c8188a2d"
+          },
+          "compared": 1,
+          "matches": {
+            "position": 1,
+            "uv": 0,
+            "color": 1,
+            "topology": 1
+          },
+          "exact": 0
+        }
+      },
+      {
+        "frame": 60,
+        "sha256": "550726392a2da4dd89df5bc3099b8f632647df5f73b29e8e038cf996d10f3c89",
+        "unity": 4,
+        "lens": 4,
+        "compared": 4,
+        "withinTolerance": 4,
+        "unmatchedUnity": 0,
+        "unmatchedLens": 0,
+        "maxPosition": 0,
+        "maxDegrees": 0,
+        "maxScale": 0,
+        "geometry": {
+          "unity": {
+            "meshes": 1,
+            "vertices": 104,
+            "indices": 156,
+            "sha256": "0c0ace5a6831a6224d7b7c110a68e72c0e376478f2d9ac90c87fd2f9523479ee"
+          },
+          "lens": {
+            "meshes": 1,
+            "vertices": 104,
+            "indices": 156,
+            "sha256": "e30b9aef2e9ba43d84d3c86d318dd98987778cc141b03daca2af84f93a0281eb"
+          },
+          "compared": 1,
+          "matches": {
+            "position": 1,
+            "uv": 0,
+            "color": 1,
+            "topology": 1
+          },
+          "exact": 0
+        }
+      }
+    ],
+    "seed": 123456789,
+    "sourceSha256": "82254ebd51a288a14af09d5b15cdbf7150cdabc1938daead04a1cd4419bd0808",
+    "probeSha256": "18d935e6caa9693ea99c307d7d19cde14851f5e075b14e3e9e6e96220469e9f1",
+    "frames": 60,
+    "unity": {
+      "runner": "Play Mode",
+      "boundary": "PostLateUpdate",
+      "graphics": "Metal",
+      "width": 640,
+      "height": 480,
+      "endFrames": 0,
+      "renderFrames": 60,
+      "initial": 4.267061117328044,
+      "rendered": 60,
+      "active": 4,
+      "scripts": 7,
+      "renderers": 0,
+      "sha256": "0566ac90758cc7aec74144c14b39ed46d247d14c69833966fe03283be154c2a0"
+    },
+    "lens": {
+      "active": 4,
+      "scripts": 3,
+      "renderers": 0,
+      "duplicates": 0,
+      "presentation": 0,
+      "playerPrepared": false,
+      "playerRankedScripts": 0,
+      "playerRankedPhysics": 0,
+      "sha256": "550726392a2da4dd89df5bc3099b8f632647df5f73b29e8e038cf996d10f3c89"
+    },
+    "compared": 4,
+    "withinTolerance": 4,
+    "unmatchedUnity": 0,
+    "unmatchedLens": 0,
+    "maxPosition": 0,
+    "maxDegrees": 0,
+    "maxScale": 0,
+    "clock": {
+      "samples": 60,
+      "seconds": 0.05328874999997879,
+      "sha256": "19e9d28d4bca90585a31ca46fea1a38977d2b9f3c6c5f1749583b833b4121613"
+    },
+    "geometry": true,
+    "traceSha256": "e62fd01e44341616aa6637b649fe405a0a41e3241a6cf688a12bb1dd9290713d"
+  }
+}

@@ -30,6 +30,16 @@ namespace PolySpecs.Editor
             {138,typeof(FixedJoint)},{143,typeof(CharacterController)},{144,typeof(CharacterJoint)},
             {145,typeof(SpringJoint)},{153,typeof(ConfigurableJoint)},{154,typeof(TerrainCollider)}
         };
+        // Read the same class IDs in text scenes and binary player levels.
+        // A component outside these families is never a 3D registration.
+        static readonly Dictionary<Type,int> SpatialClasses=PhysicsTypes.Where(pair=>
+            pair.Value==typeof(Rigidbody)||typeof(Collider).IsAssignableFrom(pair.Value)||
+            typeof(Joint).IsAssignableFrom(pair.Value)).ToDictionary(pair=>pair.Value,pair=>pair.Key);
+        internal static int SpatialClass(Component instance)=>
+            instance!=null&&SpatialClasses.TryGetValue(instance.GetType(),out var id)?id:0;
+        internal static bool SavedClass(int id)=>id==114||
+            PhysicsTypes.TryGetValue(id,out var type)&&SpatialClasses.ContainsKey(type);
+
         static string Key(Type type)=>ScriptCompiler.ModuleName(type.Assembly)+"|"+type.FullName;
         sealed class Entry
         {

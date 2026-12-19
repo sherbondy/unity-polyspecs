@@ -1,8 +1,10 @@
 # Current release
 
-PolySpecs 0.48.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
+PolySpecs 0.49.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
 
-[Load Unity 6.7 AssetBundles](AssetBundles.md). Keep scripts used only by prefabs with the [bundle manifest](Build.md#include-types-used-by-assetbundles), then [step through a delivery](AssetBundles.md#follow-a-prefab-through-a-load) to see how references and events behave on independent clones. Seven focused tests compare 1,249 values with Unity Play Mode, the macOS player and the Lens Studio Simulator. The [content matrix](AssetBundles.md#choose-content-and-compression) lists limits on types, shaders and stripped bundles.
+[Test a Unity package](Packages.md#try-a-dependency) in a standalone Lens. A prepared [Unity player](Build.md#reuse-a-desktop-player-across-exports) lets you reuse the same scene list, scripts and font assets across several exports. [Compare 84 original scenes](Packages.md#compare-the-scenes), [inspect a dynamic font](Text.md#inspect-the-font-pages) as it adds pages and check [frame times](Performance.md#compare-library-scenes) for six library examples.
+
+[Replay a crane drop](Physics.md#replay-a-drop) in a saved scene and on an instantiated copy. The native solver uses a hinge’s local axis to orient its constraints. Both setups match Unity’s first contact step and score across 240 release times each.
 
 ## Compatibility at a glance
 
@@ -10,20 +12,20 @@ PolySpecs 0.48.0 includes the Unity bridge, XR integration and 22 editable sampl
 
 Top priorities include [2D physics](Physics.md#read-the-comparisons) · [Happy Harvest](Projects.md#happy-harvest) · [On-device frame times](Device.md#record-useful-evidence).
 
-Unity 6000.7.1f1 passed 188 [Edit Mode](../Validation/edit-mode.json) and 73 [Play Mode](../Validation/play-mode.json) checks. The 22 signed [Arcade builds](../Validation/arcade.json) range from 0.94 to 2.23 MB. The benchmark also includes results from earlier Unity versions.
+Unity 6000.7.1f1 passed 207 [Edit Mode](../Validation/edit-mode.json) and 73 [Play Mode](../Validation/play-mode.json) checks. The 22 signed [Arcade builds](../Validation/arcade.json) range from 0.94 to 2.23 MB. The benchmark also includes results from earlier Unity versions.
 
-In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.05 fps with native Box2D and 29.79 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 29.97 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged 30.02 fps with a frame p95 of 35.75 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
+In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.05 fps with native Box2D and 29.79 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 29.97 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged 30.03 fps with a frame p95 of 35.78 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
 
 The [Updraft flight](Performance.md#inspect-a-flight) completed three deliveries in the Simulator. It missed the 30 fps average target at **29.01 fps** over 261 intervals. Frame p95 was 37.20 ms, above the 33.3 ms budget. Device performance remains a separate check.
 
-The [original package scenes](Packages.md#compare-the-scenes) use Unity 6000.2.6f2 for both references. Each score includes all 84 scenes.
+The [original package scenes](Packages.md#compare-the-scenes) use Unity 6000.7.1f1 for both references. Each score includes all 84 scenes.
 
 | Unity reference | Matched | Differed | Export blocked | No reference |
 | --- | --- | --- | --- | --- |
-| macOS player (Metal) | 83 / 84 (98.8%) | 0 | 0 | 1 |
-| Editor Play Mode | 72 / 84 (85.7%) | 12 | 0 | 0 |
+| macOS player (Metal) | 80 / 84 (95.2%) | 2 | 1 | 1 |
+| Editor Play Mode | 57 / 84 (67.9%) | 26 | 1 | 0 |
 
-The [focused clients](Packages.md#what-ran-in-the-simulator) ran 2,145 checks across 25 programs and 19,263 measurements. A matching trace covers only the tested actions.
+The [focused clients](Packages.md#what-ran-in-the-simulator) ran 2,627 checks across 27 programs and 23,791 measurements. A matching trace covers only the tested actions.
 
 ### Remaining checks
 

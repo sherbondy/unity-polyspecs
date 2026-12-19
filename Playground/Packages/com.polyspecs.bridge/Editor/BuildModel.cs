@@ -117,8 +117,10 @@ namespace PolySpecs.Editor
         public bool bluetoothGamepad;
         /// <summary>Include the enabled Build Settings scenes in a single standalone Lens, starting in the active scene.</summary>
         public bool includeBuildScenes;
-        /// <summary>Run a temporary desktop player build before exporting saved scenes. Unity runs the project's normal build callbacks. Off by default.</summary>
+        /// <summary>Run a clean temporary desktop player build before exporting saved scenes. Unity rebuilds cached player data and runs the project's build callbacks. Off by default.</summary>
         public bool runUnityBuild;
+        /// <summary>Reuse a desktop player built by LensBuild.PreparePlayer for one or more standalone exports.</summary>
+        [NonSerialized] public PreparedPlayer preparedPlayer;
         /// <summary>Optional path to the top-level text .manifest produced by BuildPipeline.BuildAssetBundles. Keep scripts required only by bundled assets.</summary>
         public string assetBundleManifestPath="";
         /// <summary>Optional additional scene asset paths for a smaller bundle. Published build indices are preserved.</summary>
@@ -226,6 +228,8 @@ namespace PolySpecs.Editor
         public string playerTarget;
         /// <summary>True after Unity successfully ran a temporary player build before capture.</summary>
         public bool playerPrepared;
+        /// <summary>How many scenes Unity prepared before this export. Zero means no player build was used.</summary>
+        public int preparedSceneCount;
         /// <summary>Number of authored scripts matched to the serialized player for equal-priority callback ordering.</summary>
         public int playerRankedScripts,playerRankedPhysics;
         /// <summary>Reachable C ABI entry points and device library digest. Zero imports can still require the native Marshal heap.</summary>
@@ -279,7 +283,7 @@ namespace PolySpecs.Editor
         internal BuildReport BeginAttempt(int number)
         {
             var next=new BuildReport{
-                attempts=number,playerPrepared=playerPrepared,playerTarget=playerTarget
+                attempts=number,playerPrepared=playerPrepared,playerTarget=playerTarget,preparedSceneCount=preparedSceneCount
             };
             foreach(var issue in issues)next.Add(issue.severity,issue.code,issue.path,issue.message);
             return next;

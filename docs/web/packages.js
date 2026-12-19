@@ -62,7 +62,15 @@ function restore(){
     for(const key of fieldNames)form.elements[key].value=url.searchParams.get(key)||'';
     for(const select of form.querySelectorAll('select'))if(select.selectedIndex<0)select.selectedIndex=0;
     filter(target,true);
-    if(target?.hidden){form.reset();filter(target,true);save(target)}
+    if(target?.hidden){
+        // A paired trace can have a different outcome. Keep any compatible
+        // filters so a reader can inspect the same package in both runners.
+        if(target.dataset.library!==form.elements.library.value)form.elements.library.value='';
+        if(target.dataset.result!==form.elements.result.value)form.elements.result.value='';
+        if(!names[rows.indexOf(target)].includes(search.value.trim().toLocaleLowerCase()))search.value='';
+        filter(target,true);
+        save(target);
+    }
 }
 function change(){filter();save()}
 form.addEventListener('submit',event=>event.preventDefault());
@@ -86,7 +94,13 @@ for(const row of rows)row.addEventListener('toggle',()=>{
 });
 clear.addEventListener('click',()=>{form.reset();change();search.focus()});
 window.addEventListener('popstate',restore);
-window.addEventListener('hashchange',()=>{if(linked())restore()});
+window.addEventListener('hashchange',()=>{
+    const row=linked();
+    if(row){
+        restore();
+        row.querySelector('summary').focus({preventScroll:true});
+    }
+});
 chooser.hidden=false;
 filters.hidden=false;
 restore();

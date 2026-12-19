@@ -94,16 +94,74 @@ namespace PolySpecs.Editor
 #else
         static bool HasSceneId(Component value)=>value.GetInstanceID()>0;
 #endif
-        // Explicit execution order takes precedence over this tie-break.
-        // EntityIds can change on every reload. Keep the stable traversal
-        // order (scene, hierarchy, component) when a serialized player rank
-        // is unavailable. Only permute the matched slots within each scene.
+#if UNITY_6000_7_OR_NEWER
+        // Scripts, actors, shapes and constraints register independently.
+        // A hierarchy move need not renumber the saved component.
+        // Compare only IDs from the same scene. A prefab source ID belongs
+        // to another file. Never use it as an instance's registration rank.
+        static void SavedComponentOrder((Component instance,Scene scene,JObject row)[] slots,bool physics,
+            Dictionary<Scene,Dictionary<Component,long>> resolved,BuildReport report,
+            Dictionary<Scene,Dictionary<(ulong,ulong),ulong>> localIds)
+        {
+            if(slots.Length<2)return;
+            var candidates=Enumerable.Range(0,slots.Length).Where(i=>{
+                var item=slots[i];
+                return item.instance && (physics?PlayerOrder.SpatialClass(item.instance)!=0:item.instance is MonoBehaviour) &&
+                    !string.IsNullOrEmpty(item.scene.path) && item.scene==item.instance.gameObject.scene &&
+                    !(resolved.TryGetValue(item.scene,out var ranks) && ranks!=null && ranks.ContainsKey(item.instance));
+            }).GroupBy(i=>(scene:slots[i].scene,shape:slots[i].instance is Collider,joint:slots[i].instance is Joint))
+                .Where(group=>group.Count()>1).ToArray();
+            if(candidates.Length==0)return;
+            var instances=candidates.SelectMany(group=>group).Select(i=>slots[i].instance).ToArray();
+            var ids=new GlobalObjectId[instances.Length];
+            GlobalObjectId.GetGlobalObjectIdsSlow(instances,ids);
+            ulong SavedId(Scene scene,GlobalObjectId id)
+            {
+                if(id.identifierType!=2||id.targetObjectId==0)return 0;
+                if(!localIds.TryGetValue(scene,out var map)){
+                    try{
+                        var path=FileUtil.GetPhysicalPath(scene.path);
+                        if(System.IO.File.Exists(path)){
+                            using var stream=System.IO.File.OpenText(path);
+                            if(stream.Peek()=='%')map=SceneComponentIds(stream,true);
+                        }
+                    }catch(Exception error)when(error is System.IO.IOException||error is UnauthorizedAccessException){
+                        report.Warn("PS350",scene.path,"Cannot read the saved component order. Using traversal for unresolved instances.");
+                    }
+                    localIds[scene]=map;
+                }
+                // An unchanged binary scene can use its direct object IDs.
+                if(map==null)return !scene.isDirty&&id.targetPrefabId==0?id.targetObjectId:0;
+                return map.TryGetValue((id.targetPrefabId,id.targetObjectId),out var local)?local:0;
+            }
+            int offset=0;
+            foreach(var group in candidates){
+                var saved=new List<(int index,ulong fileId)>();
+                foreach(int index in group){
+                    var fileId=SavedId(slots[index].scene,ids[offset++]);
+                    if(fileId!=0)saved.Add((index,fileId));
+                }
+                // Unity writes a 3D class together, then orders that class by
+                // local file ID. Reordering constraints changes solver results
+                // even with identical initial transforms and body order.
+                var ordered=saved.OrderBy(x=>physics?PlayerOrder.SpatialClass(slots[x.index].instance):0)
+                    .ThenBy(x=>x.fileId).Select(x=>slots[x.index]).ToArray();
+                for(int i=0;i<saved.Count;i++)slots[saved[i].index]=ordered[i];
+            }
+        }
+#endif
+        // Explicit execution order takes precedence. Player ranks win over
+        // saved script order. Preserve traversal for other slots on 6.4+.
+        // EntityIds can change on every reload.
         internal static void RegistrationSequence(
             List<(Component instance,Scene scene,JObject row)> sceneScripts,
             List<(Component instance,Scene scene,JObject row)> scenePhysics,
             PlayerOrder player,BuildReport report)
         {
             var resolved=new Dictionary<Scene,Dictionary<Component,long>>();
+#if UNITY_6000_7_OR_NEWER
+            var localIds=new Dictionary<Scene,Dictionary<(ulong,ulong),ulong>>();
+#endif
             void Rank(List<(Component instance,Scene scene,JObject row)> records,bool physics)
             {
 #if UNITY_6000_4_OR_NEWER
@@ -125,9 +183,12 @@ namespace PolySpecs.Editor
                         if(matched.Length!=group.Count())
                             report.Warn("PS350",group.Key.path,"Matched "+matched.Length+" of "+group.Count()+
                                 (physics?" physics components":" scripts")+" to the player scene. Check for duplicate root names or build-time hierarchy changes. "+
-                                (physics?"Unmatched physics components retain hierarchy order.":"Unmatched scripts keep their default tie-break order."));
+                                (physics?"Unmatched physics components keep their default order.":"Unmatched scripts keep their default tie-break order."));
                     }
                 }
+#if UNITY_6000_7_OR_NEWER
+                SavedComponentOrder(slots,physics,resolved,report,localIds);
+#endif
                 for(int i=0;i<slots.Length;i++)slots[i].row["sequence"]=i+1;
             }
             Rank(sceneScripts,false);
@@ -147,6 +208,7 @@ namespace PolySpecs.Editor
             // Physics changes include inactive actors, Slide on steep
             // surfaces and penetration inside scaled convex hulls.
             data["physicsVersion"]=67;
+            data["mathVersion"]=67;
 #endif
             // Managed EntityId methods read the backing field of the installed
             // CoreModule. Match its layout even when both Editors share an SDK.
@@ -1132,9 +1194,16 @@ namespace PolySpecs.Editor
             var attached=go.GetComponents<Component>();
             if(Standalone)scripts.SceneComponents(n,attached);
             if(Standalone&&options.drawGizmos&&Selection.Contains(go))n["selected"]=true;
-            foreach(var c in attached)
+            for(int componentIndex=0;componentIndex<attached.Length;componentIndex++)
             {
+                var c=attached[componentIndex];
                 if(!c){
+#if UNITY_6000_7_OR_NEWER
+                    if(RetiredModule.Covered(go,componentIndex)){
+                        report.Warn("PS479",path,"Unity removed TouchInputModule. Using the enabled UI input module on this EventSystem.");
+                        continue;
+                    }
+#endif
                     if(options.mode==BuildMode.Standalone)report.Error("PS200",path,"Missing component or MonoBehaviour script.");
                     else report.Warn("PS200",path,"Missing component or MonoBehaviour script.");
                     continue;

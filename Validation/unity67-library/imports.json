@@ -1,0 +1,237 @@
+{
+  "hdrp": {
+    "packages": {
+      "Damage Numbers Pro": {
+        "archives": [
+          "6fd248d8735b5aa709e91bc2044b0652ba8cadff185a407dc6747825d15d232f"
+        ],
+        "changed": {},
+        "exact": 256,
+        "files": 256,
+        "installedSha256": "3616ce1b74a3ea85b0fbaf2dda60de31134f7ef73c83fbed176f89cf0f1ba741",
+        "matched": {
+          ".asmdef": 1,
+          ".cs": 41,
+          ".prefab": 62,
+          ".unity": 6
+        },
+        "retiredEditorFiles": 0,
+        "scenes": {
+          "dnphdrp": "150ecb00f5b4f6398260ce606b733c035eb019836b51c9a3e97621d1b119ec8d"
+        }
+      },
+      "TextMesh Pro": {
+        "archives": [
+          "407cb668cdda07b1535048fd176cf89c951b469f098734217501ef1651264194",
+          "072b388b91c179c8419a447c47e1af97b07a5dd0009fbc2b7da5c50b60f43b42"
+        ],
+        "changed": {
+          ".asset": 2,
+          ".mat": 3
+        },
+        "exact": 169,
+        "files": 174,
+        "installedSha256": "1d8e77c8dbccbf98edf8282b3e5d89b519741cab3a1e7a575391f77d12a4c243",
+        "matched": {
+          ".cs": 34,
+          ".prefab": 3,
+          ".unity": 31
+        },
+        "package": {
+          "files": 250,
+          "scripts": 120,
+          "treeSha256": "e649bfbe07b4600e110dc99b2d020c7621ae40a7ab200685c1983598d1c51bbc",
+          "version": "2.7.0"
+        },
+        "retiredEditorFiles": 0,
+        "scenes": {
+          "tmp28": "fa4aa2c8b01d52d0fcbe52a6877397782444efdcf682404c835645e7b6322674"
+        }
+      }
+    },
+    "pipeline": "com.unity.render-pipelines.high-definition",
+    "unity": "6000.7.1f1",
+    "version": "17.7.0"
+  },
+  "primary": {
+    "packages": {
+      "DOTween": {
+        "archives": [
+          "958f67d4ba96c051567678f83478b076b61b6611062a0ed466cbbac5e660b024"
+        ],
+        "changed": {},
+        "exact": 21,
+        "files": 24,
+        "installedSha256": "ec21ba61fee214f5ce7610f0c3c29bfd46d19120316466c144fc6ca1918cbfe7",
+        "matched": {
+          ".cs": 9,
+          ".dll": 2
+        },
+        "retiredEditorFiles": 3,
+        "scenes": {}
+      },
+      "Damage Numbers Pro": {
+        "archives": [
+          "6fd248d8735b5aa709e91bc2044b0652ba8cadff185a407dc6747825d15d232f"
+        ],
+        "changed": {
+          ".mat": 7
+        },
+        "exact": 249,
+        "files": 256,
+        "installedSha256": "b28fa912396f8b80140fad6dd95058e18ff0d40aa1f9c08935b93f28ce9c2168",
+        "matched": {
+          ".asmdef": 1,
+          ".cs": 41,
+          ".prefab": 62,
+          ".unity": 6
+        },
+        "retiredEditorFiles": 0,
+        "scenes": {
+          "dnp2": "06eeff8f0768b30ace6cf601bd602f4e96c06451f9d13e0e37caa83430f629b8",
+          "dnp3": "35895ae48cfc0434830b40662482f183d86be7dfde18326da8f1a2a305317d67",
+          "dnpcode": "95604b6185ab4f5533fdff8d26e2c507fc7e595b6a2e3e0f989d1312489170ce",
+          "dnphdrp": "150ecb00f5b4f6398260ce606b733c035eb019836b51c9a3e97621d1b119ec8d",
+          "dnpui": "e5d6d178a1be2bfa8beb9169cd96eb3147e067eac2738ecf563fc655119f5367",
+          "dnpurp": "abda19de6296904bca1d77d9710ee414ae6d013a2f045f182c5093015311830e"
+        }
+      },
+      "Final IK": {
+        "archives": [
+          "fd98547fa4ca6b7f2c0f7f634f0f3affa31bc3f980df3900bf53523a9ef10555"
+        ],
+        "changed": {
+          ".mat": 25
+        },
+        "exact": 493,
+        "files": 518,
+        "installedSha256": "9414dea2bbc5c2ea68f1a734dff6399341cc0397025d9dd1cc14431a161b044a",
+        "matched": {
+          ".cs": 254,
+          ".prefab": 5,
+          ".unity": 65
+        },
+        "retiredEditorFiles": 0,
+        "scenes": {
+          "absorb": "a5ffdac51d613fb218ae3d5eadf5f615e745b31c884b83ac18a2c0e02cf75587",
+          "amp": "68c75a078f36e3986e193308ebce0d5e22078693d30607daeafe3616366258a7",
+          "avoid": "65d8ee6bc4ababad5df7aa1a25ae5cc9eb622307e071aad643ea234d7b53238a",
+          "baker": "5d47ac495aa92b765654c86bcc544f310bd8855f5cbba3fc0e124b50204591eb",
+          "bakerfull": "0935870af12d0d4a1a07c97a8624f76b3b9205cb377830ac792172dd11da07c7",
+          "bakerlimb": "3cd368ad573dbc763ef923a03810f7632dc58728d4f4b6e7a47b029a744f539a",
+          "biped": "fcbeb87d053ed140e3b048d08886cb33e37c0fb1e2a50c97c417ab44e809bb2e",
+          "body": "6ceb52e89c1326b5c87084b6ad2c51063e614114b696e242597f19e7b00a4c77",
+          "carry": "865cad244001c9f00940826a105de479cf6b8b1d5ed0c5d0e8936080be70681a",
+          "ccd": "6ef1abb569b0604d416c424983e2c133225c129ca9864f09b698923c5e894ce2",
+          "ccd2": "4a6803588e2c006be5ec29f292c0685bfb2bd4858b5f91429e3ba28e4731fa52",
+          "chain": "2e972bb49552b567e01e0329e5059b6bc3ee630076e31341e4103e0147ea4957",
+          "doll": "1ff8851824353da9405590b75b891cd2609a8471d32001b5ef8c917603cf47e4",
+          "drive": "79013e388ae017c57b9484ff5dbb4ec7ca27c4c2a965e01eafe40522694c2c79",
+          "fab": "a5c81d9f264105f5f791f1685b22e02355b8f0240a9a717533ef9d2d5c47935b",
+          "fab2": "2ef971180bf491303cd8104b1c9e12dc1b482c8bbacf62394fb9c568d2231912",
+          "finger": "f3c66982a2b1783b2ccf22005c5340f4665b59a63698955b03a7c77df43b4b7c",
+          "ground": "c65985c98eea9c755d1832abb90ea89b6d732bb7648bea0b2bca6f55c2825040",
+          "hands": "d8e9d4a2c4fec68506856c3b231bd90159a622d4bead1c5f6fa453e359367030",
+          "head": "ec0c958e90c95de0ba08cd731b63a1c2e48340eb271f62ef10bd8ba82559a583",
+          "holding": "731fd0596e6a18cf998c8a04e71b653663c93ffcf9d37f71631ec952f160cc3f",
+          "human": "80784ded8ecdd74a0c2c8a9f6c8de8b34421fd1914db5597e4546a1d5e3556ea",
+          "inertia": "5206acbd571e5581010a357da66006535f7501ef48fe4addd7c452346da0b33a",
+          "interaction": "a63b55c0db677de5a1d356302a27114862c74a7120ba18e3a7838a1b25aa6c2e",
+          "interactother": "d9c2bc78f481ea97b51bf7c5a266102b4d1212aae27c52f02356f06c0a8dbb96",
+          "kick": "5534fc6e7231faa090d67fd49e4a0065d70630888df72755e0ecd0f183af7e17",
+          "leg": "3e138b3bab95f9f15b87a1bf0cdbbc957538feb5b95e53be13e6594a7115e0bb",
+          "limit": "68ff399a6416426523cc57bb1ee8dd14c13858f6e72132e31dfe0c9767efccff",
+          "look": "f6c41c41434458c702af9f136d984bd83d31cd0cceb974332a7f9e26c053a430",
+          "offset": "50065c6e8fcc0cb59cb122911506ea7531d58a3e39ca62df3e887b1ce24da954",
+          "offset2": "f847d19b8ac5a236988411b90667155fcfa2b375a0252b9b4a6d893748d594ca",
+          "pickup": "32bbe16b1ebfaa8264b50ec91bcc1b79a85a1a9f3d051d08ea858ee46f425eaa",
+          "prop": "182b3969fb3f05c7ca5f22b83df402e71296eea3e2a2e72488ee552480b1badc",
+          "ragdoll": "16e15abf5153e45d39e31f6a232179d3990baa58100f4a0ada3fc27959b12fd0",
+          "root": "fbbe173309d641e3be3907efcb44d7082b286c60fa98181ab2d7f25fda98af8b",
+          "sensor": "7e2581ae4294ae0b63062fa2a7f743e2d464a9941cc2d1b4f64b245cddd8056b",
+          "shoulder": "184b1a3be8cca13a95dd6ce3f8f18b5bc725b9b6bf13522e56572443a1eefe39",
+          "spider": "76ed74090faf045a0cfed70c1a46823c62465086797225f596f2a5600338fc86",
+          "terrain": "e61ac238934ad76ad7917b84fcbaeb22dbf32ab74727c18131d2bbb5a9c6f025",
+          "vr": "28723830a65ac3c2bdb84a0ade82204cf40644eb37fa904302f4f97eb5a7026f",
+          "vrcal": "32a0eff22605f9dadf9e97106248d2e8b40deedafadcf24f05f1c9ae6770a3b1",
+          "vrcontrol": "82f149fc8ed4a70b243ea6c1f1495fffe6829c824f5e8b14a8fda6cc3406c265",
+          "vrfloor": "ca8b68860b61037b677717a24ca130f6e1750c88113f1126d18272e9b9797e65",
+          "vrmocap": "f1e589e1c9722b3b582c048692a5690d07b9341e7fb3fd19082c242cd5fd8ea8",
+          "vrmove": "bdb63e172f4967e6796f9498b13a14fd4301fab3c5cd059eea31644a214465b8",
+          "vrtwist": "23a070cc68db14830d923446e23cb33627dca7d1d2c4134690f98a00f2a7cf7c",
+          "walk": "8f01489856e1417880b515dc4a19781e757f0d7a61f8bf2fc2d459517bebb819",
+          "walls": "e1e4efa28342e86e553f372d6520d9b3e5277b0585c652ded4493adc5e27a8a3"
+        }
+      },
+      "TextMesh Pro": {
+        "archives": [
+          "407cb668cdda07b1535048fd176cf89c951b469f098734217501ef1651264194",
+          "072b388b91c179c8419a447c47e1af97b07a5dd0009fbc2b7da5c50b60f43b42"
+        ],
+        "changed": {
+          ".asset": 5,
+          ".mat": 4
+        },
+        "exact": 165,
+        "files": 174,
+        "installedSha256": "e07b9fd2a95e011ae2fdb7b71b24d7e758b0318d07f55115a37fd3fb28b44346",
+        "matched": {
+          ".cs": 34,
+          ".prefab": 3,
+          ".unity": 31
+        },
+        "package": {
+          "files": 250,
+          "scripts": 120,
+          "treeSha256": "e649bfbe07b4600e110dc99b2d020c7621ae40a7ab200685c1983598d1c51bbc",
+          "version": "2.7.0"
+        },
+        "retiredEditorFiles": 0,
+        "scenes": {
+          "tmp01": "cdb80b42a580232c8d60f04e3c6d2cafbd2d99b57322a8a8b11008a1828d905e",
+          "tmp02": "317ec754c02a4eb508daf5c4a7f2329e18534ad4b9fd71cc8d6a33f468502685",
+          "tmp03": "bd892ffa1a656548b15e5edde17c64c298988dac71336c17c32294554aff9a55",
+          "tmp04": "0a01fb45fe50894c66c63c169b92aae766c4472f64cdae6b3eb986a00e7e25f9",
+          "tmp05": "83da37c6865a7fa31a32c67d73616406768afc72d9aee23b6b2fc6168dbd3887",
+          "tmp06": "737bfc9df61a0a0b57edcc55aae53778085e99d534886800f5498096c9f88f2a",
+          "tmp07": "e4ae928851c690246ce2fdd39464869889f6c4228603a68db2af20f21dbd91b5",
+          "tmp08": "05c6a6b85b52972b39cbb2eeb7aaee4b51793eeb1e627bdaeb5a21e7ca4802d4",
+          "tmp09": "ec6ab2d9e38290113e795c1b86735b64fe6d775200a3ef9092e9a745ad6b3bf0",
+          "tmp10": "d468902d557d03ae822e0b7ff2539b44c1a276c48d487a98163abcf4c5ca88ce",
+          "tmp11": "80010ddbda5e6b95f784abf21a58a5e90dfe41b5e525e2ae02c7c9c98cb7f9be",
+          "tmp12": "bb48a2600e7dfcaf5ad49d79b7fb83adb42451ce4b9f10fa00549b56eeb69231",
+          "tmp12a": "0fe20354a634ffb2f6cb41ca92cca582ee42079aebf340adb56c15372841a994",
+          "tmp13": "be93ce1673df9882b08c46468079bcf5b1b2701c0f30cee8769117a177f2c4cd",
+          "tmp14": "8893d1091228960c45ecc650a6f1a75a3e691319b3f9052b54126aaf77cd01bc",
+          "tmp15": "530947500e5ba5c6d173ee7efcf5c0854d7fa1dda030f7bf21a85b43c182364a",
+          "tmp16": "4246dd769fe6c6fbc5bef742e8e57e0cc906539867cdfa9ae61706cc65486b31",
+          "tmp17": "ca97ddbaae007aed4a31083590f6a2c4bb758bbc608f0d84409a9149301b7612",
+          "tmp18": "8aa2e52132a0d83bd1fb2a58604334b75700bf51a47b31136212c607cecaf515",
+          "tmp19": "349c3c87b99d67c912daab798392404603970eacb87dee2f3cea712cbd7a21b8",
+          "tmp20": "97a7bfb9ec437c5931e288ba8a635f6838ad12b51ca04447fe8c40481fc7c6a2",
+          "tmp21": "237c42e7460f753dad428fc6a52a175c48e85a462acf7eec70e654840c57a46f",
+          "tmp22": "7a79a85bc46a80489a62838e70a80f7bf90086836f2a5c828b0b7ec47530693a",
+          "tmp23": "82254ebd51a288a14af09d5b15cdbf7150cdabc1938daead04a1cd4419bd0808",
+          "tmp24": "ab9a5656b3914249c0e806b2ca7f8349f38eb2b51e5910b182148e0effc4376d",
+          "tmp24urp": "b8d7e0f4c3e326d70ccacd8439804047961d5e5f31f0d6843691a3ddf86175c3",
+          "tmp25": "2d79de75b0f4ffe3e0475337d140c52c24451ba2d7d23b2142daff275e781f4e",
+          "tmp26": "ee4ae9adad47b9f739e13e939febdb9f7e43b558c2d7227cb17375e410a314e2",
+          "tmp27": "101246bb9c509c6a08f4228e4e9ba07496089762fbc3ad0af67a293f84e0a1eb",
+          "tmp28": "fa4aa2c8b01d52d0fcbe52a6877397782444efdcf682404c835645e7b6322674",
+          "tmpbench": "fcb878e08ccd7df8361b9cb1a0c86fcf9d72547c3904b1d9247bd6bc9d5243d1"
+        }
+      },
+      "UniTask": {
+        "commit": "2e993ff18f28c931602a07292df0b0804eebef99",
+        "files": 357,
+        "scripts": 156,
+        "treeSha256": "f14aa01a815f3a9626656d7e2495b99930be414f8dde8db48ba536f068375de6",
+        "version": "2.5.11"
+      }
+    },
+    "pipeline": "com.unity.render-pipelines.universal",
+    "unity": "6000.7.1f1",
+    "version": "17.7.0"
+  },
+  "verifier": "4bd99a4499376182cf540e3e9e9048005beb6b5837c4b74ba2413fcebd587597"
+}

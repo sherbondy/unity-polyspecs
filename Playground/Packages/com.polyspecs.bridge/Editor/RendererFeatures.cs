@@ -18,7 +18,8 @@ namespace PolySpecs.Editor
         readonly Dictionary<object,JObject> occlusionProfiles=new Dictionary<object,JObject>();
         bool CaptureOcclusion(ScriptableObject effect,object renderer,JObject node,string path)
         {
-            var source=new UnityEditor.SerializedObject(effect).FindProperty("m_Settings");
+            using var settings=new UnityEditor.SerializedObject(effect);
+            var source=settings.FindProperty("m_Settings");
             if(source==null)return false;
             float Scalar(string key,float fallback)=>source.FindPropertyRelative(key)?.floatValue??fallback;
             string Selection(string key){
@@ -37,7 +38,16 @@ namespace PolySpecs.Editor
             node["obscurance"]=profile;
             occlusionProfiles.Add(renderer,profile);
             data["aoSamples"]=Math.Max((int?)data["aoSamples"]??0,taps);
-            if(blue)data["sceneRandom"]=true;
+            // Query the installed URP implementation. Newer SSAO passes
+            // choose an R2 offset once per frame. Older packages consume
+            // two gameplay random samples for each camera render.
+            if(blue){
+                var utility=effect.GetType().Assembly.GetType("UnityEngine.Rendering.Universal.SSAOUtils");
+                var offset=utility?.GetMethod("GetR2Offset",BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic,
+                    null,Type.EmptyTypes,null);
+                if(offset?.ReturnType==typeof(Vector2))profile["r2"]=true;
+                else data["sceneRandom"]=true;
+            }
             data["linearPasses"]=QualitySettings.activeColorSpace==ColorSpace.Linear;
             return true;
         }

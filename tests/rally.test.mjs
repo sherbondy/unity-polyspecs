@@ -19,15 +19,67 @@ test('braking results in the physics guide match both recorded courses',()=>{
     row('Successful stops',s=>s.passes);
     row('Both tires and body within 1 mm',s=>s.within1mm+' of '+s.poseCount+' poses');
     row('Largest tire position gap',s=>s.maxTireMm.toFixed(3)+' mm');
+    const archived=JSON.parse(readFileSync('Validation/installed-rally.json','utf8'));
+    for(const scenario of [archived.loaded,archived.instantiated]){
+        assert.equal(scenario.matchingStation,91);
+        assert.equal(scenario.contactsMatched,484);
+    }
+    assert(guide.includes('The largest tire position gap was '+archived.loaded.maxTireMm.toFixed(3)+
+        ' mm for the loaded course and '+archived.instantiated.maxTireMm.toFixed(3)+' mm for its clone.'));
 });
 
-test('Installed braking comparisons require the matching Unity course, signed package and capture',()=>{
+test('Both installed courses require their matching Unity file, signed package and capture',()=>{
     const expected={courseSha256:'a'.repeat(64),packageSha256:'b'.repeat(64),captureSha256:'c'.repeat(64)};
-    verifyCapture({...expected},expected);
-    for(const field of Object.keys(expected)){
-        assert.throws(()=>verifyCapture({...expected,[field]:'0'.repeat(64)},expected),/Rally capture mismatch/);
-        assert.throws(()=>verifyCapture({...expected,[field]:undefined},expected),/Rally capture mismatch/);
+    for(const label of ['Port','Rally']){
+        verifyCapture({...expected},expected,label);
+        for(const field of Object.keys(expected)){
+            const failure=new RegExp(label+' capture mismatch .*'+field);
+            for(const value of [undefined,'0'.repeat(64)])
+                assert.throws(()=>verifyCapture({...expected,[field]:value},expected,label),failure);
+        }
     }
+});
+
+test('Port Shift compares loaded and cloned drops against the corresponding Unity physics worlds',()=>{
+    const read=key=>JSON.parse(readFileSync('Validation/'+key+'.json'));
+    const unity=read('port-unity'),clone=read('port-clone-unity');
+    const different=unity.rows.filter((r,i)=>{
+        const other=clone.rows[i];
+        assert.deepEqual([r.step,r.aligned,r.score,r.contact],[other.step,other.aligned,other.score,other.contact]);
+        return r.arrival.x!==other.arrival.x||r.arrival.y!==other.arrival.y||r.finalAngle!==other.finalAngle;
+    });
+    assert.equal(different.length,24);
+    const kit=read('installed-port'),proof=read('simulator/kit-port');
+    assert.ok(proof.signatureVerified&&!proof.errors);
+    for(const key of ['packageSha256','scriptSha256','unity'])assert.equal(kit[key],proof[key]);
+    for(const [instantiated,base,key] of [[false,'port','loaded'],[true,'port-clone','instantiated']]){
+        const reference=read(base+'-unity'),host=read(base+'-motion');
+        assert.equal(reference.instantiated,instantiated);
+        assert.equal(host.instantiated,instantiated);
+        assert.equal(host.rows.length,240);
+        const {within1mm,within1deg,maxArrivalMm,maxAngleDegrees,largestAtMs}=host.comparison;
+        assert.equal(within1mm,host.rows.filter(r=>r.errorMm<=1).length);
+        assert.equal(within1deg,host.rows.filter(r=>r.angleErrorDegrees<=1).length);
+        assert.equal(maxArrivalMm,Math.max(...host.rows.map(r=>r.errorMm)));
+        assert.equal(maxAngleDegrees,Math.max(...host.rows.map(r=>r.angleErrorDegrees)));
+        assert.equal(host.rows.find(r=>r.t===largestAtMs).errorMm,maxArrivalMm);
+        const expected=['[Unity](../Validation/'+base+'-unity.json)',within1mm+' of 240',within1deg+' of 240',
+            maxArrivalMm.toFixed(3)+' mm',maxAngleDegrees.toFixed(3)+'°'].join(' | ');
+        assert(readFileSync('Manual/Physics.md','utf8').includes(expected),expected);
+        for(const [i,row] of host.rows.entries()){
+            const r=reference.rows[i];
+            assert.deepEqual([row.t,row.aligned,Number(row.result==='Delivered'),row.contacts[0][0]],
+                [r.step*20,r.aligned,r.score,r.contact]);
+        }
+        for(const stats of [host.comparison,kit[key]]){
+            assert.equal(stats.unity,reference.version);
+            assert.match(stats.sha256,/^[a-f0-9]{64}$/);
+            for(const field of ['matchingScore','matchingGuide','matchingContactStep'])assert.equal(stats[field],240);
+            assert.ok(stats.maxLaunchMm<1&&stats.maxGuideMm<1);
+            assert.ok(stats.maxArrivalMm<=5&&stats.maxAngleDegrees<=3);
+        }
+    }
+    assert.notEqual(kit.loaded.sha256,kit.instantiated.sha256);
 });
 
 test('Dusk Rally uses XRI rays and fingertip press through overshoot, reverse, parking, win and reset',()=>{

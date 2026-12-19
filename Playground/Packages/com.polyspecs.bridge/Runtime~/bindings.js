@@ -851,7 +851,7 @@ function polyBindings(M,S) {
             if(!S.memberInfo)S.memberInfo=polyMemberInfo(S);
             return S.memberInfo(type,name,x,args,generic);
         }
-        if(doc.types?.$reflection&&(type.startsWith('System.Reflection.')||type==='System.Type'||type==='System.Nullable'||type==='System.AppDomain'||type==='System.Enum'&&name!=='HasFlag')){
+        if(doc.types?.$reflection&&(type.startsWith('System.Reflection.')||type==='System.Type'||type==='System.Nullable'||type==='System.AppDomain'||type==='Assemblies.CurrentAssemblies'||type==='System.Enum'&&name!=='HasFlag')){
             if(!S.typeInfo)S.typeInfo=polyTypeInfo(S);
             return S.typeInfo(type,name,x,args,generic);
         }

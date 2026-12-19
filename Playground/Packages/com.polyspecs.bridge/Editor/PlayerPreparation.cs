@@ -11,10 +11,15 @@ namespace PolySpecs.Editor
     {
         static bool preparing;
 
+        internal static string[] ExportPaths(string source,BuildOptions options)=>
+            new[]{source}.Concat(options.includeBuildScenes?
+                EditorBuildSettings.scenes.Where(row=>row.enabled).Select(row=>row.path):Array.Empty<string>())
+                .Concat(options.additionalScenes??Array.Empty<string>()).Distinct(StringComparer.Ordinal).ToArray();
+
         // Let Unity own callback discovery, ordering, BuildReport creation
         // and cleanup. Never call a package hook by name or with a fake
         // report. Reacquire the scene after BuildPlayer has returned.
-        static bool PrepareAssets(string output,BuildOptions options,BuildReport report)
+        static bool PrepareAssets(string output,BuildOptions options,BuildReport report,string[] playerScenes=null)
         {
             var active=SceneManager.GetActiveScene();
             var source=active.path;
@@ -49,10 +54,8 @@ namespace PolySpecs.Editor
                 Reject("Select an installed desktop player target before using Unity build callbacks.");
                 return false;
             }
-            var paths=new[]{source}.Concat(options.includeBuildScenes?
-                EditorBuildSettings.scenes.Where(row=>row.enabled).Select(row=>row.path):Array.Empty<string>())
-                .Concat(options.additionalScenes??Array.Empty<string>()).Distinct(StringComparer.Ordinal).ToArray();
-            if(paths.Length>65||paths.Any(p=>string.IsNullOrWhiteSpace(p)||
+            var paths=playerScenes??ExportPaths(source,options);
+            if((playerScenes==null&&paths.Length>65)||paths.Any(p=>string.IsNullOrWhiteSpace(p)||
                 !p.StartsWith("Assets/",StringComparison.Ordinal)||p.Contains("\\")||
                 p.Split('/').Any(v=>v==""||v=="."||v=="..")||
                 !p.EndsWith(".unity",StringComparison.OrdinalIgnoreCase)||!AssetDatabase.LoadAssetAtPath<SceneAsset>(p))){
@@ -75,7 +78,11 @@ namespace PolySpecs.Editor
                 var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                     target=target,scenes=paths,locationPathName=Path.Combine(dir,filename),
                     assetBundleManifestPath=options.assetBundleManifestPath,
-                    extraScriptingDefines=ScriptCompiler.PlayerDefines(),options=UnityEditor.BuildOptions.StrictMode
+                    extraScriptingDefines=ScriptCompiler.PlayerDefines(),
+                    // On an incremental hit Unity reuses the player scene but skips its
+                    // processors. Their changes to shared assets would then be absent
+                    // from the Editor snapshot even though the player contains them.
+                    options=UnityEditor.BuildOptions.StrictMode|UnityEditor.BuildOptions.CleanBuildCache
                 });
                 if(result==null||result.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded||
                    result.summary.totalErrors!=0){
@@ -88,12 +95,17 @@ namespace PolySpecs.Editor
                     Reject("A callback changed the active scene or target. Restore the intended scene and build target.");
                     return false;
                 }
-                if(!options.preparedAssets.Captured){
-                    Reject("Unity did not invoke the pre-build asset capture. Check the player build callbacks.");
+                if(!options.preparedAssets.Captured||!options.preparedAssets.Completed){
+                    Reject("Unity did not complete the player asset capture. Check the player build callbacks.");
+                    return false;
+                }
+                if(options.preparedAssets.MissingScene is string missing){
+                    Reject("Unity skipped scene processing for "+missing+". Check the desktop player build callbacks and scene list.");
                     return false;
                 }
                 options.preparedAssets.Order.Read(Path.Combine(dir,filename),paths,report);
                 report.playerPrepared=true;
+                report.preparedSceneCount=paths.Length;
                 return true;
             }catch(Exception error){
                 Reject(error.GetBaseException().Message);

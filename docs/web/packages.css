@@ -56,6 +56,7 @@
 .trial-samples span:first-child{color:var(--dim)}
 .trial-frame{text-align:right}
 .trial-codes{margin:.6rem 0;line-height:1.85;overflow-wrap:anywhere}
+.trial-links{display:flex;gap:.45rem 1.5rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .trial-detail .icon{width:.94em;height:.94em;vertical-align:-.12em}
 .trial-browser :focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .trial summary:focus-visible{outline-offset:-2px}

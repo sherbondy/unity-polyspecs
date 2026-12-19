@@ -232,6 +232,8 @@ function polyTypeInfo(S){
                 return enumQuery('Get'+name.slice(7),x,args,false);
         }
         const [a,b,c]=args;
+        if(type==='Assemblies.CurrentAssemblies'&&name==='GetLoadedAssemblies')
+            return S.boxes.tag(Array.from(assemblies.values()),'System.Reflection.Assembly[]');
         if(type==='System.AppDomain'){
             if(name==='get_CurrentDomain')return domain;
             if(name==='GetAssemblies')return S.boxes.tag(Array.from(assemblies.values()),'System.Reflection.Assembly[]');

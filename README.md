@@ -77,7 +77,7 @@ For a short check with an existing game, [try Gem Hunter Match](Manual/Projects.
 
 [Load an AssetBundle](Manual/AssetBundles.md) built in Unity 6.7. For prefabs that appear only in bundles, select the top-level text manifest in **Scenes and code**. Check component references, events and physics on two separate clones in the Simulator.
 
-[Inspect third-party packages](Manual/Packages.md) with the same player code your game uses. PolySpecs tests UniTask, DOTween, Final IK, Damage Numbers Pro and TextMesh Pro without editing their source. The [scene comparison](Manual/Packages.md#compare-the-scenes) includes export blockers and differences at each checkpoint.
+[Test third-party packages](Manual/Packages.md) with your game’s player code. Compare [84 original scenes](Manual/Packages.md#compare-the-scenes) against Unity 6.7 Play Mode and the macOS player. The [C# tests](Manual/Packages.md#what-ran-in-the-simulator) call the installed versions of UniTask, DOTween, Final IK, Damage Numbers Pro and TextMesh Pro. For a game with several levels, [prepare them together](Manual/Build.md#reuse-a-desktop-player-across-exports) to include shared build data.
 
 [Check the frame budget](Manual/Performance.md#compare-simulator-runs) with a short interaction. Aim for at least **30 fps** in the Simulator and watch the slowest frames. Compare Dusk Rally with script and native Box2D, then run the same route on SPECS.
 

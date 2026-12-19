@@ -3,6 +3,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {editorOf} from './unity-version.mjs';
 import {checkCourseCapture,consumerBuilds,sampleRunner} from './installed-sample.mjs';
 const open=sampleRunner('dusk-rally','kit-rally');
 const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
@@ -73,6 +74,7 @@ function compare(instantiated){
     if(open.receipt)checkCourseCapture(file,open.receipt);
     const ref=JSON.parse(readFileSync(file,'utf8'));
     assert.equal(ref.instantiated,instantiated);
+    assert.equal(ref.version,open.receipt?.unity||editorOf());
     assert.ok(Math.abs(ref.dt*hz-1)<1e-6);
     assert.equal(ref.forward.length,151);
     assert.equal(ref.stops.length,91);

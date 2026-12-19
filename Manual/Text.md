@@ -84,6 +84,14 @@ public sealed class RoundScore : MonoBehaviour
 
 Call `SetScore(0)` at the start of the round. Call it again after an award. Unity queues the label for a redraw. Use [ForceMeshUpdate](https://docs.unity3d.com/Packages/com.unity.ugui@2.7/api/TMPro.TMP_Text.html#TMPro_TMP_Text_ForceMeshUpdate_System_Boolean_System_Boolean_) only when another script needs the new geometry in the same frame.
 
+### Check font coverage
+
+1. Collect the characters your game can display, including translated strings, player names and emoji. Enter them in a test label with the same font and material as the game.
+2. In the font asset’s Inspector, check the character table. Add a project font with the missing characters to **Fallback Font Assets**. For a dynamic fallback, include its source face in the player. Use fonts you have permission to distribute.
+3. Export the label, look for missing character warnings and inspect the fallback submesh in the Simulator. Recheck the [size report](Build.md) after adding fonts.
+
+The desktop can find a character in an installed system font that the Lens cannot use. For example, compare the last glyph in [12a - Text Interactions](https://polyspecs.dev/packages/#player-sample-tmp12a). The missing U+1F60A changes both the glyph and the mesh count.
+
 ### Compare the two text modes
 
 In Unity 6.7, use `label.enableAdvancedText` to select the Advanced Text Generator. Keep the source face in the project for shaping. Enable native modules for the standalone Lens. Check your fallback fonts with the actual names, accents and scripts in your game. The Lens can only choose among embedded faces. A static atlas without its source uses the saved glyph metrics and pair adjustments.
@@ -101,6 +109,28 @@ For a label that builds its own glyph mesh, include the font source in Unity and
 PolySpecs reads both [glyph adjustments](https://docs.unity3d.com/ScriptReference/TextCore.LowLevel.GlyphPairAdjustmentRecord.html) from the face. A font asset can override ligature or character spacing behavior. The exporter keeps defined overrides saved in the asset. Raw face records use the default spacing rules. If **PS327** identifies invalid override flags, inspect the pair in Unity. The Lens uses the default for that record and keeps the two glyph offsets.
 
 See the [package comparisons](Packages.md#compare-the-scenes) for measured text meshes, including missing or different vertices.
+
+### Inspect the font pages
+
+A dynamic font packs new glyphs onto texture pages. Each text label assigns its own material slots to the pages it uses. Choose **Slot 1** and change from **20 letters** to **35 characters** in the [interactive example](https://polyspecs.dev/text-input/#inspect-the-font-pages). The same slot changes from page 1 to page 3 when the label starts with different letters. Pick a character or use the arrow keys to see its four vertices and the corners of its texture rectangle.
+
+When editing a character’s vertices, get the mesh for that character. A single label can span several meshes.
+
+```csharp
+label.ForceMeshUpdate();
+var layout = label.textInfo;
+for (int i = 0; i < layout.characterCount; i++)
+{
+    var ch = layout.characterInfo[i];
+    if (!ch.isVisible) continue;
+    var mesh = layout.meshInfo[ch.materialReferenceIndex];
+    for (int offset = 0; offset < 4; offset++)
+        mesh.vertices[ch.vertexIndex + offset].y += 0.1f;
+}
+label.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices);
+```
+
+The [Atlas client](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Packages/Runtime/AtlasTrial.cs) creates a dynamic font with 128 × 128 textures, draws a world label and a canvas label, then changes both. The [recording](../Validation/unity67-library/simulator/pkg-atlas.json) checks 110 character quads, including texture assignment, positions, UVs, colors and indices. Try your own longest translation. Verify the label after a cold launch and again after visiting other screens that use the same font.
 
 ## Connect the field
 
@@ -158,7 +188,7 @@ Use the same factories as in Unity. For uGUI, create a field with `DefaultContro
 - **Validate the whole edit.** Test a preset, then a custom validator. Try deleting the selection, cancelling, entering a value over the character limit and pasting over selected text. Check the stored value as well as the displayed label.
 - **Check selection and focus.** Open a list, select an item, dismiss it and open it again. Make sure focus moves with the visible selection and a hidden popup no longer intercepts input.
 
-The [uGUI edit test](../Validation/simulator/forms.json) records ten content presets, selection, validation, navigation and cancellation. The [TMP factory test](../Validation/simulator/pkg-panels.json) creates the controls in code. The [focus test](../Validation/simulator/pkg-focus.json) runs the installed TMP controls. Synthetic events leave device text composition, grapheme boundaries and keyboard presentation to check separately.
+The [uGUI edit test](../Validation/simulator/forms.json) records ten content presets, selection, validation, navigation and cancellation. The [TMP factory test](../Validation/unity67-library/simulator/pkg-panels.json) creates the controls in code. The [focus test](../Validation/unity67-library/simulator/pkg-focus.json) runs the installed TMP controls. Synthetic events leave device text composition, grapheme boundaries and keyboard presentation to check separately.
 
 For [text composition and multiline fields](Composition.md), compare the draft to the committed value. Try reversed selection and submit a second word before you add a score or save the name.
 

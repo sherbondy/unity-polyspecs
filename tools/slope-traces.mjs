@@ -7,9 +7,11 @@ import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {requireComparison} from './simulator-receipt.mjs';
 const hash=value=>createHash('sha256').update(value).digest('hex');
-const probe=()=>hash(Buffer.concat(['Packages/Runtime/SlopeTrial.cs','Packages/Runtime/PackageTrial.cs',
+// The archived 6.2 runs used the pre-Flight selection list.
+const probe=unity=>hash(Buffer.concat(['Packages/Runtime/SlopeTrial.cs','Packages/Runtime/PackageTrial.cs',
     'Packages/PlayMode/SlopeChecks.cs','Packages/PlayMode/PackageChecks.cs','Editor/SlopeScenes.cs',
-    'Editor/PackageTrials.cs','Interop/PackageTrace.js'].map(path=>readFileSync(new URL('../Validation/'+path,import.meta.url)))));
+    unity==='6000.2.6f2'?'Fixtures/PackageTrials-6000.2.cs.txt':'Editor/PackageTrials.cs',
+    'Interop/PackageTrace.js'].map(path=>readFileSync(new URL('../Validation/'+path,import.meta.url)))));
 const total=48*43,nChecks=338;
 export function compareSlope(a,b){
     for(const values of [a,b]){
@@ -72,7 +74,7 @@ export function verifySlope(proof){
     assert.match(proof.label,/^slope-(dummy|pilot|teddy)$/);
     requireComparison(proof,proof.label,'pkgslope'+proof.label.slice(6));
     const a=proof.slope;
-    assert.equal(a.client,probe());
+    assert.equal(a.client,probe(proof.unity));
     assert.equal(a.measurements,total);
     assert.equal(a.checks,nChecks);
     assert.equal(a.frames,48);

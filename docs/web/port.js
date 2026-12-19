@@ -2,9 +2,10 @@ async function portReplay(root){
     const find=k=>root.querySelector('[data-'+k+']');
     const slider=find('release'),clock=find('time'),button=find('drop'),stats=find('summary');
     const presets=[...root.querySelectorAll('[data-at]')];
-    const res=await fetch('/reports/port-motion.json');
-    if(!res.ok)throw Error('Missing motion data');
-    const {rows,hz,comparison}=await res.json();
+    const courses=[...root.querySelectorAll('[data-crane]')];
+    const file=stem=>'/reports/'+stem+'-motion.json';
+    const traces=new Map();
+    let rows,hz,comparison,current;
     const reference=find('unity-pose');
     const x=mm=>330+mm/2,y=mm=>170-mm/2;
     const move=(px,py,angle=0)=>'translate('+x(px)+' '+y(py)+') rotate('+(-angle/10)+')';
@@ -49,13 +50,14 @@ async function portReplay(root){
             dot.setAttribute('cx',x(px));dot.setAttribute('cy',y(py));dot.setAttribute('r','5.3');
             impact.append(dot);
         }
-        const outcome=result+' · '+(aligned?'Mint guide':'Amber guide')+' · '+(touched.size===1?'Dock ':'Docks ')+[...touched].sort().join(' + ');
+        const docks=touched.size===1?'Dock '+[...touched][0]:'Callbacks '+[...touched].join(' → ');
+        const outcome=result+' · '+(aligned?'Mint guide':'Amber guide')+' · '+docks+' · Step '+step;
         const precise=value=>value===0?'0':value<.001?'<0.001':value.toFixed(3);
         find('offset').textContent=(offset/10).toFixed(1)+' cm';
         find('gap').textContent=precise(release.errorMm)+' mm';
         find('angle-gap').textContent=precise(release.angleErrorDegrees)+'°';
         stats.textContent=outcome;
-        find('harbor').setAttribute('aria-label',outcome+' at '+clock.value);
+        find('harbor').setAttribute('aria-label',current.textContent+' · '+outcome+' at '+clock.value);
         stop();
     };
     const replay=()=>{
@@ -76,8 +78,33 @@ async function portReplay(root){
         };
         tick(start);
     };
-    show(rows.findIndex(r=>r.t===2360));
-    slider.max=String(rows.length-1);
+    const select=async course=>{
+        if(current===course)return;
+        for(const c of courses)c.disabled=true;
+        if(release)stop();
+        const key=course.dataset.crane;
+        try{
+            if(!traces.has(key)){
+                const response=await fetch(file(key));
+                if(!response.ok)throw Error('Missing motion data');
+                const trace=await response.json();
+                if(trace.instantiated!==(key==='port-clone')||trace.rows.length!==240)throw Error('Wrong course');
+                traces.set(key,trace);
+            }
+            ({rows,hz,comparison}=traces.get(key));
+            current=course;
+            find('port-file').href=file(key);
+            for(const c of courses)c.setAttribute('aria-pressed',String(c===current));
+            slider.max=String(rows.length-1);
+            show(rows.findIndex(r=>r.t===(release?.t??2360)));
+        }finally{
+            if(current)for(const c of courses)c.disabled=false;
+        }
+    };
+    await select(courses[0]);
+    for(const course of courses)course.addEventListener('click',()=>select(course).catch(()=>{
+        stats.textContent='Could not load '+course.textContent+'. Showing '+current.textContent+'.';
+    }));
     slider.disabled=button.disabled=false;
     for(const btn of presets)btn.addEventListener('click',()=>show(rows.findIndex(r=>r.t===Number(btn.dataset.at))));
     find('largest-gap').addEventListener('click',()=>show(rows.findIndex(r=>r.t===comparison.largestAtMs)));

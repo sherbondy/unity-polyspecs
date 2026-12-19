@@ -48,12 +48,15 @@ export function castViewer(write){
 export function portViewer(){
     return `<section class="panel-demo port-replay" data-port-replay aria-label="Port Shift recorded deliveries">
         <div class="mapping-top">
+            <div class="mapping-ratios" role="group" aria-label="Crane setup">
+                <button type="button" data-crane="port" aria-pressed="true" disabled>Saved scene</button>
+                <button type="button" data-crane="port-clone" aria-pressed="false" disabled>Clone</button>
+            </div>
             <div class="mapping-ratios" role="group" aria-label="Release examples">
                 <button type="button" data-at="3820" aria-pressed="false">Centre</button>
                 <button type="button" data-at="2360" aria-pressed="true">Two docks</button>
                 <button type="button" data-at="2340" aria-pressed="false">Miss</button>
             </div>
-            <button type="button" data-drop disabled>Replay drop</button>
         </div>
         <svg viewBox="0 0 660 380" role="img" aria-label="Crate, path and contacts at dock 01" data-harbor>
             <defs>
@@ -106,6 +109,7 @@ export function portViewer(){
             <label>Release time <output data-time>2.36 s</output>
                 <input type="range" min="0" max="239" value="113" data-release disabled>
             </label>
+            <button type="button" data-drop disabled>Replay drop</button>
         </div>
         <div class="port-result" role="status" aria-atomic="true">
             <p data-summary>Loading recorded poses…</p>
@@ -115,7 +119,7 @@ export function portViewer(){
                 <div><dt>Angle gap</dt><dd data-angle-gap>–</dd></div>
             </dl>
         </div>
-        <div class="ray-foot"><button type="button" data-largest-gap>Show largest gap</button><a href="/reports/port-motion.json">240 releases ↗</a></div>
+        <div class="ray-foot"><button type="button" data-largest-gap>Show largest gap</button><a data-port-file href="/reports/port-motion.json">240 releases ↗</a></div>
     </section>`;
 }
 

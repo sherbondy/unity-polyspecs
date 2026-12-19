@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.48.0.zip",
-  "sha256": "61788b46c7e704c0e143bce870b27bf54d9a7bf14d8e4ee6d411e526e842c0fd",
-  "bytes": 11809443,
+  "file": "polyspecs-arcade-0.49.0.zip",
+  "sha256": "82aa8797e4b8f0eab5c7e9dc5eded0e0f7476aa4824f51e01339ed4937755045",
+  "bytes": 11823760,
   "unity": "6000.7.1f1",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.48.0",
+      "version": "0.49.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.48.0",
+      "version": "0.49.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.48.0",
+      "version": "0.49.0",
       "source": "Embedded"
     }
   ],
@@ -302,6 +302,6 @@
   ],
   "exported": "Orbit Foundry",
   "simulation": "kit-starter.json",
-  "packageBytes": 1311942,
-  "packageSha256": "7c12d99e06ee01532261363e5c54acbb0345715d834e4d58896db30e84ffb52c"
+  "packageBytes": 1310319,
+  "packageSha256": "72841d0190c18ab61e5ee3e67b9dd51f544ee50a17fd80e7e3f8235946796130"
 }

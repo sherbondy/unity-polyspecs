@@ -1,5 +1,5 @@
 // Plain data here deliberately keeps the simulation executable without Lens globals.
-function polyMath(native=null) {
+function polyMath(native=null,version=0) {
     const arcInput=native?.arc?new Float32Array(3):null;
     const arcOutput=arcInput?new Float32Array(3):null;
     const inverseInput=arcInput?new Float32Array(6):null;
@@ -128,7 +128,7 @@ function polyMath(native=null) {
             const x=nativeUnit(axis),y=cross32(z,x);
             if(Math.abs(1-dot32(y,y))<=1e-6)return basisRotation(x,y,z);
         }
-        return fromTo(v(0,0,1),fwd);
+        return matrixFromTo(v(0,0,1),fwd);
     }
     // Two reciprocal refinements reproduce the scale terms used by
     // Transform.InverseTransformPoint on the ARM64 reference player.
@@ -297,10 +297,10 @@ function polyMath(native=null) {
         const c=single(sub(z,single(add(project(z,a),project(z,b)))));
         return [a,b,valid(c)?nativeUnit(c):cross32(a,b)];
     }
-    function nativeUnit(a){
+    function nativeUnit(a,minimum=1e-12){
         const x=f32(a.x),y=f32(a.y),z=f32(a.z||0);
         const r=f32(Math.sqrt(f32(f32(f32(x*x)+f32(y*y))+f32(z*z))));
-        return r>1e-12?v(f32(x/r),f32(y/r),f32(z/r)):v();
+        return r>=f32(minimum)?v(f32(x/r),f32(y/r),f32(z/r)):v();
     }
     function angleAxisRotation(angle,axis){
         const length=f32(Math.sqrt(dot32(axis,axis)));
@@ -314,6 +314,26 @@ function polyMath(native=null) {
         return d>0?q(f32(r.x/d),f32(r.y/d),f32(r.z/d),f32(r.w/d)):q();
     }
     function fromTo(from,to){
+        if(version>=67){
+            // Unity 6.7 normalizes the shortest-arc quaternion directly.
+            // Small turns that would round to identity through a matrix
+            // matter when an iterative solver applies hundreds of them.
+            const a=nativeUnit(from,1e-5),b=nativeUnit(to,1e-5);
+            const d=dot32(a,b);
+            if(d< -aligned){
+                let axis=cross32(v(1),a);
+                if(dot32(axis,axis)<1e-6)axis=cross32(v(0,1),a);
+                const unit=nativeUnit(axis);
+                return q(unit.x,unit.y,unit.z,0);
+            }
+            const c=cross32(a,b);
+            return normalizeRotation(q(c.x,c.y,c.z,f32(1+d)));
+        }
+        return matrixFromTo(from,to);
+    }
+    // The collinear LookRotation fallback uses this matrix conversion
+    // even in 6.7. Its half-turn axis differs from FromToRotation.
+    function matrixFromTo(from,to){
         const a=nativeUnit(from),b=nativeUnit(to),d=dot32(a,b);
         if(d>aligned||!dot32(a,a)||!dot32(b,b))return q();
         if(d< -aligned){

@@ -1,0 +1,50 @@
+{
+  "editorProbe": "18d935e6caa9693ea99c307d7d19cde14851f5e075b14e3e9e6e96220469e9f1",
+  "playerProbe": "733dedd63cc7feb186b0ddedeb2a4e5b72b2826677a01dbd2df5242644a68b16",
+  "buildProbe": "4b829491569376c0c9c4e9760afc7102a93230411f22d498288b03146fd4fbf4",
+  "environment": {
+    "unity": "6000.7.1f1",
+    "package": "com.unity.render-pipelines.high-definition",
+    "version": "17.7.0",
+    "asset": "UnityEngine.Rendering.HighDefinition.HDRenderPipelineAsset",
+    "scenes": [
+      {
+        "id": "tmp28",
+        "source": "fa4aa2c8b01d52d0fcbe52a6877397782444efdcf682404c835645e7b6322674",
+        "components": 45,
+        "missing": 0,
+        "pipelineComponents": 5
+      },
+      {
+        "id": "dnphdrp",
+        "source": "150ecb00f5b4f6398260ce606b733c035eb019836b51c9a3e97621d1b119ec8d",
+        "components": 539,
+        "missing": 0,
+        "pipelineComponents": 5
+      }
+    ],
+    "probeSha256": "4f8b7017d5f4fbf52e0376e6b06f3613542b897888569f59ac8f2c8dc2abfd87"
+  },
+  "blocked": {
+    "carry": {
+      "unity": "6000.7.1f1",
+      "sourceSha256": "865cad244001c9f00940826a105de479cf6b8b1d5ed0c5d0e8936080be70681a",
+      "reportSha256": "34b877e3a22ada2391f20063172479e8a204d554617d1814a30540525193cf18",
+      "errors": {
+        "PS200": 1
+      }
+    }
+  },
+  "unavailable": {
+    "root": {
+      "id": "root",
+      "source": "fbbe173309d641e3be3907efcb44d7082b286c60fa98181ab2d7f25fda98af8b",
+      "unity": "6000.7.1f1",
+      "target": "StandaloneOSX",
+      "result": "Failed",
+      "errors": 3,
+      "reason": "RemovedGUILayer",
+      "diagnostics": "2f45f48181860f0c072a30c8241c34d752c889fa0dbeef7e6695eb481940cb06"
+    }
+  }
+}

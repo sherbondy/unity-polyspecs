@@ -47,7 +47,8 @@ export function releaseSummary(version,parity,projects,currentTarget){
     assert.match(projects.unity,/^6000\.\d+\.\d+[abfp]\d+$/);
     assert.equal(version,parity.version);
     assert.equal(version,projects.version);
-    assert.equal(projects.schema,2);
+    assert.equal(projects.schema,3);
+    assert.match(projects.unity,/^6000\.7\./);
     const {total,benchmark}=parity,now=parity.releases[version],focus=parity.priorities[version];
     const checks=Object.values(parity.groups).flat();
     const ids=new Set(checks.map(row=>row.id));
@@ -72,10 +73,12 @@ export function releaseSummary(version,parity,projects,currentTarget){
     const open=checks.filter(row=>!passed.has(row.id));
     assert.equal(open.length,total-passed.size);
     for(const row of open)assert(row.name&&row.name.trim()===row.name&&!/[\n\r]/.test(row.name));
-    const t=projects.totals;
+    const t=projects.focused;
     assert.equal(t.clients,projects.clients.length);
-    for(const k of ['observations','checks'])assert.equal(t[k],projects.clients.reduce((n,r)=>n+r[k],0));
-    assert.deepEqual(projects.rows.map(r=>r.id),projects.player.rows.map(r=>r.id));
+    assert.equal(new Set(projects.clients.map(r=>r.id)).size,t.clients);
+    assert.equal(t.observations,projects.clients.reduce((n,r)=>n+r.count,0));
+    assert.equal(t.checks,projects.clients.reduce((n,r)=>n+r.checks,0));
+    assert.deepEqual(projects.editor.rows.map(r=>r.id),projects.player.rows.map(r=>r.id));
     return [
         heading,'',
         '**'+now.score+'% of the [fixed benchmark '+benchmark+'](Benchmark.md)** · '+passed.size+' of '+total+
@@ -88,7 +91,7 @@ export function releaseSummary(version,parity,projects,currentTarget){
         '| Unity reference | Matched | Differed | Export blocked | No reference |',
         '| --- | --- | --- | --- | --- |',
         runner('macOS player (Metal)',projects.player),
-        runner('Editor Play Mode',projects),
+        runner('Editor Play Mode',projects.editor),
         '',
         'The [focused clients](Packages.md#what-ran-in-the-simulator) ran '+number(t.checks)+' checks across '+t.clients+
              ' programs and '+number(t.observations)+' measurements. A matching trace covers only the tested actions.',
@@ -112,7 +115,7 @@ export function checkSummary(write=false){
     const version=read('Playground/Packages/com.polyspecs.bridge/package.json').version;
     const parity=read('Validation/parity.json');
     const target=targetSummary(editorOf(),read('Validation/edit-mode.json'),read('Validation/play-mode.json'),read('Validation/arcade.json'));
-    const expected=releaseSummary(version,parity,read('Validation/package-survey.json'),target+'\n\n'+routeNote()+'\n\n'+flightNote());
+    const expected=releaseSummary(version,parity,read('Validation/unity67-library/results.json'),target+'\n\n'+routeNote()+'\n\n'+flightNote());
     const usagePath='Manual/Usage.md',usage=readFileSync(usagePath,'utf8');
     const survey=usageSummary(usage,parity);
     const start=manual.indexOf(heading+'\n'),end=manual.indexOf(next+'\n');

@@ -231,9 +231,14 @@
   },
   "0.47.0": {
     "title": "2D physics and Unity player registration order",
-    "source": "e493ceb96ddf4bb63295980a60bde404f20d62b3"
+    "source": "e493ceb96ddf4bb63295980a60bde404f20d62b3",
+    "archive": "1719efe925335912c984a3dc46e355ca2b4e2df1"
   },
   "0.48.0": {
-    "title": "Unity 6.7 AssetBundles and scripted prefabs"
+    "title": "Unity 6.7 AssetBundles and scripted prefabs",
+    "source": "1719efe925335912c984a3dc46e355ca2b4e2df1"
+  },
+  "0.49.0": {
+    "title": "Unity 6.7 package playback and font atlases"
   }
 }

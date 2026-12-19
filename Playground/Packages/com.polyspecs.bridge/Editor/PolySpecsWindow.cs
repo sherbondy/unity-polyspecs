@@ -332,7 +332,7 @@ namespace PolySpecs.Editor
                 if(options.native)options.nativePluginRoots=EditorGUILayout.TextField(new GUIContent("Native source folders",
                     "Leave empty to find reachable C/C++ sources under Plugins. Separate trusted project or package folders with semicolons."),options.nativePluginRoots);
                 options.runUnityBuild=EditorGUILayout.Toggle(new GUIContent("Unity build callbacks",
-                    "Run a temporary desktop player build to prepare generated assets before capture."),options.runUnityBuild);
+                    "Rebuild desktop player data and run scene processors before capturing generated assets."),options.runUnityBuild);
                 if(options.mode==BuildMode.Standalone||options.runUnityBuild)
                     options.assetBundleManifestPath=FileField("AssetBundle manifest",options.assetBundleManifestPath??"",
                         extension:"manifest",tooltip:"Optional top-level .manifest file produced by Unity. Keeps scripts and physics used only in bundles.");
@@ -357,7 +357,7 @@ namespace PolySpecs.Editor
                 Repaint();
             }
             if(options.runUnityBuild)EditorGUILayout.HelpBox(
-                "Build and Export run Unity's desktop build first. Save all open scenes. Installed callbacks can change project assets or perform other build steps. PolySpecs removes the temporary player. Analyze reads the current Editor state.",
+                "Build and Export start with a clean desktop player build. Unity recompiles scripts and rebuilds cached player data. Save all open scenes. Installed callbacks can change project assets or perform other build steps. PolySpecs removes the temporary player. Analyze reads the current Editor state.",
                 MessageType.Warning);
             if(options.launchArguments?.Any(value=>!string.IsNullOrEmpty(value))==true)
                 EditorGUILayout.HelpBox("Arguments ship in the Lens. Keep secrets out of this field.",MessageType.Info);

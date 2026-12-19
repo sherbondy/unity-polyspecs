@@ -8,24 +8,26 @@ import {fromProject,play} from './runtime.mjs';
 
 const read=path=>JSON.parse(readFileSync(path,'utf8'));
 export const consumerBuilds=()=>realpathSync('.work/Unity67/SampleLab/Builds');
-export function verifyCapture(source,expected){
+export function verifyCapture(source,expected,label='Rally'){
     for(const key of ['courseSha256','packageSha256','captureSha256']){
         assert.match(expected[key],/^[a-f0-9]{64}$/);
         assert.equal(source[key],expected[key],
-            'Rally capture mismatch ('+key+'). Run RallyCaptureChecks again with the installed export.');
+            label+' capture mismatch ('+key+'). Run '+label+'CaptureChecks again with the installed export.');
     }
 }
 
-export function checkCourseCapture(file,receipt){
+export function checkCourseCapture(file,receipt,key='rally'){
+    assert(['rally','port'].includes(key));
     const builds=consumerBuilds(),project=dirname(builds);
-    const saved=readFileSync(join(builds,'latest-rally-scene.txt'),'utf8').trim();
-    assert.match(saved,/^Assets\/PolySpecs Arcade\/Dusk Rally(?: [0-9]+)?\/Dusk Rally\.unity$/);
+    const saved=readFileSync(join(builds,'latest-'+key+'-scene.txt'),'utf8').trim();
+    assert.match(saved,key==='port'?/^Assets\/PolySpecs Arcade\/Port Shift(?: [0-9]+)?\/Port Shift\.unity$/:
+        /^Assets\/PolySpecs Arcade\/Dusk Rally(?: [0-9]+)?\/Dusk Rally\.unity$/);
     const course=join(project,saved);
     assert.equal(realpathSync(course),course);
     const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
     verifyCapture(read(file+'.source'),{
         courseSha256:hash(course),packageSha256:receipt.packageSha256,captureSha256:hash(file)
-    });
+    },key==='port'?'Port':'Rally');
 }
 
 export function sampleRunner(slug,kit){

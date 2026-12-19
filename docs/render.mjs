@@ -20,6 +20,10 @@ export function route(href){
     if(href==='https://github.com/sherbondy/unity-polyspecs/releases')return '/archive/';
     // A relative link opens the evidence in the same Git tree as the
     // guide. Serve the identical file from the packaged manual too.
+    if(href==='../Validation/unity67-library/declarations.json')return '/reports/library-declarations67.json';
+    if(href==='../Validation/unity67-library/results.json')return '/reports/library-results67.json';
+    if(href==='../Validation/unity67-library/imports.json')return '/reports/library-imports67.json';
+    if(/^\.\.\/Validation\/unity67-library\/simulator\/pkg-[a-z]+\.json$/.test(href))return '/reports/'+href.split('/').at(-1);
     if(href==='../Validation/ribbon-flight.json')return '/reports/ribbon-flight-reference.json';
     if(href==='../Validation/Runtime/RibbonFlight.cs')return '/examples/RibbonFlight.cs.txt';
     if(href==='../Validation/remapping.json')return '/reports/remapping-reference.json';

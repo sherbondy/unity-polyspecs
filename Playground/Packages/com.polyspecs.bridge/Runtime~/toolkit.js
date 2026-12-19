@@ -44,6 +44,7 @@ function polyToolkit(M,S){
     const angleOf=d=>({$type:api+'Angle',$struct:true,value:d,unit:0});
     function rotation(a,axis){
         if(a?.$type===api+'Rotate')return copy(a);
+        if(a?.angle&&a?.axis)return rotation(a.angle,a.axis);
         const out=S.zero(api+'Rotate');
         if(a?.w!==undefined){
             const r=M.qnorm(a),length=Math.sqrt(r.x*r.x+r.y*r.y+r.z*r.z);
@@ -143,6 +144,106 @@ function polyToolkit(M,S){
     function pixels(value,percent=false){
         return {$type:api+'Length',$struct:true,value,unit:percent?1:0};
     }
+    // Unity exposes three representations. Inline styles carry a keyword and
+    // a typed value, resolved translation is in pixels, and ITransform reads
+    // the current pose even while an inline property is transitioning.
+    function translation(x,y,z=0){
+        if(x&&x.x!==undefined&&y===undefined)
+            return {$type:api+'Translate',$struct:true,x:asLength(x.x),y:asLength(x.y),z:x.z??0,none:!!x.none};
+        return {$type:api+'Translate',$struct:true,x:asLength(x),y:asLength(y),z,none:false};
+    }
+    function scaling(a){
+        const t=a.value??a;
+        return {$type:api+'Scale',$struct:true,value:v(t.x,t.y,t.z??1)};
+    }
+    function motionValue(kind,a,b,c){
+        if(kind==='Scale')return scaling(a);
+        if(kind==='Translate')return translation(a,b,c);
+        return rotation(a,b);
+    }
+    function motionDefault(kind,keyword=3){
+        if(keyword===2)throw S.exception('Auto is not a transform value.','System.NotImplementedException');
+        if(kind==='Scale')return scaling(v(1,1,1));
+        const val=kind==='Rotate'?rotation(0):translation(0,0);
+        val.none=kind!=='Rotate'||keyword!==4;
+        return val;
+    }
+    function styledMotion(kind,value,keyword=0){
+        return {$type:api+'Style'+kind,$struct:true,$style:true,keyword,value};
+    }
+    const angleString=a=>lengthString(a.value)+(!a.value&&!a.unit?'':['deg','grad','rad','turn'][a.unit]);
+    const angleHash=a=>Math.imul(M.floatHash(a.value),397)^a.unit;
+    const vectorHash=t=>M.floatHash(t.x)^(M.floatHash(t.y)<<2)^(M.floatHash(t.z)>>2);
+    const vectorString=t=>'('+ar(t).map(x=>x.toFixed(2)).join(', ')+')';
+    function motionHash(kind,t){
+        if(kind==='Scale')return Math.imul(vectorHash(t.value),793);
+        if(kind==='Rotate')return Math.imul(angleHash(t.angle),793)^Math.imul(vectorHash(t.axis),791)^(t.none?197:0);
+        return Math.imul(lengthHash(t.x),793)^Math.imul(lengthHash(t.y),791)^Math.imul(M.floatHash(t.z),571);
+    }
+    const sameVector=(a,b)=>a.x===b.x&&a.y===b.y&&a.z===b.z;
+    function sameMotion(kind,a,b){
+        if(!b||a.$type!==b.$type||!!a.none!==!!b.none)return false;
+        if(kind==='Scale')return sameVector(a.value,b.value);
+        if(kind==='Rotate')return a.angle.value===b.angle.value&&a.angle.unit===b.angle.unit&&sameVector(a.axis,b.axis);
+        return equalLength(a.x,b.x)&&equalLength(a.y,b.y)&&a.z===b.z;
+    }
+    function motionMethod(type,name,x,a,b,c,param,set){
+        const style=type.startsWith('Style'),kind=style?type.slice(5):type;
+        if(name==='None')return motionDefault(kind);
+        if(name==='.ctor'||name==='op_Implicit'){
+            if(style&&param===api+'StyleKeyword')return set(styledMotion(kind,S.zero(api+kind),a));
+            const val=motionValue(kind,a,b,c);
+            return set(style?styledMotion(kind,val):val);
+        }
+        if(x?.$box)x=x.value;
+        if(a?.$box)a=a.value;
+        if(name.startsWith('get_')){
+            if(style&&x.keyword&&name==='get_value')return motionDefault(kind,x.keyword);
+            return copy(x[name.slice(4)]);
+        }
+        if(name.startsWith('set_')){
+            x[name.slice(4)]=copy(a);
+            if(style&&name==='set_value')x.keyword=0;
+            return;
+        }
+        if(name==='GetHashCode'){
+            const h=motionHash(kind,style?x.value:x);
+            return style?Math.imul(h,397)^x.keyword:h;
+        }
+        if(name==='ToString'){
+            if(style&&x.keyword)return ['Undefined','Null','Auto','None','Initial'][x.keyword];
+            const t=style?x.value:x;
+            if(kind==='Scale')return vectorString(t.value);
+            if(kind==='Rotate')return angleString(t.angle)+' '+vectorString(t.axis);
+            return showLength(t.x)+' '+showLength(t.y)+' '+lengthString(t.z);
+        }
+        if(name==='Equals'){b=a;a=x}
+        const same=style?!!b&&a.$type===b.$type&&a.keyword===b.keyword&&sameMotion(kind,a.value,b.value):sameMotion(kind,a,b);
+        return +(name==='op_Inequality'?!same:same);
+    }
+    function motionStyle(e,k,get,resolved,style){
+        const kind=k==='rotate'?'Rotate':k==='scale'?'Scale':'Translate';
+        if(!get){
+            const key=style?.$style?style.keyword:0;
+            const value=style?.$style?style.value:style;
+            if(key===1)return write(e,k,{keyword:1});
+            const t=key?motionDefault(kind,key):motionValue(kind,value);
+            // Keep painter and animation inputs in the same space. The keyword
+            // belongs to the inline request, not to the interpolated frame.
+            const current=k==='scale'?t.value:t;
+            if(key)current.$keyword=key;
+            return write(e,k,current);
+        }
+        if(resolved){
+            if(k==='translate')return transform(e,'get_position','position');
+            if(k==='scale')return scaling(transform(e,'get_scale','scale'));
+            return rotation(read(e,k));
+        }
+        const pending=e.transitions?.get(k),inline=Object.prototype.hasOwnProperty.call(e.style,k);
+        const t=pending?pending.target:inline?e.style[k]:null;
+        const keyword=pending?.clear||t==null?1:t.$keyword||0;
+        return styledMotion(kind,keyword?S.zero(api+kind):motionValue(kind,t),keyword);
+    }
     function originValue(x=pixels(50,true),y=pixels(50,true),z=0){
         return {$type:api+'TransformOrigin',$struct:true,x:typeof x==='number'?pixels(x):copy(x),
             y:typeof y==='number'?pixels(y):copy(y),z};
@@ -202,7 +303,7 @@ function polyToolkit(M,S){
         }
         if(k==='rotation')e.style.rotate=rotation(value);
         else if(k==='scale')e.style.scale=copy(value);
-        else e.style.translate={$type:api+'Translate',x:{value:value.x,unit:0},y:{value:value.y,unit:0},z:value.z};
+        else e.style.translate=translation(value);
         dirty(e);
     }
     function visit(e,fn){fn(e);for(const child of e.children)visit(child,fn)}
@@ -1504,8 +1605,8 @@ function polyToolkit(M,S){
         if(k.startsWith('border')&&k.endsWith('Color'))return color(...(raw[k]||clear));
         if(k==='unityBackgroundImageTintColor')return color(...(raw.tint||white));
         if(k==='transformOrigin')return raw.origin?originValue(...raw.origin):originValue();
-        if(k==='rotate')return rotation(raw.rotation||0);
-        if(k==='translate')return {x:{value:raw.translate?.[0]||0,unit:0},y:{value:raw.translate?.[1]||0,unit:0},z:0};
+        if(k==='rotate')return raw.rotation==null?motionDefault('Rotate'):rotation(raw.rotation);
+        if(k==='translate')return translation(...(raw.translate||zeros));
         if(k==='scale')return transform(e,'get_scale','scale');
         if(k==='opacity')return raw.opacity??1;
         if(k==='fontSize')return raw.fontSize||16;
@@ -1697,14 +1798,8 @@ function polyToolkit(M,S){
         if(styles&&(name==='get_styleSheets'||kind==='VisualElementStyleSheetSet'))return styles.call(name,x,args);
         if(motion&&(kind.startsWith('Experimental.')||kind==='IExperimentalFeatures'||name==='get_experimental'))
             return motion.call(kind,name,target,x,args,generic,param);
-        if(kind==='Rotate'){
-            if(name==='None')return rotation(0);
-            if(name==='.ctor')return set(rotation(a,b));
-            if(get)return copy(x.angle);
-            if(name==='set_angle'){x.angle=copy(a);return}
-            if(name==='Equals')return +(degrees(x.angle)===degrees(a?.angle)&&x.axis.x===a?.axis.x&&x.axis.y===a?.axis.y&&x.axis.z===a?.axis.z);
-            if(name==='ToString')return degrees(x.angle)+'deg ('+ar(x.axis).map(v=>v.toFixed(2)).join(', ')+')';
-        }
+        if(kind==='Rotate'||kind==='Translate'||kind==='Scale'||kind==='StyleRotate'||kind==='StyleTranslate'||kind==='StyleScale')
+            return motionMethod(kind,name,x,a,b,c,param,set);
         if(kind==='Angle'){
             const make=(value,unit)=>({$type:type,$struct:true,value,unit});
             const units=['Degrees','Gradians','Radians','Turns'],scale=[360,400,2*Math.PI,1];
@@ -1713,10 +1808,11 @@ function polyToolkit(M,S){
             if(unit>=0)return make(a,unit);
             if(get)return x[k];
             if(name.startsWith('set_')){x[k]=a;return}
-            if(name==='ToString')return x.value+['deg','grad','rad','turn'][x.unit];
+            if(name==='ToString')return angleString(x);
+            if(name==='GetHashCode')return angleHash(x);
             if(name.startsWith('To'))return Math.fround(x.value/scale[x.unit]*scale[units.indexOf(name.slice(2))]);
-            const l=name==='Equals'?x:a,r=name==='Equals'?a:b;
-            return +((l.value===r?.value&&l.unit===r?.unit)===(name!=='op_Inequality'));
+            const l=name==='Equals'?x:a,right=name==='Equals'?a:b,r=right?.$box?right.value:right;
+            return +((r?.$type===type&&l.value===r.value&&l.unit===r.unit)===(name!=='op_Inequality'));
         }
         if(kind==='VisualElement+Hierarchy'){
             if(name==='Equals')return +(x===a);
@@ -1793,6 +1889,7 @@ function polyToolkit(M,S){
         }
         if(kind==='IStyle'||kind==='IResolvedStyle'){
             const owner=x.$owner;
+            if(k==='translate'||k==='scale'||k==='rotate')return motionStyle(owner,k,get,kind==='IResolvedStyle',a);
             if(get&&isLength(k))return dimensionStyle(owner,k,kind==='IResolvedStyle');
             if(get&&k==='textShadow'&&kind==='IStyle'){
                 const value=owner.style.textShadow,inline=Object.prototype.hasOwnProperty.call(owner.style,k);
@@ -1820,10 +1917,6 @@ function polyToolkit(M,S){
         }
         if(kind==='TransformOrigin'||kind==='StyleTransformOrigin')return originMethod(kind,name,x,a,b,c,param,set);
         if(kind==='Length'||kind==='StyleLength')return dimension(kind,name,x,a,b,param,set);
-        if(kind==='Translate'||kind==='Scale'){
-            if(name==='.ctor')return set(kind==='Scale'?{$type:type,value:copy(a)}:{$type:type,x:a,y:b,z:c||0});
-            return copy(x[k]);
-        }
         if(kind==='Cursor'){
             if(get)return k==='hotspot'?copy(x.hotspot||v2()):x[k]??null;
             if(name.startsWith('set_'))return set({...x,[k]:k==='hotspot'?copy(a):a});
@@ -1842,8 +1935,7 @@ function polyToolkit(M,S){
             if(name==='.ctor'||name==='op_Implicit'){
                 const keyword=param===api+'StyleKeyword';
                 if(kind==='StyleBackground'&&!keyword)return set({$type:type,$struct:true,$style:true,value:background(a),keyword:0});
-                if(kind==='StyleRotate'&&!keyword)return set({$style:true,value:rotation(a),keyword:0});
-                return set({$style:true,value:keyword?null:kind==='StyleScale'&&a?.value?a.value:a,keyword:keyword?a:0});
+                return set({$style:true,value:keyword?null:a,keyword:keyword?a:0});
             }
             if(name==='op_Equality'||name==='op_Inequality')return +((a.value===b.value&&a.keyword===b.keyword)===(name==='op_Equality'));
             if(get)return copy(x[k]);

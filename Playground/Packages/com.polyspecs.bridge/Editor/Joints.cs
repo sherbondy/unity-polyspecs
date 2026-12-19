@@ -35,7 +35,7 @@ namespace PolySpecs.Editor
         // A prefab child can have its own serialized scene record. Its file
         // number orders the contact proxies. The source component ID alone
         // is shared by every copy of the prefab. No IDs leave the editor.
-        internal static Dictionary<(ulong container,ulong source),ulong> SceneComponentIds(System.IO.TextReader stream)
+        internal static Dictionary<(ulong container,ulong source),ulong> SceneComponentIds(System.IO.TextReader stream,bool registrations=false)
         {
             var result=new Dictionary<(ulong,ulong),ulong>();
             static bool Number(string text,int start,out ulong value)
@@ -53,22 +53,39 @@ namespace PolySpecs.Editor
                 if(negative)value=unchecked(0UL-value);
                 return true;
             }
-            // Only the two top-level ID fields of a stripped record are
-            // needed. Skip nested fields, ambiguous keys and binary scenes.
+            // Current prefabs use stripped records. Older scenes can store
+            // the whole component with the original parent and instance IDs.
+            // Only scripts, 3D bodies, shapes and joints register here. Nested
+            // fields and repeated references cannot establish a scene rank.
             if(stream.Peek()!='%')return result;
             string line;
             ulong local=0,source=0;
+            bool legacy=false;
+            const string oldPrefab="  m_PrefabInternal: {fileID: ";
+            const string oldOrigin="  m_PrefabParentObject: {fileID: ";
             const string prefab="  m_PrefabInstance: {fileID: ";
             const string origin="  m_CorrespondingSourceObject: {fileID: ";
             while((line=stream.ReadLine())!=null){
                 if(line.StartsWith("--- ",StringComparison.Ordinal)){
                     source=local=0;
-                    if(line.StartsWith("--- !u!",StringComparison.Ordinal)&&line.EndsWith(" stripped",StringComparison.Ordinal))
-                        Number(line,line.IndexOf('&')+1,out local);
+                    if(!line.StartsWith("--- !u!",StringComparison.Ordinal))continue;
+                    if(registrations&&(!Number(line,7,out var classId)||classId>int.MaxValue||
+                        !PlayerOrder.SavedClass((int)classId)))continue;
+                    legacy=!line.EndsWith(" stripped",StringComparison.Ordinal);
+                    if(!legacy||registrations)Number(line,line.IndexOf('&')+1,out local);
+                    // Unity can allocate a scene ID as soon as a component is
+                    // attached. Index the records actually present on disk so an
+                    // unsaved component cannot take a saved component's slot.
+                    if(registrations&&legacy&&local!=0){
+                        var key=(0UL,local);
+                        result[key]=result.ContainsKey(key)?0:local;
+                    }
                 }else if(local!=0){
-                    if(line.StartsWith(origin,StringComparison.Ordinal))Number(line,origin.Length,out source);
-                    else if(line.StartsWith(prefab,StringComparison.Ordinal)){
-                        if(source!=0&&Number(line,prefab.Length,out var container)){
+                    string parent=legacy?oldOrigin:origin;
+                    string instance=legacy?oldPrefab:prefab;
+                    if(line.StartsWith(parent,StringComparison.Ordinal))Number(line,parent.Length,out source);
+                    else if(line.StartsWith(instance,StringComparison.Ordinal)){
+                        if(source!=0&&Number(line,instance.Length,out var container)){
                             var key=(container,source);
                             result[key]=result.ContainsKey(key)?0:local;
                         }

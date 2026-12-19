@@ -5,6 +5,7 @@ import {dirname,join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {build} from 'esbuild';
 import {runInNewContext} from 'node:vm';
+import {paceScenes} from '../tools/library-pace.mjs';
 import {scoreboard} from './benchmark.mjs';
 import {clients,packageResults,references,trialNote} from './package-results.mjs';
 import {archive} from './archive.mjs';
@@ -28,6 +29,7 @@ import {recordingView} from './recordings.mjs';
 import {echo} from './echo.mjs';
 import {harbor} from './tide-bell.mjs';
 import {ribbonViewer} from './ribbon-flight.mjs';
+import {atlasViewer} from './atlas.mjs';
 import {gantryViewer} from './gantry.mjs';
 import {planarViewer} from './planar.mjs';
 import {controlReplay} from './input-menus.mjs';
@@ -97,9 +99,13 @@ if(parity.version!==kit.version)throw Error('Update Validation/parity.json for t
 const title='PolySpecs · Build games for Snap SPECS in Unity';
 save('/',layout({path:'/',title,description:'Build XR games with Unity 6.7 LTS and deploy them as Snap SPECS Lenses. Get the SDK, hands-on guides, sample projects and C# reference.',body:home(kit.version,code(poseExample,'csharp','TipMarker.cs'),JSON.parse(read('Validation/simulator/orbit-foundry.json')),parity)}));
 index('How it works','Overview','/#how-it-works','How PolySpecs translates gameplay, packs a standalone Lens and runs on glasses.');
-const projects=JSON.parse(read('Validation/package-survey.json'));
-const inventory=JSON.parse(read('Validation/api-surface.json'));
-if(projects.schema!==2||projects.version!==kit.version)throw Error('Refresh the package comparison for this SDK');
+const projects=JSON.parse(read('Validation/unity67-library/results.json'));
+copy('Validation/unity67-library/results.json','reports/library-results67.json');
+copy('Validation/unity67-library/imports.json','reports/library-imports67.json');
+const inventory=JSON.parse(read('Validation/unity67-library/declarations.json'));
+if(inventory.player.unity!==projects.unity)throw Error('Mismatched player and dependency survey');
+copy('Validation/unity67-library/declarations.json','reports/library-declarations67.json');
+if(projects.schema!==3||projects.version!==kit.version||!projects.unity.startsWith('6000.7.')||projects.player.rows.length!==84||projects.editor.rows.length!==84)throw Error('Refresh the package comparison for this SDK');
 archive(page,index,kit,parity,JSON.parse(read(out+'/downloads/history.json')));
 for(const [name,path] of Object.entries(manual)){
     let {title,description,body}=markdown(read('Manual/'+name+'.md'));
@@ -119,6 +125,7 @@ for(const [name,path] of Object.entries(manual)){
         .replace('<h3>Test the braking window</h3>','<h3>Test the braking window</h3>'+rallyViewer(copy))
         .replace('<h2>Compare a cast</h2>','<h2>Compare a cast</h2>'+castViewer(write))
         .replace(/(<h3>Inspect the 2D measurements<\/h3>\s*<p>.*?<\/p>)/s,match=>match+planarViewer());
+    if(path==='/text-input/')body=body.replace(/(<h3>Inspect the font pages<\/h3>\s*<p>.*?<\/p>)/s,match=>match+atlasViewer());
     if(path==='/asset-bundles/')body=body.replace(/(<h2>Follow a prefab through a load<\/h2>\s*<p>.*?<\/p>)/s,match=>match+gantryViewer());
     if(path==='/rigs/')body=body.replace('<h3>Compare hand update costs</h3>','<h3>Compare hand update costs</h3>'+handSceneChart());
     if(path==='/ui/')body=body.replace('<h2>Drag beyond a button</h2>','<h2>Drag beyond a button</h2>'+dragBoard())
@@ -208,7 +215,8 @@ page('/license/','Licenses',legal,'About',`<h1>Licenses</h1><p>${legal}</p><p>Po
     licenses.map(([label,file])=>`<h2>${label}</h2><pre class="legal">${esc(read(file))}</pre>`).join(''));
 for(const name of images)copy('docs/public/images/'+name,'images/'+name);
 for(const name of ['parity','workflows','arcade-exports','stride','simulator/stride-motion','simulator/kit-stride','simulator/kit-chimes','simulator/kit-echo','simulator/kit-well','music','simulator/lexical','simulator/lanes-compact','simulator/lanes-physx','simulator/audio-download','simulator/audio-meter','simulator/sample-data',...['quay','address','lookup','spatial','delivery'].map(name=>'simulator/'+name),
-    'simulator/imports','simulator/intervals','simulator/scorecard','simulator/basin','text-layout','simulator/ranges','simulator/views',
+    ...paceScenes.map(id=>'simulator/pace-'+id),
+    'simulator/imports','simulator/intervals','simulator/scorecard','simulator/basin','hinge-frames','simulator/hingeframes','text-layout','simulator/ranges','simulator/views',
     'live-geometry',...['cue-sheet','sprite-default','sprite-layers','renderrequests','renderlist','renderstamp','vertexroom','colorgamma','colorlinear',
         'colorhdr','lensoptics','viewstudio','scalescreen','scenecopies','mirrorview','waterview','cubecapture',
         'probebox','residentcopy','arithmetic','libraryapi','regatta','streamdata','entity','conversion',
@@ -223,15 +231,15 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
     'api-surface','package-survey','rendering-profiles','simulator/obscurance',
     'sample-imports','sample-imports67','package-imports','house-reference','house-reference67','simulator/house','simulator/house67',
     'farm-assigned','farm-stress','simulator/assigned-scenes','simulator/assigned-walk',
-    ...projects.clients.map(({id})=>{
-        if(!/^[a-z]+$/.test(id)||!projects.receipts['pkg-'+id])throw Error('Invalid package test record');
-        return 'simulator/pkg-'+id;
+    ...projects.clients.map(({id,receipt})=>{
+        if(!/^[a-z]+$/.test(id)||!receipt)throw Error('Invalid package test record');
+        return 'unity67-library/simulator/pkg-'+id;
     }),
     ...['fileio','folders','binaryio','chario','linq','digest','forms','cooperation','exception','guideexamples','tasks','kernel','transition','coordinate','readback','uploads','memoryviews','stepper','mass','controls-chat','controls-menu',
         'calendar','formatting','regex','softinput','producers','assembly'].map(name=>'simulator/'+name),
     ...['30','50','60','90','api'].map(x=>'simulator/cloth-'+x),
     ...['http-direct','http-adapter','transfer','localfiles','requests'].map(name=>'simulator/transport-'+name),
-    'http-evidence','simulator/http-direct','simulator/http-adapter','simulator/transfer','simulator/localfiles','simulator/guide-read','simulator/requests','simulator/transform-jobs','simulator/cues','simulator/muted','play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
+    'http-evidence','simulator/http-direct','simulator/http-adapter','simulator/transfer','simulator/localfiles','simulator/guide-read','simulator/requests','simulator/transform-jobs','simulator/cues','simulator/muted','play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','port-clone-motion','port-clone-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
     'installed-rally','installed-port','simulator/courier','courier-motion','box-boundaries','simulator/precision','simulator/deck','simulator/typepanel','simulator/menu','simulator/seed','simulator/table','simulator/fixed','random',
     'xri-controls','xri-sockets','xri-focus','simulator/harbor',
     'Fixtures/physics-rate','simulator/rally-native','simulator/rally-script','simulator/gem-pace','simulator/effectorsteps',

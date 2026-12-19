@@ -7,9 +7,11 @@ import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {requireComparison} from './simulator-receipt.mjs';
 const hash=value=>createHash('sha256').update(value).digest('hex');
-const probe=()=>hash(Buffer.concat(['Packages/Runtime/AvatarTrial.cs','Packages/Runtime/PackageTrial.cs',
+// The archived 6.2 runs used the pre-Flight selection list.
+const probe=unity=>hash(Buffer.concat(['Packages/Runtime/AvatarTrial.cs','Packages/Runtime/PackageTrial.cs',
     'Packages/PlayMode/AvatarChecks.cs','Packages/PlayMode/PackageChecks.cs','Editor/AvatarScenes.cs',
-    'Editor/PackageTrials.cs','Interop/PackageTrace.js'].map(path=>readFileSync(new URL('../Validation/'+path,import.meta.url)))));
+    unity==='6000.2.6f2'?'Fixtures/PackageTrials-6000.2.cs.txt':'Editor/PackageTrials.cs',
+    'Interop/PackageTrace.js'].map(path=>readFileSync(new URL('../Validation/'+path,import.meta.url)))));
 const total=32*146,nChecks=578;
 function group(){
     return {tested:0,within:0,metres:0,degrees:0};
@@ -96,7 +98,7 @@ export function verifyAvatar(proof){
     assert.match(proof.label,/^avatar-(dummy|pilot|teddy)$/);
     requireComparison(proof,proof.label,'pkgavatar'+proof.label.slice(7));
     const a=proof.avatar;
-    assert.equal(a.client,probe());
+    assert.equal(a.client,probe(proof.unity));
     assert.equal(a.measurements,total);
     assert.equal(a.checks,nChecks);
     assert.equal(a.frames,32);

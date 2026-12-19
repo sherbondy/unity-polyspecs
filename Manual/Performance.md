@@ -6,6 +6,8 @@ Start with a scene you can play twice in the same way. Record the number of deli
 
 Aim for **at least 30 fps in the SPECS Simulator** during normal play. At 30 fps the entire frame has about **33.3 ms**. Leave room for rendering and tracking. A short run on the Mac helps you pick a scene to optimize. The [sustained performance check](Benchmark.md) requires separate measurements on glasses.
 
+For a release on glasses, follow [Snap’s performance checklist](https://developers.snap.com/spectacles/get-started/start-building/publishing-lens). Aim for 60 fps on the device and check power and temperature with the [Lens Performance Overlay](https://developers.snap.com/spectacles/best-practices/profiling/lens-performance-overlay). The 30 fps goal here is a quick development check on the Mac.
+
 1. Use one Simulator session. Let the scene load and record startup separately. Pick a repeatable action such as [swapping two gems](Projects.md#gem-hunter-match) or landing a flight.
 2. Divide completed frames by elapsed wall time. For example, 300 frames in 12 seconds gives 25 fps. A 30 Hz input recording sets the timing of the controls. It cannot tell you how many frames the Simulator rendered each second.
 3. Sort the intervals between consecutive frames from shortest to longest. At least 95% should take at most 33.3 ms at the 30 fps target. An average can hide stalls during a pinch or a scene change.
@@ -63,7 +65,7 @@ Choose a recording and a stage. The blue bars show complete frame intervals. The
 | [Dusk Rally with native Box2D](../Validation/simulator/rally-native.json) | Drive and park | 30.05 fps | 35.55 ms | 2.71 ms | Average only |
 | [Dusk Rally with script Box2D](../Validation/simulator/rally-script.json) | Drive and park | 29.79 fps | 36.80 ms | 5.67 ms | Neither |
 | [Gem Hunter Match](../Validation/simulator/gem-pace.json) | Play the first move | 29.97 fps | 35.92 ms | 9.98 ms | Neither |
-| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.02 fps | 35.75 ms | 2.31 ms | Average only |
+| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.03 fps | 35.78 ms | 2.25 ms | Average only |
 | [Rebinding UI](../Validation/simulator/remapping.json) | Remap, reset and play | 30.03 fps | 36.08 ms | 6.53 ms | Average only |
 | [Input parameters](../Validation/simulator/parameters.json) | Check 70 values | 29.99 fps | 34.98 ms | 0.28 ms | Neither |
 | [IME Input](../Validation/simulator/composition.json) | Compose and commit | 29.92 fps | 36.64 ms | 0.86 ms | Neither |
@@ -94,6 +96,21 @@ Under **Input System menus**, select **Change controls** and compare the [rebind
 The **AR Foundation** recordings cover four placement tests on a controlled surface and a native anchor storage cycle. Each placement run uses a screen tap and two hand rays. Choose **Multiple placements** to inspect the cost of adding objects. A storage timing includes time waiting for the tracker and says nothing about pose accuracy.
 
 Use the [physics scene report](../Validation/mechanisms.json) to choose a small reproduction for one specific problem. For example, `CompositeCollider2D_SupportedColliders` exercises four collider types moving together. The 820-body `Stress_SpawnPyramid` scene is a stress test. It averaged 10.39 fps. Reserve it for profiling.
+
+### Compare library scenes
+
+Select **Library scenes** in the chart. Each test starts an original scene with the same Unity player preparation as the [motion comparison](Packages.md#compare-the-scenes). It uses the Simulator’s live clock, with no input or pose recording. Choose the version with startup to see all 300 intervals. This table measures the last 240 intervals and counts every one longer than 33⅓ ms.
+
+| Scene | Average | Frame p95 | Bridge p95 | Over budget |
+| --- | --- | --- | --- | --- |
+| [CCD IK](../Validation/simulator/pace-ccd.json) | 30.012 fps | 34.95 ms | 9.40 ms | 116 / 240 |
+| [FABRIK](../Validation/simulator/pace-fab.json) | 30.016 fps | 35.30 ms | 12.61 ms | 120 / 240 |
+| [Leg IK](../Validation/simulator/pace-leg.json) | 29.974 fps | 34.90 ms | 3.00 ms | 132 / 240 |
+| [VRIK (Moving Platform Controller)](../Validation/simulator/pace-vrcontrol.json) | 29.992 fps | 35.36 ms | 18.24 ms | 108 / 240 |
+| [Mech Spider](../Validation/simulator/pace-spider.json) | 24.643 fps | 44.77 ms | 30.43 ms | 240 / 240 |
+| [DNP_UI](../Validation/simulator/pace-dnpui.json) | 30.003 fps | 35.10 ms | 2.20 ms | 122 / 240 |
+
+For a short reproduction, start with Leg IK. Compare it with Mech Spider to see how much more of the frame goes to bridge work. DNP_UI shows the cost of an idle interface. Spawn and animate numbers when profiling a combat scene. These short measurements exclude hand interaction and device thermals.
 
 ## Instrument one operation
 

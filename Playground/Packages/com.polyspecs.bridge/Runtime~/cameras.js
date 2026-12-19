@@ -460,15 +460,28 @@ function polyCameras(M,S){
         }
         return views;
     }
-    // URP's Blue Noise SSAO takes two samples from the same random
-    // stream as gameplay on every camera render. Keep the offsets tied
-    // to the virtual camera, including explicit calls to Camera.Render.
+    // Current URP indexes a two-dimensional R2 sequence by frame.
+    // The increments are the reciprocals of the plastic constant and its
+    // square, in 32-bit fixed point. Wrap before converting to float.
+    function r2(frame,step){
+        return Math.fround((Math.imul(frame+1,step)>>>0)/4294967296);
+    }
     function obscurance(n){
         const choice=S.features?.settings?.(n.universal?.rendererIndex);
         const ao=choice?choice.obscurance:n.raw.obscurance;
-        if(!ao)return;
-        n.ao={...ao,x:ao.blue?S.call('Random','get_value',null,[]):0,
-            y:ao.blue?S.call('Random','get_value',null,[]):0};
+        if(!ao){n.ao=null;return}
+        let x=0,y=0;
+        if(ao.blue){
+            if(ao.r2){
+                x=r2(S.time.frameCount,3242174889);
+                y=r2(S.time.frameCount,2447445413);
+            }else{
+                // Preserve legacy camera ordering, including explicit renders.
+                x=S.call('Random','get_value',null,[]);
+                y=S.call('Random','get_value',null,[]);
+            }
+        }
+        n.ao={...ao,x,y};
     }
     function prepareViews(){
         for(const n of enabled())if(n.universal?.renderType!==1){

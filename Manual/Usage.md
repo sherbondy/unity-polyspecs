@@ -66,7 +66,9 @@ The snapshot records one bit per entry. Repeating an action leaves the bit set. 
 
 ### Compare a library with the test suite
 
-Start with [third-party packages](Packages.md#check-dependency-coverage). The [inventory JSON](../Validation/api-surface.json) groups declarations by type, assembly family and library dependency. Use the same assembly version as your game when checking a signature.
+The [Unity 6.7 library inventory](../Validation/unity67-library/declarations.json) measures the [installed libraries](Packages.md#check-dependency-coverage). Check `unique.observed` for the number of shared signatures exercised across clients and scenes and `unique.unseen` for the remainder.
+
+The separate [Unity 6.2 regression inventory](../Validation/api-surface.json) groups declarations by type, assembly family and library dependency. Use the same assembly version as your game when checking a signature.
 
 - `features` counts public declarations per type. Check `exercised` for the instrumented clients, `observedScenes` for scene runs and `observedTogether` for the union. `observedMatchedPlayers` restricts the scene count to matching standalone player comparisons.
 - `families` splits methods and fields. For example, compare `observedClientMethods` with `observedCombinedMethods` to see what the original projects add.

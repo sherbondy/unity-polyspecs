@@ -62,6 +62,68 @@ namespace PolySpecs.Checks.Editor
             }
         }
 
+#if UNITY_6000_7_OR_NEWER
+        [Test]
+        public void SavedScriptsAndBodiesKeepSeparateRegistrationOrders()
+        {
+            string path="Assets/PolySpecs-order-"+Guid.NewGuid().ToString("N")+".unity";
+            var previous=SceneManager.GetActiveScene();
+            Scene scene=default;
+            try{
+                // Unity refuses NewScene(Additive) with an untitled scene open.
+                // Import an empty scene without touching the user's unsaved work.
+                File.WriteAllText(path,"%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n"+
+                    "--- !u!1660057539 &9223372036854775807\nSceneRoots:\n  m_ObjectHideFlags: 0\n  m_Roots: []\n");
+                UnityEditor.AssetDatabase.ImportAsset(path,UnityEditor.ImportAssetOptions.ForceSynchronousImport);
+                scene=EditorSceneManager.OpenScene(path,OpenSceneMode.Additive);
+                Assert.IsTrue(SceneManager.SetActiveScene(scene));
+                Component[] copies={new GameObject("A").AddComponent<PolyIgnore>(),
+                    new GameObject("B").AddComponent<PolyVolume>(),new GameObject("C").AddComponent<PolyIgnore>()};
+                var bodies=copies.Select(c=>c.gameObject.AddComponent<Rigidbody>()).ToArray();
+                var joints=copies.Select(c=>c.gameObject.AddComponent<CharacterJoint>()).ToArray();
+                var hinge=copies[0].gameObject.AddComponent<HingeJoint>();
+                var shapes=copies.Select(c=>c.gameObject.AddComponent<SphereCollider>()).ToArray();
+                var box=copies[1].gameObject.AddComponent<BoxCollider>();
+                Assert.IsTrue(EditorSceneManager.SaveScene(scene,path));
+                ulong FileId(Component value)=>UnityEditor.GlobalObjectId.GetGlobalObjectIdSlow(value).targetObjectId;
+                var reverse=copies.OrderByDescending(FileId).ToArray();
+                Assert.AreEqual(3,reverse.Select(FileId).Where(i=>i!=0).Distinct().Count());
+                var late=new GameObject("Unsaved").AddComponent<PolyIgnore>();
+                var input=new Component[]{reverse[0],reverse[0].transform,reverse[1],late,reverse[2]};
+                var rows=input.Select(c=>(instance:c,scene,row:new JObject())).ToList();
+                var report=new BuildReport();
+                SceneCompiler.RegistrationSequence(rows,new(),null,report);
+                CollectionAssert.AreEqual(new[]{5,2,3,4,1},rows.Select(r=>(int)r.row["sequence"]));
+                Assert.Zero(report.playerRankedScripts);
+                SceneCompiler.RegistrationSequence(new(),rows,null,report);
+                CollectionAssert.AreEqual(new[]{1,2,3,4,5},rows.Select(r=>(int)r.row["sequence"]));
+
+                var actors=bodies.OrderByDescending(FileId)
+                    .Select(c=>(instance:(Component)c,scene,row:new JObject())).ToList();
+                actors.Insert(1,(copies[0].transform,scene,new JObject()));
+                SceneCompiler.RegistrationSequence(new(),actors,null,report);
+                CollectionAssert.AreEqual(new[]{4,2,3,1},actors.Select(r=>(int)r.row["sequence"]));
+
+                // Supply the reverse of each family's serialized order, interleaved
+                // with the other families, an unsaved component and an unrelated type.
+                var constraint=joints.OrderByDescending(FileId).ToArray();
+                var shape=shapes.OrderByDescending(FileId).ToArray();
+                var fresh=copies[0].gameObject.AddComponent<FixedJoint>();
+                Component[] mixed={constraint[0],shape[0],bodies[0],constraint[1],fresh,
+                    shape[1],copies[1],constraint[2],shape[2],box,hinge};
+                var spatial=mixed.Select(c=>(instance:c,scene,row:new JObject())).ToList();
+                SceneCompiler.RegistrationSequence(new(),spatial,null,report);
+                CollectionAssert.AreEqual(new[]{11,10,3,8,5,9,7,4,6,2,1},
+                    spatial.Select(r=>(int)r.row["sequence"]));
+                Assert.Zero(report.playerRankedPhysics);
+            }finally{
+                if(previous.IsValid()&&previous.isLoaded)SceneManager.SetActiveScene(previous);
+                if(scene.IsValid())EditorSceneManager.CloseScene(scene,true);
+                UnityEditor.AssetDatabase.DeleteAsset(path);
+            }
+        }
+
+#endif
         [Test]
         public void ReplacingASceneObjectCannotReuseItsLiveHandle()
         {

@@ -142,7 +142,14 @@ function polyJoints3D(M,S){
         const swap=!!j.swapBodies;
         const flags=(j.enableCollision?1:0)|(j.enablePreprocessing?0:2)|(j.enableProjection||j.projectionMode?4:0)|
             (j.extendedLimits?8:0)|(j.rotationDriveMode?16:0);
-        const orientation=basis(j.axis,j.secondaryAxis||j.swingAxis);
+        // A hinge specifies one axis. Build its second axis from a
+        // perpendicular tangent. Using world up as the second axis
+        // directly can rotate the solver rows by a quarter turn. That
+        // changes the load transmitted through another joint and the
+        // contact manifold when the load is released.
+        const axis=j.axis;
+        const tangent=hinge?cross(axis,Math.abs(axis.y)>.9999*len(axis)?v(0,0,-1):v(0,1)):null;
+        const orientation=basis(axis,tangent||j.secondaryAxis||j.swingAxis);
         const reference=j.configuredInWorldSpace?orientation:product(c.initial,orientation);
         const owner=[...ar(mul(j.anchor,sa)),...ar(qnorm(product(inv(c.initial),reference)))];
         const other=[...ar(mul(j.connectedAnchor,sb)),...ar(qnorm(product(inv(c.other),reference)))];

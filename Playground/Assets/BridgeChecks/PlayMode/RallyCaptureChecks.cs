@@ -61,50 +61,7 @@ namespace PolySpecs.Measurements
             if(template.isLoaded)yield return SceneManager.UnloadSceneAsync(template);
         }
 
-        // Generating a project from the tarballs can assign different local
-        // file IDs. Measure the same saved scene as the installed export.
-        static string PathToCourse
-        {
-            get
-            {
-                if(Path.GetFileName(Path.GetDirectoryName(Application.dataPath))!="SampleLab")
-                    return "Assets/PolySpecs Arcade/Dusk Rally/Dusk Rally.unity";
-                var course=File.ReadAllText("Builds/latest-rally-scene.txt").Trim();
-                if(!course.StartsWith("Assets/PolySpecs Arcade/Dusk Rally",StringComparison.Ordinal)||
-                    !course.EndsWith("/Dusk Rally.unity",StringComparison.Ordinal)||course.Contains("..")||!File.Exists(course))
-                    throw new InvalidDataException("Run ConsumerTrials in the private sample lab first.");
-                return course;
-            }
-        }
-
-        [Serializable] sealed class CaptureSource
-        {
-            public string courseSha256,packageSha256,captureSha256;
-        }
-
-        static string Fingerprint(string path)
-        {
-            using(var file=File.OpenRead(path))
-            using(var digest=System.Security.Cryptography.SHA256.Create())
-                return BitConverter.ToString(digest.ComputeHash(file)).Replace("-","").ToLowerInvariant();
-        }
-
-        // A newly generated scene can have the same name yet a different
-        // contact order. Bind each measurement to the exact installed export.
-        static CaptureSource InstalledSource()
-        {
-            if(Path.GetFileName(Path.GetDirectoryName(Application.dataPath))!="SampleLab")return null;
-            var root=Path.GetFullPath(File.ReadAllText("Builds/latest-consumer.txt").Trim());
-            var key=Path.GetFileName(root);
-            if(Path.GetDirectoryName(root)!=Path.GetFullPath("Builds")||
-               !key.StartsWith("Consumer-",StringComparison.Ordinal)||!Guid.TryParseExact(key.Substring(9),"N",out _))
-                throw new InvalidDataException("Expected a local ConsumerTrials export.");
-            var package=Path.Combine(root,"kit-rally","PolySpecs.spk");
-            var course=PathToCourse;
-            if(File.GetLastWriteTimeUtc(course)>File.GetLastWriteTimeUtc(package))
-                throw new InvalidDataException("The course changed after export. Run ConsumerTrials again.");
-            return new CaptureSource{courseSha256=Fingerprint(course),packageSha256=Fingerprint(package)};
-        }
+        static CourseCapture SourceCourse()=>new CourseCapture("rally","Dusk Rally");
 
         [UnityTest] public IEnumerator LoadedCourse() => CaptureBrakes(false);
         [UnityTest] public IEnumerator InstantiatedCourse() => CaptureBrakes(true);
@@ -129,6 +86,7 @@ namespace PolySpecs.Measurements
         [UnityTest]
         public IEnumerator CompleteLaps()
         {
+            var course=SourceCourse();
             const string key="rally.tenths";
             var prior=PlayerPrefs.GetInt(key,0);
             bool hadValue=PlayerPrefs.HasKey(key);
@@ -138,7 +96,7 @@ namespace PolySpecs.Measurements
                 foreach(int brake in new[]{576,578}){
                     var data=new Course();
                     data.controls[6]=brake;
-                    lab=EditorSceneManager.LoadSceneInPlayMode(PathToCourse,mode);
+                    lab=EditorSceneManager.LoadSceneInPlayMode(course.scene,mode);
                     yield return null;
                     var game=FindGame(lab);
                     var world=lab.GetPhysicsScene2D();
@@ -173,13 +131,13 @@ namespace PolySpecs.Measurements
 
         IEnumerator CaptureBrakes(bool instantiated)
         {
-            var input=InstalledSource();
+            var course=SourceCourse();
             var data=new Capture{instantiated=instantiated};
             Assert.That(data.dt,Is.EqualTo(.02f).Within(1e-6f));
             var mode=new LoadSceneParameters(LoadSceneMode.Additive,LocalPhysicsMode.Physics2D);
             DuskRally source=null;
             if(instantiated){
-                template=EditorSceneManager.LoadSceneInPlayMode(PathToCourse,mode);
+                template=EditorSceneManager.LoadSceneInPlayMode(course.scene,mode);
                 yield return null;
                 source=FindGame(template);
                 source.gameObject.SetActive(false);
@@ -196,7 +154,7 @@ namespace PolySpecs.Measurements
                     game=copy.GetComponent<DuskRally>();
                     copy.SetActive(true);
                 }else{
-                    lab=EditorSceneManager.LoadSceneInPlayMode(PathToCourse,mode);
+                    lab=EditorSceneManager.LoadSceneInPlayMode(course.scene,mode);
                     yield return null;
                     game=FindGame(lab);
                 }
@@ -229,14 +187,7 @@ namespace PolySpecs.Measurements
                     yield return null;
                 }else yield return SceneManager.UnloadSceneAsync(lab);
             }
-            var dir=Path.GetFullPath("Builds/Captures");
-            Directory.CreateDirectory(dir);
-            var path=Path.Combine(dir,instantiated?"rally-clone.json":"rally.json");
-            File.WriteAllText(path,JsonUtility.ToJson(data));
-            if(input!=null){
-                input.captureSha256=Fingerprint(path);
-                File.WriteAllText(path+".source",JsonUtility.ToJson(input));
-            }
+            course.Write(instantiated?"rally-clone.json":"rally.json",data);
             Assert.IsTrue(data.stops.Any(r=>r.station==1)&&data.stops.Any(r=>r.station==0));
         }
     }

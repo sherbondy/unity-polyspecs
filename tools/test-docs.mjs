@@ -127,16 +127,16 @@ async function render(browser,width,height){
         await snap('cloth-gap',replay);
     }
     {
-        const catalog=JSON.parse(readFileSync('Validation/package-survey.json','utf8'));
+        const catalog=JSON.parse(readFileSync('Validation/unity67-library/results.json','utf8'));
         await go('/packages/');
         const panel=one('[data-trials]');
         const visible=panel.locator('details:not([hidden])');
         const search=panel.locator('input[name=q]');
         const status=panel.locator('select[name=result]');
         const library=panel.locator('select[name=library]');
-        assert.equal(await visible.count(),catalog.totals.total);
+        assert.equal(await visible.count(),catalog.editor.totals.total);
         const radio=value=>panel.locator('input[value="'+value+'"]');
-        for(const [which,report] of [['player',catalog.player],['play',catalog]]){
+        for(const [which,report] of [['player',catalog.player],['play',catalog.editor]]){
             await radio(which).check();
             for(const state of ['blocked','unavailable','matched','different']){
                 await status.selectOption(state);
@@ -170,6 +170,14 @@ async function render(browser,width,height){
         assert(await one('#player-sample-tmp26 .trial-detail').isVisible());
         assert.equal(new URL(page.url()).hash,'#player-sample-tmp26');
         assert.equal(new URL(page.url()).searchParams.get('library'),'TextMesh Pro');
+        await one('#player-sample-tmp26 [data-other-run]').click();
+        await one('#sample-tmp26 .trial-detail').waitFor();
+        assert.equal(await search.inputValue(),'dropdown');
+        assert.equal(await library.inputValue(),'TextMesh Pro');
+        assert.equal(await visible.count(),1);
+        await one('#sample-tmp26 [data-other-run]').click();
+        await one('#player-sample-tmp26 .trial-detail').waitFor();
+        assert.equal(await visible.count(),1);
         await search.fill('missing scene name');
         assert(await panel.locator('[data-empty]:visible').count());
         await panel.locator('[data-clear]').click();
@@ -181,7 +189,7 @@ async function render(browser,width,height){
         await snap('packages',panel);
         await go('/packages/?result=blocked#player-sample-root');
         assert(await one('#player-sample-root .trial-detail').isVisible());
-        await one('#player-sample-root a').click();
+        await one('#player-sample-root [data-other-run]').click();
         assert(await one('#sample-root .trial-detail').isVisible());
         assert(await radio('play').isChecked());
         await page.goBack();
@@ -211,10 +219,13 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/asset-bundles/#follow-a-prefab-through-a-load');
+        assert.equal(await feature.getAttribute('href'),'/packages/#compare-the-scenes');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
+        await one('[data-trials]').waitFor();
+        assert.equal(await page.locator('[data-trials] [data-scene]').count(),168);
+        await go('/asset-bundles/#follow-a-prefab-through-a-load');
         {
             const panel=one('[data-gantry]');
             await panel.waitFor();
@@ -238,7 +249,104 @@ async function render(browser,width,height){
             assert.equal(await panel.locator('[data-g-name]').textContent(),'Clone B / Sign');
             await snap('gantry-peer',panel);
         }
+        await go('/text-input/#inspect-the-font-pages');
+        {
+            const demo=one('[data-atlas]');
+            const active=demo.locator('[data-sheet]:visible');
+            const status=active.locator('[role=status]');
+            assert.match(await status.textContent(),/Slot 1 uses page 1/);
+            assert.equal(await active.locator('[data-letter]').count(),20);
+            const grow=demo.locator('[data-length="1"]');
+            await grow.focus();
+            await page.keyboard.press('Enter');
+            assert.equal(await active.locator('[data-letter]').count(),35);
+            assert.match(await status.textContent(),/Slot 1 uses page 3/);
+            const letter=active.locator('[data-letter]');
+            const chosen=active.locator('[data-letter][aria-current=true]');
+            const picked=active.locator('[data-cell].picked text');
+            const verifyLetter=async(index,expected)=>{
+                assert.equal(await chosen.count(),1);
+                assert.equal(await chosen.getAttribute('data-index'),String(index));
+                assert.equal(await chosen.textContent(),expected);
+                assert.equal(await picked.textContent(),expected);
+                assert.equal(await active.locator('[data-letter][tabindex="0"]').count(),1);
+                const v=+await chosen.getAttribute('data-vertex');
+                const actual=(await status.textContent()).replaceAll('\u00a0',' ');
+                assert(actual.includes(expected+' spans vertices '+v+'–'+(v+3)));
+                assert(actual.includes('UV ('));
+                for(const x of (await chosen.getAttribute('data-rect')).split(','))assert(actual.includes(x));
+            };
+            await letter.nth(0).click();
+            await page.keyboard.press('ArrowRight');
+            await verifyLetter(1,'B');
+            await page.keyboard.press('End');
+            await verifyLetter(34,'C');
+            await page.keyboard.press('ArrowLeft');
+            await verifyLetter(33,'D');
+            await page.keyboard.press('Home');
+            await verifyLetter(0,'A');
+            await active.locator('figure:visible [data-cell="2"]').click();
+            await verifyLetter(2,'X');
+            await snap('atlas-letter',demo);
+            for(let i=0;i<6;i++){
+                await active.locator('[data-slot]').nth(i).click();
+                const cells=active.locator('figure:visible text');
+                const letters=active.locator('[data-letter].selected');
+                assert(await cells.count()>0);
+                assert.deepEqual(await cells.allTextContents(),await letters.allTextContents());
+                assert.equal(await active.locator('button[aria-pressed=true]').count(),1);
+            }
+            await demo.locator('[data-length="0"]').click();
+            assert.match(await status.textContent(),/Slot 3 uses page 3/);
+        }
         await go('/physics/#inspect-the-2d-measurements');
+        {
+            const crane=one('[data-port-replay]'),at=key=>crane.locator('[data-'+key+']');
+            const choose=async stem=>{
+                await crane.locator('[data-crane="'+stem+'"]').click();
+                await crane.locator('[data-crane="'+stem+'"][aria-pressed="true"]:enabled').waitFor();
+                assert.equal(await crane.locator('[data-crane][aria-pressed="true"]').count(),1);
+                assert.equal(await at('port-file').getAttribute('href'),'/reports/'+stem+'-motion.json');
+            };
+            const time=async value=>assert.equal(await at('time').textContent(),value+' s');
+            const calls=async order=>assert.equal(await at('summary').textContent(),
+                'Delivered · Mint guide · Callbacks '+order+' · Step 9');
+            await at('drop').click();
+            await choose('port-clone');
+            await time('2.36');
+            await calls('02 → 01');
+            assert.equal(await at('drop').textContent(),'Replay drop');
+            assert.equal(await at('unity-pose').getAttribute('opacity'),'1');
+            const [scene,copy]=['port','port-clone'].map(key=>JSON.parse(readFileSync('Validation/'+key+'-motion.json')));
+            const checkDrop=async (trace,ms=trace.comparison.largestAtMs)=>{
+                const row=trace.rows.find(r=>r.t===ms);
+                await time((ms/1000).toFixed(2));
+                const format=v=>v===0?'0':v<.001?'<0.001':v.toFixed(3);
+                assert.equal(await at('gap').textContent(),format(row.errorMm)+' mm');
+                assert.equal(await at('angle-gap').textContent(),format(row.angleErrorDegrees)+'°');
+            };
+            await at('largest-gap').click();
+            await checkDrop(copy);
+            const ghost=await at('unity-pose').getAttribute('transform');
+            await choose('port');
+            await checkDrop(scene,copy.comparison.largestAtMs);
+            assert.notEqual(await at('unity-pose').getAttribute('transform'),ghost);
+            await at('largest-gap').click();
+            await checkDrop(scene);
+            await choose('port-clone');
+            await checkDrop(copy,scene.comparison.largestAtMs);
+            await choose('port');
+            await crane.locator('[data-at="2360"]').click();
+            await calls('01 → 02');
+            await at('release').press('ArrowLeft');
+            await time('2.34');
+            assert.match(await at('summary').textContent(),/^Missed/);
+            await choose('port-clone');
+            await time('2.34');
+            await at('release').press('ArrowRight');
+            await calls('02 → 01');
+            await snap('port-pair',crane);
+        }
         {
             const poses=one('[data-pose-study]');
             await poses.waitFor();
@@ -1221,6 +1329,10 @@ async function render(browser,width,height){
         await inspect('ribbon-flight','play');
         await stage.selectOption({label:'Ribbon Flight with startup'});
         await inspect('ribbon-flight');
+        await run.selectOption({label:'Library scenes'});
+        await inspect('pace-ccd');
+        await stage.selectOption({label:'Mech Spider with startup'});
+        await inspect('pace-spider','all');
         await run.selectOption({label:'PhysicsExamples2D'});
         assert.equal(await stage.locator('option').count(),94);
         assert.equal(await gallery.locator('[data-stage-label]').textContent(),'Scene');

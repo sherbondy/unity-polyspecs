@@ -4,7 +4,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.locomotion)doc={...doc,xr:{...doc.xr}};
     else if(doc.scenes)doc={...doc};
     if(doc.v!==1)throw Error('PolySpecs protocol version mismatch');
-    const M=polyMath(native);
+    const M=polyMath(native,doc.mathVersion);
     const {vec,ar,v,v2,q,color,add,sub,mul,div,scale,rotate,product,inv,copy,qnorm,axes,euler,angles}=M;
     const map=Object.create(null),nodes=[],hooks=doc.types||{},input={point:v2(.5,.5),held:false,down:false,up:false};
     const time={deltaTime:0,fixedDeltaTime:doc.dt||.02,maximumDeltaTime:doc.maxDt||.1,
@@ -423,7 +423,11 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='UIElements.Length')return {$type:type,$struct:true,value:0,unit:0};
         if(type==='UIElements.TransformOrigin')return {$type:type,$struct:true,x:zero('UIElements.Length'),y:zero('UIElements.Length'),z:0};
         if(type==='UIElements.StyleTransformOrigin')return {$type:type,$struct:true,$style:true,value:zero('UIElements.TransformOrigin'),keyword:0};
-        if(type==='UIElements.Rotate')return {$type:type,$struct:true,angle:zero('UIElements.Angle'),axis:v(0,0,1)};
+        if(type==='UIElements.Rotate')return {$type:type,$struct:true,angle:zero('UIElements.Angle'),axis:v(),none:false};
+        if(type==='UIElements.Scale')return {$type:type,$struct:true,value:v()};
+        if(type==='UIElements.Translate')return {$type:type,$struct:true,x:zero('UIElements.Length'),y:zero('UIElements.Length'),z:0,none:false};
+        if(type==='UIElements.StyleTranslate'||type==='UIElements.StyleScale'||type==='UIElements.StyleRotate')
+            return {$type:type,$struct:true,$style:true,value:zero('UIElements.'+type.slice(16)),keyword:0};
         if(type==='UIElements.FillGradient')return {$type:type,$struct:true,gradient:null,gradientType:0,addressMode:0,start:v2(),end:v2(),center:v2(),focus:v2(),radius:0};
         if(type==='UIElements.Angle')return {$type:type,$struct:true,value:0,unit:0};
         if(type==='UIVertex')return S.graphicMeshes.blank();

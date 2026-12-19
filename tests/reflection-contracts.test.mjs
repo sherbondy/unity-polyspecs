@@ -36,3 +36,38 @@ test('name lookups are restricted to player metadata and constructor errors reta
     assert.throws(()=>s.call('System.Activator','CreateInstance',null,['Box']),e=>e.$type===r+'TargetInvocationException');
     assert.throws(()=>s.call('System.Activator','CreateInstance',null,['Absent']),e=>e.$type==='System.MissingMethodException');
 });
+
+test('Assembly enumeration returns a fresh read-only-list view of the compiled metadata',()=>{
+    const s=polyScene({v:1,nodes:[],valueContracts:true,collections:true,types:{$reflection:{
+        Point:{assembly:'Game',full:'Example.Point',methods:[],visible:true},
+        Route:{assembly:'Game',full:'Example.Route',methods:[],visible:false},
+        Visual:{assembly:'View',full:'Menu.Visual',methods:[],visible:true}
+    }}},[],{});
+    const loaded=()=>s.call('Assemblies.CurrentAssemblies','GetLoadedAssemblies',null,[]);
+    const domain=s.call('System.AppDomain','get_CurrentDomain',null,[]);
+    const list=loaded(),app=s.call('System.AppDomain','GetAssemblies',domain,[]);
+    const type='System.Reflection.Assembly';
+    assert.notEqual(list,app);
+    assert.equal(list.length,2);
+    const get=(a,name,...args)=>s.call(type,name,a,args);
+    assert.equal(s.call('System.Collections.Generic.IReadOnlyCollection`1','get_Count',list,[]),2);
+    assert.equal(s.call('System.Collections.Generic.IReadOnlyList`1','get_Item',list,[0]),app[0]);
+    assert.deepEqual(Array.from(list,a=>get(a,'GetName').name),['Game','View']);
+    assert.equal(get(list[0],'GetType','Example.Point'), 'Point');
+    assert.equal(get(list[1],'GetType','Example.Point'),null);
+    assert.equal(get(list[1],'GetType','Menu.Visual'),'Visual');
+    assert.equal(get(list[0],'GetType','UnityEditor.EditorWindow'),null);
+    assert.deepEqual(Array.from(get(list[0],'GetTypes')),['Point','Route']);
+    assert.deepEqual(Array.from(get(list[0],'GetExportedTypes')),['Point']);
+    list.length=0;
+    assert.equal(loaded().length,2);
+});
+
+test('A retained assembly with no literal type still appears in discovery',()=>{
+    const s=polyScene({v:1,nodes:[],valueContracts:true,types:{$reflection:{},
+        $assemblyTypes:{Scene:{full:'Scene, Version=1.2.3.4'}}}},[],{});
+    const list=s.call('Assemblies.CurrentAssemblies','GetLoadedAssemblies',null,[]);
+    assert.equal(list.length,1);
+    assert.equal(s.call('System.Reflection.Assembly','get_FullName',list[0],[]),'Scene, Version=1.2.3.4');
+    assert.equal(s.call('System.Reflection.Assembly','GetTypes',list[0],[]).length,0);
+});

@@ -40,37 +40,45 @@ The same C# tests use installed libraries in Unity Play Mode and a signed standa
 
 | Package | Example to start with | What to compare |
 | --- | --- | --- |
-| UniTask | [Widgets](../Validation/simulator/pkg-widgets.json) | Create controls at runtime and await UI events. Check both delivery and cancellation. |
-| DOTween | [Timeline](../Validation/simulator/pkg-timeline.json) | Pause, seek and restart a sequence. Inspect values and callbacks at each step. |
-| Final IK | [Detail](../Validation/simulator/pkg-detail.json) | Move the camera and target. Check VRIK poses as visibility and distance change. |
-| Damage Numbers Pro | [Numbers](../Validation/simulator/pkg-numbers.json) | Spawn both world and canvas prefabs. Compare motion, opacity, lifetime and reuse. |
-| TextMesh Pro | [Focus](../Validation/simulator/pkg-focus.json) | Open a dropdown twice, change the selection and edit or cancel an input. |
+| UniTask | [Widgets](../Validation/unity67-library/simulator/pkg-widgets.json) | Create controls at runtime and await UI events. Check both delivery and cancellation. |
+| DOTween | [Timeline](../Validation/unity67-library/simulator/pkg-timeline.json) and [Flight](../Validation/unity67-library/simulator/pkg-flight.json) | Pause and restart a sequence. Follow moving, rotating and shaking UI Toolkit elements. |
+| Final IK | [Detail](../Validation/unity67-library/simulator/pkg-detail.json) | Move the camera and target. Check VRIK poses as visibility and distance change. |
+| Damage Numbers Pro | [Numbers](../Validation/unity67-library/simulator/pkg-numbers.json) | Spawn both world and canvas prefabs. Compare motion, opacity, lifetime and reuse. |
+| TextMesh Pro | [Focus](../Validation/unity67-library/simulator/pkg-focus.json) and [Atlas](Text.md#inspect-the-font-pages) | Edit text, switch labels and follow a character across material slots. |
 
 The [chat](../Validation/simulator/controls-chat.json) and [dropdown](../Validation/simulator/controls-menu.json) replays also exercise original text controls. The replay counts calls into the installed control methods, including item creation, selection, dismissal, text mesh generation and submit callbacks. Chat uses synthetic keyboard edits. Try the floating keyboard on SPECS to assess selection, input method and focus.
 
 ### Verify the library inputs
 
-The [source report](../Validation/package-imports.json) compares the installed files with the original releases. All 608 C# files matched, including package, example and Editor scripts. The three DOTween DLLs also matched. The count includes files the games never call.
+The [source report](../Validation/unity67-library/imports.json) checks the files installed in the Unity 6.7 projects against their publisher archives, Unity’s uGUI package and a pinned Git revision. The comparison covers the original code, scenes and prefabs. It also records when Unity rewrites serialized assets and materials during import.
 
-| Dependency | Comparison |
+| Dependency | Inputs used by the tests |
 | --- | --- |
-| UniTask 2.5.10 | All 156 scripts matched the [locked Git revision](https://github.com/Cysharp/UniTask/tree/73a63b7f672b88f7e9992f6917eb458a8cbb6fa9/src/UniTask/Assets/Plugins/UniTask). Unity adds a cache fingerprint to the package manifest. |
-| DOTween | All 23 archive files matched, including the runtime DLL and two Editor DLLs. |
-| Final IK | All 509 archive files matched, including 65 scenes. The scene comparison below covers 48 of them. |
-| Damage Numbers Pro | All 41 scripts and six scenes matched. Seven materials differed. |
-| TextMesh Pro | All 61 runtime scripts and 55 Editor scripts matched Unity’s uGUI 2.0.0 package. The examples matched on 34 scripts and 31 scenes. Four materials and four serialized assets differed. |
+| UniTask 2.5.11 | 357 files including 156 C# scripts from the [pinned revision](https://github.com/Cysharp/UniTask/tree/2e993ff18f28c931602a07292df0b0804eebef99/src/UniTask/Assets/Plugins/UniTask). |
+| DOTween 1.3.045 | Nine module scripts and both installed DLLs match. The package removes its three Editor upgrade files after installation. |
+| Final IK 2.5 | 254 scripts, 65 scenes and five prefabs match. The main comparison covers 48 scenes. |
+| Damage Numbers Pro 4.55 | 41 scripts, six scenes and 62 prefabs match. The HDRP example runs in a separate project. |
+| TextMesh Pro | 120 scripts in uGUI 2.7.0 plus 34 example scripts, 31 scenes and three prefabs match. |
 
 Check the project’s render pipeline after importing a package. Source identity, script behavior and visual fidelity each need a separate check. See the [reproduction steps](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#verify-original-library-files).
 
 ## Compare the scenes
 
-The [original scene survey](../Validation/package-survey.json) covers 48 Final IK demos, five Damage Numbers Pro demos and 31 TextMesh Pro examples. The comparison opens original scene files, checks that they stay unchanged and excludes audio from the standalone export. An external observer records the run. Switch between a Unity macOS player using Metal and the Unity Editor in Play Mode. Each reference uses its own signed Lens build.
+The [original scene survey](../Validation/unity67-library/results.json) covers 48 Final IK demos, five Damage Numbers Pro demos and 31 TextMesh Pro examples. The comparison opens original scene files, checks that they stay unchanged and excludes audio from the standalone export. An external observer records the run. Switch between a Unity macOS player using Metal and the Unity Editor in Play Mode. Each reference uses its own signed Lens build. For the player runs, [prepare the complete game](Build.md#reuse-a-desktop-player-across-exports) so Unity processes the same scenes and font atlases as the reference player.
 
-Choose the standalone player for shipped behavior, including player-only code and rendering callbacks. Play Mode can run Editor branches and use different font atlas state. **No reference** means Unity could not build the original player scene. **Build blocked** means the Lens exporter found an error. Both outcomes count toward the survey total.
+Choose the standalone player for shipped behavior, including player-only code and rendering callbacks. Play Mode can run Editor branches and use different font atlas state. A dynamic font can put letters on several pages. Compare the glyph UVs and each material’s mesh when diagnosing a mismatch. **No reference** means Unity could not build the original player scene. **Build blocked** means the Lens exporter found an error. Both outcomes count toward the survey total.
+
+The **Editor** recordings use batch mode. Unity suspends coroutines at [WaitForEndOfFrame](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/WaitForEndOfFrame.html) in that mode. For **Benchmark (Floating Text)**, watch the height of each label. Compare with the standalone player to see the coroutine advance after rendering. Both results count in their respective totals.
+
+To see how font state changes the result, compare **07 - Superscript & Subscript Example** and **20 - Input Field with Scrollbar**. The Play Mode recordings include secondary font pages. Their player recordings use just the first page. Inspect [the material slots](Text.md#inspect-the-font-pages) before attributing an extra mesh to duplicated text.
 
 **Motion** compares active objects at frames 1, 15, 30, 45 and 60. Each world position must be within 1 mm, rotation within 0.25° and scale within 0.001 of Unity. Unmatched objects count as differences. The comparison uses hierarchy paths with an occurrence number for duplicate names.
 
 **Meshes** also checks every submitted world and canvas mesh in the TextMesh Pro set. It compares positions rounded to 1/1,024 local unit, UVs to 1/65,536, packed colors and triangle indices in order. A different path on a generated child can prevent a match even when its text looks similar. Differences remain visible in the results.
+
+In [12a - Text Interactions](https://polyspecs.dev/packages/#player-sample-tmp12a), the sample ends with a smiling face (U+1F60A). The desktop player produces a separate submesh. The Lens cannot find that character in the embedded faces and uses a square. [Include an appropriate fallback](Text.md#check-font-coverage) when shipping emoji or multilingual labels.
+
+In [24 - Surface Shader Example URP](https://polyspecs.dev/packages/#player-sample-tmp24urp), expand the player result and compare frames 1 and 15. All 13 meshes agree on the first frame. At frame 15 the frame counter shows the same FPS, but the last two digits of its millisecond reading differ. The replay records the clock before each update. A script can read [real time](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Time-realtimeSinceStartup.html) later in the frame. The resulting glyph changes count as a mesh mismatch.
 
 **Execution** shows how many compiled method bodies ran in the Lens and how many tracked call or field signatures the scene reached. These counts include the observer and other game code. Expand a row to inspect its trace. Use a [local recording](Usage.md#record-calls-in-a-running-lens) to isolate a package in your own game.
 
@@ -92,7 +100,7 @@ Open `report.json` in your export directory. These fields answer different quest
 | `apiUsageAssemblies` | The compiled method indices associated with each source assembly and DLL. |
 | `issues` | Member and scene diagnostics. Look for the first unsupported call before changing the scene. |
 
-An assembly may contain code your game never calls. A method may also be reachable without executing during a test. The [API inventory](../Validation/api-surface.json) separates these counts. For an unknown dependency, inspect the [Unity bindings](https://polyspecs.dev/bindings/) and test its actual entry points. Keep build logs private if they include customer paths or implementation details.
+An assembly may contain code your game never calls. A method may also be reachable without executing during a test. The [API inventory](../Validation/unity67-library/declarations.json) separates these counts. For an unknown dependency, inspect the [Unity bindings](https://polyspecs.dev/bindings/) and test its actual entry points. Keep build logs private if they include customer paths or implementation details.
 
 ### Trace a script error
 
@@ -100,11 +108,11 @@ A managed exception can end a callback while the rest of the scene continues. A 
 
 ## Check dependency coverage
 
-**Required** counts the distinct public Unity and .NET method and field declarations used by that library’s installed player code. **Compiled** counts those also present in a test client or scene. **Clients** and **Scenes** count declarations observed at runtime in each group. **Observed** combines those groups without counting the same declaration twice. **Unseen** shows the remaining dependencies.
+**Required** counts the distinct method and field signatures that the library’s player code references and that resolve to public Unity and .NET declarations in the 6.7 build. **Compiled** counts those also present in a test client or scene. **Clients** and **Scenes** count declarations observed at runtime in each group. **Observed** combines those groups without counting the same declaration twice. **Unseen** shows the remaining dependencies.
 
-A library can reference optional paths your game never uses. Another test can exercise the same declaration through a different library. Only the client method counts above are restricted to code in the named dependency. A call alone says nothing about return values or rendering. Check the action you need before relying on a library in production.
+The last row counts each shared declaration once. A library can reference optional paths your game never uses. Another test can exercise the same declaration through a different library. Only the client method counts above are restricted to code in the named dependency. A call alone says nothing about return values or rendering. Check the action you need before relying on a library in production.
 
-Read the [inventory](../Validation/api-surface.json) alongside the [API usage survey](Usage.md). The latter measures names found in public source projects and groups overloads together.
+Read the [inventory](../Validation/unity67-library/declarations.json) alongside the [API usage survey](Usage.md). The latter measures names found in public source projects and groups overloads together.
 
 ## Plan for platform differences
 

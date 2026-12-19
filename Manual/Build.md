@@ -67,13 +67,53 @@ Choose the top-level text file in **Scenes and code → AssetBundle manifest**. 
 
 ### Use Unity build callbacks
 
-Turn on **Unity build callbacks** for projects that generate assets during a build or depend on serialized registration order. Save all open scenes, select an installed desktop target and export from Edit Mode. For batch builds use `-polyRunUnityBuild true`. In C# set `BuildOptions.runUnityBuild = true`. Unity builds a temporary player and runs the project's build processors. Allow time and disk space for that build. PolySpecs removes the temporary player after capture.
+Turn on **Unity build callbacks** for projects that generate assets during a build or depend on serialized registration order. Save all open scenes, select an installed desktop target and export from Edit Mode. For batch builds use `-polyRunUnityBuild true`. In C# set `BuildOptions.runUnityBuild = true`. This setting is off by default.
+
+Unity reuses unchanged scenes in an incremental player build and can [skip their scene callbacks](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Build.IProcessSceneWithReport.html). To capture generated assets consistently, this option requests a [clean build](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/BuildOptions.CleanBuildCache.html). Unity recompiles the player scripts and rebuilds cached player data. Allow time and disk space for that step. Installed build processors can change project assets. PolySpecs checks that Unity processed every requested scene and removes the temporary player after capture. Leave **Unity build callbacks** off for quick exports that only need the current Editor state.
 
 Check `playerPrepared`, `playerRankedScripts` and `playerRankedPhysics` in the build report. The reader supports uncompressed desktop scenes in serialized formats 22 and 26, including the tested Unity 6.2 and 6.7 macOS players. A Lens uses the registration order extracted from that build. The desktop player stays on the build machine.
 
 If the report includes PS350, check the scene path, duplicate roots and any hierarchy changes made by build processors. Components that cannot be identified keep their default order. A partial match in a 2D physics scene keeps the [whole scene’s 2D registration order](Physics.md#match-a-desktop-player) together.
 
-In the default order, physics follows the hierarchy. Scripts at equal priority follow scene, hierarchy and component order on Unity 6.7 and Editor instance order on Unity 6.2. Set [Script Execution Order](https://docs.unity3d.com/6000.7/Documentation/Manual/script-execution-order.html) when one script must run first. Check duplicate root names and hierarchy changes made by build processors if some components cannot be matched.
+On Unity 6.7, a scene export without player ranks uses the saved scene order for scripts, 3D rigidbodies, colliders and joints. Each physics group uses the Unity class and the component’s local file ID. Save the scene before comparing a joint chain or a stack of bodies. Explicit script priorities come first. A prefab component uses its scene ID when Unity saves one. Unresolved components keep their places in the traversal. Set [Script Execution Order](https://docs.unity3d.com/6000.7/Documentation/Manual/script-execution-order.html) for dependencies between script types. Keep shared random draws and initialization in a single owner if the order of two instances matters to gameplay.
+
+### Reuse a desktop player across exports
+
+Use `LensBuild.PreparePlayer` when several Lenses come from the same game. For example, a font atlas may depend on text in another level. Prepare the scenes in the same order as the desktop game so Unity runs the build processors with that context. Each Lens includes the active scene plus the additional scenes and assets you select.
+
+This Editor script exports two texture budgets from the same saved scene. Each gets its own size and signature checks. Keep **Include build scenes** off for single-level packages.
+
+```csharp
+using System;
+using PolySpecs.Editor;
+using UnityEngine.SceneManagement;
+
+public static class TextureVariants
+{
+    public static void Build()
+    {
+        var scene = SceneManager.GetActiveScene().path;
+        var options = new PolySpecs.Editor.BuildOptions {
+            packageId = "dev.example.islands",
+            version = "1.0.0",
+            fitTextures = false
+        };
+        using var player = LensBuild.PreparePlayer(new[] { scene }, options);
+        options.preparedPlayer = player;
+        foreach (int side in new[] { 256, 512 }) {
+            options.textureLimit = side;
+            var output = $"Builds/Islands-{side}-{Guid.NewGuid():N}";
+            var report = LensBuild.Build(output, options);
+            if (!report.accepted || !report.signatureVerified)
+                throw new InvalidOperationException(report.ToJson());
+        }
+    }
+}
+```
+
+For a multi-level game, replace the array with all saved scene paths under `Assets/` in player order. Open each level in turn inside the same synchronous Editor operation. Check `preparedSceneCount` to verify how many scenes Unity processed. This count describes the desktop build, so it can exceed the number of scenes in the Lens.
+
+Use a fresh preparation after editing a scene, changing a dependency, switching targets or altering build settings. PS480 means the snapshot cannot be used for this export. The `using` scope releases retained assets even when an export fails. Never store a prepared player across Editor sessions.
 
 ## Reduce the largest contributions
 

@@ -54,3 +54,47 @@ for(const {key} of rows[0].probes){
         }
     });
 }
+
+test('R2 camera offsets follow the frame across views without changing gameplay randomness',()=>{
+    const s=scene(),random=generator(s);
+    random('InitState',[123456789]);
+    const before=random('get_state');
+    const offsets=frame=>{
+        s.time.frameCount=frame;
+        const a={raw:{obscurance:{blue:true,r2:true}}},b={raw:{obscurance:{blue:true,r2:true}}};
+        s.cameras.obscurance(a);
+        s.cameras.obscurance(b);
+        assert.deepEqual(a.ao,b.ao);
+        assert.notEqual(a.ao,b.ao);
+        const first=a.ao;
+        s.cameras.obscurance(a);
+        assert.deepEqual(a.ao,first);
+        return [a.ao.x,a.ao.y];
+    };
+    // URP 17.7 uses the low 32 fractional bits, rounded down for both steps.
+    const plastic=1.324717957244746;
+    const phase=(n,k)=>Math.fround(Number((BigInt(n)+1n)*BigInt(Math.trunc(2**32/plastic**k))&0xffffffffn)/2**32);
+    for(const frame of [0,1,2,255,9381,1048576,2147483647,-2147483648])
+        assert.deepEqual(offsets(frame),[phase(frame,1),phase(frame,2)]);
+    assert.deepEqual(random('get_state'),before);
+});
+
+test('camera switches preserve older URP draws and drop offsets on renderers without occlusion',()=>{
+    const s=scene(),random=generator(s),other=generator(scene());
+    random('InitState',[42]);
+    other('InitState',[42]);
+    const view={raw:{obscurance:{blue:true}}};
+    for(let render=0;render<3;render++){
+        s.cameras.obscurance(view);
+        assert.equal(view.ao.x,other('get_value'));
+        assert.equal(view.ao.y,other('get_value'));
+    }
+    view.raw.obscurance={blue:false};
+    s.cameras.obscurance(view);
+    assert.equal(view.ao.x,0);
+    assert.equal(view.ao.y,0);
+    delete view.raw.obscurance;
+    s.cameras.obscurance(view);
+    assert.equal(view.ao,null);
+    assert.deepEqual(random('get_state'),other('get_state'));
+});

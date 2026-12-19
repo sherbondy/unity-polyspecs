@@ -171,11 +171,11 @@ def group(assembly, namespace):
         return 'Unity packages'
 
 
-def inventory():
+def inventory(labs=LABS, workspace=ROOT/'.work'):
     public, dependencies, inputs = {}, defaultdict(set), {}
     ambiguities = set()
-    for lab in LABS:
-        path = ROOT / '.work' / lab / 'Builds' / ('api-'+lab+'.tsv')
+    for lab in labs:
+        path = workspace / lab / 'Builds' / ('api-'+lab+'.tsv')
         info = read(path.with_suffix('.tsv.json'))
         check(info['lab'] == lab and info['size'] == path.stat().st_size, 'Incomplete survey of '+lab)
         check(info['compiled'] == info['sources'] and info['sources'] > 0, 'Player compilation missing assemblies')
@@ -316,9 +316,10 @@ def verify_binding_usage(data):
         check(evidence[key]['totals']==[target]*3, 'A previously exercised overload is missing for '+key)
 
 
-def activity(label, report):
+def activity(label, report, record=None):
     """Verify the bitmap against the exact compiler output before aggregating."""
-    record=read(ROOT/'Validation/simulator'/(label+'.json'))
+    if record is None:
+        record=read(ROOT/'Validation/simulator'/(label+'.json'))
     check(report['sha256']==record['packageSha256'], 'Stale API usage '+label)
     snap=record['usage']
     slots,methods=report['apiUsageSlots'],report['methods']

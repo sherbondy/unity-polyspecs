@@ -23,21 +23,23 @@ test('usage counts follow the matching release and reject impossible or ambiguou
 test('the release note retains all the original scenes and both Unity baselines',()=>{
     checkSummary();
     const version=load('Playground/Packages/com.polyspecs.bridge/package.json').version;
-    const parity=load('Validation/parity.json'),samples=load('Validation/package-survey.json');
+    const parity=load('Validation/parity.json'),samples=load('Validation/unity67-library/results.json');
     const text=releaseSummary(version,parity,samples);
     for(const row of Object.values(parity.groups).flat())
         assert.equal(text.includes('- '+row.name+'\n'),!parity.releases[version].passed.includes(row.id));
     const duplicate=structuredClone(parity),first=Object.keys(duplicate.groups)[0];
     duplicate.groups[first].push(duplicate.groups[first][0]);
     assert.throws(()=>releaseSummary(version,duplicate,samples));
-    for(const t of [samples.totals,samples.player.totals]){
+    for(const t of [samples.editor.totals,samples.player.totals]){
         assert(text.includes(t.matched+' / 84 ('+t.percent+'%)'));
     }
     for(const change of [
-        v=>v.rows.splice(v.rows.findIndex(row=>row.blocked),1),
+        v=>v.editor.rows.splice(v.editor.rows.findIndex(row=>row.blocked),1),
         v=>v.player.rows.splice(v.player.rows.findIndex(row=>row.unavailable),1),
         v=>v.player.totals.matched++,
-        v=>v.totals.observations++,
+        v=>v.focused.observations++,
+        v=>v.clients[1].id=v.clients[0].id,
+        v=>v.unity='6000.2.6f2',
         v=>v.version='0.0.0'
     ]){
         const value=structuredClone(samples);

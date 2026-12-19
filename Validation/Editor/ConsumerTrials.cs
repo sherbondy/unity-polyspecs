@@ -25,14 +25,13 @@ var root=Path.GetFullPath("Builds/Consumer-"+Guid.NewGuid().ToString("N"));
 var results=new List<object>();
 var initial=scene.path;
 // The sample menu always creates new folders. Clean up only folders created
-// by this invocation. Rally is the sole scene read later by a Play Mode test.
+// by this invocation and verified, unchanged courses from earlier runs.
+// Unity reopens the two physics courses to compare saved and cloned bodies.
 const string arcade="Assets/PolySpecs Arcade";
-const string rallyPointer="Builds/latest-rally-scene.txt";
-const string rallyStamp="Builds/consumer-rally.sha256";
+var kept=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 var existing=new HashSet<string>(AssetDatabase.IsValidFolder(arcade)?
     AssetDatabase.GetSubFolders(arcade):Array.Empty<string>(),StringComparer.OrdinalIgnoreCase);
 var generated=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-string keepCourse=null;
 string Stamp(string folder){
     if(!Directory.Exists(folder)||Directory.GetDirectories(folder).Length>0||
         (File.GetAttributes(folder)&FileAttributes.ReparsePoint)!=0)return null;
@@ -44,19 +43,22 @@ string Stamp(string folder){
     }
     return Convert.ToBase64String(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(string.Join("\n",entries))));
 }
-void TrackCourse(string path){
-    keepCourse=Path.GetDirectoryName(path).Replace('\\','/');
-    if(File.Exists(rallyPointer)&&File.Exists(rallyStamp)){
-        string old=File.ReadAllText(rallyPointer).Trim();
+void TrackCourse(string path,string id,string name){
+    var pointer="Builds/latest-"+id+"-scene.txt";
+    var stamp="Builds/consumer-"+id+".sha256";
+    var keepCourse=Path.GetDirectoryName(path).Replace('\\','/');
+    kept.Add(keepCourse);
+    if(File.Exists(pointer)&&File.Exists(stamp)){
+        string old=File.ReadAllText(pointer).Trim();
         string folder=Path.GetDirectoryName(old)?.Replace('\\','/');
-        if(!string.IsNullOrEmpty(folder)&&folder!=keepCourse&&old==folder+"/Dusk Rally.unity"&&
+        if(!string.IsNullOrEmpty(folder)&&folder!=keepCourse&&old==folder+"/"+name+".unity"&&
            Path.GetDirectoryName(folder)?.Replace('\\','/')==arcade&&
-           Path.GetFileName(folder).StartsWith("Dusk Rally",StringComparison.Ordinal)&&
-           File.ReadAllText(rallyStamp)==Stamp(folder))
+           System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(folder),"^"+System.Text.RegularExpressions.Regex.Escape(name)+"(?: [0-9]+)?$")&&
+           File.ReadAllText(stamp)==Stamp(folder))
             generated.Add(folder);
     }
-    File.WriteAllText(rallyPointer,path);
-    File.WriteAllText(rallyStamp,Stamp(keepCourse)??"");
+    File.WriteAllText(pointer,path);
+    File.WriteAllText(stamp,Stamp(keepCourse)??"");
 }
 
 void Export(string label,string extension=null){
@@ -197,7 +199,8 @@ try{
             row.Key=="kit-updraft"?"UpdraftTrace":row.Key=="kit-breakwater"?"BreakwaterTrace":
             row.Key=="kit-stride"?"StrideProof":row.Key=="kit-chimes"?"ChimeTrace":row.Key=="kit-echo"?"EchoTrace":
             row.Key=="kit-well"?"LightwellTrace":null);
-        if(row.Key=="kit-rally")TrackCourse(path);
+        if(row.Key=="kit-rally")TrackCourse(path,"rally","Dusk Rally");
+        if(row.Key=="kit-port")TrackCourse(path,"port","Port Shift");
     }
     File.WriteAllText("Builds/latest-consumer.txt",root);
     return new{root,version=packages[0].version,profile=QualitySettings.names[QualitySettings.GetQualityLevel()],results};
@@ -207,7 +210,7 @@ try{
         EditorSceneManager.OpenScene(initial);
         var pinned=new HashSet<string>(EditorBuildSettings.scenes.Select(s=>s.path)){initial};
         var referenced=new HashSet<string>(AssetDatabase.GetDependencies(pinned.Where(File.Exists).ToArray(),true));
-        var remove=generated.Where(folder=>folder!=keepCourse&&
+        var remove=generated.Where(folder=>!kept.Contains(folder)&&
             !pinned.Concat(referenced).Any(f=>f.StartsWith(folder+"/",StringComparison.OrdinalIgnoreCase))).ToArray();
         var failed=new List<string>();
         if(remove.Length>0&&!AssetDatabase.DeleteAssets(remove,failed))

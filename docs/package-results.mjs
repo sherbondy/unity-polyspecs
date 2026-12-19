@@ -1,7 +1,7 @@
 import {esc,icon} from './design.mjs';
 import {bytes,format,table} from './render.mjs';
 
-const repo='https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/simulator/';
+const repo='https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/unity67-library/simulator/';
 const amount=v=>v===0?'0':v<.001?'<0.001':String(Number(v.toFixed(3)));
 const outcome=row=>row.blocked?'blocked':row.unavailable?'unavailable':row.matched?'matched':'different';
 const label={matched:'Matched',different:'Difference',blocked:'Build blocked',unavailable:'No reference'};
@@ -10,8 +10,9 @@ function issues(codes,errors){
     return list.length?`<div class="trial-codes">${errors?'Build errors':'Build notes'} · ${list.join(' · ')}</div>`:'';
 }
 function result(row,player){
-    if(row.unavailable)return `<div class="trial-detail">${esc(row.unavailable)} <a href="#sample-${row.id}">See the Play Mode comparison</a></div>`;
-    if(row.blocked)return `<div class="trial-detail"><div>Analysis stopped before signing. No frames were measured.</div>${issues(row.blocked,true)}</div>`;
+    const compare=`<a href="#${player?'':'player-'}sample-${row.id}" data-other-run>${player?'See Play Mode':'See standalone player'} ${icon('arrow')}</a>`;
+    if(row.unavailable)return `<div class="trial-detail">${esc(row.unavailable)} ${compare}</div>`;
+    if(row.blocked)return `<div class="trial-detail"><div>Analysis stopped before signing. No frames were measured.</div>${issues(row.blocked,true)}${compare}</div>`;
     const p=row.positions,m=row.meshes,x=row.executed;
     const info=`<dl>
         <dt>Object poses within tolerance</dt><dd>${format(p.within)} / ${format(p.compared)}</dd>
@@ -34,7 +35,9 @@ function result(row,player){
         ${info}
         ${row.pipeline?`<div class="trial-codes">${esc(row.pipeline)} ${esc(row.pipelineVersion)} · ${format(row.pipelineComponents)} pipeline components loaded in Unity. ${row.diagnostics.PS103?'The Lens uses simplified shading. This comparison excludes lighting and pixels.':''}</div>`:''}
         ${issues(row.diagnostics,false)}
-        <a href="${repo}${player?"render":"source"}-${row.id}.json">View Simulator report ${icon('arrow')}</a>
+        <div class="trial-links">${compare}
+            <a href="${repo}${player?'render':'source'}-${row.id}.json">View Simulator report ${icon('arrow')}</a>
+        </div>
     </div>`;
 }
 function renderRow(row,player){
@@ -65,20 +68,21 @@ function runner({groups,rows,totals},player){
     return {heading,results};
 }
 function extraResults(data){
-    return (data.supplemental||[]).map(({editor,player})=>{
+    return data.player.supplement.map(player=>{
+        const editor=data.editor.supplement.find(row=>row.id===player.id);
         const rows=[player,editor].map((r,i)=>[
             `<a href="${repo}${i?'source':'render'}-${r.id}.json">${i?'Play Mode':'Metal player'}</a>`,
             label[outcome(r)],format(r.positions.within)+' / '+format(r.positions.compared),
             format(r.executed.reached)+' / '+format(r.executed.sites),bytes(r.bytes)
         ]);
-        return `<p><strong>${esc(player.library)} · ${esc(player.name)}</strong> is an additional comparison outside the ${format(data.totals.total)} scenes above. Both builds use the same original scene with ${esc(player.pipeline)} ${esc(player.pipelineVersion)} in Unity. The Lens simplifies the shaders. The test measures motion only.</p>`+
+        return `<p><strong>${esc(player.library)} · ${esc(player.name)}</strong> is an additional comparison outside the ${format(data.editor.totals.total)} scenes above. Both builds use the same original scene with ${esc(player.pipeline)} ${esc(player.pipelineVersion)} in Unity. The Lens simplifies the shaders. The test measures motion only.</p>`+
             table(['Reference','Result','Poses within tolerance','Sites reached','Signed Lens'],rows);
     }).join('');
 }
 
 export function packageResults(data){
-    const player=runner(data.player,true),play=runner(data,false);
-    const options=data.groups.map(g=>`<option>${esc(g.library)}</option>`).join('');
+    const player=runner(data.player,true),play=runner(data.editor,false);
+    const options=data.editor.groups.map(g=>`<option>${esc(g.library)}</option>`).join('');
     return `<section class="trial-browser" data-trials aria-label="Original scene results">
         <fieldset class="trial-switch" hidden><legend>Unity reference</legend>
             <label><input type="radio" name="runner" value="player" checked>Standalone Player</label>
@@ -98,6 +102,7 @@ export function packageResults(data){
 }
 
 const tasks={
+    Flight:'Move, scale, rotate, punch and shake UI Toolkit elements',
     Async:'Frame waits, cancellation, parallel waits and two HTTPS outcomes',
     AsyncFlow:'Conversions between Task and UniTask, faults and cancellation',
     Batch:'Task factories, continuations and completion ordering',
@@ -121,6 +126,7 @@ const tasks={
     Badges:'Sprite, text and material changes',
     Numbers:'World and UI number prefabs, motion, opacity and reuse',
     Focus:'Dropdown selection, dismissal and input field edits',
+    Atlas:'Font creation, four to six pages, world and canvas meshes',
     Letter:'Preferred sizes, vertex animation and two text images',
     Panels:'Runtime creation and updates of TMP controls'
 };
@@ -129,31 +135,32 @@ export function clients(data){
     const byLibrary=new Map();
     for(const row of data.clients){
         const name=taskNames.get(row.id);
-        if(!name||!data.receipts['pkg-'+row.id])throw Error('Unknown or unverified package test');
+        if(!name||!row.receipt||name!==row.name)throw Error('Unknown or unverified package test');
         if(!byLibrary.has(row.library))byLibrary.set(row.library,[]);
         byLibrary.get(row.library).push({...row,name});
     }
-    const t=data.totals;
-    const source=repo.replace('/simulator/','/Packages/Runtime/');
+    const checks=data.clients.reduce((s,t)=>s+t.checks,0);
+    const values=data.clients.reduce((s,t)=>s+t.count,0);
+    const source=repo.replace('/unity67-library/simulator/','/Packages/Runtime/');
     const tests=[...byLibrary].sort(([a],[b])=>a.localeCompare(b)).map(([label,items])=>{
         const rows=items.sort((a,b)=>a.name.localeCompare(b.name)).map(r=>[
             `<a href="${source}${r.name}Trial.cs">${r.name}</a><br>${esc(tasks[r.name])}`,
             `${format(r.metrics.dependencyEntered)} / ${format(r.dependencyMethods)}`,
-            format(r.checks),format(r.observations),`<a href="/reports/pkg-${r.id}.json" aria-label="${r.name} Simulator report">${bytes(r.bytes)}</a>`]);
+            format(r.checks),format(r.count),`<a href="/reports/pkg-${r.id}.json" aria-label="${r.name} Simulator report">${bytes(r.bytes)}</a>`]);
         return `<details class="trial-client"><summary>${esc(label)} <span>${items.length} tests</span></summary>
             ${table(['Client and exercise','Entered / built','Checks','Values','Lens'],rows)}</details>`;
     });
-    return `<div class="trial-clients"><p>${t.clients} clients · ${format(t.checks)} checks · ${format(t.observations)} recorded values</p>${tests.join('')}</div>`;
+    return `<div class="trial-clients"><p>${data.clients.length} clients · ${format(checks)} checks · ${format(values)} recorded values</p>${tests.join('')}</div>`;
 }
 
 export function references(api){
-    const rows=Object.entries(api.platformDependencies).map(([name,r])=>[
-        esc(name),format(r.referencedByLibrary),format(r.referencedByLibrary-r.outsideBoth),format(r.exercisedInClients),
-        format(r.exercisedInScenes),format(r.exercisedTogether),format(r.outsideObserved)
+    const rows=[...Object.entries(api.platformDependencies),['Distinct dependencies',api.unique]].map(([name,r])=>[
+        esc(name),format(r.declarations),format(r.compiled),format(r.clients),
+        format(r.scenes),format(r.observed),format(r.unseen)
     ]);
     return table(['Library','Required','Compiled','Clients','Scenes','Observed','Unseen'],rows);
 }
 export function trialNote(data){
-    const p=data.player.totals,t=data.totals;
-    return `<p class="trial-lead">The <a href="/packages/#compare-the-scenes">${data.version} scene survey</a> compares two Unity references. <strong>${p.matched} of ${p.total} scenes (${p.percent}%)</strong> matched the standalone player. <strong>${t.matched} of ${t.total} scenes (${t.percent}%)</strong> matched Play Mode. Both counts keep unmeasured scenes in the denominator. These results measure motion and selected meshes separately from the release score.</p>`;
+    const p=data.player.totals,t=data.editor.totals;
+    return `<p class="trial-lead">The <a href="/packages/#compare-the-scenes">Unity ${esc(data.unity)} scene survey</a> compares two Unity references. <strong>${p.matched} of ${p.total} scenes (${p.percent}%)</strong> matched the standalone player. <strong>${t.matched} of ${t.total} scenes (${t.percent}%)</strong> matched Play Mode. Both counts keep unmeasured scenes in the denominator. These results measure motion and selected meshes separately from the release score.</p>`;
 }

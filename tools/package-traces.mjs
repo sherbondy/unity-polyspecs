@@ -11,6 +11,8 @@ import {captureOwner,verifyOwner} from './usage-evidence.mjs';
 import {captureInk,verifyInk} from './glyph-pixels.mjs';
 
 const cases={
+    atlas:{name:'Atlas',scene:'AtlasScenes',checks:369,count:3328,prefix:'TMPro.',owner:'Unity.TextMeshPro',tolerance:.00005},
+    flight:{name:'Flight',scene:'FlightScenes',checks:113,count:1200,prefix:'DG.Tweening.',owner:'DOTween',tolerance:.002},
     catalog:{name:'Catalog',scene:'CatalogScenes',checks:114,count:107,prefix:'Cysharp.Threading.Tasks.',owner:'UniTask',tolerance:0},
     channels:{name:'Channels',scene:'ChannelsScenes',checks:169,count:112,prefix:'Cysharp.Threading.Tasks.',owner:'UniTask',tolerance:0},
     detail:{name:'Detail',scene:'DetailScenes',checks:38,count:342,prefix:'RootMotion.FinalIK.',owner:'Assembly-CSharp-firstpass',tolerance:0.0001},
@@ -37,6 +39,62 @@ const cases={
     letter:{name:'Letter',checks:97,count:256,prefix:'TMPro.',owner:'Unity.TextMeshPro',tolerance:.0001},
     numbers:{name:'Numbers',checks:134,count:968,prefix:'DamageNumbersPro.',owner:'DamageNumbersPro',tolerance:.0001}
 };
+// Each label submits one stream per material. Recover the page assigned
+// to every glyph from the trace. A slot need not equal the font page.
+export function atlasStreams(values,onGlyph){
+    const first='CDEFGHIJKLMNOPQRSTUV',second='ABXYZ0123456789VUTSRQPONMLKJIHGFEDC';
+    const text=[first,first,second,second],glyphs=new Map(),stages=[];
+    let at=0;
+    for(const [stage,letters] of text.entries()){
+        const expected=stage<2?4:6;
+        assert.equal(values[at++],expected);
+        assert.equal(values[at++],expected);
+        const seen=new Set(),pages=[];
+        for(let slot=0;slot<expected;slot++){
+            const count=values[at++];
+            assert(Number.isInteger(count)&&count>0&&count%4===0&&count<=4*letters.length);
+            for(let v=0;v<count;v+=4){
+                const [j,m,page,index]=values.slice(at,at+4);
+                assert(Number.isInteger(j)&&letters[j]&&!seen.has(j));
+                seen.add(j);
+                assert.equal(m,slot);
+                assert(Number.isInteger(page)&&page>=0&&page<expected);
+                if(v===0)pages.push(page);
+                assert.equal(pages[slot],page);
+                assert.equal(index,v);
+                const quad=values.slice(at+4,at+20);
+                assert(quad[0]<quad[8]&&quad[1]<quad[5]);
+                const uv=quad.filter((_,i)=>i%4>=2);
+                assert(uv.every(x=>x>=0&&x<=1)&&uv[0]<uv[4]&&uv[1]<uv[3]);
+                const identity=[page,...uv],letter=letters[j];
+                if(glyphs.has(letter))assert.deepEqual(identity,glyphs.get(letter));
+                else glyphs.set(letter,identity);
+                onGlyph?.({stage,letter,page,slot,j,v,uv,quad});
+                assert.deepEqual(values.slice(at+20,at+24),[255,255,255,255]);
+                assert.deepEqual(values.slice(at+24,at+30),[v,v+1,v+2,v+2,v+3,v]);
+                at+=30;
+            }
+        }
+        assert.equal(seen.size,letters.length);
+        assert.equal(new Set(pages).size,expected);
+        stages.push(pages);
+    }
+    assert.equal(at,values.length);
+    assert.equal(glyphs.size,new Set(first+second).size);
+    assert.deepEqual(stages[0],stages[1]);
+    assert.deepEqual(stages[2],stages[3]);
+    assert(stages[2].some((page,i)=>page!==i));
+    return {before:stages[0],after:stages[2],glyphs:glyphs.size,quads:text.reduce((n,t)=>n+t.length,0)};
+}
+export function clientCatalog(){
+    const libraries={'Assembly-CSharp-firstpass':'Final IK','Unity.TextMeshPro':'TextMesh Pro',
+        DamageNumbersPro:'Damage Numbers Pro',UniTask:'UniTask',DOTween:'DOTween'};
+    return Object.entries(cases).map(([id,entry])=>{
+        const library=libraries[entry.owner];
+        assert(library);
+        return {id,library,name:entry.name,checks:entry.checks,count:entry.count};
+    });
+}
 const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
 const read=path=>JSON.parse(readFileSync(path,'utf8'));
 function pack(values){
@@ -52,6 +110,38 @@ function unpack(data,count){
     assert(values.every(Number.isFinite));
     return values;
 }
+// TMP_TextInfo.meshInfo[0] measures the first atlas only. Derive which
+// characters contribute from the exported font before reading either trace.
+// A dynamic font can span multiple textures even with short ASCII labels.
+const panelAlphabet=Array.from(new Set('CopperJadeLapisPearlOcean0123456789extraApply')).sort().join('');
+export function panelPages(assets){
+    const settings=assets.find(asset=>asset.type==='TMPro.TMP_Settings');
+    const asset=assets[settings.fields.m_defaultFontAsset.$asset];
+    assert.equal(asset.type,'TMPro.TMP_FontAsset');
+    const font=asset.fields;
+    const glyphs=new Map(font.m_GlyphTable.map(g=>[g.m_Index,g.m_AtlasIndex]));
+    const chars=new Map(font.m_CharacterTable.map(c=>[c.m_Unicode,glyphs.get(c.m_GlyphIndex)]));
+    const pages=Array.from(panelAlphabet,c=>chars.get(c.codePointAt(0)));
+    const count=font.m_AtlasTextureIndex+1;
+    assert(Number.isSafeInteger(count)&&count>0&&count<=font.m_AtlasTextures.length);
+    assert(pages.every(p=>Number.isSafeInteger(p)&&p>=0&&p<count),'Missing panel glyph');
+    return {alphabet:panelAlphabet,count,pages};
+}
+function firstMesh(proof){
+    // The archived Unity 6.2 runs have one atlas and no page manifest.
+    if(proof.unity.startsWith('6000.2.'))return text=>text.length*4;
+    const {alphabet,count,pages}=proof.comparison.panelFont;
+    assert.equal(alphabet,panelAlphabet);
+    assert(Number.isSafeInteger(count)&&count>0);
+    assert.equal(pages.length,alphabet.length);
+    assert(pages.every(p=>Number.isSafeInteger(p)&&p>=0&&p<count));
+    return text=>Array.from(text).reduce((total,ch)=>{
+        const i=alphabet.indexOf(ch);
+        assert(i>=0);
+        return total+(pages[i]===0?4:0);
+    },0);
+}
+
 export function compareTrace(id,proof){
     const test=cases[id],record=proof.comparison;
     assert(test&&record,'Incomplete comparison');
@@ -68,6 +158,10 @@ export function compareTrace(id,proof){
     const errors=expected.map((v,i)=>Math.abs(v-actual[i]));
     const max=Math.max(...errors),metrics={max,dependencyEntered:verifyOwner(proof)};
     assert(max<=test.tolerance,'Difference '+max+' exceeds '+test.tolerance+' at sample '+errors.indexOf(max));
+    if(id==='atlas'){
+        metrics.pages=atlasStreams(actual);
+        assert.deepEqual(metrics.pages,atlasStreams(expected));
+    }
     if(id==='ticker'){
         const frames=Array.from({length:33},(_,i)=>actual.slice(i*87,i*87+87));
         const labels=frames.map(f=>String.fromCharCode(...f.slice(7,7+f[6])));
@@ -113,13 +207,13 @@ export function compareTrace(id,proof){
         assert.deepEqual(actual,[1,3,6,10,4,15,32,7,34,...Array.from({length:24},(_,i)=>(i+2)**2),1,4,2,15,5,21,6]);
     }
     if(id==='panels'){
-        const labels=['Copper','Jade','Lapis','Pearl'];
+        const labels=['Copper','Jade','Lapis','Pearl'],vertices=firstMesh(proof);
         for(let i=1;i<=16;i++){
             const label=labels[i%4],n=label.length;
             assert.deepEqual(actual.slice((i-1)*20,i*20),[
                 7,12,13,i%4,i/16,i,i,i,Math.ceil(i/4),
                 String(i+9).charCodeAt(1),label.charCodeAt(0),
-                n+13,3,(n+12)*4,n,1,n*4,5,1,20]);
+                n+13,3,vertices(label+'Ocean'+(i+9)+'extra'),n,1,vertices(label),5,1,vertices('Apply')]);
         }
     }
     if(id==='widgets'){
@@ -323,6 +417,7 @@ export function capturePackage(lines,proof,parent,report){
         owner:test.owner,dependencyMethods,dependencyIds,checks:ref.checks,count:size/4,epoch:ref.epoch,
         playMode:pack(ref.observations),simulator:Buffer.concat(rows).toString('base64')
     };
+    if(id==='panels'&&!proof.unity.startsWith('6000.2.'))proof.comparison.panelFont=panelPages(scene.assets);
     if(id==='letter')proof.ink=captureInk(lines,work);
     proof.comparison.metrics=compareTrace(id,proof);
 }
@@ -331,7 +426,7 @@ if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){
     const selected=process.argv.slice(2);
     for(const id of selected.length?selected:Object.keys(cases)){
         assert(Object.hasOwn(cases,id),'Unrecognized dependency check');
-        const proof=read('Validation/simulator/pkg-'+id+'.json');
+        const proof=read('Validation/unity67-library/simulator/pkg-'+id+'.json');
         const metrics=compareTrace(id,proof);
         assert.deepEqual(proof.comparison.metrics,metrics);
         console.log(id,proof.comparison.count,metrics);

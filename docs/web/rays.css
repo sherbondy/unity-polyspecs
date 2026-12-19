@@ -28,6 +28,9 @@
 .port-replay [data-largest-gap]{color:var(--link);min-height:2rem}
 .port-replay [data-largest-gap]:hover{text-decoration:underline}
 .port-replay .mapping-values input{min-height:1.55rem}
+.port-replay .mapping-values label{flex:1;min-width:0}
+.port-replay .mapping-values [data-drop]{min-width:9rem}
+.port-replay .mapping-ratios button:disabled{opacity:.65}
 .port-result{padding:0 1.25rem 1.2rem}
 .port-result [data-summary]{font-size:.875rem;color:var(--text);margin:0 0 .8rem;line-height:1.45;font-weight:500}
 .port-result dl{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:0}
@@ -37,6 +40,7 @@
     .port-replay .mapping-ratios,.port-replay [data-drop]{width:100%}
     .port-replay .mapping-ratios button{flex:auto}
     .port-replay .mapping-top{gap:.55rem}
+    .port-replay .mapping-values{flex-direction:column;align-items:stretch}
     .port-result{padding-inline:.85rem}
     .port-result dl{gap:.25rem}
     .port-result [data-summary]{font-size:.8125rem}

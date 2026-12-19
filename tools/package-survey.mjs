@@ -96,7 +96,7 @@ function importBlocked(){
     }
     writeFileSync(blockedFile,serialize({probeSha256:projectProbeDigest(),verifierSha256:hash(source+'Editor/ReferenceIssue.cs'),blocked,unavailable}));
 }
-export function sceneResult(entry,proof,runner='source'){
+export function sceneResult(entry,proof,runner='source',proofFile=receipt(proof.label)){
     assert(['source','render'].includes(runner));
     assert.equal(proof.label,runner+'-'+entry.id);
     const t=proof.playback;
@@ -126,7 +126,7 @@ export function sceneResult(entry,proof,runner='source'){
         motionMatched:verdict.transforms,meshesMatched:verdict.geometry,
         bytes:proof.packageBytes,methods:proof.methods,diagnostics:countCodes(proof.diagnostics),
         executed:{entered:proof.usage.entered,sites:proof.usage.slots,reached:proof.usage.reached},
-        receiptSha256:hash(receipt(proof.label)),positions,meshes};
+        receiptSha256:hash(proofFile),positions,meshes};
 }
 
 // Both runners retain the original catalog. A failed Unity build counts
@@ -140,7 +140,8 @@ function groupResults(rows){
 }
 
 export function survey(){
-    const version=read(base+'Playground/Packages/com.polyspecs.bridge/package.json').version;
+    // Archive of the 6000.2 recordings. New releases use packages-67.mjs.
+    const version='0.48.0';
     const blockList=read(blockedFile);
     assert.equal(blockList.probeSha256,projectProbeDigest());
     assert.equal(blockList.verifierSha256,hash(source+'Editor/ReferenceIssue.cs'));

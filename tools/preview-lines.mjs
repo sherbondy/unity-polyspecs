@@ -33,10 +33,12 @@ function readWindow({byteOffset,newBytes,logFile},number){
 // The corresponding decoder still checks offsets, identity and totals.
 export function hasRuntimeFailure(line,stream){
     if(!/FAULT|FAIL|Exception/.test(line))return false;
-    const match=/^(Pose data|Fabric) ([1-9]\d*) (0|[1-9]\d*) ([A-Za-z0-9+/]{1,512}={0,2})$/.exec(line);
+    const match=/^(Pose data|Fabric|Hinge frames) ([1-9]\d*) (0|[1-9]\d*) ([A-Za-z0-9+/]{1,512}={0,2})$/.exec(line);
     if(!match||stream!==match[1])return true;
     const [,kind,frame,offset,payload]=match;
-    if(kind==='Pose data'?![1,15,30,45,60].includes(+frame):+frame>110)return true;
+    if(kind==='Pose data'&&![1,15,30,45,60].includes(+frame))return true;
+    if(kind==='Fabric'&&+frame>110)return true;
+    if(kind==='Hinge frames'&&(+frame>100||(+frame>4&&+frame%10!==0)))return true;
     if(!Number.isSafeInteger(+offset)||+offset%384!==0)return true;
     const bytes=Buffer.from(payload,'base64');
     return bytes.length>384||bytes.length%4!==0||bytes.toString('base64')!==payload;

@@ -22,11 +22,40 @@ namespace PolySpecs.Editor
         }
     }
 
+    // A cached scene may exist in the desktop player even when none of its
+    // build callbacks ran. Verify coverage before trusting the asset snapshot.
+    internal sealed class PlayerSceneCapture : IProcessSceneWithReport
+    {
+        public int callbackOrder=>int.MaxValue;
+        public void OnProcessScene(UnityEngine.SceneManagement.Scene scene,UnityEditor.Build.Reporting.BuildReport report)
+        {
+            if(report!=null)PlayerAssetState.Active?.RecordScene(scene.path);
+        }
+    }
+
+    // A scene processor may populate an asset that a preprocessor cleared.
+    // Capture the final data at the beginning of postprocessing, before the
+    // Editor restores the authoring scenes and their view-dependent state.
+    internal sealed class PlayerAssetFinalization : IPostprocessBuildWithReport
+    {
+        public int callbackOrder=>int.MinValue;
+        public void OnPostprocessBuild(UnityEditor.Build.Reporting.BuildReport report)
+        {
+            PlayerAssetState.Active?.Complete();
+        }
+    }
+
     internal sealed class PlayerAssetState : IDisposable
     {
         internal static PlayerAssetState Active;
         internal readonly PlayerOrder Order=new PlayerOrder();
         readonly string[] scenes;
+        readonly HashSet<string> processed=new HashSet<string>(StringComparer.Ordinal);
+        internal void RecordScene(string path)
+        {
+            if(Captured&&!Completed&&!string.IsNullOrEmpty(path))processed.Add(path);
+        }
+        internal string MissingScene=>Array.Find(scenes,path=>!processed.Contains(path));
         readonly Dictionary<Object,SerializedObject> records=new Dictionary<Object,SerializedObject>();
         readonly Dictionary<Texture2D,Image> images=new Dictionary<Texture2D,Image>();
         internal bool Captured {get;private set;}
@@ -80,15 +109,29 @@ namespace PolySpecs.Editor
         internal void Read()
         {
             if(Captured)throw new InvalidOperationException("Nested asset preparation is unsupported.");
+            Snapshot();
+            Captured=true;
+        }
+        internal void Complete()
+        {
+            if(!Captured)throw new InvalidOperationException("Unity skipped player asset preparation.");
+            Snapshot();
+            Completed=true;
+        }
+        internal bool Completed {get;private set;}
+        void Snapshot()
+        {
             var paths=new HashSet<string>(AssetDatabase.GetDependencies(scenes,true),StringComparer.Ordinal);
             bool Used(Object asset)=>asset&&EditorUtility.IsPersistent(asset)&&paths.Contains(AssetDatabase.GetAssetPath(asset));
             foreach(var obj in Resources.FindObjectsOfTypeAll<ScriptableObject>())
-                if(Used(obj))records[obj]=new SerializedObject(obj);
+                if(Used(obj)){
+                    if(records.TryGetValue(obj,out var previous))previous.Dispose();
+                    records[obj]=new SerializedObject(obj);
+                }
             foreach(var t in Resources.FindObjectsOfTypeAll<Texture2D>())
                 if(Used(t)&&t.isReadable&&t.width<=4096&&t.height<=4096&&
                     (t.width==0||t.height==0||t.GetRawTextureData<byte>().Length<=16777216))
                     images[t]=new Image(t);
-            Captured=true;
         }
         internal Texture2D Source(Texture2D t,out bool empty)
         {

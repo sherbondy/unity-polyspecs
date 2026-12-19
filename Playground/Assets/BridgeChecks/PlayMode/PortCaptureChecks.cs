@@ -30,6 +30,7 @@ namespace PolySpecs.Measurements
         [Serializable] sealed class Capture
         {
             public string version=Application.unityVersion;
+            public bool instantiated;
             public float dt=Time.fixedDeltaTime;
             public Row[] rows=new Row[240];
         }
@@ -46,26 +47,42 @@ namespace PolySpecs.Measurements
             return (Action)typeof(PortShift).GetMethod(method,BindingFlags.Instance|BindingFlags.NonPublic).CreateDelegate(typeof(Action),game);
         }
 
-        [UnityTest]
-        public IEnumerator TimedReleases()
+        [UnityTest] public IEnumerator TimedReleases()=>CaptureReleases(true);
+        [UnityTest] public IEnumerator LoadedCourse()=>CaptureReleases(false);
+
+        static PortShift Find(Scene scene)=>scene.GetRootGameObjects()
+            .Select(o=>o.GetComponent<PortShift>()).Single(c=>c);
+
+        IEnumerator CaptureReleases(bool instantiated)
         {
-            var result=new Capture();
+            var course=new CourseCapture("port","Port Shift");
+            var result=new Capture{instantiated=instantiated};
             Assert.That(result.dt,Is.EqualTo(.02f).Within(1e-6f));
-            template=EditorSceneManager.LoadSceneInPlayMode("Assets/PolySpecs Arcade/Port Shift/Port Shift.unity",
-                new LoadSceneParameters(LoadSceneMode.Additive,LocalPhysicsMode.Physics3D));
-            yield return null;
-            var source=template.GetRootGameObjects().Select(o=>o.GetComponent<PortShift>()).Single(c=>c);
-            source.gameObject.SetActive(false);
-            // The source's Start may already have made its transient latch.
-            foreach(var joint in source.cargo.GetComponents<FixedJoint>())Object.Destroy(joint);
-            yield return null;
-            lab=SceneManager.CreateScene("Port release trials",new CreateSceneParameters(LocalPhysicsMode.Physics3D));
-            var physics=lab.GetPhysicsScene();
-            Assert.IsTrue(physics.IsValid()&&physics!=Physics.defaultPhysicsScene);
+            var mode=new LoadSceneParameters(LoadSceneMode.Additive,LocalPhysicsMode.Physics3D);
+            PortShift source=null;
+            if(instantiated){
+                template=EditorSceneManager.LoadSceneInPlayMode(course.scene,mode);
+                yield return null;
+                source=Find(template);
+                source.gameObject.SetActive(false);
+                // The source's Start may already have made its transient latch.
+                foreach(var joint in source.cargo.GetComponents<FixedJoint>())Object.Destroy(joint);
+                yield return null;
+                lab=SceneManager.CreateScene("Port release trials",new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+            }
             for(int trial=0;trial<result.rows.Length;trial++){
                 var row=result.rows[trial]=new Row{step=trial+5};
-                var go=Object.Instantiate(source.gameObject);
-                SceneManager.MoveGameObjectToScene(go,lab);
+                GameObject go;
+                if(instantiated){
+                    go=Object.Instantiate(source.gameObject);
+                    SceneManager.MoveGameObjectToScene(go,lab);
+                }else{
+                    lab=EditorSceneManager.LoadSceneInPlayMode(course.scene,mode);
+                    yield return null;
+                    go=Find(lab).gameObject;
+                }
+                var physics=lab.GetPhysicsScene();
+                Assert.IsTrue(physics.IsValid()&&physics!=Physics.defaultPhysicsScene);
                 var game=go.GetComponent<PortShift>();
                 // Drive the actual game script below. Prevent double ticks and
                 // avoid registering an extra XR rig or rendering the batches.
@@ -107,12 +124,12 @@ namespace PolySpecs.Measurements
                 row.score=game.count;
                 Assert.IsFalse(game.falling);
                 Assert.AreEqual(1,game.attempts);
-                Object.Destroy(go);
-                yield return null;
+                if(instantiated){
+                    Object.Destroy(go);
+                    yield return null;
+                }else yield return SceneManager.UnloadSceneAsync(lab);
             }
-            var dir=Path.GetFullPath("Builds/Captures");
-            Directory.CreateDirectory(dir);
-            File.WriteAllText(Path.Combine(dir,"port.json"),JsonUtility.ToJson(result));
+            course.Write(instantiated?"port-clone.json":"port.json",result);
             Assert.IsTrue(result.rows.Any(r=>r.score==1)&&result.rows.Any(r=>r.score==0));
         }
     }

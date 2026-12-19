@@ -12,7 +12,7 @@ var active=SceneManager.GetActiveScene();
 if (!Application.isBatchMode || Application.isPlaying || active.isDirty || SceneManager.sceneCount!=1 ||
     Directory.GetParent(Application.dataPath).Name!="CompatLab")
     throw new Exception("Use a clean private CompatLab project.");
-var available=new[]{"AsyncFlow","Signals","Prism","Hops","Badges","Gait","Ticker","Pipeline","Dispatch","Panels","Widgets","Focus","Detail","Channels","Catalog","Curves","Ribbons","Streams","Batch","Buffers","Reach","Timeline","Async","Letter","Numbers","AvatarDummy","AvatarPilot","AvatarTeddy","MuscleDummy","MusclePilot","MuscleTeddy","SlopeDummy","SlopePilot","SlopeTeddy"};
+var available=new[]{"Atlas","Flight","AsyncFlow","Signals","Prism","Hops","Badges","Gait","Ticker","Pipeline","Dispatch","Panels","Widgets","Focus","Detail","Channels","Catalog","Curves","Ribbons","Streams","Batch","Buffers","Reach","Timeline","Async","Letter","Numbers","AvatarDummy","AvatarPilot","AvatarTeddy","MuscleDummy","MusclePilot","MuscleTeddy","SlopeDummy","SlopePilot","SlopeTeddy"};
 var path="Inputs/package-trial.txt";
 var instructions=File.ReadAllText(path).Trim().Split(' ');
 var build=instructions[0]=="build";

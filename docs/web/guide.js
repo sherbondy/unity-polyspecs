@@ -10,6 +10,7 @@ import './inspection.js';
 import './physics.js';
 import './planar.js';
 import './gantry.js';
+import './atlas.js';
 import './port.js';
 import './cloth.js';
 import './rally.js';

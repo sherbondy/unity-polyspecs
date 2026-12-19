@@ -28,9 +28,16 @@ The arrow projects the crate’s current velocity to dock height. It turns mint 
 
 Pick **Two docks** and press **Replay drop**. The faded crate marks the release pose. Yellow dots show the first contact on each dock during that physics step. Move the slider or use the arrow keys to test releases 20 ms apart. The small arrow below the docks shows the game’s prediction.
 
-At 2.36 s the tilted crate touches both docks. Dock 02 reports first, then dock 01. Port Shift collects the entire step before scoring. Its centre is 9.6 cm from the target, so dock 01 counts. Move one tick earlier to 2.34 s. The crate still contacts both docks, but its centre lands outside the scoring margin.
+At 2.36 s the tilted crate touches both docks. The recording shows dock 01 and dock 02 reporting on the same step. Port Shift collects both contacts before scoring, so the order of the callbacks does not decide the delivery. Its centre is 9.6 cm from the target, so dock 01 counts. Move one tick earlier to 2.34 s. The crate still contacts both docks, but its centre lands outside the scoring margin.
 
-Each of the [240 recorded drops](../Validation/port-motion.json) starts from a fresh world and activates the same XRI button. The replay runs at one-sixth speed. The thin blue outline shows where [Unity Play Mode](../Validation/port-unity.json) placed the crate at contact. Dock offset measures the crate from the centre of dock 01. Position and angle gaps compare the crate with Unity before rounding. Both runs agreed on the first contact step, the colour of the guide and the score for every release. Of 40 deliveries, 37 had a mint guide at release. Every mint release scored in this run. At impact, 229 of the 240 centres were within 1 mm of Unity and 232 angles were within 1°. The largest centre gap was 3.005 mm and the largest angle gap was 2.706° rounded up.
+Switch between **Saved scene** and **Clone** at the same release time. Each starts a fresh world, presses the same XRI button and shows the fall at one-sixth speed. The blue outline marks Unity’s pose at first contact. Dock offset measures the crate’s distance from the centre of dock 01. Position and angle gaps use the unrounded poses.
+
+Loading the saved scene and calling `Instantiate` gave different landing poses on 24 of the 240 drops in Unity. At 2.36 s, the order of the two dock callbacks also reverses in the bridge. Compare each run with its own Unity recording. In both runs PolySpecs matched Unity on the first contact step, guide colour and score for all 240 releases. All 37 mint guides predicted a delivery. Three amber releases also scored.
+
+| Course | Centres within 1 mm | Angles within 1° | Largest position gap | Largest angle gap |
+| --- | --- | --- | --- | --- |
+| [Saved scene](../Validation/port-motion.json) · [Unity](../Validation/port-unity.json) | 240 of 240 | 240 of 240 | 0.434 mm | 0.372° |
+| [Clone](../Validation/port-clone-motion.json) · [Unity](../Validation/port-clone-unity.json) | 229 of 240 | 233 of 240 | 3.066 mm | 1.973° |
 
 ### Diagnose a stiff hinge
 
@@ -39,6 +46,8 @@ If a load barely swings, inspect every constraint on the chain. Port Shift uses 
 Open the Rigidbody on the hook. Leave **Freeze Position Z** on. Clear **Freeze Rotation X** and **Freeze Rotation Y**. Repeat the same drop in both runtimes. For another mechanism, you can also compare a run with **Enable Preprocessing** disabled on the hinge. Check the rest of the motion before keeping either change.
 
 Unity applies position locks in world space and [rotation locks in the principal inertia frame](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Rigidbody-constraints.html). A locked moment reads back as zero. The exporter preserves custom moments for a later unlock.
+
+The hinge axis uses the local frame of the body. For a rotated mount, check it in Unity’s Scene view with **Local** selected. The [rotor test](../Validation/simulator/hingeframes.json) compares 21 axes on three mounts, including axes close to vertical. Over 100 fixed steps, all 882 sampled poses were within 0.012 mm and 0.0044° of the [Unity recording](../Validation/hinge-frames.json). The rotors are isolated. Use the crane replay above to check contacts under load.
 
 ### Attach a crate
 
@@ -162,7 +171,7 @@ The [replay recording](../Validation/rally-motion.json) comes from the translate
 
 If you rebuild the sample with **Tools / PolySpecs / Samples**, record Unity again on that saved scene. Recreating a hierarchy can give the physics objects different local file IDs and change the order in which Unity resolves contacts. In one test, two independently generated copies disagreed on the braking zone at one step in Unity itself.
 
-The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. It checks all 91 braking times and 484 wheel contacts for each of the loaded and cloned versions. The [crane comparison](../Validation/installed-port.json) also checks the installed Port Shift export against the 240 original releases.
+The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. The largest tire position gap was 0.006 mm for the loaded course and 2.721 mm for its clone. The [crane comparison](../Validation/installed-port.json) runs 240 releases for each setup against the matching Unity scene generated by the installed package.
 
 ### Wire a wheel motor
 
@@ -287,7 +296,7 @@ The [native comparison](../Validation/native-physics.json) replays the same expo
 
 | Test | Native result | Check in your project |
 | --- | --- | --- |
-| 40 bodies, 120 steps each | 4,800 poses within 1 mm and 1°. Worst errors were 0.020 mm and 0.0024° rounded up. | Long-running stacks, sleep transitions and motor loads. |
+| 40 bodies, 120 steps each | 4,800 poses within 1 mm and 1°. Worst errors were 0.018 mm and 0.0022° rounded up. | Long-running stacks, sleep transitions and motor loads. |
 | Mesh correction | All 128 sphere and 185 box corrections within 2 mm and 3°. | [4,096 extra queries](../Validation/simulator/depth.json) agreed on overlap, with all 2,187 corrections within tolerance. |
 | Shape sweeps | 1,620 decisions matched. Of 1,068 hits, 1,067 distances agreed within 1 mm. A capsule differed by 1.09 mm. | In [9,216 more casts](../Validation/simulator/volume.json), one extra hit appeared on a corner. Of 5,651 hits, 5,642 agreed on the triangle. |
 

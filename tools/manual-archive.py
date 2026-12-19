@@ -71,7 +71,7 @@ def prepare():
     kit = json.loads((downloads / 'packages.json').read_bytes())
     version = kit['version']
     require(version == json.loads(files['reports/parity.json'])['version'] ==
-            json.loads(files['reports/package-survey.json'])['version'] ==
+            json.loads(files['reports/library-results67.json'])['version'] ==
             json.loads((ROOT / 'Playground/Packages/com.polyspecs.bridge/package.json').read_bytes())['version'],
             'Rebuild the manual for the current SDK')
     history = json.loads((downloads / 'history.json').read_bytes())

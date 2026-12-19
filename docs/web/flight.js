@@ -61,8 +61,8 @@ for(const gallery of document.querySelectorAll('[data-recordings]')){
     function choices(){
         const text=stage.selectedOptions[0]?.textContent;
         const {rows,name}=data();
-        const physics=name==='PhysicsExamples2D';
-        label.textContent=physics?'Scene':'Stage';
+        const scenes=name==='PhysicsExamples2D'||name==='Library scenes';
+        label.textContent=scenes?'Scene':'Stage';
         find('[data-run-hint]').textContent=data().hint;
         stage.replaceChildren(...rows.map((row,i)=>new Option(row.name,i)));
         stage.selectedIndex=Math.max(0,rows.findIndex(r=>r.name===text));

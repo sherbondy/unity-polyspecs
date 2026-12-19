@@ -129,9 +129,9 @@ test('Color, scale, translation and rotation animate only on matched USS propert
     tick(.25);
     assert.equal(resolved(),1);
     assert.equal(resolved('backgroundColor').a,.375);
-    assert.equal(get('scale').x,2);
-    assert.equal(resolved('scale').x,1.5);
-    assert.equal(resolved('translate').x.value,10);
+    assert.equal(get('scale').value.x,2);
+    assert.equal(resolved('scale').value.x,1.5);
+    assert.equal(resolved('translate').x,10);
     assert.equal(resolved('rotate').angle.value,90);
     tick(.25);
     assert.deepEqual(events.filter(e=>e[0]==='End').map(e=>e[1]),['background-color','scale','translate','rotate']);

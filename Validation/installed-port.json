@@ -1,22 +1,36 @@
 {
   "runner": "Installed SDK · exported Bridge.js on the desktop host",
   "unity": "6000.7.1f1",
-  "packageSha256": "563140d0545422fa870d0dfc80259c540c78189ae51f16e7ffcec20c1c0dc86c",
-  "scriptSha256": "91231b07777217c342a417b88dfa3dcd06b1f2e42e26c8958024e9bc571e2ce3",
-  "sceneSha256": "5f0e91c70d6f7b94e3cad61a1cc8c5e7ceb0620e131f5fb85d15bce8fa6ed0f5",
+  "packageSha256": "28d3a5dc2e44787fb49bec84cdec3535b7d5a1b11ca8584b50d6d11eaa12659f",
+  "scriptSha256": "319bad4603cc6d39dd188c2de562c1255d54375076de8a9f43a4b7dc611281ba",
+  "sceneSha256": "5081c8d8bccd45f7b3e2725430dda67650edabcafb461817908ff46520e19b02",
   "methodsSha256": "6d2814a1908f50ab00f06e536d5380aee4848d6cb39f2813d95e2415a2912e9f",
-  "comparison": {
+  "loaded": {
     "unity": "6000.7.1f1",
-    "sha256": "3f979a3994f921c6b3ef7de4179cc3f282476986b4f4bf079806d999acfcccae",
+    "sha256": "0aac5d51a3b7614231bcbc82995ad31bf6538115f8351ded777346b2a02d11ad",
+    "matchingScore": 240,
+    "matchingGuide": 240,
+    "matchingContactStep": 240,
+    "within1mm": 240,
+    "within1deg": 240,
+    "maxLaunchMm": 0.00021,
+    "maxGuideMm": 0.001162,
+    "maxAngleDegrees": 0.372349,
+    "maxArrivalMm": 0.433795,
+    "largestAtMs": 2080
+  },
+  "instantiated": {
+    "unity": "6000.7.1f1",
+    "sha256": "7e525a72b17849f5e8ce5a206faa7c9648f5fa8404c23ebf35d68605722dbfed",
     "matchingScore": 240,
     "matchingGuide": 240,
     "matchingContactStep": 240,
     "within1mm": 229,
-    "within1deg": 232,
-    "maxLaunchMm": 0.000206,
-    "maxGuideMm": 0.001028,
-    "maxAngleDegrees": 2.705558,
-    "maxArrivalMm": 3.005387,
-    "largestAtMs": 4020
+    "within1deg": 233,
+    "maxLaunchMm": 0.00021,
+    "maxGuideMm": 0.001162,
+    "maxAngleDegrees": 1.972636,
+    "maxArrivalMm": 3.065645,
+    "largestAtMs": 280
   }
 }

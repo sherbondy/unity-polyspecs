@@ -15,6 +15,7 @@ import {recordedFilters} from '../tools/compare-filters.mjs';
 import {editorOf} from '../tools/unity-version.mjs';
 import {checkSummary} from '../tools/release-summary.mjs';
 import {clothFrames} from '../tools/cloth-traces.mjs';
+import {verifyHingeFrames} from '../tools/hinge-frames.mjs';
 import {checkManual} from './check-manual.mjs';
 import {recordings} from './recordings.mjs';
 import {verifyFlight} from '../tools/particle-trails.mjs';
@@ -98,12 +99,19 @@ for(const key of ['game-analysis','cockpit','pairing','playerdata','actors','amb
     const file='Validation/'+(key==='game-analysis'?'':'simulator/')+key+'.json';
     assert.deepEqual(json('/reports/'+key+'.json'),JSON.parse(readFileSync(file,'utf8')),file);
 }
-const projectEvidence=json('/reports/package-survey.json');
-assert.deepEqual(projectEvidence,JSON.parse(readFileSync('Validation/package-survey.json','utf8')));
-assert.equal(projectEvidence.schema,2);
+const projectEvidence=json('/reports/library-results67.json');
+assert.deepEqual(projectEvidence,JSON.parse(readFileSync('Validation/unity67-library/results.json','utf8')));
+assert.deepEqual(json('/reports/library-imports67.json'),JSON.parse(readFileSync('Validation/unity67-library/imports.json','utf8')));
+const coverage=json('/reports/library-declarations67.json');
+assert.deepEqual(coverage,JSON.parse(readFileSync('Validation/unity67-library/declarations.json','utf8')));
+assert.equal(coverage.player.unity,projectEvidence.unity);
+assert.equal(projectEvidence.schema,3);
+assert(projectEvidence.unity.startsWith('6000.7.'));
+assert.equal(projectEvidence.clients.length,27);
 const dependencyPage=get('/packages/index.html');
+assert(dependencyPage.includes('Distinct dependencies'));
 assert.equal((dependencyPage.match(/<details class="trial"/g)||[]).length,168);
-for(const [run,prefix] of [[projectEvidence,''],[projectEvidence.player,'player-']]){
+for(const [run,prefix] of [[projectEvidence.editor,''],[projectEvidence.player,'player-']]){
     assert.equal(run.rows.length,84);
     for(const row of run.rows){
         assert(routes.get('/packages/').has(prefix+'sample-'+row.id));
@@ -112,7 +120,7 @@ for(const [run,prefix] of [[projectEvidence,''],[projectEvidence.player,'player-
         assert(row.frames.every(x=>x.differences===0&&!x.surfaces)===row.matched);
         assert(row.executed.entered>0&&row.executed.entered<=row.methods);
         assert(row.executed.reached>0&&row.executed.reached<=row.executed.sites);
-        assert(dependencyPage.includes('Validation/simulator/'+(prefix?'render-':'source-')+row.id+'.json'));
+        assert(dependencyPage.includes('Validation/unity67-library/simulator/'+(prefix?'render-':'source-')+row.id+'.json'));
     }
     assert(get('/benchmark/index.html').includes(run.totals.matched+' of 84 scenes'));
 }
@@ -121,7 +129,7 @@ for(const client of projectEvidence.clients){
     const id='pkg-'+client.id,path='/reports/'+id+'.json',p=json(path);
     assert(dependencyPage.includes('href="'+path+'"'));
     assert.equal(p.label,id);
-    assert.equal(createHash('sha256').update(get(path)).digest('hex'),projectEvidence.receipts[id]);
+    assert.equal(createHash('sha256').update(get(path)).digest('hex'),client.receipt);
     assert.equal(p.comparison.metrics.dependencyEntered,client.metrics.dependencyEntered);
     assert(p.comparison.metrics.dependencyEntered>0&&client.metrics.dependencyEntered<=client.dependencyMethods);
 }
@@ -220,7 +228,7 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/asset-bundles/#follow-a-prefab-through-a-load" aria-label="Explore Unity AssetBundles in a Lens"'));
+    assert(get('/index.html').includes('href="/packages/#compare-the-scenes" aria-label="Compare Unity package scenes in Lens Studio"'));
     const bundles=get('/asset-bundles/index.html');
     assert(bundles.includes('data-gantry')&&bundles.includes('data-g-step=\"5\"'));
     const physics=get('/physics/index.html');
@@ -295,7 +303,7 @@ assert(get('/performance/index.html').includes('FrameTimingManager'));
     assert(records,'Recordings are missing from the performance guide');
     const sets=JSON.parse(records[1]);
     assert.deepEqual(sets,JSON.parse(JSON.stringify(recordings().sets)));
-    assert.deepEqual(sets.map(s=>s.rows.length),[8,8,6,6,7,10,6,4,94,5]);
+    assert.deepEqual(sets.map(s=>s.rows.length),[8,8,6,6,7,10,6,4,94,5,12]);
     assert.equal((page.match(/data-flight data-series=/g)||[]).length,2);
     const reports=new Map();
     for(const {rows} of sets)for(const {report,first,entries,summary} of rows){
@@ -305,7 +313,7 @@ assert(get('/performance/index.html').includes('FrameTimingManager'));
         assert.equal(summary.count,entries.length);
         assert(summary.slowest>=1&&summary.slowest<=entries.length);
     }
-    assert.equal(reports.size,30);
+    assert.equal(reports.size,36);
 }
 assert(get('/bindings/unityengine/index.html').includes('Quality and diagnostics'));
 for(const [slug,poses,size,bound] of [['controls',46,59,1.2e-7],['sockets',10,26,0],['focus',25,28,0]]){
@@ -413,6 +421,7 @@ for(const [name,marker] of [['graphics','nested canvas alpha PASS'],['canvas-spa
 }
 assert(get('/physics/index.html').includes('data-cast-lab'));
 assert(get('/physics/index.html').includes('data-port-replay'));
+verifyHingeFrames(json('/reports/hingeframes.json'),get('/reports/hinge-frames.json'));
 assert(get('/physics/index.html').includes('data-rally'));
 const rally=json('/reports/rally-motion.json');
 for(const [field,file] of [['sceneSha256','scene.json'],['methodsSha256','methods.js']])
@@ -449,46 +458,63 @@ for(const [key,file] of [['loaded','rally-unity'],['instantiated','rally-clone-u
     for(const pose of drive.concat(braking.flat()))
         assert(pose.length===9&&pose.every(Number.isInteger));
 }
-const motion=json('/reports/port-motion.json');
-for(const [field,file] of [['sceneSha256','scene.json'],['methodsSha256','methods.js']]){
-    assert.equal(motion[field],createHash('sha256').update(readFileSync('Examples/port-shift/'+file)).digest('hex'));
+const portText=get('/physics/index.html');
+for(const cloned of [false,true]){
+    const stem=cloned?'port-clone':'port';
+    assert(portText.includes('data-crane="'+stem+'"'));
+    const motion=json('/reports/'+stem+'-motion.json');
+    assert.equal(motion.instantiated,cloned);
+    for(const [field,file] of [['sceneSha256','scene.json'],['methodsSha256','methods.js']]){
+        assert.equal(motion[field],createHash('sha256').update(readFileSync('Examples/port-shift/'+file)).digest('hex'));
+    }
+    assert.equal(motion.rows.length,240);
+    assert.equal(motion.hz,50);
+    const comparison=motion.comparison;
+    const unityPort=json('/reports/'+stem+'-unity.json');
+    assert.equal(comparison.sha256,createHash('sha256').update(get('/reports/'+stem+'-unity.json')).digest('hex'));
+    assert.equal(comparison.unity,unityPort.version);
+    assert.equal(unityPort.instantiated,cloned);
+    assert.equal(comparison.matchingScore,motion.rows.length);
+    assert.equal(comparison.matchingGuide,motion.rows.length);
+    assert.equal(comparison.matchingContactStep,motion.rows.length);
+    assert(comparison.maxLaunchMm<1&&comparison.maxGuideMm<1);
+    assert(comparison.maxArrivalMm<=5&&comparison.maxAngleDegrees<=3);
+    for(const [k,row] of motion.rows.entries()){
+        assert.equal(row.t,100+20*k);
+        const unity=unityPort.rows[k];
+        assert.equal(row.t,unity.step*20);
+        assert.equal(row.aligned,unity.aligned);
+        assert.equal(row.result==='Delivered',!!unity.score);
+        assert.equal(row.contacts[0][0],unity.contact);
+        assert.deepEqual(row.unity,[Math.round(unity.arrival.x*1000),Math.round(unity.arrival.y*1000),Math.round(unity.finalAngle*10)].map(n=>n||0));
+        assert(row.errorMm<=comparison.maxArrivalMm&&row.angleErrorDegrees<=comparison.maxAngleDegrees);
+        assert(row.contacts.length);
+        const step=row.contacts[0][0],x=row.path[step][3];
+        assert.equal(row.path.length,step+2);
+        for(const p of row.path)assert(p.length===6&&p.every(Number.isInteger));
+        for(const c of row.contacts)assert(c.every(Number.isInteger)&&c[0]<=step+1&&[1,2,3].includes(c[1]));
+        const hit=row.contacts.some(c=>c[0]===step&&c[1]===1);
+        if(hit&&Math.abs(x+323)<108)assert.equal(row.result,'Delivered');
+        if(!hit||Math.abs(x+323)>108)assert.equal(row.result,'Missed');
+        if(row.aligned)assert.equal(row.result,'Delivered');
+    }
+    assert.equal(motion.rows.filter(r=>r.aligned).length,37);
+    assert.equal(motion.rows.filter(r=>r.result==='Delivered').length,40);
+    const twoDocks=motion.rows.find(r=>r.t===2360);
+    const order=[[9,1,-175,-278],[9,2,-148,-278]];
+    assert.deepEqual(twoDocks.contacts,cloned?order.reverse():order);
+    assert.deepEqual(motion.rows.find(r=>r.t===2240).contacts.map(c=>c.slice(0,2)),[[9,2],[10,1]]);
+    assert.equal(comparison.within1mm,motion.rows.filter(r=>r.errorMm<=1).length);
+    assert.equal(comparison.within1deg,motion.rows.filter(r=>r.angleErrorDegrees<=1).length);
+    const start=portText.lastIndexOf('href="/reports/'+stem+'-motion.json"');
+    assert(start>=0);
+    const line=portText.slice(start,portText.indexOf('</tr>',start));
+    const cells=[...line.matchAll(/<td>([^<>]+)<\/td>/g)].map(m=>m[1]);
+    assert.deepEqual(cells,[comparison.within1mm+' of 240',comparison.within1deg+' of 240',
+        comparison.maxArrivalMm.toFixed(3)+' mm',comparison.maxAngleDegrees.toFixed(3)+'°']);
+    assert.equal(twoDocks.result,'Delivered');
+    assert.equal(motion.rows.find(r=>r.t===2340).result,'Missed');
 }
-assert.equal(motion.rows.length,240);
-assert.equal(motion.hz,50);
-const comparison=motion.comparison;
-const unityPort=json('/reports/port-unity.json');
-assert.equal(comparison.sha256,createHash('sha256').update(get('/reports/port-unity.json')).digest('hex'));
-assert.equal(comparison.unity,unityPort.version);
-assert.equal(comparison.matchingScore,motion.rows.length);
-assert.equal(comparison.matchingGuide,motion.rows.length);
-assert.equal(comparison.matchingContactStep,motion.rows.length);
-assert(comparison.maxLaunchMm<1&&comparison.maxGuideMm<1);
-assert(comparison.maxArrivalMm<=5&&comparison.maxAngleDegrees<=3);
-for(const [k,row] of motion.rows.entries()){
-    assert.equal(row.t,100+20*k);
-    const unity=unityPort.rows[k];
-    assert.equal(row.t,unity.step*20);
-    assert.equal(row.aligned,unity.aligned);
-    assert.equal(row.result==='Delivered',!!unity.score);
-    assert.equal(row.contacts[0][0],unity.contact);
-    assert.deepEqual(row.unity,[Math.round(unity.arrival.x*1000),Math.round(unity.arrival.y*1000),Math.round(unity.finalAngle*10)].map(n=>n||0));
-    assert(row.errorMm<=comparison.maxArrivalMm&&row.angleErrorDegrees<=comparison.maxAngleDegrees);
-    assert(row.contacts.length);
-    const step=row.contacts[0][0],x=row.path[step][3];
-    assert.equal(row.path.length,step+2);
-    for(const p of row.path)assert(p.length===6&&p.every(Number.isInteger));
-    for(const c of row.contacts)assert(c.every(Number.isInteger)&&c[0]<=step+1&&[1,2,3].includes(c[1]));
-    const hit=row.contacts.some(c=>c[0]===step&&c[1]===1);
-    if(hit&&Math.abs(x+323)<108)assert.equal(row.result,'Delivered');
-    if(!hit||Math.abs(x+323)>108)assert.equal(row.result,'Missed');
-    if(row.aligned)assert.equal(row.result,'Delivered');
-}
-assert.equal(motion.rows.filter(r=>r.aligned).length,37);
-assert.equal(motion.rows.filter(r=>r.result==='Delivered').length,40);
-const twoDocks=motion.rows.find(r=>r.t===2360);
-assert.deepEqual(twoDocks.contacts.map(c=>c[1]),[2,1]);
-assert.equal(twoDocks.result,'Delivered');
-assert.equal(motion.rows.find(r=>r.t===2340).result,'Missed');
 const casts=json('/reports/casts.json'),physics=json('/reports/physics.json');
 assert.equal(casts.targets.length,6);
 assert.equal(casts.rows.length,360);
@@ -684,7 +710,11 @@ for(const [slug,kit] of [['dusk-rally','rally'],['port-shift','port']]){
             assert.equal(trial.poseCount,242);
             assert(trial.maxChassisMm<2&&trial.maxTireMm<3&&trial.maxAngleDegrees<.2);
         }
-    }else for(const key of ['matchingScore','matchingGuide','matchingContactStep'])assert.equal(record.comparison[key],240);
+    }else for(const trial of [record.loaded,record.instantiated]){
+        for(const key of ['matchingScore','matchingGuide','matchingContactStep'])assert.equal(trial[key],240);
+        assert(trial.maxLaunchMm<1&&trial.maxGuideMm<1);
+        assert(trial.maxArrivalMm<=5&&trial.maxAngleDegrees<=3);
+    }
 }
 const courierData=json('/reports/courier-motion.json'),courierProof=json('/reports/courier.json');
 for(const key of ['unity','packageSha256','scriptSha256'])assert.equal(courierData[key],courierProof[key],key);
@@ -1065,9 +1095,10 @@ const versions=JSON.parse(readFileSync('docs/releases/versions.json'));
     assert(note.includes('<strong>'+now.score+'% of the <a href="/benchmark/">fixed benchmark '+report.benchmark+'</a></strong>'));
     assert(note.includes(now.passed.length+' of '+report.total+' scenarios met'));
     checkSummary();
-    for(const t of [projectEvidence.totals,projectEvidence.player.totals])
+    for(const t of [projectEvidence.editor.totals,projectEvidence.player.totals])
         assert(note.includes(t.matched+' / '+t.total+' ('+t.percent+'%)'));
-    assert(note.includes(projectEvidence.totals.observations.toLocaleString('en-US')+' measurements'));
+    const {clients,checks,observations}=projectEvidence.focused;
+    assert(note.includes(checks.toLocaleString('en-US')+' checks across '+clients+' programs and '+observations.toLocaleString('en-US')+' measurements'));
     assert.deepEqual(releases.slice().reverse(),history.map(r=>r.version));
     const known=new Set(Object.values(report.groups).flat().map(row=>row.id));
     assert.equal(known.size,report.total);

@@ -222,16 +222,24 @@ namespace PolySpecs.Editor
             using var input=File.OpenRead(file);
             return Convert.ToBase64String(sha.ComputeHash(input));
         }
+        // Unity ships DXC inside Unity.app. Both the fingerprint and the
+        // compiler invocation must use the same Editor's library.
+        internal static string DxcPath(string contents)
+        {
+            var frameworks=Path.Combine(contents,"Frameworks","libdxcompiler.dylib");
+            return File.Exists(frameworks)?frameworks:Path.Combine(contents,"Tools","libdxcompiler.dylib");
+        }
+
         static string CompilerKey()
         {
             var tool=Path.Combine(PackageRoot,"Native~","prebuilt","host","polycompute");
-            var dxc=Path.Combine(EditorApplication.applicationContentsPath,"Tools","libdxcompiler.dylib");
+            var dxc=DxcPath(EditorApplication.applicationContentsPath);
             return File.Exists(tool)&&File.Exists(dxc)?Fingerprint(tool)+Fingerprint(dxc):"";
         }
         static JObject Compile(string code,string entry,string temp,string compiler)
         {
             var tool=Path.Combine(PackageRoot,"Native~","prebuilt","host","polycompute");
-            var dxc=Path.Combine(EditorApplication.applicationContentsPath,"Tools","libdxcompiler.dylib");
+            var dxc=DxcPath(EditorApplication.applicationContentsPath);
             if(Application.platform!=RuntimePlatform.OSXEditor||!File.Exists(tool)||!File.Exists(dxc))
                 throw new NotSupportedException("Compute export requires the macOS Unity editor with its DXC library and the PolySpecs compiler.");
             string key=compiler+Hash(Encoding.UTF8.GetBytes(entry+"\0"+code));

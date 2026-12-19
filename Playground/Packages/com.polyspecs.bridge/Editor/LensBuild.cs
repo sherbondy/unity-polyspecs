@@ -24,6 +24,10 @@ namespace PolySpecs.Editor
         public static BuildReport Analyze(BuildOptions options)
         {
             var report=new BuildReport();
+            if(options?.preparedPlayer!=null){
+                options=options.Copy();
+                if(!options.preparedPlayer.Attach(options,report))return report;
+            }
             Compile(options,report);
             return report;
         }
@@ -112,7 +116,9 @@ namespace PolySpecs.Editor
             var checks=new System.Collections.Generic.List<JObject>();
             try
             {
-                if(chosen.runUnityBuild&&!PrepareAssets(output,chosen,report))return report;
+                if(chosen.preparedPlayer!=null){
+                    if(!chosen.preparedPlayer.Attach(chosen,report))return report;
+                }else if(chosen.runUnityBuild&&!PrepareAssets(output,chosen,report))return report;
                 var preparation=report;
                 for(;;)
                 {
@@ -181,7 +187,7 @@ namespace PolySpecs.Editor
                 report.Error(ex is NativePluginBuild.CompileError?"PS352":"PS399","Build",ex.Message);
             }
             finally{
-                chosen.preparedAssets?.Dispose();
+                if(chosen.preparedPlayer==null)chosen.preparedAssets?.Dispose();
                 File.WriteAllText(Path.Combine(output,"report.json"),report.ToJson());
             }
             return report;
@@ -1157,6 +1163,13 @@ namespace PolySpecs.Editor
             File.WriteAllText(Path.Combine(assets,"Bridge.js"),js.ToString(),new UTF8Encoding(false));
             report.sourceBytes=Directory.GetFiles(project,"*",SearchOption.AllDirectories).Sum(f=>new FileInfo(f).Length);
         }
+        // A partial analytics response can include account data in the JSON
+        // parser's diagnostic. Strip that payload before writing either log.
+        const string AnalyticsReader=@"E \d\d:\d\d:\d\d\.\d{3} StudioKit/Analytics/Src/Blizzard/SCATokenProvider\.cpp:\d+ Es::Blizzard::SCATokenProvider::onReadyRead\] Failed to fetch SCA token: ";
+        const string PartialAnalytics=AnalyticsReader+@"\[json\.exception\.parse_error\.101\] parse error at line 1, column \d+: [^\r\n]+";
+        internal static string SafeExportLog(string log)=>Regex.Replace(log,
+            @"(?m)^("+AnalyticsReader+@")[^\r\n]*","$1[response removed]");
+
         // Keep signing keys, cache files and partial exports out of the project.
         // A separate staging directory for each process also prevents a stale
         // binary from being verified if a second attempt writes nothing.
@@ -1169,13 +1182,14 @@ namespace PolySpecs.Editor
                 Copy(project,work);
                 Directory.CreateDirectory(binary);
                 var (exitCode,log)=export(work,binary);
-                File.WriteAllText(logFile,log);
+                File.WriteAllText(logFile,SafeExportLog(log));
                 var errors=Regex.Matches(log,@"(?m)^[EF] \d\d:[^\r\n]*");
                 if(exitCode==0&&errors.Count==0)
                     return Directory.GetFiles(binary,"*.spk",SearchOption.AllDirectories).Single();
                 // Studio can exit successfully with an independent Qt or analytics disconnect.
                 // Never approve that attempt or retry diagnostics from the exporter.
                 if(attempt==0&&exitCode==0&&errors.Count>0&&errors.Cast<Match>().All(m=>
+                    Regex.IsMatch(m.Value,"^"+PartialAnalytics+"$")||
                     Regex.IsMatch(m.Value,@"^E \d\d:\d\d:\d\d\.\d{3} \(@QNetworkAccessManager thread\) connection error: GOAWAY invalid stream/error code$")||
                     Regex.IsMatch(m.Value,@"^E \d\d:\d\d:\d\d\.\d{3} StudioKit/Analytics/Src/Blizzard/SCATokenProvider\.cpp:\d+ Es::Blizzard::SCATokenProvider::onFinished\] Failed to fetch SCA token: Host us-central1-gcp\.api\.snapchat\.com not found$"))){
                     File.Copy(logFile,Path.ChangeExtension(logFile,"retry.log"),true);

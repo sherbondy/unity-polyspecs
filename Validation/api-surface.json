@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "d8b818af5594ae661e65312780cc97e9a4f4c795108a12a995dfcf156351b179",
+  "sourcesSha256": "d32b78dec42a6436a5d8552ae5896ceb93c031ccb6a1f0dc6f00323531704d97",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 11223,
-      "matchingNameUnused": 9263
+      "matchingName": 11263,
+      "matchingNameUnused": 9303
     },
     "Unity packages": {
       "methods": 35861,
@@ -67712,6 +67712,11 @@
           0,
           0
         ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
         "Gradians": [
           1,
           0,
@@ -72388,6 +72393,11 @@
           0,
           0
         ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
         "None": [
           1,
           0,
@@ -72399,6 +72409,21 @@
           0
         ],
         "get_angle": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Implicit": [
+          2,
+          0,
+          0
+        ],
+        "op_Inequality": [
           1,
           0,
           0
@@ -72441,7 +72466,47 @@
           0,
           0
         ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "None": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
         "get_value": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Implicit": [
+          2,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
+        "set_value": [
           1,
           0,
           0
@@ -73260,6 +73325,21 @@
           0,
           0
         ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
         "get_keyword": [
           1,
           0,
@@ -73306,6 +73386,21 @@
       "members": {
         ".ctor": [
           3,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
           0,
           0
         ],
@@ -73483,6 +73578,21 @@
       "members": {
         ".ctor": [
           2,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
           0,
           0
         ],
@@ -74020,6 +74130,26 @@
           0,
           0
         ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "None": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
         "get_x": [
           1,
           0,
@@ -74031,6 +74161,36 @@
           0
         ],
         "get_z": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Implicit": [
+          2,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
+        "set_x": [
+          1,
+          0,
+          0
+        ],
+        "set_y": [
+          1,
+          0,
+          0
+        ],
+        "set_z": [
           1,
           0,
           0

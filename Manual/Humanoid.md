@@ -68,7 +68,7 @@ Set position, rotation, weight and hint targets from [OnAnimatorIK](https://docs
 
 For [HumanPoseHandler](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/HumanPoseHandler.html), include the matching Animator in a scene or reachable prefab. The exporter samples that Avatar to map muscle channels to rotations. Check missing joints and twist bones with your own calibration. **PS331** marks this conversion.
 
-The [rig measurements](../Validation/package-survey.json) cover three Avatars. With a 1 mm position and 0.25° rotation tolerance, 120 of 120 reach targets matched. Across the same IK tests 943 of 1,248 whole-body bone samples matched. Accurate hand or foot placement can coexist with a different elbow or spine pose.
+The [Unity 6.2 rig measurements](../Validation/package-survey.json) cover three Avatars. With a 1 mm position and 0.25° rotation tolerance, 120 of 120 reach targets matched. Across the same IK tests 943 of 1,248 whole-body bone samples matched. Accurate hand or foot placement can coexist with a different elbow or spine pose.
 
 In the separate muscle test, 1,464 of 1,464 bone samples matched after applying a pose. Reading the pose back matched 3,350 of 3,420 muscle values within 0.001. Keep the original channels for an exact round trip.
 

@@ -11,8 +11,8 @@ import {fileURLToPath} from 'node:url';
 import {compareSurfaces,verifySurfaces} from './surface-traces.mjs';
 const directory=fileURLToPath(new URL('../Validation/simulator/',import.meta.url));
 const digest=data=>createHash('sha256').update(data).digest('hex');
-export function projectProbeDigest(){
-    const files=['Editor/PackageProjects.cs','Packages/PlayMode/ProjectChecks.cs','Interop/ProjectTrace.js',
+export function projectProbeDigest(prepared=false){
+    const files=[prepared?'Editor/PreparedProjects.cs':'Editor/PackageProjects.cs','Packages/PlayMode/ProjectChecks.cs','Interop/ProjectTrace.js',
         'Editor/ProjectReference.cs','Packages/Runtime/ProjectPlayer.cs','Packages/Runtime/ProjectObservation.cs'];
     return digest(Buffer.concat(files.map(name=>readFileSync(new URL('../Validation/'+name,import.meta.url)))));
 }
@@ -57,6 +57,12 @@ export function captureProject(lines,proof,parent,report){
     assert.equal(summary.source,play.source);
     assert.equal(report.playerPrepared,player);
     assert.equal(summary.playerPrepared,player);
+    const prepared=(report.preparedSceneCount??0)>1;
+    if(prepared||summary.preparedSceneCount!==undefined){
+        assert(prepared&&player);
+        assert.equal(summary.preparedSceneCount,report.preparedSceneCount);
+        assert.match(summary.preparedSha256,/^[a-f0-9]{64}$/);
+    }
     assert.equal(play.runner,player?'Player':'Play Mode');
     assert.equal(play.boundary,'PostLateUpdate');
     assert(play.width>0&&play.height>0&&Number.isSafeInteger(play.endFrames));
@@ -127,7 +133,8 @@ export function captureProject(lines,proof,parent,report){
     }
     assert.equal(timeline.at(-1).lens,active);
     assert.equal(timeline.at(-1).unity,play.poses.length);
-    proof.playback={sample:summary.scene,timeline,seed:play.seed,sourceSha256:summary.source,probeSha256:projectProbeDigest(),frames:60,
+    proof.playback={sample:summary.scene,timeline,seed:play.seed,sourceSha256:summary.source,probeSha256:projectProbeDigest(prepared),frames:60,
+        ...(prepared?{preparedSceneCount:summary.preparedSceneCount,preparedSha256:summary.preparedSha256}:{}),
         unity:{runner:play.runner,boundary:play.boundary,graphics:play.graphics,width:play.width,height:play.height,endFrames:play.endFrames,renderFrames:play.renderFrames,
             initial:play.initial,rendered:play.rendered,active:play.poses.length,scripts:play.scripts,renderers:play.renderers,sha256:digest(reference)},
         lens:{active,scripts,renderers,duplicates,presentation,playerPrepared:report.playerPrepared,
@@ -167,7 +174,12 @@ export function verifyProject(proof){
     assert(Number.isFinite(t.clock.seconds)&&t.clock.seconds>0);
     assert.match(t.clock.sha256,/^[0-9a-f]{64}$/);
     assert.equal(typeof t.geometry,'boolean');
-    assert.equal(t.probeSha256,projectProbeDigest());
+    const prepared=t.preparedSceneCount!==undefined;
+    if(prepared){
+        assert(player&&Number.isSafeInteger(t.preparedSceneCount)&&t.preparedSceneCount>1);
+        assert.match(t.preparedSha256,/^[a-f0-9]{64}$/);
+    }else assert.equal(t.preparedSha256,undefined);
+    assert.equal(t.probeSha256,projectProbeDigest(prepared));
     assert.equal(t.frames,60);
     assert.equal(t.unity.renderFrames,60);
     assert.equal(t.seed,123456789);

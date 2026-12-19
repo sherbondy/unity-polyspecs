@@ -26,7 +26,7 @@ namespace PolySpecs.Editor
         readonly HashSet<MethodInfo> reflected = new HashSet<MethodInfo>();
         readonly HashSet<Type> reflectedTypes = new HashSet<Type>();
         readonly HashSet<string> reflectionQueries = new HashSet<string>();
-        bool dynamicTypeLookup,enumerateAssemblies;
+        bool dynamicTypeLookup,enumerateAssemblies,listAssemblies;
         readonly HashSet<Assembly> linkedTables=new HashSet<Assembly>();
         readonly HashSet<Type> discoveredTypes=new HashSet<Type>();
         MethodBase translating;
@@ -205,9 +205,12 @@ namespace PolySpecs.Editor
                     NoteCall(method,"seen");
                     var owner=method.DeclaringType;
                     if (owner==typeof(Type) && (method.Name=="GetMethod" || method.Name=="GetType" || method.Name=="get_Assembly") ||
-                        owner==typeof(Assembly) || owner==typeof(AppDomain))
+                        owner==typeof(Assembly) || owner==typeof(AppDomain) ||
+                        owner?.FullName=="UnityEngine.Assemblies.CurrentAssemblies" && method.Name=="GetLoadedAssemblies")
                     {
                         dynamicTypeLookup=true;
+                        if(method.Name=="GetAssemblies"||method.Name=="GetLoadedAssemblies")
+                            listAssemblies=true;
                         if(owner==typeof(Assembly)&&(method.Name=="GetTypes"||method.Name=="GetExportedTypes"))
                             enumerateAssemblies=true;
                         if(method.Name=="GetMethod")
@@ -244,6 +247,17 @@ namespace PolySpecs.Editor
             }
             if(!dynamicTypeLookup)return;
             var wanted = new HashSet<Type>(typeLiterals.Select(PlayerType));
+            if(listAssemblies)
+            {
+                // Discovery without a typeof literal still needs a list. Retain
+                // module identities without rooting uncalled methods or any
+                // assemblies that exist only in the Editor.
+                UsesValueContracts=true;
+                types["$reflection"]??=new JObject();
+                types["$assemblyTypes"]??=new JObject();
+                foreach(var module in initializedModules.OrderBy(ModuleName,StringComparer.Ordinal))
+                    types["$assemblyTypes"][ModuleName(module)]??=new JObject{{"full",PublicName(module.FullName)}};
+            }
             foreach (var asm in scripts.Where(a=>!playerCopies.ContainsKey(a)))
             {
                 foreach(var text in literalNames)
