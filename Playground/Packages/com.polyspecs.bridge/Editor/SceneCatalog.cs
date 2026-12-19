@@ -18,7 +18,8 @@ namespace PolySpecs.Editor
         readonly Dictionary<Scene,Camera> sceneCameras=new Dictionary<Scene,Camera>();
         readonly JArray catalog=new JArray();
         int enabledCount;
-        bool Bundled=>options.includeBuildScenes||options.additionalScenes?.Length>0;
+        readonly HashSet<Scene> addressScenes=new HashSet<Scene>();
+        bool Bundled=>options.includeBuildScenes||options.additionalScenes?.Length>0||addressScenes.Count>0;
 
         internal void Capture()
         {
@@ -51,28 +52,50 @@ namespace PolySpecs.Editor
             int next=Math.Max(paths.Count,first+1);
             foreach(var path in requested)
             {
-                if(string.IsNullOrWhiteSpace(path)||!path.StartsWith("Assets/",StringComparison.Ordinal)||
-                   path.Contains("\\")||path.Split('/').Any(k=>k==""||k=="."||k=="..")||
-                   !path.EndsWith(".unity",StringComparison.OrdinalIgnoreCase)||!AssetDatabase.LoadAssetAtPath<SceneAsset>(path)){
-                    report.Error("PS227",path??"Scene","Provide a Unity scene under Assets/ that exists in this project.");continue;
-                }
-                if(path==active.path)continue;
-                var open=SceneManager.GetSceneByPath(path);
-                if(open.IsValid()&&open.isDirty){
-                    report.Error("PS227",path,"Save the other open scene before including its on-disk copy.");continue;
-                }
-                var scene=EditorSceneManager.OpenPreviewScene(path);
-                previewScenes.Add(scene);
-                if(!scene.IsValid()||!scene.isLoaded){report.Error("PS227",path,"Could not open this scene for measurement.");continue;}
+                if(path==active.path&&!string.IsNullOrEmpty(path))continue;
                 int index=paths.IndexOf(path);
-                sceneIndices[scene]=index<0?next++:index;
-                var roots=scene.GetRootGameObjects();
-                IsolatePreviewGlobals(roots);
-                foreach(var root in roots)Visit(root.transform);
-                var cameras=roots.SelectMany(g=>g.GetComponentsInChildren<Camera>(true)).Where(c=>c.isActiveAndEnabled)
-                    .OrderByDescending(c=>!c.targetTexture).ThenByDescending(c=>c.CompareTag("MainCamera")).ThenByDescending(c=>c.depth);
-                sceneCameras[scene]=cameras.FirstOrDefault();
+                try{OpenLevel(path,index<0?next++:index,false);}
+                catch(NotSupportedException e){report.Error("PS227",path??"Scene",e.Message);}
             }
+        }
+
+        // A serialized AssetReference or reachable call can discover a level
+        // while the compiler is walking a different scene or nested prefab.
+        // Capture the destination once, even when several keys reach it.
+        int IncludeAddressScene(string path)
+        {
+            foreach(var pair in sceneIndices)if(pair.Key.path==path)return pair.Value;
+            if(!Standalone||EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new NotSupportedException("Compile Addressables scenes in Edit Mode with a standalone build.");
+            int index=Math.Max(enabledCount,sceneIndices.Values.Max()+1);
+            OpenLevel(path,index,true);
+            scripts.SliceSceneLoads=true;
+            return index;
+        }
+
+        void OpenLevel(string path,int index,bool addressOnly)
+        {
+            if(string.IsNullOrWhiteSpace(path)||!path.StartsWith("Assets/",StringComparison.Ordinal)||
+               path.Contains("\\")||path.Split('/').Any(k=>k==""||k=="."||k=="..")||
+               !path.EndsWith(".unity",StringComparison.OrdinalIgnoreCase)||!AssetDatabase.LoadAssetAtPath<SceneAsset>(path))
+                throw new NotSupportedException("Provide a Unity scene under Assets/ that exists in this project.");
+            if(previewScenes.Count>=64)
+                throw new NotSupportedException("Split the build into at most 64 additional scenes, including Addressables.");
+            var open=SceneManager.GetSceneByPath(path);
+            if(open.IsValid()&&open.isDirty)
+                throw new NotSupportedException("Save the other open scene before including its on-disk copy.");
+            var scene=EditorSceneManager.OpenPreviewScene(path);
+            previewScenes.Add(scene);
+            if(!scene.IsValid()||!scene.isLoaded)
+                throw new NotSupportedException("Could not open this scene for measurement.");
+            sceneIndices[scene]=index;
+            if(addressOnly)addressScenes.Add(scene);
+            var roots=scene.GetRootGameObjects();
+            IsolatePreviewGlobals(roots);
+            foreach(var root in roots)Visit(root.transform);
+            var cameras=roots.SelectMany(g=>g.GetComponentsInChildren<Camera>(true)).Where(c=>c.isActiveAndEnabled)
+                .OrderByDescending(c=>!c.targetTexture).ThenByDescending(c=>c.CompareTag("MainCamera")).ThenByDescending(c=>c.depth);
+            sceneCameras[scene]=cameras.FirstOrDefault();
         }
         float ScreenAspect(Camera source,PolyVolume spatial=null)
         {
@@ -105,7 +128,7 @@ namespace PolySpecs.Editor
         {
             if(volume&&(!float.IsFinite(volume.centimetersPerUnit)||volume.centimetersPerUnit<=0||volume.ticksPerSecond<15||volume.ticksPerSecond>120))
                 report.Error("PS005",volume.name,"Choose positive physical scale and 15–120 simulation ticks per second.");
-            if(!camera&&!options.gameView)report.Warn("PS002",scene.name,"No camera. Centering the scene two meters ahead.");
+            if(!camera&&!options.gameView)report.Warn("PS002",scene.name,"No camera. Default placement is two meters ahead when active. Loading additively keeps the current view.");
             var panel=camera?camera.GetComponent<PolyScreen>():null;
             if(panel&&!panel.isActiveAndEnabled)panel=null;
             if(panel){
@@ -210,6 +233,7 @@ namespace PolySpecs.Editor
             foreach(var scene in new[]{first}.Concat(previewScenes)){
                 if(!sceneIndices.TryGetValue(scene,out var index))continue;
                 var entry=new JObject{{"index",index},{"path",scene.path}};
+                if(addressScenes.Contains(scene))entry["addressOnly"]=true;
                 if(scene==first){
                     foreach(string key in new[]{"name","scale","offset","followCamera","followViewer","origin","rotation","dt","maxDt","camera","fov","aspect","ortho","display","screenDistance","screenWidth","screenPoke","transparentScreen","pointerOnly"})
                         if(data[key]!=null)entry[key]=data[key];
@@ -221,7 +245,7 @@ namespace PolySpecs.Editor
                 }
                 catalog.Add(entry);
             }
-            if(scripts.LoadsScenes&&enabledCount>catalog.Count)
+            if(scripts.LoadsScenes&&enabledCount>catalog.Count-addressScenes.Count)
                 report.Warn("PS228",first.name,"Only bundled destinations can load. Include build scenes or provide additionalScenes before switching levels.");
             data["scenes"]=catalog;
         }

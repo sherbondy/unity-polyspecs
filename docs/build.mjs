@@ -34,6 +34,7 @@ import {gantryViewer} from './gantry.mjs';
 import {planarViewer} from './planar.mjs';
 import {controlReplay} from './input-menus.mjs';
 import {shelfViewer} from './shelf.mjs';
+import {lookoutViewer} from './lookout.mjs';
 import {protocolViewer} from './protocol.mjs';
 import {interactionViewer,pointerViewer} from './interactions.mjs';
 import {typingReplay,keyFinder} from './composition.mjs';
@@ -153,7 +154,8 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/renderer-features/')body=body
         .replace('<a href="/renderer-features/#compare-the-colors">recorded comparison</a>','recorded comparison')
         .replace(/(<h2>Compare the colors<\/h2>\s*<p>.*?<\/p>)/s,match=>match+filterViewer(write));
-    if(path==='/cameras/')body=body.replace(/(<h2>Play Field Notes<\/h2>\s*<p>.*?<\/p>)/s,match=>match+fieldNotes());
+    if(path==='/cameras/')body=body.replace(/(<h2>Play Field Notes<\/h2>\s*<p>.*?<\/p>)/s,match=>match+fieldNotes())
+        .replace(/(<h2>Track markers in a camera<\/h2>\s*<p>.*?<\/p>)/s,match=>match+lookoutViewer());
     if(path==='/navigation/')body=body.replace(/(<h2>Play Glowbrook<\/h2>\s*<p>.*?<\/p>)/s,match=>match+brook());
     if(path==='/animation/')body=body.replace(/(<h2>Choose a blend tree<\/h2>\s*<p>.*?<\/p>)/s,match=>match+blendExplorer());
     if(path==='/humanoid/')body=body.replace(/(<h2>Race the walkers<\/h2>\s*<p>.*?<\/p>)/s,match=>match+stride());
@@ -247,6 +249,7 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
         'calendar','formatting','regex','softinput','producers','assembly'].map(name=>'simulator/'+name),
     ...['30','50','60','90','api'].map(x=>'simulator/cloth-'+x),
     ...['http-direct','http-adapter','transfer','localfiles','requests'].map(name=>'simulator/transport-'+name),
+    'simulator/landfall','simulator/lookout','simulator/lifeline',
     'http-evidence','simulator/protocol','simulator/shelf','simulator/stockroom','simulator/http-direct','simulator/http-adapter','simulator/transfer','simulator/localfiles','simulator/guide-read','simulator/requests','simulator/transform-jobs','simulator/cues','simulator/muted','play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','port-clone-motion','port-clone-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
     'installed-rally','installed-port','simulator/courier','courier-motion','box-boundaries','simulator/precision','simulator/deck','simulator/typepanel','simulator/menu','simulator/seed','simulator/table','simulator/fixed','random',
     'xri-controls','xri-sockets','xri-focus','simulator/harbor',

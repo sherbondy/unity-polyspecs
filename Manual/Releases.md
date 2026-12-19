@@ -1,10 +1,10 @@
 # Current release
 
-PolySpecs 0.51.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
+PolySpecs 0.52.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
 
-[Inspect an HTTP response](Requests.md#inspect-a-response-after-completion) after a redirect, a failed request or a binary upload. Read Unity 6.7 trailers and require a matching HTTP version on a server you operate. The Lens host negotiates its connection. Direct requests expose ordinary headers only. [Configure your endpoint](Requests.md#return-trailers-from-the-server) before using either feature.
+[Load a local level](LocalAssets.md#load-a-local-scene) with Addressables 4.2 and decide when to reveal it. Keep the current scene live while a second one loads. [Compare coroutine patterns](Async.md#wait-for-a-game-condition) for named calls, nested iterators, timeouts and cancellation.
 
-[Load a group of assets](LocalAssets.md#load-a-group-by-label) with Unity Addressables 4.2. Switch between Union, Intersection and UseFirst to see which prefabs the two hosts returned. Keep a separate handle for assets you still need after releasing a group. [Choose which keys ship](LocalAssets.md#choose-what-ships) when a script calculates an address at runtime.
+[Check marker visibility](Cameras.md#track-markers-in-a-camera) in an interactive camera diagram. Move the camera or the distance origin and compare Unity and Simulator readings. One marker can change distance bands without entering view.
 
 ## Compatibility at a glance
 
@@ -14,7 +14,7 @@ Top priorities include [2D physics](Physics.md#read-the-comparisons) · [Happy H
 
 Unity 6000.7.1f1 passed 213 [Edit Mode](../Validation/edit-mode.json) and 73 [Play Mode](../Validation/play-mode.json) checks. The 22 signed [Arcade builds](../Validation/arcade.json) range from 0.95 to 2.24 MB. The benchmark also includes results from earlier Unity versions.
 
-In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.05 fps with native Box2D and 29.79 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 29.97 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged 30.04 fps with a frame p95 of 35.62 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
+In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.05 fps with native Box2D and 29.79 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 29.97 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged 29.95 fps with a frame p95 of 36.28 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
 
 The [Updraft flight](Performance.md#inspect-a-flight) completed three deliveries in the Simulator. It missed the 30 fps average target at **29.01 fps** over 261 intervals. Frame p95 was 37.20 ms, above the 33.3 ms budget. Device performance remains a separate check.
 

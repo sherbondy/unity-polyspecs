@@ -428,6 +428,18 @@ try{
         const {captureAffine}=await import('./affine-evidence.mjs');
         captureAffine(lines,proof,folder);
     }
+    if(label==='landfall'){
+        const {captureLandfall}=await import('./landfall-evidence.mjs');
+        captureLandfall(lines,proof,folder);
+    }
+    if(label==='lookout'){
+        const {captureLookout}=await import('./lookout-evidence.mjs');
+        captureLookout(lines,proof,folder);
+    }
+    if(label==='lifeline'){
+        const {captureLifeline}=await import('./lifeline-evidence.mjs');
+        captureLifeline(lines,proof,folder);
+    }
     if(label==='stockroom'){
         const {captureStockroom}=await import('./stockroom-evidence.mjs');
         captureStockroom(lines,proof,folder);

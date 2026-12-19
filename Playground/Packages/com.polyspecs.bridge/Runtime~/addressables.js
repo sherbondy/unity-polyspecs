@@ -86,9 +86,99 @@ function polyAddressables(S){
         }
         throw Error('Unknown Addressables catalog member '+type+'.'+name);
     }
+    // The operation and the loaded scene have separate lifetimes. Unity
+    // can expose a SceneInstance as soon as a held load reaches 90%, and
+    // a Single transition can evict a scene without releasing its handle.
+    const instanceType='ResourceManagement.ResourceProviders.SceneInstance';
+    const openScenes=new Map();
+    function sceneCall(name,value,arg){
+        if(name==='get_Scene')return value?.scene??empty(instanceType).scene;
+        if(name==='GetHashCode')return value?.scene?.handle||0;
+        if(name==='Equals'){
+            if(arg?.$box)arg=arg.value;
+            return +(arg?.$type===instanceType&&(arg.scene?.handle||0)===(value?.scene?.handle||0));
+        }
+        if(name==='ActivateAsync'){
+            if(!value?.job)throw S.exception('Uninitialized scene instance','System.NullReferenceException');
+            value.job.allowSceneActivation=1;
+            return value.job;
+        }
+        throw Error('Unknown scene instance member '+name);
+    }
+    function loadLevel(key,args,third){
+        const row=select(key,instanceType)[0];
+        const op=operation('level',instanceType,row);
+        const explicit=third==='SceneReleaseMode';
+        const [mode,activate=1,priority=100,releaseMode=0]=explicit?
+            [args[0],args[2],args[3],args[1]]:args;
+        op.manual=releaseMode===1;
+        if(row?.scene!=null){
+            try{
+                op.job=S.scenes?.loadAddress(row.scene,mode,activate,priority);
+                if(op.job){
+                    op.instance={$struct:true,$type:instanceType,scene:op.job.scene,job:op.job};
+                    openScenes.set(op.job.scene,op);
+                }
+            }catch(error){op.failed=error}
+        }
+        if(!op.job&&!op.failed)op.failed=S.exception('No local level for this Addressables key');
+        return handle(op);
+    }
+    function unloadLevel(key,auto){
+        const load=key?.$addressOp||openScenes.get(key?.scene);
+        const op=operation('leave',instanceType,null);
+        if(!load?.valid||load.kind!=='level'||load.closing)
+            op.failed=S.exception('Expected a live scene load');
+        else{
+            op.owner=load;
+            load.closing=true;
+        }
+        if(auto)releaseAfter(op);
+        return handle(op);
+    }
+    function sceneUnloaded(scene){
+        const op=openScenes.get(scene);
+        if(!op)return;
+        openScenes.delete(scene);
+        if(!op.manual&&!op.closing)drop(op);
+    }
+    function detach(op){
+        if(!op.job)return;
+        const scene=op.job.scene;
+        openScenes.delete(scene);
+        if(!scene.loaded)S.scenes.abandon(op.job);
+        else if(!op.closing)S.scenes.unloadAddress(scene);
+    }
+    function ready(op){
+        if(op.failed)return true;
+        if(op.kind==='level'){
+            const job=op.job;
+            return job.isDone||!job.allowSceneActivation&&job.progress===.9;
+        }
+        if(op.kind!=='leave')return true;
+        const load=op.owner;
+        if(!load.done)return false;
+        if(!load.valid||load.failed){
+            op.failed=load.failed||S.exception('Scene handle was already released');
+            return true;
+        }
+        if(!op.job){
+            const scene=load.instance.scene;
+            if(!scene.loaded){
+                S.scenes.abandon(load.job);
+                return true;
+            }
+            try{op.job=S.scenes.unloadAddress(scene)}
+            catch(error){op.failed=error;return true}
+        }
+        return !op.job||op.job.isDone;
+    }
     const handles=type=>type===typed||type===basic;
     const handle=(op,type=typed)=>({$struct:true,$type:type,$addressOp:op});
-    const empty=type=>handle(null,type);
+    // Result is default(T) before completion and on failure. A scene
+    // result is a value type, so default still exposes an invalid Scene.
+    const empty=type=>type===instanceType?{$struct:true,$type:type,job:null,
+        scene:{$type:'SceneManagement.Scene',handle:0,name:'',path:'',buildIndex:-1,loaded:false}}:handle(null,type);
     const reference=value=>({$type:value.kind,$address:value.$address,operation:null});
     const waiting=h=>!!h?.$addressOp?.valid&&!h.$addressOp.done;
     const invalid=()=>{throw S.exception('Attempting to use an invalid operation handle')};
@@ -96,6 +186,7 @@ function polyAddressables(S){
     function operation(kind,type,row){
         const op={kind,type,row,serial:++generation,valid:true,refs:1,done:false,failed:null,result:null,child:null,
             handlers:[],destroyed:null};
+        if(kind==='level'||kind==='leave')op.result=empty(instanceType);
         pending.add(op);active.add(op);
         return op;
     }
@@ -112,7 +203,9 @@ function polyAddressables(S){
         }
     }
     function retire(op){
-        if(!op.valid||op.retiring||op.refs>0||!op.done||op.busy||delayed.has(op))return;
+        // UnloadSceneAsync owns the transition until it resolves. Dropping
+        // the caller's handle earlier must not orphan the loaded scene.
+        if(!op.valid||op.retiring||op.refs>0||op.closing||!op.done||op.busy||delayed.has(op))return;
         op.retiring=true;
         // A destroyed callback may acquire the same key again. That load
         // must create a new generation instead of returning the dying handle.
@@ -127,6 +220,8 @@ function polyAddressables(S){
                 for(const reg of op.registrations)S.scheduling.unreg(reg);
                 op.registrations=null;
             }
+            if(op.kind==='level')detach(op);
+            op.job=op.instance=op.owner=null;
             if(op.kind==='instance'&&op.result&&!op.result.$node.dead)
                 S.destroyObject(op.result,false);
             if(op.leased){
@@ -150,7 +245,7 @@ function polyAddressables(S){
         return true;
     }
     function release(value,instance){
-        let op=value?.$addressOp;
+        let op=value?.$addressOp||openScenes.get(value?.scene);
         if(!op){
             const list=tracked.get(value);
             if(list)for(const item of list)if(item.refs){op=item;break}
@@ -176,7 +271,7 @@ function polyAddressables(S){
         }
     }
     function complete(op){
-        if(!op?.valid||op.done||op.busy)return;
+        if(!op?.valid||op.done||op.busy||!ready(op))return;
         op.busy=true;pending.delete(op);
         let fault;
         try{resolve(op)}
@@ -187,7 +282,21 @@ function polyAddressables(S){
         if(fault)throw fault;
     }
     function resolve(op){
-        if(op.kind==='locations')op.result=list(op.rows.map(location));
+        if(op.kind==='level'){
+            if(op.job?.failed)op.failed=op.job.failed;
+            if(!op.failed)op.result=op.instance;
+        }else if(op.kind==='leave'){
+            const load=op.owner;
+            op.owner=null;
+            if(load){
+                load.closing=false;
+                if(!op.failed){
+                    op.result=load.instance;
+                    if(load.refs)drop(load);
+                }
+                retire(load);
+            }
+        }else if(op.kind==='locations')op.result=list(op.rows.map(location));
         else if(op.kind==='group')completeGroup(op);
         else if(op.kind==='init')op.result=locator;
         else if(op.kind==='size')op.result=0;
@@ -223,7 +332,7 @@ function polyAddressables(S){
         for(const op of work)complete(op);
     }
     function acquire(row,type){
-        if(!matches(row,type))return operation('load',type,null);
+        if(row?.scene!=null||!matches(row,type))return operation('load',type,null);
         const key=identities.get(row)+'\u0000'+type;
         let op=cache.get(key);
         if(op){op.refs++;return op}
@@ -389,7 +498,8 @@ function polyAddressables(S){
             if(!op?.valid)return null;
             if(op.busy&&!op.done)throw S.exception('Reentrant asset load');
             initializing=false;complete(op);
-            return op.valid?op.result:null;
+            // Unity cannot finish scene activation on this stack.
+            return op.valid?(!op.done&&op.kind==='level'&&op.instance?op.instance:op.result):null;
         }
         if(name==='get_ReferenceCount')return op?.valid?op.refs:0;
         if(name==='get_DebugName')return !op?.valid?'InvalidHandle':'Local '+op.kind+' ('+(op.row?.primary??op.row?.keys[0]??op.type)+')';
@@ -418,7 +528,8 @@ function polyAddressables(S){
         }
         if(name==='get_Status')return op.failed?2:op.done?1:0;
         if(name==='get_Result')return op.result;
-        if(name==='get_PercentComplete')return +op.done;
+        if(name==='get_PercentComplete')return op.done?1:op.kind==='level'&&op.job?
+            .9+.1*op.job.progress:op.job?.progress||0;
         if(name==='get_OperationException')return op.failed;
         if(name.startsWith('add_')||name.startsWith('remove_')){
             const remove=name.startsWith('remove_');
@@ -449,12 +560,15 @@ function polyAddressables(S){
     function call(type,name,target,args,generic,param,second){
         const x=S.get(target),a=args[0];
         if(handles(type))return handleCall(type,name,target,x,a,generic,param);
+        if(type===instanceType)return sceneCall(name,x,a);
         if(type===place||type===catalog||type===download)return local(type,name,x,args);
         if(name==='get_Handle'&&type.startsWith(asyncFailure)){
             if(!x?.handle)throw S.exception('Missing operation exception');
             return handle(x.handle.$addressOp,type===asyncFailure?basic:typed);
         }
         if(type==='AddressableAssets.Addressables'){
+            if(name==='LoadSceneAsync')return loadLevel(a,args.slice(1),second);
+            if(name==='UnloadSceneAsync')return unloadLevel(a,args.length===1||!!args[args.length-1]);
             if(name==='LoadAssetAsync')return load(a,generic);
             if(name==='InstantiateAsync')return spawn(a,args.slice(1,-1),args[args.length-1]);
             if(name==='ReleaseInstance')return release(a,true);
@@ -466,13 +580,20 @@ function polyAddressables(S){
         switch(name){
             case 'get_AssetGUID':case 'get_RuntimeKey':return x.$address;
             case 'get_OperationHandle':return handle(op,basic);
-            case 'get_Asset':return op?.valid?op.result:null;
+            case 'get_Asset':return op?.valid&&op.kind!=='level'?op.result:null;
             case 'get_IsDone':return +(!op?.valid||op.done);
             case 'IsValid':return +!!op?.valid;
             case 'RuntimeKeyIsValid':return +/^[0-9a-f]{32}$/i.test(x.$address);
             case 'ReleaseAsset':drop(op);x.operation=null;return;
             case 'ReleaseInstance':release(a,true);return;
             case 'InstantiateAsync':return spawn(x,args,true);
+            case 'UnLoadScene':return unloadLevel(handle(op),true);
+            case 'LoadSceneAsync':{
+                if(op?.valid)return empty(typed);
+                const h=loadLevel(x,args);
+                x.operation=h.$addressOp;
+                return h;
+            }
             case 'LoadAssetAsync':{
                 if(op?.valid)return empty(typed);
                 const h=load(x,generic);
@@ -482,6 +603,6 @@ function polyAddressables(S){
         }
         throw Error('Unknown Addressables call '+name);
     }
-    return {tick,call,reference,handles,waiting,empty,
-        count:()=>active.size+resolved.size+tracked.size+pins.size+cache.size+pending.size+delayed.size};
+    return {tick,call,reference,handles:type=>type===instanceType||handles(type),waiting,empty,sceneUnloaded,
+        count:()=>active.size+resolved.size+tracked.size+pins.size+cache.size+pending.size+delayed.size+openScenes.size};
 }

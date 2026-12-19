@@ -1,0 +1,68 @@
+{
+  "label": "landfall",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.landfall",
+  "packageSha256": "904a5732ac07fbe03c29f525d7d048c34e447c7bd3cd68cf2219fc0d93fef4ad",
+  "scriptSha256": "4facf9489d555eee9ed8c8c9777d24e2d75500718cb2dc6e1f3111dfb066b5d1",
+  "packageBytes": 698669,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 4,
+  "scripts": 3,
+  "methods": 13,
+  "diagnostics": [
+    "PS002",
+    "PS002",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 4 objects | 0 meshes | 13 methods | NDK",
+    "60 frames | 2 objects",
+    "Landfall | 116 checks, 88 measurements PASS"
+  ],
+  "usage": {
+    "id": "c1bbd8912b2f56fb9a8465fdc601888f14038aaf261e0195d59ee31f9ffc2203",
+    "slots": 86,
+    "methods": 13,
+    "bits": "////////////3///Bw==",
+    "siteDeclarations": 86,
+    "reached": 85,
+    "emittedMethods": 13,
+    "entered": 13,
+    "enteredPublicDeclarations": 1
+  },
+  "levels": {
+    "version": "4.2.0",
+    "setup": "d6376c570c6e020eaf841a5f0459beeaf401498f1e803c8850f2a48af4bc4036",
+    "scenes": 3,
+    "local": [
+      "port/Jetty",
+      "port/Quarry"
+    ],
+    "labels": [
+      "coast"
+    ]
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/LandfallTrial.cs": "99ae5f12b235fdee9e79876d9c4b64ed347a36ec5a0a98e1b545f9c7ad10324e",
+      "Editor/LandfallTrials.cs": "3dd4a6923505707ec83873e7ccf1c3e169d15189769b480a942ebc2bfeac1b00",
+      "PlayMode/LandfallChecks.cs": "af6bd6739c4f60a3f2d64168a413dec868e222eeda199957456a890f9394d948",
+      "Interop/LandfallTrace.js": "3d6aedb3938c45e9cf77684e877159d3e5faab420e90ea322630f70039e054a6",
+      "Runtime/PolySpecs.AddressLab.asmdef": "1947f9c5889021c19fc7ed05a5e5578c1cb7bbf5f34af81e02cea63778fe97a0",
+      "PlayMode/PolySpecs.AddressTests.asmdef": "ef05c172f6e7ac9ed9da2e83233566946a917dca292a749c938619db7d5954a9",
+      "Runtime/LandfallMarker.cs": "1e290e99261346647765471b259604564981f74f995f4132e703621564b6440a"
+    },
+    "checks": 116,
+    "count": 88,
+    "reference": "AAAAQAAAgD8AAIA/AAAAAAAAAAAAAJRCAAAwQQAAgD8AAIA/AACAPwAAQEAAAPDCAACAPwAAQEEAAIA/AACAPwAAgD8AAOBAAADwQgAAAEAAAKhBAACAPwAAgD8AALBBAAAAAAAAMEEAAIA/AACAPwAAgD8AAEBAAADwwgAAqEEAAIA/AABAQQAAgD8AAIA/AACAPwAA4EAAAPBCAACwQQAAQEEAAIA/AACAPwAAgD8AAOBAAADwQgAAsEEAAIA/AAAAAAAAQEEAAIA/AACAPwAAgD8AAOBAAADwQgAAsEEAAIA/AAAAAAAAMEEAAIA/AACAPwAAgD8AAEBAAADwwgAAqEEAAIA/AAAAAAAAMEEAAIA/AACAPwAAgD8AAEBAAADwwgAAqEEAAIA/AAAAAAAAMEEAAIA/AACAPwAAgD8AAEBAAADwwgAAqEEAAIA/AAAAAAAAEEEAABBBAAAAAA==",
+    "simulator": "AAAAQAAAgD8AAIA/AAAAAAAAAAAAAJRCAAAwQQAAgD8AAIA/AACAPwAAQEAAAPDCAACAPwAAQEEAAIA/AACAPwAAgD8AAOBAAADwQgAAAEAAAKhBAACAPwAAgD8AALBBAAAAAAAAMEEAAIA/AACAPwAAgD8AAEBAAADwwgAAqEEAAIA/AABAQQAAgD8AAIA/AACAPwAA4EAAAPBCAACwQQAAQEEAAIA/AACAPwAAgD8AAOBAAADwQgAAsEEAAIA/AAAAAAAAQEEAAIA/AACAPwAAgD8AAOBAAADwQgAAsEEAAIA/AAAAAAAAMEEAAIA/AACAPwAAgD8AAEBAAADwwgAAqEEAAIA/AAAAAAAAMEEAAIA/AACAPwAAgD8AAEBAAADwwgAAqEEAAIA/AAAAAAAAMEEAAIA/AACAPwAAgD8AAEBAAADwwgAAqEEAAIA/AAAAAAAAEEEAABBBAAAAAA=="
+  }
+}

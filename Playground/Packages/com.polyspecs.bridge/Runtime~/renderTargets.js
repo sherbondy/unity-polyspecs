@@ -221,8 +221,10 @@ function polyRenderTargets(M,S){
             // A beginCameraRendering listener may reduce detail only for a
             // reflection. Preserve each camera's choice until Lens draws it.
             if(S.levels)S.levels.capture(camera);
-            const planes=listeners.size&&planesFor(camera);
-            if(planes)for(const n of S.visible){
+            const groups=S.culling?.wants(cam);
+            const planes=(groups||listeners.size)&&planesFor(camera);
+            if(groups)S.culling.update(cam,planes);
+            if(listeners.size)for(const n of S.visible){
                 if(!n.scripts?.some(observes)||!canSee(n,camera,planes))continue;
                 if(!observed.has(n)){
                     observed.add(n);

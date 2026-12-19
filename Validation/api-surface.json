@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "421347d116109f6a3b0a81d899e03fe8d7d274ce01a2fb341c6e476bac6effd2",
+  "sourcesSha256": "3bd63adad483ca402038d3a5e79283bbcd52e6ee9191033a2ae4d8ad722e609e",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 11277,
-      "matchingNameUnused": 9317
+      "matchingName": 11306,
+      "matchingNameUnused": 9346
     },
     "Unity packages": {
       "methods": 35861,
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 13549,
-      "matchingNameUnused": 13162
+      "matchingName": 13568,
+      "matchingNameUnused": 13181
     },
     ".NET": {
       "methods": 24194,
@@ -3288,6 +3288,11 @@
           0,
           0
         ],
+        "LoadSceneAsync": [
+          8,
+          0,
+          0
+        ],
         "Release": [
           3,
           2,
@@ -3297,6 +3302,11 @@
           3,
           2,
           2
+        ],
+        "UnloadSceneAsync": [
+          5,
+          0,
+          0
         ],
         "get_ResourceLocators": [
           1,
@@ -3327,6 +3337,11 @@
           0,
           0
         ],
+        "LoadSceneAsync": [
+          1,
+          0,
+          0
+        ],
         "ReleaseAsset": [
           1,
           1,
@@ -3341,6 +3356,11 @@
           1,
           1,
           1
+        ],
+        "UnLoadScene": [
+          1,
+          0,
+          0
         ],
         "get_Asset": [
           1,
@@ -7849,6 +7869,20 @@
         ],
         "set_weight3": [
           1,
+          0,
+          0
+        ]
+      }
+    },
+    "BoundingSphere": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
           0,
           0
         ]
@@ -13332,6 +13366,139 @@
           0
         ],
         "set_requestedMipmapLevel": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "CullingGroup": {
+      "totals": [
+        20,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "EraseSwapBack": [
+          2,
+          0,
+          0
+        ],
+        "GetDistance": [
+          1,
+          0,
+          0
+        ],
+        "IsVisible": [
+          1,
+          0,
+          0
+        ],
+        "QueryIndices": [
+          3,
+          0,
+          0
+        ],
+        "SetBoundingDistances": [
+          1,
+          0,
+          0
+        ],
+        "SetBoundingSphereCount": [
+          1,
+          0,
+          0
+        ],
+        "SetBoundingSpheres": [
+          1,
+          0,
+          0
+        ],
+        "SetDistanceReferencePoint": [
+          2,
+          0,
+          0
+        ],
+        "get_enabled": [
+          1,
+          0,
+          0
+        ],
+        "get_onStateChanged": [
+          1,
+          0,
+          0
+        ],
+        "get_targetCamera": [
+          1,
+          0,
+          0
+        ],
+        "set_enabled": [
+          1,
+          0,
+          0
+        ],
+        "set_onStateChanged": [
+          1,
+          0,
+          0
+        ],
+        "set_targetCamera": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "CullingGroupEvent": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        "get_currentDistance": [
+          1,
+          0,
+          0
+        ],
+        "get_hasBecomeInvisible": [
+          1,
+          0,
+          0
+        ],
+        "get_hasBecomeVisible": [
+          1,
+          0,
+          0
+        ],
+        "get_index": [
+          1,
+          0,
+          0
+        ],
+        "get_isVisible": [
+          1,
+          0,
+          0
+        ],
+        "get_previousDistance": [
+          1,
+          0,
+          0
+        ],
+        "get_wasVisible": [
           1,
           0,
           0
@@ -44874,6 +45041,35 @@
           0
         ],
         "get_ResourceType": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "ResourceManagement.ResourceProviders.SceneInstance": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "ActivateAsync": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "get_Scene": [
           1,
           0,
           0

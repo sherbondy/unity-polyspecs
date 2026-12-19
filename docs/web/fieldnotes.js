@@ -1,3 +1,4 @@
+import './lookout.js';
 import {onScreen} from './on-screen.js';
 import {previewControls} from './preview-focus.js';
 // The sample methods, transform hierarchy, camera and album run locally.

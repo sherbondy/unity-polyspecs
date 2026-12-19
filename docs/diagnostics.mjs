@@ -1,7 +1,7 @@
 // Maintain one actionable explanation per public compiler diagnostic.
 export const fixes={
 PS001:'Keep only one active PolyVolume per scene. PolyScreen needs the main game camera with no target texture and no active PolyVolume.',
-PS002:'Add a main camera for predictable placement. Without one the scene is centered two meters ahead.',
+PS002:'An active scene without a camera defaults to two meters ahead. For an additive room, keep your main camera in the entry scene.',
 PS003:'An orthographic game uses a spatial screen. Check aspect and input mapping, or add PolyVolume to render objects directly in the room.',
 PS004:'Open the failing path in Unity. Inspect the component and the original exception in the report.',
 PS005:'Use a positive physical scale and a simulation rate between 15 and 120 ticks per second.',

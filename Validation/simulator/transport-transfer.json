@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.transfer",
-  "packageSha256": "45c872cb34790049f697f699b84ba0fabb20af03ab1c52896d794c993a9a228a",
-  "scriptSha256": "7bf2a5eea989ef09da88c5522bb06096d46a1b92473a330bff4b8b15f362f7c2",
-  "packageBytes": 1391740,
+  "packageSha256": "563b65de21f2466b7baf2e5703e6d566c041a72c1b564baa8ff278b375ca3fc0",
+  "scriptSha256": "90d471d587de6ffd91a8db10440942f28fe8ade2e56ae8b75a7038b14453f95e",
+  "packageBytes": 1393164,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -29,7 +29,7 @@
     "Transfer contracts | 250 checks, requests, handlers, native data, encoding and multipart PASS"
   ],
   "usage": {
-    "id": "511021364b3a7cdfb6c72b3dd835ab258d0a4182d103b1d82d2312cfc29f14e3",
+    "id": "34292d0d990607ebf02dea3b0e0b76a83debd2be3c2d83413bda432ae409b70f",
     "slots": 315,
     "methods": 270,
     "bits": "////////////////////7////3r9///9///39QA8/k/8/YcGf/85+v///////////////////Z8//03eFScSpXr3zX7+FOB5NQA=",

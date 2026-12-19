@@ -109,6 +109,60 @@ In Addressables 4.2 you can yield the handle, await its `Task` and check `Status
 
 The [Shelf comparison](../Validation/simulator/shelf.json) exercises labels, locations, two text files from a folder, shared handles and async results. [Read the same C# client](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/ShelfTrial.cs) that ran in Unity and the Simulator.
 
+## Load a local scene
+
+Keep your HUD and progress in a small entry scene. Add a room when the player opens a door and unload it when the player leaves. An additive scene owns its roots and runs their scripts. An address that exists only in a local group has no Build Settings index.
+
+1. Create `Assets/Quarry.unity` with one visible cube. Remove the extra camera and audio listener. Save the scene and add it to an included local Addressables group at `port/Quarry`.
+2. Open your entry scene. Leave Quarry out of the Build Profiles scene list. Put `VisitQuarry.cs` on an active object in the entry scene.
+3. Play the game. Check that the cube appears once, stays for three seconds and disappears. Export a **Standalone game** in Edit Mode and repeat in Lens Studio.
+
+You can leave the room without a camera. [PS002](https://polyspecs.dev/diagnostics/#PS002) describes the default placement if the room becomes the active scene. An additive load keeps the entry scene active. Use `SceneManager.SetActiveScene` only if you want to change it.
+
+```csharp
+using System.Collections;
+using UnityEngine;
+using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityEngine.SceneManagement;
+
+public sealed class VisitQuarry : MonoBehaviour
+{
+    IEnumerator Start()
+    {
+        var load = Addressables.LoadSceneAsync(
+            "port/Quarry", LoadSceneMode.Additive, false);
+        yield return load;
+        if (load.Status != AsyncOperationStatus.Succeeded)
+        {
+            Debug.LogError(load.OperationException);
+            Addressables.Release(load);
+            yield break;
+        }
+
+        yield return load.Result.ActivateAsync();
+        yield return new WaitForSeconds(3);
+        yield return Addressables.UnloadSceneAsync(load);
+    }
+}
+```
+
+### Keep loading and activation separate
+
+| At this point | What to expect |
+| --- | --- |
+| The load finishes with `activateOnLoad` set to false | The returned `SceneInstance` has a valid scene. Its objects are still hidden. |
+| You yield `ActivateAsync()` | Roots appear and scripts start. A later queued load can proceed. |
+| You unload the additive scene | The roots leave the hierarchy and the load handle is released. The entry scene stays active. |
+
+Keep the load handle until you unload. Use `UnloadSceneAsync` with the instance or its handle. The default releases the unload operation automatically. If you set `autoReleaseHandle` to `false`, inspect the result and call `Addressables.Release` on the **unload** handle. When another scene unloads yours through `SceneManager`, the default policy releases the load handle. With `SceneReleaseMode.OnlyReleaseSceneOnHandleRelease`, release that retained handle yourself.
+
+For an Inspector field, assign an `AssetReference`, load through `reference.LoadSceneAsync(LoadSceneMode.Additive)`, then call `reference.UnLoadScene()`. Use `LoadResourceLocationsAsync` with `typeof(SceneInstance)` to choose a level by label. Activate one held scene before waiting for a second one. Use an asynchronous flow for scene changes.
+
+PolySpecs packs the selected levels into the Lens at build time. Unloading frees the active objects. All bundled levels and shared assets still count toward 25 MB. Save every selected scene before exporting. Use a maximum of 64 additional scenes in one Lens, including levels brought in by Addressables.
+
+The [Landfall comparison](../Validation/simulator/landfall.json) visits two destinations nine times. It checks activation priority, two concurrent levels, serialized fields, callback order and release through a handle, a scene instance or an Inspector reference. A third level stays out of the export. See [Unity's Addressables scene guide](https://docs.unity3d.com/Packages/com.unity.addressables@4.2/manual/LoadingScenes.html).
+
 ## Choose what ships
 
 See [Host large media separately](Build.md#host-large-media-separately) to put bulk media in verified downloads. The game still resolves Resources and Addressables keys from its exported catalog.
@@ -166,6 +220,6 @@ The [file replay](../Validation/simulator/fileio.json) checks append, seek, shar
 | PS486 | A computed key or catalog query includes every eligible entry. Review the list and set **Addressable keys** to narrow the export. |
 | PS226 | Check the Resources path and requested type. A missing resource returns null or an empty array. |
 
-The local catalog covers main assets. Use a unique address to select a particular prefab. For UnityFS files and typed subassets, use the [AssetBundle APIs](AssetBundles.md). Remote Addressables catalogs, custom providers, scene loading through Addressables and subobject keys require separate support. See the supported [Addressables calls](https://polyspecs.dev/bindings/unityengine-addressableassets/) and [operation handles](https://polyspecs.dev/bindings/unityengine-resourcemanagement-asyncoperations/).
+The local catalog covers main assets. Use a unique address to select a particular prefab. For UnityFS files and typed subassets, use the [AssetBundle APIs](AssetBundles.md). Remote Addressables catalogs, custom providers and subobject keys require separate support. See the supported [Addressables calls](https://polyspecs.dev/bindings/unityengine-addressableassets/) and [operation handles](https://polyspecs.dev/bindings/unityengine-resourcemanagement-asyncoperations/).
 
 The [validation results](https://polyspecs.dev/validation/) include two loads of a shared prefab, a separately loaded texture, release and reload, plus text and binary files. The checks compare Unity Play Mode with Lens Studio and offline replays.

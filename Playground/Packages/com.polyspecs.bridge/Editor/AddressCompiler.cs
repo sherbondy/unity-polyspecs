@@ -175,11 +175,12 @@ namespace PolySpecs.Editor
                 if(string.IsNullOrEmpty(path)||AssetDatabase.IsValidFolder(path))
                     throw new NotSupportedException("Add an individual Addressables entry for "+key+". Folders need explicit entries.");
                 var source=AssetDatabase.LoadMainAssetAtPath(path);
-                if(!(source is GameObject||source is Texture2D||source is Material||source is Sprite||
+                if(!(source is SceneAsset||source is GameObject||source is Texture2D||source is Material||source is Sprite||
                      source is ScriptableObject||source?.GetType()==typeof(TextAsset)||source is AudioClip||source is Mesh||source is AnimationClip))
                     throw new NotSupportedException("Unsupported Addressables asset "+key+". Use a local prefab, texture, material or supported game asset.");
                 var types=new JArray();
-                for(Type t=source.GetType();t!=null&&typeof(Object).IsAssignableFrom(t);t=t.BaseType)types.Add(TypeKey(t));
+                if(source is SceneAsset)types.Add("ResourceManagement.ResourceProviders.SceneInstance");
+                else for(Type t=source.GetType();t!=null&&typeof(Object).IsAssignableFrom(t);t=t.BaseType)types.Add(TypeKey(t));
                 var dependencies=new SortedSet<int>{DependencyId(path)};
                 foreach(var used in AssetDatabase.GetDependencies(path,true).OrderBy(p=>p,StringComparer.Ordinal))
                 {
@@ -193,7 +194,8 @@ namespace PolySpecs.Editor
                 // cycles without copying Unity paths, group names or unrelated keys.
                 item.row=new JObject{{"keys",new JArray()},{"primary",item.primary},{"order",item.order},{"types",types},{"dependencies",new JArray(dependencies)}};
                 addressRows.Add(item.row);
-                item.row["asset"]=Reference(source,"Addressables/"+key);
+                if(source is SceneAsset)item.row["scene"]=IncludeAddressScene(path);
+                else item.row["asset"]=Reference(source,"Addressables/"+key);
             }
             var keys=(JArray)item.row["keys"];
             if(allKeys)item.row["keys"]=new JArray(item.keys);
@@ -249,8 +251,11 @@ namespace PolySpecs.Editor
             if(owner.Namespace!="UnityEngine.AddressableAssets"&&
                owner.Namespace!="UnityEngine.AddressableAssets.ResourceLocators"&&
                owner.Namespace!="UnityEngine.ResourceManagement.ResourceLocations"&&
+               owner.Namespace!="UnityEngine.ResourceManagement.ResourceProviders"&&
                owner.Namespace!="UnityEngine.ResourceManagement.AsyncOperations")return;
             UsesAddressables=true;
+            if(call.Name is "LoadSceneAsync" or "UnloadSceneAsync" or "UnLoadScene"||owner.Name=="SceneInstance")
+                UsesScenes=true;
             if(call.Name=="get_Task")UsesTasks=UsesScheduling=UsesCollections=true;
             if(call.Name=="GetAwaiter"||call.Name=="ToAwaitable")UsesAwaitables=UsesScheduling=true;
             if(call.Name=="InstantiateAsync")copies=true;
@@ -263,7 +268,7 @@ namespace PolySpecs.Editor
             if(owner.Name!="Addressables"&&!(locator&&call.Name=="Locate"))return;
             if(call.Name is "LoadAssetsAsync" or "LoadResourceLocationsAsync" or "DownloadDependenciesAsync" or
                 "GetDownloadSizeAsync" or "get_ResourceLocators" or "InitializeAsync")UsesCollections=true;
-            if(!locator&&call.Name is not ("LoadAssetAsync" or "InstantiateAsync" or "LoadAssetsAsync" or
+            if(!locator&&call.Name is not ("LoadSceneAsync" or "LoadAssetAsync" or "InstantiateAsync" or "LoadAssetsAsync" or
                 "LoadResourceLocationsAsync" or "DownloadDependenciesAsync" or "GetDownloadSizeAsync"))return;
             var parameters=call.GetParameters();
             const string location="UnityEngine.ResourceManagement.ResourceLocations.IResourceLocation";

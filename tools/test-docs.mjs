@@ -228,10 +228,45 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/requests/#inspect-a-response-after-completion');
+        assert.equal(await feature.getAttribute('href'),'/cameras/#track-markers-in-a-camera');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
+        {
+            const diagram=one('[data-lookout]');
+            await diagram.waitFor();
+            const states=[
+                [0,128,128,128,128],
+                [1,128,129,130,3],
+                [1,0,1,2,3],
+                [0,1,2,3,3],
+                [0,129,130,130,130]
+            ];
+            const step=i=>diagram.locator('[data-view-step="'+i+'"]');
+            const inspect=i=>diagram.locator('[data-depth="'+i+'"]');
+            assert.equal(await step(1).getAttribute('aria-pressed'),'true');
+            assert.equal(await inspect(4).getAttribute('aria-pressed'),'true');
+            for(const [i,values] of states.entries()){
+                if(i===2){await step(i).focus();await page.keyboard.press('Enter')}
+                else await step(i).click();
+                assert.equal(await step(i).getAttribute('aria-pressed'),'true');
+                assert.equal(await diagram.locator('.lc-visible').count(),values.filter(k=>k&128).length);
+                for(const [j,n] of values.entries()){
+                    await inspect(j).click();
+                    const expected=(n&128?'Visible':'Hidden')+' · band '+(n&127);
+                    assert.deepEqual(await diagram.locator('[data-reading]').allTextContents(),[expected,expected]);
+                    assert.equal(await diagram.locator('.lc-selected').getAttribute('data-sphere'),String(j));
+                    assert.equal(await diagram.locator('[aria-pressed=true]').count(),2);
+                }
+                assert.ok(await diagram.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&
+                    Array.from(el.querySelectorAll('button')).every(b=>b.scrollWidth<=b.clientWidth+1)));
+                if(i===1||i===3)await snap(i===1?'lookout':'lookout-pan',diagram);
+            }
+            await step(1).click();
+            await diagram.locator('[data-sphere="3"]').click();
+            assert.match(await diagram.locator('[data-detail]').textContent(),/exactly on the band boundary/);
+        }
+        await go('/requests/#inspect-a-response-after-completion');
         {
             const trace=one('[data-protocol]');
             await trace.waitFor();

@@ -560,7 +560,9 @@ function polyCollections(M,S) {
         if(name==='MoveNext')return S.nextItem(x);
         if(name==='get_Current')return S.currentItem(x,type==='System.Collections.IEnumerator');
         if(name==='Reset'){
-            if(x.$next>=0)throw S.exception('Compiled C# iterators cannot be reset');
+            const cursor=x?.$box?x.value:x;
+            if(cursor.$reset>=0)return S.run(cursor.$reset,[S.receiver(x)]);
+            if(cursor.$next>=0)throw S.exception('Compiled C# iterators cannot be reset','System.NotSupportedException');
             if(((x.source||x.values).$version||0)!==x.version)throw S.exception('Collection was modified during enumeration','System.InvalidOperationException');
             x.index=-1;delete x.current;return;
         }

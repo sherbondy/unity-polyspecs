@@ -5,6 +5,10 @@ function polyScenes(M,S){
     const doc=S.doc,catalog=doc.scenes,loaded=[],queue=[],events=Object.create(null);
     const groups=new Map(catalog.map(entry=>[entry.index,[]]));
     const first=catalog[0],templates=[];
+    // A local Addressable has no public build index. A held activation
+    // exposes a valid Scene, but does not create objects or make it active.
+    const build=catalog.filter(e=>!e.addressOnly),preparing=[];
+    const visible=()=>preparing.length?loaded.concat(preparing):loaded;
     for(const raw of doc.nodes){
         if(raw.prefab)templates.push(raw);
         else groups.get(raw.scene??first.index).push(raw);
@@ -13,19 +17,28 @@ function polyScenes(M,S){
     let handle=0,active=null,creating=null;
     const invalid=()=>({$type:sceneType,handle:0,name:'',path:'',buildIndex:-1,loaded:false});
     const persistent={...invalid(),handle:-1,name:'DontDestroyOnLoad',loaded:true};
-    function make(entry,mode=0){
-        const scene={$type:sceneType,name:entry.name,path:entry.path,buildIndex:entry.index,handle:++handle,loaded:true,entry,camera:entry.camera};
+    function prepare(entry){
+        return {$type:sceneType,name:entry.name,path:entry.path,buildIndex:entry.addressOnly?-1:entry.index,
+            handle:++handle,loaded:false,entry,camera:entry.camera};
+    }
+    function unstash(scene){
+        const index=preparing.indexOf(scene);
+        if(index>=0)preparing.splice(index,1);
+    }
+    function make(entry,mode=0,scene=prepare(entry)){
+        unstash(scene);
+        scene.loaded=true;
         if(mode)S.scenePhysics.open(scene,mode);
         loaded.push(scene);return scene;
     }
     active=make(first);
     S.harmonics?.use(active);
     function resolve(target){
-        if(typeof target==='number')return catalog.find(e=>e.index===target);
+        if(typeof target==='number')return build.find(e=>e.index===target);
         if(target?.$type===sceneType)return target.entry;
         if(typeof target!=='string')return null;
         const path=target.toLowerCase();
-        return path?catalog.find(e=>matches(e,path,false)):null;
+        return path?build.find(e=>matches(e,path,false)):null;
     }
     // The build catalogue accepts either the whole asset path with the
     // extension, or a short name / Assets-relative path without it.
@@ -92,11 +105,12 @@ function polyScenes(M,S){
         scene.loaded=false;
         S.scenePhysics?.release(scene);
         S.physics?.prune();
+        S.addresses?.sceneUnloaded(scene);
         S.broadcast(events.sceneUnloaded,[scene]);
     }
-    function request(target,mode,async,remove=false){
+    function request(target,mode,async,remove=false,entryByAddress=null){
         const destination=remove?lookup(target):null;
-        const entry=remove?destination.entry:resolve(target);
+        const entry=remove?destination.entry:entryByAddress||resolve(target);
         if(!entry){
             const msg='Scene '+String(target)+' is not in this Lens. Include the destination in the standalone build.';
             S.adapter.log?.(msg);S.adapter.send?.('polyspecs.scene.missing',String(target));
@@ -106,8 +120,31 @@ function polyScenes(M,S){
         if(remove&&(loaded.length<=1||!lookup(target).loaded))return null;
         if(queue.length>=64)throw Error('Too many pending scene operations');
         const op={$type:'AsyncOperation',progress:0,isDone:0,priority:0,allowSceneActivation:1,entry,additive,async,remove,destination,physics:mode?.localPhysicsMode||0};
+        if(entryByAddress){
+            op.scene=prepare(entryByAddress);
+            preparing.push(op.scene);
+        }
         queue.push(op);
         return op;
+    }
+    function loadAddress(index,mode,activate,priority){
+        const entry=catalog.find(e=>e.index===index);
+        if(!entry)return null;
+        const op=request(null,mode,true,false,entry);
+        op.priority=priority;
+        op.allowSceneActivation=+activate;
+        return op;
+    }
+    function abandon(op){
+        // A held activation blocks later loads. Dropping its last owner
+        // must unblock the queue without entering or unloading a level.
+        const index=queue.indexOf(op);
+        if(index<0||!op.scene)return false;
+        queue.splice(index,1);
+        unstash(op.scene);
+        op.isDone=1;op.progress=1;
+        S.broadcast(op.completed,[op]);
+        return true;
     }
     function tick(){
         const op=queue[0];if(!op)return;
@@ -132,7 +169,14 @@ function polyScenes(M,S){
             S.prune();
             const resident=op.additive?S.nodes.length:S.nodes.reduce((n,node)=>
                 n+Number(node.prefab||root(node)?.destination===persistent),0);
-            S.requireCapacity(incoming.length,resident);
+            try{S.requireCapacity(incoming.length,resident)}
+            catch(error){
+                if(!op.scene)throw error;
+                unstash(op.scene);
+                op.failed=error;op.progress=op.isDone=1;
+                S.broadcast(op.completed,[op]);
+                return;
+            }
             if(!op.additive){
                 S.ui?.reset();
                 S.input.held=S.input.down=S.input.up=false;S.input.target=0;
@@ -140,7 +184,7 @@ function polyScenes(M,S){
                 for(const scene of loaded.slice())unload(scene);
                 S.prune();
             }
-            const scene=make(op.entry,op.physics);
+            const scene=make(op.entry,op.physics,op.scene);
             creating=scene;
             try{
                 yield* S.loadNodes(incoming,remap=>{
@@ -181,7 +225,8 @@ function polyScenes(M,S){
             if(name==='op_Inequality'||name==='op_Equality'||name==='Equals'){
                 const same=(z?.handle||0)===((x?a:b)?.handle||0);return +(same===(name!=='op_Inequality'));
             }
-            if(name==='IsValid'||name==='get_isLoaded')return +!!z?.loaded;
+            if(name==='IsValid')return +(!!z?.loaded||preparing.includes(z));
+            if(name==='get_isLoaded')return +!!z?.loaded;
             if(name==='GetHashCode')return z?.handle||0;
             if(name==='set_name'){z.name=a;return}
             if(name==='get_rootCount')return roots(z).length;
@@ -215,20 +260,20 @@ function polyScenes(M,S){
                 for(const n of roots(a))assign(n,b);
                 if(a===active)use(b);
                 unload(a);return;
-            case 'GetSceneByName':return a&&loaded.find(item=>matches(item,a.toLowerCase(),true))||invalid();
-            case 'GetSceneByPath':return exact(loaded,a)||invalid();
+            case 'GetSceneByName':return a&&visible().find(item=>matches(item,a.toLowerCase(),true))||invalid();
+            case 'GetSceneByPath':return exact(visible(),a)||invalid();
             case 'GetSceneByBuildIndex':return lookup(a);
             case 'CanStreamedLevelBeLoaded':return +!!resolve(a);
-            case 'GetSceneAt':return S.at(loaded,a);
+            case 'GetSceneAt':return S.at(visible(),a);
             case 'SetActiveScene':return use(a);
             case 'MoveGameObjectToScene':return assign(a.$node,b);
-            case 'get_sceneCount':return loaded.length;
-            case 'get_sceneCountInBuildSettings':return catalog.length;
+            case 'get_sceneCount':return loaded.length+preparing.length;
+            case 'get_sceneCountInBuildSettings':return build.length;
             case 'GetBuildIndexByScenePath':return resolve(a)?.index??-1;
             case 'GetScenePathByBuildIndex':return resolve(a)?.path??'';
         }
         throw Error('Unsupported scene operation '+name);
     }
-    return {call,tick,of,loaded,queue,keep,assign,initial:groups.get(first.index).concat(templates),
+    return {call,tick,of,loaded,queue,keep,assign,loadAddress,abandon,unloadAddress:scene=>request(scene,0,true,true),initial:groups.get(first.index).concat(templates),
         start:()=>S.broadcast(events.sceneLoaded,[active,0]),destination:()=>creating||active};
 }

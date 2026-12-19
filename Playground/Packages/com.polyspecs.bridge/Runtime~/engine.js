@@ -333,9 +333,10 @@ function polyScene(doc,program,adapter={},native=null) {
         if(!Number.isInteger(id))throw Error('Unresolved dispatch slot '+slot+' for '+obj.$type);
         return id;
     }
-    function make(type,id,args,next) {
+    function make(type,id,args,next,current,reset) {
         const obj=hooks.$bases?.[type]?.includes('System.Exception')?exception('',type):Object.create(null);
         obj.$type=type;obj.$next=next;
+        if(current>=0){obj.$current=current;obj.$reset=reset}
         if(hooks.$structs?.[type]){
             // Value-type constructors receive a managed address. The IL
             // may replace the complete value through initobj or stobj.
@@ -355,6 +356,8 @@ function polyScene(doc,program,adapter={},native=null) {
             const empty=S.muscles.zero(type);
             if(empty)return empty;
         }
+        if(type==='BoundingSphere')return {$type:type,$struct:true,position:v(),radius:0};
+        if(type==='CullingGroupEvent')return {$type:type,$struct:true,index:0,before:0,current:0};
         if(S.addresses&&S.addresses.handles(type))return S.addresses.empty(type);
         if(hooks.$structs?.[type]||type.startsWith('System.ValueTuple`'))return {$type:type,$struct:true};
         if(type==='ClothSphereColliderPair'&&S.fabric)return S.fabric.pair();
@@ -1738,7 +1741,7 @@ function polyScene(doc,program,adapter={},native=null) {
         try{result=run(method,[script].concat(args))}
         catch(error){if(S.spatialRead)physics.endRead();reportCallback(error,name);return}
         finally{if(ownBatch){S.spatialRead=false;physics.endRead()}}
-        if(name==='Start'&&result&&result.$next>=0)coroutine(script,result);
+        if(name==='Start'&&isRoutine(result))coroutine(script,result);
         return result;
     }
     function hook(n,name,args) {
@@ -1857,6 +1860,17 @@ function polyScene(doc,program,adapter={},native=null) {
         rawActive(n,on);
         refreshTree(n);
     }
+    function callNamed(s,target,arg){
+        if(Array.isArray(target[0])){
+            const concrete=(arg?.$box?S.boxes.name(arg):arg?.$type)||(typeof arg==='string'?'System.String':typeof arg==='number'?
+                (Number.isInteger(arg)?'System.Int32':'System.Single'):null);
+            target=(arg==null&&target.find(t=>t[1]===0))||
+                target.find(t=>t[2]===concrete)||target.find(t=>t[1]===1&&arg!=null&&matches(arg,t[2]))||
+                target.find(t=>t[2]==='System.Object')||target.find(t=>t[1]===0)||target[0];
+        }
+        const [id,count]=target;
+        return run(id,count?[s,copy(S.boxes?S.boxes.argument(arg,target[2]):arg)]:[s]);
+    }
     // Messages are resolved against compiler-emitted indices. Disabled
     // behaviours still receive messages on active GameObjects. Snapshot the
     // receivers because a callback can destroy itself or its entire subtree.
@@ -1868,16 +1882,7 @@ function polyScene(doc,program,adapter={},native=null) {
                 if(s.$dead||node.dead)continue;
                 const table=hooks[s.$type]?.[channel];
                 if(!table||!own(table,name))continue;
-                let target=table[name];
-                if(Array.isArray(target[0])){
-                    const concrete=(arg?.$box?S.boxes.name(arg):arg?.$type)||(typeof arg==='string'?'System.String':typeof arg==='number'?
-                        (Number.isInteger(arg)?'System.Int32':'System.Single'):null);
-                    target=(arg==null&&target.find(t=>t[1]===0))||
-                        target.find(t=>t[2]===concrete)||target.find(t=>t[1]===1&&arg!=null&&matches(arg,t[2]))||
-                        target.find(t=>t[2]==='System.Object')||target.find(t=>t[1]===0)||target[0];
-                }
-                const [id,count]=target;
-                found=true;run(id,count?[s,copy(S.boxes?S.boxes.argument(arg,target[2]):arg)]:[s]);
+                found=true;callNamed(s,table[name],arg);
             }
             if(route==='SendMessageUpwards')visit(map[node.parent]);
             else if(route==='BroadcastMessage')for(const child of childNodes(node))visit(child);
@@ -2039,10 +2044,22 @@ function polyScene(doc,program,adapter={},native=null) {
             r.done=true;routines.delete(r);
         }
     }
-    function coroutine(owner,obj){
+    function isRoutine(value){
+        const cursor=value?.$box?value.value:value;
+        return cursor?.$next>=0;
+    }
+    function coroutine(owner,obj,argument){
         const label=typeof obj==='string'?obj:null;
-        if(label)obj=invoke(owner,label);
-        if(!obj||!(obj.$next>=0))throw S.exception('StartCoroutine requires a compiled iterator');
+        if(label!==null){
+            const table=hooks[owner.$type]?.$routines;
+            if(!table||!own(table,label)){
+                S.adapter.log?.('No coroutine named '+label+' on '+owner.$type);
+                return null;
+            }
+            obj=callNamed(owner,table[label],argument);
+            if(obj==null)return null;
+        }
+        if(!isRoutine(obj))throw S.exception('StartCoroutine requires a compiled iterator');
         if(!active(owner.$node))return null;
         if(routines.size>=8192)throw Error('Concurrent coroutine limit');
         const routine={$type:'Coroutine',owner,iterator:obj,label,stack:[obj],done:false};
@@ -2062,8 +2079,11 @@ function polyScene(doc,program,adapter={},native=null) {
             const it=r.stack[r.stack.length-1];
             if(!S.nextItem(it)){r.stack.pop();continue}
             if(r.done)return;
-            const wait=it['<>2__current'];
-            if(wait&&wait.$next>=0){
+            // AsyncOperationHandle<T> is a value type. A C# iterator boxes it
+            // when assigning Current, while native AsyncOperation is a class.
+            const current=S.currentItem(it,true);
+            const wait=current?.$box&&current.value?.$addressOp?current.value:current;
+            if(isRoutine(wait)){
                 if(r.stack.length>=96||r.stack.includes(wait))throw Error('Nested coroutine limit');
                 r.stack.push(wait);continue;
             }

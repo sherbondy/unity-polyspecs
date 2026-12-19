@@ -20,6 +20,69 @@ Choose a bird with a click, tap or Enter. When **Shutter** lights up, take a por
 
 ![Unity Play Mode. The three stills stay fixed as the live view widens.](../docs/public/images/field-album.png)
 
+## Track markers in a camera
+
+Use a `CullingGroup` when dozens of markers, AI agents or targets can share one camera test. The group answers two different questions. Does the camera see a sphere? How close is it to a point you choose? In the diagram, compare **Pan** with **Move origin**. Panning changes visibility. Moving the origin changes the distance bands.
+
+### Update a marker pool
+
+Add this component to a scene. Assign a camera, a player transform and the objects to track. The objects can move independently of the player. The example keeps the same sphere array and updates positions in `LateUpdate`, before the camera culls the scene.
+
+```csharp
+using UnityEngine;
+
+public sealed class MarkerPool : MonoBehaviour
+{
+    public Camera viewer;
+    public Transform player;
+    public Transform[] targets;
+    CullingGroup group;
+    BoundingSphere[] spheres;
+
+    void OnEnable()
+    {
+        spheres = new BoundingSphere[targets.Length];
+        for (int i = 0; i < targets.Length; i++)
+            spheres[i] = new BoundingSphere(targets[i].position, 0.5f);
+
+        group = new CullingGroup();
+        group.targetCamera = viewer;
+        group.SetDistanceReferencePoint(player);
+        group.SetBoundingDistances(new[] { 0.5f, 1.5f, 3.5f });
+        group.SetBoundingSpheres(spheres);
+        group.SetBoundingSphereCount(spheres.Length);
+        group.onStateChanged += Changed;
+    }
+
+    void LateUpdate()
+    {
+        for (int i = 0; i < targets.Length; i++)
+            spheres[i].position = targets[i].position;
+    }
+
+    void Changed(CullingGroupEvent e)
+    {
+        if (e.hasBecomeVisible)
+            Debug.Log(targets[e.index].name + " entered band " + e.currentDistance);
+    }
+
+    void OnDisable()
+    {
+        group.onStateChanged -= Changed;
+        group.Dispose();
+    }
+}
+```
+
+The group measures the distance to the nearest **surface** of a sphere. A radius of 0.5 m with a center 4 m away puts its nearest point at 3.5 m. It stays in the last band. Farther markers become invisible unless you end the array with `float.PositiveInfinity`. A marker outside the camera view can still cross a band.
+
+- Read `IsVisible`, `GetDistance` and `QueryIndices` after the camera renders. A disabled group keeps its last readings. Assign a separate group to each additional camera.
+- Page through `QueryIndices` by the **length of the result buffer**. For example, a four-slot buffer starting at index 8 checks indices 8 to 11. A page can return zero results even when later pages have matches. Only read the returned number of entries.
+- Remove an entry with `group.EraseSwapBack(index)`. Keep parallel arrays in step with `CullingGroup.EraseSwapBack(index, targets, ref count)` and iterate up to `count`. Replace the distance thresholds by calling `SetBoundingDistances` again.
+- Use frustum planes and distance bands for gameplay. Unity's baked occlusion data and objects in the wearer's room do not occlude these markers. A visible marker can be anywhere in the Unity camera's view.
+
+[Lookout](../Validation/simulator/lookout.json) compares 380 values across 56 visibility or distance changes in Unity 6.7 and Lens Studio. It uses a disabled camera with an explicit 64 × 64 render target and switches from orthographic to perspective projection. See [Unity's CullingGroup guide](https://docs.unity3d.com/6000.7/Documentation/Manual/CullingGroupAPI.html) and [QueryIndices](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/CullingGroup.QueryIndices.html).
+
 ## Add a live monitor
 
 Create an additional camera. Give it a culling mask that excludes its monitor, then turn off **Enabled**. Put a Raw Image on a world-space Canvas or on an existing game screen. Add this component to a separate active GameObject. Assign the camera and Raw Image in the Inspector.

@@ -140,7 +140,7 @@ Review [the results](unity67-library/results.json) before retiring any private b
 
 ### Verify binding evidence in Unity 6.7
 
-The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 29 [engine tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground`, `SampleLab` and `Catalog`. Run [ApiInventory](Editor/ApiInventory.cs) in `SampleLab` and `Catalog` with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in all three inventory projects, including `CompatLab`.
+The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 32 [engine tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground`, `SampleLab`, `Catalog` and `Levels`. Run [ApiInventory](Editor/ApiInventory.cs) in `SampleLab`, `Catalog` and `Levels` with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in all four inventory projects, including `CompatLab`.
 
 ```sh
 python3 -B tools/binding-evidence67.py --record LAB UNITY67
@@ -387,6 +387,33 @@ node --test tests/shelf.test.mjs tests/addressables.test.mjs
 ```
 
 Repeat the steps for [Stockroom](Runtime/StockroomTrial.cs) using the same setup and catalog. Copy its [Play Mode test](PlayMode/StockroomChecks.cs) and [trace](Interop/StockroomTrace.js), save `stockroom.xml`, and evaluate [StockroomTrials](Editor/StockroomTrials.cs). Accept with label `stockroom` and marker `Stockroom | 16 checks, 21 measurements PASS`. The [second run](simulator/stockroom.json) expects PS486. It selects the fourth prefab at runtime. Run `node --test tests/stockroom.test.mjs` to check the records.
+
+## Reproduce local levels, culling and coroutines
+
+Use a second clean Unity 6000.7.1f1 project named `Levels`. Install the packages listed for [local asset groups](#reproduce-local-asset-groups). Keep **Use Asset Database** as the Addressables Play Mode script. The two labs have different catalogs.
+
+1. Make `Assets/AddressLab` and `Assets/AddressTests` with the [runtime](Runtime/PolySpecs.AddressLab.asmdef) and [test](PlayMode/PolySpecs.AddressTests.asmdef) assembly definitions. Put [LandfallMarker](Runtime/LandfallMarker.cs) and the three runtime trials in the first directory. Put their Play Mode checks in the second.
+2. Copy each trace to `Inputs` and each Editor script to `AgentScripts` in the project root. Save a blank scene. In the batch Editor evaluate [LandfallSetupTrials](Editor/LandfallSetupTrials.cs) to create two local destinations and one unused entry. Do not add the levels to the Build Profiles scene list.
+3. Run each row separately in Play Mode. Keep the resulting `Builds/<name>.values` and copy the NUnit report to `.work/nunit31/<name>.xml` in this repository. Use lowercase names. Then run the corresponding Editor build.
+
+| Client | Check | Build and trace |
+| --- | --- | --- |
+| [Landfall](Runtime/LandfallTrial.cs) | [SceneOwnership](PlayMode/LandfallChecks.cs) | [Build](Editor/LandfallTrials.cs) · [Trace](Interop/LandfallTrace.js) |
+| [Lookout](Runtime/LookoutTrial.cs) | [MarkerVisibility](PlayMode/LookoutChecks.cs) | [Build](Editor/LookoutTrials.cs) · [Trace](Interop/LookoutTrace.js) |
+| [Lifeline](Runtime/LifelineTrial.cs) | [IteratorContracts](PlayMode/LifelineChecks.cs) | [Build](Editor/LifelineTrials.cs) · [Trace](Interop/LifelineTrace.js) |
+
+With the Simulator connected, run this from the repository root. Set `LEVELS` to the absolute project path. The checks require the signed export, a clean Simulator session and the measured Unity values from the same source. Lookout reports its measurements during startup, so let that run continue to frame 60. All three checks require both milestones.
+
+```sh
+capture_polyspecs_level() {
+    level_export=$(cat "$LEVELS/Builds/latest-$1.txt")
+    node tools/accept.mjs "$level_export/Project" "$1" "$2" "${3:-$2}" 109000
+}
+capture_polyspecs_level landfall 'Landfall | 116 checks, 88 measurements PASS'
+capture_polyspecs_level lookout 'Lookout | 368 checks, 380 measurements PASS' '60 frames |'
+capture_polyspecs_level lifeline 'Lifeline | 18 checks, 26 measurements PASS'
+node --test tests/level-replays.test.mjs tests/address-scenes.test.mjs tests/culling-groups.test.mjs tests/managed-routines.test.mjs
+```
 
 ## Reproduce local assets and Spatial UI
 

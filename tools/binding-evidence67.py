@@ -21,10 +21,13 @@ PLAYGROUND = ('badge', 'cargo', 'composition', 'entity', 'keylayout', 'ui-choice
               'ui-selection', 'cockpit', 'compositebindings', 'controlpaths', 'interactionqueue', 'lettercase',
               'pointerowners', 'posechain', 'rayvalues', 'shortcut')
 CATALOG = ('shelf', 'stockroom')
-PROBES = PLAYGROUND + SAMPLE + CATALOG
+LEVELS = ('landfall', 'lookout', 'lifeline')
+PROBES = PLAYGROUND + SAMPLE + CATALOG + LEVELS
 
 
 def source_project(name):
+    if name in LEVELS:
+        return 'Levels'
     if name in CATALOG:
         return 'Catalog'
     return 'SampleLab' if name in PROBES else 'CompatLab'
@@ -65,7 +68,7 @@ def report_for_input(testing, name):
 
 def collect(root, testing):
     roots = {'SampleLab': testing / 'SampleLab', 'Catalog': testing / 'Catalog',
-             'CompatLab': root / '.work/CompatLab'}
+             'Levels': testing / 'Levels', 'CompatLab': root / '.work/CompatLab'}
     public, _, inputs, excluded = audit['inventory'](roots, projects=roots)
     compiled, observed, programs = set(), set(), {}
     is_declared = audit['DECLARATIONS']
@@ -97,7 +100,7 @@ def signature(data):
 
 def verify(data):
     check(data['schema'] == 1 and data['inputsSha256'] == provenance(), 'Regenerate Unity 6.7 evidence')
-    check(data['ambiguous'] == 0 and set(data['inputs']) == {'SampleLab', 'Catalog', 'CompatLab'}, 'Check assemblies')
+    check(data['ambiguous'] == 0 and set(data['inputs']) == {'SampleLab', 'Catalog', 'Levels', 'CompatLab'}, 'Check assemblies')
     for player in data['inputs'].values():
         check(player['target'] == 'StandaloneOSX' and player['unity'] == '6000.7.1f1'
               and player['assemblies'] >= player['compiled'] > 0, 'Inconsistent profiles')

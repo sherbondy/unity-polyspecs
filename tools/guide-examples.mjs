@@ -10,8 +10,14 @@ import {verifyUsage} from './usage-evidence.mjs';
 const lab=resolve('.work/SampleLab'),text=p=>readFileSync(p,'utf8');
 const digest=content=>createHash('sha256').update(content).digest('hex');
 const marker='Guide | 25 points, GPU total 72, cancelled 0 PASS';
-function code(manual,language){
-    const parts=text('Manual/'+manual+'.md').split('```'+language+'\n');
+function code(manual,language,section){
+    let source=text('Manual/'+manual+'.md');
+    if(section){
+        const sections=source.split('\n## '+section+'\n');
+        assert.equal(sections.length,2,'Expected one '+section+' section in '+manual);
+        source=sections[1].split('\n## ')[0];
+    }
+    const parts=source.split('```'+language+'\n');
     assert.equal(parts.length,2,'Choose an unambiguous example in '+manual);
     const end=parts[1].indexOf('\n```');
     assert(end>0);
@@ -19,7 +25,7 @@ function code(manual,language){
 }
 function inputs(){
     return {
-        'Assets/CanvasLab/RoundGate.cs':code('Async','csharp'),
+        'Assets/CanvasLab/RoundGate.cs':code('Async','csharp','Advance a round'),
         'Assets/CanvasLab/BufferScore.cs':code('GPU','csharp'),
         'Assets/CanvasLab/Score.compute':code('GPU','hlsl'),
         'Assets/CanvasLab/CancelRound.cs':text('Validation/Runtime/CancelRound.cs'),

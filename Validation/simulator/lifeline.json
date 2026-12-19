@@ -1,0 +1,51 @@
+{
+  "label": "lifeline",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.lifeline",
+  "packageSha256": "65103a30e34ecf33f44c487afcaf30b9a76924472b423697c4047d682140f15c",
+  "scriptSha256": "c4ad9ead854dfdd7cc99539ba28dc05b76c2091aec8bcaba6baf8e4c2ab46dae",
+  "packageBytes": 603441,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 70,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 70 methods | NDK",
+    "60 frames | 2 objects",
+    "Lifeline | 18 checks, 26 measurements PASS"
+  ],
+  "usage": {
+    "id": "80f95b0fab1ca75dc92aef9776da8c2a6c182e83168b2358cd38405fa469a704",
+    "slots": 41,
+    "methods": 70,
+    "bits": "////Z/v/97/3//227X8=",
+    "siteDeclarations": 41,
+    "reached": 37,
+    "emittedMethods": 70,
+    "entered": 61,
+    "enteredPublicDeclarations": 14
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/LifelineTrial.cs": "058f7868ec5c05c6f5bebfd49050f625eee83031526c819a8f7c02d99a11ebe0",
+      "Editor/LifelineTrials.cs": "cfef50e1e2ae1b49b49d83da2e0b26602fe30a3b866292210f1f5f3e371a21d5",
+      "PlayMode/LifelineChecks.cs": "691ece29d175eb2e8dd1b6590ad46be10a91c723eedb1a01dadec86d5f5cbebf",
+      "Interop/LifelineTrace.js": "eba6d80421aa363f7242450a86eb2a333b4dbf14ebeb76f17ec6e1cdd5768ede",
+      "Runtime/PolySpecs.AddressLab.asmdef": "1947f9c5889021c19fc7ed05a5e5578c1cb7bbf5f34af81e02cea63778fe97a0",
+      "PlayMode/PolySpecs.AddressTests.asmdef": "ef05c172f6e7ac9ed9da2e83233566946a917dca292a749c938619db7d5954a9"
+    },
+    "checks": 18,
+    "count": 26,
+    "reference": "AABAQAAAAEAAAIBAAAAAQAAAgD8AAAAAAAC4QgAAAEAAAIA/AAAAAAAAgEAAAIBAAACgQAAAEEEAAEBBAAC0QgAAtkIAAEBAAACAQAAAgEAAAEBAAACAQAAAQEAAAIBAAAAAQAAAQEE=",
+    "simulator": "AABAQAAAAEAAAIBAAAAAQAAAgD8AAAAAAAC4QgAAAEAAAIA/AAAAAAAAgEAAAIBAAACgQAAAEEEAAEBBAAC0QgAAtkIAAEBAAACAQAAAgEAAAEBAAACAQAAAQEAAAIBAAAAAQAAAQEE="
+  }
+}

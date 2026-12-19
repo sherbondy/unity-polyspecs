@@ -184,6 +184,17 @@ assert(get('/input/index.html').includes('data-pointer-record')&&get('/input/ind
     assert.equal(shelf.comparison.reference,shelf.comparison.simulator);
 }
 {
+    for(const [name,guide,n,count] of [['landfall','local-assets',116,88],['lookout','cameras',368,380],['lifeline','async',18,26]]){
+        const path='/reports/'+name+'.json',evidence=json(path);
+        assert(get('/'+guide+'/index.html').includes(path));
+        assert.equal(evidence.unity,'6000.7.1f1');
+        assert.equal(evidence.comparison.checks,n);
+        assert.equal(evidence.comparison.count,count);
+        assert.equal(evidence.comparison.reference,evidence.comparison.simulator);
+    }
+    assert(get('/cameras/index.html').includes('data-lookout='));
+}
+{
     const page=get('/requests/index.html');
     const {runs}=json('/reports/http-evidence.json');
     let count=0;
@@ -241,7 +252,7 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/requests/#inspect-a-response-after-completion" aria-label="Compare headers and trailers in Unity and the Lens Studio Simulator"'));
+    assert(get('/index.html').includes('href="/cameras/#track-markers-in-a-camera" aria-label="Compare camera visibility in Unity and the Lens Studio Simulator"'));
     const bundles=get('/asset-bundles/index.html');
     assert(bundles.includes('data-gantry')&&bundles.includes('data-g-step=\"5\"'));
     const physics=get('/physics/index.html');

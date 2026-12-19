@@ -246,9 +246,14 @@
   },
   "0.50.0": {
     "title": "Input interactions, font fallbacks and faster rigs",
-    "source": "4125360a25935e1bdf4fe2c981f9e3a395354041"
+    "source": "4125360a25935e1bdf4fe2c981f9e3a395354041",
+    "archive": "159f6c3c8ea9c0dbf7aad0fe3236444530472368"
   },
   "0.51.0": {
-    "title": "Game networking and local asset groups"
+    "title": "Game networking and local asset groups",
+    "source": "159f6c3c8ea9c0dbf7aad0fe3236444530472368"
+  },
+  "0.52.0": {
+    "title": "Local levels, camera visibility and coroutine control"
   }
 }

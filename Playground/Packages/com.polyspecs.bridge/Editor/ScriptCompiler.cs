@@ -175,6 +175,7 @@ namespace PolySpecs.Editor
         internal bool ReadsSkybox {get;private set;}
         internal bool UsesReflectionOptions {get;private set;}
         internal bool UsesHarmonics {get;private set;}
+        internal bool UsesCullingGroups {get;private set;}
         internal bool UsesTargets {get;private set;}
         internal bool UsesCommands {get;private set;}
         internal bool ReviewCommands {get;private set;}
@@ -299,6 +300,8 @@ namespace PolySpecs.Editor
             foreach(var message in messages)RegisterMessage(t,message);
             foreach(var message in sent)RegisterReceiver(t,message);
             if(dynamicMessages)RegisterDynamicReceivers(t);
+            foreach(var routine in namedRoutines)RegisterReceiver(t,routine,true);
+            if(dynamicRoutines)RegisterDynamicReceivers(t,true);
             RegisterAnimationNames(t);
             for(var c=t;c!=null && c!=typeof(MonoBehaviour)&&c!=typeof(ScriptableObject)&&(scripts.Contains(c.Assembly)||ARManaged(c));c=c.BaseType)
                 foreach(var m in c.GetMethods(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.DeclaredOnly)
@@ -1236,10 +1239,17 @@ namespace PolySpecs.Editor
                         }
                         if(callee.DeclaringType==typeof(MonoBehaviour)&&(callee.Name=="Invoke"||callee.Name=="InvokeRepeating"||
                            callee.Name=="StartCoroutine"&&callee.GetParameters()[0].ParameterType==typeof(string))){
-                            if(callee.Name=="StartCoroutine"&&count!=1)throw new NotSupportedException("Use StartCoroutine(IEnumerator) with arguments.");
                             var literal=il.Take(index).LastOrDefault(prior=>prior.height==i.height-count);
-                            if(literal?.operand is not string message)throw new NotSupportedException("Use a literal method name or nameof.");
-                            Message(message);
+                            if(callee.Name=="StartCoroutine"){
+                                // Branches can select a different name even if
+                                // the last instruction at this stack depth is ldstr.
+                                var routineName=literal?.code=="ldstr"&&!targets.Any(offset=>offset>literal.offset&&offset<=i.offset)
+                                    ?literal.operand as string:null;
+                                RoutineTarget(routineName);
+                            }else{
+                                if(literal?.operand is not string message)throw new NotSupportedException("Use a literal method name or nameof.");
+                                Message(message);
+                            }
                         }
                         bool ctor=op=="newobj";
                         var args=new string[count];
@@ -1603,6 +1613,8 @@ namespace PolySpecs.Editor
                 if(name.StartsWith("EncodeNativeArrayTo",StringComparison.Ordinal))UsesBuffers=true;
             }
             if(type=="Animator"&&(name=="get_cullingMode"||name=="set_cullingMode"))UsesAnimatorVisibility=true;
+            if(type is "BoundingSphere" or "CullingGroup" or "CullingGroupEvent")UsesCullingGroups=true;
+            if(type=="CullingGroup")UsesValues=UsesTargets=RenderHooks=true;
             if(type=="Renderer"&&name=="get_isVisible")UsesValues=UsesTargets=true;
             if(type=="Shader"&&(name.StartsWith("GetProperty",StringComparison.Ordinal)||name=="FindPropertyIndex"||
                 name=="get_renderQueue"||name=="get_passCount")||type=="Material"&&(name.Contains("Pass")||
@@ -1926,8 +1938,19 @@ namespace PolySpecs.Editor
                 if(ctor)
                 {
                     Observe(t);
-                    var move=t.GetMethod("MoveNext",BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance);
-                    return "R.make("+Quote(type)+","+Id(m)+","+arguments+","+(move==null?-1:Id(move))+")";
+                    var cursor="-1";
+                    if(typeof(System.Collections.IEnumerator).IsAssignableFrom(t)){
+                        var map=t.GetInterfaceMap(typeof(System.Collections.IEnumerator));
+                        int Slot(string member)=>Id(map.TargetMethods[Array.FindIndex(map.InterfaceMethods,f=>f.Name==member)]);
+                        cursor=Slot("MoveNext").ToString(CultureInfo.InvariantCulture);
+                        // Roslyn's yield iterators store Current directly. User
+                        // classes can compute it, implement it explicitly, or
+                        // inherit the implementation from a base type.
+                        if(!t.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute),false)||
+                            t.GetField("<>2__current",Instance)==null)
+                            cursor+=","+Slot("get_Current")+","+Slot("Reset");
+                    }
+                    return "R.make("+Quote(type)+","+Id(m)+","+arguments+","+cursor+")";
                 }
                 var actual=dispatch&&t.IsInterface?"R.receiver("+self+")":self;
                 var all=m.IsStatic?arguments:"["+actual+(args.Length>0?","+string.Join(",",args):"")+"]";
@@ -2250,6 +2273,10 @@ namespace PolySpecs.Editor
             if(type=="Object"&&(name=="InstantiateAsync"||name=="Instantiate"&&pars.Any(p=>
                 p.ParameterType.Name=="InstantiateParameters"||p.ParameterType==typeof(UnityEngine.SceneManagement.Scene))))
                 second=","+Quote(string.Join("|",pars.Skip(1).Select(p=>p.ParameterType.Name)));
+            // 4.x has both (mode, activate, priority, release) and
+            // (mode, release, activate, priority). Both enums lower to int.
+            if(type=="AddressableAssets.Addressables"&&name=="LoadSceneAsync"&&pars.Length>2)
+                second=","+Quote(pars[2].ParameterType.Name);
             if(type=="AddressableAssets.Addressables"&&name=="LoadAssetsAsync"&&pars.Length>1)
                 second=","+Quote(TypeKey(pars[1].ParameterType));
             if(type=="Texture2D"||type=="Cubemap"||type=="ImageConversion")second=PixelOverload(m,pars);

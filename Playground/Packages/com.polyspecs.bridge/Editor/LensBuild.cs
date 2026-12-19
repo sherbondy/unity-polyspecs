@@ -882,6 +882,7 @@ namespace PolySpecs.Editor
             if(scene?.data["video"]!=null)js.AppendLine(Source("video.js"));
             if(live||scene?.data["targets"]!=null||scene?.data["video"]!=null||scene?.data["hasDisplay"]!=null||scene?.data["animationCull"]!=null)
                 js.AppendLine(Source("renderTargets.js"));
+            if(scene?.data["cullingGroups"]!=null)js.AppendLine(Source("cullingGroups.js"));
             if(scene?.data["layout"]!=null)js.AppendLine(Source("layout.js"));
             if(scene?.data["canvasApi"]!=null)js.AppendLine(Source("canvasSpace.js"));
             if(scene?.data["particleApi"]!=null)js.AppendLine(Source("particleApi.js"));

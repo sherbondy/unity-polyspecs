@@ -473,6 +473,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesReactive)data["reactive"]=true;
                 if(scripts.UsesVideo)data["video"]=true;
                 if(scripts.RenderHooks)data["renderHooks"]=true;
+                if(scripts.UsesCullingGroups)data["cullingGroups"]=true;
                 if(scripts.PipelineHooks)data["pipelineHooks"]=true;
                 CompleteVolumes();
                 if(scripts.UsesFeatures){
@@ -1609,6 +1610,9 @@ namespace PolySpecs.Editor
             // Native handles are process-local. Recreate them in Awake or Start.
             if(ScriptCompiler.IsGraphValue(value.GetType()))
                 return new JObject{{"$type",TypeKey(value.GetType())}};
+            if(value is BoundingSphere sphere)
+                return new JObject{{"$type","BoundingSphere"},{"$struct",true},
+                    {"position",new JObject{{"$v",V(sphere.position)}}},{"radius",sphere.radius}};
             if(value is LOD lod){
                 var lodRenderers=new JArray();
                 foreach(var renderer in lod.renderers??System.Array.Empty<Renderer>())

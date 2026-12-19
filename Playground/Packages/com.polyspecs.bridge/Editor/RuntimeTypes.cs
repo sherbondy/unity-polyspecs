@@ -82,6 +82,8 @@ namespace PolySpecs.Editor
         readonly HashSet<Type> registering=new HashSet<Type>();
         readonly HashSet<Type> copyTypes=new HashSet<Type>();
         readonly HashSet<string> sent=new HashSet<string>(StringComparer.Ordinal);
+        readonly HashSet<string> namedRoutines=new HashSet<string>(StringComparer.Ordinal);
+        bool dynamicRoutines;
         internal bool UsesAnimationEvents { get; private set; }
         readonly SortedSet<string> animationMessages=new SortedSet<string>(StringComparer.Ordinal);
         bool dynamicAnimationEvents;
@@ -491,36 +493,51 @@ namespace PolySpecs.Editor
             return args.Length==0||args.Length==1&&!args[0].ParameterType.IsByRef&&
                 !args[0].ParameterType.IsPointer&&!args[0].ParameterType.IsByRefLike;
         }
-        void RegisterDynamicReceivers(Type type)
+        // Use the same closed method table as SendMessage but keep only
+        // iterator factories for a computed StartCoroutine name.
+        void RoutineTarget(string name)
+        {
+            if(!string.IsNullOrEmpty(name)){
+                if(namedRoutines.Add(name))foreach(var t in receivers.ToArray())RegisterReceiver(t,name,true);
+            }else if(!dynamicRoutines){
+                dynamicRoutines=true;
+                foreach(var t in receivers.OrderBy(TypeKey,StringComparer.Ordinal).ToArray())RegisterDynamicReceivers(t,true);
+            }
+        }
+
+        void RegisterDynamicReceivers(Type type,bool routine=false)
         {
             if(!typeof(MonoBehaviour).IsAssignableFrom(type)||types[TypeKey(type)] is not JObject)return;
             var names=new SortedSet<string>(StringComparer.Ordinal);
             for(var t=type;t!=null&&t!=typeof(MonoBehaviour)&&scripts.Contains(t.Assembly);t=t.BaseType)
                 foreach(var method in t.GetMethods(Instance|BindingFlags.DeclaredOnly))
-                    if(CanReceive(method)&&!method.IsSpecialName&&!method.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute),false))
+                    if(CanReceive(method)&&(!routine||typeof(System.Collections.IEnumerator).IsAssignableFrom(method.ReturnType))&&
+                        !method.IsSpecialName&&!method.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute),false))
                         names.Add(method.Name);
-            foreach(var key in names)RegisterReceiver(type,key);
+            foreach(var key in names)RegisterReceiver(type,key,routine);
         }
 
-        void RegisterReceiver(Type type,string name)
+        void RegisterReceiver(Type type,string name,bool routine=false)
         {
+            string channel=routine?"$routines":"$send";
             if(!typeof(MonoBehaviour).IsAssignableFrom(type)||types[TypeKey(type)] is not JObject entry)return;
             for(var t=type;t!=null&&scripts.Contains(t.Assembly);t=t.BaseType){
-                var candidates=t.GetMethods(Instance|BindingFlags.DeclaredOnly).Where(m=>m.Name==name&&CanReceive(m))
+                var candidates=t.GetMethods(Instance|BindingFlags.DeclaredOnly).Where(m=>m.Name==name&&CanReceive(m)&&
+                    (!routine||typeof(System.Collections.IEnumerator).IsAssignableFrom(m.ReturnType)))
                     .OrderBy(m=>m.MetadataToken).ToArray();
                 if(candidates.Length==0)continue;
-                if(entry["$send"]==null)entry["$send"]=new JObject();
+                if(entry[channel]==null)entry[channel]=new JObject();
                 if(candidates.Length==1){
                     var target=candidates[0];
                     var parameters=target.GetParameters();
-                    entry["$send"][name]=new JArray(Id(target),parameters.Length,parameters.Length==0?"":RuntimeKey(parameters[0].ParameterType));
+                    entry[channel][name]=new JArray(Id(target),parameters.Length,parameters.Length==0?"":RuntimeKey(parameters[0].ParameterType));
                 }else{
                     var choices=new JArray();
                     foreach(var target in candidates){
                         var args=target.GetParameters();
                         choices.Add(new JArray(Id(target),args.Length,args.Length==0?"":RuntimeKey(args[0].ParameterType)));
                     }
-                    entry["$send"][name]=choices;
+                    entry[channel][name]=choices;
                 }
                 return;
             }

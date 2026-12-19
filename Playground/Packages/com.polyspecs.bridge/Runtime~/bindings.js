@@ -756,17 +756,20 @@ function polyBindings(M,S) {
         }
     }
     function nextItem(x){
+        const receiver=x;
         if(x?.$box)x=x.value;
         if(x?.$hostNext)return +x.$hostNext();
         if(x?.$nativeSequence)return +S.reactive.advance(x);
-        if(x?.$next>=0)return +S.run(x.$next,[x]);
+        if(x?.$next>=0)return +S.run(x.$next,[S.receiver(receiver)]);
         if(((x.source||x.values).$version||0)!==x.version)throw S.exception('Collection was modified during enumeration','System.InvalidOperationException');
         if(++x.index>=x.values.length){delete x.current;return 0}
         x.current=S.at(x.values,x.index);
         return 1;
     }
     function currentItem(x,object=false){
+        const receiver=x;
         if(x?.$box)x=x.value;
+        if(x?.$current>=0)return S.run(x.$current,[S.receiver(receiver)]);
         if(x?.$nativeSequence)return null;
         if(x?.$next>=0)return copy(x['<>2__current']);
         if(!Object.prototype.hasOwnProperty.call(x,'current')){
@@ -895,8 +898,13 @@ function polyBindings(M,S) {
             if(!S.typeInfo)S.typeInfo=polyTypeInfo(S);
             return S.typeInfo(type,name,x,args,generic);
         }
+        if(type==='CullingGroup'||type==='CullingGroupEvent'||type==='BoundingSphere'){
+            if(!S.culling)S.culling=polyCullingGroups(M,S);
+            return S.culling.call(type,name,target,args,param);
+        }
         if(S.addresses&&(type.startsWith('AddressableAssets.')||type.startsWith('ResourceManagement.AsyncOperations.')||
             type==='ResourceManagement.ResourceLocations.IResourceLocation'||
+            type==='ResourceManagement.ResourceProviders.SceneInstance'||
             type.startsWith('ResourceManagement.Exceptions.AsyncOperationHandleException')))
             return S.addresses.call(type,name,target,args,generic,param,second);
         if(S.files&&(type==='TextAsset'||type==='ResourceRequest'||name==='ToString'&&x?.$type==='TextAsset'))
@@ -2435,8 +2443,14 @@ function polyBindings(M,S) {
             case 'get_flipY':return +!!n.flipY;
             case 'set_flipX':n.flipX=!!a;return;
             case 'set_flipY':n.flipY=!!a;return;
-            case 'StartCoroutine':return S.coroutine(x,a);
-            case 'StopCoroutine':return S.stopRoutines(x,a);
+            case 'StartCoroutine':
+                if(a==null||a==='')throw S.exception('Coroutine or method name is missing','System.NullReferenceException');
+                return S.coroutine(x,a,b);
+            case 'StopCoroutine':
+                // null cannot select the anonymous routines, whose internal
+                // name is also null. Only StopAllCoroutines targets the set.
+                if(a==null)throw S.exception('Coroutine or method name is missing','System.NullReferenceException');
+                return S.stopRoutines(x,a);
             case 'StopAllCoroutines':return S.stopRoutines(x);
             case 'Invoke':case 'InvokeRepeating':return S.schedule(x,a,b,c);
             case 'IsInvoking':return S.isInvoking(x,a);
