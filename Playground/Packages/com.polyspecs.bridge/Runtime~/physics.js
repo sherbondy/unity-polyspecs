@@ -384,7 +384,11 @@ function polyPhysics(M,S) {
             }
             b.velocity=scale(add(b.velocity,scale(b.d2?S.gravity2:S.gravity,dt*b.gravity)),Math.max(0,1-b.drag*dt));
             b.angular=scale(b.angular,Math.max(0,1-b.angularDrag*dt));
-            const maxAngular=b.d2?Math.PI/(2*dt):b.maxAngularVelocity===undefined?7:b.maxAngularVelocity;
+            const maxAngular=b.d2?Math.PI/(2*dt):b.maxAngularVelocity??spatialSettings.maxAngularVelocity;
+            if(!b.d2&&b.maxLinearVelocity!==undefined){
+                const speed=len(b.velocity);
+                if(speed>b.maxLinearVelocity)b.velocity=scale(b.velocity,b.maxLinearVelocity/speed);
+            }
             const angularSpeed=len(b.angular);
             if(angularSpeed>maxAngular)b.angular=scale(b.angular,maxAngular/angularSpeed);
             constrain(n,b);

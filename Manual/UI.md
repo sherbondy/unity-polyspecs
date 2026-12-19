@@ -270,7 +270,7 @@ Lens uses position, normal, UV0 and vertex color. The CPU helper also retains ta
 
 Use one enabled EventSystem. Hover shows what each hand can press. Selection is shared by both hands. For a keyboard field, selecting a different control ends editing. A scroll cancels the pending row click.
 
-A standalone scene can read `EventSystem.current.currentSelectedGameObject`, call `Selectable.Select()`, or change focus with `SetSelectedGameObject`. The bridge dispatches `ISelectHandler`, `IDeselectHandler` and `IUpdateSelectedHandler`. Directional search supports automatic, horizontal, vertical and explicit links. The lookup methods need a caller to drive focus. The portable runtime does not copy the complete Input Module navigation action map.
+A standalone scene can read `EventSystem.current.currentSelectedGameObject`, call `Selectable.Select()`, or change focus with `SetSelectedGameObject`. The bridge dispatches `ISelectHandler`, `IDeselectHandler` and `IUpdateSelectedHandler`. Directional search supports automatic, horizontal, vertical and explicit links. For keyboard and gamepad focus, [connect an Input System UI Input Module](InputMenus.md#connect-the-actions). Use **Move**, **Submit** and **Cancel** from the UI map. The following script also lets a button advance focus explicitly.
 
 ```csharp
 using UnityEngine;

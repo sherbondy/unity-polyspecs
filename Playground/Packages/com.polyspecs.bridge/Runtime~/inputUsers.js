@@ -430,6 +430,7 @@ function polyInputUsers(M,S,h,B){
         p.asset=asset;p.current=null;
         if(!p.connected)return;
         ownAsset(p);
+        S.actions.players.link(p);
         const user=find(p.user);
         if(user&&p.asset){
             // Keep the same InputUser while the asset changes. Resolve the

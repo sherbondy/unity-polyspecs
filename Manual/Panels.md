@@ -14,6 +14,12 @@ An orthographic game can stay in its own world. PolySpecs draws it on a panel, l
 
 For a conventional 3D game, select **Game view on screen**. This also covers a camera created by C# after the scene loads. Set the screen aspect explicitly if the Editor and player use different window sizes. To opt in for one scene, put **PolySpecs / Game Screen** on the main camera. Use a camera without a target texture. A scene with an active PolyVolume keeps its room placement. Remove the Game Screen component from that scene.
 
+### Rotate a game screen
+
+A standalone `Screen.orientation` or `Screen.SetResolution` request updates the virtual screen on the next frame. It leaves the physical display and headset pose alone. Check dimensions after yielding a frame, then try a corner button to confirm pointer mapping. The safe area is the whole virtual screen. Sensor-based portrait switching needs an input source.
+
+A solid-color camera on the main game panel shows its RGB background even when the Unity clear color has zero alpha. To preserve the alpha channel, enable **Transparent screen** on [PolyScreen](https://polyspecs.dev/api/polyscreen/), set `BuildOptions.transparentScreen` or pass `-polyTransparentScreen true`. Render textures keep their own clear settings. On an [additive display](https://developers.snap.com/spectacles/best-practices/design-for-spectacles/ui-design), black lets the room show through. Give labels and focus rings enough brightness to remain legible against a light wall.
+
 ### Check the HUD at its intended resolution
 
 Set the Unity Game view to the resolution you use for testing. For **Screen Space - Camera**, assign a full-screen camera with **Target Texture** empty. PolySpecs uses the canvas pixel width for screen coordinates and [CanvasScaler](https://docs.unity3d.com/Packages/com.unity.ugui@2.7/manual/script-CanvasScaler.html) sizing. A root **Screen Space - Overlay** canvas takes precedence. Render textures keep their own dimensions.

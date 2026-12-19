@@ -35,34 +35,44 @@ namespace PolySpecs.Editor
             if(shape.layerOverridePriority!=0)result["priority"]=shape.layerOverridePriority;
         }
 
-        JObject Body3D(Rigidbody b)
+        internal JObject Body3D(Rigidbody b)
         {
             movable3D|=!b.isKinematic;
             var result=new JObject{
-                {"mass",b.mass},{"maxAngularVelocity",b.maxAngularVelocity},{"kinematic",b.isKinematic},
+                {"mass",b.mass},{"kinematic",b.isKinematic},
                 {"detect",b.detectCollisions},{"continuous",b.collisionDetectionMode!=CollisionDetectionMode.Discrete},
                 {"gravity",b.useGravity?1:0},{"drag",b.linearDamping},{"angularDrag",b.angularDamping},{"constraints",(int)b.constraints}
             };
             if(b.linearVelocity!=Vector3.zero)result["initialVelocity"]=V(b.linearVelocity);
             if(b.angularVelocity!=Vector3.zero)result["initialAngular"]=V(b.angularVelocity);
             if(b.collisionDetectionMode!=CollisionDetectionMode.Discrete)result["ccd"]=(int)b.collisionDetectionMode;
-            if(b.solverIterations!=Physics.defaultSolverIterations)result["iterations"]=b.solverIterations;
-            if(b.solverVelocityIterations!=Physics.defaultSolverVelocityIterations)result["velocityIterations"]=b.solverVelocityIterations;
-            if(b.sleepThreshold!=Physics.sleepThreshold)result["sleepThreshold"]=b.sleepThreshold;
-            if(b.maxDepenetrationVelocity!=Physics.defaultMaxDepenetrationVelocity)result["depenetration"]=b.maxDepenetrationVelocity;
-            if(b.maxLinearVelocity<1e7f)result["maxLinearVelocity"]=b.maxLinearVelocity;
+            // Assets and inactive bodies have no PhysX actor. Unity returns
+            // zero for all of its runtime limits until activation. Omitting
+            // those overrides lets a new actor use the project defaults.
+            bool simulated=b.gameObject.activeInHierarchy&&!EditorUtility.IsPersistent(b)&&b.solverIterations>0;
+            if(simulated)
+            {
+                result["maxAngularVelocity"]=b.maxAngularVelocity;
+                if(b.solverIterations!=Physics.defaultSolverIterations)result["iterations"]=b.solverIterations;
+                if(b.solverVelocityIterations!=Physics.defaultSolverVelocityIterations)result["velocityIterations"]=b.solverVelocityIterations;
+                if(b.sleepThreshold!=Physics.sleepThreshold)result["sleepThreshold"]=b.sleepThreshold;
+                if(b.maxDepenetrationVelocity!=Physics.defaultMaxDepenetrationVelocity)result["depenetration"]=b.maxDepenetrationVelocity;
+                if(b.maxLinearVelocity<1e7f)result["maxLinearVelocity"]=b.maxLinearVelocity;
+            }
+            else result["massDirty"]=true;
             if(b.interpolation!=RigidbodyInterpolation.None)result["interpolation"]=(int)b.interpolation;
             if(b.centerOfMass!=Vector3.zero)result["com"]=V(b.centerOfMass);
             if(!b.automaticCenterOfMass)result["customCom"]=true;
             // The live getter masks locked axes with zero. Preserve the
             // authored moments so a script can unfreeze them at runtime.
             var inertia=b.inertiaTensor;
+            var massRotation=b.inertiaTensorRotation;
             using(var source=new UnityEditor.SerializedObject(b))
             {
                 var saved=source.FindProperty("m_InertiaTensor");
                 if(saved!=null&&saved.propertyType==UnityEditor.SerializedPropertyType.Vector3)
                 {
-                    if(!b.automaticInertiaTensor&&(b.constraints&RigidbodyConstraints.FreezeRotation)!=0)
+                    if(!b.automaticInertiaTensor&&(!simulated||(b.constraints&RigidbodyConstraints.FreezeRotation)!=0))
                         inertia=saved.vector3Value;
                     if(!saved.vector3Value.Equals(b.automaticInertiaTensor?Vector3.one:inertia))
                         result["savedInertia"]=V(saved.vector3Value);
@@ -73,13 +83,17 @@ namespace PolySpecs.Editor
                 if(center!=null&&center.propertyType==UnityEditor.SerializedPropertyType.Vector3&&
                    !center.vector3Value.Equals(b.automaticCenterOfMass?Vector3.zero:b.centerOfMass))
                     result["savedCenter"]=V(center.vector3Value);
+                if(!simulated&&!b.automaticCenterOfMass&&center?.propertyType==SerializedPropertyType.Vector3)
+                    result["com"]=V(center.vector3Value);
                 var rotation=source.FindProperty("m_InertiaRotation");
+                if(!simulated&&!b.automaticInertiaTensor&&rotation?.propertyType==SerializedPropertyType.Quaternion)
+                    massRotation=rotation.quaternionValue;
                 if(rotation!=null&&rotation.propertyType==UnityEditor.SerializedPropertyType.Quaternion&&
                    !rotation.quaternionValue.Equals(b.automaticInertiaTensor?Quaternion.identity:b.inertiaTensorRotation))
                     result["savedInertiaRotation"]=V(rotation.quaternionValue);
             }
             if(inertia!=Vector3.zero||!b.automaticInertiaTensor)result["inertia"]=V(inertia);
-            if(b.inertiaTensorRotation!=Quaternion.identity)result["inertiaRotation"]=V(b.inertiaTensorRotation);
+            if(massRotation!=Quaternion.identity)result["inertiaRotation"]=V(massRotation);
             if(!b.automaticInertiaTensor)result["customInertia"]=true;
             if(b.includeLayers.value!=0)result["include"]=b.includeLayers.value;
             if(b.excludeLayers.value!=0)result["exclude"]=b.excludeLayers.value;

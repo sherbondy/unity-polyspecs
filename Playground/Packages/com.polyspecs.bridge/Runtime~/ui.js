@@ -595,18 +595,26 @@ function polyUI(M,S){
     }
     function route(n,name,data){
         if(!n||n.dead)return;
-        if(n.onScreen)S.actions.onScreen.route(n,name,data);
-        if(n.control?.$type==='UI.InputField'&&
+        if(n.onScreen&&!data.button)S.actions.onScreen.route(n,name,data);
+        if(!data.button&&n.control?.$type==='UI.InputField'&&
            (name==='OnPointerDown'||name==='OnBeginDrag'||name==='OnDrag'||name==='OnEndDrag'))
             text.call(n.control,name,data);
         if(!n.dead)S.hook(n,name,[data]);
     }
+    function pointerMove(n,data){
+        if(n.scripts.some(c=>c.$enabled&&S.doc.types?.[c.$type]?.OnPointerMove!=null))
+            route(n,'OnPointerMove',data);
+    }
     function hoverPath(p,next){
         const old=p.path||[],data=p.data;
+        if(data.delta&&(data.delta.x||data.delta.y))for(const n of old)pointerMove(n,data);
         if(old[0]===next[0])return;
         for(const n of old)if(!next.includes(n))route(n,'OnPointerExit',data);
         data.pointerEnter=gameObject(next[0]);
-        for(const n of next)if(!old.includes(n))route(n,'OnPointerEnter',data);
+        for(const n of next)if(!old.includes(n)){
+            route(n,'OnPointerEnter',data);
+            pointerMove(n,data);
+        }
         p.path=next;
     }
     function clearPress(p,canceled){
@@ -625,6 +633,10 @@ function polyUI(M,S){
         data.pointerPress=data.rawPointerPress=data.pointerDrag=null;data.dragging=0;
     }
     function cancel(p){
+        if(p.buttons){
+            for(const button of p.buttons)if(button)clearPress(button,true);
+            p.buttons=null;
+        }
         if(p.data){
             if(S.toolkit)S.toolkit.input.cancel(p.data);
             clearPress(p,true);hoverPath(p,[]);
@@ -632,12 +644,13 @@ function polyUI(M,S){
         p.hit=p.hover=p.capture=p.prevTip=p.data=p.owner=p.armed=p.clickOwner=null;
         p.direct=p.held=p.poke=false;
     }
-    function dispatchPointer(p,index,input,hit,down,up,ray,tip){
-        const data=p.data||(p.data={$type:'EventSystems.PointerEventData',button:0,pointerId:index,
+    function dispatchPointer(p,index,input,hit,down,up,ray,tip,button=0){
+        const data=p.data||(p.data={$type:'EventSystems.PointerEventData',button,pointerId:index,
             pressPosition:v2(),scrollDelta:v2(),clickCount:0,clickTime:0,dragging:0,eligibleForClick:0,
             pointerEnter:null,pointerPress:null,pointerDrag:null,rawPointerPress:null,pointerClick:null,
             pointerPressRaycast:{gameObject:null,worldPosition:v(),worldNormal:v(),screenPosition:v2(),distance:0}});
         const next=path(hit?.n),cam=at(S.doc.camera),space=S.canvasSpace;
+        if(navigation?.modules)navigation.modules.event(navigation.input(),data,index,input);
         const plane=hit?.n||p.drag;
         const point=hit?.point||space&&p.drag&&(ray||tip)&&project(p.drag,ray,tip)?.point;
         data.enterEventCamera=hit&&space?space.eventCamera(hit.n):null;
@@ -657,8 +670,9 @@ function polyUI(M,S){
             worldNormal:hit?rotate(S.world(hit.n).q,v(0,0,-1)):v(),distance:hit?.depth||0,screenPosition:xy};
         const scroll=p.owner?.uiScrollInput&&S.readers?S.readers.read(p.owner.uiScrollInput,'ReadValue'):null;
         const speed=S.doc.xr?.trackedScrollDeltaMultiplier??5;
-        data.scrollDelta=scroll?v2(scroll.x*speed,scroll.y*speed):v2();
-        const toolkit=S.toolkit?.input;
+        data.scrollDelta=scroll?v2(scroll.x*speed,scroll.y*speed):
+            !index&&navigation?.modules?navigation.modules.scroll(navigation.module())||v2():v2();
+        const toolkit=button?null:S.toolkit?.input;
         if(toolkit){
             const cap=toolkit.capture(index);
             const receiver=cap||hit?.n?.element;
@@ -667,7 +681,13 @@ function polyUI(M,S){
             data.$preventClick=false;
             if(receiver)toolkit.move(receiver,data);
         }
-        hoverPath(p,next);
+        if(button){
+            // All buttons use one hover path, but Unity gives each button
+            // its own press target, click sequence and drag capture.
+            data.pointerEnter=gameObject(next[0]);
+            data.scrollDelta=v2();
+            p.path=next;
+        }else hoverPath(p,next);
         if(data.scrollDelta.x||data.scrollDelta.y){
             const first=next.find(n=>scrolling?.ready(n.scroll)||handler([n],'OnScroll'));
             if(first){
@@ -679,7 +699,7 @@ function polyUI(M,S){
             const clickTarget=handler(next,'OnPointerClick',true);
             p.press=handler(next,'OnPointerDown',true)||clickTarget;
             p.clickOwner=clickTarget;p.drag=handler(next,'OnDrag');
-            if(scrolling&&!(p.capture&&slider(p.capture))){
+            if(!button&&scrolling&&!(p.capture&&slider(p.capture))){
                 const viewport=next.find(n=>n.scroll&&scrolling.ready(n.scroll));
                 if(viewport&&(!p.drag||next.indexOf(viewport)<=next.indexOf(p.drag))){
                     scrolling.begin(p,viewport.scroll,ray,tip);
@@ -699,7 +719,7 @@ function polyUI(M,S){
         }
         if(p.scroll&&p.scroll.c.$node!==p.drag)scrolling.end(p,true);
         if(p.drag&&!down&&(data.delta.x||data.delta.y||p.scroll)){
-            if(!data.dragging&&(!data.useDragThreshold||M.len(sub(data.position,data.pressPosition))>=(navigation?.threshold()??5))){
+            if(!data.dragging&&(!data.useDragThreshold||M.len(sub(data.position,data.pressPosition))>=(navigation?.threshold(data)??5))){
                 route(p.drag,'OnBeginDrag',data);
                 data.dragging=1;
                 if(p.press!==p.drag){route(p.press,'OnPointerUp',data);p.press=null;data.pointerPress=null;data.eligibleForClick=0}
@@ -722,6 +742,15 @@ function polyUI(M,S){
             p.clickOwner=null;data.eligibleForClick=0;data.pointerClick=null;
         }
     }
+    function auxiliary(p,index,input,hit,ray,button,held,pressed){
+        if(!pressed&&!held&&!p.buttons?.[button]?.held)return;
+        if(!p.buttons)p.buttons=[];
+        const state=p.buttons[button]||(p.buttons[button]={});
+        const down=!state.held&&(held||pressed);
+        const up=(state.held||down)&&!held;
+        state.held=held;
+        dispatchPointer(state,index,input,hit,down,up,ray,null,button);
+    }
     function sample(index,input){
         const p=slots[index];
         if(!input||!input.Tracked||input.Canceled){cancel(p);return}
@@ -731,7 +760,7 @@ function polyUI(M,S){
             (!x.config.nearFar||S.rig?.far(x)));
         if(candidates.length&&(!active.length||S.doc.xr?.uiInput===false||candidates.some(x=>x.selected&&!x.panelTarget&&x.config.blockUI!==false))){cancel(p);return}
         let ray=input.Ray;
-        const joint=index>0&&index<=2&&S.spatial?.pose(index,10);
+        const joint=!input.actionRay&&index>0&&index<=2&&S.spatial?.pose(index,10);
         const tip=joint?joint.position:null;
         // A near hit wins over a ray for the same hand. The active pointer owns
         // the press until release, even if the fingertip leaves the button.
@@ -815,30 +844,52 @@ function polyUI(M,S){
             const prev=p.capture;p.capture=null;
             if(prev&&p.hover===prev&&!p.data?.$preventClick)click(prev);
         }
+        if(input.pointerType===1){
+            auxiliary(p,index,input,candidate,ray,1,input.RightHeld,input.RightDown);
+            auxiliary(p,index,input,candidate,ray,2,input.MiddleHeld,input.MiddleDown);
+        }
     }
     // Slots 0, 1 and 2 are the primary pointer and tracked hands. Other
     // Lens contacts must retain independent hover, press and drag owners.
     // Project each contact from its own viewport point, never the most
     // recent primary ray. Handle a release and slot reuse in the same tick.
     const touchQueue=[],touchPositions=new Map();
-    function contact(slot,x,y,held,canceled){
+    function contact(slot,x,y,held,canceled,id,index,primary,pressure){
         if(!Number.isInteger(slot)||slot<3||slot>12||!Number.isFinite(x)||!Number.isFinite(y))return;
         if(touchQueue.length>=256&&held)return;
-        touchQueue.push({slot,x,y,held,canceled});
+        touchQueue.push({slot,x,y,held,canceled,id,index,primary,pressure});
     }
     function touches(){
+        const module=navigation?.modules&&navigation.input();
         if(!touchQueue.length&&!touchPositions.size)return;
         const cam=at(S.doc.camera);
         function dispatch(t){
             const {slot,x,y,held,canceled}=t;
             while(slots.length<=slot)slots.push({});
             const p=slots[slot];
-            if(!canceled&&cam&&graphics.size){
-                const ray=S.call('Camera','ViewportPointToRay',S.component(cam,'Camera'),[v(x,y,0)]);
-                sample(slot,{Tracked:true,Held:held,Down:held&&!p.held,Ray:ray,Viewport:v2(x,y),screenDirect:true});
+            if(module&&t.ended){
+                touchPositions.delete(slot);
+                cancel(p);
+                return;
             }
-            if(!held||canceled||!cam||!graphics.size){touchPositions.delete(slot);cancel(p)}
-            else {t.frame=S.time.frameCount;touchPositions.set(slot,t)}
+            if(!canceled&&cam&&graphics.size){
+                if(module){
+                    const input=t.frame==null?t.input:navigation.modules.contact(module,t,cam);
+                    if(!navigation.modules.allowed(module,slot)){
+                        cancel(p);touchPositions.delete(slot);
+                        return;
+                    }
+                    if(input&&p.data&&p.data.touchId!==input.touchId)cancel(p);
+                    sample(slot,input);
+                }else{
+                    const ray=S.call('Camera','ViewportPointToRay',S.component(cam,'Camera'),[v(x,y,0)]);
+                    sample(slot,{Tracked:true,Held:held,Down:held&&!p.held,Ray:ray,Viewport:v2(x,y),screenDirect:true});
+                }
+            }
+            // InputSystemUIInputModule retains the raycast until the frame
+            // following release. Cancellation never generates a click.
+            if(!held&&!module||canceled||!cam||!graphics.size){touchPositions.delete(slot);cancel(p)}
+            else {t.frame=S.time.frameCount;t.ended=!held;touchPositions.set(slot,t)}
         }
         const count=touchQueue.length;
         for(let i=0;i<count;i++)dispatch(touchQueue[i]);
@@ -850,7 +901,21 @@ function polyUI(M,S){
         if(text)text.tick();
         if(!graphics.size){touches();for(const p of slots)if(p.hit||p.capture||p.owner)cancel(p);return}
         if(menu&&!usable(menu.owner))hide();
-        if(S.spatial)for(let i=0;i<3;i++)sample(i,S.spatial.slots[i]);
+        const module=navigation?.modules&&navigation.input();
+        if(module){
+            const cam=at(S.doc.camera),api=navigation.modules;
+            api.claim(module,0,api.primary(module,S.spatial?.slots[0],cam));
+            if(S.spatial)for(let i=1;i<3;i++){
+                const owns=interactors.some(x=>x?.config.source===i);
+                api.claim(module,i,api.tracked(module,S.spatial.slots[i],i,owns));
+            }
+            if(cam)for(const t of touchQueue)if(!t.canceled){
+                t.input=api.contact(module,t,cam);
+                api.claim(module,t.slot,t.input,true);
+            }
+            for(let i=0;i<(S.spatial?3:1);i++)
+                sample(i,api.allowed(module,i)?module.previousPointers[i]:null);
+        }else if(S.spatial)for(let i=0;i<3;i++)sample(i,S.spatial.slots[i]);
         else{
             const cam=at(S.doc.camera);
             if(cam||lastRay){

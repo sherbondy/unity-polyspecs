@@ -800,6 +800,7 @@ namespace PolySpecs.Editor
             if(scene?.data["decimal"]!=null)js.AppendLine(Source("decimal.js"));
             if(scene?.data["types"]?["$reflection"]!=null)js.AppendLine(Source("typeInfo.js"));
             if(scene?.data["types"]?["$members"]!=null)js.AppendLine(Source("memberInfo.js"));
+            if(scene?.data["expressions"]!=null)js.AppendLine(Source("expressions.js"));
             if(scene?.data["webOrigins"] is JArray origins){
                 js.AppendLine(Source("webValues.js"));
                 js.AppendLine(Source("webForms.js"));
@@ -911,6 +912,7 @@ namespace PolySpecs.Editor
             if(live||scene?.data["pictures"]!=null)js.AppendLine(Source("pictures.js"));
             if(scene?.data["choices"]!=null)js.AppendLine(Source("choices.js"));
             if(live||scene?.data["ui"]!=null)js.AppendLine(Source("ui.js"));
+            if(!live&&scene?.data["moduleInput"]!=null)js.AppendLine(Source("moduleInput.js"));
             if(!live&&scene?.data["ui"]!=null)js.AppendLine(Source("navigation.js"));
             if(live||scene?.data["clip"]!=null||scene?.data["targets"]!=null)js.AppendLine(Source("clipping.js"));
             if(scene?.data["scroll"]!=null)js.AppendLine(Source("scroll.js"));
@@ -933,6 +935,9 @@ namespace PolySpecs.Editor
             }
             if(scene?.data["bindingDetails"]!=null)js.AppendLine(Source("actionBindings.js"));
             if(scene?.data["rebind"]!=null)js.AppendLine(Source("rebinding.js"));
+            if(scene?.data["inputValues"]!=null)js.AppendLine(Source("inputValues.js"));
+            if(scene?.data["inputLayouts"]!=null)js.AppendLine(Source("inputLayouts.js"));
+            if(scene?.data["actionParameters"]!=null)js.AppendLine(Source("actionParameters.js"));
             if(scene?.data["players"]!=null)js.AppendLine(Source("players.js"));
             if(scene?.data["inputUsers"]!=null)js.AppendLine(Source("inputUsers.js"));
             if(scene?.data["inputProcessors"]!=null)js.AppendLine(Source("inputProcessors.js"));
@@ -1221,6 +1226,7 @@ namespace PolySpecs.Editor
             opts.screenDistance=float.Parse(Option("-polyScreenDistance","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.screenWidth=float.Parse(Option("-polyScreenWidth","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.screenPoke=bool.Parse(Option("-polyScreenPoke","true"));
+            opts.transparentScreen=bool.Parse(Option("-polyTransparentScreen","false"));
             opts.screenControls=(ScreenControls)Enum.Parse(typeof(ScreenControls),Option("-polyControls","Adaptive"),true);
             opts.screenKeys=Option("-polyKeys","");
             opts.includeBuildScenes=bool.Parse(Option("-polyBuildScenes","false"));

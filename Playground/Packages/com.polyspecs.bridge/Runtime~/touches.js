@@ -24,7 +24,7 @@ function polyTouches(M,S,settings,screen,control){
     const current=()=>S.time.frameCount;
     const elapsed=()=>S.time.unscaledTime;
     const diff=(a,b)=>v2(a.x-b.x,a.y-b.y);
-    const width=S.doc.viewportWidth||1280,height=()=>Math.round(width/(S.doc.aspect||1.5));
+    const height=()=>Math.round(S.screen.width/(S.doc.aspect||1.5));
     const zero=v2();
     function end(source){
         const p=links.get(source);
@@ -67,7 +67,7 @@ function polyTouches(M,S,settings,screen,control){
         // committed lifetimes once, and discard any that never reached a game.
         events.length=0;links.clear();
         for(const c of byFinger)if(live(c)){
-            events.push({id:c.touchId,source:c.source,phase:Canceled,x:c.position.x/width,
+            events.push({id:c.touchId,source:c.source,phase:Canceled,x:c.position.x/S.screen.width,
                 y:c.position.y/height(),pressure:0,lost:true});
         }
         active=[];legacy=[];recent=[];inUse=events.length>0;
@@ -85,10 +85,9 @@ function polyTouches(M,S,settings,screen,control){
     }
     function write(e){
         const began=e.phase===Began;
-        if(e.source>=3&&S.ui)S.ui.contact(e.source,e.x,e.y,began||e.phase===Moved,e.phase===Canceled);
         const i=byFinger.findIndex(c=>began?!live(c):live(c)&&c.touchId===e.id);
         if(i<0)return;
-        const now=elapsed(),c=byFinger[i],point=v2(e.x*width,e.y*height());
+        const now=elapsed(),c=byFinger[i],point=v2(e.x*S.screen.width,e.y*height());
         if(began){
             c.startTime=now;c.startPosition=point;c.down=current();c.index=i;
             c.delta=zero;c.source=e.source;c.touchId=e.id;
@@ -96,6 +95,8 @@ function polyTouches(M,S,settings,screen,control){
         }else{
             c.delta=v2(c.delta.x+(point.x-c.position.x),c.delta.y+(point.y-c.position.y));
         }
+        if(e.source>=3&&S.ui)S.ui.contact(e.source,e.x,e.y,began||e.phase===Moved,e.phase===Canceled,
+            e.id,i,primary===e.id,e.pressure);
         c.deltaTime=began?0:now-c.time;
         c.position=point;c.phase=e.phase;c.pressure=e.pressure;c.time=now;
         c.isTap=false;
@@ -312,7 +313,7 @@ function polyTouches(M,S,settings,screen,control){
     }
     function gestureSlots(){
         return byFinger.map(c=>({Source:c.touchId,Held:live(c),Tracked:!!c.phase,Canceled:c.phase===Canceled,
-            Viewport:v2(c.position.x/width,c.position.y/height()),Up:c.up===current()}));
+            Viewport:v2(c.position.x/S.screen.width,c.position.y/height()),Up:c.up===current()}));
     }
     return {tick,input,sample,end,read,call,stamp,suspend,gestureSlots,source:name=>raw(name).source,get revision(){return revision},get simulateMouse(){return asMouse}};
 }

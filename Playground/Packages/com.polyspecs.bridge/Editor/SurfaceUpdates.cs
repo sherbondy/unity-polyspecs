@@ -63,7 +63,7 @@ namespace PolySpecs.Editor
             if(indexed.Count!=0)record["indexed"]=indexed;
             for(int i=0;i<parts.Count;i++){
                 var part=parts[i];
-                if((bool?)part["lit"]!=true)continue;
+                if((bool?)part["lit"]!=true||(bool?)part["basicForward"]==true)continue;
                 var values=(JObject)indexed[((int?)part["slot"]??i).ToString()]??global;
                 if(values!=null&&(values["@_BumpMap"]!=null||values["@_MetallicGlossMap"]!=null||values["@_OcclusionMap"]!=null||
                     values["@_AlphaClip"]!=null||values["@_EmissionMap"]!=null)){

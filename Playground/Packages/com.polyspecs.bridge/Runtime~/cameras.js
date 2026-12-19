@@ -675,5 +675,5 @@ function polyCameras(M,S){
         if(name.startsWith('get_'))return x[name.slice(4)]||0;
         x[name.slice(4)]=args[0];
     }
-    return {grid,attachGrid,gridCall,call,init,all,invalidate,enabled,xr,scaleCall,scales,obscurance,prepareViews,extension,additional,automatic,hydrate,snapshot,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels};
+    return {grid,attachGrid,gridCall,call,init,all,adjust,invalidate,enabled,xr,scaleCall,scales,obscurance,prepareViews,extension,additional,automatic,hydrate,snapshot,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels};
 }

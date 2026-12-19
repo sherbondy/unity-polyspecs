@@ -17,6 +17,7 @@ import {checkSummary} from '../tools/release-summary.mjs';
 import {clothFrames} from '../tools/cloth-traces.mjs';
 import {checkManual} from './check-manual.mjs';
 import {recordings} from './recordings.mjs';
+import {verifyRemapping,verifyInputValues} from '../tools/remapping.mjs';
 import {verifyComposition,verifyKeyLayout} from '../tools/composition.mjs';
 import {verifyBadge} from '../tools/badge.mjs';
 import {verifyControls} from '../tools/managed-controls.mjs';
@@ -215,6 +216,20 @@ assert(get('/bindings/unityengine-xr-interaction-toolkit-interactors/index.html'
 assert(get('/controls/index.html').includes('data-updraft'));
 assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
+    const page=get('/input-menus/index.html');
+    assert(page.includes('data-control-demo')&&page.includes('src="/assets/input-menus.js"'));
+    const demo=JSON.parse(page.match(/<script type="application\/json" data-samples>(.*?)<\/script>/)[1]);
+    const game=verifyRemapping(json('/reports/remapping.json'));
+    verifyInputValues(json('/reports/parameters.json'));
+    for(const name of ['remapping','parameters']){
+        assert(page.includes('/reports/'+name+'-reference.json')&&page.includes('/reports/'+name+'.json'));
+        assert.deepEqual(json('/reports/'+name+'-reference.json'),JSON.parse(readFileSync('Validation/'+name+'.json','utf8')));
+    }
+    assert.equal(demo.length,25);
+    assert.deepEqual(demo.map(s=>s.unity),json('/reports/remapping-reference.json').frames);
+    assert.deepEqual(demo.map(s=>s.lens),game.comparison.observed.frames);
+}
+{
     const page=get('/composition/index.html');
     assert(page.includes('data-typing')&&page.includes('data-keys')&&page.includes('src="/assets/composition.js"'));
     assert.equal((page.match(/<option value="\d+" data-name=/g)||[]).length,126);
@@ -242,7 +257,7 @@ assert(get('/performance/index.html').includes('FrameTimingManager'));
     assert(records,'Recordings are missing from the performance guide');
     const sets=JSON.parse(records[1]);
     assert.deepEqual(sets,JSON.parse(JSON.stringify(recordings().sets)));
-    assert.deepEqual(sets.map(s=>s.rows.length),[8,8,6,6,7,10,6,94]);
+    assert.deepEqual(sets.map(s=>s.rows.length),[8,8,6,6,7,10,6,4,94]);
     assert.equal((page.match(/data-flight data-series=/g)||[]).length,2);
     const reports=new Map();
     for(const {rows} of sets)for(const {report,first,entries,summary} of rows){
@@ -252,7 +267,7 @@ assert(get('/performance/index.html').includes('FrameTimingManager'));
         assert.equal(summary.count,entries.length);
         assert(summary.slowest>=1&&summary.slowest<=entries.length);
     }
-    assert.equal(reports.size,26);
+    assert.equal(reports.size,28);
 }
 assert(get('/bindings/unityengine/index.html').includes('Quality and diagnostics'));
 for(const [slug,poses,size,bound] of [['controls',46,59,1.2e-7],['sockets',10,26,0],['focus',25,28,0]]){

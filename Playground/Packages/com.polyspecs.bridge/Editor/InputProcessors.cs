@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using System.Linq;
 using Newtonsoft.Json.Linq;
 using UnityEngine.InputSystem;
 using static PolySpecs.Editor.Format;
@@ -9,6 +10,58 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         internal bool UsesInputProcessors { get; private set; }
+
+        // Expression trees are data. Retain exact CLR signatures for the
+        // delegate rather than treating all Func<T, TResult> types as equal.
+        string LambdaSignature(MethodBase method)
+        {
+            if(!method.IsGenericMethod)
+                throw new NotSupportedException("Use a concrete delegate type with Expression.Lambda<TDelegate>.");
+            var target=method.GetGenericArguments()[0];
+            var invoke=target.GetMethod("Invoke");
+            if(invoke==null||invoke.GetParameters().Any(p=>p.ParameterType.IsByRef))
+                throw new NotSupportedException("A closed delegate with value parameters is required.");
+            var signature=new JObject{
+                {"delegate",Descriptor(target)},
+                {"result",Descriptor(invoke.ReturnType)},
+                {"parameters",new JArray(invoke.GetParameters().Select(p=>Descriptor(p.ParameterType)))},
+                {"signature",new JArray(method.GetParameters().Select(p=>TypeKey(p.ParameterType)))}
+            };
+            return signature.ToString(Newtonsoft.Json.Formatting.None);
+        }
+
+        string ParameterSignature(MethodBase method)
+        {
+            var args=method.GetGenericArguments();
+            var source=args[0];
+            var value=args[1];
+            if(value.IsEnum)value=Enum.GetUnderlyingType(value);
+            if(!value.IsPrimitive||value==typeof(IntPtr)||value==typeof(UIntPtr))
+                throw new NotSupportedException("Input parameter values require a primitive or enum storage type.");
+            // Processors can be registered or replaced by player code. Look
+            // them up in the running registry when the expression is used.
+            string kind="invalid",registration=null;
+            if(typeof(InputProcessor).IsAssignableFrom(source)){
+                kind="processor";
+                UsesInputProcessors=true;
+                InputProcessorType(source);
+            }else if(typeof(IInputInteraction).IsAssignableFrom(source)){
+                kind="interaction";
+                foreach(var name in InputSystem.ListInteractions())
+                    if(InputSystem.TryGetInteraction(name)==source){registration=name;break;}
+            }else if(typeof(InputBindingComposite).IsAssignableFrom(source)){
+                kind="composite";
+                foreach(var name in new[]{"1DAxis","2DVector","3DVector","ButtonWithOneModifier",
+                    "ButtonWithTwoModifiers","OneModifier","TwoModifiers"})
+                    if(InputSystem.TryGetBindingComposite(name)==source){registration=name;break;}
+            }
+            if(kind=="interaction"||kind=="composite")
+                if(registration==null)throw new NotSupportedException("No exported "+kind+" registration for "+source.FullName);
+            var signature=new JObject{
+                {"source",TypeKey(source)},{"kind",kind},{"registration",registration},{"result",TypeKey(value)}
+            };
+            return signature.ToString(Newtonsoft.Json.Formatting.None);
+        }
 
         // Keep the player's own processor and constructor, including inherited
         // implementations and parameters. Registration names and ordering are

@@ -2,6 +2,7 @@
 // from the individual hover/press states of both hands.
 function polyNavigation(M,S,controls,slots,usable,text){
     const {v,rotate,inv,dot,unit,add,mul,sub}=M;
+    const modules=S.doc.moduleInput?polyModuleInput(M,S,slots):null;
     const systems=[],directions=['Left','Up','Right','Down'];
     const axes=[v(-1),v(0,1),v(1),v(0,-1)];
     const game=n=>S.component(n,'GameObject');
@@ -21,6 +22,8 @@ function polyNavigation(M,S,controls,slots,usable,text){
             n.components['EventSystems.BaseInputModule']=module;
             c.currentInputModule=module;
             module.eventSystem=c;
+            if(modules&&source.module==='InputSystem.UI.InputSystemUIInputModule'&&raw.moduleInput)
+                modules.attach(n,c,module);
         }
         systems.push(c);
     }
@@ -32,6 +35,7 @@ function polyNavigation(M,S,controls,slots,usable,text){
     }
     function hydrate(n,map){
         const system=n.components['EventSystems.EventSystem'];
+        if(n.uiModule)modules.hydrate(n,map);
         if(system)system.firstSelectedGameObject=game(S.map[map(n.raw.events.first)]);
         if(n.control)hydrateControl(n.control,map);
     }
@@ -81,8 +85,10 @@ function polyNavigation(M,S,controls,slots,usable,text){
     function press(nodes,data){
         const target=nodes.find(n=>n.control||n.triggers?.some(c=>c.$enabled)||n.scripts.some(s=>s.$enabled&&S.doc.types?.[s.$type]?.OnSelect!==undefined));
         const c=target?.control;
-        if(c&&usable(c)&&c.nav.mode!==0)select(c,data,false);
-        else if(current()?.currentSelectedGameObject!==game(target))select(null,data,false);
+        if(!data.button&&c&&usable(c)&&c.nav.mode!==0)select(c,data,false);
+        else if((target||current()?.currentInputModule?.deselectOnBackgroundClick!==false&&
+            current()?.currentInputModule?.deselectOnBackgroundClick!==0)&&
+            current()?.currentSelectedGameObject!==game(target))select(null,data,false);
     }
     function check(tick=false){
         const sys=current();
@@ -93,15 +99,20 @@ function polyNavigation(M,S,controls,slots,usable,text){
                 choose(sys,sys.firstSelectedGameObject,null,true);
         }
         const n=sys.currentSelectedGameObject?.$node;
-        if(!n)return;
-        if(!S.active(n)||n.control&&!usable(n.control))choose(sys,null,null,false);
-        else if(tick){
+        const m=sys.$node.uiModule;
+        if(m&&m!==sys.currentInputModule)return;
+        let used=false;
+        if(n&&(!S.active(n)||n.control&&!usable(n.control)))choose(sys,null,null,false);
+        else if(n&&tick){
             const data=base();
             if(n.control?.$type==='UI.InputField')text.call(n.control,'OnUpdateSelected',data);
             S.hook(n,'OnUpdateSelected',[data]);
+            used=data.used;
         }
+        if(tick&&m)modules.process(m,used);
     }
     function dispose(n){
+        if(n.uiModule)modules.dispose(n);
         const i=systems.findIndex(x=>x.$node===n);
         if(i!==-1)systems.splice(i,1);
         for(const s of systems){
@@ -149,7 +160,9 @@ function polyNavigation(M,S,controls,slots,usable,text){
                     return x.$node.components['EventSystems.BaseInput']||S.attach(x.$node,'EventSystems.BaseInput');
                 case 'get_inputOverride':return x.inputOverride||null;
                 case 'set_inputOverride':x.inputOverride=a;return;
-                case 'IsPointerOverGameObject':return +!!slots[pointer===-1?0:pointer]?.hit;
+                case 'IsPointerOverGameObject':
+                    if(x.$node.uiModule===x)return modules.call(name,x,args);
+                    return +!!slots[pointer===-1?0:pointer]?.hit;
                 case 'IsModuleSupported':return 1;
                 case 'ShouldActivateModule':return +(x.$enabled&&S.active(x.$node));
                 case 'ActivateModule':x.eventSystem.currentInputModule=x;return;
@@ -169,6 +182,7 @@ function polyNavigation(M,S,controls,slots,usable,text){
             if(name==='SetSelectedGameObject')return choose(x,a,b,true);
             if(name==='IsPointerOverGameObject'){
                 const i=a??-1;
+                if(x.$node.uiModule)return modules.call(name,x.$node.uiModule,[i]);
                 return +!!slots[i===-1?0:i]?.hit;
             }
             if(name==='get_alreadySelecting')return +!!x.alreadySelecting;
@@ -191,7 +205,18 @@ function polyNavigation(M,S,controls,slots,usable,text){
         if(name==='Select')return select(c);
         if(name==='OnMove'){
             const dir=['Left','Up','Right','Down'][a.moveDir];
-            const dest=dir&&neighbour(c,dir);
+            const range=c.$type==='UI.Slider'||c.$type==='UI.Scrollbar';
+            const horizontal=a.moveDir===0||a.moveDir===2;
+            const along=range&&horizontal===(c.direction<2);
+            // On its own axis the automatic Slider/Scrollbar consumes
+            // movement. An explicit neighbour can still take the focus.
+            const dest=dir&&(!along||c.nav.mode===4)&&neighbour(c,dir);
+            if(dir&&along&&!dest&&usable(c)){
+                const step=c.$type==='UI.Scrollbar'?
+                    (c.config.steps>1?1/(c.config.steps-1):.1):c.whole?1:(c.max-c.min)*.1;
+                const up=a.moveDir===1||a.moveDir===2;
+                return S.ui.call(c.$type,'set_value',c,[c.value+(up!==!!(c.direction&1)?step:-step)]);
+            }
             if(dest&&valid(dest))choose(current(),game(dest.$node),a,false);
             return;
         }
@@ -201,7 +226,12 @@ function polyNavigation(M,S,controls,slots,usable,text){
         if(name.startsWith('FindSelectableOn'))return publicControl(neighbour(c,name.slice(16)));
         throw Error('Unsupported navigation API '+type+'.'+name);
     }
-    return {attach,create,hydrate,hydrateControl,press,dispose,check,select,call,
-        threshold:()=>current()?.pixelDragThreshold??5,
+    return {attach,create,hydrate,hydrateControl,press,dispose,check,select,call,modules,
+        module:()=>current()?.currentInputModule,
+        input:()=>current()?.$node.uiModule,
+        threshold:data=>{
+            const sys=current(),scale=data?.pointerType===3?sys?.currentInputModule?.trackedDeviceDragThresholdMultiplier:1;
+            return (sys?.pixelDragThreshold??5)*Math.sqrt(Math.max(0,scale??1));
+        },
         selected:c=>current()?.currentSelectedGameObject?.$node===c.$node};
 }

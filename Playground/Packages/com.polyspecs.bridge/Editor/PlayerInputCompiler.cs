@@ -52,6 +52,7 @@ namespace PolySpecs.Editor
             var record=new JObject{{"asset",asset?new JValue(inputs.Asset(asset)):JValue.CreateNull()},{"defaultMap",player.defaultActionMap},
                 {"enabled",player.enabled},{"neverAuto",player.neverAutoSwitchControlSchemes},{"scheme",player.defaultControlScheme},{"notifications",(int)player.notificationBehavior}};
             if(player.camera)record["camera"]=Reference(player.camera,path);
+            if(player.uiInputModule)record["uiInputModule"]=Reference(player.uiInputModule,path);
             void Save(string key,UnityEngine.Events.UnityEventBase evt,string property){
                 if(evt!=null&&evt.GetPersistentEventCount()!=0)
                     record[key]=Callbacks(path+"."+key,evt,player,property);

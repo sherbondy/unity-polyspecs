@@ -42,7 +42,7 @@ try{
     const result=regatta||ascent?await (await import('./game-window.mjs')).followGame(logs,
         ascent?'three switches, Level2 movement PASS':'4 new boats, throttle PASS',windowMs,ascent?'Ascent':'Race',observing?folder:null):
         logs({mode:'refresh',maxWindowMs:windowMs,untilText:waitFor||'60 frames |',
-            ...(/^surface-/.test(label)||label==='badge'||label==='composition'||label==='keylayout'||label==='tide-bell'||label==='tide-import'?{quietWindowMs:-1}:{})});
+            ...(/^surface-/.test(label)||label==='parameters'||label==='remapping'||label==='badge'||label==='composition'||label==='keylayout'||label==='tide-bell'||label==='tide-import'?{quietWindowMs:-1}:{})});
     const warnings=result.errors.filter(e=>e.startsWith('W '));
     const errors=result.errors.filter(e=>!e.startsWith('W '));
     const source=/^(?:source|render)-[a-z0-9]+$/.test(label)&&report.packageId==='dev.polyspecs.tests.'+label.replace('-','');
@@ -63,7 +63,7 @@ try{
     const cueSheet=label==='cue-sheet';
     const spritePress=label==='sprite-layers'||label==='sprite-default';
     const harbor=label==='tide-bell'||label==='tide-import';
-    const textTrial=label==='badge'||label==='composition'||label==='keylayout';
+    const textTrial=label==='parameters'||label==='remapping'||label==='badge'||label==='composition'||label==='keylayout';
     const prints=textTrial||harbor||surface||cueSheet||spritePress||source||cloth||timing||boardTiming||wellTiming||measurePhysics||rallyTiming||effectorSteps?projectPrints(result,waitFor):result.prints;
     const lines=prints.filter(p=>p.includes('[PolySpecs]')).map(p=>p.slice(p.indexOf('[PolySpecs]')+11).trim());
     // Pixel and pose transfers contain large private samples. Keep failure
@@ -139,6 +139,12 @@ try{
         const solver=solverMessages(prints);
         proof.comparison={...physicsSummary(prints,scenes.map(row=>row.name)),solver,sources:Object.fromEntries(
             sources.map(k=>[k,hash(readFileSync('Validation/'+k))]))};
+    }
+    if(label==='remapping'||label==='parameters'){
+        assert.equal(waitFor,label==='remapping'?'Remap finished':'Parameter survey finished');
+        assert(!result.rotated&&result.untilTextSeen,'Incomplete Simulator run');
+        const {captureRemapping}=await import('./remapping.mjs');
+        captureRemapping(prints,proof,folder);
     }
     if(label==='composition'||label==='keylayout'){
         assert.equal(waitFor,label==='composition'?'Text concluded':'Layout concluded');

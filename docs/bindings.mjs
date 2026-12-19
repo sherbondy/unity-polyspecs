@@ -479,7 +479,11 @@ export function bindingPages(page,index,evidence=JSON.parse(readFileSync('Valida
             name.startsWith('UnityEngine.XR.Interaction.Toolkit')?
             'See <a href="/controls/#keep-focus-after-release">focus by hand group</a>, <a href="/controls/#fly-updraft">custom instruments</a> and <a href="/rigs/">using a sample rig</a>.':
             name==='UnityEngine.InputSystem'?
-            'See <a href="/input/">input mapping</a>, <a href="/composition/">key lookup and composition</a>, <a href="/rebinding/">runtime rebinding</a> and <a href="/touch/">hand-driven touch</a>.':
+            'See <a href="/input/">input mapping</a>, <a href="/composition/">key lookup and composition</a>, <a href="/rebinding/">runtime rebinding</a>, <a href="/input-menus/#adjust-sensitivity">sensitivity settings</a> and <a href="/touch/">hand-driven touch</a>.':
+            name==='UnityEngine.InputSystem.UI'?
+            'Connect an <a href="/input-menus/#connect-the-actions">Input System UI Input Module</a>. <a href="/input-menus/#follow-a-control-into-play">Follow a rebinding</a> from the menu into gameplay.':
+            name==='UnityEngine.InputSystem.Utilities'?
+            'Use <a href="/input-menus/#adjust-sensitivity">typed parameter overrides</a> to change a processor for selected bindings.':
             name==='UnityEngine.InputSystem.LowLevel'?
             'Follow <a href="/composition/#listen-for-drafts-and-commits">IMECompositionString events</a> from an active keyboard.':
             title==='Unity Editor'?'Only the listed scene reference calls are available. The Unity Editor runs on your computer.':

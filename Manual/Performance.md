@@ -63,7 +63,12 @@ Choose a recording and a stage. The blue bars show complete frame intervals. The
 | [Dusk Rally with native Box2D](../Validation/simulator/rally-native.json) | Drive and park | 30.08 fps | 35.30 ms | 3.16 ms | Average only |
 | [Dusk Rally with script Box2D](../Validation/simulator/rally-script.json) | Drive and park | 29.85 fps | 37.01 ms | 5.08 ms | Neither |
 | [Gem Hunter Match](../Validation/simulator/gem-pace.json) | Play the first move | 29.97 fps | 35.92 ms | 9.98 ms | Neither |
-| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.05 fps | 36.66 ms | 2.48 ms | Average only |
+| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.01 fps | 35.73 ms | 2.27 ms | Average only |
+| [Rebinding UI](../Validation/simulator/remapping.json) | Remap, reset and play | 30.03 fps | 36.08 ms | 6.53 ms | Average only |
+| [Input parameters](../Validation/simulator/parameters.json) | Check 70 values | 29.99 fps | 34.98 ms | 0.28 ms | Neither |
+| [IME Input](../Validation/simulator/composition.json) | Compose and commit | 29.92 fps | 36.64 ms | 0.86 ms | Neither |
+| [Keyboard layout](../Validation/simulator/keylayout.json) | Read 126 keys | 29.12 fps | 36.22 ms | 0.70 ms | Neither |
+| [TMP validation](../Validation/simulator/badge.json) | Validate three fields | just under 30 fps | 39.98 ms | 6.98 ms | Neither |
 | [Tide Bell](../Validation/simulator/tide-bell.json) | Two rounds and restart | 30.08 fps | 34.99 ms | 1.44 ms | Average only |
 | [Tide Bell from Package Manager](../Validation/simulator/tide-import.json) | Two rounds and restart | 30.03 fps | 35.53 ms | 1.39 ms | Average only |
 | [Single placement](../Validation/simulator/surface-single.json) | Three controlled hits | 30.06 fps | 35.20 ms | 1.02 ms | Average only |
@@ -76,7 +81,9 @@ To try the same comparison, use [Dusk Rally](Physics.md#park-at-a-checkpoint). D
 
 In [Gem Hunter Match](Projects.md#gem-hunter-match), select **Play the first move**, then choose **Slowest**. The measurement includes the cascade and the search for the next legal move. Compare that interval with **Open the board** to separate startup costs from recurring work.
 
-In [Lightwell](Lightwell.md), use **Hint, undo and reset** to inspect feedback, then select the third puzzle. Compare time in the bridge with the duration of the full frame. This recording uses 15 ray selections and 15 direct pokes. It includes all three solved boards and the return to puzzle one.
+In [Lightwell](Lightwell.md), use **Hint, undo and reset** to inspect feedback, then select the third puzzle. The table uses **Play all three boards**, from the first controls through the replay command. **Entire recording** includes startup. The run uses 15 ray selections and 15 direct pokes.
+
+Under **Input System menus**, select **Change controls** and compare the [rebinding steps](InputMenus.md) with the frame chart. **Check parameters** runs the separate 70-value survey. The table excludes the first 24 intervals for each run. Select the corresponding option with startup to see the full recording.
 
 [Keyboard and text](Composition.md) uses simulated callbacks. IME Input excludes 24 warmup intervals. The key lookup and validator windows start with the first interval and cover 126 and 135 intervals respectively. None met both timing targets. The validator run averaged just under 30 fps before rounding.
 

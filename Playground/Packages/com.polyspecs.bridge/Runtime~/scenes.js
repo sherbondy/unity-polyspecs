@@ -76,7 +76,7 @@ function polyScenes(M,S){
         if(active===scene)return 1;
         const previous=active;active=scene;
         S.harmonics?.use(scene);
-        for(const k of ['name','scale','offset','origin','rotation','followCamera','followViewer','camera','fov','aspect','ortho','display','screenDistance','screenWidth','screenPoke','pointerOnly','dt'])
+        for(const k of ['name','scale','offset','origin','rotation','followCamera','followViewer','camera','fov','aspect','ortho','display','screenDistance','screenWidth','screenPoke','transparentScreen','pointerOnly','dt'])
             doc[k]=k==='camera'?scene.camera:scene.entry[k];
         S.time.fixedDeltaTime=doc.dt;
         S.time.loadedAt=S.time.time;

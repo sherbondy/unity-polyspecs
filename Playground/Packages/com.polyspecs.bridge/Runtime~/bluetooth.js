@@ -15,6 +15,14 @@ function polyBluetooth(log,open){
     const clamp=(x,max=1)=>Number.isFinite(x)?Math.max(0,Math.min(max,x)):0;
     function reset(next){
         id=next;changed=true;state={rawSticks:true,leftStick:[0,0],rightStick:[0,0],dpad:[0,0]};
+        const type=controllers.get(id)?.type,t=g?.ControllerType;
+        if(t&&type!=null){
+            if(type===t.PS3)state.layout='DualShock3GamepadHID';
+            else if(type===t.PS4)state.layout='DualShock4GamepadHID';
+            else if(type===t.PS5)state.layout='DualSenseGamepadHID';
+            else if(type===t.Xbox360||type===t.XboxOne)state.layout='XInputController';
+            else if(type===t.NintendoSwitchPro)state.layout='SwitchProControllerHID';
+        }
     }
     function choose(){
         if(id===null||!controllers.has(id))reset(controllers.keys().next().value??null);

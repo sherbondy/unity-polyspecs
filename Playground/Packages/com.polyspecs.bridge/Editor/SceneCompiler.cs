@@ -360,6 +360,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesSpawn)data["spawn"]=true;
                 if(scripts.UsesCivilTime)data["civilTime"]=scripts.DatePatterns();
                 if(scripts.UsesNumbers)data["numbers"]=true;
+                if(scripts.UsesExpressions)data["expressions"]=true;
                 if(scripts.UsesRegex){
                     data["regex"]=true;
                     report.Warn("PS337","Regular expressions","The Lens uses a bounded interpreter. RegexOptions.Compiled does not generate machine code. Long searches can raise RegexMatchTimeoutException. CompileToAssembly is unavailable.");
@@ -501,6 +502,15 @@ namespace PolySpecs.Editor
                         properties.Add(key,++propertyIndex);
                     data["shaderProperties"]=properties;
                 }
+                if(scripts.UsesInputLayouts||options.bluetoothGamepad){
+                    // Capture registration names, never connected controller identifiers.
+                    var registrations=new JArray();
+                    foreach(var key in UnityEngine.InputSystem.InputSystem.ListLayouts())
+                        registrations.Add(new JArray(key,UnityEngine.InputSystem.InputSystem.GetNameOfBaseLayout(key)??""));
+                    data["inputLayouts"]=registrations;
+                }
+                if(scripts.UsesLightBar)
+                    report.Warn("PS370","DualShock light bar","Lens GameControllerSession supports rumble but exposes no light bar output. Pair color cues with visual or audio feedback.");
                 if(scripts.UsesKeyIndex){
                     var codes=Enum.GetValues(typeof(UnityEngine.InputSystem.Key)).Cast<UnityEngine.InputSystem.Key>();
                     var keys=new JObject();
@@ -526,17 +536,20 @@ namespace PolySpecs.Editor
                     data["keyLayout"]=labels;
                 }
                 if(playerMaps.Count!=0||scripts.UsesPlayers||scripts.Creates("InputSystem.PlayerInput"))data["players"]=true;
+                CompileUIActions();
                 if(scripts.UsesProjectActions||inputs.data.Count!=0){
                     var project=UnityEngine.InputSystem.InputSystem.actions;
                     if(scripts.UsesProjectActions||inputs.References(project))
                         data["projectActions"]=inputs.Asset(project);
                 }
                 if(playerMaps.Count!=0||scripts.UsesInputUsers)data["inputUsers"]=true;
-                if(scripts.UsesBindingDetails||playerMaps.Count!=0){
+                if(scripts.UsesBindingDetails||playerMaps.Count!=0||data["moduleInput"]!=null){
                     inputs.Details();
                     data["bindingDetails"]=true;
                 }
                 if(scripts.UsesRebinding)data["rebind"]=true;
+                if(scripts.UsesInputValues)data["inputValues"]=true;
+                if(scripts.UsesActionParameters)data["actionParameters"]=true;
                 if(scripts.UsesActionSetup)data["setupActions"]=true;
                 if(scripts.UsesInputProcessors)data["inputProcessors"]=true;
                 if(scripts.UsesActionJson){
@@ -559,7 +572,7 @@ namespace PolySpecs.Editor
                         report.Warn("PS475",scene.name,"Check world scale, plane tracking and localization on SPECS. The Simulator cannot certify physical placement or restore a real saved location.");
                 }
                 if(scripts.UsesBindingDetails||scripts.UsesGuid||playerMaps.Count!=0)data["guids"]=true;
-                if(scripts.UsesInput||scripts.UsesBindingDetails||inputs.data.Count>0||data["readers"]!=null||data["onScreen"]!=null){
+                if(scripts.UsesInput||scripts.UsesBindingDetails||data["moduleInput"]!=null||inputs.data.Count>0||data["readers"]!=null||data["onScreen"]!=null){
                     data["input"]=inputs.data;
                     if(scripts.UsesTouches||inputs.touches||data["onScreen"]!=null)data["touches"]=true;
                     data["inputSettings"]=ActionCatalog.Settings();
@@ -706,6 +719,7 @@ namespace PolySpecs.Editor
             FinishLighting();
             FinishPanelShaders();
             assets.FinishSurfaces();
+            assets.ForwardNames(data);
             if(occlusionProfiles.Count>0&&
                 (assets.meshes.Count>0||objects.Any(t=>t&&t.TryGetComponent<Renderer>(out _))||
                  program.Contains("\"DrawMesh")||program.Contains("\"RenderMesh")||program.Contains("\"CreatePrimitive\"")))
@@ -1161,6 +1175,7 @@ namespace PolySpecs.Editor
                     }
                     continue;
                 }
+                if(c is UnityEngine.InputSystem.UI.InputSystemUIInputModule&&n["moduleInput"]!=null)continue;
                 if(c is UnityEngine.InputSystem.PlayerInput player){
                     if(Standalone)CapturePlayer(player,n,path);
                     continue;

@@ -17,6 +17,58 @@ namespace PolySpecs.Editor
     // anchored positions are evaluated in this coordinate system on SPECS.
     internal sealed partial class SceneCompiler
     {
+        bool needsDefaultUIActions;
+        void CaptureInputModule(UnityEngine.InputSystem.UI.InputSystemUIInputModule source,JObject node,string path)
+        {
+            var references=new JObject();
+            void Bind(string key,UnityEngine.InputSystem.InputActionReference value){
+                if(!value||value.action==null)return;
+                references[key]=inputs.Reference(value,path+"/"+key)["$action"];
+            }
+            Bind("point",source.point);
+            Bind("leftClick",source.leftClick);
+            Bind("rightClick",source.rightClick);
+            Bind("middleClick",source.middleClick);
+            Bind("move",source.move);
+            Bind("submit",source.submit);
+            Bind("cancel",source.cancel);
+            Bind("scrollWheel",source.scrollWheel);
+            Bind("trackedDevicePosition",source.trackedDevicePosition);
+            Bind("trackedDeviceOrientation",source.trackedDeviceOrientation);
+            var config=new JObject{
+                {"enabled",source.enabled},{"bindings",references},
+                {"moveRepeatDelay",source.moveRepeatDelay},{"moveRepeatRate",source.moveRepeatRate},
+                {"deselectOnBackgroundClick",source.deselectOnBackgroundClick},
+                {"pointerBehavior",(int)source.pointerBehavior},{"cursorLockBehavior",(int)source.cursorLockBehavior},
+                {"scrollDeltaPerTick",source.scrollDeltaPerTick},
+                {"trackedDeviceDragThresholdMultiplier",source.trackedDeviceDragThresholdMultiplier}
+            };
+            if(source.xrTrackingOrigin)config["origin"]=Id(source.xrTrackingOrigin);
+            if(source.actionsAsset)config["asset"]=inputs.Asset(source.actionsAsset);
+            else if(!references.Properties().Any(p=>p.Name!="move"))needsDefaultUIActions=true;
+            node["moduleInput"]=config;
+            data["moduleInput"]=data["ui"]=true;
+        }
+
+        // Resolve defaults from the project's installed Input System package.
+        // Never modify the live EventSystem or Unity's shared default actions.
+        void CompileUIActions()
+        {
+            if(scripts.Creates("InputSystem.UI.InputSystemUIInputModule")||scripts.UsesDefaultUIActions)
+                needsDefaultUIActions=true;
+            if(needsDefaultUIActions){
+                var folder=UnityEditor.PackageManager.PackageInfo.FindForAssembly(
+                    typeof(UnityEngine.InputSystem.InputSystem).Assembly).assetPath;
+                var asset=AssetDatabase.LoadAssetAtPath<UnityEngine.InputSystem.InputActionAsset>(
+                    folder+"/InputSystem/Runtime/Plugins/PlayerInput/DefaultInputActions.inputactions");
+                if(!asset)asset=AssetDatabase.LoadAssetAtPath<UnityEngine.InputSystem.InputActionAsset>(
+                    folder+"/InputSystem/Plugins/PlayerInput/DefaultInputActions.inputactions");
+                if(!asset)throw new NotSupportedException("Cannot load DefaultInputActions from the installed Input System package.");
+                data["defaultUIAsset"]=inputs.Asset(asset);
+            }
+            if(needsDefaultUIActions||scripts.UsesUIInputModule)data["moduleInput"]=data["ui"]=true;
+        }
+
         internal JArray Callbacks(string path,UnityEventBase signal,UnityEngine.Object owner=null,string field=null,string eventCode="PS219")
         {
             var output=new JArray();
@@ -256,7 +308,11 @@ namespace PolySpecs.Editor
             if(Standalone&&go.TryGetComponent<UnityEngine.EventSystems.EventSystem>(out var system))
             {
                 data["ui"]=true;
-                var activeModule=system.GetComponents<BaseInputModule>().FirstOrDefault(m=>m&&m.enabled);
+                var modules=system.GetComponents<BaseInputModule>();
+                var activeModule=modules.FirstOrDefault(m=>m&&m.enabled)??
+                    modules.OfType<UnityEngine.InputSystem.UI.InputSystemUIInputModule>().FirstOrDefault();
+                if(activeModule is UnityEngine.InputSystem.UI.InputSystemUIInputModule uiInput)
+                    CaptureInputModule(uiInput,node,path);
                 node["events"]=new JObject{{"enabled",system.enabled},{"module",activeModule?TypeKey(activeModule.GetType()):null},
                     {"first",system.firstSelectedGameObject?Id(system.firstSelectedGameObject.transform):0},
                     {"threshold",system.pixelDragThreshold},{"navigate",system.sendNavigationEvents}};

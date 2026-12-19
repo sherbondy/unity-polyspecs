@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "c4f508d70788611a2198d27fca6a0d42ab4efa168a58a162cf474e8218d7cbca",
+  "sourcesSha256": "25e9309d1594e83a4d24c7f85617abc8c0dffc166624be419df44d88ba319165",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 11118,
-      "matchingNameUnused": 9158
+      "matchingName": 11130,
+      "matchingNameUnused": 9170
     },
     "Unity packages": {
       "methods": 35861,
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 13198,
-      "matchingNameUnused": 12811
+      "matchingName": 13374,
+      "matchingNameUnused": 12987
     },
     ".NET": {
       "methods": 24194,
@@ -1663,8 +1663,8 @@
       "observedSceneFields": 2,
       "observedMatchedPlayerFields": 2,
       "observedCombinedFields": 57,
-      "matchingName": 4090,
-      "matchingNameUnused": 2648
+      "matchingName": 4142,
+      "matchingNameUnused": 2700
     },
     "UniTask": {
       "methods": 1835,
@@ -18458,6 +18458,84 @@
         ]
       }
     },
+    "InputSystem.DualShock.DualShockGamepad": {
+      "totals": [
+        13,
+        0,
+        0
+      ],
+      "members": {
+        "SetLightBarColor": [
+          1,
+          0,
+          0
+        ],
+        "get_L1": [
+          1,
+          0,
+          0
+        ],
+        "get_L2": [
+          1,
+          0,
+          0
+        ],
+        "get_L3": [
+          1,
+          0,
+          0
+        ],
+        "get_R1": [
+          1,
+          0,
+          0
+        ],
+        "get_R2": [
+          1,
+          0,
+          0
+        ],
+        "get_R3": [
+          1,
+          0,
+          0
+        ],
+        "get_current": [
+          1,
+          0,
+          0
+        ],
+        "get_optionsButton": [
+          1,
+          0,
+          0
+        ],
+        "get_shareButton": [
+          1,
+          0,
+          0
+        ],
+        "get_touchpadButton": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.DualShock.IDualShockHaptics": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "SetLightBarColor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "InputSystem.EnhancedTouch.EnhancedTouchSupport": {
       "totals": [
         3,
@@ -19496,6 +19574,11 @@
           0,
           0
         ],
+        "ApplyParameterOverride": [
+          7,
+          0,
+          0
+        ],
         "GetBindingDisplayString": [
           4,
           0,
@@ -19513,6 +19596,11 @@
         ],
         "GetBindingIndexForControl": [
           1,
+          0,
+          0
+        ],
+        "GetParameterValue": [
+          3,
           0,
           0
         ],
@@ -19555,6 +19643,11 @@
           0,
           0
         ],
+        "AddCandidate": [
+          1,
+          0,
+          0
+        ],
         "Cancel": [
           1,
           0,
@@ -19570,12 +19663,27 @@
           0,
           0
         ],
+        "OnApplyBinding": [
+          1,
+          0,
+          0
+        ],
         "OnCancel": [
           1,
           0,
           0
         ],
         "OnComplete": [
+          1,
+          0,
+          0
+        ],
+        "OnComputeScore": [
+          1,
+          0,
+          0
+        ],
+        "OnGeneratePath": [
           1,
           0,
           0
@@ -19590,12 +19698,32 @@
           0,
           0
         ],
+        "RemoveCandidate": [
+          1,
+          0,
+          0
+        ],
+        "Reset": [
+          1,
+          0,
+          0
+        ],
         "Start": [
           1,
           0,
           0
         ],
         "WithAction": [
+          1,
+          0,
+          0
+        ],
+        "WithBindingGroup": [
+          1,
+          0,
+          0
+        ],
+        "WithBindingMask": [
           1,
           0,
           0
@@ -19630,12 +19758,27 @@
           0,
           0
         ],
+        "WithRebindAddingNewBinding": [
+          1,
+          0,
+          0
+        ],
         "WithTargetBinding": [
           1,
           0,
           0
         ],
         "WithTimeout": [
+          1,
+          0,
+          0
+        ],
+        "WithoutGeneralizingPathOfSelectedControl": [
+          1,
+          0,
+          0
+        ],
+        "WithoutIgnoringNoisyControls": [
           1,
           0,
           0
@@ -19650,12 +19793,27 @@
           0,
           0
         ],
+        "get_candidates": [
+          1,
+          0,
+          0
+        ],
         "get_completed": [
           1,
           0,
           0
         ],
         "get_expectedControlType": [
+          1,
+          0,
+          0
+        ],
+        "get_magnitudes": [
+          1,
+          0,
+          0
+        ],
+        "get_scores": [
           1,
           0,
           0
@@ -20041,6 +20199,20 @@
           0
         ],
         "set_processors": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.InputBindingComposite": {
+      "totals": [
+        6,
+        0,
+        0
+      ],
+      "members": {
+        "GetExpectedControlLayoutName": [
           1,
           0,
           0
@@ -20479,6 +20651,20 @@
         ]
       }
     },
+    "InputSystem.InputDevice": {
+      "totals": [
+        21,
+        0,
+        0
+      ],
+      "members": {
+        "get_deviceId": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "InputSystem.InputProcessor": {
       "totals": [
         3,
@@ -20648,8 +20834,28 @@
           0,
           0
         ],
+        "GetNameOfBaseLayout": [
+          1,
+          0,
+          0
+        ],
+        "IsFirstLayoutBasedOnSecond": [
+          1,
+          0,
+          0
+        ],
         "ListEnabledActions": [
           2,
+          0,
+          0
+        ],
+        "ListLayouts": [
+          1,
+          0,
+          0
+        ],
+        "ListLayoutsBasedOn": [
+          1,
           0,
           0
         ],
@@ -21540,6 +21746,45 @@
         ]
       }
     },
+    "InputSystem.LowLevel.InputEventPtr": {
+      "totals": [
+        26,
+        0,
+        0
+      ],
+      "members": {
+        "get_deviceId": [
+          1,
+          0,
+          0
+        ],
+        "get_handled": [
+          1,
+          0,
+          0
+        ],
+        "get_id": [
+          1,
+          0,
+          0
+        ],
+        "get_time": [
+          1,
+          0,
+          0
+        ],
+        "get_valid": [
+          1,
+          0,
+          0
+        ],
+        "set_handled": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "InputSystem.LowLevel.TouchState": {
       "totals": [
         13,
@@ -21921,6 +22166,11 @@
           0,
           0
         ],
+        "get_uiInputModule": [
+          1,
+          0,
+          0
+        ],
         "get_user": [
           1,
           0,
@@ -21982,6 +22232,11 @@
           0
         ],
         "set_notificationBehavior": [
+          1,
+          0,
+          0
+        ],
+        "set_uiInputModule": [
           1,
           0,
           0
@@ -22130,6 +22385,324 @@
           0
         ],
         "get_trackingState": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.UI.ExtendedPointerEventData": {
+      "totals": [
+        16,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "get_control": [
+          1,
+          0,
+          0
+        ],
+        "get_device": [
+          1,
+          0,
+          0
+        ],
+        "get_pointerType": [
+          1,
+          0,
+          0
+        ],
+        "get_touchId": [
+          1,
+          0,
+          0
+        ],
+        "get_trackedDeviceOrientation": [
+          1,
+          0,
+          0
+        ],
+        "get_trackedDevicePosition": [
+          1,
+          0,
+          0
+        ],
+        "get_uiToolkitPointerId": [
+          1,
+          0,
+          0
+        ],
+        "set_control": [
+          1,
+          0,
+          0
+        ],
+        "set_device": [
+          1,
+          0,
+          0
+        ],
+        "set_pointerType": [
+          1,
+          0,
+          0
+        ],
+        "set_touchId": [
+          1,
+          0,
+          0
+        ],
+        "set_trackedDeviceOrientation": [
+          1,
+          0,
+          0
+        ],
+        "set_trackedDevicePosition": [
+          1,
+          0,
+          0
+        ],
+        "set_uiToolkitPointerId": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.UI.InputSystemUIInputModule": {
+      "totals": [
+        54,
+        0,
+        0
+      ],
+      "members": {
+        "ActivateModule": [
+          1,
+          0,
+          0
+        ],
+        "AssignDefaultActions": [
+          1,
+          0,
+          0
+        ],
+        "ConvertPointerEventScrollDeltaToTicks": [
+          1,
+          0,
+          0
+        ],
+        "GetLastRaycastResult": [
+          1,
+          0,
+          0
+        ],
+        "IsPointerOverGameObject": [
+          1,
+          0,
+          0
+        ],
+        "Process": [
+          1,
+          0,
+          0
+        ],
+        "UnassignActions": [
+          1,
+          0,
+          0
+        ],
+        "get_actionsAsset": [
+          1,
+          0,
+          0
+        ],
+        "get_cancel": [
+          1,
+          0,
+          0
+        ],
+        "get_cursorLockBehavior": [
+          1,
+          0,
+          0
+        ],
+        "get_deselectOnBackgroundClick": [
+          1,
+          0,
+          0
+        ],
+        "get_leftClick": [
+          1,
+          0,
+          0
+        ],
+        "get_middleClick": [
+          1,
+          0,
+          0
+        ],
+        "get_move": [
+          1,
+          0,
+          0
+        ],
+        "get_moveRepeatDelay": [
+          1,
+          0,
+          0
+        ],
+        "get_moveRepeatRate": [
+          1,
+          0,
+          0
+        ],
+        "get_point": [
+          1,
+          0,
+          0
+        ],
+        "get_pointerBehavior": [
+          1,
+          0,
+          0
+        ],
+        "get_rightClick": [
+          1,
+          0,
+          0
+        ],
+        "get_scrollDeltaPerTick": [
+          1,
+          0,
+          0
+        ],
+        "get_scrollWheel": [
+          1,
+          0,
+          0
+        ],
+        "get_submit": [
+          1,
+          0,
+          0
+        ],
+        "get_trackedDeviceDragThresholdMultiplier": [
+          1,
+          0,
+          0
+        ],
+        "get_trackedDeviceOrientation": [
+          1,
+          0,
+          0
+        ],
+        "get_trackedDevicePosition": [
+          1,
+          0,
+          0
+        ],
+        "get_xrTrackingOrigin": [
+          1,
+          0,
+          0
+        ],
+        "set_actionsAsset": [
+          1,
+          0,
+          0
+        ],
+        "set_cancel": [
+          1,
+          0,
+          0
+        ],
+        "set_cursorLockBehavior": [
+          1,
+          0,
+          0
+        ],
+        "set_deselectOnBackgroundClick": [
+          1,
+          0,
+          0
+        ],
+        "set_leftClick": [
+          1,
+          0,
+          0
+        ],
+        "set_middleClick": [
+          1,
+          0,
+          0
+        ],
+        "set_move": [
+          1,
+          0,
+          0
+        ],
+        "set_moveRepeatDelay": [
+          1,
+          0,
+          0
+        ],
+        "set_moveRepeatRate": [
+          1,
+          0,
+          0
+        ],
+        "set_point": [
+          1,
+          0,
+          0
+        ],
+        "set_pointerBehavior": [
+          1,
+          0,
+          0
+        ],
+        "set_rightClick": [
+          1,
+          0,
+          0
+        ],
+        "set_scrollDeltaPerTick": [
+          1,
+          0,
+          0
+        ],
+        "set_scrollWheel": [
+          1,
+          0,
+          0
+        ],
+        "set_submit": [
+          1,
+          0,
+          0
+        ],
+        "set_trackedDeviceDragThresholdMultiplier": [
+          1,
+          0,
+          0
+        ],
+        "set_trackedDeviceOrientation": [
+          1,
+          0,
+          0
+        ],
+        "set_trackedDevicePosition": [
+          1,
+          0,
+          0
+        ],
+        "set_xrTrackingOrigin": [
           1,
           0,
           0
@@ -22298,6 +22871,225 @@
       ],
       "members": {
         "AndPairRemainingDevices": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.Utilities.PrimitiveValue": {
+      "totals": [
+        66,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          12,
+          0,
+          0
+        ],
+        "ConvertTo": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "From": [
+          1,
+          0,
+          0
+        ],
+        "FromBoolean": [
+          1,
+          0,
+          0
+        ],
+        "FromByte": [
+          1,
+          0,
+          0
+        ],
+        "FromChar": [
+          1,
+          0,
+          0
+        ],
+        "FromDouble": [
+          1,
+          0,
+          0
+        ],
+        "FromInt16": [
+          1,
+          0,
+          0
+        ],
+        "FromInt32": [
+          1,
+          0,
+          0
+        ],
+        "FromInt64": [
+          1,
+          0,
+          0
+        ],
+        "FromObject": [
+          1,
+          0,
+          0
+        ],
+        "FromSByte": [
+          1,
+          0,
+          0
+        ],
+        "FromSingle": [
+          1,
+          0,
+          0
+        ],
+        "FromString": [
+          1,
+          0,
+          0
+        ],
+        "FromUInt16": [
+          1,
+          0,
+          0
+        ],
+        "FromUInt32": [
+          1,
+          0,
+          0
+        ],
+        "FromUInt64": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "GetTypeCode": [
+          1,
+          0,
+          0
+        ],
+        "ToBoolean": [
+          1,
+          0,
+          0
+        ],
+        "ToByte": [
+          1,
+          0,
+          0
+        ],
+        "ToChar": [
+          1,
+          0,
+          0
+        ],
+        "ToDateTime": [
+          1,
+          0,
+          0
+        ],
+        "ToDecimal": [
+          1,
+          0,
+          0
+        ],
+        "ToDouble": [
+          1,
+          0,
+          0
+        ],
+        "ToInt16": [
+          1,
+          0,
+          0
+        ],
+        "ToInt32": [
+          1,
+          0,
+          0
+        ],
+        "ToInt64": [
+          1,
+          0,
+          0
+        ],
+        "ToObject": [
+          1,
+          0,
+          0
+        ],
+        "ToSByte": [
+          1,
+          0,
+          0
+        ],
+        "ToSingle": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          2,
+          0,
+          0
+        ],
+        "ToType": [
+          1,
+          0,
+          0
+        ],
+        "ToUInt16": [
+          1,
+          0,
+          0
+        ],
+        "ToUInt32": [
+          1,
+          0,
+          0
+        ],
+        "ToUInt64": [
+          1,
+          0,
+          0
+        ],
+        "get_isEmpty": [
+          1,
+          0,
+          0
+        ],
+        "get_type": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Implicit": [
+          12,
+          0,
+          0
+        ],
+        "op_Inequality": [
           1,
           0,
           0
@@ -44380,7 +45172,32 @@
           0,
           0
         ],
+        "get_autorotateToLandscapeLeft": [
+          1,
+          0,
+          0
+        ],
+        "get_autorotateToLandscapeRight": [
+          1,
+          0,
+          0
+        ],
+        "get_autorotateToPortrait": [
+          1,
+          0,
+          0
+        ],
+        "get_autorotateToPortraitUpsideDown": [
+          1,
+          0,
+          0
+        ],
         "get_currentResolution": [
+          1,
+          0,
+          0
+        ],
+        "get_cutouts": [
           1,
           0,
           0
@@ -44391,6 +45208,11 @@
           0
         ],
         "get_fullScreen": [
+          1,
+          0,
+          0
+        ],
+        "get_fullScreenMode": [
           1,
           0,
           0
@@ -44420,7 +45242,37 @@
           0,
           0
         ],
+        "set_autorotateToLandscapeLeft": [
+          1,
+          0,
+          0
+        ],
+        "set_autorotateToLandscapeRight": [
+          1,
+          0,
+          0
+        ],
+        "set_autorotateToPortrait": [
+          1,
+          0,
+          0
+        ],
+        "set_autorotateToPortraitUpsideDown": [
+          1,
+          0,
+          0
+        ],
         "set_fullScreen": [
+          1,
+          0,
+          0
+        ],
+        "set_fullScreenMode": [
+          1,
+          0,
+          0
+        ],
+        "set_orientation": [
           1,
           0,
           0
@@ -52064,6 +52916,185 @@
         ]
       }
     },
+    "System.Linq.Expressions.ConstantExpression": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "get_Value": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "System.Linq.Expressions.Expression": {
+      "totals": [
+        316,
+        0,
+        0
+      ],
+      "members": {
+        "Constant": [
+          2,
+          0,
+          0
+        ],
+        "Convert": [
+          2,
+          0,
+          0
+        ],
+        "ConvertChecked": [
+          2,
+          0,
+          0
+        ],
+        "Default": [
+          1,
+          0,
+          0
+        ],
+        "Field": [
+          3,
+          0,
+          0
+        ],
+        "Lambda": [
+          18,
+          0,
+          0
+        ],
+        "Parameter": [
+          2,
+          0,
+          0
+        ],
+        "Variable": [
+          2,
+          0,
+          0
+        ],
+        "get_CanReduce": [
+          1,
+          0,
+          0
+        ],
+        "get_NodeType": [
+          1,
+          0,
+          0
+        ],
+        "get_Type": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "System.Linq.Expressions.LambdaExpression": {
+      "totals": [
+        10,
+        0,
+        0
+      ],
+      "members": {
+        "get_Body": [
+          1,
+          0,
+          0
+        ],
+        "get_Name": [
+          1,
+          0,
+          0
+        ],
+        "get_Parameters": [
+          1,
+          0,
+          0
+        ],
+        "get_ReturnType": [
+          1,
+          0,
+          0
+        ],
+        "get_TailCall": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "System.Linq.Expressions.MemberExpression": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "get_Expression": [
+          1,
+          0,
+          0
+        ],
+        "get_Member": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "System.Linq.Expressions.ParameterExpression": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "get_IsByRef": [
+          1,
+          0,
+          0
+        ],
+        "get_Name": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "System.Linq.Expressions.UnaryExpression": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {
+        "get_IsLifted": [
+          1,
+          0,
+          0
+        ],
+        "get_IsLiftedToNull": [
+          1,
+          0,
+          0
+        ],
+        "get_Method": [
+          1,
+          0,
+          0
+        ],
+        "get_Operand": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "System.Math": {
       "totals": [
         85,
@@ -53006,6 +54037,11 @@
         12
       ],
       "members": {
+        "GetFieldFromHandle": [
+          2,
+          0,
+          0
+        ],
         "GetRawConstantValue": [
           1,
           1,
@@ -53022,6 +54058,11 @@
           1
         ],
         "get_Attributes": [
+          1,
+          0,
+          0
+        ],
+        "get_FieldHandle": [
           1,
           0,
           0

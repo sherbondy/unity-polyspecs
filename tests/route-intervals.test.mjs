@@ -174,6 +174,9 @@ test('Solver telemetry keeps exactly one positive startup and rejects fallback m
 });
 
 import {drivingResults,boardResult,fieldResult,catalogResults,wellResult,performanceTable,tableRuns} from '../tools/route-results.mjs';
+import {verifyRemapping,verifyInputValues} from '../tools/remapping.mjs';
+import {verifyComposition,verifyKeyLayout} from '../tools/composition.mjs';
+import {verifyBadge} from '../tools/badge.mjs';
 
 test('Both Dusk Rally solvers finish the route and poke reset under their own recorded clocks',()=>{
     for(const {comparison:c} of drivingResults()){
@@ -214,13 +217,16 @@ test('Every 60-update PhysicsExamples2D scene is timed with the native module th
 
 test('Each performance table row reports the actual frame and bridge windows',()=>{
     const rows=performanceTable().split('\n').slice(2);
-    const captures=[...drivingResults(),boardResult(),wellResult(),...tableRuns().map(r=>r.report)];
+    const captures=[...drivingResults(),boardResult(),wellResult(),...tableRuns().map(r=>r.report),
+        verifyRemapping(),verifyInputValues(),verifyComposition(),verifyKeyLayout(),verifyBadge()];
     assert.equal(rows.length,captures.length);
     for(const r of captures){
         const matches=rows.filter(line=>line.includes('/'+r.label+'.json'));
         assert.equal(matches.length,1);
         const cells=matches[0].split('|').map(k=>k.trim());
-        const {driving,play}=r.comparison.sections,w=driving??play;
+        const {driving,play,browse}=r.comparison.sections??r.comparison,w=driving??play??browse;
+        assert.equal(cells[3],w.fps.toFixed(2)==='30.00'&&w.fps!==30?
+            (w.meetsRate?'just over 30 fps':'just under 30 fps'):w.fps.toFixed(2)+' fps');
         assert.equal(cells[4],w.frameMs.p95.toFixed(2)+' ms');
         assert.equal(cells[5],w.tickMs.p95.toFixed(2)+' ms');
         assert.equal(['Average only','Both met'].includes(cells[6]),w.meetsRate);

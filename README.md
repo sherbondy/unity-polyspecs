@@ -41,6 +41,8 @@ Download the **polyspecs-manual** ZIP from the [same release](https://github.com
 
 For a puzzle game, [play Lightwell](Manual/Lightwell.md). Connect three stars by turning paths with a ray or fingertip. See how a queue walks the board, a set prevents loops and a stack handles undo.
 
+For a settings menu, [follow Unity’s Rebinding UI sample](Manual/InputMenus.md). Navigate with a controller, adjust sensitivity and test the new controls in play.
+
 For player names and chat, [try the keyboard guide](Manual/Composition.md). Follow a word from draft to commit, check a TMP validator and test editing through Play to Lens.
 
 For a music game, [play Echo Keys](Manual/Audio.md#play-echo-keys). Repeat three phrases with a ray or a fingertip. The game creates its four sounds in C# and draws a live spectrum above the keyboard.

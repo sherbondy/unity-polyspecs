@@ -19,6 +19,16 @@
 .eyebrow b{display:block;width:.5rem;height:.5rem;border-radius:50%;background:var(--yellow);box-shadow:0 0 1rem #ffed4660}
 .eyebrow span{color:var(--mute);margin-inline:.18rem}
 .eyebrow:hover{color:var(--text)}
+.release-row{display:flex;align-items:center;flex-wrap:wrap;gap:0 .86rem;margin-block:-.56rem}
+.release-row a{padding-block:.56rem}
+.release-row .edition{margin:0;color:inherit}
+.release-row .release-feature{display:flex;align-items:center;gap:.28rem;font-size:.94rem;font-weight:520;color:var(--link)}
+.release-feature:before{content:'';width:1px;height:.93rem;margin-right:.58rem;background:var(--bound)}
+.release-feature .icon{width:.91rem;height:.91rem}
+.release-feature:hover{text-decoration:underline;text-underline-offset:.2rem}
+@media(max-width:27.5rem),(min-width:49.01rem) and (max-width:57rem){
+    .release-row .edition{display:none}
+}
 .hero h1{font-size:clamp(5.25rem,8.05vw,8.2rem);line-height:1.02;letter-spacing:-.05em;font-weight:605;margin:1.06rem 0 1.23rem -.055em}
 .hero-copy p{max-width:25em;font-size:clamp(1.15rem,1.55vw,1.54rem);letter-spacing:-.022em;line-height:1.51;color:var(--body);text-wrap:pretty}
 .hero-copy strong{font-weight:550}

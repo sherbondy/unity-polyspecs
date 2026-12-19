@@ -2,7 +2,7 @@
 
 Start with the input asset your game already uses. Follow one action from a binding to the moment a hand hovers, selects and releases an object. The same test works with the [XRI Starter Assets](Rig.md) and an original scene.
 
-For project-wide actions, PlayerInput notifications or a settings menu, [rebind an action](Rebinding.md) and try the exported picker. For a name field or keyboard shortcut, [follow a word from composition to commit and look up a key](Composition.md).
+For gamepad navigation and sensitivity controls, [connect a settings menu](InputMenus.md). For project-wide actions or PlayerInput notifications, [rebind an action](Rebinding.md) and try the exported picker. For a name field or keyboard shortcut, [follow a word from composition to commit and look up a key](Composition.md).
 
 For two independent screen drags or an existing mobile game, start with [multi-touch input](Touch.md). For a world-space target, use the ray, direct or poke interactor that matches the action.
 

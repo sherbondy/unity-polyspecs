@@ -111,12 +111,19 @@ namespace PolySpecs.Editor
         internal bool UsesProjectActions {get;private set;}
         internal bool UsesBindingDetails {get;private set;}
         internal bool UsesRebinding {get;private set;}
+        internal bool UsesInputValues {get;private set;}
+        internal bool UsesUIInputModule {get;private set;}
+        internal bool UsesDefaultUIActions {get;private set;}
+        internal bool UsesExpressions {get;private set;}
+        internal bool UsesActionParameters {get;private set;}
         internal bool UsesGuid {get;private set;}
         internal bool UsesActionSetup {get;private set;}
         internal bool UsesPlayers {get;private set;}
         internal bool UsesInputUsers {get;private set;}
         internal bool UsesActionJson {get;private set;}
         internal bool UsesKeyIndex {get;private set;}
+        internal bool UsesInputLayouts {get;private set;}
+        internal bool UsesLightBar {get;private set;}
         internal bool UsesKeyLabels {get;private set;}
         internal bool UsesTextEvents {get;private set;}
         internal bool MeasuresText {get;private set;}
@@ -990,7 +997,14 @@ namespace PolySpecs.Editor
                     case "initobj":Emit((memory?"R.pointers.store("+Pop()+","+AccessLayout(op,v):"R.write("+Pop())+","+Default((Type)v)+");");break;
                     case "ldtoken":
                         if(v is Type type){RequestQuery(type);nativeLiterals.Add(type);Push(Quote(RuntimeKey(type)));}
-                        else Push(ArrayLiteral(il,index));
+                        else if(v is FieldInfo fieldToken&&(fieldToken.Attributes&FieldAttributes.HasFieldRVA)==0){
+                            var definition=PlayerType(fieldToken.DeclaringType);
+                            typeLiterals.Add(definition);
+                            IndexSignature(fieldToken.FieldType);
+                            NoteDeclaration(fieldToken,"field");
+                            Push("({$type:'System.RuntimeFieldHandle',$struct:true,owner:"+Quote(Descriptor(definition))+
+                                ",token:"+fieldToken.MetadataToken+"})");
+                        }else Push(ArrayLiteral(il,index));
                         break;
                     case "ldfld":case "stfld":case "ldflda":case "ldsfld":case "stsfld":case "ldsflda":
                         var field=(FieldInfo)v;
@@ -1451,6 +1465,15 @@ namespace PolySpecs.Editor
                 runtimeSources.Add(factoryMethod.ReturnType);
             EnumRequest(m);
             MemberRequest(m);
+            if(t.Namespace=="System.Linq.Expressions"){
+                UsesExpressions=UsesValueContracts=true;
+                if(name=="Lambda"||name=="get_Parameters")UsesCollections=true;
+                if(name=="Field"&&m.GetParameters().Last().ParameterType==typeof(string)){
+                    reflectFields=true;
+                    typeRequests.Add("$members");
+                    typeRequests.Add("get_BaseType");
+                }
+            }
             ClockCall(t,name);
             WorkQueueCall(t,name,m);
             NumberCall(m,t,name);
@@ -1743,12 +1766,28 @@ namespace PolySpecs.Editor
             if(type=="Animator"||type=="AnimatorControllerParameter"||type=="AnimatorClipInfo"||type=="Animation"||type=="AnimationState"||type=="AnimatorTransitionInfo"||type=="AnimatorStateInfo"||type=="AnimationClip"||type=="Motion"||type=="RuntimeAnimatorController")UsesAnimator=true;
             if(type.StartsWith("XR.Hands.Gestures.",StringComparison.Ordinal))UsesFingerShapes=true;
             if(type=="XR.Hands.XRHandDevice"||type.StartsWith("InputSystem.",StringComparison.Ordinal))UsesInput=true;
+            if(type=="InputSystem.UI.InputSystemUIInputModule"){
+                UsesUIInputModule=UsesBindingDetails=UsesCollections=true;
+                if(name=="AssignDefaultActions"||name=="UnassignActions")UsesDefaultUIActions=true;
+            }
             if(type=="InputSystem.InputSystem"&&name is "RegisterProcessor" or "ListProcessors" or "TryGetProcessor"||
                 type=="InputSystem.InputActionSetupExtensions+BindingSyntax"&&name=="WithProcessor"&&m.IsGenericMethod||
                 type.StartsWith("InputSystem.InputProcessor",StringComparison.Ordinal)){
                 UsesInputProcessors=true;
                 if(m.IsGenericMethod)InputProcessorType(m.GetGenericArguments()[0]);
             }
+            if(type=="InputSystem.Utilities.PrimitiveValue"){
+                UsesInputValues=UsesInt64=UsesValueContracts=true;
+                if(name=="ToString")UsesNumbers=UsesCivilTime=UsesScheduling=needsDatePatterns=true;
+                if(name=="ToDecimal")UsesDecimal=true;
+            }
+            if(type=="InputSystem.InputActionRebindingExtensions"&&name is "ApplyParameterOverride" or "GetParameterValue"){
+                if(m.IsGenericMethod)UsesExpressions=UsesNumbers=UsesValueContracts=true;
+                UsesActionParameters=UsesInputValues=UsesInt64=true;
+            }
+            if(type=="InputSystem.InputSystem"&&name is "IsFirstLayoutBasedOnSecond" or "ListLayouts" or "ListLayoutsBasedOn" or "GetNameOfBaseLayout"||
+                type.StartsWith("InputSystem.DualShock.",StringComparison.Ordinal))UsesInputLayouts=true;
+            if(type.StartsWith("InputSystem.DualShock.",StringComparison.Ordinal)&&name=="SetLightBarColor")UsesLightBar=true;
             if(type=="InputSystem.Keyboard"){
                 if(name is "get_Item" or "get_allKeys" or "FindKeyOnCurrentKeyboardLayout")UsesKeyIndex=true;
                 if(name is "add_onTextInput" or "remove_onTextInput" or "add_onIMECompositionChange" or "remove_onIMECompositionChange"
@@ -1782,7 +1821,7 @@ namespace PolySpecs.Editor
                 // Remaps can select a hand even on keyboard-only assets.
                 if(name is "PerformInteractiveRebinding" or "ApplyBindingOverride" or "LoadBindingOverridesFromJson" or "Start")UsesHands=true;
             }
-            if(UsesRebinding||UsesActionSetup||type=="InputSystem.InputBinding"||type.StartsWith("InputSystem.InputControlScheme",StringComparison.Ordinal)||
+            if(UsesRebinding||UsesActionSetup||type=="InputSystem.InputBinding"||type=="InputSystem.InputBindingComposite"||type.StartsWith("InputSystem.InputControlScheme",StringComparison.Ordinal)||
                 type.StartsWith("InputSystem.",StringComparison.Ordinal)&&
                 (name is "FindBinding" or "get_devices" or "set_devices" or "get_bindingMask" or "set_bindingMask" or "get_controlSchemes" or "FindControlScheme" or "FindControlSchemeIndex" or "IsUsableWithDevice")||
                 type.StartsWith("InputSystem.",StringComparison.Ordinal)&&
@@ -2103,6 +2142,16 @@ namespace PolySpecs.Editor
             }
             string generic=m.IsGenericMethod?TypeKey(m.GetGenericArguments()[0]):"";
             string typeArgument=Quote(generic);
+            if(t.Namespace=="System.Linq.Expressions"&&name=="Lambda")
+                typeArgument=LambdaSignature(m);
+            if(m.IsGenericMethod&&type=="InputSystem.InputActionRebindingExtensions"&&name is "ApplyParameterOverride" or "GetParameterValue")
+                typeArgument=ParameterSignature(m);
+            if(type=="Screen"&&name=="SetResolution"&&pars.Length>=3)
+                typeArgument=Quote(TypeKey(pars[2].ParameterType));
+            if(type=="InputSystem.Utilities.PrimitiveValue"&&name=="From"&&m.IsGenericMethod){
+                var value=m.GetGenericArguments()[0];
+                typeArgument=Quote(TypeKey(value.IsEnum?Enum.GetUnderlyingType(value):value));
+            }
             if(type=="XR.ARSubsystems.TrackableChanges`1")typeArgument=Quote(TypeKey(t.GetGenericArguments()[0]));
             if(type=="XR.ARSubsystems.BoundedPlane"&&name==".ctor"&&pars.Length>=9)
                 typeArgument=Quote(TypeKey(pars[8].ParameterType));

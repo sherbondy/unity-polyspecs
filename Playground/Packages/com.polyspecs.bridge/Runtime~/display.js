@@ -459,6 +459,17 @@ function polyVisibility(M,S){
 
 // A dedicated Lens camera renders each panel game and secondary
 // RenderTexture. The world camera only sees the physical screen and cursors.
+// The headset composites the panel with the room even when a material
+// disables blending. A normal game display starts opaque. Apply that rule
+// to the base game surface only. Camera.backgroundColor, RenderTextures,
+// captures and overlay cameras retain their authored alpha.
+function polyScreenSurface(view,present,transparent){
+    if(!present||transparent||!view.color||view.clearFlags===3||view.clearFlags===4||
+        !view.clear||view.clear[3]===1)return view;
+    const [r,g,b]=view.clear;
+    return {...view,clear:[r,g,b,1]};
+}
+
 function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
     const scene=global.scene,main=camera.renderLayer,views=[],targets=Object.create(null);
     const cursors=[],images=[],cache=new Map();
@@ -1034,7 +1045,8 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         function drive(n,tex,order,capture=false,pass=null){
             if(!n||!n.projection&&!pass?.face||!state.active(n)||!pass&&!n.components.Camera.$enabled||!tex)return;
             const viewInfo=pass?.info||n.projection;
-            const info=state.features&&!pass?.featureCopy?state.features.output(n,viewInfo):viewInfo;
+            const output=state.features&&!pass?.featureCopy?state.features.output(n,viewInfo):viewInfo;
+            const info=polyScreenSurface(output,!pass&&!capture&&n===primary,doc.transparentScreen);
             const w=pass?.pose||state.cameras.motion(n),entry=view(next++,capture),c=entry.c;
             if(entry.capture!==capture){entry.capture=capture;dirty=true}
             if(!entry.used||entry.mask!==info.mask){dirty=true;entry.used=true;entry.mask=info.mask}

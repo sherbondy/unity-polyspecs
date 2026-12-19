@@ -257,6 +257,7 @@ namespace PolySpecs.Editor
                     options.screenDistance=EditorGUILayout.FloatField(new GUIContent("Screen distance (m)","0 uses 1.12 m. Try 0.5 for fingertip controls."),options.screenDistance);
                     options.screenWidth=EditorGUILayout.FloatField(new GUIContent("Screen width (m)","0 uses the camera’s PolyScreen width. If both are 0, fit the distance and aspect."),options.screenWidth);
                     options.screenPoke=EditorGUILayout.Toggle(new GUIContent("Screen poke","Press and drag directly with the tracked index tip."),options.screenPoke);
+                    options.transparentScreen=EditorGUILayout.Toggle(new GUIContent("Transparent screen","Keep the game surface’s alpha when showing the panel. Leave off for opaque solid-color game backgrounds."),options.transparentScreen);
                     options.screenControls=(ScreenControls)EditorGUILayout.EnumPopup(new GUIContent("Screen controls","Adaptive follows movement bindings. Driving turns a left pinch into steering and two triggers. Pointer Only keeps both hands for pointing."),options.screenControls);
                     if(options.screenControls!=ScreenControls.PointerOnly)
                         options.screenKeys=EditorGUILayout.TextField(new GUIContent("Screen keys","Up to six KeyCode names, for example Space E Mouse1 Escape. Leave empty to detect controls."),options.screenKeys);

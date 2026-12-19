@@ -1,0 +1,13 @@
+{
+    "name": "PolySpecs.Validation.Remapping.PlayMode",
+    "references": [
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework",
+        "Unity.InputSystem.RebindingUI",
+        "UnityEngine.UI"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ],
+    "autoReferenced": false
+}

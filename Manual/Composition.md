@@ -17,7 +17,7 @@ These are the three labels in Unity’s **IME Input** scene. In the cancellation
 3. Open **Assets / Samples / Input System / 6.7.0 / IME Input / IMEInputScene**. Enter Play Mode, enable an input method on your computer and focus the sample input. Compose a word, change the selection and commit. Try cancelling a second word.
 4. Exit Play Mode. [Build a standalone Lens](Build.md) with the game panel at 16∶9. Confirm the **Input Framework (Text)** permission in Lens Studio, select the field and compare the three labels. Available input methods depend on the host. The scripted comparison feeds the same edits to both builds.
 
-The imported Rebinding UI dependency supplies assets to this scene. Its separate playable scene still has [open API gaps](Compatibility.md).
+Open [Rebinding UI](InputMenus.md#try-the-unity-sample) to try its playable scene and adjust a control while the game is running.
 
 ## Listen for drafts and commits
 

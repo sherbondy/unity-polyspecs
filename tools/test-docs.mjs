@@ -206,6 +206,16 @@ async function render(browser,width,height){
             }
             assert.equal(await one('.parity-static [data-name-count]').textContent(),count(result.names)+' / '+count(benchmark.scope.names));
         };
+        await go('/');
+        const update=one('.release-row');
+        assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
+        assert((await update.textContent()).includes('v'+current));
+        const feature=update.locator('.release-feature');
+        assert.equal(await feature.getAttribute('href'),'/input-menus/');
+        assert(await update.evaluate(el=>el.offsetHeight<60));
+        await snap('landing');
+        await feature.click();
+        await one('[data-control-demo]').waitFor();
         await go('/#how-it-works');
         const summary=one('#how-it-works');
         assert.equal(await summary.locator('.pathways h3').count(),3);
@@ -1127,6 +1137,14 @@ async function render(browser,width,height){
         await inspect('badge','play');
         await stage.selectOption({label:'All TMP intervals'});
         await inspect('badge');
+        await run.selectOption({label:'Input System menus'});
+        await inspect('remapping','play');
+        await stage.selectOption({label:'Game with startup'});
+        await inspect('remapping');
+        await stage.selectOption({label:'Check parameters'});
+        await inspect('parameters','play');
+        await stage.selectOption({label:'Parameter survey with startup'});
+        await inspect('parameters');
         await run.selectOption({label:'PhysicsExamples2D'});
         assert.equal(await stage.locator('option').count(),94);
         assert.equal(await gallery.locator('[data-stage-label]').textContent(),'Scene');
@@ -1297,6 +1315,43 @@ async function render(browser,width,height){
     }else await action(sky,'Stop test run');
     assert.equal(await sky.getAttribute('data-links'),'0');
     assert.deepEqual(errors,[]);
+    await go('/input-menus/');
+    {
+        const demo=one('[data-control-demo]');
+        const select=demo.locator('select'),pick=name=>demo.locator('[data-'+name+']');
+        const frames=JSON.parse(readFileSync('Validation/remapping.json','utf8')).frames;
+        assert.equal(await pick('match').textContent(),'25 / 25 matches');
+        assert.equal(await select.inputValue(),'8');
+        assert.equal(await select.locator('option').count(),frames.length);
+        await action(demo,'Move');
+        assert.equal(await pick('key').allTextContents().then(x=>x.join('/')),'I/J/K/L');
+        await action(demo,'Reset');
+        assert.equal(await pick('fire').innerText(),'LMB');
+        assert((await pick('detail').innerText()).includes('117'));
+        await action(demo,'Reload');
+        await action(demo,'Fire a shot');
+        assert.equal(await pick('response').innerText(),'Shot fired');
+        assert.equal(await demo.locator('.is-held').innerText(),'F');
+        await snap('input-menus',demo);
+        await pick('next').click();
+        assert.equal(await demo.locator('.is-held').count(),0);
+        await pick('prev').click();
+        assert.equal(await select.inputValue(),'19');
+        await demo.locator('summary').click();
+        for(const [i,r] of frames.entries()){
+            await select.selectOption(String(i));
+            assert.equal(await pick('fire').textContent(),r.fireDisplay);
+            assert.deepEqual(await pick('key').allTextContents(),r.moveDisplay.split('/'));
+            assert.equal(await pick('owner').innerText(),r.uiEnabled?'UI map':'Gameplay');
+            assert.equal(await pick('prev').isDisabled(),i===0);
+            assert.equal(await pick('next').isDisabled(),i+1===frames.length);
+            assert.equal(await demo.locator('.is-next').count(),r.overlay?1:0);
+            const rows=await pick('values').locator('[role=row]').evaluateAll(all=>all.map(row=>Array.from(row.children,s=>s.textContent)));
+            assert(rows.length===11&&rows.every(([,x,y])=>x===y));
+            assert.equal(rows.find(([key])=>key==='Fire path')[1],r.firePath);
+            assert(await demo.evaluate(a=>a.scrollWidth<=a.clientWidth+1));
+        }
+    }
     await go('/rebinding/');
     const panel=one('[data-picker]');
     const launch=label=>action(panel,label);

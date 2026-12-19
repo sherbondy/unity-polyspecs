@@ -15,7 +15,7 @@ function polyActionBindings(M,S,hooks){
     }
     function view(b){
         const path=b.composite??b.path??null;
-        return {...empty(),id:S.guids.value(b.id),action:b.action||null,name:b.name||b.part||null,groups:b.groups||null,
+        return {$type:'InputSystem.InputBinding',$struct:true,id:S.guids.value(b.id),action:b.action||null,name:b.name||b.part||null,groups:b.groups||null,
             path:own(b,'originalPath')?b.originalPath:path,overridePath:own(b,'originalPath')?path:null,
             processors:own(b,'originalProcessors')?b.originalProcessors:b.processors??null,
             overrideProcessors:own(b,'originalProcessors')?b.processors??'':null,
@@ -96,6 +96,21 @@ function polyActionBindings(M,S,hooks){
         for(const action of actions)hooks.change(action);
         hooks.notify(owner,8);
     }
+    // Part layouts describe the value a composite consumes. An axis can
+    // accept a key, a button, a trigger or a single stick direction.
+    function expectedLayout(composite,part){
+        if(!composite||!part)throw S.exception('Specify a composite and part.','System.ArgumentNullException');
+        const root=lower(composite),name=lower(part);
+        if(root==='axis'||root==='1daxis')return /^(negative|positive)$/.test(name)?'Axis':null;
+        if(root==='dpad'||root==='2dvector'||root==='3dvector'){
+            if(/^(up|down|left|right)$/.test(name)||root==='3dvector'&&/^(forward|backward)$/.test(name))return 'Axis';
+            return null;
+        }
+        if(/^(buttonwith)?onemodifier$/.test(root)&&name==='modifier'||
+            /^(buttonwith)?twomodifiers$/.test(root)&&/^modifier[12]$/.test(name)||
+            /^(buttonwithonemodifier|buttonwithtwomodifiers)$/.test(root)&&name==='button')return 'Button';
+        return null;
+    }
     function schemes(x){return (x.schemes||x.asset?.schemes||[]).map(s=>({
         $type:'InputSystem.InputControlScheme',$struct:true,name:s.name,bindingGroup:s.bindingGroup,
         requirements:s.requirements.map(r=>({$type:'InputSystem.InputControlScheme+DeviceRequirement',$struct:true,...r}))
@@ -104,7 +119,7 @@ function polyActionBindings(M,S,hooks){
         if(!path||!device)return false;
         const layout=lower(device.layout);
         const required=path.startsWith('*/')?'*':lower(path.match(/^<([^>]+)>/)?.[1]);
-        if(required!=='*'&&required!==layout&&!(required==='pointer'&&['mouse','touchscreen','pen'].includes(layout)))return false;
+        if(required!=='*'&&required!==layout&&!(required&&hooks.layouts?.basedOn(layout,required))&&!(required==='pointer'&&['mouse','touchscreen','pen'].includes(layout)))return false;
         if(/\{RightHand\}/i.test(path)&&device.side!==2||/\{LeftHand\}/i.test(path)&&device.side!==1)return false;
         return true;
     }
@@ -130,10 +145,15 @@ function polyActionBindings(M,S,hooks){
         return [label+((options&2)?' ['+device+']':''),device,control];
     }
     function display(b,options=0,interaction=null){
-        const source=view(b),original=!!(options&8);
-        if(!options&&source.overridePath===null&&source.overrideInteractions===null&&b.display!==undefined)return [b.display,b.layout||null,b.control||null];
-        const info=human(original?source.path:source.overridePath??source.path,options);
-        return title(info,[source.overrideInteractions??source.interactions,interaction].filter(Boolean).join(';'),options);
+        // The action stores effective fields. Build an InputBinding copy
+        // only for a caller that needs the public value, never just to
+        // look up a label. Overrides can change between two notifications.
+        const original=!!(options&8),override=own(b,'originalPath');
+        if(!options&&!override&&!own(b,'originalInteractions')&&b.display!==undefined)
+            return [b.display,b.layout||null,b.control||null];
+        const path=original&&override?b.originalPath:b.composite??b.path;
+        const info=human(path,options);
+        return title(info,b.interaction&&interaction?b.interaction+';'+interaction:b.interaction||interaction,options);
     }
     function title(info,spec,opts){
         if(!spec||!info[0]||opts&4)return info;
@@ -176,5 +196,5 @@ function polyActionBindings(M,S,hooks){
         if(name.startsWith('get_'))return key.startsWith('is')?+!!x[key]:M.copy(x[key]);
         throw S.exception('Unsupported input binding operation '+name);
     }
-    return {view,empty,call,entries,matches,display,human,equals,id,accepts,devices,setDevices,mask,schemes,scheme,supports,usable};
+    return {expectedLayout,view,empty,call,entries,matches,display,human,equals,id,accepts,devices,setDevices,mask,schemes,scheme,supports,usable};
 }

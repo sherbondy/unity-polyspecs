@@ -1,6 +1,6 @@
 // Compile the serialized Input System expressions once per action. These are
 // named operations with numeric parameters, never evaluated JavaScript.
-function polyActionPipeline(M,S,settings,control,read,magnitude,available,processors){
+function polyActionPipeline(M,S,settings,control,read,magnitude,available,processors,parameters){
     const {v,v2,clamp,len}=M;
     function parse(text){
         if(!text||typeof text!=='string'||text.length>4096)return [];
@@ -65,19 +65,26 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
     function compile(a){
         const result=[],bindings=a.bindings;
         const accepts=b=>!S.actions?.bindings||S.actions.bindings.accepts(a,b);
-        const actionInteractions=parse(a.interaction);
+        if(parameters)parameters.begin(a);
         for(let i=0;i<bindings.length;i++){
             const b=bindings[i];
             if(b.part)continue;
             const entry={pipe:prepare(b.processors).concat(prepare(a.processors)),
-                interactions:parse(b.interaction).concat(actionInteractions).filter(p=>/^(press|tap|slowtap|hold|multitap|sector)$/.test(p.name))};
+                interactions:parse(b.interaction).concat(parse(a.interaction)).filter(p=>/^(press|tap|slowtap|hold|multitap|sector)$/.test(p.name))};
+            if(b.composite)entry.composite=parse(b.composite)[0];
+            if(parameters){
+                if(entry.composite)parameters.remember(a,b,[entry.composite]);
+                parameters.remember(a,b,entry.interactions);
+                parameters.remember(a,b,entry.pipe);
+            }
             if(b.composite){
-                entry.composite=parse(b.composite)[0];
                 entry.parts=[];
                 while(i+1<bindings.length&&bindings[i+1].part){
                     const part=bindings[++i];
                     if(!part.path||!accepts(part))continue;
-                    entry.parts.push({key:part.part.toLowerCase(),c:control(part.path,a),pipe:prepare(part.processors)});
+                    const pipe=prepare(part.processors);
+                    if(parameters)parameters.remember(a,part,pipe);
+                    entry.parts.push({key:part.part.toLowerCase(),c:control(part.path,a),pipe});
                 }
                 if(!entry.composite)continue;
             }else if(b.path&&accepts(b)){
@@ -193,5 +200,5 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
         best.value=process(best.entry.pipe,best.value,best.entry.c);
         return best;
     }
-    return {sample,zero,expand,arm};
+    return {sample,zero,expand,arm,compile,project:(entry,raw)=>process(entry.pipe,raw,entry.c)};
 }

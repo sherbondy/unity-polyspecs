@@ -107,7 +107,7 @@ function polyVisual(M,S){
         if(!clone&&id!==undefined&&shared[id])return shared[id];
         if(id!==undefined&&S.doc.paints?.[id])x=S.doc.paints[id];
         const m={$type:'Material',name:x.name||'Material',lit:!!x.lit,transparent:!!x.transparent,blend:x.blend,overlay:!!x.overlay,
-            legacyLine:x.legacyLine,highlight:x.highlight,falloff:x.falloff,hdr:x.hdr,linear:x.linear,pbr:!!x.pbr,noEnvironment:x.noEnvironment,noHighlights:x.noHighlights,depthOnly:x.depthOnly,texture:x.texture,metallic:x.metallic||0,roughness:x.roughness===undefined?.7:x.roughness,
+            legacyLine:x.legacyLine,highlight:x.highlight,falloff:x.falloff,hdr:x.hdr,linear:x.linear,pbr:!!x.pbr,basicForward:!!x.basicForward,noEnvironment:x.noEnvironment,noHighlights:x.noHighlights,depthOnly:x.depthOnly,texture:x.texture,metallic:x.metallic||0,roughness:x.roughness===undefined?.7:x.roughness,
             uv:x.uv?x.uv.slice():[1,1,0,0],color:Array.isArray(x.color)?color(...x.color):copy(x.color),
             instanced:!!x.instanced,users:new Set(),values:Object.assign(Object.create(null),x.values||{})};
         if(x.distanceField||S.doc.materialDefaults?.[id]?.distanceField)m.distanceField=true;
@@ -230,7 +230,7 @@ function polyVisual(M,S){
         // Graphs consume raw mesh UVs and apply each property's own ST
         // exactly once at the corresponding texture sample.
         if(p.meshShader){p.graphUV=p.uv;p.uv=null}
-        p.lit=m.lit;p.pbr=m.pbr||!!(m.lit&&(o['@_BumpMap']||o['@_MetallicGlossMap']||o['@_OcclusionMap']||o['@_AlphaClip']||o['@_EmissionMap']));p.transparent=m.transparent;p.blend=m.blend;p.overlay=m.overlay;
+        p.lit=m.lit;p.pbr=!m.basicForward&&(m.pbr||!!(m.lit&&(o['@_BumpMap']||o['@_MetallicGlossMap']||o['@_OcclusionMap']||o['@_AlphaClip']||o['@_EmissionMap'])));p.transparent=m.transparent;p.blend=m.blend;p.overlay=m.overlay;
     }
     function set(p,m,instance){
         if(!m)throw Error('Material assignment requires an exported material');
@@ -353,7 +353,8 @@ function polyVisual(M,S){
             const value=references.get(name);
             return fromFind&&!retained&&value.supported===false?null:value;
         }
-        const lit=name==='Standard'||name==='Universal Render Pipeline/Lit'||name==='Universal Render Pipeline/Simple Lit';
+        const lit=name==='Standard'||name==='Universal Render Pipeline/Lit'||name==='Universal Render Pipeline/Simple Lit'||
+            S.doc.forwardShaders?.[name]===true;
         const transparent=['Unlit/Transparent','Unlit/Transparent Cutout','UI/Default','Sprites/Default'].includes(name);
         const supported=!!S.doc.spriteShaders?.[name]||!!S.doc.spatialShaders?.[name]||!!S.doc.compositors?.[name]||!!S.doc.blitKernels?.[name]?.passes||lit||transparent||
             ['Unlit/Texture','Unlit/Color','Universal Render Pipeline/Unlit'].includes(name);

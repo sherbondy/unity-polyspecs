@@ -41,6 +41,10 @@ function polyMath(native=null) {
         }
         if(a.$inline)return {...a,$inline:a.$inline.slice()};
         if(a.$fixed)return {...a,zero:copy(a.zero),values:a.values.map(copy)};
+        // These value types contain only scalars, immutable strings and a
+        // Guid. Preserve copy-on-read without walking nested keys in JS.
+        if(a.$type==='System.Guid')return {...a};
+        if(a.$type==='InputSystem.InputBinding'&&a.$struct)return {...a,id:a.id&&{...a.id}};
         if(a.$struct){
             const fields=Object.create(null);
             for(const key of Object.keys(a))fields[key]=copy(a[key]);

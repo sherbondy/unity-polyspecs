@@ -1115,6 +1115,11 @@ function polyScene(doc,program,adapter={},native=null) {
         }
     }
     function find(path,root=null) {
+        if(root&&path&&typeof path==='string'&&!path.includes('/')){
+            const siblings=children.get(root.id);
+            if(siblings)for(const child of siblings)if(child.name===path)return child;
+            return null;
+        }
         const parts=path.split('/').filter(Boolean);
         for(const part of parts) {
             const pool=root?childNodes(root):nodes.filter(active);
@@ -1324,6 +1329,14 @@ function polyScene(doc,program,adapter={},native=null) {
         if(raw.body){
             attach(n,raw.body.d2?'Rigidbody2D':'Rigidbody');
             n.body=Object.assign({velocity:v(),angular:v(),mass:1,drag:0,angularDrag:0,gravity:1,constraints:0},raw.body);
+            // A serialized body without a native actor may carry Unity's
+            // all-zero inactive snapshot. Neither solver count can be zero
+            // on a live actor. Preserve explicit zero limits on live bodies.
+            if(!n.body.d2&&n.body.iterations===0&&n.body.velocityIterations===0){
+                for(const key of ['iterations','velocityIterations','depenetration','sleepThreshold','maxAngularVelocity','maxLinearVelocity'])
+                    delete n.body[key];
+                n.body.massDirty=true;
+            }
             if(n.body.material2D&&!n.body.material2D.$type)n.body.material2D=decode(n.body.material2D);
             if(n.body.initialVelocity)n.body.velocity=v(...n.body.initialVelocity);
             if(n.body.initialAngular)n.body.angular=vec(n.body.initialAngular);
@@ -2170,6 +2183,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function tick(dt) {
         if(adapter.layoutOnly||paused||S.host?.quit||!Number.isFinite(dt)||dt<0)return;
+        if(S.screen.resize)S.screen.resize();
         if(pendingLoad){
             if(!pendingLoad.paused)resumeLoad(dt);
             return;

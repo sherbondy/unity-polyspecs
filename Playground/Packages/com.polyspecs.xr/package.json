@@ -1,13 +1,13 @@
 {
   "name":"com.polyspecs.xr",
-  "version":"0.44.0",
+  "version":"0.45.0",
   "license":"MIT",
   "repository":{"type":"git","url":"https://github.com/sherbondy/unity-polyspecs.git","directory":"Playground/Packages/com.polyspecs.xr"},
   "displayName":"PolySpecs XR",
   "description":"XR Interaction Toolkit bindings, tracked hand input and an XR Hands provider for Snap SPECS.",
   "unity":"6000.2",
   "dependencies":{
-    "com.polyspecs.bridge":"0.44.0",
+    "com.polyspecs.bridge":"0.45.0",
     "com.unity.xr.interaction.toolkit":"3.7.0",
     "com.unity.xr.hands":"1.10.0",
     "com.unity.xr.management":"4.5.1",

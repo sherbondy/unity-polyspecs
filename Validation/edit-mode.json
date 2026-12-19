@@ -7,6 +7,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.BodyActivationChecks.ActorSettingsFollowInstantiationWithoutOverwritingIntentionalZeroLimits",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ControlFlowChecks.CaptureLoopsAndUnwindPaths",
       "result": "Passed"
     },
@@ -612,6 +616,70 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.UnlitNormalUsesTangentFrameAndInversePlacementWithoutBrightnessScaling",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.UniversalSurfaceChecks.DeferAdditiveBlend",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.UniversalSurfaceChecks.DeferAlphaClip",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.UniversalSurfaceChecks.DeferAlternateSampler",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.UniversalSurfaceChecks.DeferConstantOcclusion",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.UniversalSurfaceChecks.DeferEmissiveSurface",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.UniversalSurfaceChecks.DeferExtraVertexWrites",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.UniversalSurfaceChecks.DeferGBuffer",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.UniversalSurfaceChecks.DeferGeometryStage",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.UniversalSurfaceChecks.DeferInvertedMetallic",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.UniversalSurfaceChecks.DeferMacroRedefinition",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.UniversalSurfaceChecks.DeferMissingAlbedo",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.UniversalSurfaceChecks.DeferScaledPositions",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.UniversalSurfaceChecks.DeferSwizzledUVs",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.UniversalSurfaceChecks.DeferUnknownIncludes",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.UniversalSurfaceChecks.DeferUnlitReturn",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.UniversalSurfaceChecks.RecognizeInputsRegardlessOfNamesWhitespaceAndComments",
       "result": "Passed"
     }
   ]

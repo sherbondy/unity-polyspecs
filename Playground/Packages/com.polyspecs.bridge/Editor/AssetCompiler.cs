@@ -252,7 +252,7 @@ namespace PolySpecs.Editor
         public JObject Surface(Material mat,string path,bool line=false,bool glyphs=false)
         {
             Color color=Color.white;
-            bool lit=false,legacy=false;
+            bool lit=false,legacy=false,basicForward=false;
             bool hand=mat&&mat.HasProperty("_CombinedFingerIndexHighlightMask")&&mat.HasProperty("_EdgeColor");
             bool rim=mat&&mat.HasProperty("_RimPower")&&mat.HasProperty("_RimColor");
             Texture texture=null;
@@ -263,6 +263,11 @@ namespace PolySpecs.Editor
             {
                 string shader=mat.shader.name;
                 lit=shader=="Standard"||shader.EndsWith("/Lit",StringComparison.Ordinal)||shader.EndsWith("/Simple Lit",StringComparison.Ordinal);
+                if(!lit&&!glyphs&&!line&&!hand&&!rim&&!DistanceField(mat)&&mat.renderQueue<3000&&ForwardSurface(mat.shader)){
+                    lit=basicForward=true;
+                    if(reportedSurfaces.Add(mat.shader))
+                        report.Warn("PS108",path,"Shader "+shader+" uses the Lens forward renderer for its URP metallic surface. Compare lighting, fog and shadows in Preview.");
+                }
                 if(line&&shader=="Legacy Shaders/Particles/Alpha Blended Premultiply")legacy=legacyLines=true;
                 if(!glyphs&&!lit&&!hand&&!rim&&!legacy&&!DistanceField(mat)&&shader!="Hidden/Universal/CoreBlit"&&shader!="PolySpecs/Depth Mask"&&!shader.Contains("Unlit")&&!shader.Contains("Sprite"))
                     reduced.Add((mat,path,shader));
@@ -285,7 +290,10 @@ namespace PolySpecs.Editor
                     r["values"]=DistanceInputs(mat);
                 }
                 if(legacy)r["legacyLine"]=true;
-                if(lit)CaptureMaps(mat,r,path);
+                if(basicForward){
+                    forward=true;
+                    r["basicForward"]=true;
+                }else if(lit)CaptureMaps(mat,r,path);
                 if(mat.shader&&mat.shader.name=="PolySpecs/Unlit Pointer")r["overlay"]=true;
                 if(mat.shader&&(mat.shader.name=="Unlit/DepthOnly"||mat.shader.name=="PolySpecs/Depth Mask"))r["depthOnly"]=true;
                 if(hand||rim)

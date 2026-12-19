@@ -159,6 +159,8 @@ namespace PolySpecs.Editor
         public float screenWidth;
         /// <summary>Allow either tracked index tip to press the physical game screen.</summary>
         public bool screenPoke = true;
+        /// <summary>Blend the final game panel with the room using the game surface's alpha, including solid-color camera clears.</summary>
+        public bool transparentScreen;
         /// <summary>Choose whether to reserve a hand for movement on a flat screen.</summary>
         public ScreenControls screenControls;
         /// <summary>Optional extra buttons below the game panel. Enter up to six KeyCode names such as Space E Mouse1 Escape, or leave empty for detection.</summary>

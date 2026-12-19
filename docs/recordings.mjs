@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {verifyRemapping,verifyInputValues} from '../tools/remapping.mjs';
 import {verifyComposition,verifyKeyLayout} from '../tools/composition.mjs';
 import {verifyBadge} from '../tools/badge.mjs';
 import {boardResult,catalogResults,drivingResults,wellResult,tableRuns} from '../tools/route-results.mjs';
@@ -25,6 +26,7 @@ function stages(run,labels){
 
 export function recordings(){
     const [script,native]=drivingResults(),gem=boardResult();
+    const game=verifyRemapping(),params=verifyInputValues();
     const edits=verifyComposition(),keys=verifyKeyLayout(),badge=verifyBadge();
     const {runs,timing}=catalogResults();
     const rally={startup:'Start',driving:'Drive and park',overshoot:'Overshoot the first stop',recovery:'Reverse and recover',
@@ -50,6 +52,9 @@ export function recordings(){
             windowFor(edits,'Compose and commit','play'),windowFor(edits,'IME Input with startup'),
             windowFor(keys,'Read 126 keys','browse'),windowFor(keys,'All keyboard intervals'),
             windowFor(badge,'Validate three fields','play'),windowFor(badge,'All TMP intervals')]},
+        {name:'Input System menus',hint:'Choose Change controls or the parameter survey. Look at the full frame and bridge times when the game resets its labels.',rows:[
+            windowFor(game,'Change controls','play'),windowFor(game,'Game with startup'),
+            windowFor(params,'Check parameters','play'),windowFor(params,'Parameter survey with startup')]},
         {name:'PhysicsExamples2D',hint:`Of ${scenes.length} PhysicsExamples2D scenes, ${timing.meanPass} averaged at least 30 fps and ${timing.p95Pass} kept 95% of intervals within 33.3 ms. Each scene runs for 60 updates. The first scene in each batch starts after its first update. Later scenes include the switch.`,rows:scenes}
     ];
     return {sets,timing};

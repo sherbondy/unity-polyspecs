@@ -30,6 +30,7 @@ namespace PolySpecs.Editor
             {
                 if(!shader||schemas[shader.name]!=null)return;
                 if(info)IncludeShaderInfo(catalog,shader);
+                if(ForwardSurface(shader))forward=true;
                 var schema=new JObject();
                 for(int i=0;i<shader.GetPropertyCount();i++){
                     var key=shader.GetPropertyName(i);
@@ -86,7 +87,7 @@ namespace PolySpecs.Editor
                     }
                 }
                 if(values.HasValues)entry["values"]=values;
-                if(shader!="Standard"&&shader!="Universal Render Pipeline/Lit"&&shader!="Universal Render Pipeline/Simple Lit")continue;
+                if(shader!="Standard"&&shader!="Universal Render Pipeline/Lit"&&shader!="Universal Render Pipeline/Simple Lit"&&!ForwardSurface(m.shader))continue;
                 entry["values"]=values;
                 foreach(string name in new[]{"_BumpMap","_MetallicGlossMap","_OcclusionMap","_EmissionMap","_BumpScale",
                     "_OcclusionStrength","_EmissionColor","_Cutoff","_AlphaClip","_SpecularHighlights","_EnvironmentReflections",

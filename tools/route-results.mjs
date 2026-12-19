@@ -7,6 +7,9 @@ import {editorOf} from './unity-version.mjs';
 import {requireSimulation} from './simulator-receipt.mjs';
 import {boardAction,boardIdle,boardWindows,rallyWindows,wellPass,wellWindows} from './route-intervals.mjs';
 import {verifyTideBell,verifyImportedTide} from './tide-bell.mjs';
+import {verifyRemapping,verifyInputValues} from './remapping.mjs';
+import {verifyComposition,verifyKeyLayout} from './composition.mjs';
+import {verifyBadge} from './badge.mjs';
 import {surfaceResults} from './ar-placement.mjs';
 import {frameSummary} from '../Playground/Packages/com.polyspecs.bridge/Tools~/frame-times.mjs';
 import {verifiedRun,verifiedPhysics} from './route-evidence.mjs';
@@ -173,10 +176,15 @@ export function performanceTable(){
         [script,'Dusk Rally with script Box2D','driving','Drive and park'],
         [boardResult(),'Gem Hunter Match','play','Play the first move'],
         [wellResult(),'Lightwell','play','Play all three boards'],
+        [verifyRemapping(),'Rebinding UI','play','Remap, reset and play'],
+        [verifyInputValues(),'Input parameters','play','Check 70 values'],
+        [verifyComposition(),'IME Input','play','Compose and commit'],
+        [verifyKeyLayout(),'Keyboard layout','browse','Read 126 keys'],
+        [verifyBadge(),'TMP validation','play','Validate three fields'],
         ...tableRuns().map(({report,name,stage})=>[report,name,'play',stage])
     ];
     const rows=runs.map(([r,title,part,stage])=>{
-        const w=r.comparison.sections[part];
+        const w=(r.comparison.sections??r.comparison)[part];
         const state=w.meetsRate&&w.meetsP95?'Both met':w.meetsRate?'Average only':w.meetsP95?'p95 only':'Neither';
         return '| ['+title+'](../Validation/simulator/'+r.label+'.json) | '+stage+' | '+mean(w)+
             ' fps | '+w.frameMs.p95.toFixed(2)+' ms | '+w.tickMs.p95.toFixed(2)+' ms | '+state+' |';

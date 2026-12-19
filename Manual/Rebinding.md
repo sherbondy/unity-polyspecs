@@ -8,6 +8,8 @@ Press **Space** to launch once. Choose **Change control**, then select **Right p
 
 The example runs the exported C# component in your browser. Buttons supply simulated input. A save lasts until you reload the page. No camera, microphone or connected glasses are needed.
 
+For a menu with directional navigation, a sensitivity slider and a movement composite, [follow the Unity Rebinding UI sample](InputMenus.md).
+
 ## Choose the owner
 
 - For an existing [project-wide action](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/about-project-wide-actions.html), use [InputSystem.actions](https://polyspecs.dev/bindings/unityengine-inputsystem/#type-inputsystem-inputsystem--actions). Its maps start enabled. Guard against a missing project asset.
@@ -157,10 +159,11 @@ public static class Lobby
 
 Check `player.devices`, `player.currentControlScheme` and `player.hasMissingRequiredDevices` after joining. To change the active map, call `SwitchCurrentActionMap`. Listen for device loss and recovery before offering a reconnect prompt. For direct pairing, see Unity’s [InputUser API](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/api/UnityEngine.InputSystem.Users.InputUser.html).
 
-The [pairing test](../Validation/simulator/pairing.json) covers prefab joins, four notification modes, device changes, replacing an action asset at runtime and registered C# processors. Its two players use distinct logical devices. The host exposes one gamepad, one keyboard and one mouse. It cannot distinguish two physical gamepads through the same input channel. Use Play to Lens for a project that needs `PlayerInputManager`, separate per-player UI modules or vendor-specific device layouts.
+The [pairing test](../Validation/simulator/pairing.json) covers prefab joins, four notification modes, device changes, replacing an action asset at runtime and registered C# processors. Its two players use distinct logical devices. The host exposes one gamepad, one keyboard and one mouse. It cannot distinguish two physical gamepads through the same input channel. Attach the [UI input module](InputMenus.md#connect-the-actions) to a single active EventSystem. Use Play to Lens for automatic joins through `PlayerInputManager`, simultaneous per-player EventSystems or devices that need a custom driver.
 
 ## Test coverage and limits
 
+- The [Rebinding UI comparison](InputMenus.md#what-the-comparison-covers) tests the full Input System 6.7.0 sample scene through 25 menu and gameplay checkpoints.
 - The [standalone comparison](../Validation/simulator/remap.json) checks 45 values, 28 labels and four operations against Unity Play Mode. The [notification comparison](../Validation/simulator/routes.json) covers 30 frames in each of the four modes.
 - The [sample integration](../Validation/simulator/actions.json) uses Unity’s unchanged **RebindActionUI**, **ProjectWideActionsExample** and four **2D Tech Demos** scripts in a small test scene. It switches a button between keyboard, gamepad and a simulated right pinch. A [separate comparison](../Validation/rebinding.json) replays the keyboard path against Unity at 30, 60, 120 and mixed rates. Each run matches the saved JSON and 17 observations, including label, press and release counts. No third-party scenes or art are in the SDK.
 - The [picker replay](../Validation/simulator/kit-picker.json) exercises this guide with the installed packages. These reports cover the Simulator. Verify physical fit, input latency and save persistence on glasses.

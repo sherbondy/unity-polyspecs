@@ -32,7 +32,11 @@ function polyMaterialOps(M,doc,S){
         return shaders.get(name);
     }
     function features(m){
-        const on=k=>m.keywords.has(k);
+        // Unity retains serialized keywords across shader changes. Keep
+        // those names visible to scripts, but a straight-line surface has
+        // no keyword branches and must never request extra texture passes.
+        m.basicForward=doc.forwardShaders?.[m.shader.name]===true;
+        const on=k=>!m.basicForward&&m.keywords.has(k);
         let mask=0;
         if(on('_NORMALMAP'))mask|=1;
         if(on('_EMISSION'))mask|=2;

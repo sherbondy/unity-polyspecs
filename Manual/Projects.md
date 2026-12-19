@@ -104,7 +104,9 @@ In the [five frame comparisons](../Validation/painting.json), the visible shapes
 
 ## Change a control during play
 
-Start with [the picker](Rebinding.md). Then compare your menu against the [six-component replay](../Validation/simulator/actions.json). The test uses the original Input System 1.14.2 **RebindActionUI** and **ProjectWideActionsExample**, two movement scripts, **Brick** and **TilePaletteSwap** from [Unity’s 2D Tech Demos](https://github.com/Unity-Technologies/2d-techdemos). A local harness connects these components to simple geometry, a tile palette and a directional animation. The test supplies simulated controls and tells the harness when to start a rebind, refresh a label or reset a binding. The components receive their callbacks from the Input System.
+For a complete sample, [open Rebinding UI in Unity 6.7](InputMenus.md#try-the-unity-sample). Change movement and firing, save and restore the bindings, then play with the new controls.
+
+For a small scene, start with [the picker](Rebinding.md). Then compare your menu against the [six-component replay](../Validation/simulator/actions.json). The test uses the original Input System 1.14.2 **RebindActionUI** and **ProjectWideActionsExample**, two movement scripts, **Brick** and **TilePaletteSwap** from [Unity’s 2D Tech Demos](https://github.com/Unity-Technologies/2d-techdemos). A local harness connects these components to simple geometry, a tile palette and a directional animation. The test supplies simulated controls and tells the harness when to start a rebind, refresh a label or reset a binding. The components receive their callbacks from the Input System.
 
 1. Read **Move** from the project asset. Move right and confirm the cube, both Rigidbody2D objects and the directional state change. Tap the next palette key.
 2. Press Space. Start rebinding **Player / Jump** and hold Q. The caption changes. The first press selects Q. Release it and press again to jump.

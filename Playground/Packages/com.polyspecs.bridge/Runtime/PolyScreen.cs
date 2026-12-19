@@ -15,6 +15,9 @@ namespace PolySpecs
         [Min(0)] public float widthMeters;
         /// <summary>Allow tracked index fingertips to poke the game screen when the build profile also enables pokes.</summary>
         public bool allowPoke=true;
+        /// <summary>Preserve alpha on the game panel, even when a camera clears to a solid color.</summary>
+        [Tooltip("Blend the game surface over the room. Set a solid-color camera background with alpha zero for a transparent overlay.")]
+        public bool transparentScreen;
         /// <summary>Use both hands as pointers when the build uses adaptive controls. Turn off for automatic movement controls.</summary>
         public bool pointerOnly=true;
     }

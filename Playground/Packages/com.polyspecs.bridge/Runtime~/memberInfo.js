@@ -53,11 +53,23 @@ function polyMemberInfo(S){
         return instance.$box?instance.value:instance;
     }
     const zero=shape=>shape[1]!==1?null:S.zero(shape[0]);
+    // Resolve compiler-issued handles against retained fields only. CLR
+    // metadata tokens are scoped by their declaring module and generic owner.
+    function resolve(handle,type){
+        if(!handle||handle.$type!=='System.RuntimeFieldHandle'||!handle.owner||
+            type!==undefined&&type!==handle.owner||type===undefined&&handle.owner.includes('<')&&handle.owner.includes('`'))
+            fail('ArgumentException','Invalid field handle or declaring type');
+        const f=lookup(handle.owner,undefined,2|4|8|16|32).find(item=>item.token===handle.token);
+        if(!f)fail('ArgumentException','Unknown field handle');
+        return f;
+    }
     function field(name,f,args){
+        if(name==='GetFieldFromHandle')return resolve(...args);
         if(name==='op_Equality'||name==='op_Inequality')return +((args[0]===args[1])===(name==='op_Equality'));
         if(!fields.has(f))fail('Reflection.TargetException','Invalid field descriptor');
         const [a,b]=args,flags=f.attributes,access=flags&7;
         switch(name){
+            case 'get_FieldHandle':return {$type:'System.RuntimeFieldHandle',$struct:true,owner:f.owner,token:f.token};
             case 'get_FieldType':return f.fieldType;
             case 'get_Attributes':return flags;
             case 'get_IsPublic':return +(access===6);

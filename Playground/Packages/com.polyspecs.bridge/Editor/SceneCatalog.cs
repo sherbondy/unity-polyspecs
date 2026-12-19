@@ -140,6 +140,7 @@ namespace PolySpecs.Editor
                         if(width>span*1.02f)
                             report.Warn("PS318",camera?camera.name:scene.name,"The authored panel extends beyond the automatic fit. Check all four corners in Simulator. Set both PolyScreen and build width to 0 to fit the distance and aspect.");
                     }
+                    if(options.transparentScreen||panel&&panel.transparentScreen)entry["transparentScreen"]=true;
                     if(!options.screenPoke||panel&&!panel.allowPoke)entry["screenPoke"]=false;
                     if(panel&&panel.pointerOnly&&options.screenControls==ScreenControls.Adaptive)entry["pointerOnly"]=true;
                     if(!onScreen)report.Warn("PS003",camera.name,"Orthographic camera rendered on a spatial screen. Add PolyScreen to author its size or PolyVolume for room placement.");
@@ -210,7 +211,7 @@ namespace PolySpecs.Editor
                 if(!sceneIndices.TryGetValue(scene,out var index))continue;
                 var entry=new JObject{{"index",index},{"path",scene.path}};
                 if(scene==first){
-                    foreach(string key in new[]{"name","scale","offset","followCamera","followViewer","origin","rotation","dt","maxDt","camera","fov","aspect","ortho","display","screenDistance","screenWidth","screenPoke","pointerOnly"})
+                    foreach(string key in new[]{"name","scale","offset","followCamera","followViewer","origin","rotation","dt","maxDt","camera","fov","aspect","ortho","display","screenDistance","screenWidth","screenPoke","transparentScreen","pointerOnly"})
                         if(data[key]!=null)entry[key]=data[key];
                 }else{
                     var volumes=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<PolyVolume>())

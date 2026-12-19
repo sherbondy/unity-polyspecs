@@ -30,6 +30,16 @@ The images cover one controlled setup. The desktop renderer in this project also
 
 The standalone build uses generated [Lens material code nodes](https://developers.snap.com/lens-studio/features/graphics/materials/material-editor/code-node/code-node-reference) with the exported maps. Its lighting model follows the metallic workflow described in [Unity’s URP lighting functions](https://github.com/Unity-Technologies/Graphics/blob/master/Packages/com.unity.render-pipelines.universal/ShaderLibrary/BRDF.hlsl). For Standard and URP Simple Lit, compare a representative asset. Their appearance follows the portable metallic implementation. PS104 identifies features such as specular maps, parallax and extra detail layers that need separate treatment. PS105 flags blend or depth choices that need a visual check.
 
+## Translate a forward shader
+
+A project can supply a hand-written URP forward pass for an opaque metallic material. Run **Analyze** with a representative mesh selected in the scene. **PS108** means PolySpecs recognized a surface it can draw with the Lens forward renderer. Inspect highlights, shadows and fog in Preview.
+
+- **Input**. One forward pass with the standard position, world normal and UV transforms. Supply a base texture and tint through `_BaseMap` and `_BaseColor`, or `_MainTex` and `_Color`.
+- **Lighting**. The supported path builds `InputData` and `SurfaceData` for `UniversalFragmentPBR`. It reads base color, metallic and smoothness or glossiness. A saved keyword alone does not turn on an unused texture channel.
+- **Fallback**. Extra passes, nonstandard vertex motion, lighting changes, clipping, blend state and custom includes can prevent recognition. **PS103** calls for a visual check of the unlit fallback. Use URP Lit or bake the intended detail if the result differs.
+
+In [Rebinding UI](InputMenus.md), the exporter found four materials across 54 mesh parts. This checks which material inputs reach the renderer. Compare colors under your own lights and on glasses before signing off on the artwork.
+
 ## Translate a mesh Shader Graph
 
 1. Assign a URP **Lit** or **Unlit** [Shader Graph](https://docs.unity3d.com/Packages/com.unity.shadergraph@17.7/manual/index.html) to a MeshRenderer or SkinnedMeshRenderer. For sprites, use the [2D graph guide](Panels.md#bring-over-a-shader-graph).

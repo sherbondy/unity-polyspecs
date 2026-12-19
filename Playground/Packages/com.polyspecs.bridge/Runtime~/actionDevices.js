@@ -44,6 +44,8 @@ function polyActionDevices(M,S,settings,onScreen){
             next[key.toLowerCase()]=v2(clamp(x,-1,1),clamp(y,-1,1));
         }
         next.rawSticks=!!state.rawSticks;
+        next.touchpadbutton=+!!state.touchpadButton;
+        next.layout=typeof state.layout==='string'?state.layout:null;
         S.legacy?.setGamepad(state);
         pad=next;
     }
@@ -192,6 +194,7 @@ function polyActionDevices(M,S,settings,onScreen){
         return true;
     }
     function available(c){
+        if(c.requiredLayout&&!S.actions?.layouts?.basedOn(S.actions.padLayout(),c.requiredLayout))return false;
         if(handLayouts.has(c.device)){
             const k=posePath(c.device,c.name).split('/')[0];
             if(c.physical&&/^(grip|trigger)(button|pressed)?$/.test(k))return injected[c.side]?.[k]!==undefined;
@@ -335,7 +338,9 @@ function polyActionDevices(M,S,settings,onScreen){
         }
         if(assigned)return 0;
         if(c.device==='*'){
-            if(k==='submit')return +(S.input.held||pad?.buttonsouth||keys?.has('enter')||keys?.has('space')||false);
+            // Input System's wildcards follow control usages. A pointer
+            // click has its own action and must not submit selection too.
+            if(k==='submit')return +(pad?.buttonsouth||keys?.has('enter')||S.panel?.absolute('enter')||false);
             if(k==='cancel')return +(pad?.buttoneast||keys?.has('escape')||S.panel?.absolute('escape')||false);
         }
         if(k==='position')return pixels(p);
@@ -434,5 +439,5 @@ function polyActionDevices(M,S,settings,onScreen){
         }
         return result;
     }
-    return {raw,stick,available,tick,suspend,candidates,describe,hasGamepad:()=>!!pad||!!S.panel?.driving||!!onScreen?.has('gamepad'),hasKeys:()=>!!keys||!!onScreen?.has('keyboard'),hasMouse:()=>!!mouse||!!onScreen?.has('mouse'),setController,setGamepad,setKeys,setMouse,setGaze,gaze:()=>gaze};
+    return {gamepadLayout:()=>pad?.layout,trackedLayout:layout=>handLayouts.has(layout),raw,stick,available,tick,suspend,candidates,describe,hasGamepad:()=>!!pad||!!S.panel?.driving||!!onScreen?.has('gamepad'),hasKeys:()=>!!keys||!!onScreen?.has('keyboard'),hasMouse:()=>!!mouse||!!onScreen?.has('mouse'),setController,setGamepad,setKeys,setMouse,setGaze,gaze:()=>gaze};
 }

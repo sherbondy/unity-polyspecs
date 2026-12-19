@@ -1,7 +1,7 @@
 function polyBindings(M,S) {
     const {v,v2,v3,q,vec,ar,color,copy,mul,scale,add,sub,div,rotate,inv,product,euler,angles,unit,deg,rad,clamp,len}=M;
     const {input,time,map,nodes,doc,component,world,active}=S;
-    const width=S.doc.viewportWidth||1280;
+    let width=S.doc.viewportWidth||1280;
     const htmlColors={
         black:'000000FF',blue:'0000FFFF',brown:'A52A2AFF',cyan:'00FFFFFF',darkblue:'00008BFF',
         grey:'808080FF',green:'008000FF',lightblue:'ADD8E6FF',magenta:'FF00FFFF',maroon:'800000FF',
@@ -24,6 +24,37 @@ function polyBindings(M,S) {
     // wheel deltas, keep button state, and expose both edges of a quick click.
     const screen=S.screen;
     screen.displays=[mainDisplay];
+    // Screen space belongs to the virtual panel. Defer shape changes to the
+    // next frame so all cameras, pointer deltas and canvases change together.
+    const startup=(doc.aspect||1.5)<1?1:3;
+    let requested=0,nextSize=null;
+    screen.mode=1;
+    screen.orientation=startup;
+    screen.allowed=[false,true,true,true,true];
+    const axes=['','Portrait','PortraitUpsideDown','LandscapeLeft','LandscapeRight'];
+    function selectMode(mode){
+        if(Number.isInteger(mode)&&mode>=0&&mode<=3){screen.mode=mode;screen.fullScreen=mode!==3}
+    }
+    function rotatePanel(){
+        screen.resize=null;
+        const size=nextSize||[width,Math.max(1,Math.round(width/(doc.aspect||1.5)))];
+        let [w,h]=size;
+        const was=screen.orientation;
+        if(requested===5){
+            requested=[startup,was,1,3,2,4].find(i=>screen.allowed[i])||was;
+        }
+        if(requested){
+            if((requested<=2)!==(w<h))[w,h]=[h,w];
+            screen.orientation=requested;
+        }else if(w!==h&&(was<=2)!==(w<h))screen.orientation=w<h?1:3;
+        requested=0;nextSize=null;
+        if(w===width&&h===Math.round(width/(doc.aspect||1.5)))return;
+        S.contacts?.suspend();
+        screen.width=doc.viewportWidth=width=w;doc.aspect=w/h;
+        for(const n of S.cameras.all())S.cameras.adjust(n.projection);
+        if(S.canvasSpace)for(const n of S.screens)if(!n.dead&&!n.prefab)S.canvasSpace.resizeScreen(n,false);
+        S.alignScreens();
+    }
     const rate=(numerator,denominator=1)=>({$type:'RefreshRate',$struct:true,numerator,denominator});
     const hz=r=>r.numerator/r.denominator;
     const rateText=r=>String(Number(hz(r).toPrecision(15)));
@@ -680,7 +711,7 @@ function polyBindings(M,S) {
             if(x===n.terrain)S.terrain.show(x);
             if(x.$type==='U2D.Animation.SpriteSkin')S.visual.bindSprite(n);
             if(!a&&S.interaction)S.interaction.deactivate(n,x);
-            if((x===n.player||n.onScreen?.includes(x))&&S.actions)S.actions.activate(n);
+            if((x===n.player||n.onScreen?.includes(x)||x===n.uiModule)&&S.actions)S.actions.activate(n);
             S.activate(n,null,x);
         }
     }
@@ -758,6 +789,10 @@ function polyBindings(M,S) {
             return S.muscles.call(type,name,target,args);
         if(type==='TextCore.LowLevel.FontEngine')return S.fontEngine(name,args,param);
         if(S.textCore&&type.startsWith('TextCore.'))return S.textCore(type,name,target,args,param);
+        if(doc.expressions&&type.startsWith('System.Linq.Expressions.')){
+            if(!S.expressionOps)S.expressionOps=polyExpressions(S);
+            return S.expressionOps(name,x,args,generic);
+        }
         if(S.regex&&(type.startsWith('System.Text.RegularExpressions.')||
             type==='System.Object'&&name==='ToString'&&x?.$type?.startsWith('System.Text.RegularExpressions.')))
             return S.regex.call(type,name,x,args,param,second);
@@ -1329,6 +1364,17 @@ function polyBindings(M,S) {
         if(type==='TouchScreenKeyboard'||type==='Input'&&
             (name==='get_inputString'||name==='get_compositionString'||name.endsWith('_imeCompositionMode')||name.endsWith('_compositionCursorPos')))
             return S.softInput.call(name,x,args);
+        if(type==='InputSystem.UI.ExtendedPointerEventData'){
+            if(name==='.ctor')return Object.assign(S.call('EventSystems.PointerEventData','.ctor',null,[a]),
+                {$type:type,control:null,device:null,touchId:0,pointerType:0,uiToolkitPointerId:0,
+                trackedDevicePosition:v(),trackedDeviceOrientation:q(0,0,0,0)});
+            if(name.startsWith('get_'))return copy(x[name.slice(4)]);
+            if(name.startsWith('set_')){x[name.slice(4)]=copy(a);return}
+        }
+        if(type==='InputSystem.UI.InputSystemUIInputModule'&&S.ui?.navigation?.modules){
+            if(name==='ActivateModule')return S.ui.navigation.call('EventSystems.BaseInputModule',name,x,args);
+            return S.ui.navigation.modules.call(name,x,args);
+        }
         if(type==='EventSystems.EventSystem'||type==='EventSystems.BaseInputModule'||type==='UI.Navigation'||type==='EventSystems.BaseEventData'&&name!=='.ctor'||
             type==='UI.Selectable'&&(name.endsWith('_navigation')||name.startsWith('FindSelectable')||
                 name.startsWith('get_allSelectable')||name==='AllSelectablesNoAlloc')){
@@ -1372,7 +1418,7 @@ function polyBindings(M,S) {
             type==='UI.InputField'||type==='UI.Dropdown'||(x===n?.control&&type===x?.$type&&(x.edit||x.options))||type==='UI.Image'||type==='UI.RawImage'||type==='UI.ColorBlock'||type==='UI.SpriteState'||type==='UI.AnimationTriggers'||name==='get_rectTransform'))
             return S.ui.call(type,name,x,args);
         if(S.actions&&(type.startsWith('InputSystem.')||type==='XR.Hands.XRHandDevice'))
-            return S.actions.call(type,name,x,args,generic,target);
+            return S.actions.call(type,name,x,args,generic,target,param);
         if(S.spatial&&(type==='XR.InputDevice'||type==='XR.InputDevices'||type==='SubsystemManager'||type.startsWith('XR.Hands.')||type==='PolySpecs.SpatialInput'||type==='PolySpecs.SpatialPointer'||type==='PolySpecs.SpecsSurface'||type==='PolySpecs.SpecsHands'))
             return S.spatial.call(type,name,x,args);
         if(type==='XR.Interaction.Toolkit.Utilities.ComponentLocatorUtility`1'){
@@ -1644,13 +1690,28 @@ function polyBindings(M,S) {
             if(name==='get_currentResolution')return current();
             if(name==='get_resolutions')return [current()];
             if(name==='get_fullScreen')return +S.screen.fullScreen;
-            if(name==='set_fullScreen'){S.screen.fullScreen=!!a;return}
+            if(name==='set_fullScreen'){selectMode(a?1:3);return}
+            if(name==='get_fullScreenMode')return screen.mode;
+            if(name==='set_fullScreenMode'){selectMode(a);return}
             if(name==='SetResolution'){
-                // A Lens exposes one virtual game view. Pick its sole supported mode.
-                S.screen.fullScreen=param==='System.Int32'&&typeof c==='boolean'?c:c!==0;return;
+                if(!(a>0&&b>0))return;
+                selectMode(generic==='System.Boolean'||typeof c==='boolean'?(c?1:3):c);
+                nextSize=[Math.min(a|0,32768),Math.min(b|0,32768)];
+                screen.resize=rotatePanel;return;
             }
             if(name==='get_safeArea')return {x:0,y:0,width,height};
-            if(name==='get_orientation')return height>width?1:3;
+            if(name==='get_cutouts')return [];
+            if(name==='get_orientation')return screen.orientation;
+            if(name==='set_orientation'){
+                if(a>=1&&a<=5){requested=a;screen.resize=rotatePanel}
+                return;
+            }
+            if(name.slice(4,16)==='autorotateTo'){
+                const i=axes.indexOf(name.slice(16));
+                if(name.startsWith('get_'))return +!!screen.allowed[i];
+                if(i>0)screen.allowed[i]=!!a;
+                return;
+            }
             return name==='get_width'?width:height;
         }
         if(type==='Random'){
@@ -2330,6 +2391,7 @@ function polyBindings(M,S) {
                 if(generic==='Rendering.Volume')return S.post.attach(n);
                 if(generic==='Renderer')return null;
                 if(generic==='EventSystems.EventSystem')return S.ui.navigation.create(n);
+                if(generic==='InputSystem.UI.InputSystemUIInputModule')return S.ui.navigation.modules.create(n);
                 if(generic==='XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster'){
                     if(!n.ui?.canvas)S.canvasUpdates.add(n,'Canvas');
                     return S.interaction.tracked(n);
@@ -2430,5 +2492,40 @@ function polyBindings(M,S) {
             default:throw Error('Missing adapter '+type+'.'+name);
         }
     }
-    return call;
+    // Keep frequent queries out of the full engine dispatch path.
+    // The type and operation are the same ones the compiler validates.
+    // Read the live receiver on every invocation, including byref values.
+    function dispatch(type,name,target,args,generic,param,second){
+        if(type==='System.String'){
+            if(name==='op_Equality')return +(args[0]===args[1]);
+            if(name==='op_Inequality')return +(args[0]!==args[1]);
+            if(name==='IsNullOrEmpty')return +!args[0];
+        }
+        if(type==='System.Guid')return S.guids.call(name,target,args);
+        if(type==='Transform'){
+            const n=S.get(target).$node;
+            // Hierarchy queries do not need a pose or an interpolated
+            // physics transform. Avoid building either during a UI walk.
+            if(name==='get_parent')return component(map[n.parent],'Transform');
+            if(name==='Find')return component(S.find(args[0],n),'Transform');
+            return transform(n,name,args,second);
+        }
+        if(type==='Component'||type==='GameObject'){
+            if(name==='get_transform')return component(S.get(target).$node,'Transform');
+            if(name==='get_gameObject')return component(S.get(target).$node,'GameObject');
+            if(name==='GetComponent')return lookup(S.get(target).$node,generic||args[0],false,false)[0]||null;
+        }
+        if(type==='UI.Image'&&(name==='set_sprite'||name==='get_sprite')&&S.ui?.pictures)
+            return S.ui.pictures.call(S.get(target).$node,name,args);
+        if(type==='UI.Text'&&(name==='get_text'||name==='set_text')&&S.typography)
+            return S.typography.call(type,name,S.get(target),args[0]);
+        if(S.actions&&type.startsWith('InputSystem.')&&!type.startsWith('InputSystem.UI.'))
+            return S.actions.call(type,name,S.get(target),args,generic,target,param);
+        if(name==='Invoke'&&type.startsWith('Events.UnityEvent')){
+            const x=S.get(target);
+            if(x?.signals)return S.listen(x,name,args);
+        }
+        return call(type,name,target,args,generic,param,second);
+    }
+    return dispatch;
 }

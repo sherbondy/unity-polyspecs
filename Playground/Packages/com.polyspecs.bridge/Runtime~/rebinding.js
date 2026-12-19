@@ -1,7 +1,7 @@
 // Rebinding operates on the copied action graph owned by one Lens instance.
 // Only explicit input snapshots and tracked hands can become candidates.
 function polyRebinding(M,S,h,B){
-    const active=new Set(),mutations=new Set(),blocked=new Set();
+    const active=new Set(),mutations=new Set(),blocked=new Map();
     const lower=value=>String(value||'').toLowerCase();
     const fail=message=>{throw S.exception('Input rebinding: '+message)};
     const owner=a=>a.map?.asset||a.map||a.asset||a;
@@ -136,67 +136,167 @@ function polyRebinding(M,S,h,B){
         }
         fail('unsupported operation '+name);
     }
+    const invalid=message=>{throw S.exception(message,'System.InvalidOperationException')};
+    const required=v=>{if(!v)throw S.exception('Provide a control or action.','System.ArgumentNullException');return v};
+    function targetBinding(op,index){
+        if(index<0)throw S.exception('Use a nonnegative binding index.','System.ArgumentOutOfRangeException');
+        op.index=index;
+        const a=op.action,b=a?.bindings?.[index];
+        if(!b)return op;
+        if(b.part){
+            let j=index-1;
+            while(j>=0&&a.bindings[j].part)j--;
+            const composite=a.bindings[j]?.composite?.split('(')[0].trim();
+            if(composite)op.expectedControlType=B.expectedLayout(composite,b.name||b.part)||op.expectedControlType;
+        }
+        const schemes=a.map?.asset?.schemes;
+        if(b.groups&&schemes)for(const group of b.groups.split(';')){
+            const scheme=schemes.find(v=>lower(v.bindingGroup)===lower(group));
+            if(scheme)for(const r of scheme.requirements)op.filters.push(required(r.controlPath));
+        }
+        return op;
+    }
     function make(action=null,index=-1){
         const target=action&&index>=0?item(action,index):null;
-        if(target?.composite)fail('Pick a part of the composite');
-        const defaultType=action?.expected||(action?.kind===1?'Button':'');
-        const expected=target?.part?'Button':defaultType;
-        return {$type:'InputSystem.InputActionRebindingExtensions+RebindingOperation',
-            action,index,expectedControlType:expected,started:false,canceled:false,completed:false,
+        if(target?.composite)invalid('Pick a part of the composite');
+        const expected=action?.expected||(action?.kind===1?'Button':null);
+        const op={$type:'InputSystem.InputActionRebindingExtensions+RebindingOperation',action,index,
+            expectedControlType:expected,started:false,canceled:false,completed:false,
             startTime:-1,timeout:0,wait:action ? .05 : 0,threshold:.2,suppressEvents:!!action,
-            filters:[],exclude:[],cancelPath:action&&defaultType!=='Button'?'<Keyboard>/escape':null,selectedControl:null};
+            filters:[],exclude:action?['<Pointer>/position','<Pointer>/delta','<Mouse>/clickCount',
+                '<Touchscreen>/touch*/position','<Touchscreen>/touch*/delta']:[],
+            mask:null,adding:false,group:null,noisy:false,exact:false,notifyOnly:false,
+            cancelPath:action&&expected!=='Button'?'<Keyboard>/escape':null,
+            selectedControl:null,items:[],pending:null,starts:null,previous:null};
+        return target?targetBinding(op,index):op;
     }
     function match(pattern,path){
-        const x=lower(pattern).replace(/\*$/,''),p=lower(path);
-        if(!x||!path)return false;
-        if(x===p||p.startsWith(x+'/')||pattern.endsWith('*')&&p.startsWith(x))return true;
-        const slim=p.replace(/\{(left|right)hand\}/,'');
-        return x===slim||slim.startsWith(x+'/');
+        if(!pattern||!path)return false;
+        const filter=lower(pattern),p=lower(path);
+        const layout=filter.match(/^<([^>]+)>/),device=p.match(/^<([^>]+)>/);
+        let text=filter;
+        if(layout&&device&&layout[1]!==device[1]){
+            const k=device[1]==='gamepad'?S.actions?.padLayout():device[1];
+            if(layout[1]==='*'||k&&h.layouts?.basedOn(k,layout[1])||
+                layout[1]==='pointer'&&/^(mouse|touchscreen|pen)$/.test(k))text=device[0]+filter.slice(layout[0].length);
+        }
+        const parts=text.split('/');
+        for(const route of [p,p.replace(/\{(left|right)hand\}/,'')]){
+            const input=route.split('/');
+            if(parts.length>input.length)continue;
+            if(parts.every((part,i)=>{
+                if(part==='*')return true;
+                const at=part.indexOf('*');
+                return at===-1?part===input[i]:input[i].startsWith(part.slice(0,at))&&input[i].endsWith(part.slice(at+1));
+            }))return true;
+        }
+        return false;
+    }
+    function rank(op){
+        // Stable insertions retain the first control when scores tie.
+        for(let i=1;i<op.items.length;i++){
+            const row=op.items[i];
+            let j=i;
+            while(j&&op.items[j-1].score<row.score){op.items[j]=op.items[j-1];j--}
+            op.items[j]=row;
+        }
+        op.selectedControl=op.items[0]?.control||null;
+    }
+    function candidate(op,c,score,magnitude,manual){
+        required(c);
+        const existing=op.items.find(v=>v.control===c);
+        if(existing){
+            if(!manual&&!(score>existing.score))return false;
+            existing.score=score;
+        }else op.items.push({control:c,score,magnitude});
+        if(manual)rank(op);
+        return true;
+    }
+    function release(op){
+        active.delete(op);op.started=false;op.starts=op.previous=op.pending=null;
+        op.items.length=0;op.startTime=-1;
     }
     function finish(op,canceled){
-        if(!op.started)return;
-        active.delete(op);
-        op.started=false;op.canceled=canceled;op.completed=!canceled;
-        if(!canceled&&op.selectedControl&&op.action){
-            if(op.index<0)changes(op.action,null,{overridePath:op.selectedPath});
-            else apply(op.action,op.index,op.selectedPath);
+        if(!op.started||op.finishing)return;
+        op.finishing=true;
+        try{
+            rank(op);
+            const c=op.selectedControl;
+            if(!canceled&&c){
+                let path=op.generate&&S.broadcast(op.generate,[c]);
+                if(!path)path=op.exact?h.sources.describe(c).path:c.path;
+                if(op.apply)S.broadcast(op.apply,[op,path]);
+                else if(op.adding)S.actions.call('InputSystem.InputActionSetupExtensions','AddBinding',null,[op.action,path,null,null,op.group]);
+                else if(op.index>=0)apply(op.action,op.index,path);
+                else changes(op.action,op.mask,{overridePath:path});
+            }
+            op.canceled=canceled;op.completed=!canceled;
+            const handler=canceled?op.cancel:op.complete;
+            if(handler)S.broadcast(handler,[op]);
+        }finally{
+            op.finishing=false;release(op);
         }
-        const handler=canceled?op.cancel:op.complete;
-        if(handler)S.broadcast(handler,[op]);
     }
     function start(op){
-        if(op.disposed)fail('disposed operation');
+        if(op.disposed)invalid('Cannot start a disposed rebinding operation');
         if(op.started)return op;
-        if(op.action?.enabled)fail('disable the target action before rebinding');
-        if(!op.action)fail('set a target action before rebinding');
-        if(op.index>=0&&item(op.action,op.index).composite)fail('pick a part of the composite');
+        if(op.action?.enabled)invalid('Please disable the target action before rebinding');
+        if(!op.action&&!op.apply)invalid('Assign an action or an OnApplyBinding handler.');
+        if(op.action&&!op.action.bindings.length&&!op.adding)invalid('Use WithRebindAddingNewBinding on an empty action.');
+        if(op.index>=0&&item(op.action,op.index).composite)invalid('Pick a part of the composite');
         op.starts=new Map(h.sources.candidates().map(c=>[lower(c.path),c.value]));
-        op.pending=null;op.selectedControl=null;op.selectedPath=null;op.startTime=h.clock();
-        op.started=true;op.canceled=op.completed=false;
+        op.previous=new Map(op.starts);op.pending=null;op.startTime=h.clock();
+        op.started=true;op.canceled=op.completed=false;op.selectedControl=op.items[0]?.control||null;
         active.add(op);
         return op;
     }
     function operation(op,name,args,generic){
-        const a=args[0];
+        const [a,b,c]=args;
+        if(op?.started&&(name.startsWith('With')||name==='OnMatchWaitForAnother'))
+            invalid('Cannot change settings during a rebind.');
         switch(name){
             case '.ctor':return make();
-            case 'Dispose':active.delete(op);op.disposed=true;op.started=false;op.starts=null;op.pending=null;return;
+            case 'Dispose':release(op);op.disposed=true;return;
             case 'Cancel':return finish(op,true);
             case 'Complete':return finish(op,false);
             case 'Start':return start(op);
+            case 'Reset':
+                finish(op,true);Object.assign(op,make());op.disposed=false;break;
+            case 'get_candidates':
+                return {$type:'InputSystem.InputControlList`1',$struct:true,capacity:op.items.length,$controls:op.items.map(x=>x.control)};
+            case 'get_scores':return op.items.map(x=>x.score);
+            case 'get_magnitudes':return op.items.map(x=>x.magnitude);
+            case 'get_selectedControl':return op.items[0]?.control||null;
+            case 'AddCandidate':candidate(op,a,b,c??-1,true);return;
+            case 'RemoveCandidate':
+                required(a);op.items=op.items.filter(x=>x.control!==a);rank(op);return;
             case 'OnComplete':op.complete=a;break;
             case 'OnCancel':op.cancel=a;break;
             case 'OnPotentialMatch':op.potential=a;break;
-            case 'WithAction':op.action=a;op.expectedControlType=a.expected||op.expectedControlType;break;
-            case 'WithTimeout':op.timeout=Math.max(0,a);break;
-            case 'WithMagnitudeHavingToBeGreaterThan':op.threshold=Math.max(0,a);break;
-            case 'OnMatchWaitForAnother':op.wait=Math.max(0,a);break;
-            case 'WithTargetBinding':op.index=a;break;
+            case 'OnApplyBinding':op.apply=a;break;
+            case 'OnGeneratePath':op.generate=a;break;
+            case 'OnComputeScore':op.score=a;break;
+            case 'WithAction':
+                required(a);
+                if(a.enabled)invalid('Please disable the target action before rebinding');
+                op.action=a;op.expectedControlType=a.expected||(a.kind===1?'Button':op.expectedControlType);break;
+            case 'WithTimeout':op.timeout=a;break;
+            case 'WithMagnitudeHavingToBeGreaterThan':
+                if(a<0)throw S.exception('Use a nonnegative magnitude.','System.ArgumentException');
+                op.threshold=a;break;
+            case 'OnMatchWaitForAnother':op.wait=a;break;
+            case 'WithTargetBinding':return targetBinding(op,a);
             case 'WithExpectedControlType':op.expectedControlType=(generic||a||'').split('.').pop().replace(/Control$/,'');break;
-            case 'WithControlsHavingToMatchPath':op.filters.push(a);break;
-            case 'WithControlsExcluding':op.exclude.push(a);break;
-            case 'WithMatchingEventsBeingSuppressed':op.suppressEvents=!!a;break;
+            case 'WithControlsHavingToMatchPath':op.filters.push(required(a));break;
+            case 'WithControlsExcluding':op.exclude.push(required(a));break;
+            case 'WithMatchingEventsBeingSuppressed':op.suppressEvents=a===undefined||!!a;break;
+            case 'WithActionEventNotificationsBeingSuppressed':op.notifyOnly=a===undefined||!!a;break;
             case 'WithCancelingThrough':op.cancelPath=typeof a==='string'?a:a?.path;break;
+            case 'WithBindingMask':op.mask=a?M.copy(a):null;break;
+            case 'WithBindingGroup':op.mask={groups:a};break;
+            case 'WithRebindAddingNewBinding':op.adding=true;op.group=a||null;break;
+            case 'WithoutGeneralizingPathOfSelectedControl':op.exact=true;break;
+            case 'WithoutIgnoringNoisyControls':op.noisy=true;break;
             default:{
                 if(!name.startsWith('get_'))fail('unknown operation '+name);
                 const val=op[name.slice(4)];
@@ -205,49 +305,78 @@ function polyRebinding(M,S,h,B){
         }
         return op;
     }
+    let serial=0;
+    function eventFor(control,now){
+        const device=h.device(control.deviceLayout||control.device,control.side);
+        return {$type:'InputSystem.LowLevel.InputEventPtr',$struct:true,
+            event:{id:++serial,valid:true,handled:false,time:now,deviceId:device.deviceId}};
+    }
     function tick(){
         if(!active.size&&!blocked.size)return;
         const values=h.sources.candidates(),now=h.clock();
         const current=new Map(values.map(c=>[lower(c.path),c.value]));
-        // Input snapshots repeat while the user holds a button. A consumed
-        // press must stay invisible to every listener until it returns to
-        // neutral, even if the operation has already re-enabled the map.
-        for(const path of blocked)if(!(current.get(path)>.05))blocked.delete(path);
+        // Snap supplies snapshots. Keep a consumed press from starting a
+        // second action when the completion callback re-enables its map.
+        for(const path of blocked.keys())if(!(current.get(path)>.05))blocked.delete(path);
         for(const op of Array.from(active)){
             if(!op.started)continue;
-            if(op.timeout>0&&now-op.startTime>=op.timeout){finish(op,true);continue}
-            let next=null;
+            for(const path of op.starts.keys())if(!current.has(path))op.starts.delete(path);
+            let changed=false;
             for(const value of values){
-                const {path,kind}=value;
-                if(value.value<=(op.starts.get(lower(path))||0)+op.threshold)continue;
+                const {path,kind}=value,key=lower(path);
+                if(op.previous.get(key)===value.value)continue;
+                const block=()=>{
+                    if(op.suppressEvents)blocked.set(key,op.notifyOnly&&blocked.get(key)!==false);
+                };
                 if(op.cancelPath&&match(op.cancelPath,path)){
-                    if(op.suppressEvents)blocked.add(lower(path));
-                    finish(op,true);break;
+                    block();finish(op,true);break;
                 }
                 const type=lower(op.expectedControlType);
-                if(type&&type!==lower(kind)&&!(type==='axis'&&kind==='Button')&&!(type==='stick'&&kind==='Vector2'))continue;
-                if(op.exclude.some(p=>match(p,path))||op.filters.length&&!op.filters.some(p=>match(p,path)))continue;
-                if(!next||value.value>next.value)next=value;
-                if(op.suppressEvents)blocked.add(lower(path));
+                if(type&&type!==lower(kind)&&!(type==='axis'&&kind==='Button')&&
+                    !(type==='key'&&key.startsWith('<keyboard>/'))&&
+                    !(type==='stick'&&kind==='Vector2'&&key.endsWith('stick'))&&
+                    !(type==='dpad'&&key.endsWith('/dpad')))continue;
+                if(value.noisy&&!op.noisy||op.exclude.some(p=>match(p,path))||
+                    op.filters.length&&!op.filters.some(p=>match(p,path)))continue;
+                block();
+                if(Math.abs(value.value-(op.starts.get(key)||0))<op.threshold)continue;
+                const control=h.control(path);
+                let score=value.value+(value.synthetic?0:1);
+                if(op.score){
+                    // The managed event identifies this sampled transition.
+                    // It is valid only while the score callback runs.
+                    const packet=eventFor(control,now);
+                    try{score=S.broadcast(op.score,[control,packet])}
+                    finally{packet.event.valid=false}
+                    if(packet.event.handled)blocked.set(key,op.notifyOnly);
+                    if(!op.started)break;
+                }
+                if(candidate(op,control,score,value.value,false)){
+                    changed=true;
+                    if(op.wait>0)op.pending=now;
+                }
             }
             if(!op.started)continue;
-            op.starts=current;
-            if(next){
-                op.selectedControl=h.control(next.path);
-                op.selectedPath=next.path;
-                op.pending=now;
-                if(op.potential){S.broadcast(op.potential,[op]);continue}
+            op.previous=current;
+            if(changed){
+                rank(op);
+                if(op.potential)S.broadcast(op.potential,[op]);
+                else if(!(op.wait>0))finish(op,false);
             }
-            if(!op.potential&&op.pending!=null&&now-op.pending+1e-8>=op.wait)finish(op,false);
+            if(!op.started)continue;
+            if(op.pending==null&&op.timeout>0&&now-op.startTime>op.timeout)finish(op,true);
+            else if(op.pending!=null&&now-op.pending+1e-8>=op.wait)finish(op,false);
         }
     }
-    function suppress(c){
+    function suppress(c,action=false){
         if(!blocked.size)return false;
-        const path=lower(c.path);
-        if(blocked.has(path))return true;
+        const path=lower(c.path).replace(/^<[^>]+>/,x=>c.device==='gamepad'?'<gamepad>':x);
+        if(blocked.has(path))return action||!blocked.get(path);
         if(c.name==='anykey'&&c.device==='keyboard')
-            return !h.sources.candidates().some(x=>x.path.startsWith('<Keyboard>/')&&!blocked.has(lower(x.path)));
-        for(const source of blocked){
+            return !h.sources.candidates().some(x=>x.path.startsWith('<Keyboard>/')&&
+                (!blocked.has(lower(x.path))||!action&&blocked.get(lower(x.path))));
+        for(const [source,only] of blocked){
+            if(only&&!action)continue;
             if(path.startsWith(source+'/')||source.startsWith(path+'/'))return true;
             if(c.device==='handinteraction'&&source.startsWith('<handinteraction>')&&
                (!c.side||source.includes(c.side===1?'{lefthand}':'{righthand}'))&&

@@ -27,6 +27,7 @@ function polyPlayers(M,S,h){
         if(!p)return;
         const record=n.raw.player||{};
         p.camera=record.camera?S.decode(record.camera,remap):null;
+        p.uiInputModule=record.uiInputModule?S.decode(record.uiInputModule,remap):null;
         p.notifications=record.notifications??0;
         if(!p.$enabled)p.current=null;
         p.messages=record.messages||null;
@@ -51,6 +52,9 @@ function polyPlayers(M,S,h){
             return;
         }
         h.users?.connect(p);
+        // InputUser may have made a private copy for this player. Use the
+        // copy's filtered controls and binding overrides for UI as well.
+        link(p);
         if(p.asset){
             if(!p.asset.players)p.asset.players=new Set();
             p.asset.players.add(p);
@@ -95,6 +99,9 @@ function polyPlayers(M,S,h){
             }
         }
     }
+    function link(p){
+        if(p.uiInputModule&&p.asset)S.ui.navigation.modules.assign(p.uiInputModule,p.asset);
+    }
     function change(p,next){
         const prior=p.current;
         p.current=null;
@@ -127,6 +134,14 @@ function polyPlayers(M,S,h){
                     p.notifications=a;
                 }
                 return;
+            case 'get_uiInputModule':return p.uiInputModule||null;
+            case 'set_uiInputModule':
+                if(a===p.uiInputModule)return;
+                if(p.uiInputModule&&p.uiInputModule.actionsAsset===p.asset)
+                    S.ui.navigation.modules.assign(p.uiInputModule,null);
+                p.uiInputModule=a;
+                link(p);
+                return;
             case 'get_camera':return p.camera||null;
             case 'set_camera':p.camera=a;return;
             case 'SwitchCurrentActionMap':change(p,h.findMap(p.asset,a,true));return;
@@ -144,5 +159,5 @@ function polyPlayers(M,S,h){
         }
         throw S.exception('Unsupported PlayerInput operation '+name);
     }
-    return {active,hydrate,dispatch,changed,eventCall,call};
+    return {active,hydrate,dispatch,changed,eventCall,call,link};
 }

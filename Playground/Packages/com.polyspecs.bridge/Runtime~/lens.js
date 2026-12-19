@@ -722,7 +722,10 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             item.variant=variant;item.layer=layer;
             item.detailMaps=null;item.shaderMaps=null;item.cutout=false;
             const key=layer&&variant!=='fingers'?variant+'Layer':variant;
-            if(!item.materials[key])item.materials[key]=script[key].clone();
+            if(!item.materials[key]){
+                if(!script[key])throw Error('Missing Lens material '+key+' on '+(n?.name||'renderer'));
+                item.materials[key]=script[key].clone();
+            }
             item.mat=item.materials[key];item.pass=null;
             item.visual.mainMaterial=item.mat;
             item.last[0]=undefined;
@@ -956,6 +959,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             }
             const swap=item.variant!==variant;
             if(swap){
+                if(!script[variant])throw Error('Missing Lens batch material '+variant+' on '+n.name);
                 item.mat=script[variant].clone();
                 item.visual.mainMaterial=item.mat;item.variant=variant;item.pass=null;
                 item.field=back?field:null;item.back=null;

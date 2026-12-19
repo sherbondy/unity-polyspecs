@@ -1,0 +1,1372 @@
+{
+  "label": "remapping",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.rebinding",
+  "packageSha256": "5869a8dc3608c28bfcb71a98ea07c19a2beb99c493aca5d0ce06308943fd2a4b",
+  "scriptSha256": "4f59ccf9ded2d259a259ff361bdcd73514c2e957d5a01e69c7627cc6c3900427",
+  "packageBytes": 2702961,
+  "signatureVerified": true,
+  "meshCount": 54,
+  "triangles": 2033,
+  "textures": 38,
+  "nativeBytes": 2202632,
+  "objects": 201,
+  "scripts": 35,
+  "methods": 181,
+  "diagnostics": [
+    "PS110",
+    "PS218",
+    "PS108",
+    "PS142",
+    "PS370",
+    "PS228",
+    "PS340",
+    "PS329",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "RebindingUISampleScene ready | 201 objects | 1 meshes | 181 methods | NDK | PhysX 4.1.2",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 240 objects"
+  ],
+  "comparison": {
+    "hardware": false,
+    "package": "com.unity.inputsystem",
+    "version": "6.7.0",
+    "sources": {
+      "Validation/remapping.json": "1a7ef715780aeab078d137ef3e9bdae398769f21d00b60572696381803df5c49",
+      "Validation/Interop/RebindingGameplayTrace.js": "f805f04d951ea50d2d8e4ccadd7fa809bbc1a0d1097942b15a83ba6ec9bc6acd",
+      "Validation/RemappingTests/RemappingChecks.cs": "ff15d8ad92453f04d245bf37fd2b4e5b492a1bb68f4773a23183a0038c301e21",
+      "Validation/RemappingTests/RemappingTests.asmdef": "ba2ab7e5f1f9476bd5cc207af14f1d7ca429662dc3b3309d7f3d8d055246a29d",
+      "Validation/Editor/RemapTrials.cs": "733449f604402c8940fb98c6131640256a1e7b47db3e94c6b457bea3e2bd119c"
+    },
+    "clock": "ns",
+    "entries": [
+      [
+        218656792,
+        17091209
+      ],
+      [
+        63680583,
+        3023333
+      ],
+      [
+        41068458,
+        3030041
+      ],
+      [
+        42897500,
+        3478625
+      ],
+      [
+        42256917,
+        3475167
+      ],
+      [
+        45888208,
+        4285541
+      ],
+      [
+        42232584,
+        5118459
+      ],
+      [
+        41384416,
+        4998791
+      ],
+      [
+        38535084,
+        4399875
+      ],
+      [
+        44478250,
+        10570959
+      ],
+      [
+        97253541,
+        3055041
+      ],
+      [
+        24543500,
+        2974666
+      ],
+      [
+        26269417,
+        3770958
+      ],
+      [
+        25912208,
+        2847166
+      ],
+      [
+        27132334,
+        3017584
+      ],
+      [
+        29774833,
+        3887500
+      ],
+      [
+        30286667,
+        3530000
+      ],
+      [
+        32832416,
+        3613625
+      ],
+      [
+        32464209,
+        4014625
+      ],
+      [
+        32999208,
+        3743708
+      ],
+      [
+        33274750,
+        3783875
+      ],
+      [
+        40622417,
+        11213042
+      ],
+      [
+        33053375,
+        3918834
+      ],
+      [
+        33022416,
+        3485666
+      ],
+      [
+        30357584,
+        3561292
+      ],
+      [
+        30934250,
+        3703584
+      ],
+      [
+        31885541,
+        4169625
+      ],
+      [
+        31132959,
+        3714792
+      ],
+      [
+        33156875,
+        3856000
+      ],
+      [
+        32406583,
+        3753250
+      ],
+      [
+        35784875,
+        3614083
+      ],
+      [
+        32922083,
+        3601291
+      ],
+      [
+        34287125,
+        3684750
+      ],
+      [
+        31665167,
+        3939292
+      ],
+      [
+        33285917,
+        3728334
+      ],
+      [
+        33794458,
+        3816500
+      ],
+      [
+        35011917,
+        3865959
+      ],
+      [
+        32985083,
+        3298333
+      ],
+      [
+        33569458,
+        3874875
+      ],
+      [
+        33877959,
+        4639292
+      ],
+      [
+        34852541,
+        4236041
+      ],
+      [
+        37174834,
+        8380917
+      ],
+      [
+        33320708,
+        3615417
+      ],
+      [
+        32930917,
+        3918459
+      ],
+      [
+        32779333,
+        3947667
+      ],
+      [
+        34046167,
+        4107209
+      ],
+      [
+        32986916,
+        3569458
+      ],
+      [
+        33639042,
+        3967458
+      ],
+      [
+        34224875,
+        3901375
+      ],
+      [
+        34220458,
+        3729875
+      ],
+      [
+        35062917,
+        3387125
+      ],
+      [
+        31816250,
+        4979875
+      ],
+      [
+        31990333,
+        4796000
+      ],
+      [
+        30938042,
+        3393708
+      ],
+      [
+        29152542,
+        3671834
+      ],
+      [
+        29706041,
+        3556875
+      ],
+      [
+        32317084,
+        5790125
+      ],
+      [
+        31701791,
+        3572916
+      ],
+      [
+        29783875,
+        3542750
+      ],
+      [
+        32395334,
+        3773750
+      ],
+      [
+        32885583,
+        4532542
+      ],
+      [
+        33570708,
+        4009958
+      ],
+      [
+        35886709,
+        4134417
+      ],
+      [
+        32307333,
+        4262917
+      ],
+      [
+        35582708,
+        3934583
+      ],
+      [
+        35288042,
+        4337208
+      ],
+      [
+        33937000,
+        4351542
+      ],
+      [
+        34159458,
+        4204375
+      ],
+      [
+        37355084,
+        6534084
+      ],
+      [
+        35002333,
+        4186250
+      ],
+      [
+        33804708,
+        4306416
+      ],
+      [
+        32199375,
+        3724750
+      ],
+      [
+        32838667,
+        3988292
+      ],
+      [
+        33588083,
+        4172625
+      ],
+      [
+        33450000,
+        4197041
+      ],
+      [
+        33225042,
+        4332167
+      ],
+      [
+        31801750,
+        3926500
+      ],
+      [
+        34854250,
+        4029708
+      ],
+      [
+        33325042,
+        4131375
+      ],
+      [
+        33435291,
+        4310166
+      ],
+      [
+        36079209,
+        6304167
+      ],
+      [
+        35135291,
+        4039083
+      ],
+      [
+        31819667,
+        4113583
+      ],
+      [
+        34101208,
+        4405250
+      ],
+      [
+        33820792,
+        4377042
+      ],
+      [
+        33252500,
+        3800708
+      ],
+      [
+        31307750,
+        3691125
+      ],
+      [
+        29888792,
+        3457709
+      ],
+      [
+        30611875,
+        3370417
+      ],
+      [
+        31151500,
+        3692584
+      ],
+      [
+        33509291,
+        4175416
+      ],
+      [
+        34076750,
+        4194875
+      ],
+      [
+        35677584,
+        5809500
+      ],
+      [
+        35839708,
+        4551208
+      ],
+      [
+        34287792,
+        4550917
+      ],
+      [
+        45102458,
+        16207500
+      ],
+      [
+        32338375,
+        4077458
+      ],
+      [
+        32349875,
+        4016167
+      ],
+      [
+        30177125,
+        3656625
+      ],
+      [
+        31422917,
+        3936542
+      ],
+      [
+        33087125,
+        3683792
+      ],
+      [
+        34365000,
+        4122500
+      ],
+      [
+        32528458,
+        3911292
+      ],
+      [
+        30274125,
+        3499292
+      ],
+      [
+        44046333,
+        15631708
+      ],
+      [
+        35247209,
+        4187084
+      ],
+      [
+        32217375,
+        3545084
+      ],
+      [
+        31471625,
+        3413959
+      ],
+      [
+        29594291,
+        3719000
+      ],
+      [
+        30976292,
+        4386083
+      ],
+      [
+        32520208,
+        3768166
+      ],
+      [
+        30736542,
+        3694083
+      ],
+      [
+        33631667,
+        4263334
+      ],
+      [
+        33767000,
+        4821375
+      ],
+      [
+        31317666,
+        3591916
+      ],
+      [
+        31050750,
+        3510333
+      ],
+      [
+        31243584,
+        3789834
+      ],
+      [
+        33986750,
+        6284334
+      ],
+      [
+        33608666,
+        4888333
+      ],
+      [
+        34338792,
+        4217625
+      ],
+      [
+        35746833,
+        4385541
+      ],
+      [
+        35238584,
+        7156834
+      ],
+      [
+        32703666,
+        5661958
+      ],
+      [
+        32884209,
+        4228417
+      ],
+      [
+        33208458,
+        4618708
+      ],
+      [
+        34965500,
+        4415625
+      ],
+      [
+        31501000,
+        4333417
+      ],
+      [
+        33465917,
+        4894375
+      ],
+      [
+        33329625,
+        4525584
+      ],
+      [
+        33725791,
+        4372416
+      ],
+      [
+        33456917,
+        4735042
+      ],
+      [
+        31458583,
+        4310750
+      ],
+      [
+        35006417,
+        8689750
+      ],
+      [
+        32094875,
+        3365333
+      ],
+      [
+        31339625,
+        3752208
+      ],
+      [
+        34095750,
+        4212208
+      ],
+      [
+        32840917,
+        4078167
+      ],
+      [
+        46986625,
+        16383292
+      ],
+      [
+        31704083,
+        3793792
+      ],
+      [
+        32845875,
+        5773792
+      ],
+      [
+        29755125,
+        4064917
+      ],
+      [
+        29134250,
+        3811583
+      ],
+      [
+        29153458,
+        3890500
+      ],
+      [
+        31059917,
+        4386958
+      ],
+      [
+        31667708,
+        4518833
+      ],
+      [
+        33818750,
+        4162083
+      ],
+      [
+        33191375,
+        4848791
+      ],
+      [
+        34812000,
+        4655583
+      ],
+      [
+        34875750,
+        4476166
+      ],
+      [
+        34036292,
+        4536417
+      ],
+      [
+        36260292,
+        4580917
+      ],
+      [
+        33295541,
+        4499500
+      ],
+      [
+        32716834,
+        4602459
+      ],
+      [
+        33263750,
+        4716042
+      ],
+      [
+        32568458,
+        4548167
+      ],
+      [
+        34025417,
+        4237542
+      ],
+      [
+        33814458,
+        4046875
+      ],
+      [
+        33783542,
+        4847584
+      ],
+      [
+        33047333,
+        4347583
+      ],
+      [
+        31513083,
+        4641583
+      ],
+      [
+        33845542,
+        4419625
+      ],
+      [
+        33276083,
+        4395500
+      ],
+      [
+        34089209,
+        5941875
+      ],
+      [
+        32086166,
+        4745458
+      ],
+      [
+        32752042,
+        4296750
+      ],
+      [
+        35715000,
+        4840625
+      ],
+      [
+        32948750,
+        4537667
+      ],
+      [
+        33450917,
+        4310375
+      ],
+      [
+        44437458,
+        15752375
+      ],
+      [
+        32072250,
+        4145667
+      ],
+      [
+        33207250,
+        4379000
+      ],
+      [
+        31744917,
+        4462459
+      ],
+      [
+        30758375,
+        4073625
+      ],
+      [
+        31681041,
+        4507875
+      ],
+      [
+        31248209,
+        3947209
+      ],
+      [
+        33449125,
+        4329875
+      ],
+      [
+        32538041,
+        4267750
+      ],
+      [
+        33158917,
+        4337333
+      ],
+      [
+        32949000,
+        4660333
+      ]
+    ],
+    "full": {
+      "source": "Simulator",
+      "clock": "ns",
+      "available": 179,
+      "skip": 0,
+      "count": 179,
+      "elapsedNs": 6282875875,
+      "target": 30,
+      "fps": 28.49013788609981,
+      "frameMs": {
+        "mean": 35.09986522346369,
+        "p50": 33.208458,
+        "p95": 44.046333,
+        "p99": 97.253541,
+        "peak": 218.656792
+      },
+      "tickMs": {
+        "mean": 4.627994206703911,
+        "p50": 4.169625,
+        "p95": 8.380917,
+        "p99": 16.383292,
+        "peak": 17.091209
+      },
+      "missed": 79,
+      "slowest": 1,
+      "meetsRate": false,
+      "meetsP95": false
+    },
+    "play": {
+      "source": "Simulator",
+      "clock": "ns",
+      "available": 179,
+      "skip": 24,
+      "count": 155,
+      "elapsedNs": 5162355792,
+      "target": 30,
+      "fps": 30.025051787441775,
+      "frameMs": {
+        "mean": 33.30552123870968,
+        "p50": 33.20725,
+        "p95": 36.079209,
+        "p99": 45.102458,
+        "peak": 46.986625
+      },
+      "tickMs": {
+        "mean": 4.594081761290322,
+        "p50": 4.194875,
+        "p95": 6.534084,
+        "p99": 16.2075,
+        "peak": 16.383292
+      },
+      "missed": 67,
+      "slowest": 138,
+      "meetsRate": true,
+      "meetsP95": false
+    },
+    "scene": {
+      "actions": 10,
+      "litParts": 54,
+      "litMaterials": 4
+    },
+    "original": {
+      "files": 77,
+      "hash": "d4656d9d18e1bbb9c2a5aaba957da97f80710307b0da4b7934b138ba64c55ff6"
+    },
+    "observed": {
+      "frames": [
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "play",
+          "firePath": "<Mouse>/leftButton",
+          "moveKeys": "<Keyboard>/w <Keyboard>/s <Keyboard>/a <Keyboard>/d",
+          "fireDisplay": "LMB",
+          "moveDisplay": "W/A/S/D",
+          "prompt": "",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": false,
+          "overlay": false,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": true,
+          "uiEnabled": false
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "move",
+          "firePath": "<Mouse>/leftButton",
+          "moveKeys": "<Keyboard>/w <Keyboard>/s <Keyboard>/a <Keyboard>/d",
+          "fireDisplay": "LMB",
+          "moveDisplay": "W/A/S/D",
+          "prompt": "",
+          "level": 1,
+          "x": 0,
+          "y": 1000,
+          "menu": false,
+          "overlay": false,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": true,
+          "uiEnabled": false
+        },
+        {
+          "focus": "MoveRebind/TriggerRebindButton",
+          "sliderValue": 1000,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "menu",
+          "firePath": "<Mouse>/leftButton",
+          "moveKeys": "<Keyboard>/w <Keyboard>/s <Keyboard>/a <Keyboard>/d",
+          "fireDisplay": "LMB",
+          "moveDisplay": "W/A/S/D",
+          "prompt": "",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": true,
+          "overlay": false,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": false,
+          "uiEnabled": true
+        },
+        {
+          "focus": "Sensitivity/Slider",
+          "sliderValue": 1000,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "nav-slider",
+          "firePath": "<Mouse>/leftButton",
+          "moveKeys": "<Keyboard>/w <Keyboard>/s <Keyboard>/a <Keyboard>/d",
+          "fireDisplay": "LMB",
+          "moveDisplay": "W/A/S/D",
+          "prompt": "",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": true,
+          "overlay": false,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": false,
+          "uiEnabled": true
+        },
+        {
+          "focus": "Sensitivity/Slider",
+          "sliderValue": 1200,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "nav-value",
+          "firePath": "<Mouse>/leftButton",
+          "moveKeys": "<Keyboard>/w <Keyboard>/s <Keyboard>/a <Keyboard>/d",
+          "fireDisplay": "LMB",
+          "moveDisplay": "W/A/S/D",
+          "prompt": "",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": true,
+          "overlay": false,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": false,
+          "uiEnabled": true
+        },
+        {
+          "focus": "InteractRebind/TriggerRebindButton",
+          "sliderValue": 1200,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "nav-fire",
+          "firePath": "<Mouse>/leftButton",
+          "moveKeys": "<Keyboard>/w <Keyboard>/s <Keyboard>/a <Keyboard>/d",
+          "fireDisplay": "LMB",
+          "moveDisplay": "W/A/S/D",
+          "prompt": "",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": true,
+          "overlay": false,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": false,
+          "uiEnabled": true
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "fire-wait",
+          "firePath": "<Mouse>/leftButton",
+          "moveKeys": "<Keyboard>/w <Keyboard>/s <Keyboard>/a <Keyboard>/d",
+          "fireDisplay": "LMB",
+          "moveDisplay": "W/A/S/D",
+          "prompt": "Waiting for Button input...",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": true,
+          "overlay": true,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": false,
+          "uiEnabled": true
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "wrong-device",
+          "firePath": "<Mouse>/leftButton",
+          "moveKeys": "<Keyboard>/w <Keyboard>/s <Keyboard>/a <Keyboard>/d",
+          "fireDisplay": "LMB",
+          "moveDisplay": "W/A/S/D",
+          "prompt": "Waiting for Button input...",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": true,
+          "overlay": true,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": false,
+          "uiEnabled": true
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "fire-bound",
+          "firePath": "<Keyboard>/f",
+          "moveKeys": "<Keyboard>/w <Keyboard>/s <Keyboard>/a <Keyboard>/d",
+          "fireDisplay": "F",
+          "moveDisplay": "W/A/S/D",
+          "prompt": "",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": true,
+          "overlay": false,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": false,
+          "uiEnabled": true
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "up",
+          "firePath": "<Keyboard>/f",
+          "moveKeys": "<Keyboard>/w <Keyboard>/s <Keyboard>/a <Keyboard>/d",
+          "fireDisplay": "F",
+          "moveDisplay": "W/A/S/D",
+          "prompt": "Binding 'up'. Waiting for Axis input...",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": true,
+          "overlay": true,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": false,
+          "uiEnabled": true
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "down",
+          "firePath": "<Keyboard>/f",
+          "moveKeys": "<Keyboard>/i <Keyboard>/s <Keyboard>/a <Keyboard>/d",
+          "fireDisplay": "F",
+          "moveDisplay": "I/A/S/D",
+          "prompt": "Binding 'down'. Waiting for Axis input...",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": true,
+          "overlay": true,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": false,
+          "uiEnabled": true
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "left",
+          "firePath": "<Keyboard>/f",
+          "moveKeys": "<Keyboard>/i <Keyboard>/k <Keyboard>/a <Keyboard>/d",
+          "fireDisplay": "F",
+          "moveDisplay": "I/A/K/D",
+          "prompt": "Binding 'left'. Waiting for Axis input...",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": true,
+          "overlay": true,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": false,
+          "uiEnabled": true
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "right",
+          "firePath": "<Keyboard>/f",
+          "moveKeys": "<Keyboard>/i <Keyboard>/k <Keyboard>/j <Keyboard>/d",
+          "fireDisplay": "F",
+          "moveDisplay": "I/J/K/D",
+          "prompt": "Binding 'right'. Waiting for Axis input...",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": true,
+          "overlay": true,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": false,
+          "uiEnabled": true
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "move-bound",
+          "firePath": "<Keyboard>/f",
+          "moveKeys": "<Keyboard>/i <Keyboard>/k <Keyboard>/j <Keyboard>/l",
+          "fireDisplay": "F",
+          "moveDisplay": "I/J/K/L",
+          "prompt": "",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": true,
+          "overlay": false,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": false,
+          "uiEnabled": true
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 12,
+          "resetRefreshes": 117,
+          "step": "reset",
+          "firePath": "<Mouse>/leftButton",
+          "moveKeys": "<Keyboard>/w <Keyboard>/s <Keyboard>/a <Keyboard>/d",
+          "fireDisplay": "LMB",
+          "moveDisplay": "W/A/S/D",
+          "prompt": "",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": true,
+          "overlay": false,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": false,
+          "uiEnabled": true
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "load",
+          "firePath": "<Keyboard>/f",
+          "moveKeys": "<Keyboard>/i <Keyboard>/k <Keyboard>/j <Keyboard>/l",
+          "fireDisplay": "F",
+          "moveDisplay": "I/J/K/L",
+          "prompt": "",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": true,
+          "overlay": false,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": false,
+          "uiEnabled": true
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "cancel-wait",
+          "firePath": "<Keyboard>/f",
+          "moveKeys": "<Keyboard>/i <Keyboard>/k <Keyboard>/j <Keyboard>/l",
+          "fireDisplay": "F",
+          "moveDisplay": "I/J/K/L",
+          "prompt": "Waiting for Button input...",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": true,
+          "overlay": true,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": false,
+          "uiEnabled": true
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "cancel",
+          "firePath": "<Keyboard>/f",
+          "moveKeys": "<Keyboard>/i <Keyboard>/k <Keyboard>/j <Keyboard>/l",
+          "fireDisplay": "F",
+          "moveDisplay": "I/J/K/L",
+          "prompt": "",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": true,
+          "overlay": false,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": false,
+          "uiEnabled": true
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "resume",
+          "firePath": "<Keyboard>/f",
+          "moveKeys": "<Keyboard>/i <Keyboard>/k <Keyboard>/j <Keyboard>/l",
+          "fireDisplay": "F",
+          "moveDisplay": "I/J/K/L",
+          "prompt": "",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": false,
+          "overlay": false,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": true,
+          "uiEnabled": false
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "shot",
+          "firePath": "<Keyboard>/f",
+          "moveKeys": "<Keyboard>/i <Keyboard>/k <Keyboard>/j <Keyboard>/l",
+          "fireDisplay": "F",
+          "moveDisplay": "I/J/K/L",
+          "prompt": "",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": false,
+          "overlay": false,
+          "firing": true,
+          "shot": true,
+          "gameplayEnabled": true,
+          "uiEnabled": false
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "release",
+          "firePath": "<Keyboard>/f",
+          "moveKeys": "<Keyboard>/i <Keyboard>/k <Keyboard>/j <Keyboard>/l",
+          "fireDisplay": "F",
+          "moveDisplay": "I/J/K/L",
+          "prompt": "",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": false,
+          "overlay": false,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": true,
+          "uiEnabled": false
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "old-key",
+          "firePath": "<Keyboard>/f",
+          "moveKeys": "<Keyboard>/i <Keyboard>/k <Keyboard>/j <Keyboard>/l",
+          "fireDisplay": "F",
+          "moveDisplay": "I/J/K/L",
+          "prompt": "",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": false,
+          "overlay": false,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": true,
+          "uiEnabled": false
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "new-key",
+          "firePath": "<Keyboard>/f",
+          "moveKeys": "<Keyboard>/i <Keyboard>/k <Keyboard>/j <Keyboard>/l",
+          "fireDisplay": "F",
+          "moveDisplay": "I/J/K/L",
+          "prompt": "",
+          "level": 1,
+          "x": 1000,
+          "y": 0,
+          "menu": false,
+          "overlay": false,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": true,
+          "uiEnabled": false
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "defaults",
+          "firePath": "<Mouse>/leftButton",
+          "moveKeys": "<Keyboard>/w <Keyboard>/s <Keyboard>/a <Keyboard>/d",
+          "fireDisplay": "LMB",
+          "moveDisplay": "W/A/S/D",
+          "prompt": "",
+          "level": 1,
+          "x": 0,
+          "y": 0,
+          "menu": true,
+          "overlay": false,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": false,
+          "uiEnabled": true
+        },
+        {
+          "focus": "",
+          "sliderValue": 0,
+          "resetNotifications": 0,
+          "resetRefreshes": 0,
+          "step": "original",
+          "firePath": "<Mouse>/leftButton",
+          "moveKeys": "<Keyboard>/w <Keyboard>/s <Keyboard>/a <Keyboard>/d",
+          "fireDisplay": "LMB",
+          "moveDisplay": "W/A/S/D",
+          "prompt": "",
+          "level": 1,
+          "x": 1000,
+          "y": 0,
+          "menu": false,
+          "overlay": false,
+          "firing": false,
+          "shot": false,
+          "gameplayEnabled": true,
+          "uiEnabled": false
+        }
+      ]
+    }
+  },
+  "usage": {
+    "id": "db7b703c0f57ca98ca49b8c37390f82925259b0a5e1ff06eae4e21f8bf1d1db3",
+    "slots": 352,
+    "methods": 181,
+    "bits": "///7/////+H//////+P/H8LnA/5//P////+f//7rfz//3z/A9b//35SA+Xn9/X+///2A9739v7/w//n17////b+/Bw==",
+    "siteDeclarations": 352,
+    "reached": 286,
+    "emittedMethods": 181,
+    "entered": 149,
+    "enteredPublicDeclarations": 48
+  }
+}
