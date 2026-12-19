@@ -228,12 +228,12 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/input-recording/#follow-a-press');
+        assert.equal(await feature.getAttribute('href'),'/video/#fit-a-video');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
-        await one('[data-recording]').waitFor();
-        assert.equal(page.url(),origin+'/input-recording/#follow-a-press');
+        await one('[data-movie-fit]').waitFor();
+        assert.equal(page.url(),origin+'/video/#fit-a-video');
         await go('/cameras/#track-markers-in-a-camera');
         {
             const diagram=one('[data-lookout]');
@@ -635,6 +635,32 @@ async function render(browser,width,height){
     await snap('starter');
     await go('/install/');
     await snap('install');
+    {
+        await one('footer a[href="/downloads/"]').click();
+        const downloads=one('article .dl-list');
+        await downloads.waitFor();
+        const versionKit=JSON.parse(readFileSync(join(root,'downloads/packages.json'),'utf8'));
+        const input=one('[data-verify-files] input'),feedback=one('#dl-result');
+        const files=[versionKit.starter.file,versionKit.bundle,...versionKit.packages.map(p=>p.file)];
+        assert.deepEqual(await downloads.locator('a[download]').evaluateAll(a=>a.map(t=>t.getAttribute('href'))),
+            files.slice(0,2).map(n=>'/downloads/'+n));
+        await snap('downloads',downloads);
+        const pkg=files[4],binary=readFileSync(join(root,'downloads',pkg));
+        await input.setInputFiles({name:'renamed.tgz',mimeType:'application/gzip',buffer:binary});
+        await one('#dl-result[data-status="verified"]').waitFor();
+        assert.equal(await feedback.textContent(),'Verified · '+pkg);
+        await snap('downloads-check',one('[data-verify-files]'));
+        binary[0]^=1;
+        await input.setInputFiles({name:pkg,mimeType:'application/gzip',buffer:binary});
+        await one('#dl-result[data-status="retry"]').waitFor();
+        assert.match(await feedback.textContent(),/digest differs/);
+        await input.setInputFiles({name:pkg,mimeType:'application/gzip',buffer:Buffer.from([0x01])});
+        assert.match(await feedback.textContent(),/size differs/);
+        await one('article details summary').first().click();
+        await snap('downloads-packages');
+        await one('article .dl-choice a[href="/install/"]').click();
+        await one('article a[href="/archive/"]').waitFor();
+    }
     await one('article a[href="/archive/"]').click();
     await one('.archive-row[open]').waitFor();
     await snap('archive');
@@ -1746,6 +1772,41 @@ async function render(browser,width,height){
         assert.equal(await play.innerText(),'Play');
         await action(demo,'Color');
         assert((await drawn())[0]>0);
+    }
+    await go('/video/');
+    {
+        const demo=one('[data-movie-fit]');
+        await demo.waitFor();
+        const [clips,sizes]=[demo.locator('[aria-label="Movie"]'),demo.locator('[aria-label="Render target"]')];
+        const slider=demo.locator('input');
+        const facts=demo.locator('.mv-facts b');
+        assert.deepEqual(await facts.allTextContents(),['160 × 90','100%']);
+        assert.match(await demo.locator('.mv-facts p').textContent(),/27 px/);
+        assert.equal(await slider.inputValue(),'45');
+        assert.equal(await demo.locator('.mv-time span').textContent(),'1.50 s');
+        await snap('movie-fit',demo);
+        await action(demo,'Fit outside');
+        assert.deepEqual(await facts.allTextContents(),['160 × 144','62.5%']);
+        await slider.press('End');
+        assert.equal(await slider.inputValue(),'59');
+        await clips.selectOption({index:1});
+        assert.equal(await slider.inputValue(),'47');
+        await sizes.selectOption({index:1});
+        assert.deepEqual(await facts.allTextContents(),['240 × 90','50%']);
+        await action(demo,'Fit inside');
+        assert.deepEqual(await facts.allTextContents(),['120 × 90','100%']);
+        await action(demo,'Fit horizontally');
+        assert.deepEqual(await facts.allTextContents(),['240 × 90','50%']);
+        await action(demo,'Fit vertically');
+        assert.deepEqual(await facts.allTextContents(),['120 × 90','100%']);
+        await action(demo,'Stretch');
+        assert.deepEqual(await facts.allTextContents(),['240 × 90','100%']);
+        await action(demo,'No scaling');
+        assert.deepEqual(await facts.allTextContents(),['128 × 90','93.8%']);
+        await sizes.selectOption({index:2});
+        assert.deepEqual(await facts.allTextContents(),['90 × 96','70.3%']);
+        assert.equal(await demo.locator('.mv-modes [aria-pressed=true]').count(),1);
+        await snap('movie-tall',demo);
     }
     await go('/input-recording/');
     {

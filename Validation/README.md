@@ -140,7 +140,7 @@ Review [the results](unity67-library/results.json) before retiring any private b
 
 ### Verify binding evidence in Unity 6.7
 
-The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 34 [engine tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground`, `SampleLab`, `Catalog`, `Levels` and `Events`. Run [ApiInventory](Editor/ApiInventory.cs) in `SampleLab`, `Catalog`, `Levels` and `Events` with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in all five inventory projects, including `CompatLab`.
+The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 36 [engine tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground`, `SampleLab`, `Catalog`, `Levels`, `Events` and `Films`. Run [ApiInventory](Editor/ApiInventory.cs) in `SampleLab`, `Catalog`, `Levels`, `Events` and `Films` with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in all six inventory projects, including `CompatLab`.
 
 ```sh
 python3 -B tools/binding-evidence67.py --record LAB UNITY67
@@ -387,6 +387,23 @@ node --test tests/shelf.test.mjs tests/addressables.test.mjs
 ```
 
 Repeat the steps for [Stockroom](Runtime/StockroomTrial.cs) using the same setup and catalog. Copy its [Play Mode test](PlayMode/StockroomChecks.cs) and [trace](Interop/StockroomTrace.js), save `stockroom.xml`, and evaluate [StockroomTrials](Editor/StockroomTrials.cs). Accept with label `stockroom` and marker `Stockroom | 16 checks, 21 measurements PASS`. The [second run](simulator/stockroom.json) expects PS486. It selects the fourth prefab at runtime. Run `node --test tests/stockroom.test.mjs` to check the records.
+
+## Reproduce video playback
+
+Create a Unity 6000.7.1f1 macOS project named `Films` with Product Name **PolySpecsFilms**. Use the released bridge, Unity Pipeline 1.1.0, Input System 6.7.0, XR Hands 1.10.0 and the Test Framework. Start from a saved empty scene. Install FFmpeg with libx264, AAC and libvorbis. The two test patterns run for two seconds each.
+
+1. Copy [ReelTrial.cs](Runtime/ReelTrial.cs), [ProjectorTrial.cs](Runtime/ProjectorTrial.cs) and [their assembly](Runtime/PolySpecs.FilmLab.asmdef) to `Assets/FilmLab`. Put [ReelChecks.cs](PlayMode/ReelChecks.cs), [ProjectorChecks.cs](PlayMode/ProjectorChecks.cs) and the [test assembly](PlayMode/PolySpecs.FilmTests.asmdef) in `Assets/FilmTests`. Place [ReelTrace.js](Interop/ReelTrace.js) and [ProjectorTrace.js](Interop/ProjectorTrace.js) in `Inputs`.
+2. Run `node tools/film-lab.mjs create /path/to/Films` once to create the movies. Start `node tools/film-lab.mjs serve /path/to/Films`. Write the printed port number to `Inputs/film-port.txt` in the project. This loopback server only serves the two generated clips. The private Projector Lens uses HTTP on the same Mac. Use HTTPS for production.
+3. Run each Play Mode test separately in batch mode with the macOS standalone target. Save the NUnit XML including the log messages in `.work/nunit31/reel.xml` and `.work/nunit31/projector.xml` under this repository. Keep the binary reference values in the project’s `Builds` folder.
+4. With the empty scene active, use Unity Pipeline to evaluate [ReelTrials.cs](Editor/ReelTrials.cs) and [ProjectorTrials.cs](Editor/ProjectorTrials.cs). Open each signed project separately in Lens Studio. Substitute the exported Project paths below. Keep the loopback server up until Projector finishes, then close it.
+
+```sh
+node tools/accept.mjs "/path/to/Reel-export/Project" reel "Reel | 54 checks, 120 measurements PASS" "Reel | 54 checks, 120 measurements PASS" 69000
+node tools/accept.mjs "/path/to/Projector-export/Project" projector "Projector | 28 checks, 59 measurements PASS" "Projector | 28 checks, 59 measurements PASS" 69000
+node --test tests/movies.test.mjs tests/video.test.mjs tests/reel.test.mjs tests/projector.test.mjs
+```
+
+[Reel](simulator/reel.json) verifies a shared clip, independent positions and muted audio routing. [Projector](simulator/projector.json) checks source replacement, offline files and a fitted render target. Both runs check real decoder output in the Simulator. Neither checks audible sync or sustained performance on glasses.
 
 ## Reproduce the Input Recorder tests
 

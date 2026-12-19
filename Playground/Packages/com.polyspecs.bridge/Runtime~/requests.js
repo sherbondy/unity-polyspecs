@@ -463,5 +463,11 @@ function polyRequests(S){
             obj.$type===operationType&&type==='AsyncOperation'||
             (obj.$type==='Networking.MultipartFormDataSection'||obj.$type==='Networking.MultipartFormFileSection')&&type==='Networking.IMultipartFormSection';
     }
-    return {call,boundary,tick,notify,close,dispose,destroy,download:handlers.download,releaseData:handlers.releaseData,matches};
+    function movie(url){
+        const request=create(url,'GET',handlers.download());
+        request.timeout=30;
+        send(request);
+        return request;
+    }
+    return {call,boundary,tick,notify,close,dispose,destroy,download:handlers.download,releaseData:handlers.releaseData,matches,movie};
 }

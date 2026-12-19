@@ -256,9 +256,14 @@
   },
   "0.52.0": {
     "title": "Local levels, camera visibility and coroutine control",
-    "source": "3edebd88ee971dec53b7d8e23ae8adb1ad285ab2"
+    "source": "3edebd88ee971dec53b7d8e23ae8adb1ad285ab2",
+    "archive": "7b5cf19107ef3c4c104c2b4abbeffe23b8e90df2"
   },
   "0.53.0": {
-    "title": "Input recording, event streams and XR replay"
+    "title": "Input recording, event streams and XR replay",
+    "source": "7b5cf19107ef3c4c104c2b4abbeffe23b8e90df2"
+  },
+  "0.54.0": {
+    "title": "Video playback, fitted screens and audio tracks"
   }
 }

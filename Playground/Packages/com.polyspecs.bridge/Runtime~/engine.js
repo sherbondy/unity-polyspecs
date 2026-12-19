@@ -886,6 +886,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value.$runtimeDefault)return zero(value.$runtimeDefault);
         if(value.$dimensions)return S.rectArrays.decode(value,remap);
         if(value.$navAsset!==undefined&&S.nav)return S.nav.asset(value.$navAsset);
+        if(value.$movie!==undefined&&S.video)return S.video.clips.get(value.$movie);
         if(value.$clip!==undefined&&S.clipPlayer)return S.clipPlayer.asset(value);
         if(value.$controller!==undefined&&S.clipPlayer)return S.clipPlayer.control(value);
         if(value.$avatar!==undefined)return S.muscles.avatars[value.$avatar];
@@ -922,6 +923,7 @@ function polyScene(doc,program,adapter={},native=null) {
                 if(repeated.length)return repeated[value.$ordinal]||null;
             }
             if(value.$source!==undefined)return node?.speakers?.[value.$source]||null;
+            if(value.$player!==undefined)return node?.videoPlayers?.[value.$player]||null;
             if(value.$trigger!==undefined)return node?.triggers?.[value.$trigger]||null;
             if(value.$gesture!==undefined&&node&&node.gestures)return node.gestures[value.$gesture]||null;
             if(value.$joint3D!==undefined)return node?.joints3D?.[value.$joint3D]||null;
@@ -1208,6 +1210,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.navParts)for(const part of n.navParts)add(part);
         if(n.volumes)for(const c of n.volumes)add(c);
         if(n.speakers)for(const c of n.speakers)add(c);
+        if(n.videoPlayers)for(const c of n.videoPlayers)add(c);
         for(const script of n.scripts)add(script);
         for(const shape of n.shapes||[])add(shape.component);
         for(const joint of n.joints3D||[])add(joint);
@@ -1379,7 +1382,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.spriteMasks)S.spriteMasks.attach(n,raw);
         if(raw.particles)S.particles.attach(n,raw.particles);
         if(raw.graph)S.graphs.attach(n,raw.graph);
-        if(raw.video)S.video.attach(n,raw.video);
+        if(raw.videoPlayers)for(const player of raw.videoPlayers)S.video.attach(n,player);
+        else if(raw.video)S.video.attach(n,raw.video);
         if(raw.animator&&S.animation)S.animation.attach(n,raw.animator);
         if(raw.director||raw.signals)S.directors.attach(n,raw);
         if(raw.navSurface||raw.navLinks||raw.navAgent||raw.navObstacle||raw.navModifier)S.nav.attach(n,raw);
@@ -1545,6 +1549,9 @@ function polyScene(doc,program,adapter={},native=null) {
             raw.trackedSettings={ignoreReversedGraphics,checkFor2DOcclusion,checkFor3DOcclusion,blockingMask,raycastTriggerInteraction};
         }
         if(n.speakers)raw.speakers=S.sounds.snapshot(n);
+        if(n.video)raw.videoPlayers=n.videoPlayers.map(S.video.snapshot);
+        else if(raw.videoPlayers)delete raw.videoPlayers;
+        if(raw.video)delete raw.video;
         if(n.volumes)raw.postVolumes=S.post.snapshot(n);
         if(n.projection)S.cameras.snapshot(n,raw);
         if(n.reflection)raw.reflection=S.probes.snapshot(n);
@@ -1613,7 +1620,7 @@ function polyScene(doc,program,adapter={},native=null) {
             });
             if(n.parts)packet.parts=n.parts.map(p=>({material:p.material}));
             if(n.shapes)packet.shapes=n.shapes.map(c=>({component:c.component,panelCollider:c.panelCollider}));
-            for(const k of ['joints3D','joints2D','triggers','effectors2D','speakers','volumes'])
+            for(const k of ['joints3D','joints2D','triggers','effectors2D','speakers','videoPlayers','volumes'])
                 if(n[k])packet[k]=n[k].slice();
             packet.children=childNodes(n).filter(child=>child.id<watermark&&!child.dead&&
                 !child.tileInstance&&!child.raw.panelProxy).map(visit);
@@ -1656,7 +1663,7 @@ function polyScene(doc,program,adapter={},native=null) {
                 let i=0;
                 for(const shape of n.shapes)if(!shape.panelCollider)transfer.to.set(shape.component,child.shapes[i++].component);
             }
-            for(const kind of ['joints3D','joints2D','triggers','effectors2D','speakers','volumes'])
+            for(const kind of ['joints3D','joints2D','triggers','effectors2D','speakers','videoPlayers','volumes'])
                 if(child[kind])n[kind].forEach((c,i)=>transfer.to.set(c,child[kind][i]));
             if(n.parts)S.visual.cloneParts(n,child);
             if(packet){for(const sub of n.children)clone(sub,child.id)}
@@ -1829,7 +1836,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.animator)S.animation.active(n.animator,on);
         if(n.navParts)S.nav.activate(n,on);
         if(n.director)S.directors.active(n.director,on);
-        if(n.video)S.video.enable(n.video,on&&n.video.$enabled);
+        if(n.video)for(const c of n.videoPlayers)S.video.enable(c,on&&c.$enabled);
         if(n.speakers)for(const c of n.speakers)S.sounds.enable(c,on);
         if(!on)for(const script of n.scripts)stopRoutines(script);
         if(!on&&n.shapes)physics.deactivate2D(n);
@@ -1937,17 +1944,18 @@ function polyScene(doc,program,adapter={},native=null) {
         const fabric=!!n?.cloth&&item===n.cloth;
         const worldLabel=!!n?.worldText&&item===n.components.TextMesh;
         const navigation=n?.navParts?.includes(item),levels=item===n?.lod;
-        const arComponent=n?.ar?.includes(item);
-        if(!arComponent&&!item.$asset&&!script&&!speaker&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel&&item.$type!=='GameObject')
+        const arComponent=n?.ar?.includes(item),player=n?.videoPlayers?.includes(item);
+        if(!player&&!arComponent&&!item.$asset&&!script&&!speaker&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel&&item.$type!=='GameObject')
             throw exception('Cannot remove '+item.$type+' independently');
         if(!now){
             if(destruction.has(item))return;
             destruction.add(item);
             if(script){item.$retiring=true;disableScript(item)}
-            else if(n&&!arComponent&&!speaker&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel)disableTree(n);
+            else if(n&&!player&&!arComponent&&!speaker&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel)disableTree(n);
             return;
         }
         destruction.delete(item);
+        if(player){S.video.dispose(item);return}
         if(arComponent){S.ar.dispose(n,item);return}
         if(fabric){S.fabric.detach(n);return}
         if(worldLabel){S.worldText.detach(n);return}
@@ -1975,7 +1983,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.vignette)S.comfort.dispose(n);
         if(S.locomotion)S.locomotion.dispose(n);
         if(n.responses)S.affordances.dispose(n);
-        if(n.video)S.video.dispose(n.video);
+        if(n.video)for(const c of n.videoPlayers.slice())S.video.dispose(c);
         if(S.rig)S.rig.dispose(n);
         if(S.ar)S.ar.dispose(n);
         if(n.animator){

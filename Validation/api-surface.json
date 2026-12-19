@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "4b589cdb8e3ba6e35306de80b21f2711baea064eca5344e6a3054e83b8396c5d",
+  "sourcesSha256": "07ac419b5877c0975c50246da1f4204f1b256a9387f15c650bd114b8be9ba587",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 11306,
-      "matchingNameUnused": 9346
+      "matchingName": 11379,
+      "matchingNameUnused": 9419
     },
     "Unity packages": {
       "methods": 35861,
@@ -107440,6 +107440,26 @@
         0
       ],
       "members": {
+        "GetAudioChannelCount": [
+          1,
+          0,
+          0
+        ],
+        "GetAudioLanguage": [
+          1,
+          0,
+          0
+        ],
+        "GetAudioSampleRate": [
+          1,
+          0,
+          0
+        ],
+        "get_audioTrackCount": [
+          1,
+          0,
+          0
+        ],
         "get_frameCount": [
           1,
           0,
@@ -107460,6 +107480,26 @@
           0,
           0
         ],
+        "get_originalPath": [
+          1,
+          0,
+          0
+        ],
+        "get_pixelAspectRatioDenominator": [
+          1,
+          0,
+          0
+        ],
+        "get_pixelAspectRatioNumerator": [
+          1,
+          0,
+          0
+        ],
+        "get_sRGB": [
+          1,
+          0,
+          0
+        ],
         "get_width": [
           1,
           0,
@@ -107474,6 +107514,46 @@
         0
       ],
       "members": {
+        "EnableAudioTrack": [
+          1,
+          0,
+          0
+        ],
+        "GetAudioChannelCount": [
+          1,
+          0,
+          0
+        ],
+        "GetAudioLanguageCode": [
+          1,
+          0,
+          0
+        ],
+        "GetAudioSampleRate": [
+          1,
+          0,
+          0
+        ],
+        "GetDirectAudioMute": [
+          1,
+          0,
+          0
+        ],
+        "GetDirectAudioVolume": [
+          1,
+          0,
+          0
+        ],
+        "GetTargetAudioSource": [
+          1,
+          0,
+          0
+        ],
+        "IsAudioTrackEnabled": [
+          1,
+          0,
+          0
+        ],
         "Pause": [
           1,
           0,
@@ -107489,12 +107569,47 @@
           0,
           0
         ],
+        "SetDirectAudioMute": [
+          1,
+          0,
+          0
+        ],
+        "SetDirectAudioVolume": [
+          1,
+          0,
+          0
+        ],
+        "SetTargetAudioSource": [
+          1,
+          0,
+          0
+        ],
         "StepForward": [
           1,
           0,
           0
         ],
         "Stop": [
+          1,
+          0,
+          0
+        ],
+        "add_clockResyncOccurred": [
+          1,
+          0,
+          0
+        ],
+        "add_errorReceived": [
+          1,
+          0,
+          0
+        ],
+        "add_frameDropped": [
+          1,
+          0,
+          0
+        ],
+        "add_frameReady": [
           1,
           0,
           0
@@ -107519,12 +107634,47 @@
           0,
           0
         ],
+        "get_aspectRatio": [
+          1,
+          0,
+          0
+        ],
+        "get_audioOutputMode": [
+          1,
+          0,
+          0
+        ],
+        "get_audioTrackCount": [
+          1,
+          0,
+          0
+        ],
+        "get_canSetDirectAudioVolume": [
+          1,
+          0,
+          0
+        ],
         "get_canSetPlaybackSpeed": [
           1,
           0,
           0
         ],
+        "get_canSetSkipOnDrop": [
+          1,
+          0,
+          0
+        ],
         "get_canSetTime": [
+          1,
+          0,
+          0
+        ],
+        "get_canSetTimeSource": [
+          1,
+          0,
+          0
+        ],
+        "get_canSetTimeUpdateMode": [
           1,
           0,
           0
@@ -107535,6 +107685,26 @@
           0
         ],
         "get_clip": [
+          1,
+          0,
+          0
+        ],
+        "get_clockTime": [
+          1,
+          0,
+          0
+        ],
+        "get_controlledAudioTrackCount": [
+          1,
+          0,
+          0
+        ],
+        "get_controlledAudioTrackMaxCount": [
+          1,
+          0,
+          0
+        ],
+        "get_externalReferenceTime": [
           1,
           0,
           0
@@ -107584,6 +107754,16 @@
           0,
           0
         ],
+        "get_pixelAspectRatioDenominator": [
+          1,
+          0,
+          0
+        ],
+        "get_pixelAspectRatioNumerator": [
+          1,
+          0,
+          0
+        ],
         "get_playOnAwake": [
           1,
           0,
@@ -107595,6 +107775,36 @@
           0
         ],
         "get_renderMode": [
+          1,
+          0,
+          0
+        ],
+        "get_sendFrameReadyEvents": [
+          1,
+          0,
+          0
+        ],
+        "get_skipOnDrop": [
+          1,
+          0,
+          0
+        ],
+        "get_source": [
+          1,
+          0,
+          0
+        ],
+        "get_targetCamera": [
+          1,
+          0,
+          0
+        ],
+        "get_targetCamera3DLayout": [
+          1,
+          0,
+          0
+        ],
+        "get_targetCameraAlpha": [
           1,
           0,
           0
@@ -107624,7 +107834,52 @@
           0,
           0
         ],
+        "get_timeReference": [
+          1,
+          0,
+          0
+        ],
+        "get_timeSource": [
+          1,
+          0,
+          0
+        ],
+        "get_timeUpdateMode": [
+          1,
+          0,
+          0
+        ],
+        "get_url": [
+          1,
+          0,
+          0
+        ],
+        "get_waitForFirstFrame": [
+          1,
+          0,
+          0
+        ],
         "get_width": [
+          1,
+          0,
+          0
+        ],
+        "remove_clockResyncOccurred": [
+          1,
+          0,
+          0
+        ],
+        "remove_errorReceived": [
+          1,
+          0,
+          0
+        ],
+        "remove_frameDropped": [
+          1,
+          0,
+          0
+        ],
+        "remove_frameReady": [
           1,
           0,
           0
@@ -107645,6 +107900,31 @@
           0
         ],
         "remove_started": [
+          1,
+          0,
+          0
+        ],
+        "set_aspectRatio": [
+          1,
+          0,
+          0
+        ],
+        "set_audioOutputMode": [
+          1,
+          0,
+          0
+        ],
+        "set_clip": [
+          1,
+          0,
+          0
+        ],
+        "set_controlledAudioTrackCount": [
+          1,
+          0,
+          0
+        ],
+        "set_externalReferenceTime": [
           1,
           0,
           0
@@ -107674,6 +107954,36 @@
           0,
           0
         ],
+        "set_sendFrameReadyEvents": [
+          1,
+          0,
+          0
+        ],
+        "set_skipOnDrop": [
+          1,
+          0,
+          0
+        ],
+        "set_source": [
+          1,
+          0,
+          0
+        ],
+        "set_targetCamera": [
+          1,
+          0,
+          0
+        ],
+        "set_targetCamera3DLayout": [
+          1,
+          0,
+          0
+        ],
+        "set_targetCameraAlpha": [
+          1,
+          0,
+          0
+        ],
         "set_targetMaterialProperty": [
           1,
           0,
@@ -107693,10 +108003,92 @@
           1,
           0,
           0
+        ],
+        "set_timeReference": [
+          1,
+          0,
+          0
+        ],
+        "set_timeSource": [
+          1,
+          0,
+          0
+        ],
+        "set_timeUpdateMode": [
+          1,
+          0,
+          0
+        ],
+        "set_url": [
+          1,
+          0,
+          0
+        ],
+        "set_waitForFirstFrame": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Video.VideoPlayer+ErrorEventHandler": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Invoke": [
+          1,
+          0,
+          0
         ]
       }
     },
     "Video.VideoPlayer+EventHandler": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Invoke": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Video.VideoPlayer+FrameReadyEventHandler": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Invoke": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Video.VideoPlayer+TimeEventHandler": {
       "totals": [
         4,
         0,

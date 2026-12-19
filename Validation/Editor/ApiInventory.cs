@@ -13,7 +13,7 @@ using Process = System.Diagnostics.Process;
 using ProcessStartInfo = System.Diagnostics.ProcessStartInfo;
 
 var lab = Directory.GetParent(Application.dataPath).Name;
-if (!Application.isBatchMode || Application.isPlaying || (lab != "CompatLab" && lab != "SampleLab" && lab != "Catalog" && lab != "Levels" && lab != "Events"))
+if (!Application.isBatchMode || Application.isPlaying || (lab != "CompatLab" && lab != "SampleLab" && lab != "Catalog" && lab != "Levels" && lab != "Events" && lab != "Films"))
     throw new InvalidOperationException("Use an isolated verification project.");
 string project=Path.GetDirectoryName(Application.dataPath);
 string contents=EditorApplication.applicationContentsPath;

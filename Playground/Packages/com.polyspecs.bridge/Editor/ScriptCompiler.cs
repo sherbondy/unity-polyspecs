@@ -291,6 +291,7 @@ namespace PolySpecs.Editor
         internal bool UsesImageNative {get;private set;}
         internal bool UsesTextureAtlas {get;private set;}
         internal bool UsesVideo {get;private set;}
+        internal bool UsesVideoUrls {get;private set;}
         internal bool UsesXRDisplay {get;private set;}
         internal bool UsesFog {get;private set;}
         internal bool UsesAmbient {get;private set;}
@@ -1760,7 +1761,14 @@ namespace PolySpecs.Editor
             if((type=="Material"||type=="MaterialPropertyBlock"||type=="Shader")&&name.Contains("Matrix"))UsesValues=true;
             if(type=="GeometryUtility"||type=="Camera"&&(name.EndsWith("Matrix",StringComparison.Ordinal)||
                 name=="CalculateFrustumCorners"||name=="CalculateProjectionMatrixFromPhysicalProperties"))UsesValues=true;
-            if(type.StartsWith("Video.",StringComparison.Ordinal))UsesVideo=true;
+            if(type.StartsWith("Video.",StringComparison.Ordinal)||
+                type=="GameObject"&&name=="AddComponent"&&m.IsGenericMethod&&m.GetGenericArguments()[0]==typeof(UnityEngine.Video.VideoPlayer))
+                UsesVideo=true;
+            if(type=="Video.VideoPlayer"&&name=="set_targetTexture")UsesTargets=true;
+            if(type=="Video.VideoPlayer"&&name=="set_url"){
+                UsesVideoUrls=UsesWeb=true;
+                Storage??=new JObject();
+            }
             if(type=="RenderTargetSetup"||type=="Rendering.RenderTargetBinding"||
                 type=="Display"&&(name=="get_colorBuffer"||name=="get_depthBuffer")||
                 type=="RenderTexture"||type=="RenderTextureDescriptor"||type=="GL"||type=="Graphics"||

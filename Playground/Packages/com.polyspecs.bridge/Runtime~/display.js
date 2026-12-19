@@ -1001,6 +1001,113 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         }
         return tex;
     }
+    // A video render target is a real game texture. Other cameras, Blit,
+    // UI and ReadPixels must see the same fitted image as the renderer.
+    // Retain the output texture and reuse the pass on source changes.
+    const moviePool=[];
+    function disableMovie(f){
+        f.obj.enabled=false;f.key=f.out=null;
+        f.quad.pass.baseTex=white;f.c.renderTarget=null;
+    }
+    function sampleMovie(plane,cx,cy,du,dv){
+        const uv=[];
+        for(const [x,y] of [[0,0],[1,0],[1,1],[0,1]])
+            uv.push(x-.5,y-.5,0,0,0,1,cx+du*(x-.5),cy+dv*(y-.5));
+        plane.builder.eraseVertices(0,4);
+        plane.builder.appendVerticesInterleaved(uv);
+        plane.builder.updateMesh();
+    }
+    function movieTargets(state,drawn){
+        const video=state.video;
+        let count=0;
+        if(video&&video.outputs.size)for(const player of video.players){
+            const id=player.link,t=player.targetTexture;
+            if(!id||!player.live||!player.texture||!t||t.$dead||video.outputs.get(id)!==player.id)continue;
+            state.targets.draw(t);
+            const tex=target(state.doc,id);
+            if(!tex)continue;
+            drawn.add(tex);
+            let f=moviePool[count];
+            if(!f){
+                const obj=child(root,'Video target');
+                const c=obj.createComponent('Component.Camera');
+                c.devicePropertyUsage=Camera.DeviceProperty.None;
+                c.type=Camera.Type.Orthographic;c.size=2;c.near=.1;c.far=10;
+                c.renderOrder=camera.renderOrder-1100+count;
+                c.renderLayer=LayerSet.makeUnique();
+                const quad=surface('Decoded frame',white,new vec4(1,1,1,1));
+                quad.obj.setParent(obj);
+                quad.obj.layer=c.renderLayer;quad.pass.blendMode=BlendMode.Disabled;
+                quad.t.setLocalPosition(new vec3(0,0,-4));
+                quad.t.setLocalRotation(new quat(1,0,0,0));
+                f=moviePool[count]={obj,c,quad};
+            }
+            count++;
+            const size=tex.control.resolution;
+            const key=player.id+'/'+player.aspectRatio+'/'+size.x+'/'+size.y;
+            if(f.key===key&&f.out===tex)continue;
+            f.obj.enabled=true;
+            f.out=tex;f.c.renderTarget=tex;f.c.aspect=size.x/size.y;
+            const black=new vec4(0,0,0,1);
+            for(const slot of [tex.control,f.c.colorRenderTargets[0]])if(slot){
+                slot.clearColorOption=ClearColorOption.CustomColor;
+                slot.clearColor=black;
+            }
+            // Stereo layout only applies to camera-plane output.
+            const [sx,sy,u,v]=video.layout(player,size.x,size.y,false);
+            sampleMovie(f.quad,.5,.5,u,v);
+            f.quad.t.setLocalScale(new vec3(2*f.c.aspect*sx,2*sy,1));
+            bindTexture(state.doc,player.id,f.quad);
+            f.key=key;
+        }
+        for(let i=count;i<moviePool.length;i++)if(moviePool[i].out)disableMovie(moviePool[i]);
+    }
+    // A plane belongs to a virtual camera's own layer. Never cover the
+    // optical display or feed a texture back into the camera producing it.
+    function moviePlanes(state,view,size){
+        let count=0;
+        const image=view.image,c=view.c;
+        if(state.video&&!view.capture&&!view.info.onlyDraws&&!view.info.graphSubview){
+            for(const player of state.video.players){
+                if(!player.texture||player.renderMode>1||!player.live||
+                    (player.targetCamera?.$node||state.map[state.doc.camera])!==view.node)continue;
+                const surfaces=view.movies||(view.movies=[]);
+                let plane=surfaces[count];
+                if(!plane){
+                    plane=surfaces[count]=surface('Video plane',white,new vec4(1,1,1,1));
+                    plane.obj.setParent(view.obj);
+                    plane.obj.layer=view.layer;
+                }
+                count++;
+                const right=view.node.projection?.stereoTargetEye===2;
+                const key=[player.id,player.renderMode,player.targetCameraAlpha,player.aspectRatio,player.targetCamera3DLayout,right,
+                    size.x,size.y,image.aspect,image.ortho,image.size,image.fov,c.near,c.far].join('/');
+                if(key===plane.key)continue;
+                plane.key=key;
+                const near=player.renderMode===1;
+                const distance=c.near+Math.min(Math.max(.01,c.near*.1),(c.far-c.near)*.5);
+                const h=image.ortho?image.size:2*distance*Math.tan(image.fov*.5);
+                const [sx,sy,u,v]=state.video.layout(player,size.x,size.y);
+                const [cx,cy,du,dv]=state.video.eye(player,right);
+                sampleMovie(plane,cx,cy,du*u,dv*v);
+                plane.t.setLocalRotation(new quat(1,0,0,0));
+                plane.t.setLocalPosition(new vec3(0,0,-distance));
+                plane.t.setLocalScale(new vec3(h*image.aspect*sx,h*sy,1));
+                plane.visual.setRenderOrder(near?99000:-99000);
+                plane.pass.baseColor=new vec4(1,1,1,player.targetCameraAlpha);
+                bindTexture(state.doc,player.id,plane);
+                plane.obj.enabled=true;
+            }
+        }
+        hideMovies(view,count);
+    }
+    function hideMovies(view,from){
+        if(!view.movies)return;
+        for(let i=from;i<view.movies.length;i++){
+            const p=view.movies[i];
+            if(p.key){p.key=null;p.obj.enabled=false;p.pass.baseTex=white}
+        }
+    }
     function view(index,capture){
         if(index>=(capture?9:8))throw Error('At most eight active render cameras are supported');
         if(views[index])return views[index];
@@ -1042,6 +1149,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         const primary=state.map[doc.camera],visibleMask=primary?.projection?.mask??-1;
         if(visibleMask!==mainMask){mainMask=visibleMask;dirty=true}
         const drawn=new Set();
+        if(state.video||moviePool.length)movieTargets(state,drawn);
         function drive(n,tex,order,capture=false,pass=null){
             if(!n||!n.projection&&!pass?.face||!state.active(n)||!pass&&!n.components.Camera.$enabled||!tex)return;
             const viewInfo=pass?.info||n.projection;
@@ -1111,6 +1219,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             }
             entry.t.setLocalPosition(xyz(w.p));
             entry.t.setLocalRotation(rot(w.q));
+            if(state.video||entry.movies)moviePlanes(state,entry,size);
             c.enabled=!capture||requiresScene||!!state.graphs?.needsBackdrop();
         }
         const effect=aspect&&state.targets?.finalImage;
@@ -1166,6 +1275,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         for(let i=next;i<views.length;i++)if(views[i].used){
             if(views[i].crop)views[i].crop.obj.enabled=false;
             if(views[i].crop?.lut)views[i].crop.lut.c.enabled=false;
+            hideMovies(views[i],0);
             views[i].c.enabled=false;views[i].used=false;dirty=true;
         }
         if(state.levels&&!selected)state.levels.prepare(!board&&state.adapter.viewer?.(),views);
@@ -1310,6 +1420,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             }
         }
         for(const f of filterPool)if(f.out===old)disableFilter(f);
+        for(const f of moviePool)if(f.out===old)disableMovie(f);
         delete targets[id];
     }
     return {update,assign,pointer,gameToScreen,target,release,cube,releaseCube,debugLayer:()=>board&&views[0]?.used?views[0].layer:main,map:ray=>board?.map(ray),output:()=>board?panel.texture:null,active:()=>!!board,backdrop:()=>board&&backdrop?.texture};

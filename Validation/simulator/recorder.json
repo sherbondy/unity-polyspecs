@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.recorder",
-  "packageSha256": "d8c8f3a53eaf51a9c7f62365f98302538caed03c2989471b12c93b9b1b7dc681",
-  "scriptSha256": "565ba0363e7e42b9ae275a0604ada5e3cf4d6d357cd3a0b775c27cbf7f5431ec",
-  "packageBytes": 1009993,
+  "packageSha256": "ab1a72e5581188774cf3f8ca1e737a05fb3a38cc58adb8d39518bfbcf523b2c3",
+  "scriptSha256": "a23beb17bb14e9ebbdc46889eba526f1e7c84a84c986c1b224f6450edd940c81",
+  "packageBytes": 1011813,
   "signatureVerified": true,
   "meshCount": 3,
   "triangles": 25,
@@ -28,7 +28,7 @@
     "Recorder | 11 checks, 112 measurements PASS"
   ],
   "usage": {
-    "id": "28f46411211bf81db831220bafa6c1d0f4678c9aaab019fc5e0ca59937efe639",
+    "id": "924a25caf6b227501f4ede19aaf90d7d6a4f9f5eb2344925344b6f206152d1bd",
     "slots": 46,
     "methods": 18,
     "bits": "13///cPTvL8=",

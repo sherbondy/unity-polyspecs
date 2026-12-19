@@ -436,13 +436,35 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         catch(err){finish(null)}
         return pending;
     }
+    function openMovie(key,id,bytes,ready,failed){
+        let cancelled=false,provider=null;
+        const clean=()=>{
+            cancelled=true;
+            if(tracks[id]?.control===provider)delete tracks[id];
+            if(provider)provider.unload();
+            provider=null;
+        };
+        try{
+            const data=bytes||Base64.decode(JSON.parse(tracks[key].encoded.getString()).video);
+            const resource=DynamicResource.createWithBuffer(data);
+            const remote=require('LensStudio:RemoteMediaModule');
+            remote.loadResourceAsVideoTexture(resource,asset=>{
+                if(cancelled){asset?.control?.unload();return}
+                if(!asset?.control)return failed();
+                tracks[id]=asset;
+                provider=asset.control;
+                ready(provider);
+            },()=>{if(!cancelled)failed()});
+        }catch{failed()}
+        return clean;
+    }
     function texture(doc,id,item,key='baseTex'){
         const pass=item.pass||(item.pass=item.mat.mainPass);
         pass[key]=white;
         const sprite=key==='baseTex'&&(item.variant==='spriteColor'||item.variant==='graphic');
         if(sprite)pass.texelInfo=new vec4(1,1,1,+!!item.vertexTint);
         if(!id)return;
-        if(id.startsWith('movie')&&tracks[id]){pass[key]=tracks[id];return}
+        if(id.startsWith('movie')){if(tracks[id]?.control)pass[key]=tracks[id];return}
         const dynamic=id.startsWith(':pixels:')||!!world?.pixels?.pool[id],meta=doc.textureInfo?.[id];
         const info=dynamic?world?.pixels?.pool[id]:world?.visual?.texture(id)||meta;
         if(info&&pass.samplers&&pass.samplers[key]){
@@ -617,7 +639,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         item.tested=pass;item.mode=mode;item.bits=bits;
     }
     let normalDefault;
-    function maps(doc,item,part,pass,swap,spatial=false){
+    function maps(doc,item,part,pass,swap,spatial=false,video=null,node=null){
         if(spatial){
             pass.glow=new vec4(0,0,0,+doc.forward.linear);
             pass.response=new vec4(1,-1,+!part.noHighlights,+!part.noEnvironment);
@@ -626,9 +648,10 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         }
         const base=part.material?.values||part.values,props=part.overrides;
         const value=key=>part.liveValues?.[key]??(props&&props[key]!==undefined?props[key]:base?.[key]);
+        const map=key=>video?video.resolve(node,value(key),key.slice(1)):value(key);
         const normal=item.variant==='mappedNormal';
         const mask=part.channels;
-        const id=mask===undefined||mask&4?value('@_MetallicGlossMap'):null;
+        const id=mask===undefined||mask&4?map('@_MetallicGlossMap'):null;
         const strength=normal?value('@_BumpScale')??1:0;
         const emission=mask===undefined||mask&2?value('@_EmissionColor'):null;
         const opacity=(mask===undefined?value('@_AlphaClip'):mask&16)?(value('@_Cutoff')??.5):-1;
@@ -640,7 +663,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             texture(doc,source,item,name);
             // A white placeholder is appropriate for base, gloss and AO,
             // but on a normal map it would tilt the surface while decoding.
-            if(name==='normalTex'&&(!source||!textures[source]?.asset)){
+            if(name==='normalTex'&&(!source||!(textures[source]?.asset||tracks[source]?.control))){
                 if(!normalDefault){
                     normalDefault=ProceduralTextureProvider.createWithFormat(1,1,TextureFormat.RGBA8Unorm);
                     normalDefault.control.setPixels(0,0,1,1,new Uint8Array([128,128,255,255]));
@@ -648,11 +671,11 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 pass.normalTex=normalDefault;
             }
         }
-        if(normal)bind('normalTex',value('@_BumpMap'));
+        if(normal)bind('normalTex',map('@_BumpMap'));
         if(item.variant!=='painted'){
             bind('materialParamsTex',id);
-            bind('occlusionTex',mask===undefined||mask&8?value('@_OcclusionMap'):null);
-            bind('emissiveTex',emission?value('@_EmissionMap'):null);
+            bind('occlusionTex',mask===undefined||mask&8?map('@_OcclusionMap'):null);
+            bind('emissiveTex',emission?map('@_EmissionMap'):null);
         }
         const e=emission?(Array.isArray(emission)?emission:ar(emission)):[0,0,0];
         // MaterialPropertyBlock.SetColor supplies gamma-space color,
@@ -696,8 +719,9 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             read('_UnderlayDilate')*.5*shade,read('_UnderlaySoftness')*.5*shade);
     }
     function applySurface(state,item,part,line=false,plain=false,buffer=null,mask=null,writer=false,n=null){
-        const doc=state.doc,movie=state.video?.outputs.get(part.texture);
-        if(movie)part={...part,texture:movie,lit:false};
+        const doc=state.doc;
+        const tex=state.video?state.video.resolve(n,part.texture):part.texture;
+        const movie=tex!==part.texture;
         const spatial=!writer&&!line&&!buffer&&part.meshShader&&doc.panelShaders?.[part.meshShader];
         const custom=spatial?part.meshShader:(n?.paint?.view||n?.raw)?.shader;
         const detailed=forward&&part.lit&&!part.highlight&&!line&&!buffer&&(!custom||spatial?.forward)&&!writer;
@@ -709,7 +733,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         const graphic=!line&&script.graphicLayer&&(n?.kind==='UI.Image'||n?.kind==='UI.RawImage');
         const distance=part.distanceField&&script.distanceField;
         const sprite=n?.kind==='SpriteRenderer'&&(script.spriteColor||script.graphicLayer)&&part.texture&&!movie;
-        const variant=writer?'stencil':distance?'distanceField':graphic?'graphic':custom||(buffer?'litSprite':line?ribbon:part.falloff?'fingers':part.highlight?'highlight':part.lit?pbr:sprite?(script.graphicLayer?'graphic':'spriteColor'):part.texture||part.transparent?'decal':'flat');
+        const variant=writer?'stencil':distance?'distanceField':graphic?'graphic':custom||(buffer?'litSprite':line?ribbon:part.falloff?'fingers':part.highlight?'highlight':part.lit?pbr:sprite?(script.graphicLayer?'graphic':'spriteColor'):tex||part.transparent?'decal':'flat');
         let layer=!!(script.sceneColor&&(variant==='graphic'||variant==='fingers'||detailed&&!spatial&&part.transparent&&script.paintedLayer));
         if(variant==='ribbon'&&script.ribbonLayer){
             // The standard XR Hands scene repeatedly draws fifty opaque
@@ -741,14 +765,16 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         item.vertexTint=vertexTint;
         if(variant==='litSprite'&&doc.spriteColors&&(tintChanged||swap))
             pass.spriteVertex=new vec4(+vertexTint,0,0,0);
-        if(swap||tintChanged||item.tex!==part.texture||revision!==(item.textureRevision||0)){
-            item.tex=part.texture;item.textureRevision=revision;
-            if(variant!=='flat'&&!spatial)texture(doc,part.texture,item);
+        if(swap||tintChanged||item.tex!==tex||revision!==(item.textureRevision||0)){
+            item.tex=tex;item.textureRevision=revision;
+            if(variant!=='flat'&&!spatial)texture(doc,tex,item);
         }
         if(variant==='distanceField')fieldUniforms(state,item,part,pass,swap);
         if(variant==='highlight'||variant==='fingers')highlights(item,part,pass,swap);
-        if(detailed&&(swap||item.detailPart!==part||item.detailVersion!==part.mapVersion)){
-            maps(doc,item,part,pass,swap,!!spatial);
+        if(detailed&&(swap||item.detailPart!==part||item.detailVersion!==part.mapVersion||
+            state.video&&item.movieMaps!==state.video.revision)){
+            maps(doc,item,part,pass,swap,!!spatial,state.video,n);
+            if(state.video)item.movieMaps=state.video.revision;
             item.detailPart=part;item.detailVersion=part.mapVersion;
         }
         if(spatial&&forward&&!writer&&(spatial.axes||spatial.mainLight))forward.spatial(item,pass,swap,spatial);
@@ -1094,7 +1120,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         }
         const l=e.last,t=e.t,p=n.p,r=n.q,s=n.s;
         if(changed(l,0,enabled))e.obj.enabled=enabled;
-        if(n.speakers)polyLensSounds(e,n,state,tracks,enabled);
+        if(n.speakers||n.movieVoices)polyLensSounds(e,n,state,tracks,enabled);
         if(!enabled)return;
         if(l[1]!==p.x||l[2]!==p.y||l[3]!==p.z){t.setLocalPosition(xyz(p));l[1]=p.x;l[2]=p.y;l[3]=p.z}
         if(l[4]!==r.x||l[5]!==r.y||l[6]!==r.z||l[7]!==r.w){t.setLocalRotation(rot(r));l[4]=r.x;l[5]=r.y;l[6]=r.z;l[7]=r.w}
@@ -1341,7 +1367,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         state.hidden.clear();
         let back=null,reflections=null,axisX=null,axisY=null;
         for(const n of state.visible){
-            if(state.ar?.located?.(n)===false||state.visibility&&!n.speakers&&!state.visibility.required(n)){
+            if(state.ar?.located?.(n)===false||state.visibility&&!n.speakers&&!n.movieVoices&&!state.visibility.required(n)){
                 const old=entries[n.id];
                 if(old&&old.last[0]!==false)update(old,n,false,state.doc,state,null);
                 continue;
@@ -1497,7 +1523,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             unloadClip:id=>{if(tracks[id]?.decoded)tracks[id].decoded=null},
             webAudio:doc.webDecoders&&doc.voices?polyLensWebAudio:null,
             online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,openPlanar,openCloth,bakeNavigation,openFace,compute,archive,images,openPlugins,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:decodeBytes,log,sync,destroy,audio:doc.voices?null:audio,upload,readTexture,releaseCube,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
-            shadowMesh:id=>vertices(doc,id,null,true),videoControl:id=>tracks[id]?.control,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
+            shadowMesh:id=>vertices(doc,id,null,true),openMovie,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
         if(layoutOnly){
             log(doc.name+' | Layout only. Choose Run Simulator to load required native libraries.');
             failed=false;return world;

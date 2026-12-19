@@ -1,0 +1,56 @@
+{
+  "label": "reel",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.reel",
+  "packageSha256": "c9b428f2721b588844ad2e492bf94c5c6d9c965569c7619895139bbec07cafcf",
+  "scriptSha256": "6b64690c3a1a2567b04d17ea133016fc4756d8b458616980b3e501277a4e495d",
+  "packageBytes": 1730743,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 1,
+  "nativeBytes": 258024,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 98,
+  "diagnostics": [
+    "PS333",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 3 objects | 1 meshes | 98 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 3 objects",
+    "Reel native material, independent seek, camera plane and muted track PASS",
+    "Reel | 54 checks, 120 measurements PASS"
+  ],
+  "usage": {
+    "id": "a2700fcf29708ae718da8309700e3897b7adfdf83b35d554581e472f34f65dfa",
+    "slots": 193,
+    "methods": 98,
+    "bits": "//////////////////////+/N/Df/3nE/r/O6P/Pfs//AZ7vBw==",
+    "siteDeclarations": 193,
+    "reached": 175,
+    "emittedMethods": 98,
+    "entered": 73,
+    "enteredPublicDeclarations": 4
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/ReelTrial.cs": "2ed4e3c6420f24f52f13620dd338b604ae23a6cfa48e3e2a0ccc286f2e8f5fb7",
+      "Editor/ReelTrials.cs": "1503c2e0e629d199d8e092ed22744ad046ba8458a64898b7cfc4b0d687252922",
+      "PlayMode/ReelChecks.cs": "e0b8564c4af5ce2429ca118e718673520df27b400773c8230cc6895d2924716c",
+      "Interop/ReelTrace.js": "d2ab376e393accd994a180779b822cfe8a9dd753962063c09a84bb6d045bce0d",
+      "Runtime/PolySpecs.FilmLab.asmdef": "59d11e8890ca7c0066537c4437b9d116ff6fb7c4c2e90fa0639b4a9be4649889",
+      "PlayMode/PolySpecs.FilmTests.asmdef": "8cbe443bc7bc762ea40fec6e0b48ba508c7dbd3ead66f9705e7fd0a0834b7b4a"
+    },
+    "checks": 54,
+    "count": 120,
+    "reference": "AAAgQwAAtEIAAPBBAABwQgAAAEAAAIA/AACAPwAAgD8AAAAAAAAAQwAAwEIAAMBBAABAQgAAAEAAAIA/AACAPwAAgD8AAIA/AAAAQACAO0cAACBDAAC0QgAA8EEAAHBCAAAAQAAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAIA/AACAPwAAAEAAAAAAAACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAgQwAAtEIAAPBBAABwQgAAAEAAAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAEBAAAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAoD8AAABAAAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAIEMAALRCAABQQQAA8EHe3d0+AABgQQAA8EEAAMA/AAAgPwAAQEAAgDtHAAAAQAAAgEIAAMA+AAAAQwAAwEIAAMBBAABAQgAAAEAAAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAACAPwAAwD8AAABAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAAEAAAIA/",
+    "simulator": "AAAgQwAAtEIAAPBBAABwQgAAAEAAAIA/AACAPwAAgD8AAAAAAAAAQwAAwEIAAMBBAABAQgAAAEAAAIA/AACAPwAAgD8AAIA/AAAAQACAO0cAACBDAAC0QgAA8EEAAHBCAAAAQAAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAIA/AACAPwAAAEAAAAAAAACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAgQwAAtEIAAPBBAABwQgAAAEAAAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAEBAAAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAoD8AAABAAAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAIEMAALRCAABQQQAA8EHe3d0+AABgQQAA8EEAAMA/AAAgPwAAQEAAgDtHAAAAQAAAgEIAAMA+AAAAQwAAwEIAAMBBAABAQgAAAEAAAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAACAPwAAwD8AAABAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAAEAAAIA/"
+  }
+}

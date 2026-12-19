@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.protocol",
-  "packageSha256": "19db9b5c22ee2ef8b482c882df98f7730791aea3061caa0c26af7b697bbcf489",
-  "scriptSha256": "2c5365ec2c4d2e471fbe2f94f26a89dda17c10a70026374f9ef6da186e6c5b49",
-  "packageBytes": 1283486,
+  "packageSha256": "37c39b23a8d20e9af47e3f443391e3f1e9ab88e7d6db08731a4d5c1068c1d690",
+  "scriptSha256": "36ac0d193b15f033b76d8065f3825e9117e265e6515b859bcd382e969226477b",
+  "packageBytes": 1285871,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -30,7 +30,7 @@
     "Protocol | 58 checks, 655 measurements PASS"
   ],
   "usage": {
-    "id": "c5d37e220a4b7b5eae0de828249fb7192b54513bd468166385a40192816eb084",
+    "id": "71f16bc8272b1c413bd1d6de51b873c37d70b0d8a0ad69af841b32e4656f0b90",
     "slots": 150,
     "methods": 141,
     "bits": "//////7/33d/BCAAAAAAAAAAwPv//18AAAAAAAAAAAAAAAAAAA==",
@@ -44,7 +44,7 @@
     "tools/http-lab.mjs": "4bcb486b274b695a69fe807b3625618ecfb0b0e68f2d1c96f62ebb2f9e1bf15b",
     "Playground/Packages/com.polyspecs.bridge/Tools~/http-adapter.mjs": "f394233f192021be4f3cf2f143a6999a10fe4bafd8b16cf449ab848c06a28cbb",
     "Playground/Packages/com.polyspecs.bridge/Runtime~/lensRead.js": "c8330c24ec59bb288b403f09f13b82cebb42a5d55e8f217d4119db33b76e274a",
-    "Playground/Packages/com.polyspecs.bridge/Runtime~/requests.js": "4aca8e1db342a99e86d33e7b388f5ead5afec0d24165bce94d7fe9d413d0b97a"
+    "Playground/Packages/com.polyspecs.bridge/Runtime~/requests.js": "51fa6485f8f0e8d79902d195836011dd2521917215acad0c97ea7e36c78235a5"
   },
   "comparison": {
     "sources": {

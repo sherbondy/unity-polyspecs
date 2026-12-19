@@ -83,7 +83,7 @@ The default target uses Unity 6.7 LTS (6000.7.1f1) on Apple silicon, URP 17.7.0,
 | [Sprites and tiles](Panels.md) | Partial | Atlas, sprite libraries, skinning, nine-slicing, tiled rendering, masking, sorting groups, editable maps, RuleTile variants and prefabs. Check custom rules and complex sorting. |
 | URP 2D | Partial | Sorting layers, camera-specific buffers, secondary normals, selected shadow casters and four blend styles. Inspect highlights at overlapping lamps, silhouettes, softness, volumetric effects and post-processing. |
 | [Particle effects](Effects.md) | Partial | Shuriken billboards, stretched quads, mesh batches, three-axis spin, bursts, ring buffers, orbital motion, sprite sheets, [trails and ribbons](RibbonFlight.md), custom data, mesh readback and swept 3D impacts. Custom GPU consumption of extra streams needs a material port. Check PS142 and PS173. VFX Graph uses cached planar frames and selected refraction maps. Output events need an adapter. |
-| Video | Partial | Local VideoClip to a silent H.264 texture. Material or render texture display, pause, timeline and seek. No URL loading or embedded audio. |
+| [Video](Movies.md) | Partial | Clips, local files and buffered MP4 URLs. Independent players, camera planes, materials, render textures and per-track audio for imported clips. Check device timing, memory and audio sync. No live streams, reverse playback or raw audio samples. |
 | [Audio](Audio.md) | Partial | Up to 32 voices, stereo music, PCM and Vorbis, pitch, pan, seek, loops, exposed gain, generated clips and waveform and spectrum reads. No mixer DSP or sample-accurate scheduling. Live playback stays on the Unity host. |
 
 ## Animation, physics and navigation

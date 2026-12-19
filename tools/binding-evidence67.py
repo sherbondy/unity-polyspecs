@@ -23,10 +23,13 @@ PLAYGROUND = ('badge', 'cargo', 'composition', 'entity', 'keylayout', 'ui-choice
 CATALOG = ('shelf', 'stockroom')
 LEVELS = ('landfall', 'lookout', 'lifeline')
 EVENTS = ('recorder', 'playback')
-PROBES = PLAYGROUND + SAMPLE + CATALOG + LEVELS + EVENTS
+FILMS = ('reel', 'projector')
+PROBES = PLAYGROUND + SAMPLE + CATALOG + LEVELS + EVENTS + FILMS
 
 
 def source_project(name):
+    if name in FILMS:
+        return 'Films'
     if name in EVENTS:
         return 'Events'
     if name in LEVELS:
@@ -71,7 +74,7 @@ def report_for_input(testing, name):
 
 def collect(root, testing):
     roots = {'SampleLab': testing / 'SampleLab', 'Catalog': testing / 'Catalog',
-             'Levels': testing / 'Levels', 'Events': testing / 'Events', 'CompatLab': root / '.work/CompatLab'}
+             'Levels': testing / 'Levels', 'Events': testing / 'Events', 'Films': testing / 'Films', 'CompatLab': root / '.work/CompatLab'}
     public, _, inputs, excluded = audit['inventory'](roots, projects=roots)
     compiled, observed, programs = set(), set(), {}
     is_declared = audit['DECLARATIONS']
@@ -103,7 +106,7 @@ def signature(data):
 
 def verify(data):
     check(data['schema'] == 1 and data['inputsSha256'] == provenance(), 'Regenerate Unity 6.7 evidence')
-    check(data['ambiguous'] == 0 and set(data['inputs']) == {'SampleLab', 'Catalog', 'Levels', 'Events', 'CompatLab'}, 'Check assemblies')
+    check(data['ambiguous'] == 0 and set(data['inputs']) == {'SampleLab', 'Catalog', 'Levels', 'Events', 'Films', 'CompatLab'}, 'Check assemblies')
     for player in data['inputs'].values():
         check(player['target'] == 'StandaloneOSX' and player['unity'] == '6000.7.1f1'
               and player['assemblies'] >= player['compiled'] > 0, 'Inconsistent profiles')

@@ -28,6 +28,34 @@ function polySounds(M,S,mixers){
         n.sound=speakers[0].sound;
         return c;
     }
+    // A decoded video track participates in the same mixer, voice budget
+    // and native queue as a clip. It must not appear in GetComponents.
+    function movie(n,track,length){
+        const c={$node:n,$enabled:true};
+        const clip={$type:'AudioClip',track,frequency:48000,samples:Math.round(length*48000),length,channels:2};
+        c.sound={...defaults,enabled:true,playOnAwake:false,clip,voices:[],main:null,sample:0,playing:false};
+        (n.movieVoices||(n.movieVoices=[])).push(c);
+        return c;
+    }
+    function movieClock(c,time,running,pitch,reset){
+        const z=c.sound;
+        z.pitch=pitch;
+        if(!running){
+            if(z.main&&!z.main.paused){z.main.paused=true;sync(c)}
+            return;
+        }
+        const sample=Math.max(0,Math.floor(time*z.clip.frequency));
+        if(sample>=z.clip.samples)return;
+        if(!z.main){z.sample=sample;play(c,z.clip);return}
+        if(z.main.paused){z.main.paused=false;sync(c)}
+        if(reset||Math.abs(z.main.position-sample)>.08*z.clip.frequency)seek(z,sample);
+    }
+    function releaseMovie(c){
+        stop(c);c.$dead=true;
+        const n=c.$node,list=n.movieVoices,i=list?.indexOf(c);
+        if(i>=0)list.splice(i,1);
+        if(!list?.length)n.movieVoices=null;
+    }
     function snapshot(n){
         return n.speakers.map(c=>{
             const z=c.sound,raw={enabled:c.$enabled};
@@ -256,7 +284,7 @@ function polySounds(M,S,mixers){
         }
     }
     function close(){for(const c of active)stop(c)}
-    return {close,memory,analysis,unload,trim,playing:()=>Array.from(active).some(c=>c.sound.playing&&!pause(c.sound)),clips,groups,attach,snapshot,enable,detach,stop,pause,level,call,tick,releaseClip};
+    return {close,memory,analysis,unload,trim,movie,movieClock,releaseMovie,playing:()=>Array.from(active).some(c=>c.sound.playing&&!pause(c.sound)),clips,groups,attach,snapshot,enable,detach,stop,pause,level,call,tick,releaseClip};
 }
 
 // Output reuse never changes the host-independent voice clock or source
@@ -281,7 +309,8 @@ function polyLensSounds(entry,node,state,tracks,visible){
         voice.release();
     }
     if(!visible)return;
-    for(const source of node.speakers){
+    const sources=node.movieVoices?(node.speakers?node.speakers.concat(node.movieVoices):node.movieVoices):node.speakers;
+    for(const source of sources){
         const sound=source.sound;
         if(!sound.voices.length){
             if(state.doc.voices?.primeEffect&&!manager.primed&&!state.adapter.layoutOnly&&state.time.frameCount<=1&&

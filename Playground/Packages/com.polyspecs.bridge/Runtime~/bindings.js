@@ -186,6 +186,7 @@ function polyBindings(M,S) {
             if(all)result.push(...all);
             else if(node.volumes&&type==='Rendering.Volume')result.push(...node.volumes);
             else if(node.speakers&&type==='AudioSource')result.push(...node.speakers);
+            else if(node.videoPlayers&&type==='Video.VideoPlayer')result.push(...node.videoPlayers);
             else if(node.scripts.length&&Object.prototype.hasOwnProperty.call(doc.types||{},type)){
                 for(const script of node.scripts)if(S.matches(script,type))result.push(script);
             }else if(node.effectors2D&&type==='Effector2D'){
@@ -1504,7 +1505,7 @@ function polyBindings(M,S) {
         if(S.interaction&&(type.startsWith('XR.Interaction.Toolkit.')||type.startsWith('PolySpecs.XR.')))
             return S.interaction.call(type,name,x,args);
         if(type==='System.Delegate')return S.combine(a,b,name==='Remove');
-        if(type==='Video.VideoPlayer+EventHandler'||type==='System.EventHandler`1'||type.startsWith('System.Action')||type.startsWith('Events.UnityAction')||type.startsWith('System.Func`')||
+        if(type.startsWith('Video.VideoPlayer+')&&type.endsWith('EventHandler')||type==='System.EventHandler`1'||type.startsWith('System.Action')||type.startsWith('Events.UnityAction')||type.startsWith('System.Func`')||
             type==='System.Predicate`1'||type==='System.Comparison`1'||type==='System.Converter`2'){
             if(name==='.ctor')return {id:b,receiver:a,args:type.startsWith('System.Func')?+type.split('`')[1]-1:
                 type==='System.Comparison`1'||type==='System.EventHandler`1'?2:type==='System.Converter`2'?1:type.includes('`')?+type.split('`')[1]:0};
@@ -2378,6 +2379,7 @@ function polyBindings(M,S) {
                     return S.canvasUpdates.add(n,generic);
                 if(generic==='TextMesh')return S.worldText.attach(n);
                 if(generic==='MeshFilter'||generic==='MeshRenderer')return S.meshes.addComponent(n,generic);
+                if(generic==='Video.VideoPlayer'&&S.video)return S.video.add(n);
                 if(generic==='AudioSource'&&S.sounds){
                     const c=S.sounds.attach(n);
                     S.sounds.enable(c,S.active(n));

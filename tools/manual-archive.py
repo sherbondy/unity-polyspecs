@@ -12,8 +12,11 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / 'docs/dist'
 FOLDER = 'PolySpecsManual'
 REPO = 'sherbondy/unity-polyspecs'
-EXAMPLES = {f'examples/{source}.txt': ROOT / 'Validation/Runtime' / source
-            for source in ('BadgeValidator.cs', 'RibbonFlight.cs', 'CompositeBindingsTrial.cs', 'InteractionQueueTrial.cs')}
+_names = json.loads((ROOT / 'docs/examples.json').read_bytes())
+if (not isinstance(_names, list) or not all(isinstance(n, str) and re.fullmatch(r'[A-Z][A-Za-z0-9]*', n)
+                                           for n in _names) or len(set(_names)) != len(_names)):
+    raise ValueError('Expected unique C# example names')
+EXAMPLES = {f'examples/{n}.cs.txt': ROOT / 'Validation/Runtime' / f'{n}.cs' for n in _names}
 
 
 def require(ok, message):
@@ -55,7 +58,7 @@ def contents():
         if file.is_dir():
             continue
         require(file.is_file(), 'Unexpected file ' + name)
-        if not name.startswith('downloads/'):
+        if name == 'downloads/index.html' or not name.startswith('downloads/'):
             require(file.suffix in {'.css', '.html', '.jpg', '.js', '.json', '.png', '.svg', '.woff2'} or
                     name in EXAMPLES or
                     (re.fullmatch(r'reports/cloth/sheet-[0-5]\.bin', name) and file.stat().st_size == 110 * 143 * 18),

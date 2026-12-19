@@ -1,6 +1,7 @@
 @import "./landing.css";
 @import "./manual.css";
 @import "./archive.css";
+@import "./downloads.css";
 @import "./benchmark.css";
 @import "./packages.css";
 @import "./bindings.css";
@@ -32,6 +33,7 @@
 @import "./shelf.css";
 @import "./lookout.css";
 @import "./recording.css";
+@import "./movies.css";
 @import "./ribbon-flight.css";
 @import "./planar.css";
 @import "./gantry.css";

@@ -879,7 +879,10 @@ namespace PolySpecs.Editor
             if(scene?.data["voices"]?["sampleData"]!=null)js.AppendLine(Source("pcm.js"));
             if(scene?.data["voices"]?["analysis"]!=null)js.AppendLine(Source("audioAnalysis.js"));
             if(streams)js.AppendLine(Source("soundstream.js"));
-            if(scene?.data["video"]!=null)js.AppendLine(Source("video.js"));
+            if(scene?.data["video"]!=null){
+                if(scene.data["webOrigins"]!=null)js.AppendLine(Source("movieData.js"));
+                js.AppendLine(Source("video.js"));
+            }
             if(live||scene?.data["targets"]!=null||scene?.data["video"]!=null||scene?.data["hasDisplay"]!=null||scene?.data["animationCull"]!=null)
                 js.AppendLine(Source("renderTargets.js"));
             if(scene?.data["cullingGroups"]!=null)js.AppendLine(Source("cullingGroups.js"));
@@ -1099,8 +1102,13 @@ namespace PolySpecs.Editor
             js.AppendLine("var polyTracks={};");
             if(scene!=null)foreach(var pair in scene.assets.videos)
             {
-                pair.Value.Write(Path.Combine(assets,pair.Key+".mp4"));
-                js.AppendLine("polyTracks['"+pair.Key+"']=requireAsset('./"+pair.Key+".mp4');");
+                // Keep one packaged stream per clip. A player creates its own
+                // provider at Prepare, so two instances can seek independently.
+                var bytes=pair.Value.Encode();
+                var name=pair.Key+".json";
+                report.assets["video/"+pair.Key]=bytes.Length;
+                File.WriteAllText(Path.Combine(assets,name),"{\"video\":\""+Convert.ToBase64String(bytes)+"\"}");
+                js.AppendLine("polyTracks['"+pair.Key+"']={encoded:requireAsset('./"+name+"')};");
             }
             if(streams){
                 // AudioOutput tracks own their queues. Share the source data

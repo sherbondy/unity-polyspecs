@@ -9,6 +9,7 @@ import {paceScenes} from '../tools/library-pace.mjs';
 import {scoreboard} from './benchmark.mjs';
 import {clients,packageResults,references,trialNote} from './package-results.mjs';
 import {archive} from './archive.mjs';
+import {downloadsPage} from './downloads.mjs';
 import {stageManual} from './output.mjs';
 import {panelDemo} from './panel.mjs';
 import {blendExplorer} from './animation.mjs';
@@ -32,6 +33,7 @@ import {ribbonViewer} from './ribbon-flight.mjs';
 import {atlasViewer} from './atlas.mjs';
 import {gantryViewer} from './gantry.mjs';
 import {planarViewer} from './planar.mjs';
+import {movieViewer} from './movies.mjs';
 import {recordingViewer} from './recording.mjs';
 import {controlReplay} from './input-menus.mjs';
 import {shelfViewer} from './shelf.mjs';
@@ -111,6 +113,7 @@ const inventory=JSON.parse(read('Validation/unity67-library/declarations.json'))
 if(inventory.player.unity!==projects.unity)throw Error('Mismatched player and dependency survey');
 copy('Validation/unity67-library/declarations.json','reports/library-declarations67.json');
 if(projects.schema!==3||projects.version!==kit.version||!projects.unity.startsWith('6000.7.')||projects.player.rows.length!==84||projects.editor.rows.length!==84)throw Error('Refresh the package comparison for this SDK');
+downloadsPage(page,kit);
 archive(page,index,kit,parity,JSON.parse(read(out+'/downloads/history.json')));
 for(const [name,path] of Object.entries(manual)){
     let {title,description,body}=markdown(read('Manual/'+name+'.md'));
@@ -141,6 +144,7 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/local-assets/')body=body.replace(/(<h2>Load a group by label<\/h2>\s*<p>.*?<\/p>)/s,match=>match+shelfViewer());
     if(path==='/requests/')body=body.replace(/(<h2>Inspect a response after completion<\/h2>\s*<p>.*?<\/p>)/s,match=>match+protocolViewer());
     if(path==='/interactions/')body=body.replace(/(<h2>Follow a press through two interactions<\/h2>\s*<p>.*?<\/p>)/s,match=>match+interactionViewer());
+    if(path==='/video/')body=body.replace(/(<h2>Fit a video<\/h2>\s*<p>.*?<\/p>)/s,match=>match+movieViewer());
     if(path==='/input-recording/')body=body.replace(/(<h2>Follow a press<\/h2>\s*<p>.*?<\/p>)/s,match=>match+recordingViewer());
     if(path==='/input-menus/')body=body.replace(/(<h2>Follow a control into play<\/h2>\s*<p>.*?<\/p>)/s,match=>match+controlReplay());
     if(path==='/composition/')body=body
@@ -207,7 +211,11 @@ catalogPages(page,index,kit);
 const [vTitle,intro,body]=validation();
 page('/validation/',vTitle,intro,'Test results',body);
 copy('Validation/ribbon-flight.json','reports/ribbon-flight-reference.json');
-for(const example of ['RibbonFlight','BadgeValidator','CompositeBindingsTrial','InteractionQueueTrial'])
+const exampleNames=JSON.parse(readFileSync('docs/examples.json','utf8'));
+if(!Array.isArray(exampleNames)||new Set(exampleNames).size!==exampleNames.length||
+    !exampleNames.every(name=>typeof name==='string'&&/^[A-Z][A-Za-z0-9]*$/.test(name)))
+    throw Error('Expected unique C# example names');
+for(const example of exampleNames)
     copy('Validation/Runtime/'+example+'.cs','examples/'+example+'.cs.txt');
 copy('Validation/remapping.json','reports/remapping-reference.json');
 copy('Validation/parameters.json','reports/parameters-reference.json');
@@ -252,7 +260,7 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
     ...['30','50','60','90','api'].map(x=>'simulator/cloth-'+x),
     ...['http-direct','http-adapter','transfer','localfiles','requests'].map(name=>'simulator/transport-'+name),
     'simulator/landfall','simulator/lookout','simulator/lifeline',
-    'simulator/recorder','simulator/playback',
+    'simulator/recorder','simulator/playback','simulator/reel','simulator/projector',
     'http-evidence','simulator/protocol','simulator/shelf','simulator/stockroom','simulator/http-direct','simulator/http-adapter','simulator/transfer','simulator/localfiles','simulator/guide-read','simulator/requests','simulator/transform-jobs','simulator/cues','simulator/muted','play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','port-clone-motion','port-clone-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
     'installed-rally','installed-port','simulator/courier','courier-motion','box-boundaries','simulator/precision','simulator/deck','simulator/typepanel','simulator/menu','simulator/seed','simulator/table','simulator/fixed','random',
     'xri-controls','xri-sockets','xri-focus','simulator/harbor',
@@ -324,7 +332,7 @@ function browserRuntime(modules,...scenes){
     }
     return source;
 }
-await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/tide-bell.js','docs/web/composition.js','docs/web/recording.js','docs/web/input-menus.js','docs/web/interactions.js','docs/web/protocol.js','docs/web/shelf.js','docs/web/ribbon-flight.js','docs/web/lightwell.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
+await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/downloads.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/tide-bell.js','docs/web/composition.js','docs/web/recording.js','docs/web/movies.js','docs/web/input-menus.js','docs/web/interactions.js','docs/web/protocol.js','docs/web/shelf.js','docs/web/ribbon-flight.js','docs/web/lightwell.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
         ctx.onResolve({filter:/^polyspecs:blends$/},()=>({path:'weights',namespace:'blends'}));

@@ -152,12 +152,15 @@ namespace PolySpecs.Editor
             var origins = new SortedSet<string>(StringComparer.Ordinal);
             if (scripts.SetsCertificateHandler)
                 report.Warn("PS332","TLS verification","Only the default trust policy (null certificateHandler) is available. Lens does not expose peer certificates. Custom certificate handlers cannot run.");
-            if (scripts.SendsRequests)
+            if (scripts.SendsRequests || scripts.UsesVideoUrls || movieUrls.Count > 0)
             {
                 var adapters = new SortedSet<string>(StringComparer.Ordinal);
                 if (!ReadOrigins(options.webOrigins, "Web origins", origins) ||
                     !ReadOrigins(options.webAdapterOrigins, "HTTP adapter origins", adapters)) return;
-                if (origins.Count == 0 && !scripts.UsesLocalPaths)
+                foreach (var video in movieUrls)
+                    if (!origins.Contains(video.uri.GetLeftPart(UriPartial.Authority)))
+                        report.Error("PS197", video.path, "Add the VideoPlayer server to Web origins before exporting.");
+                if (scripts.SendsRequests && origins.Count == 0 && !scripts.UsesLocalPaths)
                     report.Error("PS197", "UnityWebRequest", "Set Web origins in Build and Preview for each server this game uses.");
                 if (scripts.WebDecoders) data["webDecoders"] = true;
                 if (!adapters.IsSubsetOf(origins))

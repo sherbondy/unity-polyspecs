@@ -30,6 +30,8 @@ export function checkManual(routes,files,links){
     // A comparison may link its baseline. Only allow tags included in the checked archive.
     const baselines=new Set(Object.keys(JSON.parse(readFileSync('docs/releases/archives.json','utf8')))
         .map(version=>git+'/releases/tag/v'+version));
+    const release=JSON.parse(readFileSync('docs/dist/downloads/packages.json','utf8')).version;
+    const manual=git+'/releases/download/v'+release+'/polyspecs-manual-'+release+'.zip';
     const packages=new Set(JSON.parse(readFileSync('docs/dist/downloads/history.json','utf8'))
         .flatMap(row=>(row.packages??[]).map(p=>p.url)));
     for(const [source,href] of [...urls,...links.filter(([,to])=>to.startsWith(git+'/'))]){
@@ -38,6 +40,7 @@ export function checkManual(routes,files,links){
             if(href===git+'/releases'||href===git+'/releases/latest'||baselines.has(href))continue;
             // The archive verifier checks each package path, version and checksum.
             if(source==='/archive/'&&packages.has(href))continue;
+            if(source==='/downloads/'&&href===manual)continue;
             const match=href.slice(git.length).match(/^\/(blob|tree)\/main\/(.+)$/);
             if(!match){missing.push([source,href]);continue}
             isRepo=true;

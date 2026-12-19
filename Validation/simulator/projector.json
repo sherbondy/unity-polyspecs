@@ -1,0 +1,59 @@
+{
+  "label": "projector",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.projector",
+  "packageSha256": "c2555b7b48c2eade8186d8442eb5f86a02958c1aafc8fa4fc3c06e974ef3be2d",
+  "scriptSha256": "035f4cfc557e47afdc15d94e46c799f5321bde5465c995406411d556fece1a09",
+  "packageBytes": 1629846,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 1,
+  "nativeBytes": 63472,
+  "objects": 3,
+  "scripts": 1,
+  "methods": 105,
+  "diagnostics": [
+    "PS319",
+    "PS333",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 3 objects | 1 meshes | 105 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 3 objects",
+    "Projector native render target and muted API texture PASS",
+    "Projector native StreamingAssets and cache PASS",
+    "Projector native 160x144 fitted color and border pixels PASS",
+    "Projector | 28 checks, 59 measurements PASS"
+  ],
+  "usage": {
+    "id": "187800e951e9f02e5b4dd871ba582620ac54e05cd59513cf50657391a19b5183",
+    "slots": 147,
+    "methods": 105,
+    "bits": "+/////////////9/34H//s8T69/vsvT//+w9/wM83w8=",
+    "siteDeclarations": 147,
+    "reached": 129,
+    "emittedMethods": 105,
+    "entered": 78,
+    "enteredPublicDeclarations": 7
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/ProjectorTrial.cs": "3033162c2c37cd7b390b595506d7bc63e184f953f0958387ba9f5b149d16f058",
+      "Editor/ProjectorTrials.cs": "2593c89fdcaace065dfbad7fedeba4c61d808864bdf934caa3d9f5ea956094d5",
+      "PlayMode/ProjectorChecks.cs": "11379a0237174ac071c5aa0a6828759b2b38c3a649eb32f32a64d818f61ef74e",
+      "Interop/ProjectorTrace.js": "da00a3cb569d32dee1be554eac650f3432c3828a2f897b4a4fc5cab1b17dbe30",
+      "Runtime/PolySpecs.FilmLab.asmdef": "59d11e8890ca7c0066537c4437b9d116ff6fb7c4c2e90fa0639b4a9be4649889",
+      "PlayMode/PolySpecs.FilmTests.asmdef": "8cbe443bc7bc762ea40fec6e0b48ba508c7dbd3ead66f9705e7fd0a0834b7b4a"
+    },
+    "checks": 28,
+    "count": 59,
+    "reference": "AAAgQwAAtEIAAHBCAADwQQAAAEAAAIA/AACAPwAAIEMAALRCAAAAAAAAgD8AAABAAAA0QgAAwD8AAABDAADAQgAAQEIAAMBBAAAAQAAAgD8AAIA/AAAAQwAAwEIAAIA/AACAPwAAgEAAAABAAIA7RwAAgD4AAABAAACAPwAAgD8AACBDAAC0QgAAcEIAAPBBAAAAQAAAgD8AAIA/AAAgQwAAtEIAAAAAAACAPwAAgEAAACBDAAC0QgAAcEIAAPBBAAAAQAAAgD8AAIA/AAAgQwAAtEIAAAAAAACAPwAAgEAAAIBAAACAPwAAAEA=",
+    "simulator": "AAAgQwAAtEIAAHBCAADwQQAAAEAAAIA/AACAPwAAIEMAALRCAAAAAAAAgD8AAABAAAA0QgAAwD8AAABDAADAQgAAQEIAAMBBAAAAQAAAgD8AAIA/AAAAQwAAwEIAAIA/AACAPwAAgEAAAABAAIA7RwAAgD4AAABAAACAPwAAgD8AACBDAAC0QgAAcEIAAPBBAAAAQAAAgD8AAIA/AAAgQwAAtEIAAAAAAACAPwAAgEAAACBDAAC0QgAAcEIAAPBBAAAAQAAAgD8AAIA/AAAgQwAAtEIAAAAAAACAPwAAgEAAAIBAAACAPwAAAEA="
+  }
+}

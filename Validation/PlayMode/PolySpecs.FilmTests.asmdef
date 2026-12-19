@@ -1,0 +1,10 @@
+{
+  "name": "PolySpecs.FilmTests",
+  "references": [
+    "PolySpecs.FilmLab"
+  ],
+  "autoReferenced": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

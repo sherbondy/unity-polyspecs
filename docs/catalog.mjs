@@ -255,6 +255,8 @@ export function validation(){
             ['Beacon Atlas','Three stations and Replay','Typed codes in the Lens Studio keyboard simulation with two previews connected to Unity. A separate standalone run verified one typed station.']
         ]],
         ['Input, UI and text',[
+            ['<a href="/video/">Video clips and sound</a>','54 checks','<a href="/reports/reel.json">120 readings</a>'],
+            ['<a href="/video/#change-the-source">Video URLs and files</a>','28 checks','<a href="/reports/projector.json">59 readings</a>'],
             ['<a href="/input-recording/">Input Recorder</a>','14 input updates','<a href="/reports/recorder.json">112 readings</a>'],
             ['<a href="/input-recording/#record-a-hand">Input events and XR poses</a>','119 checks','<a href="/reports/playback.json">130 readings</a>'],
             ['<a href="/input-menus/">Input System menus</a>','25 checkpoints and 70 values','<a href="/reports/remapping.json">Unity’s Rebinding UI scene</a> follows new controls into play. Check <a href="/reports/parameters.json">processor settings and binding groups</a>.'],

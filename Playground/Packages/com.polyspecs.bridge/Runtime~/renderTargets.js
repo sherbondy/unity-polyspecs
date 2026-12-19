@@ -127,7 +127,7 @@ function polyRenderTargets(M,S){
         t.created=false;t.sizeInPixels=0;
         t.cpu=null;t.computePixels=null;t.revision=(t.revision||0)+1;
         if(active===t)active=null;
-        S.video?.outputs.delete(t.id);
+        S.video?.releaseOutput(t.id);
         manual.delete(t.id);
         S.adapter.releaseTarget?.(t.id);
         if(destroy){
@@ -359,11 +359,13 @@ function polyRenderTargets(M,S){
         if(S.features)S.features.append(list);
         S.cubes?.append(list,limit);
         for(const entry of list){
-            const t=S.visual.texture(entry.info.target);
-            create(t);
-            if(t.cpu||t.computePixels){t.cpu=t.computePixels=null;t.revision++;S.adapter.upload?.(t,null)}
+            draw(S.visual.texture(entry.info.target));
         }
         return list;
+    }
+    function draw(t){
+        create(t);
+        if(t.cpu||t.computePixels){t.cpu=t.computePixels=null;t.revision++;S.adapter.upload?.(t,null)}
     }
     function uploaded(t,rgba){
         create(t);manual.delete(t.id);
@@ -558,6 +560,6 @@ function polyRenderTargets(M,S){
         }
         throw Error('Unknown render operation '+type+'.'+name);
     }
-    return {call,make,request,attachments,transfer,data,uploaded,read,render,passes,pool,create,release,isVisible,finishFrame,describe,descriptor,select,blit,clear,encodeClear,canSee,selection,planesFor,get finalImage(){return finalImage},get active(){return active},
+    return {call,make,request,attachments,transfer,data,draw,uploaded,read,render,passes,pool,create,release,isVisible,finishFrame,describe,descriptor,select,blit,clear,encodeClear,canSee,selection,planesFor,get finalImage(){return finalImage},get active(){return active},
         get allocated(){return allocated},get invert(){return invert}};
 }

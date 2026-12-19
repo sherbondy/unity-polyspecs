@@ -56,6 +56,8 @@ function polyPanelPass(M,white,bind){
             else if(kind==='mask'&&data?.mask)value=data.mask;
             else if(kind==='normal'&&data?.normal)value=data.normal;
             else value=state.visual.property(paint,name);
+            if(state.video&&row[3]===0&&kind!=='light'&&kind!=='back')
+                value=state.video.resolve(n,value,name,graph.mainTexture||'_MainTex');
             if(!swap&&i in cache&&cache[i]===value)continue;
             cache[i]=value;
             if(row[3]!==0)write(pass,key,value);

@@ -436,6 +436,14 @@ try{
         const {captureLookout}=await import('./lookout-evidence.mjs');
         captureLookout(lines,proof,folder);
     }
+    if(label==='reel'){
+        const {captureReel}=await import('./reel-evidence.mjs');
+        captureReel(lines,proof,folder);
+    }
+    if(label==='projector'){
+        const {captureProjector}=await import('./projector-evidence.mjs');
+        captureProjector(lines,proof,folder);
+    }
     if(label==='playback'||label==='recorder'){
         const {captureInput}=await import('./input-recording-evidence.mjs');
         captureInput(lines,proof,folder);

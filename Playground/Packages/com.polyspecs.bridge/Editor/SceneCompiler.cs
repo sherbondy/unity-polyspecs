@@ -442,7 +442,8 @@ namespace PolySpecs.Editor
                     data["playerLoop"]=Describe(UnityEngine.LowLevel.PlayerLoop.GetDefaultPlayerLoop());
                 }
                 if(scripts.UsesSceneRandom||data["effectors2D"]!=null)data["sceneRandom"]=true;
-                if(scripts.UsesWeb)ConfigureRequests();
+                if(scripts.UsesWeb||movieUrls.Count>0)ConfigureRequests();
+                if((scripts.UsesVideo||data["video"]!=null)&&!options.includeAudio)data["movieMute"]=true;
                 if(scripts.UsesFiles&&data["textAssets"]==null)data["textAssets"]=new JArray();
                 if(scripts.UsesResourceIndex)data["resourceIndex"]=true;
                 if(scripts.UsesAddressables&&data["addresses"]==null)data["addresses"]=new JArray();
@@ -1489,6 +1490,7 @@ namespace PolySpecs.Editor
             if(Standalone&&o is RuntimeAnimatorController controller)return ControllerReference(controller,path);
             if(o is UnityEngine.Audio.AudioMixer mixer&&Standalone)return Mixer(mixer,path);
             if(o is UnityEngine.Audio.AudioMixerGroup group&&Standalone)return MixerGroup(group,path);
+            if(Standalone&&o is UnityEngine.Video.VideoClip film)return MovieToken(film,path);
             if(o is AudioClip sound)return live?JValue.CreateNull():ClipToken(sound);
             if(Standalone&&o is TextAsset file)return IncludeFile(file);
             if(Standalone&&o is Font font)return new JObject{{"$font",Face(font)}};
@@ -1527,6 +1529,8 @@ namespace PolySpecs.Editor
                 var same=go.GetComponents(o.GetType()).Where(item=>item&&item.GetType()==o.GetType()).ToArray();
                 if(same.Length>1)token["$ordinal"]=Array.IndexOf(same,o);
             }
+            if(o is UnityEngine.Video.VideoPlayer player)
+                token["$player"]=Array.IndexOf(go.GetComponents<UnityEngine.Video.VideoPlayer>(),player);
             if(o is AudioSource speaker)token["$source"]=Array.IndexOf(go.GetComponents<AudioSource>(),speaker);
             if(o.GetType()==typeof(UnityEngine.EventSystems.EventTrigger))
                 token["$trigger"]=Array.IndexOf(go.GetComponents(o.GetType()),o);
