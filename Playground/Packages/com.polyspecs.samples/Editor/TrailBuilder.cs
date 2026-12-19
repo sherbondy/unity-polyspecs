@@ -72,7 +72,7 @@ namespace PolySpecs.Arcade.Editor
             view.position=new Vector3(.176f,1.30f,-1.871f);
             view.localEulerAngles=new Vector3(33,0,0);
             XrSetup.AddRig();
-            var manager=Object.FindFirstObjectByType<XRInteractionManager>();
+            var manager=Object.FindAnyObjectByType<XRInteractionManager>();
             foreach(var h in manager.GetComponentsInChildren<SpecsInteractor>())
             {h.directRadius=.086f;h.pokeRadius=.02f;}
             XRSimpleInteractable Target(Transform t,Vector3 size,Vector3 center){

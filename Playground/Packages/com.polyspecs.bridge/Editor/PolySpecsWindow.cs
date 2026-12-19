@@ -82,7 +82,7 @@ namespace PolySpecs.Editor
         [MenuItem("Tools/PolySpecs/Add Scene Volume",false,12)]
         static void AddVolume()
         {
-            var current=Object.FindFirstObjectByType<PolyVolume>();
+            var current=SceneObjects.Active<PolyVolume>();
             if(current){Selection.activeObject=current.gameObject;return;}
             var go=new GameObject("PolySpecs Volume",typeof(PolyVolume));
             Undo.RegisterCreatedObjectUndo(go,"Add PolySpecs volume");
@@ -175,10 +175,10 @@ namespace PolySpecs.Editor
             GUI.backgroundColor=previous;
             return hit;
         }
-        static string FileField(string label,string path,bool folder=false,string extension="")
+        static string FileField(string label,string path,bool folder=false,string extension="",string tooltip="")
         {
             using var row=new EditorGUILayout.HorizontalScope();
-            path=EditorGUILayout.TextField(label,path);
+            path=EditorGUILayout.TextField(new GUIContent(label,tooltip),path);
             if(GUILayout.Button("…",GUILayout.Width(30)))
             {
                 string result=folder?EditorUtility.OpenFolderPanel(label,Directory.GetCurrentDirectory(),""):
@@ -333,6 +333,9 @@ namespace PolySpecs.Editor
                     "Leave empty to find reachable C/C++ sources under Plugins. Separate trusted project or package folders with semicolons."),options.nativePluginRoots);
                 options.runUnityBuild=EditorGUILayout.Toggle(new GUIContent("Unity build callbacks",
                     "Run a temporary desktop player build to prepare generated assets before capture."),options.runUnityBuild);
+                if(options.mode==BuildMode.Standalone||options.runUnityBuild)
+                    options.assetBundleManifestPath=FileField("AssetBundle manifest",options.assetBundleManifestPath??"",
+                        extension:"manifest",tooltip:"Optional top-level .manifest file produced by Unity. Keeps scripts and physics used only in bundles.");
                 EditorGUILayout.LabelField(new GUIContent("Additional source packages","Optional Unity package IDs, one per line. Compile their reachable player C# in standalone builds. Third-party packages are discovered automatically."));
                 string sourceIds=string.Join("\n",options.managedPackages??Array.Empty<string>());
                 string editedIds=EditorGUILayout.TextArea(sourceIds,GUILayout.MinHeight(36),GUILayout.MaxHeight(120));

@@ -48,6 +48,8 @@ namespace PolySpecs.Editor
                 !LoadingCache(t)&&t!=typeof(DownloadHandlerAssetBundle))return null;
             UsesBundles=UsesArchive=UsesHashes=UsesInt64=UsesScenes=UsesMeshes=UsesPixels=UsesFiles=true;
             Storage??=new Newtonsoft.Json.Linq.JObject();
+            if(t==typeof(AssetBundle)&&m.IsGenericMethod&&name.StartsWith("Load",StringComparison.Ordinal))
+                bundleTypes.Add(m.GetGenericArguments()[0]);
             if(t==typeof(DownloadHandlerAssetBundle)){
                 UsesWeb=true;
                 LinkWebOwnership(t,name);

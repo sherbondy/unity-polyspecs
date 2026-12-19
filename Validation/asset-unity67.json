@@ -1,0 +1,180 @@
+{
+  "unity": "6000.7.1f1",
+  "script": "5e438a1df45803f87ad28f7d131def9fcdaf802972ce580cdbde42e0db105e32",
+  "packageSha256": "08b025e11792ecf3b745d333c0c1154cee002b8ea5d91d9a21acda0c65ae342c",
+  "packs": [
+    {
+      "input": "raw",
+      "format": 9,
+      "serialized": 26,
+      "embedded": true,
+      "objects": 12,
+      "sha256": "2aea2348a20f4f557ef9fb4a462de9c7730df3985e421ab916b6c09060f17841",
+      "crc": 2237863280,
+      "repacked": [
+        {
+          "method": 0,
+          "hash": "e574adbc54e455eaa237e35e1b18d52dcb7946d356597beff95579a29baa4c57",
+          "bytes": 287536
+        },
+        {
+          "method": 2,
+          "hash": "087f7fc0034800ade8e66f242e2b605249232e2e8e7093dcfc4b7671ed366258",
+          "bytes": 19024
+        }
+      ]
+    },
+    {
+      "input": "chunk",
+      "format": 9,
+      "serialized": 26,
+      "embedded": true,
+      "objects": 12,
+      "sha256": "4772d709f37c86fc425b4a5f2853fc7f6e5a9528c8b2534be03d9d397aff53c0",
+      "crc": 2471434917,
+      "repacked": [
+        {
+          "method": 0,
+          "hash": "0d28f74d134023c5dd7f435ff27a222b8141a7f6c5013cc805dd89984ed7b7f3",
+          "bytes": 287536
+        },
+        {
+          "method": 2,
+          "hash": "e192588b79ae75dac5d1bf6145e3c6e32453c2994f4a8e2b0e03d45ecf06b9f8",
+          "bytes": 19056
+        }
+      ]
+    },
+    {
+      "input": "full",
+      "format": 9,
+      "serialized": 26,
+      "embedded": true,
+      "objects": 12,
+      "sha256": "a7f27d2303e9824f1464cb442a4486a5e3b30531e9529114089d64a39c8f6f15",
+      "crc": 2471434917,
+      "repacked": [
+        {
+          "method": 0,
+          "hash": "0d28f74d134023c5dd7f435ff27a222b8141a7f6c5013cc805dd89984ed7b7f3",
+          "bytes": 287536
+        },
+        {
+          "method": 2,
+          "hash": "e192588b79ae75dac5d1bf6145e3c6e32453c2994f4a8e2b0e03d45ecf06b9f8",
+          "bytes": 19056
+        }
+      ]
+    },
+    {
+      "input": "lean",
+      "format": 9,
+      "serialized": 26,
+      "embedded": false,
+      "objects": 12,
+      "sha256": "3fe34969bdc31ecf9f965c4d01e81da7bf39d177399d6f8b737f1ff5cc40efd9",
+      "crc": 4179305606,
+      "repacked": [
+        {
+          "method": 0,
+          "hash": "51458696cc88cc1cc7c67cd8149ccf6a072112c396096500f080c605d904369d",
+          "bytes": 265888
+        },
+        {
+          "method": 2,
+          "hash": "381ffa4de85b37fb8893aeadc9de21cf992cee196c3328ff9e2c555414c47e07",
+          "bytes": 10688
+        }
+      ]
+    },
+    {
+      "input": "manifest",
+      "format": 9,
+      "serialized": 26,
+      "embedded": true,
+      "objects": 2,
+      "sha256": "d5628aae272bcc2bb8201cdc83f1c704bfc014f753e67d44525c4450abd4b816",
+      "crc": 0,
+      "repacked": [
+        {
+          "method": 0,
+          "hash": "f3e01effdebceb91f400c895654c480e8060eb7e3571910c7fea64be70433e76",
+          "bytes": 5056
+        },
+        {
+          "method": 2,
+          "hash": "b049fa80b61af355b1a83bad3db08896edb54805fcedc4e54f3a908c380b995e",
+          "bytes": 2368
+        }
+      ]
+    }
+  ],
+  "readback": [
+    {
+      "filename": "raw-0",
+      "hash": "e574adbc54e455eaa237e35e1b18d52dcb7946d356597beff95579a29baa4c57",
+      "crc": 2237863280,
+      "bytes": 287536,
+      "objects": 6,
+      "checkedBytes": 262273,
+      "mips": 5,
+      "vertices": 4,
+      "child": "Tip"
+    },
+    {
+      "filename": "raw-2",
+      "hash": "087f7fc0034800ade8e66f242e2b605249232e2e8e7093dcfc4b7671ed366258",
+      "crc": 2237863280,
+      "bytes": 19024,
+      "objects": 6,
+      "checkedBytes": 262273,
+      "mips": 5,
+      "vertices": 4,
+      "child": "Tip"
+    },
+    {
+      "filename": "chunk-0",
+      "hash": "0d28f74d134023c5dd7f435ff27a222b8141a7f6c5013cc805dd89984ed7b7f3",
+      "crc": 2471434917,
+      "bytes": 287536,
+      "objects": 6,
+      "checkedBytes": 262273,
+      "mips": 5,
+      "vertices": 4,
+      "child": "Tip"
+    },
+    {
+      "filename": "chunk-2",
+      "hash": "e192588b79ae75dac5d1bf6145e3c6e32453c2994f4a8e2b0e03d45ecf06b9f8",
+      "crc": 2471434917,
+      "bytes": 19056,
+      "objects": 6,
+      "checkedBytes": 262273,
+      "mips": 5,
+      "vertices": 4,
+      "child": "Tip"
+    },
+    {
+      "filename": "full-0",
+      "hash": "0d28f74d134023c5dd7f435ff27a222b8141a7f6c5013cc805dd89984ed7b7f3",
+      "crc": 2471434917,
+      "bytes": 287536,
+      "objects": 6,
+      "checkedBytes": 262273,
+      "mips": 5,
+      "vertices": 4,
+      "child": "Tip"
+    },
+    {
+      "filename": "full-2",
+      "hash": "e192588b79ae75dac5d1bf6145e3c6e32453c2994f4a8e2b0e03d45ecf06b9f8",
+      "crc": 2471434917,
+      "bytes": 19056,
+      "objects": 6,
+      "checkedBytes": 262273,
+      "mips": 5,
+      "vertices": 4,
+      "child": "Tip"
+    }
+  ]
+}

@@ -80,11 +80,26 @@ function polyArchiveSchemas(){
 }
 `;
 }
-if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
-    if(process.argv.length<3)fail('Pass one or more Unity 6 AssetBundle paths');
-    const schemas=new Map();
-    for(const path of process.argv.slice(2)){
-        for(const [key,flat] of extractSchemas(readFileSync(path)))schemas.set(key,flat);
+export function mergeSchemas(result,source){
+    const standard=rows=>rows.map(([level,t,k,size,align,flags])=>[level,t,k,size,+align,flags]);
+    for(const [key,flat] of source){
+        if(!/^\d+-[0-9a-f]{32}$/.test(key)||/^(114|115)-/.test(key))
+            fail('Only built-in class layouts can be registered');
+        const rows=standard(flat),prior=result.get(key);
+        if(prior&&JSON.stringify(standard(prior))!==JSON.stringify(rows))
+            fail('Inconsistent schema for '+key);
+        result.set(key,rows);
     }
+    return result;
+}
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+    const paths=process.argv.slice(2),schemas=new Map();
+    if(paths[0]==='--extend'){
+        paths.shift();
+        const existing=runInNewContext(src('archiveSchemas')+'\n;polyArchiveSchemas()');
+        mergeSchemas(schemas,Object.entries(existing));
+    }
+    if(!paths.length)fail('Pass one or more Unity 6 AssetBundle paths');
+    for(const path of paths)mergeSchemas(schemas,extractSchemas(readFileSync(path)));
     process.stdout.write(encodeSchemas(schemas));
 }

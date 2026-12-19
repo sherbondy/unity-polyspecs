@@ -44,7 +44,7 @@ namespace PolySpecs.Arcade.Editor
             var volume=root.GetComponent<PolyVolume>();
             volume.centimetersPerUnit=22;volume.offset=new Vector3(0,0,.037f);
             XrSetup.AddRig();
-            var manager=Object.FindFirstObjectByType<XRInteractionManager>();
+            var manager=Object.FindAnyObjectByType<XRInteractionManager>();
             foreach(var h in manager.GetComponentsInChildren<PolySpecs.XR.SpecsInteractor>())
             {h.directRadius=.086f;h.pokeRadius=.02f;}
             var swimmers=ReefTexture(SpriteArt.Atlas());

@@ -1,0 +1,75 @@
+{
+  "label": "depot",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.depot",
+  "packageSha256": "1a35af4e487bcbd89f172543a3c63901942bf69f041b82f42cb50ced8929e203",
+  "scriptSha256": "9901d91732062a1490d4329f3a527ed26db824de037fb16bf4292b399f32d890",
+  "packageBytes": 1049422,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 89176,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 56,
+  "diagnostics": [
+    "PS355",
+    "PS153"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 56 methods | NDK",
+    "60 frames | 2 objects",
+    "Depot | 31 checks, 96 measurements PASS"
+  ],
+  "usage": {
+    "id": "f84ec42360c35cfa71f5ff1f459b8b892314bcd02e9428a1dfc394a0237871da",
+    "slots": 128,
+    "methods": 56,
+    "bits": "z////////////1+n//v/8N//////Tvw=",
+    "siteDeclarations": 128,
+    "reached": 116,
+    "emittedMethods": 56,
+    "entered": 49,
+    "enteredPublicDeclarations": 24
+  },
+  "player": {
+    "sources": {
+      "Editor/DepotInputs.cs": "df8b71ba571a577e2760dc3bfff158f6cb8a0464e5b948533703899068e25817",
+      "Editor/DepotStage.cs": "96eb9e0a5312ab8b9b6177186bdcecb7ede920b0528b9b8935b4b8e78aa671b3",
+      "Editor/DepotReference.cs": "77abd910a91aafaeacb6994ecbea941ac247f040fa00b2ee3ce75b881e8cf891",
+      "Runtime/DepotPlayer.cs": "6f05ab87a2528abb2946eb8095d5e8e7c794d9dce034c75fa6ec4c58ec51bcff"
+    },
+    "renderer": "Metal",
+    "unity": "6000.7.1f1",
+    "checks": 31,
+    "values": 96,
+    "sha256": "1919314027d5185e2464aad31f886bdf24b3c7c2e04a83a6f06d49cb90c5275f",
+    "assets": {
+      "art": "5bb85fd957887fb3fb705c2c19a35088f50363a86e3557beab2dbd8b5e705219",
+      "station": "ac16025aa2d5b0484aa228cf9a24ce82cca22ccfe5661d52383b3f3d4ece7497",
+      "routes": "e19b0f2eb61edb7ecd27a17d2046ebbb3c9aaec8a3eec8486d8a009180839097",
+      "manifest": "35c127892d27d0ef5426c9d4a3ceddd0ff1e4f092c5537bd97b2a5b1c5cd2c6a"
+    }
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/DepotTrial.cs": "e36aee8b3bcefc16503a7a4682badcb8e1cb77921670f54bd709d33125d1bf3a",
+      "Editor/DepotTrials.cs": "0d3694aa0c5f11d8b301564eda3c0c56cea9622d7b9e918d8f990305ee957e01",
+      "PlayMode/DepotChecks.cs": "b4610b375b16bf61043d19b4c9f008c55932a3b322f6ec8f9e00904ce610d10c",
+      "Interop/DepotTrace.js": "b68fa640a59569ba3570d704c565c4dbc0738198bfbc0eeafec0e909b58b0cb3",
+      "Assemblies/UnsafeLab/PolySpecs.UnsafeLab.asmdef": "2c63cc330925e77285b949fce02295f4efc8e25bffd87953db01c9c386a28401",
+      "Assemblies/UnsafeChecks/PolySpecs.UnsafeChecks.asmdef": "7b19da3e8bbc7029a0f06ba736a333bf6f5ae9d498e2f4b65ef7fedb728a6ef8",
+      "Runtime/DepotRoute.cs": "de8076e0c8466cbfa8929d45408ca8183cdb3f86b6341bb333de65cfedbce7f9",
+      "Runtime/DepotStation.cs": "d1f29d79333d84f9b86284e5de88fe04706ad1ef613dce2b5763d654b92f7ce9"
+    },
+    "checks": 31,
+    "count": 96,
+    "reference": "AABAQAAA4EAAAOBAAAAAQQAAAEAAAIA/AACAQAAAQEEAAIBBAADgQAAAgL8AAEBAAAAgQAAAgD8AAAA/AACAPgAAgD8AAMBAAAAAQAAAoEAAANhAAAAAPwAAgD4AAIA/AACAPwAAwEAAAABAAACAPwAAAEAAAKBAAABwQQAA4EAAAIC/AABAQAAAIEAAAIA/AAAAPwAAgD4AAIA/AABAwAAAgD8AAIA+//9/PwAAAAAAAIAzAACAvwAAAEAAAEBAAADAQAAAAEEAACBBAAAAQAAAwD8AAEDAAACAPwAAgD4BAIA/AAAAAAAAALQAAABAAACAPwAAQD8AADjAAADwP///fz4AAAA+AAAAPwAAQD8AAIA/AADgQAAAgEMAAMZCAACAPwAA4EAAAABBAAAAQAAAgD8AAIBAAABAQQAAgEEAAOBAAACAvwAAQEAAACBAAACAPwAAAD8AAIA+AACAPwAAwEAAAABAAACgQAAA2EAAAAA/AACAPgAAgD8AAIA/",
+    "simulator": "AABAQAAA4EAAAOBAAAAAQQAAAEAAAIA/AACAQAAAQEEAAIBBAADgQAAAgL8AAEBAAAAgQAAAgD8AAAA/AACAPgAAgD8AAMBAAAAAQAAAoEAAANhAAAAAPwAAgD4AAIA/AACAPwAAwEAAAABAAACAPwAAAEAAAKBAAABwQQAA4EAAAIC/AABAQAAAIEAAAIA/AAAAPwAAgD4AAIA/AABAwAAAgD8AAIA+//9/PwAAAAAAAIAzAACAvwAAAEAAAEBAAADAQAAAAEEAACBBAAAAQAAAwD8AAEDAAACAPwAAgD4BAIA/AAAAAAAAALQAAABAAACAPwAAQD8AADjAAADwP///fz4AAAA+AAAAPwAAQD8AAIA/AADgQAAAgEMAAMZCAACAPwAA4EAAAABBAAAAQAAAgD8AAIBAAABAQQAAgEEAAOBAAACAvwAAQEAAACBAAACAPwAAAD8AAIA+AACAPwAAwEAAAABAAACgQAAA2EAAAAA/AACAPgAAgD8AAIA/"
+  }
+}

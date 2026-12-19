@@ -1,0 +1,50 @@
+.gantry{
+    container-type:inline-size;color-scheme:dark;
+    margin:1.3rem 0 1.6rem;padding:clamp(12px,3%,22px);
+    border-radius:16px;border:1px solid #333e4d;
+    background:#171e28;color:#f2f5fa;
+    font:500 14px/1.5 var(--font);font-variant-numeric:tabular-nums
+}
+.gantry-head,.gantry-top,.gantry-status,.gantry-foot{
+    display:flex;align-items:center;justify-content:space-between;
+    flex-wrap:wrap;gap:.25rem .7rem
+}
+.gantry-head,.gantry-foot{font:500 12px/1.45 var(--mono);color:#adbccc}
+.gantry-head span:first-child,.gantry-foot a{color:#69ebcf}
+.gantry-rail{padding:14px 14px 12px;margin:14px 0 12px;border-radius:10px;background:#0c1119}
+.gantry-rail svg{display:block;width:100%;max-height:166px;margin:9px 0}
+.gantry-rail [data-g-delivery]{color:#ffed46;font:600 13px/1.4 var(--mono)}
+.gantry-status{color:#c3cddd;font:500 12px/1.4 var(--mono)}
+.gantry-status [data-g-collider]{color:#69ebcf}
+.gantry-status .g-off[data-g-collider]{color:#b4bdca}
+.gantry-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gantry-steps button{
+    text-align:left;min-height:38px;padding:6px 10px;border-radius:7px;
+    font:550 13px/1.32 var(--font);color:#e2e8f0;
+    background:#212b38;border:1px solid #364354;cursor:pointer
+}
+.gantry-steps button:hover{border-color:#90a8bb}
+.gantry-steps button[aria-pressed=true]{background:#163934;border-color:#58dbc4;color:#8cfce1}
+.gantry-steps button:focus-visible{outline:2px solid #ffed46;outline-offset:2px}
+.gantry-logic{margin:17px 1px 11px}
+.gantry-logic [data-g-code]{font:500 14px/1.53 var(--mono);white-space:pre-wrap;color:#82eacf;overflow-wrap:anywhere;min-height:3.06em}
+.gantry-logic p[data-g-detail]{font:440 14px/1.6 var(--font);margin:6px 0;color:#dbe3ef;min-height:3.2em}
+.gantry-counts{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:13px 0;border-block:1px solid #303c4c}
+.gantry-counts span{display:flex;flex-wrap:wrap;gap:5px 9px;color:#bdcadd;font:500 12px/1.5 var(--mono)}
+.gantry-counts b{color:#fff}
+.gantry-foot{margin-top:13px}
+.gantry .gantry-foot a{font:inherit;color:#69ebcf;text-decoration-color:#66b9a7}
+@container(max-width:32rem){
+    .gantry-steps,.gantry-counts{grid-template-columns:repeat(2,1fr)}
+    .gantry-counts span{justify-content:space-between;padding-inline:4px}
+    .gantry-logic p[data-g-detail]{min-height:4.8em}
+    .gantry-rail{padding:12px}
+    .gantry-steps button{min-height:44px}
+}
+@container(max-width:20rem){
+    .gantry-top,.gantry-status,.gantry-head,.gantry .gantry-foot{font-size:11px}
+    .gantry-rail [data-g-delivery]{font-size:11px}
+    .gantry-steps button{padding-inline:6px;font-size:12px}
+    .gantry-logic [data-g-code]{font-size:12px}
+    .gantry-logic p[data-g-detail]{min-height:6.4em}
+}

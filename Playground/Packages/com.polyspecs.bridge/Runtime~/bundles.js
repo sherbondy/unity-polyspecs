@@ -120,24 +120,129 @@ function polyBundles(M,S){
         require(file&&ref.offset<=file.len&&ref.size<=file.len-ref.offset,'Invalid streamed asset data');
         return b.archive.extract(file).subarray(ref.offset,ref.offset+ref.size);
     }
-    function materialize(row){
+    const scripts=S.doc?.types?.$archives?polyBundleData(M,S,require):null;
+    function scriptInfo(row){
+        if(row.script)return row.script;
+        const raw=files.readObject(row),link=find(row.table,raw.m_Script);
+        require(raw.m_GameObject&&link?.info.id===115,'Expected a MonoScript reference');
+        const script=files.readObject(link);
+        const component=raw.m_GameObject.m_PathID!=='0:0';
+        return row.script={raw,script,component,kind:scripts?.typeOf(script,component)};
+    }
+    // A Unity prefab owns its child objects and components. Store aliases
+    // by serialized row, never by name or by component type alone.
+    const handles=new WeakMap();
+    function prefabBinding(root,graph,resolve){
+        return {
+            root,
+            describe(row){
+                const {script,kind,raw,component}=scriptInfo(row);
+                require(kind&&component,'No linked prefab behaviour for '+script.m_ClassName);
+                const factory=S.doc.types.$factory?.[kind];
+                require(factory?.kind==='script'&&!factory.graphic&&!factory.control,'Unsupported bundled behaviour '+kind);
+                return {type:kind,enabled:!!raw.m_Enabled,order:factory.order||0,fields:{}};
+            },
+            link(row,value){
+                require(row.table===root.table&&!handles.has(row),'Invalid or repeated prefab member');
+                handles.set(row,value);
+                graph.handles.push(row);
+            },
+            assign(row,host){
+                const {raw}=scriptInfo(row);
+                S.invoke(host,'$init');
+                scripts.hydrate(host,raw,resolve,graph,files.references(raw));
+                graph.components.push(host);
+            }
+        };
+    }
+    // An external pointer may address a child or a component directly.
+    // In that case Unity still creates the owning hierarchy only once.
+    function prefabOwner(row){
+        const id=row.info.id;
+        if(id!==1&&!assets.component(id))return null;
+        if(id===114&&!scriptInfo(row).component)return null;
+        const table=row.table;
+        let current=id===1?row:find(table,files.readObject(row).m_GameObject);
+        const visited=new Set();
+        while(current){
+            require(current.info.id===1&&current.table===table&&visited.size<128&&!visited.has(current),
+                'Invalid prefab parent chain');
+            visited.add(current);
+            const go=files.readObject(current);
+            const tr=go.m_Component.map(p=>find(table,p.component)).find(item=>item?.info.id===4);
+            require(tr,'Missing Transform');
+            const parent=find(table,files.readObject(tr).m_Father);
+            if(!parent)return current===row?null:current;
+            require(parent.info.id===4&&parent.table===table,'Invalid parent Transform');
+            current=find(table,files.readObject(parent).m_GameObject);
+        }
+        fail('Missing prefab owner');
+    }
+    function materialize(row,graph){
         if(!row)return null;
         if(row.asset&&!row.asset.$dead&&!row.asset.$node?.dead)return row.asset;
+        const linked=handles.get(row);
+        if(linked&&!linked.$node.dead)return linked;
         require(!row.loading,'Cyclic serialized object reference');
+        const root=prefabOwner(row);
+        if(root){
+            materialize(root,graph);
+            const handle=handles.get(row);
+            require(handle&&!handle.$node.dead,'Object is not part of its advertised prefab');
+            return handle;
+        }
         const table=row.table,b=table.owner;
+        require(++graph.depth<=192,'Asset reference chain is too long');
         row.loading=true;
         try{
             const record=p=>{
                 const linked=find(table,p);
                 require(linked,'Missing referenced component');
-                return {id:linked.info.id,value:files.readObject(linked)};
+                return {id:linked.info.id,value:files.readObject(linked),row:linked};
             };
-            const value=assets.make(row.info.id,files.readObject(row),
-                (ref,inline)=>stream(b,ref,inline),record,p=>materialize(find(table,p)));
-            if(!value.$node){value.$asset=true;value.$clone=false;}
-            row.asset=value;b.objects.add(value);
+            const resolve=p=>materialize(find(table,p),graph);
+            let value;
+            if(row.info.id===114){
+                const {kind,raw,script}=scriptInfo(row);
+                require(kind,'No compiled ScriptableObject for '+(script.m_Namespace||'')+'.'+script.m_ClassName);
+                // Publish identity before traversing PPtrs. A cycle to a
+                // shell is valid, observing a partially loaded graph is not.
+                value=scripts.allocate(kind,raw.m_Name);
+                row.asset=value;
+                graph.rows.push(row);
+                scripts.hydrate(value,raw,resolve,graph,files.references(raw));
+                graph.assets.push(value);
+            }else{
+                value=assets.make(row.info.id,files.readObject(row),
+                    (ref,inline)=>stream(b,ref,inline),record,resolve,
+                    row.info.id===1?prefabBinding(row,graph,resolve):null);
+                if(!value.$node){value.$asset=true;value.$clone=false;}
+                row.asset=value;
+                graph.rows.push(row);
+            }
+            b.objects.add(value);
             return value;
-        }finally{row.loading=false;}
+        }finally{row.loading=false;graph.depth--;}
+    }
+    function readAsset(row){
+        const graph={rows:[],assets:[],components:[],handles:[],callbacks:[],depth:0};
+        let item;
+        try{item=materialize(row,graph);}
+        catch(error){
+            // A failed dependency must not leave a partial graph in the
+            // cache. Pre-existing objects are owned by their original load.
+            for(const row of graph.handles)handles.delete(row);
+            for(const linked of graph.rows.reverse()){
+                const value=linked.asset;
+                linked.table.owner.objects.delete(value);
+                linked.asset=null;
+                if(linked.info.id===114)value.$dead=true;
+                else assets.release(value);
+            }
+            throw error;
+        }
+        if(graph.assets.length||graph.components.length)scripts.finish(graph);
+        return item;
     }
     function lookup(b,path){
         const key=clean(path);
@@ -149,10 +254,16 @@ function polyBundles(M,S){
         for(const refs of items)for(const ref of refs){
             const row=find(b.owner,ref);
             if(!row)continue;
-            const kind=assets.types[row.info.id];
-            if(type&&type!=='Object'&&type!=='System.Object'&&type!==kind&&
-                !(kind==='Texture2D'&&type==='Texture'))continue;
-            const item=materialize(row);
+            if(row.info.id===114){
+                const {kind}=scriptInfo(row);
+                if(type&&type!=='Object'&&type!=='System.Object'&&type!=='ScriptableObject'&&
+                    (!kind||!scripts.matches(kind,type)))continue;
+            }else{
+                const kind=assets.types[row.info.id];
+                if(type&&type!=='Object'&&type!=='System.Object'&&type!==kind&&
+                    !(kind==='Texture2D'&&type==='Texture'))continue;
+            }
+            const item=readAsset(row);
             if(item){result.push(item);if(one)return result;}
         }
         return result;
@@ -227,11 +338,13 @@ function polyBundles(M,S){
             const info=table.get(queue[i]);
             for(const dependency of info?.AssetBundleDependencies||[]){
                 if(seen.has(dependency))continue;
-                seen.add(dependency);result.push(labels.get(dependency));
+                seen.add(dependency);result.push(dependency);
                 if(name==='GetAllDependencies')queue.push(dependency);
             }
         }
-        return result;
+        // Unity returns the transitive set in manifest index order.
+        if(name==='GetAllDependencies')result.sort((a,b)=>a-b);
+        return result.map(i=>labels.get(i));
     }
     function download(h,args,overload){
         const [url,a,b,c]=args;
@@ -294,7 +407,7 @@ function polyBundles(M,S){
             return one?list[0]??null:list;
         }
         switch(name){
-            case 'returnMainAsset':return materialize(find(a.owner,a.body.m_MainAsset.asset));
+            case 'returnMainAsset':return readAsset(find(a.owner,a.body.m_MainAsset.asset));
             case 'GetAllAssetNames':return x.body.m_IsStreamedSceneAssetBundle?[]:x.names.slice();
             case 'GetAllScenePaths':return x.scenes.slice();
             case 'GetAllLoadedAssetBundles_Native':return Array.from(loaded);

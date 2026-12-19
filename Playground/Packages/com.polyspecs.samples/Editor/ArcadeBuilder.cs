@@ -127,6 +127,14 @@ namespace PolySpecs.Arcade.Editor
         {
             var output=t.gameObject.AddComponent<AudioSource>();output.playOnAwake=false;output.volume=.72f;return output;
         }
+        static PolySpecs.XR.SpecsInteractor[] HandInteractors()
+        {
+#if UNITY_6000_7_OR_NEWER
+            return Object.FindObjectsByType<PolySpecs.XR.SpecsInteractor>();
+#else
+            return Object.FindObjectsByType<PolySpecs.XR.SpecsInteractor>(FindObjectsSortMode.None);
+#endif
+        }
         static Transform StartScene(string title)
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Leave Play Mode first.");

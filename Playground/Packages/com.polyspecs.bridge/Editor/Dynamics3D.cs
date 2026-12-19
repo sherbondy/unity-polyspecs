@@ -137,8 +137,8 @@ namespace PolySpecs.Editor
             // A project can move static colliders and read them before
             // and after SyncTransforms without containing any Rigidbody.
             bool reads=program.Contains("\"Physics\"");
-            if(reads)data["sync3D"]=Physics.autoSyncTransforms;
-            bool precise=spatialScene||reads&&program.Contains("SyncTransforms")||data["sweeps"]!=null||scripts.Creates("Rigidbody")||program.Contains("\"ComputePenetration\"")||program.Contains("\"Rigidbody\"")||
+            if(reads)data["sync3D"]=LegacySceneSettings.AutoSync3D;
+            bool precise=spatialScene||scripts.BundleUsesClass(54)||reads&&program.Contains("SyncTransforms")||data["sweeps"]!=null||scripts.Creates("Rigidbody")||program.Contains("\"ComputePenetration\"")||program.Contains("\"Rigidbody\"")||
                 program.Contains("\"Physics\"")&&(program.Contains("imulationMode")||program.Contains("\"Simulate\"")||program.Contains("\"RebuildBroadphaseRegions\"")||program.Contains("\"GetCurrentIntegrationInfo\""));
             bool joints=joints3D||scripts.CreatesEnding("Joint")||program.Contains("Joint\"")&&
                 (program.Contains("\"Joint\"")||program.Contains("\"HingeJoint\"")||program.Contains("\"FixedJoint\"")||
@@ -154,7 +154,7 @@ namespace PolySpecs.Editor
             report.physX=true;
             data["world3D"]=new JObject{
                 {"required",spatialScene||joints||options.physics3D==PhysicsBackend3D.PhysX},
-                {"autoSyncTransforms",Physics.autoSyncTransforms},{"simulationMode",(int)Physics.simulationMode},{"contactOffset",Physics.defaultContactOffset},
+                {"autoSyncTransforms",LegacySceneSettings.AutoSync3D},{"simulationMode",(int)Physics.simulationMode},{"contactOffset",Physics.defaultContactOffset},
                 {"sleepThreshold",Physics.sleepThreshold},{"iterations",Physics.defaultSolverIterations},
                 {"velocityIterations",Physics.defaultSolverVelocityIterations},{"bounceThreshold",Physics.bounceThreshold},
                 {"depenetration",Physics.defaultMaxDepenetrationVelocity},{"maxAngularVelocity",Physics.defaultMaxAngularSpeed}

@@ -53,17 +53,18 @@ namespace PolySpecs.Editor
                 report.apiUsageAssemblies=new SortedDictionary<string,List<int>>(StringComparer.Ordinal);
             }
             scripts=new ScriptCompiler(report,opts.mode==BuildMode.Standalone?opts.managedPackages:null){IncludeGizmos=opts.drawGizmos};
+            if(!live)scripts.BundleManifestPath=opts.assetBundleManifestPath;
             inputs=new ActionCatalog(report);
             adapters=TypeCache.GetTypesDerivedFrom<ISceneAdapter>().Where(t=>!t.IsAbstract&&!t.IsInterface)
                 .OrderBy(t=>t.FullName,StringComparer.Ordinal).Select(t=>(ISceneAdapter)Activator.CreateInstance(t)).ToArray();
             views=adapters.OfType<IViewAdapter>().ToArray();
             var active=SceneManager.GetActiveScene();
             bool Included(Component c)=>c.gameObject.scene==active||live&&c.gameObject.scene.isLoaded;
-            var volumes=Object.FindObjectsByType<PolyVolume>(FindObjectsSortMode.InstanceID)
+            var volumes=SceneObjects.Loaded<PolyVolume>()
                 .Where(c=>c.enabled&&Included(c)).OrderByDescending(c=>c.gameObject.scene==active).ToArray();
             if(volumes.Length>1)report.Error("PS001","Scene","Only one active PolyVolume is allowed.");
             volume=volumes.FirstOrDefault();
-            camera=Object.FindObjectsByType<Camera>(FindObjectsSortMode.InstanceID)
+            camera=SceneObjects.Loaded<Camera>()
                 .Where(c=>c.enabled&&Included(c)).OrderByDescending(c=>c.gameObject.scene==active)
                 .ThenBy(c=>IsOverlay(c)).ThenByDescending(c=>!c.targetTexture).ThenByDescending(c=>c.CompareTag("MainCamera")).ThenByDescending(c=>c.depth).FirstOrDefault();
             assets=new AssetCompiler(report,volume?Math.Min(volume.textureLimit,opts.textureLimit):opts.textureLimit,opts.includeAudio&&!live){prepared=opts.preparedAssets,encoding=opts.audioEncoding,canStream=opts.native,variants=opts.audioVariants};
@@ -468,7 +469,8 @@ namespace PolySpecs.Editor
                     data["layout"]=true;
                 bool noise2=program.Contains("\"PerlinNoise\"");
                 if(noise2||program.Contains("\"PerlinNoise1D\""))data["noise"]=SampleNoise(noise2);
-                if(scripts.CreatesEnding("Collider2D")||program.Contains("\"PolygonCollider2D\"")||program.Contains("\"EdgeCollider2D\"")||
+                if(scripts.BundleUsesClass(60)||scripts.BundleUsesClass(68)||scripts.BundleUsesClass(61)||
+                    scripts.CreatesEnding("Collider2D")||program.Contains("\"PolygonCollider2D\"")||program.Contains("\"EdgeCollider2D\"")||
                     program.Contains("\"BoxCollider2D\"")||program.Contains("\"PhysicsScene2D\"")||program.Contains("\"Physics2D\"")&&program.Contains("\"Overlap"))
                     data["polygons"]=true;
                 if(program.Contains("_autoTiling\"")){data["polygons"]=true;data["slices"]=true;}
@@ -710,7 +712,7 @@ namespace PolySpecs.Editor
             if(Standalone&&(canShadow||scripts.UsesProbes||program.Contains("shadowCastingMode")||program.Contains("receiveShadows")||
                 program.Contains("allowOcclusionWhenDynamic")||program.Contains("ProbeUsage"))){
                 for(int i=0;i<nodes.Count;i++)if(objects[i]&&objects[i].TryGetComponent<Renderer>(out var r))
-                    nodes[i]["renderFlags"]=new JArray((int)r.shadowCastingMode,r.receiveShadows,r.allowOcclusionWhenDynamic,
+                    nodes[i]["renderFlags"]=new JArray((int)r.shadowCastingMode,r.receiveShadows,LegacySceneSettings.DynamicOcclusion(r),
                         (int)r.lightProbeUsage,(int)r.reflectionProbeUsage);
                 if(program.Contains("ProbeUsage")||program.Contains("allowOcclusionWhenDynamic"))
                     report.Warn("PS326",scene.name,"Renderer probe and dynamic occlusion options retain their state. Lens lighting and visibility use the exported scene.");

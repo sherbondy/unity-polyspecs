@@ -179,10 +179,10 @@ namespace PolySpecs.Editor
                 report.Error("PS462","Build","Accelerated 2D physics needs native modules. Enable native modules or use Box2D.");
                 return;
             }
-            if(!accelerate&&options.physics2D!=PhysicsBackend2D.Box2D&&!joints&&!manual&&!effectors&&!dynamic2D&&!scripts.Creates("Rigidbody2D")&&!program.Contains("\"Rigidbody2D\""))return;
+            if(!accelerate&&options.physics2D!=PhysicsBackend2D.Box2D&&!joints&&!manual&&!effectors&&!dynamic2D&&!scripts.BundleUsesClass(50)&&!scripts.Creates("Rigidbody2D")&&!program.Contains("\"Rigidbody2D\""))return;
             CaptureSolverOrder2D();
             data["world2D"]=new JObject{
-                {"autoSyncTransforms",Physics2D.autoSyncTransforms},{"simulationMode",(int)Physics2D.simulationMode},
+                {"autoSyncTransforms",LegacySceneSettings.AutoSync2D},{"simulationMode",(int)Physics2D.simulationMode},
                 {"simulationLayers",Physics2D.simulationLayers.value},
                 {"velocityIterations",Physics2D.velocityIterations},
                 {"positionIterations",Physics2D.positionIterations},

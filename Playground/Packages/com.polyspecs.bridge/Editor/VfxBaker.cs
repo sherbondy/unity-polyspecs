@@ -207,7 +207,10 @@ namespace PolySpecs.Editor
                 camera=main.AddComponent<Camera>();camera.scene=preview;
                 camera.orthographic=true;camera.aspect=1;camera.orthographicSize=2;
                 camera.transform.position=Vector3.back*50;camera.farClipPlane=200;
-                camera.clearFlags=CameraClearFlags.SolidColor;camera.useOcclusionCulling=false;
+                camera.clearFlags=CameraClearFlags.SolidColor;
+#if !UNITY_6000_7_OR_NEWER
+                camera.useOcclusionCulling=false;
+#endif
                 bool hdr=SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBHalf)&&
                          SystemInfo.SupportsTextureFormat(TextureFormat.RGBAHalf);
                 cutoff=hdr?SceneCompiler.CameraTextureLayer(null):null;

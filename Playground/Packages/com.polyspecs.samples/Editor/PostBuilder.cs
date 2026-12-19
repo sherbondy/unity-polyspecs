@@ -173,7 +173,7 @@ namespace PolySpecs.Arcade.Editor
             panel.localScale=Vector3.one*.001f;panel.sizeDelta=new Vector2(1200,1240);
             panel.localPosition=new Vector3(0,0,-.012f);
             XrSetup.PrepareCanvas(canvas);
-            foreach(var hand in UnityEngine.Object.FindObjectsByType<SpecsInteractor>(FindObjectsSortMode.None))
+            foreach(var hand in HandInteractors())
             {
                 hand.directRadius=.09f;hand.pokeRadius=.02f;
             }

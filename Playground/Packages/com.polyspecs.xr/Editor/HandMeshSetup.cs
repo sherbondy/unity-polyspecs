@@ -36,7 +36,7 @@ namespace PolySpecs.XR.Editor
             var label=side+" XR Hands mesh";
             var parent=origin?origin:provider.transform;
             if(!origin&&!parent.localToWorldMatrix.isIdentity)parent=null;
-            foreach(var item in Object.FindObjectsByType<XRHandMeshController>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+            foreach(var item in PolySpecs.Editor.SceneObjects.Loaded<XRHandMeshController>(FindObjectsInactive.Include))
                 if(item.gameObject.scene==scene&&item.transform.parent==parent&&item.name==label
                    &&item.handTrackingEvents&&item.handTrackingEvents.handedness==side)return item;
 
@@ -44,7 +44,7 @@ namespace PolySpecs.XR.Editor
             if(!(scale.x>0&&Mathf.Approximately(scale.x,scale.y)&&Mathf.Approximately(scale.x,scale.z)))
                 throw new ArgumentException("Hand rigs need a positive uniform tracking origin scale.");
             float units=1/scale.x;
-            foreach(var v in Object.FindObjectsByType<PolyVolume>(FindObjectsSortMode.None))
+            foreach(var v in PolySpecs.Editor.SceneObjects.Loaded<PolyVolume>())
                 if(v.gameObject.scene==scene&&v.enabled){units*=100/Mathf.Max(.1f,v.centimetersPerUnit);break;}
             if(string.IsNullOrEmpty(directory)){
                 directory="Assets/PolySpecs Hands";

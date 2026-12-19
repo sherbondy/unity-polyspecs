@@ -220,7 +220,9 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/physics/#inspect-the-2d-measurements" aria-label="Compare 2D physics with Unity"'));
+    assert(get('/index.html').includes('href="/asset-bundles/#follow-a-prefab-through-a-load" aria-label="Explore Unity AssetBundles in a Lens"'));
+    const bundles=get('/asset-bundles/index.html');
+    assert(bundles.includes('data-gantry')&&bundles.includes('data-g-step=\"5\"'));
     const physics=get('/physics/index.html');
     assert(physics.includes('data-pose-study')&&physics.includes('data-pose-step'));
     for(const name of ['planar-player','planar-simulator']){

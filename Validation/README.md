@@ -258,6 +258,33 @@ The [Unity Play Mode suite](play-mode.json) exercises XRI and uGUI with scripted
 
 The [project inventory](survey.json) records lexical matches in 41 [pinned repositories](projects.lock.json). [Scene inventory](scenes.json) records serialized dependencies. These are migration aids. No coverage percentage or full-game claim can be inferred from them. See [compatibility](../Manual/Compatibility.md).
 
+## Reproduce Unity 6.7 AssetBundle loading
+
+[Read the content matrix](../Manual/AssetBundles.md#choose-content-and-compression) before choosing a test. The seven [signed recordings](simulator) cover 278 checks and 1,249 values. They compare asset and game state. They do not measure headset performance or visual fidelity.
+
+```sh
+node --test tests/asset-bundles.test.mjs tests/archive-67.test.mjs tests/unityfs9.test.mjs
+node tools/asset-unity67.mjs
+```
+
+To generate fresh data, run Unity 6000.7.1f1 in batch mode on a disposable macOS project at `.work/SampleLab`. Use the current SDK, the StandaloneOSX target, a saved empty scene and the [runtime](Assemblies/UnsafeLab) and [test](Assemblies/UnsafeChecks) assembly definitions in `Assets/UnsafeLab` and `Assets/UnsafeChecks`. Keep all sample client types in the same assembly as the source bundles.
+
+| Name | Extra runtime files | Action |
+| --- | --- | --- |
+| Bundle | None | Read assets, load subassets, verify stream and file offsets and recompress. |
+| Depot | DepotRoute.cs, DepotStation.cs | Load three dependent bundles, clone, detach and reopen. |
+| Transit | DepotMap.cs | Resolve shared and cyclic managed objects across concrete types. |
+| Gantry | GantryRelay.cs, GantryHub.cs | Load a data asset, reach a prefab child and mutate independent clones. |
+| Yard | GantryRelay.cs, GantryHub.cs | Reuse Gantry's bundles. Link the scripts through the text manifest and send a message. |
+| Pulley | None | Move 2D and 3D actors and check the collider shapes, location queries and material links. |
+| Crane | CraneSwitch.cs | Invoke dynamic and constant persistent listeners on two independent clones. |
+
+1. Copy the corresponding `Runtime/<Name>Trial.cs`, `Runtime/<Name>Player.cs` and extra runtime files into the runtime assembly. Put `PlayMode/<Name>Checks.cs` in the test assembly and `Interop/<Name>Trace.js` in `Inputs`. Evaluate the Editor scripts using the Unity CLI in the lab project. Do not import those scripts into Assets.
+2. Run `Editor/<Name>Inputs.cs` once to generate the bundles. Run `Editor/<Name>Stage.cs` to stage the files in StreamingAssets. For Yard, keep the exact same Gantry files. Running Stage again removes that test's staged files.
+3. Run only `PolySpecs.Measurements.<Name>Checks` in Play Mode and retain the NUnit result at `.work/nunit31/<lowercase name>.xml` in the repository. Run `Editor/<Name>Reference.cs` and launch the generated macOS player with Metal and `-logFile` set to `player.log` in its build folder. The log must show a pass and the measured values.
+4. Evaluate `Editor/<Name>Trials.cs`, open the generated Lens Studio project and run the comparison from the repository root. For example, `node tools/accept.mjs "$EXPORT/Project" gantry "Gantry | 33 checks" "72 measurements PASS" 114000`. The comparison reads the exact bytes in the player, the Lens, and the local staged files. Keep them in place through verification.
+5. For the Bundle round trip, build the [host codec](../Playground/Packages/com.polyspecs.bridge/Native~/build-archive.py) with `--host-only --output .work/archive --node-headers "$NODE_INCLUDE"`, where the include directory contains `node_api.h`. Run `node tools/asset-unity67.mjs --stage`, evaluate [BundleReadback](Editor/BundleReadback.cs) in Unity, then run `node tools/asset-unity67.mjs --write`. The check compares decompressed bytes, CRCs and six Unity loads. Keep [bundle67.json](simulator/bundle67.json) separate from the [local HTTP fixture](simulator/bundle.json).
+
 ## Reproduce local assets and Spatial UI
 
 Use a disposable Unity 6000.7.1f1 project in `.work/SampleLab` with a saved scene and the three SDK tarballs. Keep the upstream checkout, generated Lenses and raw test XML outside Git. The [combined report](workflows.json) records test names, content hashes and replays.

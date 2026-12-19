@@ -130,33 +130,116 @@ function polyBundleAssets(M,S,codec,require){
             metallic:read(props.m_Floats,'_Metallic'),roughness:1-(read(props.m_Floats,'_Smoothness')??.3),
             uv:image?[...ar(image.m_Scale),...ar(image.m_Offset)]:undefined});
     }
-    function prefab(root,record,resolve){
+    const bodyKinds={50:'Rigidbody2D',54:'Rigidbody'};
+    const shapes={58:'CircleCollider2D',60:'PolygonCollider2D',61:'BoxCollider2D',65:'BoxCollider',
+        68:'EdgeCollider2D',70:'CapsuleCollider2D',135:'SphereCollider',136:'CapsuleCollider'};
+    // Unity stores physical extents in several layouts. Match the scene
+    // compiler's full (diameter, height) sizes, axes and signed layer masks.
+    const layers=m=>m?.m_Bits|0;
+    function materialRef(c,d2,resolve){
+        const mat=c.m_Material&&resolve(c.m_Material);
+        if(!mat)return undefined;
+        require(mat.$type===(d2?'PhysicsMaterial2D':'PhysicsMaterial'),'Invalid physics material reference');
+        return mat;
+    }
+    function bodyData(c,d2,resolve){
+        const body={mass:c.m_Mass,drag:c.m_LinearDamping??c.m_Drag,angularDrag:c.m_AngularDamping??c.m_AngularDrag,
+            interpolation:c.m_Interpolate,constraints:c.m_Constraints,continuous:!!c.m_CollisionDetection,
+            include:layers(c.m_IncludeLayers),exclude:layers(c.m_ExcludeLayers)};
+        require(Number.isFinite(body.mass)&&body.mass>=0&&Number.isFinite(body.drag)&&Number.isFinite(body.angularDrag),
+            'Invalid bundled Rigidbody');
+        if(d2)return Object.assign(body,{d2:true,bodyType:c.m_BodyType,kinematic:c.m_BodyType!==0,simulated:!!c.m_Simulated,
+            fullKinematic:!!c.m_UseFullKinematicContacts,autoMass:!!c.m_UseAutoMass,gravity:c.m_GravityScale,
+            sleepMode:c.m_SleepingMode,material2D:materialRef(c,true,resolve)});
+        Object.assign(body,{gravity:c.m_UseGravity?1:0,kinematic:!!c.m_IsKinematic,detect:true,
+            ccd:c.m_CollisionDetection,massDirty:true});
+        const center=ar(c.m_CenterOfMass),inertia=ar(c.m_InertiaTensor),rotation=ar(c.m_InertiaRotation);
+        if(!c.m_ImplicitCom){body.customCom=true;body.com=center;}
+        else if(center.some(x=>x!==0))body.savedCenter=center;
+        if(!c.m_ImplicitTensor){body.customInertia=true;body.inertia=inertia;body.inertiaRotation=rotation;}
+        else{
+            if(inertia.some(x=>x!==1))body.savedInertia=inertia;
+            if(rotation.some((x,i)=>x!==(i===3?1:0)))body.savedInertiaRotation=rotation;
+        }
+        return body;
+    }
+    function collider(id,c,resolve){
+        const kind=shapes[id],d2=kind.endsWith('2D');
+        const result={kind,d2,enabled:!!c.m_Enabled,trigger:!!c.m_IsTrigger,
+            include:layers(c.m_IncludeLayers),exclude:layers(c.m_ExcludeLayers),priority:c.m_LayerOverridePriority||0};
+        const mat=materialRef(c,d2,resolve);
+        if(mat){
+            result[d2?'material2D':'material3D']=mat;
+            result.bounce=mat.bounciness;
+        }
+        if(id===58||id===135||id===136){
+            const d=2*c.m_Radius;
+            require(Number.isFinite(d)&&d>=0,'Invalid bundled collider radius');
+            result.size=[d,d,d2?1:d];
+            if(id===136){
+                require(c.m_Direction>=0&&c.m_Direction<3&&Number.isFinite(c.m_Height),'Invalid capsule');
+                result.capsule=c.m_Direction;
+                result.size[c.m_Direction]=c.m_Height;
+            }else result.sphere=true;
+        }else result.size=id===60||id===68?[0,0,1]:d2?[c.m_Size.x,c.m_Size.y,1]:ar(c.m_Size);
+        if(!d2)return Object.assign(result,{center:ar(c.m_Center),provides:!!c.m_ProvidesContacts});
+        require(!c.m_CompositeOperation,'Composite geometry needs an exported scene');
+        Object.assign(result,{center:[c.m_Offset.x,c.m_Offset.y,0],effector:!!c.m_UsedByEffector,
+            density:c.m_Density,send:c.m_ForceSendLayers?.m_Bits??-1,receive:c.m_ForceReceiveLayers?.m_Bits??-1,
+            capture:c.m_ContactCaptureLayers?.m_Bits??-1,callbacks:c.m_CallbackLayers?.m_Bits??-1,
+            compositeOrder:c.m_CompositeOrder||0,autoTiling:!!c.m_AutoTiling});
+        for(const k of ['send','receive','capture','callbacks'])result[k]|=0;
+        if(id===70)result.capsule=1-c.m_Direction;
+        if(c.m_EdgeRadius)result.edge=c.m_EdgeRadius;
+        if(id===60||id===68){
+            const paths=id===60?c.m_Points.m_Paths:[c.m_Points];
+            let budget=65536;
+            require(Array.isArray(paths)&&paths.length<=4096,'Invalid collider paths');
+            result.paths=paths.map(path=>{
+                require(Array.isArray(path)&&(budget-=path.length)>=0,'Too many collider points');
+                const values=[];
+                for(const p of path){
+                    require(Number.isFinite(p.x)&&Number.isFinite(p.y),'Invalid collider point');
+                    values.push(p.x,p.y);
+                }
+                return values;
+            });
+            if(id===60)result.useDelaunayMesh=!!c.m_UseDelaunayMesh;
+            if(id===68)Object.assign(result,{lines:true,useStart:!!c.m_UseAdjacentStartPoint,useEnd:!!c.m_UseAdjacentEndPoint,
+                start:ar(c.m_AdjacentStartPoint),end:ar(c.m_AdjacentEndPoint)});
+        }
+        return result;
+    }
+    function prefab(root,record,resolve,binding){
         const pending=[],ids=new Set(),created=[];
-        function collect(go,parent,level){
-            require(level<128&&pending.length<4096&&!ids.has(go),'Invalid prefab graph');
-            ids.add(go);
+        function collect(go,source,parent,level){
+            require(level<128&&pending.length<4096&&!ids.has(source),'Invalid prefab graph');
+            ids.add(source);
             const comps=go.m_Component.map(p=>record(p.component));
             const tr=comps.find(x=>x.id===4)?.value;
             require(tr,'Expected a Transform');
             const props={name:go.m_Name,prefab:true,active:!!go.m_IsActive,layer:go.m_Layer,
                 p:ar(tr.m_LocalPosition),q:ar(tr.m_LocalRotation),s:ar(tr.m_LocalScale),shapes:[]};
             if(go.m_Tag)props.tag=({1:'Respawn',2:'Finish',3:'EditorOnly',5:'MainCamera',6:'Player',7:'GameController'})[go.m_Tag];
-            for(const {id,value:c} of comps){
+            for(const {id,value:c,row} of comps){
                 if(id===4)continue;
+                if(id===114){
+                    const entry=binding.describe(row);
+                    (props.scripts||(props.scripts=[])).push(entry);
+                    continue;
+                }
                 if(id===33){
                     props.filter=true;props.runtimeMesh=resolve(c.m_Mesh);continue;
                 }
-                if([65,135,136].includes(id)){
-                    const shape={center:ar(c.m_Center),trigger:!!c.m_IsTrigger,enabled:!!c.m_Enabled};
-                    if(id===65)shape.size=ar(c.m_Size);
-                    else{
-                        shape.radius=c.m_Radius;
-                        if(id===135)shape.sphere=true;
-                        else{shape.capsule=c.m_Direction;shape.height=c.m_Height;}
-                    }
-                    props.shapes.push(shape);continue;
+                if(bodyKinds[id]){
+                    require(!props.body,'Multiple bodies on '+go.m_Name);
+                    props.body=bodyData(c,id===50,resolve);continue;
+                }
+                if(shapes[id]){
+                    props.shapes.push(collider(id,c,resolve));continue;
                 }
                 if(id===23||id===212){
+                    props.order=c.m_SortingOrder||0;
                     props.kind=id===23?'MeshRenderer':'SpriteRenderer';props.visible=!!c.m_Enabled;
                     props.parts=c.m_Materials.map((m,slot)=>{
                         const mat=resolve(m);
@@ -173,26 +256,46 @@ function polyBundleAssets(M,S,codec,require){
                 }
                 require(false,'Unsupported bundled component '+id+' on '+go.m_Name);
             }
-            const index=pending.push({props,parent})-1;
+            const index=pending.push({props,source,comps,parent})-1;
             for(const p of tr.m_Children){
                 const child=record(p);
                 require(child.id===4,'Invalid transform reference');
-                collect(record(child.value.m_GameObject).value,index,level+1);
+                const object=record(child.value.m_GameObject);
+                require(object.id===1,'Invalid child GameObject');
+                collect(object.value,object.row,index,level+1);
             }
         }
-        collect(root,-1,0);
+        collect(root,binding.root,-1,0);
         try{
-            for(const {props,parent} of pending){
+            const scripts=[];
+            for(const {props,source,comps,parent} of pending){
                 if(parent!==-1)props.parent=created[parent].id;
-                created.push(S.makeNode(props));
+                const node=S.makeNode(props);
+                created.push(node);
+                binding.link(source,node.components.GameObject);
+                let shape=0,script=0;
+                for(const {id,row} of comps){
+                    let value;
+                    if(id===114){
+                        value=node.scripts[script++];
+                        scripts.push({row,value});
+                    }else if(shapes[id])value=node.shapes[shape++]?.component;
+                    else value=node.components[componentTypes[id]];
+                    require(value,'Missing prefab component '+id);
+                    binding.link(row,value);
+                }
             }
+            // Link the entire hierarchy before decoding any field. Child
+            // objects can refer back to their parent or to a sibling script.
+            for(const {row,value} of scripts)binding.assign(row,value);
             return created[0].components.GameObject;
         }catch(e){if(created.length)S.dispose(created[0]);throw e;}
     }
-    const types={1:'GameObject',21:'Material',28:'Texture2D',43:'Mesh',49:'TextAsset',213:'Sprite',290:'AssetBundleManifest'};
-    function make(id,value,stream,record,resolve){
+    const componentTypes={...bodyKinds,4:'Transform',23:'MeshRenderer',33:'MeshFilter',212:'SpriteRenderer'};
+    const types={1:'GameObject',21:'Material',28:'Texture2D',43:'Mesh',49:'TextAsset',62:'PhysicsMaterial2D',134:'PhysicsMaterial',213:'Sprite',290:'AssetBundleManifest'};
+    function make(id,value,stream,record,resolve,binding){
         switch(id){
-            case 1:return prefab(value,record,resolve);
+            case 1:return prefab(value,record,resolve,binding);
             case 21:return material(value,resolve);
             case 28:return texture(value,stream(value.m_StreamData,value['image data']));
             case 43:return geometry(value,stream(value.m_StreamData,value.m_VertexData.m_DataSize));
@@ -201,13 +304,23 @@ function polyBundleAssets(M,S,codec,require){
                 return S.files.asset({name:value.m_Name,size:bytes.length,bytes,
                     get text(){return codec.decode(bytes,'utf-8',true)}},false);
             }
+            case 62:return S.physics.material({name:value.m_Name,friction:value.friction,bounciness:value.bounciness,
+                frictionCombine:value.m_FrictionCombine??1,bounceCombine:value.m_BounceCombine??4});
+            case 134:return S.physics.surfaceMaterial({name:value.m_Name,dynamicFriction:value.m_DynamicFriction,
+                staticFriction:value.m_StaticFriction,bounciness:value.m_Bounciness,frictionCombine:value.m_FrictionCombine,
+                bounceCombine:value.m_BounceCombine});
             case 213:return sprite(value,resolve);
             case 290:return {$type:'AssetBundleManifest',name:value.m_Name,manifest:value};
         }
         require(false,'Unsupported AssetBundle class '+id);
     }
     function release(item){
+        if(item.$dead)return;
         if(item.$node)return S.dispose(item.$node);
+        if(S.doc?.types?.$archives?.fields[item.$type]){
+            S.invoke(item,'OnDisable');
+            S.invoke(item,'OnDestroy');
+        }
         if(item.$type==='Sprite'){
             if(S.spriteAssets)S.spriteAssets.dispose(item,true);
             else{
@@ -221,5 +334,6 @@ function polyBundleAssets(M,S,codec,require){
         if(item.$type==='Mesh'){item.$clone=true;S.meshes.destroy(item);}
         item.$dead=true;
     }
-    return {types,make,release};
+    const component=id=>id===114||!!(componentTypes[id]||shapes[id]);
+    return {types,component,make,release};
 }

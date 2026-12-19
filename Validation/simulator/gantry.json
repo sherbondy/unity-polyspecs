@@ -1,0 +1,73 @@
+{
+  "label": "gantry",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.gantry",
+  "packageSha256": "829f63635fb876e1f3ef3f13f3ed796173b4253a42deb54c346c4156e9b6d4c2",
+  "scriptSha256": "2bd7d5f949f27947773502c12a9cc84342fbe812498eca77c6a97eade5f0c962",
+  "packageBytes": 920965,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 89176,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 34,
+  "diagnostics": [
+    "PS355",
+    "PS153"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 34 methods | NDK",
+    "60 frames | 2 objects",
+    "Gantry | 33 checks, 72 measurements PASS"
+  ],
+  "usage": {
+    "id": "5ae99bf95d07a25123dca734fb1290f785f22b71766c233d90de5e5ec282ed0d",
+    "slots": 87,
+    "methods": 34,
+    "bits": "z///////+v//9v7v////AQ==",
+    "siteDeclarations": 87,
+    "reached": 80,
+    "emittedMethods": 34,
+    "entered": 33,
+    "enteredPublicDeclarations": 15
+  },
+  "player": {
+    "sources": {
+      "Editor/GantryInputs.cs": "44678a18a5be7a00a64d00787869fab30305ee4536c76ef5d44fb8c9261e3b8d",
+      "Editor/GantryStage.cs": "0245aa6e765af7f7a00be1abbcedbf25ff2582117ea037862d366b2edb611bc6",
+      "Editor/GantryReference.cs": "dd2977c900df9835df89fa57f0352d05730f3ad082868a0ff6f06c0f0030f716",
+      "Runtime/GantryPlayer.cs": "b2c639e31e4e53aece7a382c36a835a2162b3cf4f38d0a29f9111da65fe63b93"
+    },
+    "renderer": "Metal",
+    "unity": "6000.7.1f1",
+    "checks": 33,
+    "values": 72,
+    "sha256": "c5ed57b78107a7ec94edf970090751511ee1f0cf241823ecf15245301cbc80f8",
+    "assets": {
+      "gantry": "d47cbd703e2720587123d3b0d8984ed0784a7774c96a9e498b1c904b23344863",
+      "manifest": "2e10ac3c417a27e2fb6cb06b0e4694fca215be2985d8364bc51571304c69215e"
+    }
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/GantryTrial.cs": "d7bddf46a457de46fe65282ba1bd56d6fff09ebc85d639c15b6990b6f2d0e4fa",
+      "Editor/GantryTrials.cs": "b1161bbbe0748df3df9c35f374e5f271d855b8a2718bdf12e38a9377563ddd3f",
+      "PlayMode/GantryChecks.cs": "e2761d73812e00e714a829e35a9c390cf097087871937863d52aba61c65d67b7",
+      "Interop/GantryTrace.js": "eb3bf25deb337c8615bc0a7c9765e15ff7ff382b68c6681cd545853f71876636",
+      "Assemblies/UnsafeLab/PolySpecs.UnsafeLab.asmdef": "2c63cc330925e77285b949fce02295f4efc8e25bffd87953db01c9c386a28401",
+      "Assemblies/UnsafeChecks/PolySpecs.UnsafeChecks.asmdef": "7b19da3e8bbc7029a0f06ba736a333bf6f5ae9d498e2f4b65ef7fedb728a6ef8",
+      "Runtime/GantryRelay.cs": "917b2fe507e42c6fe16b9d47bd1d73ad528832567c0ceff6ccb6a8cef25a3984",
+      "Runtime/GantryHub.cs": "44e6247c4e9cc71e4107f9cbdb44a138c299a2809138968b089f99ef58aa272d"
+    },
+    "checks": 33,
+    "count": 72,
+    "reference": "AADgQAAAQEAAAOBAAABgPwAAAD4AAABAAAAAPwAA4EAAAOBAAABAQAAA4EAAAGA/AAAAPgAAAEAAAAA/AADgQAAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACgQAAAID8AAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAOBAAABgPwAAAAAAAAAAAACAPwAAgD8AAAAAAACAPwAA4EAAAGA/AAAAAAAAAAAAAIA/AAAAQAAAgD8AAIA/AADgQAAAQEAAAOBAAABgPwAAAD4AAABAAAAAPwAA4EAAAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAQEAAAMA+AAAAAAAAAAAAAIA/AACAPwAAAAAAAIA/",
+    "simulator": "AADgQAAAQEAAAOBAAABgPwAAAD4AAABAAAAAPwAA4EAAAOBAAABAQAAA4EAAAGA/AAAAPgAAAEAAAAA/AADgQAAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACgQAAAID8AAIA/AACAPwAAgD8AAIA/AAAAAAAAgD8AAOBAAABgPwAAAAAAAAAAAACAPwAAgD8AAAAAAACAPwAA4EAAAGA/AAAAAAAAAAAAAIA/AAAAQAAAgD8AAIA/AADgQAAAQEAAAOBAAABgPwAAAD4AAABAAAAAPwAA4EAAAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAQEAAAMA+AAAAAAAAAAAAAIA/AACAPwAAAAAAAIA/"
+  }
+}

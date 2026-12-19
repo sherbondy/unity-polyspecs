@@ -40,7 +40,7 @@ namespace PolySpecs.Arcade.Editor
             canvas.renderMode=RenderMode.WorldSpace;canvas.worldCamera=Camera.main;
             panel.localScale=Vector3.one*.0125f;panel.sizeDelta=new Vector2(1320,1230);
             XrSetup.PrepareCanvas(canvas);
-            foreach(var hand in Object.FindObjectsByType<SpecsInteractor>(FindObjectsSortMode.None)){
+            foreach(var hand in HandInteractors()){
                 hand.directRadius=1.25f;hand.pokeRadius=.28f;hand.rayDistance=48;
             }
             var round=RoundPanel();

@@ -132,13 +132,13 @@ namespace PolySpecs.Editor
         void CollectBones()
         {
             if(!live)return;
-            foreach(var renderer in Object.FindObjectsByType<SpriteRenderer>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+            foreach(var renderer in SceneObjects.Loaded<SpriteRenderer>(FindObjectsInactive.Include))
             {
                 if(!renderer.gameObject.scene.isLoaded)continue;
                 var component=SpriteDriver(renderer);
                 if(component)foreach(var bone in SpriteBones(component))if(bone)requiredBones.Add(bone);
             }
-            foreach(var renderer in Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+            foreach(var renderer in SceneObjects.Loaded<SkinnedMeshRenderer>(FindObjectsInactive.Include))
             {
                 if(!renderer.gameObject.scene.isLoaded)continue;
                 foreach(var bone in renderer.bones)if(bone)requiredBones.Add(bone);

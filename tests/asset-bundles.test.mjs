@@ -105,7 +105,7 @@ test('malformed UnityFS tables, object headers and unsupported compression are r
     for(const n of [0,1,7,8,12,13,26,32,40,52,64,112,bytes.length-1])
         assert.throws(()=>api.read(bytes.subarray(0,n)));
     const clone=()=>Uint8Array.from(bytes);
-    const version=clone();version[11]=9;
+    const version=clone();version[11]=10;
     assert.throws(()=>api.read(version),/version/);
     const large=clone();new DataView(large.buffer).setUint32(64+20,0x80000000);
     assert.throws(()=>api.read(large),/oversized/);

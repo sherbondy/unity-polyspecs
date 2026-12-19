@@ -119,6 +119,8 @@ namespace PolySpecs.Editor
         public bool includeBuildScenes;
         /// <summary>Run a temporary desktop player build before exporting saved scenes. Unity runs the project's normal build callbacks. Off by default.</summary>
         public bool runUnityBuild;
+        /// <summary>Optional path to the top-level text .manifest produced by BuildPipeline.BuildAssetBundles. Keep scripts required only by bundled assets.</summary>
+        public string assetBundleManifestPath="";
         /// <summary>Optional additional scene asset paths for a smaller bundle. Published build indices are preserved.</summary>
         public string[] additionalScenes=Array.Empty<string>();
         /// <summary>Include SPECS keyboard support in a private player. Only for non-sensitive development text.</summary>

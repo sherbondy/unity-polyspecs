@@ -28,6 +28,7 @@ import {recordingView} from './recordings.mjs';
 import {echo} from './echo.mjs';
 import {harbor} from './tide-bell.mjs';
 import {ribbonViewer} from './ribbon-flight.mjs';
+import {gantryViewer} from './gantry.mjs';
 import {planarViewer} from './planar.mjs';
 import {controlReplay} from './input-menus.mjs';
 import {typingReplay,keyFinder} from './composition.mjs';
@@ -118,6 +119,7 @@ for(const [name,path] of Object.entries(manual)){
         .replace('<h3>Test the braking window</h3>','<h3>Test the braking window</h3>'+rallyViewer(copy))
         .replace('<h2>Compare a cast</h2>','<h2>Compare a cast</h2>'+castViewer(write))
         .replace(/(<h3>Inspect the 2D measurements<\/h3>\s*<p>.*?<\/p>)/s,match=>match+planarViewer());
+    if(path==='/asset-bundles/')body=body.replace(/(<h2>Follow a prefab through a load<\/h2>\s*<p>.*?<\/p>)/s,match=>match+gantryViewer());
     if(path==='/rigs/')body=body.replace('<h3>Compare hand update costs</h3>','<h3>Compare hand update costs</h3>'+handSceneChart());
     if(path==='/ui/')body=body.replace('<h2>Drag beyond a button</h2>','<h2>Drag beyond a button</h2>'+dragBoard())
         .replace(/(<h2>Read a screen pointer<\/h2>\s*<p>.*?<\/p>)/s,match=>match+raycastInspector())

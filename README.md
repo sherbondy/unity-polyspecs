@@ -75,6 +75,8 @@ For a short check with an existing game, [try Gem Hunter Match](Manual/Projects.
 
 [Analyze a complete 3D project](Manual/Projects.md#test-a-large-3d-project) to check scripts and assets across scene transitions. [Choose extra source packages](Manual/Packages.md#choose-additional-source-packages) when you need the player code from packages such as Cinemachine and Splines.
 
+[Load an AssetBundle](Manual/AssetBundles.md) built in Unity 6.7. For prefabs that appear only in bundles, select the top-level text manifest in **Scenes and code**. Check component references, events and physics on two separate clones in the Simulator.
+
 [Inspect third-party packages](Manual/Packages.md) with the same player code your game uses. PolySpecs tests UniTask, DOTween, Final IK, Damage Numbers Pro and TextMesh Pro without editing their source. The [scene comparison](Manual/Packages.md#compare-the-scenes) includes export blockers and differences at each checkpoint.
 
 [Check the frame budget](Manual/Performance.md#compare-simulator-runs) with a short interaction. Aim for at least **30 fps** in the Simulator and watch the slowest frames. Compare Dusk Rally with script and native Box2D, then run the same route on SPECS.

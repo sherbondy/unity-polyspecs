@@ -226,9 +226,14 @@
   },
   "0.46.0": {
     "title": "Particle trails, ribbons and custom vertex streams",
-    "source": "de93c456f75fac1070e458b5f50e1f0b68496fb8"
+    "source": "de93c456f75fac1070e458b5f50e1f0b68496fb8",
+    "archive": "e493ceb96ddf4bb63295980a60bde404f20d62b3"
   },
   "0.47.0": {
-    "title": "2D physics and Unity player registration order"
+    "title": "2D physics and Unity player registration order",
+    "source": "e493ceb96ddf4bb63295980a60bde404f20d62b3"
+  },
+  "0.48.0": {
+    "title": "Unity 6.7 AssetBundles and scripted prefabs"
   }
 }

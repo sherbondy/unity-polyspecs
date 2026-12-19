@@ -1,0 +1,71 @@
+{
+  "label": "pulley",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.pulley",
+  "packageSha256": "fe506b7b44ce03fb12c57dd5f03675d5dbfdb60b77318164ae17c0660c639fe6",
+  "scriptSha256": "cbcf97c95d56e3dad88dec971388d8a1feafe2050bcde6d610eeaa1efa4891c0",
+  "packageBytes": 2052784,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 2266744,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 23,
+  "diagnostics": [
+    "PS355",
+    "PS153"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 2 objects | 0 meshes | 23 methods | NDK | PhysX 4.1.2",
+    "60 frames | 2 objects",
+    "Pulley | 35 checks, 132 measurements PASS"
+  ],
+  "usage": {
+    "id": "de0e72370f982089e890b5e6c61b6b70488d684b70e398293d7ad31436e45bd6",
+    "slots": 136,
+    "methods": 23,
+    "bits": "z///////f/3/////////2/vf/38=",
+    "siteDeclarations": 136,
+    "reached": 129,
+    "emittedMethods": 23,
+    "entered": 22,
+    "enteredPublicDeclarations": 9
+  },
+  "player": {
+    "sources": {
+      "Editor/PulleyInputs.cs": "812a581e7e761b5e91f9c8a81a10b437831d782595b84986462c52944a88d3b3",
+      "Editor/PulleyStage.cs": "96f2377f9a245aed7b075d361db1ba710ce7975f4f503ba111dfa6cf6afac919",
+      "Editor/PulleyReference.cs": "4388c9c2345ea1978c56ae8b8455bae743cb3fe9d4dba6a1bf11a23a9369bf7b",
+      "Runtime/PulleyPlayer.cs": "84008a6b9b986811f29e04c4a85d2244a29fe6324dabffc03c6af1020e561b0d"
+    },
+    "renderer": "Metal",
+    "unity": "6000.7.1f1",
+    "checks": 35,
+    "values": 132,
+    "sha256": "5d3885d93a086e0185eb4d4519bbd40ffe700ae950776f39c9fc276ac8ee3436",
+    "assets": {
+      "pulley": "db89d5c9d0fb08f067becdf3e9a75f0ec7481d9f8ca93523bde3e6d9b94de972",
+      "manifest": "9b742e496f426155268fcfd01db29ab6640a2362acc346cb132d7ffaf1ff2c26"
+    }
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/PulleyTrial.cs": "e716a92f51ca6cf58f1d257c552fd9ae9d7367214d9f211204af09e06f2752f1",
+      "Editor/PulleyTrials.cs": "b8667909c66ee0422bba8739d726878103b451dc52d19670bc047daa45949774",
+      "PlayMode/PulleyChecks.cs": "aecbff944118b9074ae1a6e02f5477e395beda371219e03b50fc3ec110e69b48",
+      "Interop/PulleyTrace.js": "8aa41275610ac944f995ad8c59d2291371c551ca22d338cf6caf81816458a056",
+      "Assemblies/UnsafeLab/PolySpecs.UnsafeLab.asmdef": "2c63cc330925e77285b949fce02295f4efc8e25bffd87953db01c9c386a28401",
+      "Assemblies/UnsafeChecks/PolySpecs.UnsafeChecks.asmdef": "7b19da3e8bbc7029a0f06ba736a333bf6f5ae9d498e2f4b65ef7fedb728a6ef8"
+    },
+    "checks": 35,
+    "count": 132,
+    "reference": "AAAgQAAAAAAAAIA9AADgQgAAAEEAAIBAAAAAPgAAgD4AAEA+AAAAQAAAoEAAAOC+AADAPwAAAD4AAAAAAAAAPgAAYD8AACA/AABAQAAAAEAAAGBAAAAAAAAAQD4AAIBAAACgPgAAgL4AAIA/AAAAQwAAIEEAAABCAACAPgAA4D8AAIA9AAAgPwAAgD8AAAA/AACAPwAAgD8AAEBAAABAvwAAAD8AAAA+AABAQAAAAEAAAIC/AADAPgAAgD4AAIA/AACAQAAAIEAAAAAAAACAPQAA4EIAAABBAACAQAAAAD4AAIA+AABAPgAAAEAAAKBAAADgvgAAwD8AAAA+AAAAAAAAAD4AAGA/AAAgPwAAQEAAAABAAABgQAAAAAAAAEA+AACAQAAAoD4AAIC+AACAPwAAAEMAACBBAAAAQgAAgD4AAOA/AACAPQAAID8AAIA/AAAAPwAAgD8AAIA/AABAQAAAQL8AAAA/AAAAPgAAQEAAAABAAACAvwAAwD4AAIA+AACAPwAAgEAAAAA9AACAPAAAAL0AAIA8AACAPQAAAD0AAIC9AAAAPQAAwD0AAEA9AADAvQAAQD0AAAA+AACAPQAAAL4AAIA9AAAgPgAAoD0AACC+AACgPQAAQD4AAMA9AABAvgAAwD0AAGA+AADgPQAAYL4AAOA9AACAPgAAAD4AAIC+AAAAPgAAoD4AAEA+",
+    "simulator": "AAAgQAAAAAAAAIA9AADgQgAAAEEAAIBAAAAAPgAAgD4AAEA+AAAAQAAAoEAAAOC+AADAPwAAAD4AAAAAAAAAPgAAYD8AACA/AABAQAAAAEAAAGBAAAAAAAAAQD4AAIBAAACgPgAAgL4AAIA/AAAAQwAAIEEAAABCAACAPgAA4D8AAIA9AAAgPwAAgD8AAAA/AACAPwAAgD8AAEBAAABAvwAAAD8AAAA+AABAQAAAAEAAAIC/AADAPgAAgD4AAIA/AACAQAAAIEAAAAAAAACAPQAA4EIAAABBAACAQAAAAD4AAIA+AABAPgAAAEAAAKBAAADgvgAAwD8AAAA+AAAAAAAAAD4AAGA/AAAgPwAAQEAAAABAAABgQAAAAAAAAEA+AACAQAAAoD4AAIC+AACAPwAAAEMAACBBAAAAQgAAgD4AAOA/AACAPQAAID8AAIA/AAAAPwAAgD8AAIA/AABAQAAAQL8AAAA/AAAAPgAAQEAAAABAAACAvwAAwD4AAIA+AACAPwAAgEAAAAA9AACAPAAAAL0AAIA8AACAPQAAAD0AAIC9AAAAPQAAwD0AAEA9AADAvQAAQD0AAAA+AACAPQAAAL4AAIA9AAAgPgAAoD0AACC+AACgPQAAQD4AAMA9AABAvgAAwD0AAGA+AADgPQAAYL4AAOA9AACAPgAAAD4AAIC+AAAAPgAAoD4AAEA+"
+  }
+}

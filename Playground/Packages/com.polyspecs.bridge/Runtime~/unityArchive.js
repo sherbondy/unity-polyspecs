@@ -66,7 +66,7 @@ function polyUnityArchive(native,decode,fail){
         const source=bytes.subarray(offset),r=reader(source);
         require(r.string(16)==='UnityFS','Expected a UnityFS bundle');
         const format=r.u32();
-        require(format>=6&&format<=8,'Unknown UnityFS version');
+        require(format>=6&&format<=9,'Unknown UnityFS version');
         const player=r.string(128),engine=r.string(128),size=r.u64();
         const packed=r.u32(),plain=r.u32(),flags=r.u32();
         require(size<=source.length&&size<=limit&&size>packed&&packed<=metadataLimit&&plain<=metadataLimit,
@@ -82,11 +82,22 @@ function polyUnityArchive(native,decode,fail){
         require(r.at()<=end);
         const table=reader(info);
         const hash=table.raw(16),blocks=[],count=table.length();
-        let total=0,cursor=r.at();
+        const base=r.at(),available=end-base;
+        let total=0,cursor=0;
         for(let i=0;i<count;i++){
             const n=table.u32(),k=table.u32(),mode=table.u16();
-            require(n>0&&k>0&&total+n<=limit&&cursor+k<=end,'Invalid or oversized AssetBundle block');
-            blocks.push({n,k,mode});total+=n;cursor+=k;
+            // UnityFS 9 stores a byte offset from the start of storage.
+            // Blocks can have alignment gaps. CRC covers expanded bytes only.
+            const pos=format>=9?table.u64():cursor;
+            require(n>0&&k>0&&total+n<=limit&&pos<=available-k,'Invalid or oversized AssetBundle block');
+            blocks.push({n,k,mode,pos});total+=n;cursor=pos+k;
+        }
+        if(format>=9){
+            let previous=0;
+            for(const {k,pos} of blocks.slice().sort((a,b)=>a.pos-b.pos)){
+                require(pos>=previous,'Overlapping AssetBundle blocks');
+                previous=pos+k;
+            }
         }
         const files=[],paths=new Set(),entries=table.length();
         for(let i=0;i<entries;i++){
@@ -97,7 +108,8 @@ function polyUnityArchive(native,decode,fail){
         require(files.length&&blocks.length,'Empty AssetBundle');
         const data=new Uint8Array(total);
         let where=0;
-        for(const {n,k,mode} of blocks){
+        for(const {n,k,mode,pos} of blocks){
+            r.goto(base+pos);
             unpack(mode&63,r.raw(k),data.subarray(where,where+n));
             where+=n;
         }
@@ -111,7 +123,8 @@ function polyUnityArchive(native,decode,fail){
     // relative file offsets, content checksum and engine version stay intact.
     function repack(source,method){
         require(method===0||method===2,'Use BuildCompression.UncompressedRuntime or LZ4Runtime');
-        const chunks=[],stride=131072;
+        const chunks=[],stride=131072,offsets=source.format===9;
+        const align=n=>Math.ceil(n/16)*16;
         let compressed=0;
         for(let i=0;i<source.data.length;i+=stride){
             const block=source.data.subarray(i,i+stride);
@@ -124,15 +137,14 @@ function polyUnityArchive(native,decode,fail){
                 require(n>0&&n<=temp.length,'LZ4 compression failed');
                 if(n<block.length){output=temp.subarray(0,n);mode|=2;}
             }
-            compressed+=output.length;
-            chunks.push({output,mode,n:block.length});
+            chunks.push({output,mode,n:block.length,pos:compressed});
+            compressed+=offsets?align(output.length):output.length;
         }
         const text=s=>polyUtf8(s+'\0');
         const files=source.files.map(f=>({...f,name:text(f.path)}));
         const prefix=text('UnityFS'),player=text(source.player),engine=text(source.engine);
         const header=prefix.length+4+player.length+engine.length+20;
-        const table=24+chunks.length*10+files.reduce((sum,f)=>sum+20+f.name.length,0);
-        const align=n=>Math.ceil(n/16)*16;
+        const table=24+chunks.length*(offsets?18:10)+files.reduce((sum,f)=>sum+20+f.name.length,0);
         const start=align(header),payload=align(start+table),size=payload+compressed;
         require(size<=limit&&table<=metadataLimit,'Recompressed bundle exceeds the archive limit');
         const bytes=new Uint8Array(size),view=new DataView(bytes.buffer);
@@ -141,16 +153,18 @@ function polyUnityArchive(native,decode,fail){
         const u32=n=>{view.setUint32(at,n);at+=4;};
         const u64=n=>{u32(0);u32(n);};
         const put=v=>{bytes.set(v,at);at+=v.length;};
-        put(prefix);u32(8);put(player);put(engine);u64(size);
+        put(prefix);u32(offsets?9:8);put(player);put(engine);u64(size);
         u32(table);u32(table);u32(64|512);
         at=start;
         put(source.hash);u32(chunks.length);
-        for(const part of chunks){u32(part.n);u32(part.output.length);u16(part.mode);}
+        for(const part of chunks){
+            u32(part.n);u32(part.output.length);u16(part.mode);
+            if(offsets)u64(part.pos);
+        }
         u32(files.length);
         for(const file of files){u64(file.pos);u64(file.len);u32(file.kind);put(file.name);}
         require(at===start+table);
-        at=payload;
-        for(const chunk of chunks)put(chunk.output);
+        for(const chunk of chunks){at=payload+chunk.pos;put(chunk.output);}
         return bytes;
     }
     return {require,reader,checksum,unpack,read,repack};

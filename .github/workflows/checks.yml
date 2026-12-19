@@ -36,6 +36,12 @@ jobs:
           CXX=clang++ python3 Playground/Packages/com.polyspecs.bridge/Native~/build-planar.py .work/planar-sdk --targets host --jobs 3 --node-include "$headers"
           test -f .work/planar-sdk/host/planar_driver.node
       - run: npm run test:planar
+      - name: Round-trip multi-block UnityFS archives with the native Lens codec
+        run: |
+          headers="$(dirname "$(dirname "$(command -v node)")")/include/node"
+          CC=clang CXX=clang++ python3 Playground/Packages/com.polyspecs.bridge/Native~/build-archive.py --host-only --output .work/archive --jobs 3 --node-headers "$headers"
+          test -f .work/archive/host/archive_driver.node
+          POLYSPECS_ARCHIVE_DRIVER=.work/archive/host/archive_driver.node node --test tests/unityfs9.test.mjs
       - name: Build the pinned image codecs and check conversions on Linux
         run: |
           CC=clang CXX=clang++ python3 Playground/Packages/com.polyspecs.bridge/Native~/build-images.py --host --output .work/image-sdk --jobs 3

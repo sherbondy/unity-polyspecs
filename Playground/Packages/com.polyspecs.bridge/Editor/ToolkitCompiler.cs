@@ -380,7 +380,7 @@ namespace PolySpecs.Editor
                     var style=text.resolvedStyle;
                     var font=style.unityFontDefinition.fontAsset;
                     if(style.unityTextGenerator==TextGeneratorType.Advanced&&font&&
-                        font.atlasPopulationMode==UnityEngine.TextCore.Text.AtlasPopulationMode.Static){
+                        LegacySceneSettings.StaticFont(font)){
                         affected.Add(text);
                         if(staticPanelFonts.Add(font))report.Warn("PS195",path,
                             "Unity cannot shape static font '"+font.name+"' with the Advanced Text Generator. "+

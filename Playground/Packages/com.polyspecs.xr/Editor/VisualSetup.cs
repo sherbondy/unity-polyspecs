@@ -17,7 +17,7 @@ namespace PolySpecs.XR.Editor
         public static void InstallAll()
         {
             var scene=SceneManager.GetActiveScene();
-            foreach(var item in Object.FindObjectsByType<SpecsInteractor>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+            foreach(var item in PolySpecs.Editor.SceneObjects.Loaded<SpecsInteractor>(FindObjectsInactive.Include))
                 if(item.gameObject.scene==scene&&item.source!=SpatialSource.Touch)Install(item);
         }
         [MenuItem("Tools/PolySpecs/XR/Add hand skeletons",false,25)]
@@ -91,7 +91,7 @@ namespace PolySpecs.XR.Editor
         public static SpecsPointerVisual Install(SpecsInteractor item)
         {
             if(!item||EditorUtility.IsPersistent(item))throw new System.ArgumentException("Choose a scene interactor.");
-            foreach(var existing in Object.FindObjectsByType<SpecsPointerVisual>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+            foreach(var existing in PolySpecs.Editor.SceneObjects.Loaded<SpecsPointerVisual>(FindObjectsInactive.Include))
                 if(existing.interactor==item)return existing;
             var name=item.source.ToString();
             var go=Group(name+" feedback",item.transform.parent);

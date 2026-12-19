@@ -24,7 +24,7 @@ namespace PolySpecs.Arcade.Editor
             XrSetup.AddRig();
             var game=root.gameObject.AddComponent<SignalGarden>();
             game.stage=Group("Meadow",root);
-            var rig=game.hands=Object.FindFirstObjectByType<PolyHands>();
+            var rig=game.hands=Object.FindAnyObjectByType<PolyHands>();
             rig.worldQueries=true;
             foreach(var pointer in rig.GetComponentsInChildren<SpecsInteractor>())
             {

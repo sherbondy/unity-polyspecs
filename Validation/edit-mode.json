@@ -11,6 +11,50 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.BundleRootChecks.ReadsLinkerDeclarationsForNestedTypesAndWildcards",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.BundleRootChecks.RejectsAbsoluteMember",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.BundleRootChecks.RejectsBackslashParent",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.BundleRootChecks.RejectsDocumentTypeDeclarations",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.BundleRootChecks.RejectsDuplicateName",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.BundleRootChecks.RejectsNestedParent",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.BundleRootChecks.RejectsParentDirectory",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.BundleRootChecks.RejectsUriMember",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.BundleRootChecks.RequiresTheTextIndexAndItsSiblingManifests",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.BundleRootChecks.ResolvesAnIndexWithFoldersAndSpaces",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.BundleRootChecks.RetainsPhysicsClassesOnPrefabsOutsideThePlayerScene",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ControlFlowChecks.CaptureLoopsAndUnwindPaths",
       "result": "Passed"
     },
@@ -512,6 +556,10 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.UnreadablePlayerTableStaysVisibleToStrictBuildsAndTextureRetries",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SceneObjectChecks.VolumeLookupFollowsTheSelectedScene",
       "result": "Passed"
     },
     {

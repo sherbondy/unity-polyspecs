@@ -76,7 +76,8 @@ namespace PolySpecs.XR.Editor
                 pump.BeforeUpdate=Tick;
             }
             if(!view||!view.isActiveAndEnabled)view=Camera.main;
-            if(!volume)volume=Object.FindFirstObjectByType<PolyVolume>();
+            if(!volume||volume.gameObject.scene!=UnityEngine.SceneManagement.SceneManager.GetActiveScene())
+                volume=PolySpecs.Editor.SceneObjects.Active<PolyVolume>();
             if(EditorApplication.timeSinceStartup-lastCapture>1.0/15)Repaint();
         }
         void Tick()

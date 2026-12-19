@@ -18,8 +18,7 @@ namespace PolySpecs.XR.Editor
     {
         static T Existing<T>() where T:Component
         {
-            var scene=SceneManager.GetActiveScene();
-            return Object.FindObjectsByType<T>(FindObjectsSortMode.InstanceID).FirstOrDefault(t=>t.gameObject.scene==scene);
+            return PolySpecs.Editor.SceneObjects.Active<T>();
         }
         /// <summary>Create an editor and SPECS interactor for each source. Reuse the scene's existing manager.</summary>
         [MenuItem("Tools/PolySpecs/XR/Add hand rig",false,21)]

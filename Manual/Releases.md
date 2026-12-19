@@ -1,8 +1,8 @@
 # Current release
 
-PolySpecs 0.47.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
+PolySpecs 0.48.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
 
-[Compare 2D motion](Physics.md#inspect-the-2d-measurements) with a Unity 6.7 desktop player. Enable [Unity build callbacks](Build.md#use-unity-build-callbacks) to preserve the order in which the player registers bodies, colliders and joints. On the Mac, both Box2D solvers matched all 19,305 sampled poses across 54 scenes within 1 cm and 1°. The separate five-load Editor test still passes 51 of 54 scenes. In the [Simulator](../Validation/planar-simulator.json), 15 of 24 scenes averaged 30 fps or more. None met the 33.3 ms frame budget at the 95th percentile.
+[Load Unity 6.7 AssetBundles](AssetBundles.md). Keep scripts used only by prefabs with the [bundle manifest](Build.md#include-types-used-by-assetbundles), then [step through a delivery](AssetBundles.md#follow-a-prefab-through-a-load) to see how references and events behave on independent clones. Seven focused tests compare 1,249 values with Unity Play Mode, the macOS player and the Lens Studio Simulator. The [content matrix](AssetBundles.md#choose-content-and-compression) lists limits on types, shaders and stripped bundles.
 
 ## Compatibility at a glance
 
@@ -10,9 +10,9 @@ PolySpecs 0.47.0 includes the Unity bridge, XR integration and 22 editable sampl
 
 Top priorities include [2D physics](Physics.md#read-the-comparisons) · [Happy Harvest](Projects.md#happy-harvest) · [On-device frame times](Device.md#record-useful-evidence).
 
-Unity 6000.7.1f1 passed 176 [Edit Mode](../Validation/edit-mode.json) and 73 [Play Mode](../Validation/play-mode.json) checks. The 22 signed [Arcade builds](../Validation/arcade.json) range from 0.94 to 2.23 MB. The benchmark also includes results from earlier Unity versions.
+Unity 6000.7.1f1 passed 188 [Edit Mode](../Validation/edit-mode.json) and 73 [Play Mode](../Validation/play-mode.json) checks. The 22 signed [Arcade builds](../Validation/arcade.json) range from 0.94 to 2.23 MB. The benchmark also includes results from earlier Unity versions.
 
-In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.05 fps with native Box2D and 29.79 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 29.97 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged 30.02 fps with a frame p95 of 36.05 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
+In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.05 fps with native Box2D and 29.79 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 29.97 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged 30.02 fps with a frame p95 of 35.75 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
 
 The [Updraft flight](Performance.md#inspect-a-flight) completed three deliveries in the Simulator. It missed the 30 fps average target at **29.01 fps** over 261 intervals. Frame p95 was 37.20 ms, above the 33.3 ms budget. Device performance remains a separate check.
 
@@ -55,6 +55,7 @@ Open `http://127.0.0.1:8000/` in your browser. Use **Search** to find a type, or
 
 ## Explore this release
 
+- [Compare 2D motion](Physics.md#inspect-the-2d-measurements) with the Unity desktop player and Editor. Enable [Unity build callbacks](Build.md#use-unity-build-callbacks) to capture body, collider and joint registration order.
 - [Play Lightwell](Lightwell.md). Solve three circuits with a ray or fingertip, then edit a puzzle in Unity.
 - [Search a grid](Compute.md#work-with-a-grid) with integer coordinates, collections and nested loops. [Inspect the first move](Performance.md#compare-simulator-runs) in Unity’s Gem Hunter Match, through the next legal move search.
 - [Share one value across jobs](Compute.md#share-one-value-across-jobs). Check how `SharedStatic<T>` and Burst type hashes work in a standalone Lens and which compilation features require a managed fallback.

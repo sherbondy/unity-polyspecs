@@ -7,6 +7,47 @@ using UnityEngine;
 
 namespace PolySpecs.Editor
 {
+    // Searches shared by the scene exporter and setup menus. In a multi-scene
+    // session a setup action must only reuse objects in the active scene.
+    internal static class SceneObjects
+    {
+        internal static T[] Loaded<T>(FindObjectsInactive inactive=FindObjectsInactive.Exclude) where T:Component
+        {
+#if UNITY_6000_7_OR_NEWER
+            return Object.FindObjectsByType<T>(inactive);
+#else
+            return Object.FindObjectsByType<T>(inactive,FindObjectsSortMode.None);
+#endif
+        }
+
+        internal static T Active<T>() where T:Component=>InScene<T>(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+
+        internal static T InScene<T>(UnityEngine.SceneManagement.Scene scene) where T:Component
+        {
+            if(!scene.IsValid()||!scene.isLoaded)return null;
+            foreach(var root in scene.GetRootGameObjects()){
+                if(!root.activeInHierarchy)continue;
+                foreach(var component in root.GetComponentsInChildren<T>())
+                    if(((component.hideFlags|component.gameObject.hideFlags)&HideFlags.DontSave)==0)return component;
+            }
+            return null;
+        }
+    }
+
+    // Retain authored values for older projects and live Play Mode changes.
+    // Manual SyncTransforms and GPU occlusion do not expose these settings.
+    internal static class LegacySceneSettings
+    {
+#pragma warning disable CS0618
+        internal static bool AutoSync3D=>Physics.autoSyncTransforms;
+        internal static bool AutoSync2D=>Physics2D.autoSyncTransforms;
+        internal static bool Occlusion(Camera camera)=>camera.useOcclusionCulling;
+        internal static bool DynamicOcclusion(Renderer renderer)=>renderer.allowOcclusionWhenDynamic;
+        internal static bool StaticFont(UnityEngine.TextCore.Text.FontAsset font)=>
+            font.atlasPopulationMode==UnityEngine.TextCore.Text.AtlasPopulationMode.Static;
+#pragma warning restore CS0618
+    }
+
     internal interface ISceneFinalizer
     {
         void Complete(SceneCompiler scene);

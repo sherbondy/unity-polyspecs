@@ -475,6 +475,10 @@ try{
         const {captureHashing}=await import('./hashing-evidence.mjs');
         captureHashing(lines,proof,folder);
     }
+    if(label==='depot'||label==='transit'||label==='gantry'||label==='yard'||label==='pulley'||label==='crane'){
+        const evidence=await import('./archive-evidence.mjs');
+        evidence[label].capture(lines,proof,folder);
+    }
     if(label==='bundle'){
         const {captureBundle}=await import('./bundle-evidence.mjs');
         captureBundle(lines,proof,folder);
@@ -551,7 +555,9 @@ try{
         const {captureSheets}=await import('./compare-sheets.mjs');
         captureSheets(lines,proof);
     }
-    const target='Validation/simulator/'+label+'.json';
+    // Retain the older server fixture and its byte-identical cache evidence.
+    const receipt=label==='bundle'&&proof.unity.startsWith('6000.7.')?'bundle67':label;
+    const target='Validation/simulator/'+receipt+'.json';
     if(existsSync(target))verifyReceiptTarget(JSON.parse(readFileSync(target,'utf8')),proof);
     writeFileSync(target,JSON.stringify(proof,null,2)+'\n');
     console.log(JSON.stringify(proof,null,2));

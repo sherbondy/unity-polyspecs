@@ -221,6 +221,7 @@ PS465:'The scene uses ambient light for glossy reflections. Check Unity GPU read
 PS474:'Use the SPECS view for the room background. Remove scene logic that depends on AR camera textures, image frames or camera configuration.',
 PS475:'On glasses, confirm the size and position of a target on a real plane. Relaunch the same Lens and wait for the saved anchor to report Tracking before showing content.',
 PS476:'On the main camera enable a Tracked Pose Driver with Rotation And Position. Use a spatial scene and clear Follow Camera and Follow Viewer for world placement.',
+PS478:'Choose the top-level text .manifest from the bundle build. Keep its member manifests and matching project scripts. Check Assets/link.xml if the error names a linker file.',
 PS477:'Set Requested Tracking Origin Mode on XR Origin to Device. Measure surface height with a plane raycast.',
 PS466:'Enable Include native module to load or encode images, pack textures or compress a Texture2D. For a fixed atlas, reference the imported sprites directly.',
 PS439:'Check the first XRI class in your inheritance chain. Base a custom control on XRBaseInteractable, XRSimpleInteractable or XRGrabInteractable. Test unsupported toolkit subclasses in Play to Lens.',

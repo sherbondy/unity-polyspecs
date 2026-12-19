@@ -96,7 +96,7 @@ namespace PolySpecs.Arcade.Editor
             var volume=root.GetComponent<PolyVolume>();
             volume.centimetersPerUnit=17;volume.offset=new Vector3(0,0,.135f);
             XrSetup.AddRig();
-            var rig=Object.FindFirstObjectByType<PolyHands>();
+            var rig=Object.FindAnyObjectByType<PolyHands>();
             foreach(var pointer in rig.GetComponentsInChildren<SpecsInteractor>()){
                 pointer.directRadius=.109f;pointer.pokeRadius=.026f;
             }

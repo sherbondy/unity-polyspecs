@@ -211,10 +211,34 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/physics/#inspect-the-2d-measurements');
+        assert.equal(await feature.getAttribute('href'),'/asset-bundles/#follow-a-prefab-through-a-load');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
+        {
+            const panel=one('[data-gantry]');
+            await panel.waitFor();
+            const steps=panel.locator('[data-g-step]');
+            assert.equal(await steps.count(),6);
+            const x=['0.000','0.625','0.875','0.875','0.000','0.375'];
+            for(let i=0;i<6;i++){
+                if(i===3){
+                    await steps.nth(i).focus();
+                    await page.keyboard.press('Enter');
+                }else await steps.nth(i).click();
+                assert.equal(await steps.nth(i).getAttribute('aria-pressed'),'true');
+                assert.equal(await panel.locator('[aria-pressed=true]').count(),1);
+                assert.equal(await panel.locator('[data-g-position]').textContent(),'Local X  '+x[i]);
+                assert.equal(await panel.locator('[data-g-hit]').getAttribute('visibility'),[0,1,4].includes(i)?'visible':'hidden');
+                assert.deepEqual(await panel.locator('[data-g-count]').allTextContents(),
+                    i===3?['1','2','1','1']:['1','1','0','1']);
+                if(i===1)await snap('gantry',panel);
+            }
+            assert.equal(await panel.locator('[data-g-delivery]').textContent(),'3 / 3 units');
+            assert.equal(await panel.locator('[data-g-name]').textContent(),'Clone B / Sign');
+            await snap('gantry-peer',panel);
+        }
+        await go('/physics/#inspect-the-2d-measurements');
         {
             const poses=one('[data-pose-study]');
             await poses.waitFor();

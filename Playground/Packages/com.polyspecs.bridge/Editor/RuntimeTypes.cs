@@ -388,6 +388,7 @@ namespace PolySpecs.Editor
         // unrelated plugins or run project code in the exporter.
         void LinkComponentFactories()
         {
+            LinkBundleLayouts();
             if(dynamicAssetFactory){
                 foreach(var t in sceneTypes.Concat(typeLiterals).Concat(receivers).Concat(reflectedTypes)
                     .Select(PlayerType).Where(t=>scripts.Contains(t.Assembly)&&typeof(ScriptableObject).IsAssignableFrom(t)

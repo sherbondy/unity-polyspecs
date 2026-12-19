@@ -22,7 +22,7 @@ namespace PolySpecs.Arcade.Editor
             Camera.main.backgroundColor=C("0B1828");
             Camera.main.fieldOfView=46;
             XrSetup.AddRig();
-            var rig=Object.FindFirstObjectByType<PolyHands>();
+            var rig=Object.FindAnyObjectByType<PolyHands>();
             foreach(var pointer in rig.GetComponentsInChildren<SpecsInteractor>()){
                 pointer.directRadius=.083f;pointer.pokeRadius=.021f;
             }

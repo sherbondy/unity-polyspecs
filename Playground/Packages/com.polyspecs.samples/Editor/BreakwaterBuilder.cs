@@ -25,7 +25,7 @@ namespace PolySpecs.Arcade.Editor
             cam.transform.LookAt(Vector3.zero);cam.fieldOfView=47;
             cam.backgroundColor=C("10263A");
             XrSetup.AddRig();
-            var rig=Object.FindFirstObjectByType<PolyHands>();
+            var rig=Object.FindAnyObjectByType<PolyHands>();
             var manager=rig.GetComponent<XRInteractionManager>();
             foreach(var p in rig.GetComponentsInChildren<SpecsInteractor>()){
                 p.directRadius=.076f;p.pokeRadius=.022f;p.pokeButtons=true;

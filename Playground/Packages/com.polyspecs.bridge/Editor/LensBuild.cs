@@ -752,6 +752,7 @@ namespace PolySpecs.Editor
             if(scene?.data["volumes"]!=null)js.AppendLine(Source("volumes.js"));
             if(scene?.data["bundles"]!=null)js.AppendLine(Source("bundles.js"));
             if(scene?.data["bundles"]!=null)js.AppendLine(Source("bundleAssets.js"));
+            if(scene?.data["types"]?["$archives"]!=null)js.AppendLine(Source("bundleData.js"));
             if(scene?.data["bundles"]!=null)js.AppendLine(Source("bundleCache.js"));
             if(scene?.data["bundles"]!=null)js.AppendLine(Source("archiveSchemas.js"));
             if(scene?.data["bundles"]!=null)js.AppendLine(Source("serializedFile.js"));
@@ -1232,6 +1233,7 @@ namespace PolySpecs.Editor
             opts.screenKeys=Option("-polyKeys","");
             opts.includeBuildScenes=bool.Parse(Option("-polyBuildScenes","false"));
             opts.runUnityBuild=bool.Parse(Option("-polyRunUnityBuild","false"));
+            opts.assetBundleManifestPath=Option("-polyAssetBundleManifest","");
             var launchArguments=JArray.Parse(Option("-polyArguments","[]"));
             if(launchArguments.Any(arg=>arg.Type!=JTokenType.String))throw new ArgumentException("-polyArguments expects a JSON array of strings.");
             opts.launchArguments=launchArguments.Values<string>().ToArray();

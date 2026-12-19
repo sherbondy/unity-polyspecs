@@ -74,6 +74,7 @@ namespace PolySpecs.Editor
             try{
                 var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                     target=target,scenes=paths,locationPathName=Path.Combine(dir,filename),
+                    assetBundleManifestPath=options.assetBundleManifestPath,
                     extraScriptingDefines=ScriptCompiler.PlayerDefines(),options=UnityEditor.BuildOptions.StrictMode
                 });
                 if(result==null||result.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded||

@@ -704,6 +704,10 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         invoke(host,'$after');
     }
+    if(hooks.$archives?.contracts)S.trackReferences=(host,entries)=>{
+        for(const item of entries)managedRefs.add(item);
+        afterHost.set(host,entries);
+    };
     Object.assign(S,{assignFields,afterFields});
     function copyFields(source,destination,fields,remap,capturing=false){
         const visited=new Map();

@@ -21,7 +21,7 @@ namespace PolySpecs.Arcade.Editor
             var volume=root.GetComponent<PolyVolume>();
             volume.centimetersPerUnit=20;volume.offset=new Vector3(0,0,.14f);
             XrSetup.AddRig();
-            var rig=Object.FindFirstObjectByType<PolyHands>();
+            var rig=Object.FindAnyObjectByType<PolyHands>();
             foreach(var pointer in rig.GetComponentsInChildren<SpecsInteractor>()){
                 pointer.directRadius=.1f;pointer.pokeRadius=.025f;
             }

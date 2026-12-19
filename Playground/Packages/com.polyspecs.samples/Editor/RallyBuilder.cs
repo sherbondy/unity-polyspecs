@@ -22,7 +22,7 @@ namespace PolySpecs.Arcade.Editor
             Camera.main.transform.position=Vector3.back*18;
             Camera.main.fieldOfView=32;
             XrSetup.AddRig();
-            var rig=Object.FindFirstObjectByType<PolyHands>();
+            var rig=Object.FindAnyObjectByType<PolyHands>();
             foreach(var hand in rig.GetComponentsInChildren<SpecsInteractor>()){
                 hand.directRadius=.76f;hand.pokeRadius=.19f;hand.rayDistance=55;
             }

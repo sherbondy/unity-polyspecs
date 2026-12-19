@@ -61,6 +61,10 @@ For [batch exports](#automate-an-export), pass each list as a JSON array. On mac
 -polyArguments '["-stage","The Bay"]'
 ```
 
+### Include types used by AssetBundles
+
+Choose the top-level text file in **Scenes and code → AssetBundle manifest**. For a folder named `Bundles`, choose `Bundles.manifest`. Leave the member manifests next to it. The compiler reads the scripts and physics classes used by prefabs outside the build scenes. In code set `BuildOptions.assetBundleManifestPath`. The batch option is `-polyAssetBundleManifest Builds/Bundles/Bundles.manifest`. [Set up a bundle and check the loaded prefab](AssetBundles.md#keep-scripts-and-physics-in-the-player).
+
 ### Use Unity build callbacks
 
 Turn on **Unity build callbacks** for projects that generate assets during a build or depend on serialized registration order. Save all open scenes, select an installed desktop target and export from Edit Mode. For batch builds use `-polyRunUnityBuild true`. In C# set `BuildOptions.runUnityBuild = true`. Unity builds a temporary player and runs the project's build processors. Allow time and disk space for that build. PolySpecs removes the temporary player after capture.
