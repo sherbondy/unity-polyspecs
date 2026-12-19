@@ -7,6 +7,17 @@ function polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players,inter
     function equal(a,b){
         if(a===b)return true;
         if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;
+        if(a.$i64||b.$i64)return a.hi===b.hi&&a.lo===b.lo;
+        // Managed composite values may contain nested structs, nullable
+        // fields and coordinates with any name. Compare payload fields
+        // before the fast path for native vector controls.
+        if(a.$struct||b.$struct){
+            if(a.$type!==b.$type||a.$struct!==b.$struct)return false;
+            for(const key in a)if(key[0]!=='$'&&!equal(a[key],b[key]))return false;
+            for(const key in b)if(key[0]!=='$'&&!(key in a))return false;
+            return true;
+        }
+        if(a.r!==undefined)return a.r===b.r&&a.g===b.g&&a.b===b.b&&a.a===b.a;
         if(a.isTracked!==undefined)return a.isTracked===b.isTracked&&equal(a.position,b.position)&&equal(a.rotation,b.rotation);
         return a.x===b.x&&a.y===b.y&&a.z===b.z&&a.w===b.w;
     }

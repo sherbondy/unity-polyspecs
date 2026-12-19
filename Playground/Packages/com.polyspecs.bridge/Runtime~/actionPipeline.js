@@ -1,6 +1,6 @@
 // Compile the serialized Input System expressions once per action. These are
 // named operations with numeric parameters, never evaluated JavaScript.
-function polyActionPipeline(M,S,settings,control,read,magnitude,available,processors,parameters,resolvePaths,composites,interactions){
+function polyActionPipeline(M,S,settings,control,read,magnitude,available,processors,parameters,resolvePaths,composites,interactions,equal,hasMouse){
     const {v,v2,clamp,len}=M;
     function parse(text){
         if(!text||typeof text!=='string'||text.length>4096)return [];
@@ -142,12 +142,17 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
     }
     function composite(entry,previous,action){
         const spec=entry.composite,kind=spec.name,parts=Object.create(null);
-        let used=null,strongest=-1;
+        const custom=spec.custom?.h;
+        let used=null,strongest=-1,changed=null;
         for(const p of entry.parts){
             const c=p.c;
             if(!available(c))continue;
             const raw=read(c,action);
             if(idle(action,c,raw))continue;
+            if(custom&&!equal(p.previous,raw)){
+                if(p.previous!==undefined||magnitude(raw)>0)changed=changed||c;
+                p.previous=raw;
+            }
             // Custom ReadValue reads and processes each part itself. A second
             // processor call here would duplicate player side effects.
             const value=spec.custom?.h?raw:process(p.pipe,raw,p.c),d=magnitude(value),part=parts[p.key];
@@ -155,7 +160,18 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
             if(d>strongest||d===strongest&&c===previous){strongest=d;used=c}
         }
         if(!used)return null;
-        if(spec.custom?.h)return composites.sample(entry,used,strongest);
+        if(custom){
+            const result=composites.sample(entry,used,strongest);
+            if(result?.unmeasured){
+                // There is no distance to compare across these composites.
+                // Follow the control which actually changed, even on release.
+                result.used=changed||(entry===action.driving&&previous)||used;
+                const local=changed&&!changed.sourceDevice&&!changed.physical;
+                const mirrored=local&&(changed.device==='mouse'||changed.device==='pointer')&&!hasMouse();
+                result.activity=changed?(mirrored?1:2):0;
+            }
+            return result;
+        }
         if(kind.endsWith('fallback')){
             const x=parts.first||parts.second||parts.third;
             return x?{value:x.value,used:x.c,strength:x.d}:null;
@@ -208,7 +224,12 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
                 current={value,used:entry.c,strength:magnitude(value)};
             }else current=composite(entry,a.activeControl,a);
             if(!current)continue;
-            if(!best||current.strength>best.strength||current.strength===best.strength&&entry===a.driving){
+            // A projected mouse and the originating contact may change in
+            // the same update. Prefer the original source where both are
+            // bound. Independently added mice remain real controls.
+            const rank=current.unmeasured&&best?.unmeasured?current.activity-best.activity:0;
+            if(!best||current.strength>best.strength||
+                current.strength===best.strength&&(rank>0||!rank&&entry===a.driving)){
                 best=current;best.entry=entry;
             }
         }

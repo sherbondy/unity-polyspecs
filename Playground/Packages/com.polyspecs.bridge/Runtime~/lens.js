@@ -34,12 +34,12 @@ function polyTouchRouter(dispatch){
 // their Skin and MeshBuilder bindings even when hidden. Pool compatible
 // layouts separately while keeping command order and public IDs intact.
 function polyDrawPool(){
-    const pools=Array.from({length:5},()=>({items:[],end:0,next:0}));
+    const pools=Array.from({length:7},()=>({items:[],end:0,next:0}));
     let previous=0;
     return function(draws,entries,create,doc,show){
         for(const pool of pools)pool.next=0;
         for(const n of draws){
-            const type=n.drawMesh?1:n.cloth?2:n.skin?3:n.morph?4:0;
+            const type=n.line?5:n.kind==='SpriteRenderer'?6:n.drawMesh?1:n.cloth?2:n.skin?3:n.morph?4:0;
             const pool=pools[type],i=pool.next++;
             const item=pool.items[i]||(pool.items[i]=create(n,doc));
             entries[n.id]=item;
@@ -1150,12 +1150,12 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         }else if(unbind)polyUnbindRig(e);
         const draws=n.drawMesh?state.meshes.draws(n):null;
         const editing=n.ui?.editing,index=n.parts?.length||0;
-        const required=draws?draws.length:n.line?1:editing?index+1:n.ui?.canvasGeometry?index:0;
+        const required=draws?draws.length:n.line?1:editing?index+1:n.fx?0:index;
         while(e.visuals.length<required)e.visuals.push({materials:Object.create(null),
             visual:e.obj.createComponent('Component.RenderMeshVisual'),last:[]});
         for(let i=0;i<e.visuals.length;i++){
             const item=e.visuals[i],draw=draws?.[i],part=draws?draw?.part:editing&&i===index?editing:i===0&&n.ui?.art?n.ui.art:n.parts?.[i];
-            if(!part||!draw&&!part.mesh&&!part.picture&&!part.slice&&!n.line){item.visual.enabled=false;continue}
+            if(!part||part.materialMissing||!draw&&!part.mesh&&!part.picture&&!part.slice&&!n.line){item.visual.enabled=false;continue}
             if(item.listBase)restoreListState(item);
             if(item.listStencil){
                 const previous=item.pass.stencilState;
@@ -1407,10 +1407,12 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         }
         tracks.$stream?.driver?.quiet(state.time.unscaledDeltaTime);
         state.sounds?.analysis?.flush();
-        if(state.commands){
-            presentDraws(state.commands.draws,entries,create,state.doc,(e,n)=>{
+        if(state.commands||state.targets){
+            const submitted=state.targets?.draws,commands=state.commands?.draws;
+            const draws=commands?.length&&submitted?.length?commands.concat(submitted):submitted?.length?submitted:commands||[];
+            presentDraws(draws,entries,create,state.doc,(e,n)=>{
                 if(display)display.assign(n,e);
-                update(e,n,true,state.doc,state,null);
+                update(e,n,true,state.doc,state,n.back||null);
                 if(e.cuts?.length||e.slices)cameraSlices(state.doc,n,e);
             });
         }
@@ -1517,6 +1519,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             environment:doc.ar&&!layoutOnly?polyAREnvironment(M,doc.ar,script,()=>root.getTransform(),child,log):null,
             viewer:()=>({eye:un(root.getTransform().getInvertedWorldTransform().multiplyPoint(camera.getTransform().getWorldPosition())),
                 image:{ortho:false,fov:camera.fov}}),
+            frameWindow:meter,
             nanos:typeof getRealTimeNanos==='function'?()=>Number(getRealTimeNanos()):null,
             webRead:doc.webOrigins?.length?polyLensRead:null,webImage:doc.webDecoders?polyLensWebImage:null,
             clipData:id=>tracks[id].bytes?.slice()||Base64.decode(JSON.parse(tracks[id].encoded.getString()).song),
@@ -1533,7 +1536,9 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             ' methods | '+(native?'NDK':'portable')+(world.physics?.world3D?' | PhysX 4.1.2':'')+(generated?' | '+generated+' runtime objects':''));
         failed=false;return world;
     }
+    let meter=null;
     function submit(data){
+        if(meter)meter.pointer(data.slot??0,data.held&&!data.cancel);
         if(!world||layoutOnly||world.loadingScene)return;
         if(display?.active()){
             data=display.pointer(data);
@@ -1649,9 +1654,10 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             gesture.getPinchUpEvent(hand).add(()=>{pinched=false;if(detailed())tracking.pinch(side,false);else point(targeting||lastPoint,false)});
         }
     }catch(error){log('Pinch provider unavailable. Touch enabled. '+error)}
-    event('OnPauseEvent',()=>{touchStream.reset();if(pad)pad.pause(true);if(tracking)tracking.pause();if(world)world.pause(true)});
-    event('OnResumeEvent',()=>{if(pad)pad.pause(false);if(world)world.pause(false)});
+    event('OnPauseEvent',()=>{meter?.pause(true);touchStream.reset();if(pad)pad.pause(true);if(tracking)tracking.pause();if(world)world.pause(true)});
+    event('OnResumeEvent',()=>{meter?.pause(false);if(pad)pad.pause(false);if(world)world.pause(false)});
     event('OnDestroyEvent',()=>{
+        meter?.close();
         disposed=true;content?.close();
         try{world?.host?.close()}catch(error){log('OnApplicationQuit failed '+error)}
         world?.ar?.close();
@@ -1718,7 +1724,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 world.tick(dt);
                 if(!world.loadingScene)frameDone();
             }
-        }catch(error){failed=true;log('FAULT '+error+' '+error.stack);throw error}
+        }catch(error){meter?.interrupt();failed=true;log('FAULT '+error+' '+error.stack);throw error}
     });
     function start(){
         if(disposed)return;
@@ -1758,6 +1764,8 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             layoutOnly=true;
             message.text='Layout only   /   Run Simulator for '+(missingSound?'audio':missingCloth?'cloth':missingImages?'runtime images':missingArchive?'AssetBundles and hashing':missingPlugin?'plugins':missingText?'fonts':missingNav?'navigation':'physics');
         }
+        if(config.frameTestSeconds&&!layoutOnly&&!config.live)
+            meter=polyFrameOverlay(config.frameTestSeconds,script.getSceneObject(),child,log);
         if(config.live)bridge=polyLive(config,mount,log,send);
         else mount(config.data,config.program);
         global.PolySpecs={receive,submit,surface,touch,gameToScreen:(x,y)=>display?.gameToScreen(x,y)??null,

@@ -1,0 +1,6 @@
+{
+  "name": "PolySpecs.DigitizerLab",
+  "references": [
+    "Unity.InputSystem"
+  ]
+}

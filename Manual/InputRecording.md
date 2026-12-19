@@ -65,9 +65,49 @@ This example creates a separate input device for playback. Observe it in `player
 
 ## Choose a device
 
-The standalone recorder handles **Keyboard**, **Mouse**, **Gamepad**, **XRHMD**, **XRController**, **XRHandDevice** and **MetaAimHand**. The XR devices need their layouts in the export. Test the layout your game actually binds to. A hand pose and a controller pose can use different offsets even when the controls have similar names.
+The standalone recorder handles **Keyboard**, **Mouse**, **Touchscreen**, **Pen**, **Gamepad**, **XRHMD**, **XRController**, **XRHandDevice** and **MetaAimHand**. The XR devices need their layouts in the export. Test the layout your game actually binds to. A hand pose and a controller pose can use different offsets even when the controls have similar names.
 
-For [touchscreen gestures](Touch.md), read the contacts directly or record the hand controls that drive them. This recorder does not capture raw Touchscreen, Pen, Joystick or custom device packets. A recording can include typed text and hand movement. Keep test traces local and leave text fields out of recordings you share.
+Keep recordings local. Traces can contain typed text, contact paths and hand movement. Joystick and custom device packets need separate handling.
+
+### Record a touchscreen or pen
+
+A trace can hold a whole touchscreen state or a single contact. Replay each contact on a **Touchscreen** using the same touch ID until it ends or is canceled. For an [Enhanced Touch](Touch.md#keep-a-drag-attached-to-one-finger) game, enable Enhanced Touch before playback.
+
+To test a drawing tool in Unity, add a virtual pen and supply a stroke. The tip, pressure, tilt, twist, range, eraser and four barrel buttons are input values. SPECS hand tracking does not measure pen pressure or tilt.
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+
+// Run in a test that controls the input update loop.
+var pen = InputSystem.AddDevice<Pen>();
+try
+{
+    using var trace = new InputEventTrace(pen, 2048);
+    trace.Enable();
+    var point = new PenState {
+        position = new Vector2(80, 40),
+        pressure = .75f,
+        tilt = new Vector2(.25f, -.5f)
+    }.WithButton(PenButton.InRange).WithButton(PenButton.Tip);
+    InputSystem.QueueStateEvent(pen, point);
+    InputSystem.Update();
+    point.pressure = 0;
+    InputSystem.QueueStateEvent(pen, point.WithButton(PenButton.Tip, false));
+    InputSystem.Update();
+    trace.Disable();
+    Debug.Log(trace.eventCount);
+}
+finally
+{
+    InputSystem.RemoveDevice(pen);
+}
+```
+
+Use the normal player loop in gameplay. Calling `InputSystem.Update()` inside an input callback can reenter the same action. See the [digitizer test](../Validation/Runtime/DigitizerTrial.cs) for replay on a second pen, independent touchscreens and a binary round trip.
+
+The [signed comparison](../Validation/simulator/digitizer.json) checks 347 values, including the original event data, the replayed controls and the contact sequence. It uses synthetic devices.
 
 ## Choose the timing
 

@@ -1328,7 +1328,10 @@ function polyScene(doc,program,adapter={},native=null) {
         return c;
     }
     S.addShape=addShape;
-    function makeNode(raw) {
+    // Cloning and additive loads assemble whole subtrees before activation.
+    // Applying the scaler at allocation would resize the parent while none
+    // of its children exist, discarding their anchored offsets.
+    function makeNode(raw,deferVisibility=false) {
         const id=raw.id!==undefined?raw.id:serial++;
         requireCapacity(1);
         if(id===0||map[id])throw Error('Invalid or duplicate object id '+id);
@@ -1431,7 +1434,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(raw.responses)S.affordances.attach(n,raw.responses);
         if(raw.document)S.toolkit.attach(n,raw);
         if(raw.scripts)for(const record of raw.scripts)addBehaviour(n,record);
-        if(!loading)indexVisibility(n,active(n));
+        if(!loading&&!deferVisibility)indexVisibility(n,active(n));
         return n;
     }
     function addBehaviour(n,record){
@@ -1519,6 +1522,9 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.raw.scripts||n.scripts.length)raw.scripts=n.scripts.map(s=>({...s.$record,enabled:s.$enabled,sequence:0}));
         if(n.parts){
             delete raw.block;delete raw.indexed;
+            if(n.materialCount!==undefined)raw.materialCount=n.materialCount;
+            if(n.emptySlots)raw.nullMaterials=Array.from(n.emptySlots);
+            delete raw.staticBatch;
             if(n.block)raw.block=n.block;
             raw.parts=n.parts.map(({material,source,overrides,localBlock,...p},i)=>{
                 if(localBlock)(raw.indexed||(raw.indexed=Object.create(null)))[p.slot??i]=localBlock;
@@ -1651,7 +1657,7 @@ function polyScene(doc,program,adapter={},native=null) {
         function clone(n,parent) {
             const raw={...(packet?n.record:cloneRecord(n)),id:serial++,parent};
             remap[n.id]=raw.id;
-            const child=makeNode(raw);created.push(child);
+            const child=makeNode(raw,true);created.push(child);
             for(const key of Object.keys(n.components)){
                 if(child.components[key])transfer.to.set(n.components[key],child.components[key]);
             }
@@ -2334,7 +2340,7 @@ function polyScene(doc,program,adapter={},native=null) {
             S.scheduling.phase('Initialization');
         }
         if(S.screen.mouse)S.screen.beginFrame();
-        if(S.contacts)S.contacts.tick();
+        if(S.contacts&&!S.actions?.events)S.contacts.tick();
         if(S.legacy){
             S.panel?.tick();
             S.legacy.tick();
@@ -2524,7 +2530,7 @@ function polyScene(doc,program,adapter={},native=null) {
         const created=[];
         for(const raw of raws){
             created.push(makeNode(remap?
-                {...raw,id:remap[raw.id],parent:remap[raw.parent]||raw.parent}:raw));
+                {...raw,id:remap[raw.id],parent:remap[raw.parent]||raw.parent}:raw,true));
             if(S.sliceDue())yield;
         }
         for(const node of created){

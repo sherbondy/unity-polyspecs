@@ -106,7 +106,7 @@ function polyProcedural(M,S){
     }
     function addComponent(n,type){
         if(type==='MeshFilter')return attach(n);
-        n.kind='MeshRenderer';blank(n);return S.attach(n,'MeshRenderer');
+        n.kind='MeshRenderer';blank(n);n.materialCount=0;return S.attach(n,'MeshRenderer');
     }
     function getMesh(n,instance){
         if(!n.drawMesh){

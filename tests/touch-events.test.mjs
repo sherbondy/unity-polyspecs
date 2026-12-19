@@ -1,0 +1,159 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {polyScene} from '../tools/runtime.mjs';
+
+const sys='InputSystem.InputSystem',screen='InputSystem.Touchscreen',low='InputSystem.LowLevel.';
+const touch=low+'TouchState',trace=low+'InputEventTrace',et='InputSystem.EnhancedTouch.';
+function lab(){
+    const row=(parent,name,layout,type,at,bits,format,button=false)=>
+        [parent,name,layout,name,null,[],[],type,4,button?8:0,'Default','System.Single',[at,0,bits,format]];
+    const tree=[row(-1,'Touchscreen','Touchscreen',screen,0,4928,'TSCR')];
+    for(let i=0;i<=10;i++){
+        const at=i*56,ix=tree.length;
+        tree.push(row(0,i===0?'primaryTouch':'touch'+(i-1),'Touch','InputSystem.Controls.TouchControl',at,448,'TOUC'));
+        tree.push(row(ix,'touchId','Integer','InputSystem.Controls.IntegerControl',at,32,'INT '));
+        tree.push(row(ix,'position','Vector2','InputSystem.Controls.Vector2Control',at+4,64,'VEC2'));
+        tree.push(row(ix,'delta','Delta','InputSystem.Controls.DeltaControl',at+12,64,'VEC2'));
+        tree.push(row(ix,'startTime','Double','InputSystem.Controls.DoubleControl',at+40,64,'DBL '));
+        tree.push(row(ix,'phase','TouchPhase','InputSystem.Controls.TouchPhaseControl',at+32,8,'BYTE'));
+        tree.push(row(ix,'press','TouchPress','InputSystem.Controls.TouchPressControl',at+32,8,'BYTE',true));
+    }
+    const s=polyScene({v:1,nodes:[],aspect:2,touches:true,input:[],inputPaths:{Touchscreen:tree,$items:{}},
+        inputLayouts:[['Touchscreen','Pointer'],['Pointer',''],['TouchPress','Button'],['Button','Axis']],
+        inputEvents:{platform:11},int64:true,bindingDetails:true,types:{},buffers:true},[],{});
+    const call=(kind,m,x,...args)=>s.actions.call(kind,m,x,args);
+    const system=(m,...args)=>call(sys,m,null,...args);
+    const add=()=>s.actions.call(sys,'AddDevice',null,[null],screen);
+    const event=(d,id,phase,x,y,time=0,more={})=>{
+        const packet={...s.actions.events.zero(touch),touchId:id,phaseId:phase,position:{x,y},...more};
+        s.actions.call(sys,'QueueStateEvent',null,[d,packet,time],touch);
+        return packet;
+    };
+    const read=(d,i=-1)=>{
+        const c=i<0?call(screen,'get_primaryTouch',d):call(screen,'get_touches',d)[i];
+        return call('InputSystem.InputControl','ReadUnprocessedValue',c);
+    };
+    const step=()=>system('Update');
+    return {s,system,add,event,read,step,call};
+}
+
+test('TOUC packets allocate per-screen slots and preserve pressure, radius, time and display index',()=>{
+    const {add,event,read,step,call,system}=lab(),d=add(),other=add();
+    event(d,13,1,11,23,1.5,{pressure:.625,radius:{x:2,y:3},displayIndex:2,flags:1});
+    event(d,17,1,80,79,1.51);
+    event(other,13,1,33,50,1.51);
+    step();
+    const first=read(d,0);
+    assert.equal(first.position.x,11);assert.equal(first.position.y,23);
+    assert.equal(first.startTime,1.5);assert.equal(first.startPosition.x,11);
+    assert.equal(first.flags,9);assert.equal(first.pressure,.625);
+    assert.equal(first.displayIndex,2);assert.equal(first.radius.y,3);
+    assert.equal(read(d,1).touchId,17);assert.equal(read(d).touchId,13);
+    assert.equal(read(other).position.x,33);
+    event(d,13,2,17,29,1.56);
+    event(d,13,2,27,34,1.58,{delta:{x:4,y:3}});
+    step();
+    assert.equal(read(d).delta.x,10);assert.equal(read(d,0).delta.y,9);
+    assert.equal(read(other).delta.x,0);
+    assert.equal(call(screen,'get_current',null),d);
+    step();assert.equal(read(d).delta.x,0);
+    event(d,13,3,80,79,1.8);step();
+    assert.equal(read(d,0).phaseId,3);
+    assert.equal(read(d).phaseId,2);assert.equal(read(d).flags&64,64);
+    event(d,17,3,80,79,1.81);step();
+    assert.equal(read(d).phaseId,3);
+    assert.equal(read(other).phaseId,1);
+    system('ResetDevice',other,true);assert.equal(read(other).phaseId,4);
+});
+
+test('A trace saves single-contact state, remaps to a new touchscreen and feeds Enhanced Touch',()=>{
+    const {s,add,event,read,step,call,system}=lab(),d=add();
+    const code=(m,...args)=>call(trace,m,tr,...args);
+    const tr=call(trace,'.ctor',null,d,2048,false,0,-1);
+    call(et+'EnhancedTouchSupport','Enable',null);
+    code('Enable');
+    event(d,61,1,201,91,.1);step();
+    event(d,61,2,240,101,.12);step();
+    event(d,61,3,250,123,.13);step();
+    code('Disable');
+    assert.equal(code('get_eventCount'),3);
+    const events=[],hold={},ref=s.ref(hold,'value');
+    while(code('GetNextEvent',ref))events.push(hold.value);
+    assert.equal(events.length,3);
+    for(const [i,ptr] of events.entries()){
+        assert.equal(call(low+'InputEventPtr','get_sizeInBytes',ptr),80);
+        const state=s.actions.call(low+'StateEvent','GetState',null,[ptr],touch);
+        assert.equal(state.phaseId,i+1);
+        assert.equal(state.touchId,61);
+    }
+    const replay=code('Replay');
+    const invoke=(name,...args)=>call(trace+'+ReplayController',name,replay,...args);
+    invoke('WithAllDevicesMappedToNewInstances');
+    invoke('PlayOneEvent');step();
+    const virtual=invoke('get_createdDevices')[0];
+    assert.notEqual(d,virtual);assert.equal(virtual.layout,'Touchscreen');
+    assert.equal(read(virtual).position.x,201);assert.equal(read(d).position.x,250);
+    let touches=call(et+'Touch','get_activeTouches',null);
+    assert.equal(touches.length,1);
+    assert.equal(call(et+'Touch','get_screen',touches[0]),virtual);
+    invoke('PlayOneEvent');step();assert.equal(read(virtual,0).phaseId,2);
+    invoke('PlayOneEvent');step();assert.equal(read(virtual,0).phaseId,3);
+    invoke('Dispose');code('Dispose');
+    assert(!system('get_devices').includes(virtual));
+    call(et+'EnhancedTouchSupport','Disable',null);
+});
+
+test('A panel contact records the same TOUC packet shape as queued input',()=>{
+    const {s,system,call,read}=lab(),d=call(screen,'get_current',null);
+    const tr=call(trace,'.ctor',null,d,4096,false,0,-1);
+    call(trace,'Enable',tr);
+    const x=s.screen.width/4,y=Math.round(s.screen.width/2)/2;
+    s.contacts.sample(1,.25,.5,true,.75);s.tick(.02);
+    const ix=read(d,0);
+    assert.equal(ix.position.x,x);assert.equal(ix.position.y,y);
+    assert.equal(ix.phaseId,1);assert.equal(ix.flags,8);
+    s.contacts.sample(1,.5,.5,true,.75);s.tick(.02);
+    assert.equal(read(d,0).delta.x,x);
+    s.contacts.end(1);s.tick(.02);
+    assert.equal(read(d).phaseId,4);
+    assert.equal(read(d,0).phaseId,4);
+    call(trace,'Disable',tr);
+    const h={},ref=s.ref(h,'value'),seen=[];
+    while(call(trace,'GetNextEvent',tr,ref)){
+        const state=s.actions.call(low+'StateEvent','GetState',null,[h.value],touch);
+        seen.push([state.touchId,state.phaseId,state.position.x,state.pressure]);
+    }
+    assert.deepEqual(seen,[[1,1,x,.75],[1,2,x*2,.75],[1,4,x*2,0]]);
+    call(trace,'Dispose',tr);
+});
+
+test('Control writes use a device state block. Touchscreen ignores queued deltas and resets accumulated movement on update',()=>{
+    const {s,system,call,event,read,add,step}=lab(),d=add(),control=call(screen,'get_touches',d)[1];
+    const measure=call('InputSystem.Controls.TouchControl','get_position',control);
+    const item={...s.actions.events.zero(touch),touchId:129,position:{x:120,y:77},phaseId:1,startTime:1.25,flags:1};
+    s.actions.call(low+'InputState','Change',null,[control,item,0,null],touch);
+    assert.equal(read(d,1).touchId,129);
+    assert.equal(read(d,0).phaseId,0);
+    s.actions.call(sys,'QueueDeltaStateEvent',null,[measure,{x:318,y:444},2],'Vector2');
+    step();
+    assert.equal(read(d,1).position.x,120);
+    event(d,129,2,125,98,2.01);step();
+    assert.equal(read(d,1).delta.x,5);
+    assert.equal(read(d,1).delta.y,21);
+    step();
+    assert.equal(read(d,1).delta.x,0);assert.equal(read(d,1).position.x,125);
+});
+
+test('Ten contacts cannot steal an occupied slot. An ended slot is reused even while a different primary is held',()=>{
+    const {add,event,read,step}=lab(),d=add();
+    for(let i=0;i<11;i++)event(d,i+1,1,i*10,i*3,.25);
+    step();
+    assert.equal(read(d).touchId,1);
+    for(let i=0;i<10;i++)assert.equal(read(d,i).touchId,i+1);
+    event(d,4,3,31,10,.34);event(d,25,1,32,9,.35);step();
+    assert.equal(read(d,3).touchId,25);
+    assert.equal(read(d,3).startPosition.x,32);
+    assert.equal(read(d).touchId,1);
+    assert.equal(read(d,3).tapCount,1);
+    assert.equal(read(d,3).flags,0);
+});

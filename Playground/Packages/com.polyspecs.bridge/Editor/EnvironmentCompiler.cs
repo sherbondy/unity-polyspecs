@@ -136,7 +136,7 @@ namespace PolySpecs.Editor
         }
         void EnvironmentProfile()
         {
-            if(!scripts.UsesHost&&!options.profileFrames&&!options.recordFrameIntervals&&!scripts.UsesLOD&&data["lodGroups"]==null)return;
+            if(!scripts.UsesHost&&!options.profileFrames&&!options.recordFrameIntervals&&options.frameTestSeconds==0&&!scripts.UsesLOD&&data["lodGroups"]==null)return;
             var p=new JObject();
             data["host"]=p;
             if(scripts.ApplicationProperties.Contains("platform"))

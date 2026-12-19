@@ -1254,6 +1254,7 @@ function polyBindings(M,S) {
             case 'set_bounds':n.fixedBox=copy(a);return;
             case 'ResetBounds':n.fixedBox=null;return;
             case 'get_localToWorldMatrix':case 'get_worldToLocalMatrix':return transform(n,name,args,second);
+            case 'get_isPartOfStaticBatch':return +!!n.raw?.staticBatch;
             case 'get_renderingLayerMask':return n.renderingLayerMask??1;
             case 'set_renderingLayerMask':n.renderingLayerMask=a>>>0;return;
         }
@@ -1273,7 +1274,8 @@ function polyBindings(M,S) {
         if(type==='Video.VideoPlayer'||type==='Video.VideoClip')return S.video.call(type,name,x,args);
         if(type==='RenderTargetSetup'||type==='Rendering.RenderTargetBinding'||
             type==='RenderTexture'||type==='RenderTextureDescriptor'||type==='Graphics'||type==='GL'||
-            type==='Camera'&&(name==='Render'||name==='get_activeTexture'))return S.targets.call(type,name,target,args,generic);
+            type==='Camera'&&(name==='Render'||name==='RenderWithShader'||name==='SetReplacementShader'||
+                name==='ResetReplacementShader'||name==='get_activeTexture'))return S.targets.call(type,name,target,args,generic);
         if(type==='System.TimeSpan'){
             const units={Days:86400000,Hours:3600000,Minutes:60000,Seconds:1000,Milliseconds:1};
             if(name.startsWith('From')){

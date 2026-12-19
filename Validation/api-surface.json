@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "07ac419b5877c0975c50246da1f4204f1b256a9387f15c650bd114b8be9ba587",
+  "sourcesSha256": "a0f33bd2612bed9fe3fb9ab01569e12489236a5a33f3cd4eddc9ff0ae0c0f877",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 11379,
-      "matchingNameUnused": 9419
+      "matchingName": 11387,
+      "matchingNameUnused": 9427
     },
     "Unity packages": {
       "methods": 35861,
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 13782,
-      "matchingNameUnused": 13395
+      "matchingName": 13806,
+      "matchingNameUnused": 13419
     },
     ".NET": {
       "methods": 24194,
@@ -8835,6 +8835,11 @@
           0,
           0
         ],
+        "RenderWithShader": [
+          1,
+          0,
+          0
+        ],
         "ResetAspect": [
           1,
           0,
@@ -8848,6 +8853,11 @@
         "ResetProjectionMatrix": [
           1,
           1,
+          0
+        ],
+        "ResetReplacementShader": [
+          1,
+          0,
           0
         ],
         "ResetStereoProjectionMatrices": [
@@ -8878,6 +8888,11 @@
         "ScreenToWorldPoint": [
           2,
           1,
+          0
+        ],
+        "SetReplacementShader": [
+          1,
+          0,
           0
         ],
         "SetStereoProjectionMatrix": [
@@ -23434,6 +23449,30 @@
         ]
       }
     },
+    "InputSystem.LowLevel.PenState": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "WithButton": [
+          1,
+          0,
+          0
+        ],
+        "get_Format": [
+          1,
+          0,
+          0
+        ],
+        "get_format": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "InputSystem.LowLevel.StateEvent": {
       "totals": [
         10,
@@ -23499,6 +23538,21 @@
         0
       ],
       "members": {
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_Format": [
+          1,
+          0,
+          0
+        ],
+        "get_format": [
+          1,
+          0,
+          0
+        ],
         "get_isInProgress": [
           1,
           0,
@@ -23558,6 +23612,11 @@
         4
       ],
       "members": {
+        "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
         "get_backButton": [
           1,
           0,
@@ -23714,12 +23773,62 @@
         0
       ],
       "members": {
+        "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
+        "get_Item": [
+          1,
+          0,
+          0
+        ],
         "get_current": [
           1,
           0,
           0
         ],
+        "get_eraser": [
+          1,
+          0,
+          0
+        ],
+        "get_firstBarrelButton": [
+          1,
+          0,
+          0
+        ],
+        "get_fourthBarrelButton": [
+          1,
+          0,
+          0
+        ],
+        "get_inRange": [
+          1,
+          0,
+          0
+        ],
+        "get_secondBarrelButton": [
+          1,
+          0,
+          0
+        ],
+        "get_thirdBarrelButton": [
+          1,
+          0,
+          0
+        ],
+        "get_tilt": [
+          1,
+          0,
+          0
+        ],
         "get_tip": [
+          1,
+          0,
+          0
+        ],
+        "get_twist": [
           1,
           0,
           0
@@ -24038,6 +24147,11 @@
         0
       ],
       "members": {
+        "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
         "get_current": [
           1,
           0,
@@ -24048,12 +24162,27 @@
           1,
           0
         ],
+        "get_displayIndex": [
+          1,
+          0,
+          0
+        ],
         "get_position": [
           1,
           1,
           0
         ],
         "get_press": [
+          1,
+          0,
+          0
+        ],
+        "get_pressure": [
+          1,
+          0,
+          0
+        ],
+        "get_radius": [
           1,
           0,
           0
@@ -24067,6 +24196,11 @@
         0
       ],
       "members": {
+        "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
         "get_current": [
           1,
           0,
@@ -25040,6 +25174,34 @@
           1,
           1,
           1
+        ]
+      }
+    },
+    "InputSystem.Utilities.Vector2MagnitudeComparer": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "Compare": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.Utilities.Vector3MagnitudeComparer": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "Compare": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -39878,8 +40040,18 @@
           0,
           0
         ],
+        "GetMaterials": [
+          1,
+          0,
+          0
+        ],
         "GetPropertyBlock": [
           2,
+          0,
+          0
+        ],
+        "GetSharedMaterials": [
+          1,
           0,
           0
         ],
@@ -39898,8 +40070,18 @@
           0,
           0
         ],
+        "SetMaterials": [
+          1,
+          0,
+          0
+        ],
         "SetPropertyBlock": [
           2,
+          0,
+          0
+        ],
+        "SetSharedMaterials": [
+          1,
           0,
           0
         ],
@@ -39917,6 +40099,11 @@
           1,
           1,
           1
+        ],
+        "get_isPartOfStaticBatch": [
+          1,
+          0,
+          0
         ],
         "get_isVisible": [
           1,

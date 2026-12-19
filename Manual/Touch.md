@@ -80,6 +80,29 @@ public sealed class DragLight : MonoBehaviour
 
 Attach this to a sprite facing a camera that looks along the world Z axis. Assign **View**. Use the **Glasswing** script for a complete two-owner example with mouse fallback, cancellation, snap, hover, restart and focus handling. Call `Disable` once per `Enable`. When the last subscriber disables support, the bridge clears the finger history.
 
+## Run the Unity Touch Samples
+
+The [Unity Input System release](https://github.com/Unity-Technologies/InputSystem/releases/tag/1.20.2) includes `TouchSamples-1.20.2.unitypackage`. Import the sample into a separate project so it can own the build scene list. The five scenes share a menu and use a custom C# binding composite.
+
+1. Use Unity 6.7 LTS with Input System, uGUI, Cinemachine and Splines installed. Choose **Input System Package (New)** under **Active Input Handling**. Reopen the Editor if prompted.
+2. In the active build profile, enable only **Menu**, **Drawing**, **Rolling**, **Swiping** and **Tapping**, in that order. Open **Menu** and check the four buttons in Play Mode.
+3. Open **Tools / PolySpecs / Build and Preview**. Select **Standalone game**, enable **Include build scenes** and **Game view on screen**. Set **Screen aspect** to **1.777778** for 16:9. Keep adaptive movement enabled for Rolling.
+4. Add `com.unity.cinemachine` and `com.unity.splines` on separate lines under [Additional source packages](Packages.md#choose-additional-source-packages). This runs the camera code in the installed C# assemblies.
+5. Analyze, build and open the Lens Studio project. Pinch to choose a game. Use the control in the upper left to return after each round.
+
+| Scene | Try this | Look for |
+| --- | --- | --- |
+| Drawing | Pinch and drag diagonally, then let go. | The stroke stays visible when the brush disappears. |
+| Rolling | Push the movement pad forward. Pinch with your other hand to jump. | The ball leaves the ground, then lands on the descending track. |
+| Swiping | Swipe a falling object toward the matching bin. Release before the bin. | The object disappears and the score increases by one. |
+| Tapping | Tap the target as the timing ring reaches it. | The score increases and releasing clears the press. |
+
+The [five-scene replay](../Validation/simulator/contact.json) compares 31 checks and 39 readings in Play Mode and the Simulator. The Editor supplies touch and keyboard events. The Lens receives two scripted hand rays. The drawing test also reads the result back from the render target. See the [source file checks](../Validation/touch-samples.json) for the exact sample inputs.
+
+### Inspect the replay
+
+These short windows exclude scene loads. Each interval comes from the Simulator clock while the replay supplies the game with a fixed simulation step. The timing includes the test code. Use a [longer device run](Performance.md#time-ten-minutes-on-glasses) for a sustained frame rate.
+
 ## Identify the sending hand
 
 Call [SpatialInput.TryGetSource](https://polyspecs.dev/api/spatialinput/#TryGetSource) for each active contact. The result tells you which ray to use with a 3D object. Keep the touch ID for the lifetime of a drag. The Input System can assign a different finger index when the next press begins.

@@ -1,0 +1,25 @@
+.touch-cadence {
+    background:#111a29;border:1px solid #354058;border-radius:14px;
+    color:#eff3fa;margin:22px 0;padding:20px 22px;
+}
+.touch-cadence figcaption{font-size:16px;font-weight:630;line-height:1.6;color:inherit;margin:0}
+.touch-cadence figcaption span{display:block;color:#b8c7dc;font-size:13px;font-weight:450}
+.touch-cadence table{border:0;border-collapse:collapse;width:100%;font:500 14px/1.4 var(--font);font-variant-numeric:tabular-nums;margin:12px 0}
+.touch-cadence :is(th,td){background:none;color:inherit;text-align:right;border:0;padding:11px 0 11px 8px;border-bottom:1px solid #313d50}
+.touch-cadence th:first-child{text-align:left;padding-left:0}
+.touch-cadence thead th{color:#b8c7dc;font-size:13px;font-weight:500}
+.touch-cadence td:last-child{width:44%}
+.touch-cadence td span{display:flex;align-items:center;justify-content:space-between;gap:12px;white-space:nowrap}
+.touch-cadence .touch-tail{display:block;height:28px;width:100%;min-width:40px}
+.touch-cadence p{font-size:13px;line-height:1.6;color:#b8c7dc;margin:0}
+@media(max-width:550px){
+    .touch-cadence{padding:14px 12px}
+    .touch-cadence table,.touch-cadence thead th{font-size:12px}
+    .touch-cadence td:last-child{width:36%}
+    .touch-cadence td span{gap:5px}
+}
+@media(max-width:380px){
+    .touch-cadence td:last-child{width:auto}
+    .touch-cadence td span{display:block}
+    .touch-cadence .touch-tail{height:11px}
+}

@@ -33,6 +33,8 @@ import {ribbonViewer} from './ribbon-flight.mjs';
 import {atlasViewer} from './atlas.mjs';
 import {gantryViewer} from './gantry.mjs';
 import {planarViewer} from './planar.mjs';
+import {touchCadence} from './touch-cadence.mjs';
+
 import {movieViewer} from './movies.mjs';
 import {recordingViewer} from './recording.mjs';
 import {controlReplay} from './input-menus.mjs';
@@ -194,6 +196,8 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/projects/')body=body.replace(/(<h2>Compare movement step by step<\/h2>\s*<p>.*?<\/p>)/s,match=>match+courier());
     if(path==='/compute/')body=body.replace(/(<h2>Replay a path job<\/h2>\s*<p>.*?<\/p>)/s,match=>match+motion());
     if(path==='/objects/')body=body.replace(/(<h2>Inspect a clone<\/h2>\s*<p>.*?<\/p>)/s,match=>match+objectReplay());
+    if(path==='/touch/')body=body.replace('<h3>Inspect the replay</h3>','<h3>Inspect the replay</h3>'+touchCadence());
+
     if(path==='/touch/')body=body.replace('<h2>Replay a touch</h2>','<h2>Replay a touch</h2>'+touchView(copy));
     if(path==='/usage/')body=body.replace('<h2>Explore member names</h2>','<h2>Explore member names</h2>'+usageView(write));
     if(path==='/effects/')body=body.replace('<h2>Compare billboard corners</h2>','<h2>Compare billboard corners</h2>'+effectsPlot(write));
@@ -261,6 +265,7 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
     ...['http-direct','http-adapter','transfer','localfiles','requests'].map(name=>'simulator/transport-'+name),
     'simulator/landfall','simulator/lookout','simulator/lifeline',
     'simulator/recorder','simulator/playback','simulator/reel','simulator/projector',
+    'simulator/contact','simulator/digitizer','touch-samples',
     'http-evidence','simulator/protocol','simulator/shelf','simulator/stockroom','simulator/http-direct','simulator/http-adapter','simulator/transfer','simulator/localfiles','simulator/guide-read','simulator/requests','simulator/transform-jobs','simulator/cues','simulator/muted','play-to-device','play-to-device-local','live-hands','play-to-lens','play-mode','arcade','simulator/world-hands','simulator/kit-install','simulator/kit-beacon','simulator/kit-hands','simulator/kit-port','simulator/kit-rally','simulator/kit-wing','port-motion','port-unity','port-clone-motion','port-clone-unity','rally-motion','rally-unity','rally-clone-unity','simulator/rally-trace','sample-audits','starter','simulator/kit-starter','simulator/beacon-trace','simulator/port-trace','simulator/keyboard','live-ui','simulator/xr-hand-mesh-only',
     'installed-rally','installed-port','simulator/courier','courier-motion','box-boundaries','simulator/precision','simulator/deck','simulator/typepanel','simulator/menu','simulator/seed','simulator/table','simulator/fixed','random',
     'xri-controls','xri-sockets','xri-focus','simulator/harbor',

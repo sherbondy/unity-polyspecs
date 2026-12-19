@@ -436,6 +436,10 @@ try{
         const {captureLookout}=await import('./lookout-evidence.mjs');
         captureLookout(lines,proof,folder);
     }
+    if(label==='contact'||label==='digitizer'){
+        const {captureContact,captureDigitizer}=await import('./touch-samples.mjs');
+        (label==='contact'?captureContact:captureDigitizer)(lines,proof,folder);
+    }
     if(label==='reel'){
         const {captureReel}=await import('./reel-evidence.mjs');
         captureReel(lines,proof,folder);

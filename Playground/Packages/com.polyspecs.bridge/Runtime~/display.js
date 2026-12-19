@@ -474,7 +474,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
     const scene=global.scene,main=camera.renderLayer,views=[],targets=Object.create(null);
     const cursors=[],images=[],cache=new Map();
     let inputScreen=null,config=null,mainMask=-1;
-    let filters=false,runtime=null;
+    let filters=false,runtime=null,substitute=null;
     let board=null,panel=null,maskVersion=0;
     let backdrop=null,requiresScene=false;
     function renderTexture(w,h){
@@ -1147,12 +1147,14 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             if(aspect&&!board)board=polyScreenMapping(aspect,doc.screenDistance,doc.screenWidth,doc.screenPoke);
         }
         const primary=state.map[doc.camera],visibleMask=primary?.projection?.mask??-1;
+        substitute=state.targets?.primaryView?.(primary);
+        if(substitute)filters=true;
         if(visibleMask!==mainMask){mainMask=visibleMask;dirty=true}
         const drawn=new Set();
         if(state.video||moviePool.length)movieTargets(state,drawn);
         function drive(n,tex,order,capture=false,pass=null){
             if(!n||!n.projection&&!pass?.face||!state.active(n)||!pass&&!n.components.Camera.$enabled||!tex)return;
-            const viewInfo=pass?.info||n.projection;
+            const viewInfo=pass?.info||(n===primary&&substitute)||n.projection;
             const output=state.features&&!pass?.featureCopy?state.features.output(n,viewInfo):viewInfo;
             const info=polyScreenSurface(output,!pass&&!capture&&n===primary,doc.transparentScreen);
             const w=pass?.pose||state.cameras.motion(n),entry=view(next++,capture),c=entry.c;
@@ -1160,7 +1162,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             if(!entry.used||entry.mask!==info.mask){dirty=true;entry.used=true;entry.mask=info.mask}
             const image=state.cameras.output(info,w);
             entry.info=info;entry.pose=w;entry.node=n;entry.image=image;entry.detail=pass?.detail;
-            if(info.onlyDraws||info.featureList)filters=true;
+            if(info.onlyDraws||info.featureList||info.captured)filters=true;
             entry.planes=state.cameras.clipPlanes(info,w);
             entry.depthAxis=info.layerCullDistances&&!info.layerCullSpherical?M.rotate(w.q,M.v(0,0,1)):null;
             if(entry.planes||info.layerCullDistances)filters=true;
@@ -1239,7 +1241,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
                 drive(layer.n,out,first+i+1,false,layer);
             }
         }
-        if(state.targets)for(const pass of state.targets.passes(8-next)){
+        if(state.targets)for(const pass of state.targets.passes(8-next,substitute)){
             state.secondaryMask|=pass.info.mask;
             const out=target(doc,pass.info.target);
             drive(pass.n,out,camera.renderOrder-22+next,false,pass);
@@ -1290,6 +1292,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         let bounds=null,mask=n.onlyCamera&&n.onlyCamera.id!==runtime.doc.camera?512:0;
         if(n.graphDraw&&(n.onlyCamera?.projection?.target||!n.onlyCamera?.components?.Camera?.$enabled||
             !runtime.features?.output(n.onlyCamera,{}).graphDraws?.has(n)))mask|=512;
+        if(n.captured&&!n.captured.main||substitute&&!n.onlyCamera&&runtime.targets.capturable(n))mask|=512;
         mask|=n.levelMask||0;
         const renderer=n.visible&&n.kind&&!n.ui&&runtime.hasRenderer(n);
         for(let i=0;i<views.length;i++){
@@ -1300,6 +1303,9 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
                 continue;
             }
             if(e.info.graphSubview){mask|=1<<i;continue}
+            if(n.captured?n.captured!==e.info.captured:e.info.captured&&!n.onlyCamera&&runtime.targets.capturable(n)){
+                mask|=1<<i;continue;
+            }
             if(!(e.mask&(1<<n.layer)))continue;
             if(e.info.featureList&&!e.info.featureList.has(n)&&!n.onlyCamera){mask|=1<<i;continue}
             if((e.info.onlyDraws||n.onlyCamera)&&n.onlyCamera!==e.node){

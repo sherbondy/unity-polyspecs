@@ -1,0 +1,12 @@
+{
+  "name": "PolySpecs.ContactTests",
+  "references": [
+    "Unity.InputSystem",
+    "Unity.InputSystem.TestFramework",
+    "UnityEngine.UI"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

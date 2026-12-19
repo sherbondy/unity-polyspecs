@@ -195,6 +195,9 @@ function polyActionDevices(M,S,settings,onScreen){
     }
     function available(c){
         if(c.sourceDevice)return c.sourceDevice.added&&!c.sourceDevice.disabled;
+        // A pen exists only when the game adds one. A pinch belongs to
+        // the Touchscreen and must not activate a parallel Pen composite.
+        if(c.device==='pen')return false;
         if(c.requiredLayout&&!S.actions?.layouts?.basedOn(S.actions.padLayout(),c.requiredLayout))return false;
         if(handLayouts.has(c.device)){
             const k=posePath(c.device,c.name).split('/')[0];

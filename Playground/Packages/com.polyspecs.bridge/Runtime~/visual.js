@@ -170,6 +170,14 @@ function polyVisual(M,S){
             if(shared[id])set(p,shared[id],false);
             else if(S.doc.paints?.[id]?.meshShader)set(p,asset(p.source),false);
         }
+        if(raw.materialCount!==undefined)n.materialCount=raw.materialCount;
+        if(raw.nullMaterials?.length){
+            n.emptySlots=new Set(raw.nullMaterials);
+            for(let i=0;i<n.parts.length;i++){
+                const p=n.parts[i];
+                p.materialMissing=n.emptySlots.has(Math.min(p.slot??i,n.materialCount-1));
+            }
+        }
         if(raw.block||raw.indexed){
             const unpack=values=>{
                 const out=Object.create(null);
@@ -232,6 +240,35 @@ function polyVisual(M,S){
         // exactly once at the corresponding texture sample.
         if(p.meshShader){p.graphUV=p.uv;p.uv=null}
         p.lit=m.lit;p.pbr=!m.basicForward&&(m.pbr||!!(m.lit&&(o['@_BumpMap']||o['@_MetallicGlossMap']||o['@_OcclusionMap']||o['@_AlphaClip']||o['@_EmissionMap'])));p.transparent=m.transparent;p.blend=m.blend;p.overlay=m.overlay;
+    }
+    // Snapshot pass inputs without retaining a listener on a live material.
+    // Textures and meshes stay shared. Scalar overrides belong to this draw.
+    function captured(part,replacement){
+        if(!part)return part;
+        const p={...part};
+        if(p.overrides)p.overrides={...p.overrides};
+        if(replacement||p.material){
+            const src=p.material||get(part,false),shader=src.shader;
+            const m=p.material={...src,values:{...src.values},users:new Set()};
+            if(replacement){
+                const {value,tag}=replacement;
+                if(!ops||!value||value.$dead)throw S.exception('Missing replacement shader');
+                if(tag){
+                    const category=src.tags?.[tag]||S.doc.shaderInfo?.[shader?.name]?.tags?.[tag];
+                    const info=S.doc.shaderInfo?.[value.name];
+                    if(!category||!(info?.subshaders||[info?.tags]).some(tags=>tags?.[tag]===category)){
+                        p.materialMissing=true;
+                        return p;
+                    }
+                }
+                ops.edit(m,'set_shader',value);
+                apply(p);
+            }
+        }
+        if(p.color)p.color=copy(p.color);
+        if(p.uv)p.uv=p.uv.slice();
+        if(p.graphUV)p.graphUV=p.graphUV.slice();
+        return p;
     }
     function set(p,m,instance){
         if(!m)throw Error('Material assignment requires an exported material');
@@ -301,12 +338,77 @@ function polyVisual(M,S){
         }
     }
     function readSlot(n,index,clone){
-        const p=(n.paintParts||n.slots||n.parts)[index];
+        if(index>=n.materialCount||n.emptySlots?.has(index))return null;
+        const p=(n.paintParts||n.slots||n.parts)?.[index];
+        if(!p)return null;
         const m=get(p,clone);
-        if(n.slots&&clone)for(const other of n.parts){
-            if(other.slot===index&&other!==p&&other.material!==m)set(other,m,true);
+        if(clone&&(n.slots||n.materialCount<n.parts?.length)&&!n.paintParts){
+            const last=(n.materialCount??Infinity)-1;
+            for(let i=0;i<n.parts.length;i++){
+                const other=n.parts[i];
+                if(other!==p&&Math.min(other.slot??i,last)===index&&other.material!==m)set(other,m,true);
+            }
         }
         return m;
+    }
+    function dropPart(p){
+        p.material?.users.delete(p);
+        if(p.materialId!==undefined)users[p.materialId]?.delete(p);
+    }
+    // A logical material may span several 16-bit mesh chunks. Reuse the
+    // final submesh for additional passes, keeping its actual buffers shared.
+    function resizeSlots(n,count){
+        if(n.drawMesh)n.drawMesh.draws=null;
+        if(n.paintParts){
+            const base=n.paintBase??(n.paintBase=n.paintParts.length);
+            while(n.paintParts.length>Math.max(base,count))dropPart(n.paintParts.pop());
+            while(n.paintParts.length<count)n.paintParts.push({});
+            return;
+        }
+        const parts=n.parts||(n.parts=[]);
+        if(!parts.length&&count)parts.push({color:color(),roughness:.7,metallic:0});
+        if(!parts.length)return;
+        const lastBase=parts.findIndex(p=>p.pass>0);
+        const base=lastBase<0?parts.length:lastBase;
+        const index=base-1;
+        const sub=parts[index].slot??index;
+        const extra=Math.max(0,count-sub-1);
+        let start=index;
+        while(start>0&&parts[start-1].slot===sub)start--;
+        const span=base-start;
+        if(span*extra>1000000)throw S.exception('Too many material draws');
+        while(parts.length>base+span*extra)dropPart(parts.pop());
+        while(parts.length<base+span*extra){
+            const i=parts.length-base,src=parts[start+i%span];
+            const pass=1+Math.floor(i/span);
+            const p={...src,slot:sub+pass,pass,material:null,materialId:undefined,
+                instance:false,localBlock:null,overrides:n.block};
+            parts.push(p);
+        }
+        if(n.slots||extra){
+            n.slots=[];
+            for(let i=0;i<parts.length;i++)n.slots[parts[i].slot??i]??=parts[i];
+        }
+    }
+    function assignMaterials(n,list,single){
+        const old=n.materialCount??(n.paintParts||n.slots||n.parts||[]).length;
+        const count=single?Math.max(1,old):list.length;
+        if(!single||!old)resizeSlots(n,count);
+        n.materialCount=count;
+        if(!single)n.emptySlots?.clear();
+        for(let i=0;i<list.length;i++){
+            if(!list[i])(n.emptySlots??=new Set()).add(i);
+            else n.emptySlots?.delete(i);
+        }
+        const parts=n.paintParts||n.parts||[];
+        for(let i=0;i<parts.length;i++){
+            const p=parts[i],slot=Math.min(p.slot??i,count-1);
+            if(single&&slot>0)continue;
+            const m=list[slot];
+            p.materialMissing=!m;
+            if(m)set(p,m,false);
+            else{p.material?.users.delete(p);p.material=null}
+        }
     }
     function writeSlot(n,index,key,value){
         const p=(n.paintParts||n.slots||n.parts)?.[index];
@@ -467,14 +569,24 @@ function polyVisual(M,S){
                 if(parts.length)updateBlock(n,b,a?.values);
                 return;
             }
-            const clone=!name.includes('shared'),many=name.endsWith('s');
-            if(name.startsWith('get_'))return many?slots.map((p,i)=>readSlot(n,i,clone)):readSlot(n,0,clone);
-            const list=many?a:[a];
-            for(let i=0;i<parts.length;i++){
-                const slot=parts[i].slot??i;
-                if(slot<list.length)set(parts[i],list[slot],false);
+            const clone=!/shared/i.test(name),many=name.endsWith('s');
+            const getter=name.startsWith('get_')||name.startsWith('Get');
+            const list=name.startsWith('Get')||name.startsWith('Set');
+            if(list&&a==null)throw S.exception('Missing material list','System.ArgumentNullException');
+            if(getter){
+                if(clone&&n.prefab)throw S.exception('Use shared materials on prefab assets','System.InvalidOperationException');
+                if(!many)return readSlot(n,0,clone);
+                const count=n.materialCount??slots.length;
+                const out=list?a:new Array(count);
+                if(list){
+                    out.$capacity=Math.max(out.$capacity??out.length,count);
+                    out.$version=(out.$version||0)+1;out.length=count;
+                }
+                for(let i=0;i<count;i++)out[i]=readSlot(n,i,clone);
+                if(!list)return out;
+                return;
             }
-            return;
+            return assignMaterials(n,many?a||[]:[a],!many);
         }
         const block=type==='MaterialPropertyBlock';
         if(name==='.ctor')return block?{$type:type,values:Object.create(null)}:asset(a,true);
@@ -605,5 +717,5 @@ function polyVisual(M,S){
         }else return false;
         return true;
     }
-    return {globalParameter,keyword:k=>keywords.has(k),init,sprite,sprites,addSprite,asset,texture,call,textures,shared,unload,setMaterial:set,getMaterial:get,referenceShader,shaderValue,release,cloneParts,bindSprite,propertyName,property,writeSlot,animation};
+    return {captured,globalParameter,keyword:k=>keywords.has(k),init,sprite,sprites,addSprite,asset,texture,call,textures,shared,unload,setMaterial:set,getMaterial:get,referenceShader,shaderValue,release,cloneParts,bindSprite,propertyName,property,writeSlot,animation};
 }

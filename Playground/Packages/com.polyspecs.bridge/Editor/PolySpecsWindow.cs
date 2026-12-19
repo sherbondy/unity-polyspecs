@@ -264,10 +264,17 @@ namespace PolySpecs.Editor
                 }
                 ContentOptions(options);
                 SourceOptions(options);
-                bool preview=options.profileFrames||options.recordFrameIntervals||options.drawGizmos||options.apiUsageFrame>0;
+                bool preview=options.frameTestSeconds>0||options.profileFrames||options.recordFrameIntervals||options.drawGizmos||options.apiUsageFrame>0;
                 if(Section(ref development,"Development",preview?"Recording or drawing":"Off"))
                 {
                     options.profileFrames=EditorGUILayout.Toggle(new GUIContent("Profile frames","Measure delivered frames and bridge script time. Adds an on-screen counter and enables profiler markers."),options.profileFrames);
+                    bool timing=EditorGUILayout.Toggle(new GUIContent("Sustained frame test","Display update intervals using the Lens clock. Pausing discards the current run."),options.frameTestSeconds>0);
+                    if(!timing)options.frameTestSeconds=0;
+                    else {
+                        if(options.frameTestSeconds<=0)options.frameTestSeconds=600;
+                        options.frameTestSeconds=EditorGUILayout.DelayedIntField("Test duration (seconds)",options.frameTestSeconds);
+                        EditorGUILayout.HelpBox("Choose 15–3600 seconds. Use 600 on glasses for a sustained run. The overlay counts pointer presses and logs timing totals locally.",MessageType.Info);
+                    }
                     options.recordFrameIntervals=EditorGUILayout.Toggle(new GUIContent("Log frame intervals","Capture elapsed frame and script times in the Lens log for Tools~/frame-times.mjs. Works with the meter off."),options.recordFrameIntervals);
                     options.drawGizmos=EditorGUILayout.Toggle(new GUIContent("Draw gizmos","Compile OnDrawGizmos, selected object callbacks and Debug lines for this export."),options.drawGizmos);
                     options.apiUsageFrame=Math.Max(0,EditorGUILayout.IntField(new GUIContent("Log API use at frame","Standalone preview only. Enter a frame number to log executed API sites and method entries for Tools~/api-usage.mjs. Zero disables recording."),options.apiUsageFrame));

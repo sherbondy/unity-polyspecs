@@ -83,6 +83,11 @@ function polyCanvasSpace(M,S){
         if(!n.ui?.screen||nearest(n,true)!==n)return;
         const u=n.ui,view=size(),scaleFactor=u.scaleFactor>0?u.scaleFactor:1;
         const dims=v2(view.x/scaleFactor,view.y/scaleFactor);
+        // A scene opened offscreen can serialize its undriven canvas with
+        // no size and (0,0) pivot. Screen canvases are centered by Unity
+        // when the display first drives the root RectTransform.
+        const authored=n.raw.screenCanvas;
+        if(authored&&!(authored[0]>0&&authored[1]>0))u.pivot=v2(.5,.5);
         n.raw={...n.raw,overlay:!u.screenCamera||!u.eventCamera,screenCanvas:[dims.x,dims.y]};
         u.dynamicScreen=true;S.screens.add(n);
         const rect=n.components.Transform;

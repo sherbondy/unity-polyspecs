@@ -261,9 +261,14 @@
   },
   "0.53.0": {
     "title": "Input recording, event streams and XR replay",
-    "source": "7b5cf19107ef3c4c104c2b4abbeffe23b8e90df2"
+    "source": "7b5cf19107ef3c4c104c2b4abbeffe23b8e90df2",
+    "archive": "95ef27ec474fb250614e35730084311c97323cc9"
   },
   "0.54.0": {
-    "title": "Video playback, fitted screens and audio tracks"
+    "title": "Video playback, fitted screens and audio tracks",
+    "source": "95ef27ec474fb250614e35730084311c97323cc9"
+  },
+  "0.55.0": {
+    "title": "Touch controls, stylus input and device checks"
   }
 }

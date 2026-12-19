@@ -3,12 +3,12 @@ import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-test('the Unity 6.7 method inventory uses signed replays from all six profiles, independently of the 6.2 profile',()=>{
+test('the Unity 6.7 method inventory uses signed replays from all seven profiles, independently of the 6.2 profile',()=>{
     execFileSync('python3',['-B','tools/binding-evidence67.py']);
     const raw=readFileSync('Validation/bindings67.json','utf8');
     assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
     const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
-    assert.equal(Object.keys(latest.programs).length,230);
+    assert.equal(Object.keys(latest.programs).length,232);
     assert.equal(latest.inputs.SampleLab.unity,'6000.7.1f1');
     assert.equal(latest.inputs.Catalog.unity,'6000.7.1f1');
     const addresses=latest.bindingUsage['AddressableAssets.Addressables'];
@@ -17,6 +17,11 @@ test('the Unity 6.7 method inventory uses signed replays from all six profiles, 
     assert.equal(latest.inputs.Levels.unity,'6000.7.1f1');
     assert.equal(latest.inputs.Events.unity,'6000.7.1f1');
     assert.equal(latest.inputs.Films.unity,'6000.7.1f1');
+    assert.equal(latest.inputs.ContactGame.unity,'6000.7.1f1');
+    for(const member of ['get_current','get_tip','get_eraser','get_secondBarrelButton'])
+        assert.ok(latest.bindingUsage['InputSystem.Pen'].members[member][2]>0,member);
+    for(const member of ['get_primaryTouch','get_touches'])
+        assert.ok(latest.bindingUsage['InputSystem.Touchscreen'].members[member][2]>0,member);
     for(const member of ['Play','Prepare','Pause','Stop','set_url','set_clip','set_frame','set_targetTexture','GetAudioSampleRate'])
         assert.ok(latest.bindingUsage['Video.VideoPlayer'].members[member][2]>0,member);
     for(const member of ['get_frameCount','get_frameRate','GetAudioChannelCount'])
@@ -34,7 +39,7 @@ test('the Unity 6.7 method inventory uses signed replays from all six profiles, 
     assert.deepEqual(previous.bindingUsage[name].totals,[85,85,85]);
     assert.deepEqual(latest.bindingUsage['InputSystem.UI.ExtendedPointerEventData'].members.get_uiToolkitPointerId,[1,1,1]);
     assert(latest.bindingUsage.Vector3.totals[2]<latest.bindingUsage.Vector3.totals[0]);
-    for(const label of ['pointerowners','protocol','shelf','stockroom','landfall','lookout','lifeline','playback','recorder','reel','projector','transport-requests','ui-selection','cockpit','interactionqueue']){
+    for(const label of ['pointerowners','protocol','shelf','stockroom','landfall','lookout','lifeline','playback','recorder','reel','projector','contact','digitizer','transport-requests','ui-selection','cockpit','interactionqueue']){
         const proof=JSON.parse(readFileSync('Validation/simulator/'+label+'.json'));
         assert.equal(latest.programs[label].packageSha256,proof.packageSha256);
     }
@@ -55,6 +60,9 @@ def rejects(mutation):
     except ValueError: return
     raise AssertionError('An inconsistent method inventory was accepted')
 rejects(lambda x: x['inputs'].pop('Catalog'))
+rejects(lambda x: x['inputs'].pop('ContactGame'))
+rejects(lambda x: x['programs'].pop('digitizer'))
+rejects(lambda x: x['programs'].pop('contact'))
 rejects(lambda x: x['inputs'].pop('Films'))
 rejects(lambda x: x['programs'].pop('projector'))
 rejects(lambda x: x['inputs'].pop('Events'))

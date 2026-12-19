@@ -3,7 +3,7 @@
 function polyInputState(M,S,P,h){
     const {v2,copy}=M,ns='InputSystem.LowLevel.',fcc='InputSystem.Utilities.FourCC';
     const stat=P.code('STAT'),delta=P.code('DLTA');
-    const family={Keyboard:['KEYS',16],Gamepad:['GPAD',28],Mouse:['MOUS',30]};
+    const family={Keyboard:['KEYS',16],Gamepad:['GPAD',28],Mouse:['MOUS',30],Pen:['PEN ',36],Touch:['TOUC',56],Touchscreen:['TSCR',616]};
     const four=code=>({$type:fcc,$struct:true,code:code|0});
     const fault=(reason,kind='ArgumentException')=>{throw S.exception(reason,'System.'+kind)};
     function fourCall(name,x,args){
@@ -32,6 +32,9 @@ function polyInputState(M,S,P,h){
         switch(type){
             case ns+'KeyboardState':return {...value,k0:0,k1:0,k2:0,k3:0};
             case ns+'GamepadState':return {...value,buttons:0,leftStick:v2(),rightStick:v2(),leftTrigger:0,rightTrigger:0};
+            case ns+'TouchState':return {...value,touchId:0,position:v2(),delta:v2(),pressure:0,radius:v2(),
+                phaseId:0,tapCount:0,displayIndex:0,flags:0,updateStepCount:0,startTime:0,startPosition:v2()};
+            case ns+'PenState':return {...value,buttons:0,position:v2(),delta:v2(),tilt:v2(),pressure:0,twist:0,displayIndex:0};
             case ns+'MouseState':return {...value,buttons:0,position:v2(),delta:v2(),scroll:v2(),displayIndex:0,clickCount:0};
             case ns+'InputEventPtr':return {...value,event:null};
             case ns+'InputEventListener':return value;
@@ -70,18 +73,52 @@ function polyInputState(M,S,P,h){
         throw Error('Unknown input state operation '+name);
     }
     const data=bytes=>new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+    // A Touchscreen accepts both a complete device state (TSCR) and a
+    // single 56-byte contact (TOUC). The contact starts at byte zero of
+    // the packet, regardless of which slot receives it.
+    function putTouch(x,view,i=0){
+        view.setInt32(i,x.touchId,true);
+        const pair=(offset,p)=>{
+            view.setFloat32(i+offset,p?.x??0,true);
+            view.setFloat32(i+offset+4,p?.y??0,true);
+        };
+        pair(4,x.position);pair(12,x.delta);
+        view.setFloat32(i+20,x.pressure??0,true);
+        pair(24,x.radius);
+        view.setUint8(i+32,x.phaseId);
+        view.setUint8(i+33,x.tapCount);
+        view.setUint8(i+34,x.displayIndex);
+        view.setUint8(i+35,x.flags);
+        view.setUint32(i+36,x.updateStepCount,true);
+        view.setFloat64(i+40,x.startTime??0,true);
+        pair(48,x.startPosition);
+    }
+    function takeTouch(view,i=0){
+        const pair=offset=>v2(view.getFloat32(i+offset,true),view.getFloat32(i+offset+4,true));
+        return {$type:ns+'TouchState',$struct:true,
+            touchId:view.getInt32(i,true),position:pair(4),delta:pair(12),
+            pressure:view.getFloat32(i+20,true),radius:pair(24),phaseId:view.getUint8(i+32),
+            tapCount:view.getUint8(i+33),displayIndex:view.getUint8(i+34),flags:view.getUint8(i+35),
+            updateStepCount:view.getUint32(i+36,true),startTime:view.getFloat64(i+40,true),startPosition:pair(48)};
+    }
     function pack(x){
         const kind=x.$type.slice(ns.length,-5),layout=family[kind];
         if(!layout)fault('No state format for '+x.$type,'NotSupportedException');
         const bytes=new Uint8Array(layout[1]),view=data(bytes);
         function pair(offset,p){view.setFloat32(offset,p.x,true);view.setFloat32(offset+4,p.y,true)}
         switch(kind){
+            case 'Touch':putTouch(x,view);break;
             case 'Keyboard':
                 for(let i=0;i<4;i++)view.setInt32(4*i,x['k'+i],true);
                 break;
             case 'Gamepad':
                 view.setUint32(0,x.buttons,true);pair(4,x.leftStick);pair(12,x.rightStick);
                 view.setFloat32(20,x.leftTrigger,true);view.setFloat32(24,x.rightTrigger,true);
+                break;
+            case 'Pen':
+                pair(0,x.position);pair(8,x.delta);pair(16,x.tilt);
+                view.setFloat32(24,x.pressure,true);view.setFloat32(28,x.twist,true);
+                view.setUint16(32,x.buttons,true);view.setUint16(34,x.displayIndex,true);
                 break;
             case 'Mouse':
                 pair(0,x.position);pair(8,x.delta);pair(16,x.scroll);
@@ -102,6 +139,7 @@ function polyInputState(M,S,P,h){
         const value=zero(type),view=data(bytes);
         const pair=i=>v2(view.getFloat32(i,true),view.getFloat32(i+4,true));
         switch(kind){
+            case 'Touch':return takeTouch(view);
             case 'Keyboard':
                 for(let i=0;i<4;i++)value['k'+i]=view.getInt32(i*4,true);
                 break;
@@ -109,6 +147,11 @@ function polyInputState(M,S,P,h){
                 value.buttons=view.getUint32(0,true);
                 value.leftStick=pair(4);value.rightStick=pair(12);
                 value.leftTrigger=view.getFloat32(20,true);value.rightTrigger=view.getFloat32(24,true);
+                break;
+            case 'Pen':
+                value.position=pair(0);value.delta=pair(8);value.tilt=pair(16);
+                value.pressure=view.getFloat32(24,true);value.twist=view.getFloat32(28,true);
+                value.buttons=view.getUint16(32,true);value.displayIndex=view.getUint16(34,true);
                 break;
             case 'Mouse':
                 value.position=pair(0);value.delta=pair(8);value.scroll=pair(16);
@@ -165,6 +208,8 @@ function polyInputState(M,S,P,h){
             if(format==='QUAT')view.setFloat32(pos+12,value.w,true);
             return;
         }
+        if(format==='TOUC'){putTouch(value,view,pos);return}
+        if(format==='DBL '){view.setFloat64(pos,value,true);return}
         if(format==='FLT '){view.setFloat32(pos,value,true);return}
         if(format==='USHT'||format==='SHRT'){view.setUint16(pos,value,true);return}
         if(format==='INT '||format==='UINT'){view.setInt32(pos,value,true);return}
@@ -192,6 +237,12 @@ function polyInputState(M,S,P,h){
         }else if(format==='VEC2')raw=v2(float(pos),float(pos+4));
         else if(format==='VEC3')raw=M.v(float(pos),float(pos+4),float(pos+8));
         else if(format==='QUAT')raw=M.q(float(pos),float(pos+4),float(pos+8),float(pos+12));
+        else if(format==='TOUC')raw=takeTouch(view,pos);
+        else if(format==='DBL ')raw=view.getFloat64(pos,true);
+        else if(control.device==='touchscreen'&&(name==='press'||name.endsWith('/press'))){
+            const phase=bytes[pos];
+            raw=+(phase===1||phase===2||phase===5);
+        }
         else if(format==='FLT ')raw=float(pos);
         else if(format==='BIT '||format==='SBIT')raw=+!!(bytes[pos+(shift>>>3)]>>>(shift&7)&((1<<size)-1));
         else if(format==='USHT')raw=view.getUint16(pos,true);
@@ -214,22 +265,39 @@ function polyInputState(M,S,P,h){
     }
     function neutral(c){
         const format=h.block(c)?.[3];
+        if(format==='TOUC')return zero(ns+'TouchState');
         if(format==='VEC3')return M.v();
         if(format==='QUAT')return M.q(0,0,0,0);
         if(format==='VEC2'||/^(position|scroll|delta|leftstick|rightstick|dpad|radius)$/.test(c.name))return v2();
         return 0;
     }
-    const same=(a,b)=>a===b||!!(a&&b&&typeof a==='object'&&a.x===b.x&&a.y===b.y&&a.z===b.z&&a.w===b.w);
+    function same(a,b){
+        if(a===b)return true;
+        if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;
+        if(a.$type===ns+'TouchState')
+            return b.$type===a.$type&&a.touchId===b.touchId&&a.phaseId===b.phaseId&&
+                same(a.position,b.position)&&same(a.delta,b.delta)&&a.pressure===b.pressure&&same(a.radius,b.radius)&&
+                a.tapCount===b.tapCount&&a.flags===b.flags&&a.displayIndex===b.displayIndex&&
+                a.startTime===b.startTime&&a.updateStepCount===b.updateStepCount&&same(a.startPosition,b.startPosition);
+        return a.x===b.x&&a.y===b.y&&a.z===b.z&&a.w===b.w;
+    }
+    function accepts(c,p){
+        if(!p)return false;
+        if(describe(h.owner(c)).stateFormat===p.format)return true;
+        // Unity exposes a single contact through primaryTouch and its
+        // children only. It cannot stand in for all ten slot controls.
+        return p.format===P.code('TOUC')&&c.device==='touchscreen'&&/^primarytouch(\/|$)/i.test(c.name);
+    }
     function fromEvent(c,e,raw){
         const p=payload(e);
-        if(!p||describe(h.owner(c)).stateFormat!==p.format)return;
+        if(!accepts(c,p))return;
         const result=sample(c,p.bytes,p.offset);
         if(result)return raw?result.raw:result.value;
     }
     function toEvent(c,e,value){
         const p=payload(e),block=h.block(c);
-        if(!p||!block||describe(h.owner(c)).stateFormat!==p.format)fault('Wrong state event format');
+        if(!block||!accepts(c,p))fault('Wrong state event format');
         store(block,value,p.bytes,p.offset);
     }
-    return {zero,four,fourCall,structure,unpack,describe,full,part,payload,fromEvent,toEvent,sample,statePacket,store,neutral,same};
+    return {putTouch,takeTouch,zero,four,fourCall,structure,unpack,describe,full,part,payload,fromEvent,toEvent,sample,statePacket,store,neutral,same};
 }

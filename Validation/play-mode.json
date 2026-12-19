@@ -231,6 +231,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.TerminalEventChecks.ZeroDurationExitReleasesPlayer",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.TidepoolChecks.CollectPauseResumeAndReplayWithBothRays",
       "result": "Passed"
     },

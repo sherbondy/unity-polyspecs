@@ -31,6 +31,26 @@ If the markers move with your head, check the volume scale and remove any extra 
 
 ![The hover frame on the Show paths control in Lens Studio](../docs/public/images/orbit-focus.jpg)
 
+## Check the keyboard in both UI systems
+
+Select **Tools / PolySpecs / Device checks / Phrasebook (uGUI)**, build the scene and send it to SPECS. Choose **Phrasebook (UI Toolkit)** for the second build. They use the same [C# script](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.samples/Runtime/Phrasebook.cs). One uses a world-space Canvas and an InputField. The other uses a UIDocument and a TextField.
+
+1. Select the field. Enter **café** and confirm the keyboard edit. Choose **Check**.
+2. Move to the end. Add **s** and check **cafés**.
+3. Select the whole word, replace it with **niño** and check again. Choose **Reset** to repeat.
+
+Use a keyboard with a candidate bar if available. **Composing** means the game received an active draft. You can change it without submitting the word. **Edits observed / No draft event** means the field accepted text without reporting a draft. An accented character can arrive in a single commit. That edit alone cannot confirm [IME composition](Composition.md#follow-a-word).
+
+Record the result for each panel and whether moving the cursor, replacing text and resetting worked. The sample logs counts, so you can report a result without sharing typed text. A Simulator replay can drive the input callbacks. Test the SPECS keyboard itself on the glasses.
+
+## Check a persistent anchor
+
+Build [Tide Bell](Tabletop.md#place-the-harbor) with AR Foundation. Scan a table, place the board inside the detected surface and ring a bell. When **Saved** appears, close the Lens and reopen the same preview. Look at the table from another angle. Compare the center and orientation of the board with a fixed mark. Keep the anchor ID private.
+
+## Measure sustained play
+
+Use the [ten-minute frame test](Performance.md#time-ten-minutes-on-glasses) in **Orbit Foundry** and **Tidepool**. Play multiple rounds in each. Check both the average and P95. A preview that only displays the board cannot measure gameplay.
+
 ## Compare live behavior
 
 Use [Play to Lens](Player.md) to build a separate development player. Start Play Mode and check the **SPECS** row in Unity. Change the scene title and confirm that you see it on the glasses. Repeat the same gestures. Compare ray response and movement of held objects separately.

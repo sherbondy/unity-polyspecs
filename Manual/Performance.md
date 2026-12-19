@@ -77,6 +77,26 @@ The window begins after the first 60 intervals and keeps the entire frame that c
 
 Keep the 30 fps run for the [fixed benchmark](Benchmark.md). To evaluate the same recording against Snap’s 45 fps target, rerun the command with `--target 45`. Use `--require` to apply the PolySpecs 95th percentile check at the tighter budget. The sample count can be the same even when the verdict changes. Watch for sustained drops as the glasses warm up.
 
+### See a result on the glasses
+
+In **Build and Preview**, use a standalone build. Open **Development**, enable **Sustained frame test** and choose **600** seconds. Use **Log frame intervals** as well for an independent check. Build and open the project in Lens Studio. Use **Preview Lens** to start a fresh session on the glasses.
+
+The overlay waits 60 update intervals, then counts complete intervals through the one that crosses the deadline. It measures wall time on the Lens clock. It does not rely on Unity time scale, a fixed simulation rate or the frame count in a replay. It reports a bounded histogram of P95 and P99 in 1/30 ms bins. The exact number of late intervals determines the P95 check. A pause discards the current window and starts another warmup when you return.
+
+Play for the full window. Look for **30 FPS target met**, then record the displayed average, P95 and press count. Both an average of at least 30 fps and at most 5% of intervals longer than 1/30 second are required. A low press count can flag an idle run. It cannot prove what happened in the game.
+
+### Verify a saved result
+
+Keep one complete local log per session, starting at launch. To compare the overlay with every interval from the same clock, run this command in a project with the embedded SDK.
+
+```sh
+node Packages/com.polyspecs.bridge/Tools~/frame-times.mjs game.log --verify-window --seconds 600 --require
+```
+
+The tool compares elapsed time, count, missed deadlines, peak and both percentile bins. It rejects mixed sessions, interrupted windows, absent records and disagreements. A failed timing target exits with status 2. Use `--window` in place of `--verify-window` to read just the displayed summary when raw logging was off. Add `--simulator` to isolate Simulator messages in a Studio log. A Simulator result stays separate from device evidence.
+
+The overlay is optional and only available for standalone testing. Turn it and interval recording off before shipping. The duration accepts whole seconds from 15 through 3,600. Set `BuildOptions.frameTestSeconds` or pass `-polyFrameTestSeconds` to configure batch builds. Use zero to omit the overlay.
+
 ## Inspect a flight
 
 This [Updraft recording](../Validation/simulator/intervals.json) follows two hands through a cancelled drag, a midair reset and three deliveries. It includes the first slow interval after startup and every complete log block before the finish. [Reproduce the route](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#time-an-updraft-flight) to compare a change.
@@ -92,7 +112,7 @@ Choose a recording and a stage. The blue bars show complete frame intervals. The
 | [Dusk Rally with native Box2D](../Validation/simulator/rally-native.json) | Drive and park | 30.05 fps | 35.55 ms | 2.71 ms | Average only |
 | [Dusk Rally with script Box2D](../Validation/simulator/rally-script.json) | Drive and park | 29.79 fps | 36.80 ms | 5.67 ms | Neither |
 | [Gem Hunter Match](../Validation/simulator/gem-pace.json) | Play the first move | 29.97 fps | 35.92 ms | 9.98 ms | Neither |
-| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | just over 30 fps | 35.40 ms | 2.18 ms | Average only |
+| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.02 fps | 36.16 ms | 2.09 ms | Average only |
 | [Rebinding UI](../Validation/simulator/remapping.json) | Remap, reset and play | 30.03 fps | 36.08 ms | 6.53 ms | Average only |
 | [Input parameters](../Validation/simulator/parameters.json) | Check 70 values | 29.99 fps | 34.98 ms | 0.28 ms | Neither |
 | [IME Input](../Validation/simulator/composition.json) | Compose and commit | 29.92 fps | 36.64 ms | 0.86 ms | Neither |

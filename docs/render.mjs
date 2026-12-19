@@ -25,7 +25,7 @@ export function route(href){
     if(href==='../Validation/unity67-library/imports.json')return '/reports/library-imports67.json';
     if(/^\.\.\/Validation\/unity67-library\/simulator\/pkg-[a-z]+\.json$/.test(href))return '/reports/'+href.split('/').at(-1);
     if(href==='../Validation/ribbon-flight.json')return '/reports/ribbon-flight-reference.json';
-    const source=/^\.\.\/Validation\/Runtime\/(RibbonFlight|BadgeValidator|CompositeBindingsTrial|InteractionQueueTrial|ReelTrial|ProjectorTrial)\.cs$/.exec(href);
+    const source=/^\.\.\/Validation\/Runtime\/(RibbonFlight|BadgeValidator|CompositeBindingsTrial|InteractionQueueTrial|ReelTrial|ProjectorTrial|DigitizerTrial)\.cs$/.exec(href);
     if(source)return '/examples/'+source[1]+'.cs.txt';
     if(href==='../Validation/remapping.json')return '/reports/remapping-reference.json';
     if(href==='../Validation/parameters.json')return '/reports/parameters-reference.json';

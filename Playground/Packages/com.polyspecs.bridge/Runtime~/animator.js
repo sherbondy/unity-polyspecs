@@ -443,6 +443,11 @@ function polyAnimation(M,S){
         if(exit!==Infinity)to=exit;
         if(!c.fireEvents||!hasEvents(k)||k.time<=0)return;
         if(!Number.isFinite(from)||!Number.isFinite(to))throw S.exception('Invalid animation time');
+        // The duration and each event time are Unity floats. A short JSON
+        // spelling such as 0.4 may parse below its binary32 event time.
+        // Compare both on the same clock, including after a script edit.
+        const duration=Math.fround(k.time);
+        const markAt=evt=>Math.fround(evt.time)/duration;
         const rows=k.eventTrack?cues.read(k.eventTrack):k.events;
         function fire(evt){
             if(evt.method!=null){
@@ -459,7 +464,7 @@ function polyAnimation(M,S){
             for(let cycle=start;cycle>=last;cycle--){
                 if(cycle!==start)S.step(rows.length);
                 for(let i=rows.length-1;i>=0;i--){
-                    const evt=rows[i],mark=cycle+evt.time/k.time;
+                    const evt=rows[i],mark=cycle+markAt(evt);
                     if(mark<to-1e-8||mark>from+1e-8||!first&&mark>=from-1e-8)continue;
                     fire(evt);
                 }
@@ -469,7 +474,7 @@ function polyAnimation(M,S){
         for(let cycle=start;cycle<=last;cycle++){
             if(cycle!==start)S.step(rows.length);
             for(const evt of rows){
-                const mark=cycle+evt.time/k.time;
+                const mark=cycle+markAt(evt);
                 if(mark>to+1e-8||mark<from-1e-8||!first&&mark<=from+1e-8)continue;
                 fire(evt);
             }

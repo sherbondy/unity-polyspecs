@@ -15,7 +15,7 @@ namespace PolySpecs.Editor
         // usages and aliases. Never query a paired device or add a device to
         // the active input manager. Keep the metadata out of unrelated Lenses.
         static readonly string[] ControlDevices={
-            "Gamepad","Keyboard","Mouse","Touchscreen","XRHMD","XRHandDevice",
+            "Gamepad","Keyboard","Mouse","Pen","Touchscreen","XRHMD","XRHandDevice",
             "XRController","MetaAimHand","HandInteraction","DualShock3GamepadHID",
             "DualShock4GamepadHID","DualSenseGamepadHID","XInputController","SwitchProControllerHID"
         };

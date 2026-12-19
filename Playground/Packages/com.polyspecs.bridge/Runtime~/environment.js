@@ -146,7 +146,7 @@ function polyEnvironment(M,S){
 
     // Nanoseconds relative to this mount. Subtract the start before
     // storing any counters so timestamps stay within JS integer precision.
-    const timing=!!(p.measure||p.sampling||p.intervals);
+    const timing=!!(p.measure||p.sampling||p.intervals||S.adapter.frameWindow);
     const now=S.adapter.nanos||(()=>Date.now()*1e6);
     const origin=timing?now():0;
     const stamp=()=>Math.max(0,Math.round(now()-origin));
@@ -308,6 +308,8 @@ function polyEnvironment(M,S){
         open.length=spill=0;
         if(meters)meters.finish(Math.max(0,end-start));
         if(p.measure||p.intervals)delivery(end,spent);
+        // The optional overlay and raw stream use the same end-of-update boundary.
+        if(S.adapter.frameWindow?.update(origin+end))flushIntervals();
     }
     return {application,device,quality,scale,profile,meters,frames,begin,log,close,flushIntervals,finish:timing?finish:null,
         shadowRange(directional){

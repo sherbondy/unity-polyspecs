@@ -140,7 +140,7 @@ Review [the results](unity67-library/results.json) before retiring any private b
 
 ### Verify binding evidence in Unity 6.7
 
-The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 36 [engine tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground`, `SampleLab`, `Catalog`, `Levels`, `Events` and `Films`. Run [ApiInventory](Editor/ApiInventory.cs) in `SampleLab`, `Catalog`, `Levels`, `Events` and `Films` with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in all six inventory projects, including `CompatLab`.
+The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 38 [engine tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground`, `SampleLab`, `Catalog`, `Levels`, `Events`, `Films` and `ContactGame`. Run [ApiInventory](Editor/ApiInventory.cs) in `SampleLab`, `Catalog`, `Levels`, `Events`, `Films` and `ContactGame` with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in all seven inventory projects, including `CompatLab`.
 
 ```sh
 python3 -B tools/binding-evidence67.py --record LAB UNITY67
@@ -404,6 +404,22 @@ node --test tests/movies.test.mjs tests/video.test.mjs tests/reel.test.mjs tests
 ```
 
 [Reel](simulator/reel.json) verifies a shared clip, independent positions and muted audio routing. [Projector](simulator/projector.json) checks source replacement, offline files and a fitted render target. Both runs check real decoder output in the Simulator. Neither checks audible sync or sustained performance on glasses.
+
+## Reproduce the touch and pen checks
+
+Start with [Unity’s Touch Samples](../Manual/Touch.md#run-the-unity-touch-samples). Name the Unity project directory `ContactGame`, set Product Name to **TouchSamples** and use the macOS player target. Keep the original input files listed in [touch-samples.json](touch-samples.json) in this private project. Use the released bridge, Input System 6.7.0 and the Test Framework.
+
+1. Copy [DigitizerTrial](Runtime/DigitizerTrial.cs) and [its assembly](Runtime/PolySpecs.DigitizerLab.asmdef) into `Assets/DigitizerLab`. Copy the [Contact](PlayMode/ContactChecks.cs) and [Digitizer](PlayMode/DigitizerChecks.cs) checks with their corresponding `.asmdef` files into `Assets/ContactTests` and `Assets/DigitizerTests`.
+2. Copy [ContactTrace](Interop/ContactTrace.js) and [DigitizerTrace](Interop/DigitizerTrace.js) into a project-level `Inputs` folder. Create a `Builds` directory. Open `Assets/Demo/Scenes/Menu.unity` in batch mode.
+3. Run each Play Mode class separately. Save the NUnit results in this repository as `.work/nunit31/contact.xml` and `.work/nunit31/digitizer.xml`. Keep the matching `.values` files in the Unity project. Reopen the menu and run [ContactTrials](Editor/ContactTrials.cs) and [DigitizerTrials](Editor/DigitizerTrials.cs) in the Editor.
+4. Open each exported project in Lens Studio and run its command from this repository. Replace the example path with the corresponding `Project` directory. The [verifier](../tools/touch-samples.mjs) checks source digests, the installed tests, all measurement pairs and the on-screen drawing.
+
+```sh
+node tools/accept.mjs "/path/to/Contact-export/Project" contact "Contact | 31 checks, 39 measurements PASS" "Contact | 31 checks, 39 measurements PASS" 69000
+node tools/accept.mjs "/path/to/Digitizer-export/Project" digitizer "Digitizer | 162 checks, 347 measurements PASS" "Digitizer | 162 checks, 347 measurements PASS" 69000
+```
+
+The [contact result](simulator/contact.json) allows 0.00001 for normalized screen coordinates. The [pen and touch packet result](simulator/digitizer.json) compares all 347 values exactly. Both runs use synthetic input. The five short timing windows cannot establish sustained performance on glasses.
 
 ## Reproduce the Input Recorder tests
 

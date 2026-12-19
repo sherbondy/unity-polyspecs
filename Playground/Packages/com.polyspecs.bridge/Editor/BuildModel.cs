@@ -139,6 +139,8 @@ namespace PolySpecs.Editor
         public string[] managedPackages = Array.Empty<string>();
         /// <summary>Record public IL sites and managed method entries. Print a summary at this standalone frame. Zero disables collection, -1 enables snapshots from a local extension only.</summary>
         public int apiUsageFrame;
+        /// <summary>Show a local frame-time measurement in standalone builds. Zero disables it. Use 15–3600 uninterrupted seconds.</summary>
+        public int frameTestSeconds;
         /// <summary>Render Debug lines and supported Gizmos callbacks in a private standalone build.</summary>
         public bool drawGizmos;
         public bool warningsAsErrors;

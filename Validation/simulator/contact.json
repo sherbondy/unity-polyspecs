@@ -1,0 +1,109 @@
+{
+  "label": "contact",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.contact",
+  "packageSha256": "372db79c004fde8c13752071f088d131cd0f34454102d66e3b2b79a654602f35",
+  "scriptSha256": "174e18e32fda8b75b7d52290f1427e294605ee2f267e02c37622e9f2d337c07d",
+  "packageBytes": 3486238,
+  "signatureVerified": true,
+  "meshCount": 24,
+  "triangles": 1220,
+  "textures": 9,
+  "nativeBytes": 2202632,
+  "objects": 123,
+  "scripts": 76,
+  "methods": 1018,
+  "diagnostics": [
+    "PS110",
+    "PS110",
+    "PS218",
+    "PS108",
+    "PS167",
+    "PS324",
+    "PS178",
+    "PS180",
+    "PS340",
+    "PS103",
+    "PS103",
+    "PS103",
+    "PS103",
+    "PS103",
+    "PS103",
+    "PS103",
+    "PS103",
+    "PS103",
+    "PS103",
+    "PS329",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Menu ready | 123 objects | 0 meshes | 1018 methods | NDK | PhysX 4.1.2",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 25 objects",
+    "Contact | 31 checks, 39 measurements PASS"
+  ],
+  "usage": {
+    "id": "7e1c14e30e004745012f87af1f43169f5dd24fcdd931ffee941e7b0fa412bb7e",
+    "slots": 1155,
+    "methods": 1018,
+    "bits": "//////l/7v/////B//////////f///9///z//38AAP6////3n//////+//P///99/viDHf/P////fxAA/P//d3j8/Oned/8AAADg/99zBwDwPzi4/wAA9P8HAABAwLwPAAD4BwD8bwIAYHoMBJEBACAAlAEAAAAAAAAAIACAAQEAAAAAAGD/3wAAAgAAAAAA+P/1//////////v/8P/87+/+/5////9/vvjR/////wAAAMDfd/vv/t3t4fj/wXsAAH+hT77DIO576P8AAAD4BAAAAPDv5Meu/6cAAAAwAIDvAwDeEQAAAAAA/ICD4JwDAACAAACgAAYAAAAAICAAAAAAAAAAAAAAAAAA4H/28hA=",
+    "siteDeclarations": 1155,
+    "reached": 618,
+    "emittedMethods": 1018,
+    "entered": 457,
+    "enteredPublicDeclarations": 185
+  },
+  "origin": "982a34986e54dc294479d5251d7fd77330ff3835c131ce312cd5061c12346be7",
+  "stroke": {
+    "changed": 442,
+    "onPath": 442
+  },
+  "cadence": [
+    {
+      "scene": "Menu",
+      "intervals": 60,
+      "ms": 2021.082,
+      "p95": 36.158
+    },
+    {
+      "scene": "Drawing",
+      "intervals": 72,
+      "ms": 2378.721,
+      "p95": 37.48
+    },
+    {
+      "scene": "Rolling",
+      "intervals": 120,
+      "ms": 3992.103,
+      "p95": 36.017
+    },
+    {
+      "scene": "Swiping",
+      "intervals": 106,
+      "ms": 3526.407,
+      "p95": 36.227
+    },
+    {
+      "scene": "Tapping",
+      "intervals": 128,
+      "ms": 4282.861,
+      "p95": 36.681
+    }
+  ],
+  "comparison": {
+    "sources": {
+      "Editor/ContactTrials.cs": "83129901a3afcfa14354a78c9849dfb915757bde1d2bbd4b62ed777c3fdc94ac",
+      "PlayMode/ContactChecks.cs": "559b46de1f71cc562c414dba10cc1cfb5cf8d819b122558f05dbc32778b7f888",
+      "Interop/ContactTrace.js": "7abf3f5a87a010de28864804525edd79bff1ed59df4fc22f69ae56adabb6f77f",
+      "PlayMode/PolySpecs.ContactTests.asmdef": "90fc1a6c6a765cc64158acd83a6d11065af0772ec065e36adf4e9a6f36ff02a8"
+    },
+    "checks": 31,
+    "count": 39,
+    "reference": "AACAPwAAgD/1JbQ9VlV1PwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAP+8ltD1VVXU/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAP+8ltD1VVXU/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAP+8ltD1VVXU/AACAPwAAgD8AAIA/",
+    "simulator": "AACAPwAAgD/uJbQ9VVV1PwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAP+4ltD1VVXU/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAP+4ltD1VVXU/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAP+4ltD1VVXU/AACAPwAAgD8AAIA/"
+  }
+}

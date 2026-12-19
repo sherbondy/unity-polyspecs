@@ -501,6 +501,13 @@ namespace PolySpecs.Editor
                 if(scripts.UsesTargets){
                     data["hasDisplay"]=true;
                     data["targets"]=TargetProfile();
+                    if(scripts.ReplacesShader){
+                        if(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline)data["scriptableCamera"]=true;
+                        else{
+                            assets.CaptureReplacementTags(scripts.ReplacementTags);
+                            report.Warn("PS167",scene.name,"Camera replacement uses exported material properties and subshader tags. Use a mapped shader and a literal replacement tag. Compare custom passes on an explicit target.");
+                        }
+                    }
                     if(scripts.ReviewTargets)report.Warn("PS178",scene.name,"Lens render targets use a bounded 2D color surface, one mip level and a maximum edge of 1024. Camera.Render schedules a draw at the end of the frame. Test the target format and camera passes in Preview.");
                 }
                 if(scripts.TargetReadback)report.Warn("PS179",scene.name,"ReadPixels reads a completed explicit render target. Wait for a rendered frame after Camera.Render. Reading the headset view is unavailable. Limit synchronous readbacks on glasses.");
@@ -761,7 +768,7 @@ namespace PolySpecs.Editor
             }
             if(Standalone&&program.Contains("\"MaterialPropertyBlock\"")&&program.Contains("\"GetVector\"")&&
                 QualitySettings.activeColorSpace==ColorSpace.Linear)data["blockLinear"]=true;
-            if(Standalone&&(scripts.UsesRendererLists||program.Contains("\"Material\"")||program.Contains("\"Shader\""))){
+            if(Standalone&&(scripts.ReplacesShader||scripts.UsesRendererLists||program.Contains("\"Material\"")||program.Contains("\"Shader\""))){
                 bool switches=scripts.UsesRendererLists&&scripts.UsesRenderState||program.Contains("EnableKeyword")||program.Contains("DisableKeyword")||
                     program.Contains("set_shader")||program.Contains("CopyPropertiesFromMaterial");
                 bool info=scripts.UsesShaderInfo;
@@ -1001,6 +1008,8 @@ namespace PolySpecs.Editor
                 n["q"]=V(view?view.transform.rotation:Quaternion.identity);
                 n["s"]=V(Vector3.one*units);
                 n["screenCanvas"]=new JArray(rt.rect.width,rt.rect.height);
+                if(Standalone&&(rt.rect.width<=0||rt.rect.height<=0))
+                    data["canvasApi"]=data["layout"]=data["ui"]=true;
                 if(Standalone&&canvas.renderMode==RenderMode.ScreenSpaceCamera&&!templates.Contains(t)&&
                    cameraViewportWidth==0&&canvas.pixelRect.width>=1){
                     // The camera canvas uses the same logical display as
@@ -1028,6 +1037,16 @@ namespace PolySpecs.Editor
                 if(renderer is SpriteRenderer||renderer is UnityEngine.Tilemaps.TilemapRenderer||renderer.sortingLayerID!=0)SortingCatalog();
                 if(Standalone){
                     if(renderer.renderingLayerMask!=1)n["renderingLayerMask"]=renderer.renderingLayerMask;
+                    if(renderer.isPartOfStaticBatch)n["staticBatch"]=true;
+                    if(renderer is MeshRenderer or SkinnedMeshRenderer){
+                        // Slot count belongs to the renderer. It need not match
+                        // the number of submeshes or exported geometry chunks.
+                        var slots=renderer.sharedMaterials;
+                        n["materialCount"]=slots.Length;
+                        JArray missing=null;
+                        for(int i=0;i<slots.Length;i++)if(!slots[i])(missing??=new JArray()).Add(i);
+                        if(missing!=null)n["nullMaterials"]=missing;
+                    }
                     if(IsPlanarSurface(renderer))n["lit2D"]=true;
                     CapturePanelShader(renderer,n,path);
                     CaptureSpatialShader(renderer,path);

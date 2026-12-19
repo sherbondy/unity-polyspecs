@@ -679,6 +679,38 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.SceneScriptMigrationChecks.KeepsDataAndLineEndingsRegardlessOfRecordOrder",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SceneScriptMigrationChecks.NamespaceOnlyMoveAcrossAssembliesNeedsSameDestinationInScene",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SceneScriptMigrationChecks.RefusesAmbiguityAndUnrelatedObjects",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SceneScriptMigrationChecks.RejectsMixedSeparators",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SceneScriptMigrationChecks.RequiresScenePathInAssets(\"../Scene.unity\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SceneScriptMigrationChecks.RequiresScenePathInAssets(\"Assets/../Scene.unity\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SceneScriptMigrationChecks.RequiresScenePathInAssets(\"Assets/Level.prefab\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SceneScriptMigrationChecks.RequiresScenePathInAssets(\"Packages/example/Scene.unity\")",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.SharedStorageChecks.CaptureSharedStorage",
       "result": "Passed"
     },

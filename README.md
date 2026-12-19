@@ -45,7 +45,9 @@ For a 2D game, [compare movement against Unity](Manual/Physics.md#inspect-the-2d
 
 For projectiles and streamers, [inspect Ribbon Flight](Manual/RibbonFlight.md). Replay a saved particle trail, join a line of particles and read the mesh data in C#.
 
-For an inventory, [combine tap and hold](Manual/Interactions.md) on one button. Compare the Unity and Lens Studio callbacks frame by frame. For touch controls, [steer with one finger and boost with another](Manual/Input.md#steer-and-press-at-the-same-time).
+For touch input, [run Unity’s Touch Samples](Manual/Touch.md#run-the-unity-touch-samples). Draw, jump, swipe and tap with two hand rays. [Record and replay input](Manual/InputRecording.md#record-a-touchscreen-or-pen) to check contact phases and pen pressure.
+
+For an inventory, [combine tap and hold](Manual/Interactions.md) on one button. Compare Unity and Lens Studio callbacks frame by frame. For simultaneous input, [steer with one finger and boost with another](Manual/Input.md#steer-and-press-at-the-same-time).
 
 For a settings menu, [follow Unity’s Rebinding UI sample](Manual/InputMenus.md). Navigate with a controller, adjust sensitivity and test the new controls in play.
 

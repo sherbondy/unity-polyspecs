@@ -119,3 +119,26 @@ test('Legacy Sample is silent. Ordinary playback provides the owning AnimationSt
     assert.equal(prop(e,'isFiredByLegacy'),1);
     assert.equal(prop(e,'animationState'),a('get_Item','Move'));
 });
+
+test('A decimal clip duration and its single-precision edit share a terminal timestamp',()=>{
+    // A JSON duration can parse just below the same time assigned by a
+    // managed AnimationEvent. Sample an immediate exit on looping and one-shot clips.
+    for(const duration of [.1,.2,.4,.6,.8,.9,1.1,1.6]){
+        for(const looping of [false,true])for(const hz of [10,30,60]){
+            const {machine,api,update,records}=rig({loop:looping,
+                handlers:{Lock:'event',Unlock:'event'},events:[event('Lock',0),event('Unlock',duration)]});
+            const layer=machine.layers[0];
+            machine.clips[0].time=duration;
+            const source=layer.current.state;
+            const idle={...source,name:'Idle',full:'Base Layer.Idle',motion:-1,transitions:[]};
+            layer.layer.states.push(idle);
+            source.transitions=[{to:1,duration:0,exit:1,fixed:true,offset:0,conditions:[]}];
+            // Exercise the same float conversion as a managed clip edit.
+            api('set_events',api('get_events'));
+            update(0);
+            for(let i=0;i<Math.ceil((duration+.2)*hz);i++)update(1/hz);
+            assert.equal(layer.current.state.name,'Idle');
+            assert.deepEqual(records.map(r=>r[0]),['Lock','Unlock'],duration+'s '+hz+'Hz '+looping);
+        }
+    }
+});

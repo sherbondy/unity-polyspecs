@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+  <ui:VisualElement name="Paper" style="position:absolute; left:0; top:0; width:1088px; height:680px; background-color:#101b30; color:#f9f9f0;">
+    <ui:VisualElement name="Accent" style="position:absolute; left:64px; top:72px; width:14px; height:47px; background-color:#cefc75;" />
+    <ui:Label text="PHRASEBOOK    /    UI TOOLKIT" style="position:absolute; left:102px; top:67px; width:818px; height:58px; font-size:30px; color:#cefc75; -unity-text-align:middle-left;" />
+    <ui:Label name="Prompt" text="Type   café" style="position:absolute; left:64px; top:174px; width:948px; height:102px; font-size:67px; color:#f9f9f0; -unity-text-align:middle-left;" />
+    <ui:TextField name="Phrase" max-length="48" style="position:absolute; left:70px; top:313px; width:682px; height:121px; margin:0; padding:12px; border-radius:18px; font-size:48px; background-color:#213953; color:#f9f9f0;" />
+    <ui:Button name="Send" text="Check" style="position:absolute; left:785px; top:313px; width:231px; height:121px; margin:0; border-width:0; border-radius:18px; font-size:43px; background-color:#cefc75; color:#101b30;" />
+    <ui:Label name="Feedback" text="Use the accent on the last letter" style="position:absolute; left:65px; top:472px; width:948px; height:92px; font-size:33px; color:#b9cfde; -unity-text-align:middle-left;" />
+    <ui:Label text="Practice text only    /    No text is saved" style="position:absolute; left:65px; top:572px; width:948px; height:60px; font-size:24px; color:#9cb7cc; -unity-text-align:middle-left;" />
+  </ui:VisualElement>
+</ui:UXML>

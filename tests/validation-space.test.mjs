@@ -84,8 +84,8 @@ with TemporaryDirectory() as name:
     assert prune(root, apply=True, minutes=0, keep=[base])['runs'] == 1
     assert not quiet.exists() and pinned.exists()
     # Computed and stripped asset groups run as separate exports in one lab.
-    for i, kind in enumerate(('Shelf','Stockroom','Lookout','Landfall','Lifeline','Playback','Recorder','Reel','Projector')):
-        store = root / '.work/Unity67' / ('Catalog' if i < 2 else 'Levels' if i < 5 else 'Events' if i < 7 else 'Films')
+    for i, kind in enumerate(('Shelf','Stockroom','Lookout','Landfall','Lifeline','Playback','Recorder','Reel','Projector','Digitizer','Contact')):
+        store = root / '.work/Unity67' / ('Catalog' if i < 2 else 'Levels' if i < 5 else 'Events' if i < 7 else 'Films' if i < 9 else 'ContactGame')
         (store / 'ProjectSettings').mkdir(parents=True, exist_ok=True)
         (store / 'ProjectSettings/ProjectVersion.txt').write_text('m_EditorVersion: 6000.7.1f1')
         paths = []

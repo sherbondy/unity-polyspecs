@@ -239,7 +239,7 @@ Open **MainMenu**. Include **Loader**, **House_Interior** and **Farm_Outdoor**. 
 
 Open **Farm_Outdoor** and analyze the scene before building. In the 1.62 sample, **PS200** points to a missing component on `CM vcam1/cm`. Two hidden children share the name `cm`. The camera points to the one with a valid pipeline. The other has an unresolved `CinemachinePipeline` script.
 
-Make a project copy. Check the camera’s component owner in the Inspector’s **Debug** view and inspect both children before changing anything. Restore the correct script or repair the extra child in the copy. Keep the camera’s active pipeline. Check camera follow in Unity, then analyze the scene again. The [scene audit](../Validation/sample-audits.json) records the original scene.
+Select the saved scene and [resolve the moved script in a copy](Packages.md#resolve-a-moved-scene-script). Keep the filename in a separate folder. Replace the original scene in the build profile with the copy. Add `com.unity.cinemachine` and `com.unity.splines` under **Additional source packages**. Check that the camera follows the player through the doorway. The [scene audit](../Validation/sample-audits.json) records the source before migration.
 
 ### Set up the house lights
 

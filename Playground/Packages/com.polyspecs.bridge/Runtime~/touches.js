@@ -1,13 +1,23 @@
 // A finger is a reusable hardware slot. A touch is one lifetime in that slot.
 // Keep raw controls, history events and the per-frame Enhanced Touch view separate.
 // Entries use Input System phase numbers. Only legacy Touch uses TouchPhase.
-function polyTouches(M,S,settings,screen,control){
+function polyTouches(M,S,settings,screen,control,parent=null){
+    // Added and replayed screens own different slot lifetimes. Enhanced
+    // Touch listens to all of them, while legacy Input follows the panel.
+    const group=parent||{screens:new Set(),changes:Object.create(null),enabled:0};
+    const changes=group.changes;
+    function screens(){return Array.from(group.screens)}
+    function extra(device){
+        return polyTouches(M,S,settings,()=>device,control,group);
+    }
+    function join(){group.screens.add(api)}
+    function leave(){group.screens.delete(api);clearHistory();links.clear();events.length=0}
     const {copy,clamp,v2}=M;
     const Began=1,Moved=2,Ended=3,Canceled=4,Stationary=5;
     const max=10,depth=64,links=new Map(),events=[],empty=[];
-    const byFinger=[],fingers=[],changes=Object.create(null);
+    const byFinger=[],fingers=[];
     const kind='InputSystem.EnhancedTouch.';
-    let next=1,primary=null,orphan=false,enhanced=0,legacyMulti=true,asMouse=true,revision=0;
+    let next=1,primary=null,orphan=false,legacyMulti=true,asMouse=true,revision=0;
     let active=[],legacy=[],recent=[],inUse=false;
     function base(){
         return {touchId:0,phase:0,position:v2(),delta:v2(),startPosition:v2(),pressure:0,
@@ -15,7 +25,7 @@ function polyTouches(M,S,settings,screen,control){
     }
     for(let i=0;i<max;i++){
         byFinger.push(base());
-        fingers.push({$type:kind+'Finger',index:i,records:[]});
+        fingers.push({$type:kind+'Finger',index:i,records:[],screen});
     }
     // Pointer.pressure has a default value of one before the first contact.
     const main={...base(),pressure:1},all=[main,...byFinger];
@@ -23,6 +33,7 @@ function polyTouches(M,S,settings,screen,control){
     const down=t=>t.phase===Began;
     const current=()=>S.time.frameCount;
     const elapsed=()=>S.time.unscaledTime;
+    const update=()=>S.actions?.events?.updateCount??current();
     const diff=(a,b)=>v2(a.x-b.x,a.y-b.y);
     const height=()=>Math.round(S.screen.width/(S.doc.aspect||1.5));
     const zero=v2();
@@ -76,8 +87,8 @@ function polyTouches(M,S,settings,screen,control){
     function record(f,c,began){
         const list=f.records,prev=list[0];
         const delta=began||!prev||prev.touchId!==c.touchId?c.delta:diff(c.delta,prev.delta);
-        const r={...c,valid:true,step:current(),finger:f,delta,accumulated:c.delta,
-            startStep:began?current():prev?.startStep};
+        const r={...c,valid:true,step:update(),finger:f,delta,accumulated:c.delta,
+            startStep:began?update():prev?.startStep};
         list.unshift(r);
         if(list.length>depth)list.pop().valid=false;
         const key=began?'onFingerDown':live(c)?'onFingerMove':'onFingerUp';
@@ -86,19 +97,23 @@ function polyTouches(M,S,settings,screen,control){
     function write(e){
         const began=e.phase===Began;
         const i=byFinger.findIndex(c=>began?!live(c):live(c)&&c.touchId===e.id);
-        if(i<0)return;
-        const now=elapsed(),c=byFinger[i],point=v2(e.x*S.screen.width,e.y*height());
+        if(i<0)return false;
+        const x=e.contact,now=e.time??elapsed(),c=byFinger[i],point=x?.position||v2(e.x*S.screen.width,e.y*height());
+        c.radius=x?.radius||zero;c.displayIndex=x?.displayIndex||0;
+        c.flags=(x?.flags||0)&~(8|16|32|64);c.updateStepCount=e.step||0;
         if(began){
             c.startTime=now;c.startPosition=point;c.down=current();c.index=i;
             c.delta=zero;c.source=e.source;c.touchId=e.id;
             if(!live(main)){primary=e.id;orphan=false}
         }else{
-            c.delta=v2(c.delta.x+(point.x-c.position.x),c.delta.y+(point.y-c.position.y));
+            const supplied=x?.delta&&(x.delta.x||x.delta.y);
+            c.delta=v2(c.delta.x+(supplied?x.delta.x:point.x-c.position.x),
+                c.delta.y+(supplied?x.delta.y:point.y-c.position.y));
         }
         // The first screen contact also feeds the compatibility pointer.
         // The Input System module needs the original finger and lifetime
         // even after a different contact becomes Point.activeControl.
-        if(S.ui&&(e.source>=3||e.source===0&&S.doc.moduleInput))
+        if(S.ui&&!parent&&(e.source>=3||e.source===0&&S.doc.moduleInput))
             S.ui.contact(e.source,e.x,e.y,began||e.phase===Moved,e.phase===Canceled,
                 e.id,i,primary===e.id,e.pressure);
         c.deltaTime=began?0:now-c.time;
@@ -111,7 +126,9 @@ function polyTouches(M,S,settings,screen,control){
                 c.isTap=true;c.tapCount=(c.tapCount+1)&255;c.tapped=current();
             }
         }
+        let primaryChanged=false;
         if(primary===e.id){
+            primaryChanged=true;
             const down=main.down,up=main.up,tap=main.tapped;
             Object.assign(main,c);
             main.down=began?current():down;main.up=up;main.tapped=tap;
@@ -122,27 +139,31 @@ function polyTouches(M,S,settings,screen,control){
                 else {main.up=current();if(c.isTap)main.tapped=current()}
             }
         }else if(orphan&&!live(c)&&!byFinger.some(live)){
-            orphan=false;main.phase=Ended;main.up=current();
+            primaryChanged=true;orphan=false;main.phase=Ended;main.up=current();
+        }
+        if(primaryChanged&&sink){
+            main.pulsing=main.isTap;commit(-1);
+            if(main.pulsing){main.pulsing=false;main.flags|=32;commit(-1)}
         }
         c.pulsing=c.isTap;
-        revision++;
-        if(enhanced)record(fingers[i],c,began);
-        S.actions.contactChange(i);
+        if(group.enabled)record(fingers[i],c,began);
+        commit(i);
         if(c.pulsing){
-            c.pulsing=false;revision++;
-            S.actions.contactChange(i);
+            c.pulsing=false;c.flags|=32;
+            commit(i);
         }
         const last=recent[recent.length-1];
         if(last&&last.touchId===c.touchId)recent[recent.length-1]={...c};
         else recent.push({...c});
+        return true;
     }
     function last(f){return f.records[0]}
     function latest(f){
         const r=last(f);
-        return r&&(live(r)||r.step===current())?r:null;
+        return r&&(live(r)||r.step===update())?r:null;
     }
     function present(){
-        const step=current(),values=[];
+        const step=update(),values=[];
         for(const f of fingers){
             const group=[];
             let prior=0;
@@ -162,25 +183,62 @@ function polyTouches(M,S,settings,screen,control){
         }
         return values;
     }
-    function tick(){
+    function commit(i){
+        revision++;
+        const callback=sink;
+        if(callback)callback(i);
+        else S.actions.contactChange(i,parent?screen():null);
+    }
+    let sink=null;
+    function begin(change){
+        sink=change;
         if(!inUse)return;
         const now=elapsed();
         for(let i=0;i<all.length;i++){
             const c=all[i];
             if(c.delta.x||c.delta.y){
-                c.delta=zero;revision++;
-                if(i)S.actions.contactChange(i-1);
+                c.delta=zero;commit(i-1);
             }
             if(c.tapCount&&now>=c.startTime+settings.defaultTapTime+settings.multiTapDelayTime){
-                c.tapCount=0;revision++;
-                if(i)S.actions.contactChange(i-1);
+                c.tapCount=0;commit(i-1);
             }
         }
         recent=[];
+    }
+    function drain(emit){
         const count=events.length;
-        for(let i=0;i<count;i++)write(events[i]);
+        for(let i=0;i<count;i++){
+            const e=events[i];
+            if(emit)emit({$type:'InputSystem.LowLevel.TouchState',$struct:true,touchId:e.id,
+                position:v2(e.x*S.screen.width,e.y*height()),phaseId:e.phase,pressure:e.pressure},e);
+            else write(e);
+        }
         if(count)events.splice(0,count);
-        active=enhanced?present():empty;
+    }
+    function ingest(x,time,step,source){
+        inUse=true;
+        return write({id:x.touchId,phase:x.phaseId,source:source?.source??(parent?undefined:0),
+            x:x.position.x/S.screen.width,y:x.position.y/height(),pressure:x.pressure,lost:source?.lost,
+            contact:x,time,step});
+    }
+    // InputState.Change and a full device state write do not allocate
+    // contacts. They replace the indicated state block as supplied.
+    function replace(i,x,time){
+        const c=all[i+1],held=live(c);
+        Object.assign(c,{touchId:x.touchId,position:x.position,delta:x.delta,pressure:x.pressure,radius:x.radius,
+            phase:x.phaseId,tapCount:x.tapCount,displayIndex:x.displayIndex,flags:x.flags,
+            startPosition:x.startPosition,startTime:x.startTime,time,index:i,updateStepCount:x.updateStepCount,
+            pulsing:!!(x.flags&16),isTap:!!(x.flags&16)});
+        if(held!==live(c))c[held?'up':'down']=current();
+        if(i<0){primary=x.flags&8?x.touchId:null;orphan=!!(x.flags&64)}
+        if(group.enabled&&i>=0&&c.phase)record(fingers[i],c,c.phase===Began&&!held);
+        revision++;inUse=true;
+    }
+    function finish(){
+        sink=null;
+        const now=elapsed();
+        if(!inUse)return;
+        active=group.enabled?present():empty;
         const currentIds=new Set();
         legacy=[];
         for(let i=recent.length-1;i>=0;i--){
@@ -191,6 +249,11 @@ function polyTouches(M,S,settings,screen,control){
             legacy.push({...c,phase:Stationary,deltaTime:now-c.time});
         legacy.sort((a,b)=>a.index-b.index);
         inUse=events.length>0||legacy.length>0||active.length>0||all.some(c=>c.tapCount>0);
+    }
+    function tick(){
+        begin(null);
+        drain();
+        finish();
     }
     function legacyValue(c){
         return {$type:'Touch',$struct:true,fingerId:c.index,position:copy(c.position),rawPosition:copy(c.position),
@@ -221,10 +284,17 @@ function polyTouches(M,S,settings,screen,control){
         return records;
     }
     const invalid={$type:kind+'Touch',valid:false};
-    const screenControl=i=>control('<Touchscreen>/'+(i===-1?'primaryTouch':'touch'+i));
+    const screenControl=i=>control((parent?screen().path:'<Touchscreen>')+'/'+(i===-1?'primaryTouch':'touch'+i));
     function call(type,name,x,args){
         const k=name.slice(4),a=args[0];
         if(type==='InputSystem.LowLevel.TouchState'){
+            if(name==='ToString'){
+                const vec=p=>'('+p.x.toFixed(2)+', '+p.y.toFixed(2)+')';
+                const state=['None','Began','Moved','Ended','Canceled','Stationary'][x.phaseId]??x.phaseId;
+                return '{ id='+x.touchId+' phase='+state+' pos='+vec(x.position)+' delta='+vec(x.delta)+
+                    ' pressure='+Math.fround(x.pressure).toPrecision(7).replace(/\.?0+$/,'')+' radius='+vec(x.radius)+
+                    ' primary='+(x.flags&8?'True':'False')+' }';
+            }
             if(k==='phase'){if(name.startsWith('set_'))x.phaseId=a;else return x.phaseId||0;return}
             if(k==='isNoneEndedOrCanceled')return +!live({phase:x.phaseId});
             if(k==='isInProgress')return +live({phase:x.phaseId});
@@ -238,9 +308,9 @@ function polyTouches(M,S,settings,screen,control){
         }
         if(type==='InputSystem.Controls.TouchControl'&&name==='get_isInProgress')return +live(raw(x.name));
         if(type===kind+'EnhancedTouchSupport'){
-            if(name==='get_enabled')return +(enhanced>0);
-            if(name==='Enable')enhanced++;
-            if(name==='Disable'&&enhanced>0&&!--enhanced)clearHistory();
+            if(name==='get_enabled')return +(group.enabled>0);
+            if(name==='Enable')group.enabled++;
+            if(name==='Disable'&&group.enabled>0&&!--group.enabled)for(const device of screens())device.clearHistory();
             return;
         }
         if(type===kind+'TouchHistory'){
@@ -252,7 +322,7 @@ function polyTouches(M,S,settings,screen,control){
             const contact=latest(x);
             if(k==='index')return x.index;
             if(k==='isActive')return +!!contact;
-            if(k==='screen')return screen();
+            if(k==='screen')return x.screen();
             if(k==='currentTouch')return contact||invalid;
             if(k==='lastTouch')return last(x)||invalid;
             if(k==='screenPosition')return copy(contact?.position||zero);
@@ -262,26 +332,26 @@ function polyTouches(M,S,settings,screen,control){
             if(k==='valid')return +!!((x?.record||x)?.valid);
             if(k==='maxHistoryLengthPerFinger')return depth;
             if(name==='Equals')return +(x===a||!!x&&!!a&&(x.record||x)===(a.record||a));
-            if(!enhanced)throw S.exception('Enable EnhancedTouchSupport before reading touches');
-            if(k==='activeTouches')return active;
-            if(k==='fingers')return fingers;
-            if(k==='activeFingers')return fingers.filter(latest);
-            if(k==='screens')return [screen()];
+            if(!group.enabled)throw S.exception('Enable EnhancedTouchSupport before reading touches');
+            if(k==='activeTouches')return screens().flatMap(s=>s.active);
+            if(k==='fingers')return screens().flatMap(s=>s.fingers);
+            if(k==='activeFingers')return screens().flatMap(s=>s.fingers.filter(latest));
+            if(k==='screens')return screens().map(s=>s.screen());
             if(name.startsWith('add_')||name.startsWith('remove_')){
                 const key=name.split('_')[1];
                 changes[key]=S.combine(changes[key],a,name.startsWith('remove_'));return;
             }
             if(k==='finger')return x?.finger||null;
             if(!((x?.record||x)?.valid))throw S.exception('Invalid Enhanced Touch record');
-            if(k==='screen')return screen();
+            if(k==='screen')return x.finger.screen();
             if(k==='inProgress'||k==='isInProgress')return +live(x);
             if(k==='began')return +down(x);
             if(k==='ended')return +!live(x);
             if(k==='screenPosition')return copy(x.position);
             if(k==='startScreenPosition')return copy(x.startPosition);
             if(k==='isTap')return +x.isTap;
-            if(k==='radius')return v2();
-            if(k==='displayIndex')return 0;
+            if(k==='radius')return copy(x.radius||zero);
+            if(k==='displayIndex')return x.displayIndex||0;
             if(k==='history')return history(x);
             return copy(x[k]);
         }
@@ -295,15 +365,18 @@ function polyTouches(M,S,settings,screen,control){
         let value;
         switch(path[0]){
             case '':value={$type:'InputSystem.LowLevel.TouchState',$struct:true,touchId:t.touchId,position:t.position,delta:t.delta,
-                pressure:t.pressure,radius:zero,startPosition:t.startPosition,startTime:t.startTime,phaseId:t.phase,
-                tapCount:t.tapCount,displayIndex:0,flags:(t.touchId===primary?8:0)|(t.pulsing?16:0)};break;
+                pressure:t.pressure,radius:t.radius||zero,startPosition:t.startPosition,startTime:t.startTime,phaseId:t.phase,
+                tapCount:t.tapCount,displayIndex:t.displayIndex||0,updateStepCount:t.updateStepCount||0,
+                flags:((t.flags||0)&~(8|16|64))|(t.touchId===primary?8:0)|(t.pulsing?16:0)|(t===main&&orphan?64:0)};break;
             case 'press':value=+live(t);break;
             case 'tap':value=+!!t.pulsing;break;
             case 'touchid':value=t.touchId;break;
             case 'tapcount':value=t.tapCount;break;
             case 'startposition':value=t.startPosition;break;
             case 'starttime':value=t.startTime;break;
-            case 'radius':value=zero;break;
+            case 'radius':value=t.radius||zero;break;
+            case 'displayindex':value=t.displayIndex||0;break;
+            case 'indirecttouch':value=+(!!(t.flags&1));break;
             case 'pressure':case 'phase':case 'position':case 'delta':value=t[path[0]];break;
             default:return 0;
         }
@@ -319,5 +392,8 @@ function polyTouches(M,S,settings,screen,control){
         return byFinger.map(c=>({Source:c.touchId,Held:live(c),Tracked:!!c.phase,Canceled:c.phase===Canceled,
             Viewport:v2(c.position.x/S.screen.width,c.position.y/height()),Up:c.up===current()}));
     }
-    return {tick,input,sample,end,read,call,stamp,suspend,gestureSlots,source:name=>raw(name).source,get revision(){return revision},get simulateMouse(){return asMouse}};
+    const api={extra,join,leave,fingers,screen,clearHistory,begin,drain,ingest,replace,finish,get active(){return active},
+        tick,input,sample,end,read,call,stamp,suspend,gestureSlots,source:name=>raw(name).source,get revision(){return revision},get simulateMouse(){return asMouse}};
+    join();
+    return api;
 }

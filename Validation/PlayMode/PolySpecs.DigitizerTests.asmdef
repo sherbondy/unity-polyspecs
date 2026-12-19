@@ -1,0 +1,12 @@
+{
+  "name": "PolySpecs.DigitizerTests",
+  "references": [
+    "PolySpecs.DigitizerLab",
+    "Unity.InputSystem",
+    "Unity.InputSystem.TestFramework"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

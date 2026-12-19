@@ -115,14 +115,81 @@ export function compareFrameRuns(baseline,candidate,options={}){
     return {pairs,medianChange,meetsRate:pairs.every(p=>p.after.meetsRate),meetsP95:pairs.every(p=>p.after.meetsP95)};
 }
 
+
+// Parse the bounded, on-screen run without retaining user log messages.
+// A pasted summary cannot identify the host or establish that a game was played.
+export function readFrameWindow(lines,{simulator=false,seconds}={}){
+    let source,started=0,result=null,discards=0;
+    const marker='Frame test ';
+    for(const input of typeof lines==='string'?lines.split(/\r?\n/):lines){
+        const line=input.trim(),i=line.indexOf(marker);
+        if(i<0)continue;
+        const channel=line.slice(0,i).match(/\[(Simulator|Preview) (\d+)\]/);
+        if(simulator&&channel?.[1]!=='Simulator')continue;
+        const payload=line.slice(i+marker.length);
+        if(!/^(start |paused, |complete |interrupted|invalid clock|clock unavailable)/.test(payload))continue;
+        const origin=channel?channel[1]+' '+channel[2]:'Log';
+        requireThat(!source||source===origin,'Use one capture source');
+        source=origin;
+        requireThat(!result,'Multiple tests in one log');
+        if(/^start [1-9]\d*$/.test(payload)){
+            requireThat(!started,'Multiple starts without an intervening pause');
+            started=Number(payload.slice(6));
+            requireThat(started>=15&&started<=3600,'Invalid test duration');
+        }else if(/^paused, discarded \d+ intervals$/.test(payload)){
+            requireThat(started,'Missing run start before pause');
+            started=0;discards++;
+        }else if(payload.startsWith('complete ')){
+            requireThat(started,'Missing start. Include the log from the beginning of the test');
+            try{result=JSON.parse(payload.slice(9))}catch{throw new Error('Incomplete frame summary')}
+            requireThat(result&&result.version===1&&started===result.seconds&&discards===result.restarts,'Wrong session or version');
+        }else throw new Error('Interrupted test or invalid clock');
+    }
+    requireThat(result,'The uninterrupted test did not finish');
+    const {frames,late,elapsedMs,p95,p99,maxMs,interactions}=result;
+    requireThat([frames,late,interactions,p95,p99].every(v=>Number.isSafeInteger(v)&&v>=0)&&frames>0&&late<=frames,'Invalid frame counts');
+    requireThat(seconds===undefined||started===seconds,'Unexpected test duration');
+    requireThat(Number.isFinite(elapsedMs)&&Number.isFinite(maxMs)&&maxMs>0&&elapsedMs>=1000*started&&
+        elapsedMs-maxMs<=1000*started&&maxMs<=elapsedMs&&maxMs*frames>=elapsedMs-1e-6,'Invalid elapsed time');
+    const cap=ms=>Math.min(9001,Math.ceil(ms*30+1e-9));
+    requireThat(p95>0&&p95<=p99&&p99<=cap(maxMs)&&
+        (late===0)===(maxMs*30<=1000)&&
+        (p95<=1000)===(late*20<=frames)&&(p99<=1000)===(late*100<=frames),'Inconsistent percentile or deadline counts');
+    const upper=bin=>bin>9000?null:bin/30;
+    const fps=1000*frames/elapsedMs;
+    return {source,seconds:started,elapsedMs,frames,missed:late,presses:interactions,restarts:discards,fps,
+        p95UpperMs:upper(p95),p99UpperMs:upper(p99),maxMs,meetsRate:fps>=30,meetsP95:late*20<=frames};
+}
+
+
+// A display result alone has no interval history. Corroborate the full
+// window, including stalls and the interval crossing the time boundary.
+export function verifyFrameWindow(lines,{simulator=false,seconds}={}){
+    const log=typeof lines==='string'?lines:Array.from(lines);
+    const shown=readFrameWindow(log,{simulator,seconds});
+    const run=readFrameLog(log,{simulator});
+    requireThat(run.clock==='ns'&&run.source===shown.source,'Use the same nanosecond clock and session');
+    requireThat(!shown.restarts,'Use a continuous run from launch');
+    const raw=frameSummary(run,{skip:60,seconds:shown.seconds});
+    const bin=ms=>{
+        const upper=Math.ceil(Math.round(ms*1e6)*30/1e6);
+        return upper<=9000?upper/30:null;
+    };
+    requireThat(raw.count===shown.frames&&raw.elapsedNs===Math.round(shown.elapsedMs*1e6)&&
+        raw.missed===shown.missed&&raw.frameMs.peak===shown.maxMs&&
+        bin(raw.frameMs.p95)===shown.p95UpperMs&&bin(raw.frameMs.p99)===shown.p99UpperMs,
+        'Frame test and recorded intervals disagree');
+    return {...raw,seconds:shown.seconds,presses:shown.presses,verifiedWindow:true};
+}
+
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
     try{
         const {values,positionals}=parseArgs({allowPositionals:true,options:{
             skip:{type:'string'},count:{type:'string'},seconds:{type:'string'},target:{type:'string'},
             baseline:{type:'string',multiple:true},
-            simulator:{type:'boolean'},require:{type:'boolean'},help:{type:'boolean'}
+            window:{type:'boolean'},'verify-window':{type:'boolean'},simulator:{type:'boolean'},require:{type:'boolean'},help:{type:'boolean'}
         }});
-        const usage='node frame-times.mjs [--baseline old.log] <log> [--simulator] [--skip 60] [--count 300 | --seconds 600] [--target 30] [--require]';
+        const usage='node frame-times.mjs [--baseline old.log] <log> [--simulator] [--window | --verify-window] [--skip 60] [--count 300 | --seconds 600] [--target 30] [--require]';
         if(values.help)console.log(usage);
         else{
             requireThat(positionals.length===(values.baseline?.length??1),usage);
@@ -138,7 +205,11 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
                 requireThat(/^\d+(?:\.\d+)?$/.test(values[name]),'Expected a number for --'+name);
                 options[name]=Number(values[name]);
             }
-            const r=values.baseline?compareFrameRuns(values.baseline.map(read),positionals.map(read),options):
+            const check=values['verify-window'];
+            if(values.window||check)requireThat(!(values.window&&check)&&!values.baseline&&Object.keys(options).every(k=>k==='seconds'),
+                'Choose --window or --verify-window with one test and optional --seconds');
+            const r=values.window||check?(check?verifyFrameWindow:readFrameWindow)(readFileSync(positionals[0],'utf8'),{...options,simulator:values.simulator}):
+                values.baseline?compareFrameRuns(values.baseline.map(read),positionals.map(read),options):
                 frameSummary(read(positionals[0]),options);
             console.log(JSON.stringify(r,null,2));
             if(values.require&&(!r.meetsRate||!r.meetsP95))process.exitCode=2;

@@ -290,10 +290,9 @@ function polyRenderTargets(M,S){
     function cameraDraw(n,stack,events=true){
         if(n.universal?.renderType===1)return;
         const layers=stack?S.cameras.overlays(n):null;
-        callbacks(n,null,!layers?.length,n,events);
+        callbacks(n,()=>submit(n,stack),!layers?.length,n,events);
         if(layers)for(const layer of layers)
             callbacks(layer.n,null,layer===layers.at(-1),n,events);
-        submit(n,stack);
     }
     function render(n){
         if(n.pixel)S.cameras.grid(n);
@@ -328,6 +327,64 @@ function polyRenderTargets(M,S){
             S.commands.frame([n],()=>cameraDraw(n,b.$type===standard),true);
         }finally{n.projection=previous}
     }
+    // The host executes at the end of the frame. Retain draw-time properties
+    // so a script can restore layers, swap targets, or destroy a stroke as soon
+    // as Camera.Render returns. Leave live rigs attached to their bone arrays.
+    const draws=[];
+    function capturable(n){
+        return !!(n.kind&&!n.ui&&!n.fx&&!n.tilemap&&!n.label&&n.parts?.length&&
+            n.kind!=='SpriteMask'&&S.hasRenderer(n));
+    }
+    function primaryView(n){
+        if(!n?.replacement||n.projection.target||!S.active(n)||!n.components.Camera.$enabled)return null;
+        return snapshot(n,n.projection,S.cameras.motion(n),true);
+    }
+    function snapshot(camera,info,pose,main=false){
+        const parts=[],view={parts,main};
+        const back=M.rotate(pose.q,M.v(0,0,-1)),replacement=camera.replacement;
+        for(const n of S.visible){
+            if(!capturable(n))continue;
+            if(!n.visible||n.sprite===null||n.sprite?.incomplete||
+                !((info.mask??-1)&(1<<n.layer))||info.featureList&&!info.featureList.has(n))continue;
+            const pose=S.world(n);
+            const item={name:n.name,kind:n.kind,parent:0,tag:n.tag,components:n.components,raw:n.raw,active:true,
+                visible:true,layer:n.layer,sortLayer:n.sortLayer,order:n.order,drawOrder:n.drawOrder,
+                p:copy(pose.p),q:copy(pose.q),s:copy(pose.s),parts:n.parts.map(p=>S.visual.captured(p,replacement)),
+                onlyCamera:camera,captured:view,skin:n.skin,morph:n.morph,cloth:n.cloth,renderFlags:n.renderFlags,
+                sprite:n.sprite,flipX:n.flipX,flipY:n.flipY,paint:n.paint&&S.visual.captured(n.paint,replacement),
+                bounds:n.bounds,renderingLayerMask:n.renderingLayerMask,lightLayer:n.lightLayer};
+            if(n.drawMesh){
+                item.drawMesh={mesh:n.drawMesh.mesh};
+                if(n.slots)item.slots=n.slots.map(p=>S.visual.captured(p,replacement));
+            }
+            if(n.line){
+                item.line=S.lines.snapshot(n.line);
+                item.back=back;
+            }
+            if(!item.parts.every(p=>!p||p.materialMissing))parts.push(item);
+        }
+        return {...info,captured:view};
+    }
+    function appendView(info){
+        if(!info?.captured)return;
+        for(const n of info.captured.parts){
+            n.id=-1000000-(S.commands?.draws.length||0)-draws.length;
+            draws.push(n);
+        }
+    }
+    function replacement(n,name,value,tag){
+        if(name==='ResetReplacementShader'){n.replacement=null;return}
+        // Unity's scriptable pipeline draws with each object's material,
+        // including in the RenderWithShader path. Built-in selects a
+        // subshader by the replacement tag at submission time.
+        const spec=S.doc.scriptableCamera||S.doc.urp?null:
+            value?{value,tag:(tag||'').toLowerCase()}:null;
+        if(name==='SetReplacementShader'){n.replacement=spec;return}
+        const previous=n.replacement;
+        n.replacement=spec;
+        try{return render(n)}
+        finally{n.replacement=previous}
+    }
     function submit(n,stack=true){
         const l=n.projection,t=S.visual.texture(l.target);
         if(!t)fail('Camera.Render needs an explicit targetTexture on SPECS');
@@ -339,26 +396,36 @@ function polyRenderTargets(M,S){
         if(overlays&&S.features)for(const layer of overlays){
             layer.info=S.features.output(layer.n,layer.info);layer.featureCopy=true;
         }
-        manual.set(t.id,{n,info:{...info},featureCopy:true,detail:n.detail,overlays,pose:{p:copy(pose.p),q:copy(pose.q),flip:!!pose.flip}});
+        const captured=snapshot(n,info,pose);
+        manual.delete(t.id);
+        manual.set(t.id,{n,info:captured,featureCopy:true,detail:n.detail,overlays,pose:{p:copy(pose.p),q:copy(pose.q),flip:!!pose.flip}});
     }
-    function passes(limit=8){
+    function passes(limit=8,primary=null){
+        draws.length=0;
+        appendView(primary);
         const list=[];
         for(const n of S.cameras.all()){
             const info=n.projection;
             if(!info?.target||n.universal?.renderType===1||n.dead||n.prefab||!S.active(n)||!n.components.Camera?.$enabled)continue;
             const t=S.visual.texture(info.target);
             if(!t||t.$dead)continue;
-            list.push({n,info,overlays:S.cameras.overlays(n),pose:S.cameras.motion(n)});
+            const pose=S.cameras.motion(n);
+            list.push({n,info:n.replacement?snapshot(n,info,pose):info,overlays:S.cameras.overlays(n),pose});
         }
         list.sort((a,b)=>(a.info.depth||0)-(b.info.depth||0));
+        // Two dependent draws into alternating surfaces must execute in
+        // script order. For an enabled camera the later automatic draw wins.
+        const before=[];
         for(const pass of manual.values()){
-            if(!pass.n.dead&&!list.some(p=>p.n===pass.n&&p.info.target===pass.info.target))list.unshift(pass);
+            if(!pass.n.dead&&!list.some(p=>p.n===pass.n&&p.info.target===pass.info.target))before.push(pass);
         }
+        if(before.length)list.unshift(...before);
         manual.clear();
         if(S.commands)for(const pass of S.commands.passes.values())list.push(pass);
         if(S.features)S.features.append(list);
         S.cubes?.append(list,limit);
         for(const entry of list){
+            appendView(entry.info);
             draw(S.visual.texture(entry.info.target));
         }
         return list;
@@ -495,6 +562,7 @@ function polyRenderTargets(M,S){
         const x=S.get(target),[a,b,c,d]=args,key=name.slice(4);
         if(type==='Camera'){
             if(name==='Render')return render(x.$node);
+            if(name!=='get_activeTexture')return replacement(x.$node,name,a,b);
             return S.cameras.call('get_current',null,[])===x?active:null;
         }
         if(type==='Graphics'){
@@ -560,6 +628,6 @@ function polyRenderTargets(M,S){
         }
         throw Error('Unknown render operation '+type+'.'+name);
     }
-    return {call,make,request,attachments,transfer,data,draw,uploaded,read,render,passes,pool,create,release,isVisible,finishFrame,describe,descriptor,select,blit,clear,encodeClear,canSee,selection,planesFor,get finalImage(){return finalImage},get active(){return active},
+    return {draws,primaryView,capturable,call,make,request,attachments,transfer,data,draw,uploaded,read,render,passes,pool,create,release,isVisible,finishFrame,describe,descriptor,select,blit,clear,encodeClear,canSee,selection,planesFor,get finalImage(){return finalImage},get active(){return active},
         get allocated(){return allocated},get invert(){return invert}};
 }

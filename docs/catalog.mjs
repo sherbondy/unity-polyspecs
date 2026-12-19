@@ -255,6 +255,9 @@ export function validation(){
             ['Beacon Atlas','Three stations and Replay','Typed codes in the Lens Studio keyboard simulation with two previews connected to Unity. A separate standalone run verified one typed station.']
         ]],
         ['Input, UI and text',[
+            ['<a href="/touch/#run-the-unity-touch-samples">Unity Touch Samples</a>','31 checks','<a href="/reports/contact.json">39 readings</a>'],
+            ['<a href="/input-recording/#record-a-touchscreen-or-pen">Pen and touch packets</a>','162 checks','<a href="/reports/digitizer.json">347 readings</a>'],
+
             ['<a href="/video/">Video clips and sound</a>','54 checks','<a href="/reports/reel.json">120 readings</a>'],
             ['<a href="/video/#change-the-source">Video URLs and files</a>','28 checks','<a href="/reports/projector.json">59 readings</a>'],
             ['<a href="/input-recording/">Input Recorder</a>','14 input updates','<a href="/reports/recorder.json">112 readings</a>'],

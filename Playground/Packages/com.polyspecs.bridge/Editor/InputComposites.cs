@@ -57,6 +57,11 @@ namespace PolySpecs.Editor
             var signature=new JObject{{"value",TypeKey(args[0])},{"source",pars.Length>1&&pars[1].IsOut}};
             if(args.Length==2){
                 var comparer=args[1];
+                if(comparer==typeof(UnityEngine.InputSystem.Utilities.Vector2MagnitudeComparer)||
+                   comparer==typeof(UnityEngine.InputSystem.Utilities.Vector3MagnitudeComparer)){
+                    signature["magnitude"]=args[0]==typeof(UnityEngine.Vector2)?2:3;
+                    return signature.ToString(Newtonsoft.Json.Formatting.None);
+                }
                 var contract=typeof(IComparer<>).MakeGenericType(args[0]);
                 var compare=comparer.GetInterfaceMap(contract).TargetMethods[0];
                 if(!scripts.Contains(compare.DeclaringType.Assembly))

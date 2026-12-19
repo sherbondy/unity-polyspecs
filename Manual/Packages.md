@@ -28,6 +28,18 @@ The exporter follows the reachable player methods across assemblies. It keeps ge
 
 Adding source can reveal more dependencies. A compiled camera controller can still request a render pass the Lens cannot draw. The [3D project checks](Projects.md#test-a-large-3d-project) show how to separate these results from playable scenes.
 
+### Resolve a moved scene script
+
+A text scene can contain a local MonoScript record left over from an older package. If **Analyze** reports **PS200**, first check that the expected packages are installed and compile in Unity.
+
+1. Save the scene. In the Project window, select the `.unity` asset.
+2. Choose **Assets / PolySpecs / Resolve Moved Scripts in a Copy**. Review each component ID and the old and new type names. Pick a new scene path under `Assets`.
+3. Open the copy in Unity and run **Analyze** again. Check serialized fields, references, camera targets and gameplay in Play Mode. If code loads a scene by name, use another folder and retain the filename. Replace the original entry in the build profile only after verification.
+
+The tool follows explicit `MovedFrom` metadata and requires one unambiguous destination. It preserves the source, the build profile, prefab links and references from other scenes. For a deleted script or an unknown GUID, restore the original asset and its `.meta` file.
+
+Editor scripts can call `PolySpecs.Editor.SceneScriptMigration.Inspect(scenePath)` to list the candidates. `WriteCopy(scenePath, destination)` requires an unused destination and at least one verified move. Both return an array of descriptions.
+
 ### Check type discovery
 
 If your game searches for services by attribute, compare the set of matches in Unity and on the Lens. `AppDomain.CurrentDomain.GetAssemblies()` sees linked player modules. `Assembly.GetTypes()` includes type declarations from those modules and `GetExportedTypes()` filters for visible types. A type found by name still needs its constructor and any methods you invoke to be present in the export. PS229 can flag a virtual or interface call when the compiler cannot find a reachable implementation. Check which concrete types the player creates, including closed generic types found through reflection. Dynamic assembly loading is unavailable.

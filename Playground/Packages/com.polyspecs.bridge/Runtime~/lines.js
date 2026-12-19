@@ -36,6 +36,10 @@ function polyLines(M,S){
         l.ramp=style?.colors||!d.ramp?null:S.curves.decode(d.ramp);
         l.samples=style?.colors?.length||0;
     }
+    function snapshot(l){
+        return {...l,points:l.points.map(copy),colors:l.colors.map(copy),widths:l.widths.slice(),
+            texScale:l.texScale.slice(),curve:l.curve&&cloneCurve(l.curve),ramp:l.ramp&&cloneRamp(l.ramp)};
+    }
     function serialize(n){
         const l=n.line,c=l.curve,g=l.ramp;
         return {...l,points:l.points.map(ar),colors:l.colors.map(ar),widths:l.widths.slice(),texScale:l.texScale.slice(),
@@ -336,5 +340,5 @@ function polyLines(M,S){
         }
         return visible||baking?{vertices,indices}:null;
     }
-    return {load,serialize,profile,add:addLine,call,geometry,tint};
+    return {load,serialize,snapshot,profile,add:addLine,call,geometry,tint};
 }

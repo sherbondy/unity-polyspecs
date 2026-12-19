@@ -43,7 +43,8 @@ function polyActions(M,S){
         const active=!padPaused&&(motorLow||motorHigh);
         S.adapter.rumble(active?motorLow:0,active?motorHigh:0,active ? .35 : 0);
     }
-    function contacts(){
+    function contacts(d){
+        if(d?.$local&&d.contacts)return d.contacts;
         if(!S.contacts)S.contacts=polyTouches(M,S,settings,()=>device('Touchscreen'),control);
         return S.contacts;
     }
@@ -55,7 +56,8 @@ function polyActions(M,S){
     const composites=S.doc.inputComposites?polyInputComposites(M,S,processors,read,magnitude,sources.available,settings):null;
     const interactions=S.doc.inputInteractions?polyInputInteractions(M,S,processors):null;
     const parameters=S.doc.actionParameters?polyActionParameters(S,inputValues,processors,composites,interactions):null;
-    const pipeline=polyActionPipeline(M,S,settings,control,read,magnitude,sources.available,processors,parameters,p=>paths?.expand(p),composites,interactions);
+    const pipeline=polyActionPipeline(M,S,settings,control,read,magnitude,sources.available,processors,parameters,p=>paths?.expand(p),composites,interactions,
+        (a,b)=>phases.equal(a,b),()=>sources.hasMouse());
     let lastPoint=null,delta=v2(),handsAvailable=false,deviceChange=null;
     let width=S.doc.viewportWidth||1280;
     let height=width/(S.doc.aspect||1.5);
@@ -92,15 +94,15 @@ function polyActions(M,S){
             if(leaf==='x'||leaf==='y')return name.startsWith('dpad/')?'DpadControl+DpadAxis':'Axis';
             return 'Button';
         }
-        if(device==='touchscreen'||device==='mouse'||device==='pointer'){
+        if(device==='touchscreen'||device==='mouse'||device==='pen'||device==='pointer'){
             if(/^(primarytouch|touch[0-9])$/.test(leaf))return 'Touch';
             if(leaf==='phase')return 'TouchPhase';
             if(leaf==='press'&&device==='touchscreen')return 'TouchPress';
             if(/^(tapcount|displayindex|touchid|pointerid|clickcount)$/.test(leaf))return 'Integer';
             if(leaf==='starttime')return 'Double';
             if(leaf==='delta'||leaf==='scroll')return 'Delta';
-            if(/^(position|radius|startposition)$/.test(leaf))return 'Vector2';
-            if(/^(pressure|x|y|up|down|left|right)$/.test(leaf))return 'Axis';
+            if(/^(position|radius|tilt|startposition)$/.test(leaf))return 'Vector2';
+            if(/^(pressure|twist|x|y|up|down|left|right)$/.test(leaf))return 'Axis';
             return 'Button';
         }
         if(/rotation$/.test(leaf))return 'Quaternion';
@@ -258,7 +260,7 @@ function polyActions(M,S){
             if(!/^(?:(?:primarytouch|touch[0-9])\/)?(?:press|tap)$/.test(c.name))return false;
         }else if(!((c.device==='pointer'||c.device==='mouse'||c.device==='pen')&&
             /^(?:press|click|leftbutton|tip)$/.test(c.name))||sources.hasMouse())return false;
-        const side=touch?contacts().source(c.name):S.input.source;
+        const side=touch?contacts(c.sourceDevice).source(c.name):S.input.source;
         if(side!==1&&side!==2)return false;
         const slot=S.spatial?.slots[side];
         if(!slot?.Tracked||slot.screenDirect)return false;
@@ -288,11 +290,12 @@ function polyActions(M,S){
         if(c.cold)activate(c);
         if(action&&projected(action,c))return 0;
         const touch=c.device==='touchscreen';
-        if(c.stamp!==frame()||touch&&c.revision!==S.contacts.revision){
+        const panel=touch&&contacts(c.sourceDevice);
+        if(c.stamp!==frame()||touch&&c.revision!==panel.revision){
             c.stamp=frame();
-            if(touch)c.revision=S.contacts.revision;
+            if(touch)c.revision=panel.revision;
             const stick=touch?null:events?.read(c)||sources.stick(c);
-            const raw=touch?contacts().read(c.name):stick?stick.raw:sources.raw(c,delta,magnitude);
+            const raw=touch?panel.read(c.name):stick?stick.raw:sources.raw(c,delta,magnitude);
             const consumed=rebinding?.suppress(c);
             c.unprocessed=consumed?pipeline.zero(raw):raw;
             const value=stick&&!consumed?stick.value:c.unprocessed;
@@ -305,7 +308,7 @@ function polyActions(M,S){
                 c[on?'down':'up']=frame();
                 if(composites)c.pressTime=on?clock():-1;
             }
-            if(touch)contacts().stamp(c);
+            if(touch)panel.stamp(c);
             else if(!consumed&&!c.sourceDevice&&!c.physical&&!S.panel?.assigned(c)&&!(c.device==='gamepad'&&sources.hasGamepad()||c.device==='keyboard'&&sources.hasKeys())&&
                 ['press','leftbutton','primarytouch/press','space','enter','anykey','buttonsouth'].includes(c.name)){
                 if(S.input.down)c.down=frame();
@@ -364,7 +367,7 @@ function polyActions(M,S){
     const rebinding=S.doc.rebind?polyRebinding(M,S,hooks,bindings):null;
     if(S.doc.inputEvents)events=polyInputEvents(M,S,{
         control,device,notify:deviceEvent,step,settings,clock:()=>S.time.unscaledTime,frame,paths,allocate:()=>++allocated,
-        hardware,raw:c=>sources.stick(c)?.raw??sources.raw(c,delta,magnitude),
+        contacts,hardware,raw:c=>sources.stick(c)?.raw??sources.raw(c,delta,magnitude),
         dirty(d){
             for(const c of Object.values(controls)){
                 if(c.sourceDevice?c.sourceDevice===d:!d.$local&&c.device===d.device)c.stamp=-1;
@@ -675,6 +678,7 @@ function polyActions(M,S){
             (name==='RegisterInteraction'||name==='TryGetInteraction'||name==='ListInteractions')))
             return interactions.call(name,x,args,generic,activeKind);
         if(composites&&(type.startsWith('InputSystem.InputBindingComposite')||
+            type==='InputSystem.Utilities.Vector2MagnitudeComparer'||type==='InputSystem.Utilities.Vector3MagnitudeComparer'||
             type==='InputSystem.InputSystem'&&(name==='TryGetBindingComposite'||name==='RegisterBindingComposite')))
             return composites.call(type,name,x,args,generic,bindings,target);
         if(type==='InputSystem.Utilities.PrimitiveValue')return inputValues.call(name,x,args,generic,target,param);
@@ -688,6 +692,20 @@ function polyActions(M,S){
             if(name==='get_handled')return +e.handled;
             if(name==='set_handled'){e.handled=!!a;return}
             if(name==='get_id'||name==='get_deviceId'||name==='get_time')return e[k];
+        }
+        if(type==='InputSystem.Pen'){
+            // Pen.isSupported queries native hardware independently of virtual devices.
+            if(name==='get_isSupported')return 0;
+            if(name==='get_current')return null; // no event devices in this build
+            if(name==='get_Item'){
+                const label=['tip','eraser','barrel1','barrel2','inRange','barrel3','barrel4'][a];
+                if(!label)throw S.exception('Unknown pen button','System.ComponentModel.InvalidEnumArgumentException');
+                return control(x.path+'/'+label);
+            }
+            if(name.endsWith('BarrelButton')){
+                const ix=['first','second','third','fourth'].indexOf(k.slice(0,-12));
+                if(ix!==-1)return control(x.path+'/barrel'+(ix+1));
+            }
         }
         if(layouts?.isPad(type)){
             if(name==='get_current')return sources.hasGamepad()&&layouts.padMatches(device('Gamepad'),type)?device('Gamepad'):null;
@@ -707,7 +725,7 @@ function polyActions(M,S){
         if(type.startsWith('InputSystem.EnhancedTouch.')||type==='InputSystem.LowLevel.TouchState'||
             type==='InputSystem.Touchscreen'&&name!=='get_current'||
             type==='InputSystem.Controls.TouchControl'&&name==='get_isInProgress')
-            return contacts().call(type,name,x,args);
+            return contacts(x?.$device?x:x?.sourceDevice).call(type,name,x,args);
         if(type==='InputSystem.InputProcessor'||type==='InputSystem.InputProcessor`1'||
             type==='InputSystem.InputSystem'&&(name==='RegisterProcessor'||name==='TryGetProcessor'||name==='ListProcessors'))
             return processors.call(name,x,args,generic);
@@ -968,6 +986,7 @@ function polyActions(M,S){
                 bindings:c?[{path:c,id:bindings?.id(),action:a,interaction:args[3],processors:args[4]}]:[]});
         }
         if(name==='get_current'){
+            if(type==='InputSystem.Pointer')return device(sources.hasMouse()?'Mouse':'Touchscreen');
             if(type==='InputSystem.Gamepad'&&!sources.hasGamepad()||
                 type==='InputSystem.Keyboard'&&!hasKeys()||
                 type==='InputSystem.Mouse'&&!hasMouse())return null;

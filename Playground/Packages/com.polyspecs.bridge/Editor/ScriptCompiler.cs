@@ -126,6 +126,7 @@ namespace PolySpecs.Editor
                     throw new NotSupportedException("Device matching by native description requires the host's layout registry.");
                 if(method.IsGenericMethod&&TypeKey(method.GetGenericArguments()[0]) is not
                     ("InputSystem.Keyboard" or "InputSystem.Gamepad" or "InputSystem.Mouse" or
+                     "InputSystem.Pen" or "InputSystem.Touchscreen" or
                      "XR.Hands.XRHandDevice" or "XR.Hands.MetaAimHand" or "InputSystem.XR.XRController" or "InputSystem.XR.XRHMD"))
                     throw new NotSupportedException("No standalone event layout for "+TypeKey(method.GetGenericArguments()[0]));
                 return;
@@ -144,7 +145,7 @@ namespace PolySpecs.Editor
             var item=method.GetGenericArguments()[0];
             var key=TypeKey(item);
             if(key is "InputSystem.LowLevel.GamepadState" or "InputSystem.LowLevel.KeyboardState" or
-                "InputSystem.LowLevel.MouseState" or "InputSystem.LowLevel.TextEvent" or
+                "InputSystem.LowLevel.MouseState" or "InputSystem.LowLevel.PenState" or "InputSystem.LowLevel.TouchState" or "InputSystem.LowLevel.TextEvent" or
                 "InputSystem.LowLevel.IMECompositionEvent" or "InputSystem.LowLevel.DeviceConfigurationEvent" or
                 "InputSystem.LowLevel.DeviceRemoveEvent" or "InputSystem.LowLevel.DeviceResetEvent")return;
             if(key is "InputSystem.LowLevel.StateEvent" or "InputSystem.LowLevel.DeltaStateEvent"){
@@ -200,9 +201,10 @@ namespace PolySpecs.Editor
                     "InputSystem.LowLevel.IMECompositionEvent" or "InputSystem.LowLevel.DeviceConfigurationEvent" or
                     "InputSystem.LowLevel.DeviceResetEvent" or "InputSystem.LowLevel.DeviceRemoveEvent" or
                     "InputSystem.LowLevel.InputEventListener" or "InputSystem.LowLevel.KeyboardState" or
-                    "InputSystem.LowLevel.GamepadState" or "InputSystem.LowLevel.MouseState" or
+                    "InputSystem.LowLevel.GamepadState" or "InputSystem.LowLevel.MouseState" or "InputSystem.LowLevel.PenState" or
                     "InputSystem.LowLevel.InputState" or "InputSystem.Utilities.FourCC" or
                     "InputSystem.LowLevel.StateEvent" or "InputSystem.LowLevel.DeltaStateEvent"||
+                type=="InputSystem.LowLevel.TouchState"&&member is "get_Format" or "get_format"||
                 type=="InputSystem.LowLevel.InputEventPtr"&&member is not ("get_valid" or "get_id" or "get_time" or "get_deviceId" or "get_handled" or "set_handled")||
                 type=="InputSystem.InputSystem"&&member is "AddDevice" or "RemoveDevice" or "EnableDevice" or
                     "DisableDevice" or "ResetDevice" or "IsDeviceEnabled" or "QueueEvent" or "QueueStateEvent" or
@@ -210,6 +212,7 @@ namespace PolySpecs.Editor
                     "get_onEvent" or "set_onEvent" or "add_onBeforeUpdate" or "remove_onBeforeUpdate" or
                     "add_onAfterUpdate" or "remove_onAfterUpdate"||
                 type=="InputSystem.InputControlExtensions"&&member.EndsWith("Event",StringComparison.Ordinal)||
+                type is "InputSystem.Pen" or "InputSystem.Pointer" or "InputSystem.Touchscreen" or "InputSystem.Mouse"&&member=="MakeCurrent"||
                 type=="InputSystem.InputDevice"&&member is "get_enabled" or "get_lastUpdateTime" or "get_wasUpdatedThisFrame" or "MakeCurrent"))
                 return;
 
@@ -304,6 +307,8 @@ namespace PolySpecs.Editor
         internal bool ReviewCommands {get;private set;}
         internal bool PipelineHooks {get;private set;}
         internal bool UsesShaderInfo {get;private set;}
+        internal bool ReplacesShader {get;private set;}
+        internal readonly SortedSet<string> ReplacementTags=new SortedSet<string>(StringComparer.Ordinal);
         internal bool TargetReadback {get;private set;}
         internal bool RenderHooks {get;private set;}
         internal bool CameraHints {get;private set;}
@@ -1335,6 +1340,10 @@ namespace PolySpecs.Editor
                         if(index>0&&callee.DeclaringType==typeof(Shader)&&callee.Name=="Find"&&
                             il[index-1].code=="ldstr"&&il[index-1].operand is string literalShader)
                             ShaderNames.Add(literalShader);
+                        if(index>0&&callee.DeclaringType==typeof(Camera)&&
+                            (callee.Name=="RenderWithShader"||callee.Name=="SetReplacementShader")&&
+                            il[index-1].code=="ldstr"&&il[index-1].operand is string replacementTag&&replacementTag.Length!=0)
+                            ReplacementTags.Add(replacementTag);
                         CultureCall(il,index,callee);
                         if(index>0&&callee.DeclaringType==typeof(TextMesh)&&callee.Name=="set_fontSize"&&
                             il[index-1].code.StartsWith("ldc.i4",StringComparison.Ordinal)&&il[index-1].operand!=null){
@@ -1787,7 +1796,11 @@ namespace PolySpecs.Editor
             if(type=="Camera"&&name.Contains("Stereo")){
                 UsesValues=CameraHints=true;
             }
-            if(type=="Camera"&&name=="Render"||type=="RenderTextureDescriptor"||
+            if(type=="Camera"&&(name is "RenderWithShader" or "SetReplacementShader" or "ResetReplacementShader")){
+                UsesTargets=UsesCameraData=ReplacesShader=true;
+                if(!UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline)UsesShaderInfo=true;
+            }
+            if(type=="Camera"&&(name=="Render"||name=="RenderWithShader")||type=="RenderTextureDescriptor"||
                 type=="Rendering.CommandBuffer"&&name=="GetTemporaryRT"||
                 type=="RenderTexture"&&(name=="GetTemporary"||name.StartsWith("set_",StringComparison.Ordinal)&&name!="set_active")||
                 type=="Texture"&&(name=="set_width"||name=="set_height"||name=="set_dimension"))ReviewTargets=true;
@@ -1973,6 +1986,7 @@ namespace PolySpecs.Editor
                 if(m.IsGenericMethod&&type!="InputSystem.InputInteractionContext")InputInteractionType(m.GetGenericArguments()[0]);
             }
             if(type=="InputSystem.InputSystem"&&name is "RegisterBindingComposite" or "TryGetBindingComposite"||
+                type is "InputSystem.Utilities.Vector2MagnitudeComparer" or "InputSystem.Utilities.Vector3MagnitudeComparer"||
                 type.StartsWith("InputSystem.InputBindingComposite",StringComparison.Ordinal)&&name!="GetExpectedControlLayoutName"){
                 UsesInputComposites=true;
                 if(type=="InputSystem.InputSystem"&&m.IsGenericMethod)InputCompositeType(m.GetGenericArguments()[0]);

@@ -228,12 +228,18 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/video/#fit-a-video');
+        assert.equal(await feature.getAttribute('href'),'/touch/#run-the-unity-touch-samples');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
+        await one('.touch-cadence').waitFor();
+        assert.equal(page.url(),origin+'/touch/#run-the-unity-touch-samples');
+        assert.equal(await one('.touch-cadence tbody tr').count(),5);
+        assert(await one('.touch-cadence').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+        assert(await one('.touch-cadence tr:first-child .touch-tail').evaluate(el=>el.getBoundingClientRect().width>=35));
+        await snap('touch-cadence',one('.touch-cadence'));
+        await go('/video/#fit-a-video');
         await one('[data-movie-fit]').waitFor();
-        assert.equal(page.url(),origin+'/video/#fit-a-video');
         await go('/cameras/#track-markers-in-a-camera');
         {
             const diagram=one('[data-lookout]');

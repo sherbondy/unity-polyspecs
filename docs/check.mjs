@@ -184,7 +184,7 @@ assert(get('/input/index.html').includes('data-pointer-record')&&get('/input/ind
     assert.equal(shelf.comparison.reference,shelf.comparison.simulator);
 }
 {
-    for(const [name,guide,n,count] of [['landfall','local-assets',116,88],['lookout','cameras',368,380],['lifeline','async',18,26],['reel','video',54,120],['projector','video',28,59]]){
+    for(const [name,guide,n,count] of [['landfall','local-assets',116,88],['lookout','cameras',368,380],['lifeline','async',18,26],['reel','video',54,120],['projector','video',28,59],['digitizer','input-recording',162,347]]){
         const path='/reports/'+name+'.json',evidence=json(path);
         assert(get('/'+guide+'/index.html').includes(path));
         assert.equal(evidence.unity,'6000.7.1f1');
@@ -193,6 +193,13 @@ assert(get('/input/index.html').includes('data-pointer-record')&&get('/input/ind
         assert.equal(evidence.comparison.reference,evidence.comparison.simulator);
     }
     assert(get('/cameras/index.html').includes('data-lookout='));
+    const fingerPage=get('/touch/index.html'),sample=json('/reports/contact.json');
+    assert.equal(sample.comparison.checks,31);
+    assert.equal(sample.comparison.count,39);
+    assert(fingerPage.includes('/reports/contact.json')&&fingerPage.includes('/reports/touch-samples.json'));
+    assert.equal(fingerPage.split('class="touch-tail"').length-1,5);
+    assert(get('/input-recording/index.html').includes('/examples/DigitizerTrial.cs.txt'));
+
     const movies=get('/video/index.html');
     assert(movies.includes('data-movie-fit=')&&movies.includes('/assets/movies.js'));
     assert(movies.includes('/examples/ProjectorTrial.cs.txt')&&movies.includes('/examples/ReelTrial.cs.txt'));
@@ -265,7 +272,7 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/video/#fit-a-video" aria-label="Compare six ways to fit a video on a game screen"'));
+    assert(get('/index.html').includes('href="/touch/#run-the-unity-touch-samples" aria-label="Run Unity’s five Touch Samples scenes with hand rays"'));
     const bundles=get('/asset-bundles/index.html');
     assert(bundles.includes('data-gantry')&&bundles.includes('data-g-step=\"5\"'));
     const physics=get('/physics/index.html');

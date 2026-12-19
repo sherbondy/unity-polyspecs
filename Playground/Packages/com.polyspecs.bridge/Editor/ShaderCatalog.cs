@@ -11,10 +11,17 @@ namespace PolySpecs.Editor
             "CanUseSpriteAtlas","ForceNoShadowCasting","PerformanceChecks","UniversalMaterialType"
         };
 
-        static JObject MaterialTags(Material material)
+        string[] ReplacementTags;
+        internal void CaptureReplacementTags(System.Collections.Generic.IEnumerable<string> literalTags)
+        {
+            var keys=new System.Collections.Generic.SortedSet<string>(ShaderTags,System.StringComparer.Ordinal);
+            keys.UnionWith(literalTags);
+            ReplacementTags=new string[keys.Count];keys.CopyTo(ReplacementTags);
+        }
+        JObject MaterialTags(Material material)
         {
             var tags=new JObject();
-            foreach(var key in ShaderTags){
+            foreach(var key in ReplacementTags??ShaderTags){
                 string value=material.GetTag(key,false,"");
                 if(!string.IsNullOrEmpty(value))tags[key.ToLowerInvariant()]=value;
             }
@@ -23,7 +30,7 @@ namespace PolySpecs.Editor
 
         // Snapshot the selected platform's shader metadata, independently
         // from the single Lens surface that can actually be drawn.
-        static void IncludeShaderInfo(JObject catalog,Shader shader)
+        void IncludeShaderInfo(JObject catalog,Shader shader)
         {
             if(!shader||catalog[shader.name]!=null)return;
             var properties=new JArray();
@@ -55,15 +62,29 @@ namespace PolySpecs.Editor
                 var passes=new JArray();
                 for(int i=0;i<preview.passCount;i++)passes.Add(preview.GetPassName(i));
                 var lightMode=preview.passCount==0?"":shader.FindPassTagValue(0,new ShaderTagId("LightMode")).name;
-                catalog[shader.name]=new JObject{
+                JArray subs=null;
+                if(ReplacementTags!=null){
+                    subs=new JArray();
+                    for(int i=0;i<shader.subshaderCount;i++){
+                        var tags=new JObject();
+                        foreach(var key in ReplacementTags){
+                            string value=shader.FindSubshaderTagValue(i,new ShaderTagId(key)).name;
+                            if(!string.IsNullOrEmpty(value))tags[key.ToLowerInvariant()]=value;
+                        }
+                        subs.Add(tags);
+                    }
+                }
+                var descriptor=new JObject{
                     {"main",string.IsNullOrEmpty(lightMode)?"srpdefaultunlit":lightMode.ToLowerInvariant()},
                     {"queue",shader.renderQueue},{"passes",passes},{"tags",MaterialTags(preview)},
                     {"textures",new JArray(preview.GetTexturePropertyNames())},{"props",properties},
                     {"gi",(int)preview.globalIlluminationFlags}
                 };
+                if(subs!=null)descriptor["subshaders"]=subs;
+                catalog[shader.name]=descriptor;
             }finally{UnityEngine.Object.DestroyImmediate(preview);}
         }
-        static void IncludeMaterialInfo(JObject entry,Material material)
+        void IncludeMaterialInfo(JObject entry,Material material)
         {
             entry["tags"]=MaterialTags(material);
             if(material.enableInstancing)entry["instanced"]=true;

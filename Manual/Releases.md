@@ -1,10 +1,10 @@
 # Current release
 
-PolySpecs 0.54.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
+PolySpecs 0.55.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
 
-[Play a video](Movies.md) from a clip, a file or an HTTPS server. Use a material, a render texture or a camera plane. [Compare the six fit modes](Movies.md#fit-a-video) before you choose a screen shape.
+[Run Unity’s Touch Samples](Touch.md#run-the-unity-touch-samples) with two hand rays. Draw a stroke, jump, swipe into a bin and hit a timed target. The five-scene replay compares 31 checks and 39 readings against Play Mode. [Record pen and touch input](InputRecording.md#record-a-touchscreen-or-pen) to replay the same contacts on a second device.
 
-[Check playback](Movies.md#check-a-build) with two signed examples. Reel and Projector compare 179 readings across independent players, audio settings, seeking, loops, source changes and offline playback. The Simulator also checks pixels at the edge and center of the fitted frame.
+Use [Phrasebook](Device.md#check-the-keyboard-in-both-ui-systems) to compare uGUI and UI Toolkit on SPECS. Turn on the [sustained frame test](Performance.md#time-ten-minutes-on-glasses) to check a ten-minute play session. The keyboard and sustained timing still need physical tests.
 
 ## Compatibility at a glance
 
@@ -12,9 +12,9 @@ PolySpecs 0.54.0 includes the Unity bridge, XR integration and 22 editable sampl
 
 Top priorities include [2D physics](Physics.md#read-the-comparisons) · [Happy Harvest](Projects.md#happy-harvest) · [On-device frame times](Device.md#record-useful-evidence).
 
-Unity 6000.7.1f1 passed 213 [Edit Mode](../Validation/edit-mode.json) and 73 [Play Mode](../Validation/play-mode.json) checks. The 22 signed [Arcade builds](../Validation/arcade.json) range from 0.95 to 2.24 MB. The benchmark also includes results from earlier Unity versions.
+Unity 6000.7.1f1 passed 221 [Edit Mode](../Validation/edit-mode.json) and 74 [Play Mode](../Validation/play-mode.json) checks. The 22 signed [Arcade builds](../Validation/arcade.json) range from 0.95 to 2.24 MB. The benchmark also includes results from earlier Unity versions.
 
-In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.05 fps with native Box2D and 29.79 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 29.97 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged just over 30 fps with a frame p95 of 35.40 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
+In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.05 fps with native Box2D and 29.79 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 29.97 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged 30.02 fps with a frame p95 of 36.16 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
 
 The [Updraft flight](Performance.md#inspect-a-flight) completed three deliveries in the Simulator. It missed the 30 fps average target at **29.01 fps** over 261 intervals. Frame p95 was 37.20 ms, above the 33.3 ms budget. Device performance remains a separate check.
 

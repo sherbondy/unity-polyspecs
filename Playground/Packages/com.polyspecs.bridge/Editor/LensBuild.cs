@@ -35,6 +35,8 @@ namespace PolySpecs.Editor
         {
             if(options==null)throw new ArgumentNullException(nameof(options));
             ContentPages.Validate(options,report);
+            if(options.frameTestSeconds!=0&&(options.frameTestSeconds<15||options.frameTestSeconds>3600||options.mode!=BuildMode.Standalone))
+                report.Error("PS490","Frame test","Use a standalone build and 15–3600 seconds, or set frameTestSeconds to zero.");
             if(!Regex.IsMatch(options.packageId??"",@"\A[a-z][a-z0-9]*(\.[a-z][a-z0-9]*){2,}\z"))
                 report.Error("PS300","Package ID","Use a lowercase reverse DNS package id with at least three segments.");
             if(!Regex.IsMatch(options.version??"",@"\A[0-9]+\.[0-9]+\.[0-9]+\z"))
@@ -1180,6 +1182,10 @@ namespace PolySpecs.Editor
                 }
                 js.AppendLine("};");
             }
+            if(!live&&options.frameTestSeconds>0){
+                js.AppendLine(Source("frameWindow.js"));
+                js.Append("polyConfig.frameTestSeconds=").Append(options.frameTestSeconds).AppendLine(";");
+            }
             js.AppendLine("polyHost(polyConfig,"+library+",polyTracks,polyExtension,"+(tracking?"polyHands":"null")+","+navigation+(imageLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary+","+clothLibrary+","+planarLibrary+","+imageLibrary:planarLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary+","+clothLibrary+","+planarLibrary:clothLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary+","+clothLibrary:archiveLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary+","+archiveLibrary:pluginLibrary!="null"?","+fontLibrary+","+computeLibrary+","+pluginLibrary:computeLibrary!="null"?","+fontLibrary+","+computeLibrary:faces?","+fontLibrary:"")+");");
             File.WriteAllText(Path.Combine(assets,"Bridge.js"),js.ToString(),new UTF8Encoding(false));
             report.sourceBytes=Directory.GetFiles(project,"*",SearchOption.AllDirectories).Sum(f=>new FileInfo(f).Length);
@@ -1307,6 +1313,7 @@ namespace PolySpecs.Editor
             opts.managedPackages=managed.Values<string>().ToArray();
             opts.profileFrames=bool.Parse(Option("-polyProfileFrames","false"));
             opts.recordFrameIntervals=bool.Parse(Option("-polyRecordFrameIntervals","false"));
+            opts.frameTestSeconds=int.Parse(Option("-polyFrameTestSeconds","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.apiUsageFrame=int.Parse(Option("-polyApiUsageFrame","0"),System.Globalization.CultureInfo.InvariantCulture);
             opts.drawGizmos=bool.Parse(Option("-polyDrawGizmos","false"));
             opts.additionalScenes=Option("-polyAdditionalScenes","").Split(new[]{';'},StringSplitOptions.RemoveEmptyEntries);

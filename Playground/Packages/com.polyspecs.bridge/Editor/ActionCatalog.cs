@@ -21,7 +21,7 @@ namespace PolySpecs.Editor
         public ActionCatalog(BuildReport target)=>report=target;
         static readonly Regex HandPath=new Regex(@"^<(XRHandDevice|TrackedDevice|HandInteraction|HandInteractionPoses|MetaAimHand|XRController|HoloLensHand|KHRSimpleController|XRHMD|HandheldARInputDevice|EyeGaze|AndroidMouseInteraction)>(?:\{(?:Left|Right)Hand\})?/",RegexOptions.IgnoreCase);
         static readonly Regex OtherPath=new Regex(@"^<(Pointer|Mouse|Touchscreen|Gamepad|Keyboard|Pen|Joystick|TouchscreenGestureInputController)>/",RegexOptions.IgnoreCase);
-        static readonly Regex SearchPath=new Regex(@"^(?:\*|<(?:Gamepad|Mouse|Keyboard|Touchscreen|Pointer|XInputController|SwitchProControllerHID|DualShock(?:3|4)?Gamepad(?:HID)?|DualSenseGamepadHID)>)(?:\{[^}]+\})*/",RegexOptions.IgnoreCase);
+        static readonly Regex SearchPath=new Regex(@"^(?:\*|<(?:Gamepad|Mouse|Pen|Keyboard|Touchscreen|Pointer|XInputController|SwitchProControllerHID|DualShock(?:3|4)?Gamepad(?:HID)?|DualSenseGamepadHID)>)(?:\{[^}]+\})*/",RegexOptions.IgnoreCase);
         static readonly Regex Composite=new Regex(@"^(1DAxis|Axis|2DVector|Dpad|3DVector|Vector3Fallback|QuaternionFallback|ButtonFallback|IntegerFallback|OneModifier|TwoModifiers|ButtonWithOneModifier|ButtonWithTwoModifiers)(\([^()]*\))?$",RegexOptions.IgnoreCase);
         static readonly Regex Processor=new Regex(@"^(AxisDeadzone|StickDeadzone|Clamp|Normalize|NormalizeVector2|NormalizeVector3|Invert|InvertVector2|InvertVector3|Scale|ScaleVector2|ScaleVector3)$",RegexOptions.IgnoreCase);
         static readonly Regex Behavior=new Regex(@"^(Hold|Tap|SlowTap|Press|MultiTap|Sector)$",RegexOptions.IgnoreCase);

@@ -53,9 +53,21 @@ function polyInputComposites(M,S,processors,read,magnitude,available,settings){
             if(!entry.observed&&strongest<=0)return null;
             entry.observed=true;
         }
-        return {value,used,strength:strength<0?1:strength};
+        return {value,used,strength:strength<0?1:strength,unmeasured:strength<0};
+    }
+    // The package compares squared float lengths. Ties (also unordered
+    // comparisons with NaN) leave the earlier control selected.
+    function compareMagnitude(dim,left,right){
+        const f=Math.fround;
+        function squared(v){
+            const xy=f(f(v.x*v.x)+f(v.y*v.y));
+            return dim===3?f(xy+f(v.z*v.z)):xy;
+        }
+        const a=squared(left),b=squared(right);
+        return a>b?1:a<b?-1:0;
     }
     function compare(spec,comparer,left,right){
+        if(spec?.magnitude)return compareMagnitude(spec.magnitude,left,right)>0;
         if(spec?.comparer==null)return left>right||Number.isNaN(right)&&!Number.isNaN(left);
         const target=spec.struct?S.ref([M.copy(comparer)],0):comparer;
         return S.run(spec.comparer,[target,M.copy(left),M.copy(right)])>0;
@@ -123,6 +135,7 @@ function polyInputComposites(M,S,processors,read,magnitude,available,settings){
     }
     function call(type,name,x,args,generic,bindings,target){
         const [a,b]=args;
+        if(name==='Compare')return compareMagnitude(type==='InputSystem.Utilities.Vector2MagnitudeComparer'?2:3,a,b);
         if(name==='RegisterBindingComposite')return generic?install(generic,a):install(a,b);
         if(name==='TryGetBindingComposite'||name==='GetExpectedControlLayoutName'){
             if(!a||name==='GetExpectedControlLayoutName'&&!b)fail('Provide a composite and part.','ArgumentNullException');
