@@ -1,6 +1,6 @@
 {
   "name": "PolySpecs.Checks.Editor",
-  "references": ["PolySpecs", "PolySpecs.Editor", "UnityEngine.UI", "Unity.InputSystem"],
+  "references": ["PolySpecs", "PolySpecs.Editor", "UnityEngine.UI", "Unity.TextMeshPro", "Unity.InputSystem"],
   "includePlatforms": ["Editor"],
   "optionalUnityReferences": ["TestAssemblies"],
   "overrideReferences": true,

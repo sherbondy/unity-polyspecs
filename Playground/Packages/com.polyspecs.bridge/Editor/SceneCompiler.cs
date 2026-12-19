@@ -505,7 +505,25 @@ namespace PolySpecs.Editor
                     var codes=Enum.GetValues(typeof(UnityEngine.InputSystem.Key)).Cast<UnityEngine.InputSystem.Key>();
                     var keys=new JObject();
                     foreach(var code in codes)keys[((int)code).ToString(System.Globalization.CultureInfo.InvariantCulture)]=code.ToString();
+                    // Aliases such as LeftApple have no guaranteed ToString order.
+                    foreach(var key in new[]{UnityEngine.InputSystem.Key.LeftMeta,UnityEngine.InputSystem.Key.RightMeta,
+                        UnityEngine.InputSystem.Key.RightAlt}){
+                        keys[((int)key).ToString(System.Globalization.CultureInfo.InvariantCulture)]=
+                            key==UnityEngine.InputSystem.Key.RightAlt?"RightAlt":key==UnityEngine.InputSystem.Key.LeftMeta?"LeftMeta":"RightMeta";
+                    }
                     data["keyNames"]=keys;
+                }
+                if(scripts.UsesKeyIndex||scripts.UsesKeyLabels){
+                    // The logical keyboard uses the project's layout, independent
+                    // of the developer's active hardware keyboard and language.
+                    var layout=UnityEngine.InputSystem.InputSystem.LoadLayout<UnityEngine.InputSystem.Keyboard>();
+                    var labels=new JObject();
+                    foreach(var control in layout.controls){
+                        var name=control.name.ToString();
+                        if(string.IsNullOrEmpty(name)||name.Contains("/"))continue;
+                        labels[name.ToLowerInvariant()]=new JArray(name,control.displayName??name,control.shortDisplayName);
+                    }
+                    data["keyLayout"]=labels;
                 }
                 if(playerMaps.Count!=0||scripts.UsesPlayers||scripts.Creates("InputSystem.PlayerInput"))data["players"]=true;
                 if(scripts.UsesProjectActions||inputs.data.Count!=0){
@@ -547,6 +565,7 @@ namespace PolySpecs.Editor
                     data["inputSettings"]=ActionCatalog.Settings();
                 }
                 if((scripts.UsesHands||inputs.hands)&&data["xr"]==null)data["xr"]=new JObject{{"hands",true}};
+                if(scripts.UsesTextEvents)data["textEvents"]=true;
                 if(scripts.UsesSoftInput){
                     data["keyboard"]=data["ui"]=true;
                     report.Warn("PS334","Software keyboard","SPECS provides text, selection and edit callbacks. The floating keyboard has no screen rectangle. Appearance, correction and IME placement are host controlled.");

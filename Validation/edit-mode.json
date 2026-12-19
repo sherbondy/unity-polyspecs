@@ -335,6 +335,26 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.LiveTextChecks.CursorAndCharacterLimitsPreserveSurrogatePairs",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.LiveTextChecks.SingleLineAndMultilineUseDifferentLineBreakRules",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.LiveTextChecks.TmpCustomValidationPreservesRefEditsWithoutDoubleInsertion",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.LiveTextChecks.TmpRegexUsesTheInstalledFilterAndDoesNotEditTheCurrentValue",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.LiveTextChecks.UguiDelegateIsCalledOncePerCharacterByTheInstalledSetter",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.MathematicsChecks.BothConversionDirectionsCompileFromEngineOperators(\"Cell\")",
       "result": "Passed"
     },

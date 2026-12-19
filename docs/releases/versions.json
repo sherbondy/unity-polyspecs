@@ -206,9 +206,14 @@
   },
   "0.42.0": {
     "title": "Grid games, compiled loops and shared storage",
-    "source": "496952d01060bb2fa4a603e49afdeaf53054a03b"
+    "source": "496952d01060bb2fa4a603e49afdeaf53054a03b",
+    "archive": "e12d672814c663cea3aba55c3c3d01e521c8e992"
   },
   "0.43.0": {
-    "title": "Tabletop placement and persistent anchors"
+    "title": "Tabletop placement and persistent anchors",
+    "source": "e12d672814c663cea3aba55c3c3d01e521c8e992"
+  },
+  "0.44.0": {
+    "title": "Text composition, live editing and the Input System"
   }
 }

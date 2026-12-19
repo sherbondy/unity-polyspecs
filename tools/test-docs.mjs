@@ -1119,6 +1119,14 @@ async function render(browser,width,height){
         await inspect('surface-multiple','play');
         await stage.selectOption({label:'Anchor storage with startup'});
         await inspect('surface-cycle');
+        await run.selectOption({label:'Keyboard and text'});
+        await inspect('composition','play');
+        await stage.selectOption({label:'Read 126 keys'});
+        await inspect('keylayout','browse');
+        await stage.selectOption({label:'Validate three fields'});
+        await inspect('badge','play');
+        await stage.selectOption({label:'All TMP intervals'});
+        await inspect('badge');
         await run.selectOption({label:'PhysicsExamples2D'});
         assert.equal(await stage.locator('option').count(),94);
         assert.equal(await gallery.locator('[data-stage-label]').textContent(),'Scene');
@@ -1129,6 +1137,50 @@ async function render(browser,width,height){
         await inspect('rally-native');
         assert.equal(await stage.locator('option').count(),8);
         assert.equal(await gallery.locator('[data-stage-label]').textContent(),'Stage');
+    }
+    {
+        await go('/composition/#follow-a-word');
+        const demo=one('[data-typing]'),range=demo.locator('input');
+        const ref=JSON.parse(readFileSync('Validation/composition.json'));
+        const check=async i=>{
+            const f=ref.frames[i];
+            assert.equal(await range.inputValue(),String(i+1));
+            for(const [k,col] of [['draft','composing'],['value','committed'],['total','combined']])
+                assert.equal(await demo.locator('[data-'+k+']').textContent(),f[col]||'—');
+        };
+        await check(3);
+        await demo.locator('[data-step]').click();
+        await check(4);
+        await demo.locator('[data-back]').click();
+        await check(3);
+        await demo.locator('[data-jump="13"]').click();
+        await check(13);
+        assert.equal(await demo.locator('[data-current]').textContent(),'Cancel');
+        await range.press('Home');
+        await check(0);
+        assert(await demo.locator('[data-back]').isDisabled());
+        for(let i=1;i<ref.frames.length;i++){await range.press('ArrowRight');await check(i)}
+        assert(await demo.locator('[data-step]').isDisabled());
+        await demo.locator('[data-jump="10"]').click();
+        await snap('composition-',demo);
+        const search=one('[data-keys]'),filter=search.locator('[data-key-query]'),select=search.locator('select');
+        assert.equal(await select.locator('option').count(),126);
+        assert.equal(await search.locator('[data-binding]').textContent(),'<Keyboard>/leftShift');
+        await filter.fill('missing key');
+        assert(await select.isDisabled());
+        assert(await search.locator('[data-found]').isHidden());
+        await filter.fill('shift');
+        assert.equal(await select.locator('option').count(),2);
+        await select.selectOption({value:'52'});
+        await search.locator('[data-copy]').click();
+        assert.equal(await page.evaluate(()=>window.copiedByDocs),'<Keyboard>/rightShift');
+        await filter.fill('F12');
+        assert.equal(await search.locator('[data-binding]').textContent(),'<Keyboard>/f12');
+        await filter.fill('<Keyboard>/mediaPlayPause');
+        assert.equal(await search.locator('[data-control]').textContent(),'Key 124 · /Keyboard/mediaPlayPause');
+        await snap('keyboard-',search);
+        await filter.fill('');
+        assert.equal(await select.locator('option').count(),126);
     }
     {
         await go('/text-input/#compare-the-two-text-modes');

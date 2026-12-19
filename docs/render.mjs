@@ -11,7 +11,7 @@ for(const [name,f] of Object.entries({csharp,javascript,bash,json}))hljs.registe
 const md=new MarkdownIt({html:false,linkify:false});
 export const slug=x=>x.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 export const manual={
-    Start:'/start/',Arcade:'/arcade/',Lightwell:'/lightwell/',Tabletop:'/tabletop/',Install:'/install/',Author:'/author/',Objects:'/objects/',LocalAssets:'/local-assets/',AssetBundles:'/asset-bundles/',Compute:'/compute/',Async:'/async/',GPU:'/gpu/',Generation:'/generation/',Workflow:'/workflow/',Hands:'/hands/',UI:'/ui/',Toolkit:'/toolkit/',Forms:'/forms/',Animation:'/animation/',Humanoid:'/humanoid/',Playables:'/playables/',Navigation:'/navigation/',Terrain:'/terrain/',Cameras:'/cameras/',Volumes:'/volumes/',RendererFeatures:'/renderer-features/',Text:'/text-input/',Rendering:'/rendering/',Effects:'/effects/',Physics:'/physics/',Cloth:'/cloth/',Panels:'/2d/',Sprites:'/sprites/',Projects:'/projects/',Rig:'/rigs/',Controls:'/controls/',Performance:'/performance/',Input:'/input/',Rebinding:'/rebinding/',Touch:'/touch/',Usage:'/usage/',
+    Start:'/start/',Arcade:'/arcade/',Lightwell:'/lightwell/',Tabletop:'/tabletop/',Install:'/install/',Author:'/author/',Objects:'/objects/',LocalAssets:'/local-assets/',AssetBundles:'/asset-bundles/',Compute:'/compute/',Async:'/async/',GPU:'/gpu/',Generation:'/generation/',Workflow:'/workflow/',Hands:'/hands/',UI:'/ui/',Toolkit:'/toolkit/',Forms:'/forms/',Animation:'/animation/',Humanoid:'/humanoid/',Playables:'/playables/',Navigation:'/navigation/',Terrain:'/terrain/',Cameras:'/cameras/',Volumes:'/volumes/',RendererFeatures:'/renderer-features/',Text:'/text-input/',Composition:'/composition/',Rendering:'/rendering/',Effects:'/effects/',Physics:'/physics/',Cloth:'/cloth/',Panels:'/2d/',Sprites:'/sprites/',Projects:'/projects/',Rig:'/rigs/',Controls:'/controls/',Performance:'/performance/',Input:'/input/',Rebinding:'/rebinding/',Touch:'/touch/',Usage:'/usage/',
     Audio:'/audio/',Packages:'/packages/',NativePlugins:'/native-plugins/',Requests:'/requests/',Interop:'/interop/',Player:'/play/',Device:'/device/',Build:'/build/',Compatibility:'/support/',Benchmark:'/benchmark/',Releases:'/releases/',
     '../SECURITY':'/security/'
 };
@@ -20,6 +20,8 @@ export function route(href){
     if(href==='https://github.com/sherbondy/unity-polyspecs/releases')return '/archive/';
     // A relative link opens the evidence in the same Git tree as the
     // guide. Serve the identical file from the packaged manual too.
+    if(href==='../Validation/composition.json')return '/reports/composition-reference.json';
+    if(href==='../Validation/Runtime/BadgeValidator.cs')return '/examples/BadgeValidator.cs.txt';
     if(href==='../Validation/Fixtures/touches/reference.json')return '/reports/touch-reference.json';
     if(href==='../Validation/simulator/breakwater.json')return '/reports/arcade/breakwater.json';
     if(href==='../Validation/simulator/pictures.json')return '/reports/pictures-simulator.json';

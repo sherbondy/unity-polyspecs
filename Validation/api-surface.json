@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "4979c410c640a0b0d8b2662ee4a5140f5b3c0971752e8966114a3f9a3f778f92",
+  "sourcesSha256": "c4f508d70788611a2198d27fca6a0d42ab4efa168a58a162cf474e8218d7cbca",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 13121,
-      "matchingNameUnused": 12734
+      "matchingName": 13198,
+      "matchingNameUnused": 12811
     },
     ".NET": {
       "methods": 24194,
@@ -20755,12 +20755,52 @@
         2
       ],
       "members": {
+        "FindKeyOnCurrentKeyboardLayout": [
+          1,
+          0,
+          0
+        ],
+        "OnIMECompositionChanged": [
+          1,
+          0,
+          0
+        ],
+        "OnTextInput": [
+          1,
+          0,
+          0
+        ],
+        "SetIMECursorPosition": [
+          1,
+          0,
+          0
+        ],
+        "SetIMEEnabled": [
+          1,
+          0,
+          0
+        ],
+        "add_onIMECompositionChange": [
+          1,
+          0,
+          0
+        ],
+        "add_onTextInput": [
+          1,
+          0,
+          0
+        ],
         "get_Item": [
           1,
           1,
           1
         ],
         "get_aKey": [
+          1,
+          0,
+          0
+        ],
+        "get_allKeys": [
           1,
           0,
           0
@@ -20780,12 +20820,37 @@
           0,
           0
         ],
+        "get_backquoteKey": [
+          1,
+          0,
+          0
+        ],
+        "get_backslashKey": [
+          1,
+          0,
+          0
+        ],
         "get_backspaceKey": [
           1,
           0,
           0
         ],
         "get_cKey": [
+          1,
+          0,
+          0
+        ],
+        "get_capsLockKey": [
+          1,
+          0,
+          0
+        ],
+        "get_commaKey": [
+          1,
+          0,
+          0
+        ],
+        "get_contextMenuKey": [
           1,
           0,
           0
@@ -20880,6 +20945,11 @@
           0,
           0
         ],
+        "get_equalsKey": [
+          1,
+          0,
+          0
+        ],
         "get_escapeKey": [
           1,
           0,
@@ -20900,7 +20970,67 @@
           0,
           0
         ],
+        "get_f13Key": [
+          1,
+          0,
+          0
+        ],
+        "get_f14Key": [
+          1,
+          0,
+          0
+        ],
+        "get_f15Key": [
+          1,
+          0,
+          0
+        ],
+        "get_f16Key": [
+          1,
+          0,
+          0
+        ],
+        "get_f17Key": [
+          1,
+          0,
+          0
+        ],
+        "get_f18Key": [
+          1,
+          0,
+          0
+        ],
+        "get_f19Key": [
+          1,
+          0,
+          0
+        ],
         "get_f1Key": [
+          1,
+          0,
+          0
+        ],
+        "get_f20Key": [
+          1,
+          0,
+          0
+        ],
+        "get_f21Key": [
+          1,
+          0,
+          0
+        ],
+        "get_f22Key": [
+          1,
+          0,
+          0
+        ],
+        "get_f23Key": [
+          1,
+          0,
+          0
+        ],
+        "get_f24Key": [
           1,
           0,
           0
@@ -20970,12 +21100,27 @@
           0,
           0
         ],
+        "get_imeSelected": [
+          1,
+          0,
+          0
+        ],
+        "get_insertKey": [
+          1,
+          0,
+          0
+        ],
         "get_jKey": [
           1,
           0,
           0
         ],
         "get_kKey": [
+          1,
+          0,
+          0
+        ],
+        "get_keyboardLayout": [
           1,
           0,
           0
@@ -20990,7 +21135,22 @@
           0,
           0
         ],
+        "get_leftAppleKey": [
+          1,
+          0,
+          0
+        ],
         "get_leftArrowKey": [
+          1,
+          0,
+          0
+        ],
+        "get_leftBracketKey": [
+          1,
+          0,
+          0
+        ],
+        "get_leftCommandKey": [
           1,
           0,
           0
@@ -21010,7 +21170,17 @@
           0,
           0
         ],
+        "get_leftWindowsKey": [
+          1,
+          0,
+          0
+        ],
         "get_mKey": [
+          1,
+          0,
+          0
+        ],
+        "get_minusKey": [
           1,
           0,
           0
@@ -21020,7 +21190,122 @@
           0,
           0
         ],
+        "get_numLockKey": [
+          1,
+          0,
+          0
+        ],
+        "get_numpad0Key": [
+          1,
+          0,
+          0
+        ],
+        "get_numpad1Key": [
+          1,
+          0,
+          0
+        ],
+        "get_numpad2Key": [
+          1,
+          0,
+          0
+        ],
+        "get_numpad3Key": [
+          1,
+          0,
+          0
+        ],
+        "get_numpad4Key": [
+          1,
+          0,
+          0
+        ],
+        "get_numpad5Key": [
+          1,
+          0,
+          0
+        ],
+        "get_numpad6Key": [
+          1,
+          0,
+          0
+        ],
+        "get_numpad7Key": [
+          1,
+          0,
+          0
+        ],
+        "get_numpad8Key": [
+          1,
+          0,
+          0
+        ],
+        "get_numpad9Key": [
+          1,
+          0,
+          0
+        ],
+        "get_numpadDivideKey": [
+          1,
+          0,
+          0
+        ],
+        "get_numpadEnterKey": [
+          1,
+          0,
+          0
+        ],
+        "get_numpadEqualsKey": [
+          1,
+          0,
+          0
+        ],
+        "get_numpadMinusKey": [
+          1,
+          0,
+          0
+        ],
+        "get_numpadMultiplyKey": [
+          1,
+          0,
+          0
+        ],
+        "get_numpadPeriodKey": [
+          1,
+          0,
+          0
+        ],
+        "get_numpadPlusKey": [
+          1,
+          0,
+          0
+        ],
         "get_oKey": [
+          1,
+          0,
+          0
+        ],
+        "get_oem1Key": [
+          1,
+          0,
+          0
+        ],
+        "get_oem2Key": [
+          1,
+          0,
+          0
+        ],
+        "get_oem3Key": [
+          1,
+          0,
+          0
+        ],
+        "get_oem4Key": [
+          1,
+          0,
+          0
+        ],
+        "get_oem5Key": [
           1,
           0,
           0
@@ -21040,7 +21325,27 @@
           0,
           0
         ],
+        "get_pauseKey": [
+          1,
+          0,
+          0
+        ],
+        "get_periodKey": [
+          1,
+          0,
+          0
+        ],
+        "get_printScreenKey": [
+          1,
+          0,
+          0
+        ],
         "get_qKey": [
+          1,
+          0,
+          0
+        ],
+        "get_quoteKey": [
           1,
           0,
           0
@@ -21055,7 +21360,22 @@
           0,
           0
         ],
+        "get_rightAppleKey": [
+          1,
+          0,
+          0
+        ],
         "get_rightArrowKey": [
+          1,
+          0,
+          0
+        ],
+        "get_rightBracketKey": [
+          1,
+          0,
+          0
+        ],
+        "get_rightCommandKey": [
           1,
           0,
           0
@@ -21075,12 +21395,32 @@
           0,
           0
         ],
+        "get_rightWindowsKey": [
+          1,
+          0,
+          0
+        ],
         "get_sKey": [
           1,
           0,
           0
         ],
+        "get_scrollLockKey": [
+          1,
+          0,
+          0
+        ],
+        "get_semicolonKey": [
+          1,
+          0,
+          0
+        ],
         "get_shiftKey": [
+          1,
+          0,
+          0
+        ],
+        "get_slashKey": [
           1,
           0,
           0
@@ -21131,6 +21471,69 @@
           0
         ],
         "get_zKey": [
+          1,
+          0,
+          0
+        ],
+        "remove_onIMECompositionChange": [
+          1,
+          0,
+          0
+        ],
+        "remove_onTextInput": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.LowLevel.IMECompositionString": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_Count": [
+          1,
+          0,
+          0
+        ],
+        "get_Item": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.LowLevel.ITextInputReceiver": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "OnIMECompositionChanged": [
+          1,
+          0,
+          0
+        ],
+        "OnTextInput": [
           1,
           0,
           0

@@ -255,6 +255,8 @@ export function validation(){
             ['Beacon Atlas','Three stations and Replay','Typed codes in the Lens Studio keyboard simulation with two previews connected to Unity. A separate standalone run verified one typed station.']
         ]],
         ['Input, UI and text',[
+            ['<a href="/composition/">Keyboard and composition</a>','21 edits and 126 controls','<a href="/reports/composition.json">Three fields in Unity’s IME Input scene</a> matched the <a href="/reports/composition-reference.json">Unity reference</a>. Check <a href="/reports/keylayout.json">logical key labels and paths</a> separately from physical keyboard behavior.'],
+            ['<a href="/composition/#choose-a-validator">Validation and focus</a>','Three TMP validators','Compare a <a href="/reports/badge.json">validator asset, pattern and delegate</a> in the Simulator. <a href="/reports/live-entry.json">Paired edits</a> used simulated keyboard callbacks with Unity Play Mode on loopback.'],
             ['<a href="/input/#use-a-generated-action-class">Generated actions</a>','14 checks','<a href="/reports/cockpit.json">Follow two touches</a> through nine samples and cancellation.'],
             ['<a href="/rebinding/#pair-a-local-player">Player pairing</a>','45 player snapshots','<a href="/reports/pairing.json">28 pairing events</a> and four processor results.'],
             ['Multi-touch','3,980 comparisons','<a href="/touch/#replay-a-touch">29 Unity updates</a> including 105 callbacks, two finger holds, short taps and slot reuse. <a href="/reports/glasswing-trace.json">Glasswing</a> tests independent rays, direct pokes, lost tracking, all five pairs and restart.'],

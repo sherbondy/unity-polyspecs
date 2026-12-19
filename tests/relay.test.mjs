@@ -170,6 +170,16 @@ for(const [name,implementation] of [['source',relay],['UPM',bundled]]){
         editor.send({...change,op:'sync',peer,revision:0,value:'stale'});
         editor.send({...change,op:'sync',peer,value:'OK'});
         assert.deepEqual(await host.next(),{v:1,...change,op:'sync',value:'OK'});
+        const extended={...open,request:2,line:'MultiLineNewline',value:'左\n右',anchor:3,focus:1};
+        editor.send({...extended,unused:'filtered'});
+        assert.equal((await host.next()).op,'close');
+        assert.deepEqual(await host.next(),{v:1,t:'text',op:'open',e:4,request:2,
+            line:'MultiLineNewline',layout:'Text',value:'左\n右',selectAll:true,anchor:3,focus:1});
+        const select={...change,request:2,anchor:3,focus:0,value:'左\n右'};
+        host.send({...select,peer:9999,extra:'filtered'});
+        assert.deepEqual(await editor.next(),{v:1,...select,peer});
+        editor.send({...select,op:'sync',peer,focus:3});
+        assert.deepEqual(await host.next(),{v:1,...select,op:'sync',focus:3});
         snapshot(5);
         assert.equal((await host.next()).op,'close');
         assert.equal((await host.next()).e,5);

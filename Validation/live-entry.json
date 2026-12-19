@@ -1,0 +1,48 @@
+{
+  "scene": "Beacon Atlas",
+  "unity": "6000.7.1f1",
+  "runner": "Unity Play Mode and the bundled Play to Lens client in Node.js",
+  "transport": "Loopback only",
+  "input": "Synthetic right index poke and simulated keyboard callbacks",
+  "signatureVerified": true,
+  "packageBytes": 980576,
+  "hardware": false,
+  "cases": [
+    {
+      "mode": "keyboard",
+      "encrypted": false,
+      "sceneCount": 1,
+      "updates": 72,
+      "opened": 3,
+      "closed": 3,
+      "validated": true,
+      "linked": 3,
+      "replay": true
+    },
+    {
+      "mode": "multiline",
+      "sceneCount": 1,
+      "updates": 32,
+      "opened": 1,
+      "changes": 3,
+      "submits": 0,
+      "ends": 1,
+      "selection": true,
+      "composition": true,
+      "filtered": true,
+      "newline": true
+    },
+    {
+      "mode": "badge",
+      "sceneCount": 1,
+      "updates": 43,
+      "opened": 2,
+      "closed": 2,
+      "changes": 2,
+      "submits": 1,
+      "ends": 1,
+      "validations": 10,
+      "readOnly": true
+    }
+  ]
+}

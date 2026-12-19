@@ -12,6 +12,38 @@ The default test target is Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, XRI 3.7.0
 
 Use separate projects for the [installed SDK checks](#compare-the-installed-games) in `.work/Unity67/SampleLab` and the individual source comparisons in `.work/SampleLab`. This lets you compare the release tarballs without changing a reference project. `tools/guide-lab.py` uses the installed project by default. Pass `--project .work/SampleLab` to stage or check inputs for the other project.
 
+## Compare keyboard input
+
+Use an isolated copy of Playground with Unity 6000.7.1f1, Input System 6.7.0, uGUI 2.7.0 and TMP Essential Resources. Keep the original Unity package, imported samples and full build folders private. Run the C# files in [Editor](Editor) with Unity Pipeline in batch mode. Use a saved, clean scene and leave the scripts outside Assets.
+
+1. Run [CompositionImport](Editor/CompositionImport.cs). It verifies the IME scene, handler, Rebinding UI actions and save component against the installed package. Copy [CompositionTests](CompositionTests) under Assets. Copy [KeyLayoutProbe](Runtime/KeyLayoutProbe.cs), [BadgeProbe](Runtime/BadgeProbe.cs) and [BadgeValidator](Runtime/BadgeValidator.cs) under Assets.
+2. Run the Play Mode test `PolySpecs.Checks.CompositionChecks`. Compare `Builds/Captures/composition.json` with the [reference](composition.json). It contains 21 steps, 126 key rows and three subscription checks. Keep all labels, including the combined label during cancellation.
+3. Create an Inputs folder at the project root. Copy `CompositionTrace.js`, `KeyLayoutTrace.js`, `BadgeTrace.js` and `ManagedEntries.js` from [Interop](Interop). Run [CompositionTrials](Editor/CompositionTrials.cs), [KeyLayoutTrials](Editor/KeyLayoutTrials.cs) and [BadgeTrials](Editor/BadgeTrials.cs). Each records a separate signed build under Builds.
+4. Open each exported project in Lens Studio. Choose the SPECS Simulator and use the corresponding command below from the repository. Substitute the directory containing PolySpecs.esproj. Close the preview before opening the next project.
+
+```bash
+node tools/accept.mjs "$IME_PROJECT" composition "Text run" "Text concluded"
+node tools/accept.mjs "$KEY_PROJECT" keylayout "Layout run" "Layout concluded"
+node tools/accept.mjs "$BADGE_PROJECT" badge "Badge timing" "Badge concluded"
+node --test tests/composition.test.mjs tests/badge.test.mjs tests/input-proof.test.mjs tests/managed-controls.test.mjs
+```
+
+[IME Input](simulator/composition.json) and [Badge](simulator/badge.json) exercise the real bridge callbacks with a synthetic editor driver. [Key lookup](simulator/keylayout.json) tests logical controls. The separate 6.7 [focus](simulator/ui-selection.json), [dropdown](simulator/ui-choices.json) and [field](simulator/ui-keycaps.json) runs check entry into installed uGUI and TMP methods. The older package comparison keeps its own matching Unity reference. Inspect the full intervals as well as each active window. `node tools/composition.mjs --require-rate` exits with code 2 when either frame-time goal is missed.
+
+### Paired keyboard
+
+Use the disposable project above. Open Beacon Atlas outside Play Mode and run [LiveEntryTrials](Editor/LiveEntryTrials.cs) on loopback with port 7568 free. Set `HOST` to the Project subfolder under the path in `Builds/latest-liveentry.txt`. The generated script contains pairing credentials. Run only your own output.
+
+Enter Play Mode separately for each row. Exit Play Mode after each command. The client runs the bundled bridge with a simulated keyboard. XRI, the original game and field callbacks run in Unity.
+
+| Setup in Play Mode | Command | Expected result |
+| --- | --- | --- |
+| Leave the original scene intact | `node tools/live-check.mjs "$HOST" keyboard` | Three stations, three keyboard sessions and Replay |
+| Run [LiveEntryFields](Editor/LiveEntryFields.cs) | `node tools/live-check.mjs "$HOST" multiline` | Reversed selection, draft, filtered replacement, newline and a single end edit |
+| Run [LiveEntryBadge](Editor/LiveEntryBadge.cs) | `node tools/live-check.mjs "$HOST" badge` | Ten validator calls, one submit, one end edit and keyboard closure on read-only |
+
+Compare the last line with [live-entry.json](live-entry.json). Each run should receive one scene snapshot. The number of visual updates can vary. After testing, exit Play Mode, call `PolySpecs.Editor.PlayToLens.RotateKeys()` and remove the private host. Follow the [device guide](../Manual/Composition.md#check-on-glasses) for a separate physical keyboard check.
+
 ## Reproduce tabletop tracking
 
 The [Tide Bell guide](../Manual/Tabletop.md) describes physical checks. To reproduce the tests without glasses, use a fresh private Unity 6.7 LTS batch project. Keep the original Unity sample assets outside the repository. The setup fails if the private project already exists.

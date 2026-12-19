@@ -84,7 +84,9 @@ function polyTextFields(M,S,input,dirty,enabled,unit){
     function options(e){
         const d=e.entry;
         return {panel:true,label:e.node.id,placeholder:0,text:e.text,mask:d.isPasswordField?mask(d):'',
-            layout:layout(d),selectAll:d.selectAllOnFocus,readOnly:d.isReadOnly};
+            layout:layout(d),keyboardType:d.keyboardType,shouldHideMobileInput:d.hideMobileInput,
+            line:d.multiline&&!d.number&&!d.isPasswordField?'MultiLineNewline':'SingleLine',
+            selectAll:d.selectAllOnFocus,readOnly:d.isReadOnly};
     }
     function synchronize(e,push){
         dirty(e);
@@ -219,7 +221,7 @@ function polyTextFields(M,S,input,dirty,enabled,unit){
         if(!d.isSelectable)d.selectIndex=d.cursorIndex;
         const c=e.node?.control;
         if(c?.edit){
-            const reopen=['isReadOnly','isPasswordField','keyboardType','maskChar'].includes(key);
+            const reopen=['isReadOnly','isPasswordField','keyboardType','maskChar','multiline','hideMobileInput'].includes(key);
             if(reopen&&keyboard.focused(c))keyboard.dispose(c);
             c.edit=options(e);
             if(reopen&&selected(e)){d.waiting=true;connect(e)}
@@ -260,14 +262,15 @@ function polyTextFields(M,S,input,dirty,enabled,unit){
         caption.label.color=colorize(ink);
         box(face,width+pad,0,inner,h,2);
         face.ui.alignment=style.unityTextAlign??r.align??3;
-        const hint=!e.text&&(!focused||!d.hidePlaceholderOnFocus);
-        let text=e.text;
+        const draft=focused&&!d.isPasswordField?n.control?.preedit:null;
+        let text=draft?.value??e.text;
+        const hint=!text&&(!focused||!d.hidePlaceholderOnFocus);
         if(d.isPasswordField)text=mask(d).repeat(text.length);
         face.label.text=e.mixed?'—':hint?d.placeholder:text;
         face.label.color=colorize(ink,hint?.62:1);
         // Glyph advances are approximated here. Preserve complete UTF-16
         // characters in the field even when the caret reaches the right edge.
-        const a=safe(e,d.cursorIndex),b=safe(e,d.selectIndex);
+        const a=draft?.end??safe(e,d.cursorIndex),b=draft?.start??safe(e,d.selectIndex);
         const step=size*.56;
         const lead=Math.max(0,inner-step*text.length)*(face.ui.alignment%3)*.5;
         const pos=Math.min(inner,lead+step*Math.min(a,b));
@@ -281,5 +284,5 @@ function polyTextFields(M,S,input,dirty,enabled,unit){
             n.parts[0].color=colorize(base);
         }
     }
-    return {handles,setup,construct,set,options,call,draw,paint,enter,connect,leave,finish,ended,typed};
+    return {handles,setup,construct,set,options,call,draw,paint,enter,connect,leave,finish,ended,typed,redraw:dirty};
 }

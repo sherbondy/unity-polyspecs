@@ -58,7 +58,7 @@ function polyTextInput(S,usable){
             return multi?m.height<=height+.01:m.width<=width+.01;
         };
         if(fits(0,value.length)){c.first=0;return value}
-        const caret=focused(c)?c.focus:0;
+        const caret=focused(c)?(c.preedit?.end??c.focus):0;
         let lo=focused(c)?Math.min(c.first||0,caret):0,hi=caret;
         while(lo<hi){
             const mid=(lo+hi)>>1;
@@ -78,7 +78,7 @@ function polyTextInput(S,usable){
         const scale=d?.pixelsPerUnit||1,size=d?.fontSize||14;
         const row=d&&S.typography.row(u.face,size,d.fontStyle,scale);
         const line=(row?.step||size*1.2)/scale*(d?.lineSpacing??1);
-        const text=c.edit.mask?c.edit.mask.repeat(c.value.length):c.value;
+        const text=shown(c);
         const rows=[];
         let start=0,offsets=[0],last=0;
         function end(){
@@ -139,12 +139,12 @@ function polyTextInput(S,usable){
         }
         const u=label?.ui;
         if(!u?.legacy||label.dead||!label.label)return;
-        const lo=Math.min(c.anchor,c.focus),hi=Math.max(c.anchor,c.focus);
+        const lo=c.preedit?.start??Math.min(c.anchor,c.focus),hi=c.preedit?.end??Math.max(c.anchor,c.focus);
         const selecting=hi>lo;
         const col=selecting?d.selectionColor:d.customCaretColor?d.caretColor:null;
         const base=label.label.color;
         const components=col||[base.r,base.g,base.b,base.a];
-        const stamp=[c.value,c.first,lo,hi,d.mask,d.caretWidth,u.fontRevision,...label.rect,...components];
+        const stamp=[shown(c),c.first,lo,hi,d.mask,d.caretWidth,u.fontRevision,...label.rect,...components];
         if(!entry.stamp||stamp.some((v,i)=>v!==entry.stamp[i])){
             entry.stamp=stamp;entry.blink=S.time.unscaledTime;
             const vertices=[],indices=[],rows=fieldRows(c);
@@ -300,17 +300,35 @@ function polyTextInput(S,usable){
         if(label&&label.ui)label.ui.plain=true;
         paint(c);
     }
+    // Composition changes the displayed span, never the committed value.
+    // Listeners can still observe or replace the original value while editing.
+    function preedit(c,text,start,end){
+        if(!text||c.edit.mask){
+            if(!c.preedit)return;
+            c.preedit=null;
+        }else{
+            const a=boundary(c.value,start??Math.min(c.anchor,c.focus));
+            const b=boundary(c.value,end??Math.max(c.anchor,c.focus));
+            const lo=Math.min(a,b),hi=Math.max(a,b);
+            c.preedit={value:c.value.slice(0,lo)+text+c.value.slice(hi),start:lo,end:lo+text.length};
+        }
+        if(c.edit.panel)S.toolkit.fields.redraw(c.element);
+        else paint(c);
+    }
+    function shown(c){
+        return c.edit.mask?c.edit.mask.repeat(c.value.length):c.preedit?.value??c.value;
+    }
     function paint(c){
         if(c.edit.panel)return;
         const label=at(c.edit.label),hint=at(c.edit.placeholder);
+        const value=shown(c);
         if(label&&label.label){
-            const value=c.edit.mask?c.edit.mask.repeat(c.value.length):c.value;
             if(label.ui?.legacy&&S.typography)S.typography.label(label,windowText(c,label,value));
             else label.label.text=value;
         }
         if(hint&&hint.ui){
-            hint.ui.checked=!c.value;
-            if(hint.components[hint.kind])hint.components[hint.kind].$enabled=hint.visible=!c.value;
+            hint.ui.checked=!value;
+            if(hint.components[hint.kind])hint.components[hint.kind].$enabled=hint.visible=!value;
         }
     }
     // Unity measures string lengths and caret offsets in UTF-16 units.
@@ -362,6 +380,7 @@ function polyTextInput(S,usable){
     const focused=c=>!!session&&session.owner===c;
     function push(c){
         if(!focused(c)||!session.driver?.update)return;
+        preedit(c,null);
         session.driver.update(c.value,c.anchor,c.focus);
     }
     function set(c,raw,notify=true,typed=false,anchor,focus){
@@ -383,6 +402,7 @@ function polyTextInput(S,usable){
         const previous=session;
         if(previous.label?.ui)previous.label.ui.editing=null;
         session=null;
+        preedit(c,null);
         previous.pending.length=0;
         if(dismiss)previous.driver?.close();
         if(silent||c.$node.dying||c.$node.dead)return;
@@ -405,7 +425,20 @@ function polyTextInput(S,usable){
         c.anchor=c.edit.selectAll?0:c.value.length;c.focus=c.value.length;
         if(c.events?.onSelect)S.signal(c,'onSelect',[c.value]);
         check();
-        if(session!==entry||c.edit.hideKeyboard||!S.adapter.keyboard)return;
+        if(session===entry)connect(c,entry);
+    }
+    function reconnect(c){
+        if(!focused(c))return;
+        const old=session;
+        const entry=session={owner:c,pending:[],driver:null,original:old.original};
+        if(old.label?.ui)old.label.ui.editing=null;
+        old.pending.length=0;
+        old.driver?.close();
+        preedit(c,null);
+        if(session===entry)connect(c,entry);
+    }
+    function connect(c,entry){
+        if(c.edit.hideKeyboard||!S.adapter.keyboard)return;
         const enqueue=(kind,value,start,end)=>{
             if(session!==entry)return;
             const q=entry.pending;
@@ -420,6 +453,7 @@ function polyTextInput(S,usable){
                 layout:c.edit.layout,text:c.value,secure:!!c.edit.mask,hidePreview:!!c.edit.shouldHideMobileInput,anchor:c.anchor,focus:c.focus,
                 change:(value,start,end)=>enqueue('change',String(value),start,end),
                 selection:(start,end)=>enqueue('range',null,start,end),
+                compose:(value,start,end)=>enqueue('compose',value,start,end),
                 submit:()=>enqueue('submit'),dismiss:done=>enqueue(done?'close':'dismiss'),error:()=>enqueue('error')
             });
         }catch(_){enqueue('error')}
@@ -435,12 +469,15 @@ function polyTextInput(S,usable){
         }
         for(const msg of entry.pending.splice(0)){
             if(session!==entry)break;
-            if(c.edit.panel&&(msg.kind==='range'||msg.kind==='change'))S.toolkit.fields.typed(c,msg);
+            if(msg.kind==='compose')preedit(c,msg.value,msg.start,msg.end);
+            else if(c.edit.panel&&(msg.kind==='range'||msg.kind==='change'))S.toolkit.fields.typed(c,msg);
             else if(msg.kind==='change')set(c,msg.value,true,true,msg.start??msg.value.length,msg.end??msg.value.length);
             else if(msg.kind==='range'){c.anchor=boundary(c.value,msg.start);c.focus=boundary(c.value,msg.end)}
             else if(msg.kind==='submit'&&c.edit.line==='MultiLineNewline'){
                 const i=Math.min(c.anchor,c.focus),j=Math.max(c.anchor,c.focus);
-                set(c,c.value.slice(0,i)+'\n'+c.value.slice(j),true,true,i+1,i+1);
+                const value=c.value.slice(0,i)+'\n'+c.value.slice(j);
+                if(c.edit.panel)S.toolkit.fields.typed(c,{kind:'change',value,start:i+1,end:i+1});
+                else set(c,value,true,true,i+1,i+1);
                 push(c);
             }
             else{
@@ -479,9 +516,14 @@ function polyTextInput(S,usable){
                 }else{
                     e[key]=a;
                     if(key==='inputType'||key==='keyboardType')e.contentType=9;
-                    else if(key!=='asteriskChar')return;
+                    else if(key!=='asteriskChar'){
+                        if(key==='shouldHideMobileInput')reconnect(c);
+                        return;
+                    }
                 }
-                configure(c);paint(c);return;
+                configure(c);paint(c);
+                if(key!=='asteriskChar'&&key!=='characterValidation')reconnect(c);
+                return;
             }
             if(key==='caretColor'||key==='selectionColor'){
                 if(writing){e[key]=[a.r,a.g,a.b,a.a];return}
@@ -541,7 +583,7 @@ function polyTextInput(S,usable){
             case 'get_resetOnDeActivation':return +(e.reset!==false);
             case 'set_resetOnDeActivation':e.reset=!!a;return;
             case 'get_shouldHideSoftKeyboard':return +!!e.hideKeyboard;
-            case 'set_shouldHideSoftKeyboard':e.hideKeyboard=!!a;return;
+            case 'set_shouldHideSoftKeyboard':if(e.hideKeyboard!==!!a){e.hideKeyboard=!!a;reconnect(c)}return;
             case 'ForceLabelUpdate':return paint(c);
             case 'get_readOnly':return +e.readOnly;
             case 'set_readOnly':e.readOnly=!!a;check();return;

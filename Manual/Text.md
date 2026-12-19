@@ -160,6 +160,8 @@ Use the same factories as in Unity. For uGUI, create a field with `DefaultContro
 
 The [uGUI edit test](../Validation/simulator/forms.json) records ten content presets, selection, validation, navigation and cancellation. The [TMP factory test](../Validation/simulator/pkg-panels.json) creates the controls in code. The [focus test](../Validation/simulator/pkg-focus.json) runs the installed TMP controls. Synthetic events leave device text composition, grapheme boundaries and keyboard presentation to check separately.
 
+For [text composition and multiline fields](Composition.md), compare the draft to the committed value. Try reversed selection and submit a second word before you add a score or save the name.
+
 ## Check the SPECS keyboard
 
 1. Exit Play Mode. Analyze and build a standalone SPK. Open **Project/PolySpecs.esproj** from the build output.
@@ -178,6 +180,8 @@ The [uGUI edit test](../Validation/simulator/forms.json) records ten content pre
 | [Standalone keyboard](../Validation/simulator/keyboard.json) | The visible Lens Studio preview accepted Fern via its keyboard simulation and Return. |
 | [Full sample trace](../Validation/simulator/beacon-trace.json) | A separate scripted run injected text callbacks, scrolled, completed three stations and replayed the game. |
 | [Play to Lens](../Validation/live-ui.json) | Unity reached 3/3 and Replay through the Lens Studio keyboard. A drag reached the bottom without selecting a row. |
+| [Paired edits](../Validation/live-entry.json) | Unity 6.7 and a local client completed a round, replaced a selection and checked a custom TMP validator. |
+| [IME Input](../Validation/simulator/composition.json) | Unity’s example and the Simulator produced the same three labels at 21 steps with synthetic callbacks. |
 | Physical SPECS keyboard | Still needs a playthrough on the glasses. |
 
 ## Limits and recovery
@@ -185,7 +189,7 @@ The [uGUI edit test](../Validation/simulator/forms.json) records ten content pre
 - **A code contains punctuation.** The editor's simulated keyboard can display an unfiltered buffer. Use the in-game label to check the value actually accepted by Unity. Keep the final check in the game.
 - **A row suddenly disappears.** Check the viewport padding, any overlapping masks and PS222. Verify that the Text2D preset is available for partial labels and that the row’s Maskable checkbox is set.
 - **No keyboard appears.** Check the field is active, editable and interactable, then check the module permission. In live mode, press from the Lens with an XR UI Input Module and a matching rebuilt player. After a scene resync, press again.
-- **A build reports PS223 or PS224.** Assign the text component, remove prefilled secrets and use a supported single-line filter. Name and email checks are approximations. The standalone mapping does not run custom TMP validators or regular expressions. Full IME composition, arbitrary font assets and Unity caret rendering are outside this preview.
+- **A build reports PS223.** Assign the text component and clear the initial value on a masked field. For rejection and correction during typing, [check the validator](Composition.md#choose-a-validator).
 - **A build reports PS225.** Check the content parent, transform, viewport and placement of expanding scrollbars. Use the chart hierarchy above as a reference.
 
 See Snap’s [keyboard guide](https://docs.lensstudio.com/develop/capabilities/interaction/key-board), [TextInputModule](https://docs.lensstudio.com/api/lens-scripting/TextInputModule) and [permissions overview](https://docs.lensstudio.com/publish/permissions-and-privacy/permissions-overview). Review permission combinations again if you add networking or other Lens modules.

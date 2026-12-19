@@ -71,10 +71,13 @@ function polyCollections(M,S) {
         if(x==null)throw S.exception('Null collection');
         if(S.ar&&(x.$box?x.value:x)?.$type?.startsWith('Unity.XR.CoreUtils.Collections.ReadOnlyList'))
             return S.ar.lists.items(x.$box?x.value:x);
+        const unboxed=x.$box?x.value:x;
+        if(unboxed?.$type==='InputSystem.LowLevel.IMECompositionString')
+            return (unboxed.text||'').split('').map(ch=>ch.charCodeAt(0));
         // Read-only array structs passed through IEnumerable<T> are boxed.
         if(x.$box&&Array.isArray(x.value))x=x.value;
         if(Array.isArray(x))return x;
-        if(typeof x==='string')return Array.from(x,c=>c.charCodeAt(0));
+        if(typeof x==='string')return x.split('').map(c=>c.charCodeAt(0));
         if(x.$box&&x.value?.$type==='System.ArraySegment`1')x=x.value;
         if(x.$type==='System.ArraySegment`1')return S.spans(x.$type,'ToArray',x,[]);
         if(x.$readOnly)return items(x.source);

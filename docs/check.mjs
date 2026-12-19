@@ -17,6 +17,9 @@ import {checkSummary} from '../tools/release-summary.mjs';
 import {clothFrames} from '../tools/cloth-traces.mjs';
 import {checkManual} from './check-manual.mjs';
 import {recordings} from './recordings.mjs';
+import {verifyComposition,verifyKeyLayout} from '../tools/composition.mjs';
+import {verifyBadge} from '../tools/badge.mjs';
+import {verifyControls} from '../tools/managed-controls.mjs';
 
 for(const t of catalog.types)for(const member of t.members){
     assert(member.note.trim(),t.name+'.'+member.name+' has no reference note');
@@ -211,6 +214,27 @@ assert(get('/bindings/unityengine-xr-interaction-toolkit-interactors/index.html'
 assert(get('/bindings/unityengine-xr-interaction-toolkit-interactors/index.html').includes('XRInteractionGroup_focusInteractable'));
 assert(get('/controls/index.html').includes('data-updraft'));
 assert(get('/controls/index.html').includes('/assets/updraft.js'));
+{
+    const page=get('/composition/index.html');
+    assert(page.includes('data-typing')&&page.includes('data-keys')&&page.includes('src="/assets/composition.js"'));
+    assert.equal((page.match(/<option value="\d+" data-name=/g)||[]).length,126);
+    assert(page.includes('/reports/composition-reference.json')&&page.includes('/reports/composition.json'));
+    assert.deepEqual(json('/reports/composition-reference.json'),JSON.parse(readFileSync('Validation/composition.json','utf8')));
+    assert.equal(get('/examples/BadgeValidator.cs.txt'),readFileSync('Validation/Runtime/BadgeValidator.cs','utf8'));
+    verifyComposition(json('/reports/composition.json'));
+    verifyKeyLayout(json('/reports/keylayout.json'));
+    verifyBadge(json('/reports/badge.json'));
+    for(const name of ['ui-selection','ui-choices','ui-keycaps'])verifyControls(name,json('/reports/'+name+'.json'));
+    const live=json('/reports/live-entry.json');
+    assert.deepEqual(live,JSON.parse(readFileSync('Validation/live-entry.json','utf8')));
+    assert.equal(live.unity,editorOf());
+    assert.equal(live.hardware,false);
+    assert.equal(live.signatureVerified,true);
+    assert.deepEqual(live.cases.map(c=>[c.mode,c.sceneCount,c.opened]),[['keyboard',1,3],['multiline',1,1],['badge',1,2]]);
+    assert(live.cases[0].linked===3&&live.cases[0].replay&&live.cases[0].validated);
+    assert(live.cases[1].selection&&live.cases[1].filtered&&live.cases[1].newline&&live.cases[1].composition);
+    assert(live.cases[2].readOnly&&live.cases[2].validations===10&&live.cases[2].submits===1);
+}
 assert(get('/performance/index.html').includes('FrameTimingManager'));
 {
     const page=get('/performance/index.html');
@@ -218,7 +242,7 @@ assert(get('/performance/index.html').includes('FrameTimingManager'));
     assert(records,'Recordings are missing from the performance guide');
     const sets=JSON.parse(records[1]);
     assert.deepEqual(sets,JSON.parse(JSON.stringify(recordings().sets)));
-    assert.deepEqual(sets.map(s=>s.rows.length),[8,8,6,6,7,10,94]);
+    assert.deepEqual(sets.map(s=>s.rows.length),[8,8,6,6,7,10,6,94]);
     assert.equal((page.match(/data-flight data-series=/g)||[]).length,2);
     const reports=new Map();
     for(const {rows} of sets)for(const {report,first,entries,summary} of rows){
@@ -228,7 +252,7 @@ assert(get('/performance/index.html').includes('FrameTimingManager'));
         assert.equal(summary.count,entries.length);
         assert(summary.slowest>=1&&summary.slowest<=entries.length);
     }
-    assert.equal(reports.size,23);
+    assert.equal(reports.size,26);
 }
 assert(get('/bindings/unityengine/index.html').includes('Quality and diagnostics'));
 for(const [slug,poses,size,bound] of [['controls',46,59,1.2e-7],['sockets',10,26,0],['focus',25,28,0]]){

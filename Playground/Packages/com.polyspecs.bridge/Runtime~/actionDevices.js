@@ -326,6 +326,8 @@ function polyActionDevices(M,S,settings,onScreen){
             if(p==='x'||p==='y')return a[p];
             return Math.max(0,p==='left'?-a.x:p==='right'?a.x:p==='down'?-a.y:a.y);
         }
+        if(c.device==='keyboard'&&(k==='imeselected'||k==='imeselectedobsoletekey'))
+            return +(!!S.softInput?.imeSelected()||!!keys?.has('imeselected'));
         if(c.device==='keyboard'&&keys){
             if(k==='anykey')return +(keys.size>0);
             if(k==='shift'||k==='ctrl'||k==='alt'||k==='meta')return +(keys.has(k)||keys.has('left'+k)||keys.has('right'+k));
@@ -373,15 +375,17 @@ function polyActionDevices(M,S,settings,onScreen){
     function describe(c){
         if(c.layout)return {name:c.name,display:c.name,short:null,path:'/'+c.name,layout:c.layout};
         const parts=c.name.split('/'),leaf=parts[parts.length-1];
-        const name=face(leaf);
+        const title=c.device==='keyboard'&&S.doc.keyLayout?.[leaf];
+        const name=title?title[0]:face(leaf);
         let layout=null;
-        if(c.device==='keyboard')layout=leaf==='anykey'?'AnyKey':'Key';
+        if(c.device==='keyboard')layout=leaf==='anykey'?'AnyKey':/^(shift|ctrl|alt)$/.test(leaf)?'DiscreteButton':leaf==='imeselected'?'Button':'Key';
         else if(c.device==='gamepad'){
             if(leaf==='dpad')layout='Dpad';
             else if(leaf==='leftstick'||leaf==='rightstick')layout='Stick';
             else if(leaf==='x'||leaf==='y')layout='Axis';
             else layout='Button';
         }
+        if(title)return {layout,name,display:title[1],short:title[2]??null,path:'/'+c.deviceLayout+'/'+name};
         const display=parts.map(k=>Object.prototype.hasOwnProperty.call(titles,k)?titles[k]:
             face(k).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,ch=>ch.toUpperCase())).join(' ');
         const short=parts.length>1?display:Object.prototype.hasOwnProperty.call(compact,leaf)?compact[leaf]:null;

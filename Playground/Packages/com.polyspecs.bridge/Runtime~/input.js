@@ -14,8 +14,25 @@ function polyActions(M,S){
     // The action source still distinguishes these from injected hardware.
     const virtualMouse=!!S.panel,virtualKeys=virtualMouse&&S.doc.panelInput.mode!=='PointerOnly';
     const hasMouse=()=>virtualMouse||sources.hasMouse();
-    const hasKeys=()=>virtualKeys||sources.hasKeys();
-    let hadMouse=virtualMouse,hadKeys=virtualKeys;
+    const textKeyboard=!!(S.doc.textEvents&&S.adapter.keyboard);
+    const hasKeys=()=>virtualKeys||textKeyboard||sources.hasKeys();
+    const keyName=name=>lower(name).replace(/^digit([0-9])$/,'$1')
+        .replace(/^(left|right)(windows|command|apple)$/,'$1meta').replace(/^altgr$/,'rightalt')
+        .replace(/^imeselected$/,'imeselectedobsoletekey');
+    let keyTable,keyCodes;
+    function keyList(){
+        if(keyTable)return keyTable;
+        keyCodes=Object.create(null);
+        const result=[];
+        for(const id of Object.keys(S.doc.keyNames||{})){
+            if(+id<=0)continue;
+            const key=keyName(S.doc.keyNames[id]);
+            keyCodes[key]=+id;
+            result.push(control('<Keyboard>/'+key));
+        }
+        return keyTable=result;
+    }
+    let hadMouse=virtualMouse,hadKeys=virtualKeys||textKeyboard;
     let needsGestures=false,padPresent=false,padPaused=false,motorLow=0,motorHigh=0,renew=0;
     function motors(){
         if(!S.adapter.rumble)return;
@@ -471,14 +488,41 @@ function polyActions(M,S){
             return setup.call(type,name,x,generic&&name==='WithProcessor'?[processors.find(generic)]:args);
         if(type.startsWith('InputSystem.InputActionRebindingExtensions'))return rebinding.call(type,name,x,args,generic);
         if(type==='InputSystem.InputBinding')return bindings.call(name,x,args,target);
+        if(type==='InputSystem.LowLevel.IMECompositionString'){
+            const text=x?.text||'';
+            if(name==='.ctor'){
+                const result={$type:type,$struct:true,text:a||''};
+                if(target?.$ref)S.write(target,result);
+                return result;
+            }
+            if(name==='get_Count')return text.length;
+            if(name==='get_Item'){
+                if(!Number.isInteger(a)||a<0||a>=text.length)
+                    throw S.exception('Composition index out of range','System.ArgumentOutOfRangeException');
+                return text.charCodeAt(a);
+            }
+            if(name==='ToString')return text;
+            if(name==='GetEnumerator')return S.collections.call(type,name,x,[]);
+        }
+        if(type==='InputSystem.LowLevel.ITextInputReceiver'||type==='InputSystem.Keyboard'){
+            if(name==='get_keyboardLayout')return null;
+            if(name==='get_allKeys'||name==='FindKeyOnCurrentKeyboardLayout'){
+                const list=keyList();
+                if(name==='get_allKeys')return list;
+                return a?list.find(item=>lower(sources.describe(item).display)===lower(a))||null:null;
+            }
+            if(name==='SetIMEEnabled'||name==='SetIMECursorPosition'||name==='OnIMECompositionChanged'||name==='OnTextInput'||
+                /^(add|remove)_on(IMECompositionChange|TextInput)$/.test(name))
+                return S.softInput.receive(name,a);
+        }
         if(type==='InputSystem.Controls.KeyControl'&&name==='get_keyCode'){
-            const key=Object.keys(S.doc.keyNames||{}).find(id=>lower(S.doc.keyNames[id]).replace(/^digit([0-9])$/,'$1')===x.name);
-            return key?Number(key):0;
+            if(!keyCodes)keyList();
+            return keyCodes[x.name]||0;
         }
         if(type==='InputSystem.Keyboard'&&name==='get_Item'){
             const key=S.doc.keyNames?.[a];
-            if(!key||a<=0)throw S.exception('Invalid keyboard key');
-            return control('<Keyboard>/'+key.replace(/^Digit([0-9])$/,'$1').replace(/^[A-Z]$/,v=>v.toLowerCase()));
+            if(!key||a<=0)throw S.exception('Invalid keyboard key','System.ArgumentOutOfRangeException');
+            return control('<Keyboard>/'+keyName(key));
         }
         if(type==='InputSystem.Gamepad'&&name==='get_all')return sources.hasGamepad()?[device('Gamepad')]:[];
         if(type==='InputSystem.InputControlExtensions'){
@@ -658,7 +702,7 @@ function polyActions(M,S){
             if(name==='get_wasReleasedThisFrame'){read(x);return +(x.up===frame())}
             if(name.startsWith('get_')){
                 let label=k.endsWith('Key')&&k!=='anyKey'?k.slice(0,-3):k;
-                if(x.device==='keyboard')label=label.replace(/^digit([0-9])$/,'$1');
+                if(x.device==='keyboard'&&k!=='imeSelected')label=keyName(label);
                 if(x.device==='gamepad'){
                     if(k==='startButton'||k==='selectButton')label=k.slice(0,-6);
                     if(k==='leftStickButton'||k==='rightStickButton')label=k.slice(0,-6)+'Press';

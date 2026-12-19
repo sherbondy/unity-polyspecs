@@ -20,21 +20,68 @@ function polySoftInput(M,S){
         if(o.secure)return [4,12].includes(o.type)?'Pin':'Password';
         return ({2:'Num',3:'Url',4:'Num',5:'Phone',7:'Email',11:'Num',12:'Pin'})[o.type]||'Text';
     }
-    function typed(previous,next,secure){
-        if(secure||previous===next)return;
+    // The Input System and legacy Input poll the same host edits. Deliver
+    // callbacks from the update thread, in arrival order, never from the IME.
+    let textListeners=null,imeListeners=null;
+    const events=[];
+    function receive(name,arg){
+        switch(name){
+            case 'add_onTextInput':case 'remove_onTextInput':
+                textListeners=S.combine(textListeners,arg,name[0]==='r');return;
+            case 'add_onIMECompositionChange':case 'remove_onIMECompositionChange':
+                imeListeners=S.combine(imeListeners,arg,name[0]==='r');return;
+            case 'OnTextInput':S.broadcast(textListeners,[arg]);return;
+            case 'OnIMECompositionChanged':S.broadcast(imeListeners,[arg]);return;
+            case 'SetIMEEnabled':call('set_imeCompositionMode',null,[arg?1:2]);return;
+            case 'SetIMECursorPosition':call('set_compositionCursorPos',null,[arg]);return;
+        }
+    }
+    function compose(text){
+        if(ime===2||text===composition)return;
+        composition=text;
+        if(imeListeners&&events.length<512)events.push({composition:text});
+    }
+    function addInput(text,typed){
+        if(queued.length>=8192)return;
+        const part=text.slice(0,index(text,8192-queued.length));
+        queued+=part;
+        // A replacement is a whole edit in legacy Input.inputString.
+        // Keyboard.onTextInput receives just the committed characters.
+        const characters=typed??part;
+        if(textListeners&&characters&&events.length<512)events.push({input:characters.slice(0,index(characters,8192))});
+    }
+    function deliver(){
+        if(!events.length)return;
+        const pending=events.splice(0);
+        for(const e of pending){
+            if(e.input!==undefined){
+                for(let i=0;i<e.input.length;i++)receive('OnTextInput',e.input.charCodeAt(i));
+            }else{
+                const t=e.composition;
+                // Keep the latest composition intact without writing to a native fixed buffer.
+                receive('OnIMECompositionChanged',{$type:'InputSystem.LowLevel.IMECompositionString',$struct:true,text:t});
+            }
+        }
+    }
+    function typed(previous,next,secure,inserted){
+        if(secure)return;
+        if(previous===next){if(inserted)addInput('',inserted);return}
         let left=0,right=0;
         while(left<Math.min(previous.length,next.length)&&previous[left]===next[left])left++;
         while(right<Math.min(previous.length,next.length)-left&&
             previous[previous.length-1-right]===next[next.length-1-right])right++;
         left=index(previous,left);
-        let delta='\b'.repeat(previous.length-left-right)+next.slice(left,next.length-right);
-        if(queued.length<8192)queued+=delta.slice(0,8192-queued.length);
+        // Two different surrogate pairs may share their final code unit.
+        // Never trim the shared suffix through the middle of a pair.
+        if(index(next,next.length-right)!==next.length-right||
+            index(previous,previous.length-right)!==previous.length-right)right--;
+        addInput('\b'.repeat(Math.min(8192,previous.length-left-right))+next.slice(left,next.length-right),inserted);
     }
     function finish(o,status,dismiss=true){
         if(o!==owner)return;
         const driver=o.driver;
         o.driver=null;o.state=status;o.pending.length=0;
-        owner=null;composition='';
+        owner=null;compose('');
         if(dismiss)driver?.close?.();
     }
     function sync(o){
@@ -50,20 +97,21 @@ function polySoftInput(M,S){
         const entry=field={$type:kind,state:visible,type:spec.type??0,secure:!!spec.secure,
             limit:Math.max(0,spec.limit|0),multiline:!!spec.multiline,value:spec.text,targetDisplay:0};
         selection(entry,spec.anchor,spec.focus);
-        composition='';
+        compose('');
         const live=()=>entry===field;
         let driver;
         function release(state,close){
             if(!live())return;
-            field=null;composition='';
+            field=null;compose('');
             entry.state=state;
-            entry.driver=entry.apply=entry.deactivate=null;
+            entry.driver=entry.apply=entry.deactivate=entry.clearDraft=null;
             if(close)driver?.close?.();
         }
         const options={...spec,
-            change(value,a,b){
+            commit(value,a,b,inserted){options.change(value,a,b,inserted)},
+            change(value,a,b,inserted){
                 if(!live())return;
-                typed(entry.value,value,spec.secure);
+                typed(entry.value,value,spec.secure,inserted);
                 entry.value=value;selection(entry,a,b);
                 spec.change(value,a,b);
             },
@@ -71,7 +119,11 @@ function polySoftInput(M,S){
                 if(!live())return;
                 selection(entry,a,b);spec.selection(a,b);
             },
-            compose(value){if(live()&&!spec.secure)composition=value},
+            compose(value,a,b){
+                if(!live()||spec.secure)return;
+                compose(value);
+                if(ime!==2)spec.compose?.(value,a,b);
+            },
             submit(){
                 if(!live())return;
                 if(!entry.multiline)entry.state=done;
@@ -88,6 +140,7 @@ function polySoftInput(M,S){
                 release(lost,true);spec.error();
             }
         };
+        entry.clearDraft=()=>spec.compose?.('');
         entry.apply=()=>spec.change(entry.value,entry.start,entry.end);
         entry.deactivate=()=>{release(done,true);spec.dismiss(true)};
         try{
@@ -119,6 +172,7 @@ function polySoftInput(M,S){
             o.driver=S.adapter.keyboard({
                 text:o.value,anchor:o.start,focus:o.end,layout:layout(o),
                 secure:o.secure,hidePreview:hide,multiline:o.multiline,search:o.type===10,
+                commit:(value,a,b,inserted)=>enqueue({action:'change',value,a,b,inserted}),
                 change:(value,a,b)=>enqueue({action:'change',value,a,b}),
                 selection:(a,b)=>enqueue({action:'selection',a,b}),
                 compose:value=>enqueue({action:'composition',value}),
@@ -128,26 +182,28 @@ function polySoftInput(M,S){
     }
     function tick(){
         const o=owner;
+        (o||field)?.driver?.flush?.();
         if(o)for(const event of o.pending.splice(0)){
             if(o!==owner)break;
             if(event.action==='change'){
                 const next=limit(o,event.value);
-                typed(o.value,next,o.secure);
+                typed(o.value,next,o.secure,event.inserted);
                 o.value=next;selection(o,event.a,event.b);
                 if(o.value!==event.value)sync(o);
             }else if(event.action==='selection')selection(o,event.a,event.b);
-            else if(event.action==='composition'){if(!o.secure)composition=event.value}
+            else if(event.action==='composition'){if(!o.secure)compose(event.value)}
             else if(event.action==='submit'&&o.multiline){
                 const at=Math.min(o.start,o.end);
                 const next=limit(o,o.value.slice(0,at)+'\n'+o.value.slice(Math.max(o.start,o.end)));
                 typed(o.value,next,o.secure);o.value=next;selection(o,at+1);sync(o);
             }else if(event.action==='submit'){
-                if(!o.secure)queued+='\n';
+                if(!o.secure)addInput('\n');
                 finish(o,done);
             }else if(event.action==='dismiss')finish(o,canceled,false);
             else finish(o,lost);
         }
         input=queued;queued='';
+        deliver();
     }
     function call(name,x,args){
         const [a,b]=args;
@@ -194,7 +250,9 @@ function polySoftInput(M,S){
             case 'get_compositionString':return ime===2?'':composition;
             case 'get_inputString':return input;
             case 'get_imeCompositionMode':return ime;
-            case 'set_imeCompositionMode':ime=a;if(ime===2)composition='';return;
+            case 'set_imeCompositionMode':
+                if(a===2&&composition){compose('');field?.clearDraft?.()}
+                ime=a;return;
             case 'get_compositionCursorPos':return M.copy(cursor);
             case 'set_compositionCursorPos':cursor=M.copy(a);return;
         }
@@ -202,7 +260,7 @@ function polySoftInput(M,S){
     }
     function reset(){
         if(owner)finish(owner,lost);
-        input=queued=composition='';field=null;
+        input=queued=composition='';field=null;events.length=0;
     }
-    return {requestField,tick,call,reset};
+    return {requestField,tick,call,reset,receive,imeSelected:()=>ime!==2&&composition.length>0};
 }

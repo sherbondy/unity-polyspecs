@@ -27,6 +27,7 @@ import {scoreView} from './scorecard.mjs';
 import {recordingView} from './recordings.mjs';
 import {echo} from './echo.mjs';
 import {harbor} from './tide-bell.mjs';
+import {typingReplay,keyFinder} from './composition.mjs';
 import {lightwell} from './lightwell.mjs';
 import {filterViewer} from './filters.mjs';
 import {volumeViewer} from './volumes.mjs';
@@ -118,6 +119,9 @@ for(const [name,path] of Object.entries(manual)){
         .replace(/(<h2>Read a screen pointer<\/h2>\s*<p>.*?<\/p>)/s,match=>match+raycastInspector())
         .replace('<h2>Compare Unity UI renders</h2>','<h2>Compare Unity UI renders</h2>'+pictureDemo(copy));
     if(path==='/terrain/')body=body.replace(/(<h2>Play Breakwater<\/h2>\s*<p>.*?<\/p>)/s,match=>match+breakwater());
+    if(path==='/composition/')body=body
+        .replace('<h2>Follow a word</h2>',()=>'<h2>Follow a word</h2>'+typingReplay())
+        .replace('<h2>Choose a key</h2>',()=>'<h2>Choose a key</h2>'+keyFinder());
     if(path==='/tabletop/')body=body.replace('<h2>Play Tide Bell</h2>',()=>'<h2>Play Tide Bell</h2>'+harbor());
     if(path==='/lightwell/')body=body.replace('<h2>Play Lightwell</h2>',()=>'<h2>Play Lightwell</h2>'+lightwell());
     if(path==='/audio/')body=body.replace('<h2>Play Echo Keys</h2>',()=>'<h2>Play Echo Keys</h2>'+echo());
@@ -175,6 +179,8 @@ for(const [name,path] of Object.entries(manual)){
 catalogPages(page,index,kit);
 const [vTitle,intro,body]=validation();
 page('/validation/',vTitle,intro,'Test results',body);
+copy('Validation/composition.json','reports/composition-reference.json');
+copy('Validation/Runtime/BadgeValidator.cs','examples/BadgeValidator.cs.txt');
 copy('docs/unity-links.json','reports/unity-links.json');
 const deviceMD=read('Validation/device.md').replace('simulator/world-hands.json','/reports/world-hands.json')
     .replace('simulator/xr-hand-mesh-only.json','/reports/xr-hand-mesh-only.json')
@@ -197,6 +203,8 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
         'discovery','capacity','packedgrid','mediapages','rayfield','crosswind','vista','rootstep','gate','handpad','signals','steps','wake','channels','extent','highvolume'
     ].map(name=>'simulator/'+name),
     'game-analysis','simulator/cockpit','simulator/pairing','simulator/playerdata','simulator/actors','simulator/ambient',
+    'live-entry','simulator/composition','simulator/keylayout','simulator/badge',
+    'simulator/ui-choices','simulator/ui-selection','simulator/ui-keycaps',
     'tide-session','simulator/tide-bell','simulator/tide-import','simulator/surface-single','simulator/surface-multiple',
     'simulator/surface-events','simulator/surface-anchors','simulator/surface-cycle',
     'api-surface','package-survey','rendering-profiles','simulator/obscurance',
@@ -281,7 +289,7 @@ function browserRuntime(modules,...scenes){
     }
     return source;
 }
-await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/tide-bell.js','docs/web/lightwell.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
+await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/tide-bell.js','docs/web/composition.js','docs/web/lightwell.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
         ctx.onResolve({filter:/^polyspecs:blends$/},()=>({path:'weights',namespace:'blends'}));

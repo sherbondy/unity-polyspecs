@@ -122,7 +122,7 @@ namespace PolySpecs.Editor
             if(!precompiled.Contains(assembly))return;
             var name=assembly.GetName();
             if(!report.managedLibraries.TryGetValue(name.Name,out var info)){
-                using var file=File.OpenRead(assembly.Location);
+                using var file=File.OpenRead(SourcePath(assembly));
                 using var sha=System.Security.Cryptography.SHA256.Create();
                 var digest=BitConverter.ToString(sha.ComputeHash(file)).Replace("-","").ToLowerInvariant();
                 info=new JObject {{"version",name.Version.ToString()},{"sha256",digest},{"methods",new JArray()}};
@@ -181,7 +181,7 @@ namespace PolySpecs.Editor
             }
             foreach(var editor in CompilationPipeline.GetAssemblies(AssembliesType.Editor))
                 if(!playerModules.Contains(editor.name))editorModules.Add(editor.name);
-            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            foreach (var assembly in LoadedAssemblies())
             {
                 if (assembly.IsDynamic || !PlayerSource(assembly)) continue;
                 var name = assembly.GetName().Name;
@@ -190,7 +190,7 @@ namespace PolySpecs.Editor
                     !name.StartsWith("UnityEditor.",StringComparison.Ordinal)&&!name.StartsWith("UnityEngine.",StringComparison.Ordinal))
                 {
                     scripts.Add(assembly);
-                    if(plugins.Contains(name)&&!names.Contains(name)&&!string.IsNullOrEmpty(assembly.Location))
+                    if(plugins.Contains(name)&&!names.Contains(name)&&!string.IsNullOrEmpty(SourcePath(assembly)))
                         precompiled.Add(assembly);
                 }
             }

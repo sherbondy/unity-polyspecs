@@ -63,7 +63,7 @@ Choose a recording and a stage. The blue bars show complete frame intervals. The
 | [Dusk Rally with native Box2D](../Validation/simulator/rally-native.json) | Drive and park | 30.08 fps | 35.30 ms | 3.16 ms | Average only |
 | [Dusk Rally with script Box2D](../Validation/simulator/rally-script.json) | Drive and park | 29.85 fps | 37.01 ms | 5.08 ms | Neither |
 | [Gem Hunter Match](../Validation/simulator/gem-pace.json) | Play the first move | 29.97 fps | 35.92 ms | 9.98 ms | Neither |
-| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.03 fps | 35.01 ms | 2.28 ms | Average only |
+| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.05 fps | 36.66 ms | 2.48 ms | Average only |
 | [Tide Bell](../Validation/simulator/tide-bell.json) | Two rounds and restart | 30.08 fps | 34.99 ms | 1.44 ms | Average only |
 | [Tide Bell from Package Manager](../Validation/simulator/tide-import.json) | Two rounds and restart | 30.03 fps | 35.53 ms | 1.39 ms | Average only |
 | [Single placement](../Validation/simulator/surface-single.json) | Three controlled hits | 30.06 fps | 35.20 ms | 1.02 ms | Average only |
@@ -77,6 +77,8 @@ To try the same comparison, use [Dusk Rally](Physics.md#park-at-a-checkpoint). D
 In [Gem Hunter Match](Projects.md#gem-hunter-match), select **Play the first move**, then choose **Slowest**. The measurement includes the cascade and the search for the next legal move. Compare that interval with **Open the board** to separate startup costs from recurring work.
 
 In [Lightwell](Lightwell.md), use **Hint, undo and reset** to inspect feedback, then select the third puzzle. Compare time in the bridge with the duration of the full frame. This recording uses 15 ray selections and 15 direct pokes. It includes all three solved boards and the return to puzzle one.
+
+[Keyboard and text](Composition.md) uses simulated callbacks. IME Input excludes 24 warmup intervals. The key lookup and validator windows start with the first interval and cover 126 and 135 intervals respectively. None met both timing targets. The validator run averaged just under 30 fps before rounding.
 
 [Tide Bell](Tabletop.md) starts with 24 warmup intervals. **Play both rounds** includes steering, both wins and one restart. Inspect the first crossing, the restart or the second crossing to find an expensive update. Select **Entire recording** to include startup. Compare **Imported sample** with **Play both rounds** to see the same course after installing the three Package Manager archives. The game advances with elapsed time, so the two recordings can have different frame counts.
 

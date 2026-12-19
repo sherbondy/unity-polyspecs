@@ -24,6 +24,22 @@ namespace PolySpecs.Editor
         static readonly HashSet<Assembly> loadedImages = new HashSet<Assembly>();
         static string imageKey;
 
+        // Use the same assembly context for discovery, player images, DLL
+        // provenance and Cecil's resolver. With stream loading the CLR's
+        // Location may be empty even for a file installed by Package Manager.
+#if UNITY_6000_7_OR_NEWER
+        internal static IEnumerable<Assembly> LoadedAssemblies() =>
+            UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies();
+        internal static string SourcePath(Assembly assembly) =>
+            UnityEngine.AssemblyExtension.GetLoadedAssemblyPath(assembly);
+        static Assembly LoadImage(byte[] bytes) =>
+            UnityEngine.Assemblies.CurrentAssemblies.LoadFromBytes(bytes);
+#else
+        internal static IEnumerable<Assembly> LoadedAssemblies() => AppDomain.CurrentDomain.GetAssemblies();
+        internal static string SourcePath(Assembly assembly) => assembly.Location;
+        static Assembly LoadImage(byte[] bytes) => Assembly.Load(bytes);
+#endif
+
         internal static BuildTarget ManagedTarget(ScriptTarget choice,BuildTarget active)=>choice switch {
             ScriptTarget.Active=>active,
             ScriptTarget.Linux64=>BuildTarget.StandaloneLinux64,
@@ -98,17 +114,12 @@ namespace PolySpecs.Editor
                 throw new NotSupportedException(name+" is Editor-only. Move the runtime component into a player assembly.");
             if(!playerModules.Contains(name))return; // Precompiled player plug-in.
             if(!images.TryGetValue(name,out var copy)){
-                if(!deferred.TryGetValue(name,out var bytes))
+                if(!deferred.ContainsKey(name))
                     throw new NotSupportedException("Unity did not emit a player image for "+name+". Check platform filters and define constraints.");
-                // Inspect IL without installing a DLL in the project or
-                // shipping the assembly to the Lens.
-                copy=Assembly.Load(bytes);
-                if(copy.GetName().Name!=name)throw new InvalidDataException("Unexpected player assembly identity for "+name);
-                loadedImages.Add(copy);
-                images.Add(name,copy);
-                // MarshalAsAttribute on Mono does not distinguish an absent
-                // LPArray size argument from an explicit argument zero.
-                // Keep this generation's image available for metadata reads.
+                // Do not load every installed package just to compile a
+                // late reference. Its player image needs a private name too.
+                BindImages(new[]{source},deferred,null);
+                copy=images[name];
             }
             playerCopies.Add(source,copy);
             if(!gameCode)return;
@@ -122,7 +133,8 @@ namespace PolySpecs.Editor
             var name=ModuleName(asm);
             if(images.TryGetValue(name,out var image)&&image==asm&&deferred.TryGetValue(name,out var bytes))
                 return new MemoryStream(bytes,false);
-            return File.OpenRead(module.FullyQualifiedName);
+            var path=module==asm.ManifestModule ? SourcePath(asm) : null;
+            return File.OpenRead(string.IsNullOrEmpty(path)?module.FullyQualifiedName:path);
         }
 
         static bool PlayerSource(Assembly asm) => !loadedImages.Contains(asm);

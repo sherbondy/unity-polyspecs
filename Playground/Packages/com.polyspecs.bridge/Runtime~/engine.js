@@ -428,6 +428,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='UIElements.Angle')return {$type:type,$struct:true,value:0,unit:0};
         if(type==='UIVertex')return S.graphicMeshes.blank();
         if(type==='System.Guid')return S.guids.value();
+        if(type==='InputSystem.LowLevel.IMECompositionString')return {$type:type,$struct:true,text:''};
         if(type==='InputSystem.InputBinding')return S.actions.bindings.empty();
         if(type==='UI.Navigation')return {$type:type,$struct:true,mode:0,wrapAround:false,
             selectOnLeft:null,selectOnUp:null,selectOnRight:null,selectOnDown:null};

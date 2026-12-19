@@ -1,0 +1,1314 @@
+{
+    "unity": "6000.7.1f1",
+    "frames": [
+        {
+            "operation": "start",
+            "payload": "",
+            "composing": "",
+            "committed": "",
+            "combined": ""
+        },
+        {
+            "operation": "compose",
+            "payload": "に",
+            "composing": "に",
+            "committed": "",
+            "combined": "に"
+        },
+        {
+            "operation": "compose",
+            "payload": "にほ",
+            "composing": "にほ",
+            "committed": "",
+            "combined": "にほ"
+        },
+        {
+            "operation": "compose",
+            "payload": "にほん",
+            "composing": "にほん",
+            "committed": "",
+            "combined": "にほん"
+        },
+        {
+            "operation": "commit",
+            "payload": "日本",
+            "composing": "",
+            "committed": "日本",
+            "combined": "日本"
+        },
+        {
+            "operation": "compose",
+            "payload": "ㅎ",
+            "composing": "ㅎ",
+            "committed": "日本",
+            "combined": "日本ㅎ"
+        },
+        {
+            "operation": "compose",
+            "payload": "한",
+            "composing": "한",
+            "committed": "日本",
+            "combined": "日本한"
+        },
+        {
+            "operation": "commit",
+            "payload": "한글",
+            "composing": "",
+            "committed": "日本한글",
+            "combined": "日本한글"
+        },
+        {
+            "operation": "compose",
+            "payload": "café",
+            "composing": "café",
+            "committed": "日本한글",
+            "combined": "日本한글café"
+        },
+        {
+            "operation": "commit",
+            "payload": "café",
+            "composing": "",
+            "committed": "日本한글café",
+            "combined": "日本한글café"
+        },
+        {
+            "operation": "compose",
+            "payload": "שלום",
+            "composing": "שלום",
+            "committed": "日本한글café",
+            "combined": "日本한글caféשלום"
+        },
+        {
+            "operation": "commit",
+            "payload": "שלום",
+            "composing": "",
+            "committed": "日本한글caféשלום",
+            "combined": "日本한글caféשלום"
+        },
+        {
+            "operation": "compose",
+            "payload": "取消",
+            "composing": "取消",
+            "committed": "日本한글caféשלום",
+            "combined": "日本한글caféשלום取消"
+        },
+        {
+            "operation": "compose",
+            "payload": "",
+            "composing": "",
+            "committed": "日本한글caféשלום",
+            "combined": "日本한글caféשלום取消"
+        },
+        {
+            "operation": "clear",
+            "payload": "",
+            "composing": "",
+            "committed": "",
+            "combined": ""
+        },
+        {
+            "operation": "disable",
+            "payload": "",
+            "composing": "",
+            "committed": "",
+            "combined": ""
+        },
+        {
+            "operation": "compose",
+            "payload": "off",
+            "composing": "",
+            "committed": "",
+            "combined": ""
+        },
+        {
+            "operation": "commit",
+            "payload": "X",
+            "composing": "",
+            "committed": "",
+            "combined": ""
+        },
+        {
+            "operation": "enable",
+            "payload": "",
+            "composing": "",
+            "committed": "",
+            "combined": ""
+        },
+        {
+            "operation": "compose",
+            "payload": "🏮",
+            "composing": "🏮",
+            "committed": "",
+            "combined": "🏮"
+        },
+        {
+            "operation": "commit",
+            "payload": "🏮",
+            "composing": "",
+            "committed": "🏮",
+            "combined": "🏮"
+        }
+    ],
+    "keys": [
+        {
+            "index": 1,
+            "byLayout": 1,
+            "name": "space",
+            "display": "Space",
+            "path": "/Keyboard/space",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 2,
+            "byLayout": 2,
+            "name": "enter",
+            "display": "Enter",
+            "path": "/Keyboard/enter",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 3,
+            "byLayout": 3,
+            "name": "tab",
+            "display": "Tab",
+            "path": "/Keyboard/tab",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 4,
+            "byLayout": 4,
+            "name": "backquote",
+            "display": "`",
+            "path": "/Keyboard/backquote",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 5,
+            "byLayout": 5,
+            "name": "quote",
+            "display": "'",
+            "path": "/Keyboard/quote",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 6,
+            "byLayout": 6,
+            "name": "semicolon",
+            "display": ";",
+            "path": "/Keyboard/semicolon",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 7,
+            "byLayout": 7,
+            "name": "comma",
+            "display": ",",
+            "path": "/Keyboard/comma",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 8,
+            "byLayout": 8,
+            "name": "period",
+            "display": ".",
+            "path": "/Keyboard/period",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 9,
+            "byLayout": 9,
+            "name": "slash",
+            "display": "/",
+            "path": "/Keyboard/slash",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 10,
+            "byLayout": 10,
+            "name": "backslash",
+            "display": "\\",
+            "path": "/Keyboard/backslash",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 11,
+            "byLayout": 11,
+            "name": "leftBracket",
+            "display": "[",
+            "path": "/Keyboard/leftBracket",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 12,
+            "byLayout": 12,
+            "name": "rightBracket",
+            "display": "]",
+            "path": "/Keyboard/rightBracket",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 13,
+            "byLayout": 13,
+            "name": "minus",
+            "display": "-",
+            "path": "/Keyboard/minus",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 14,
+            "byLayout": 14,
+            "name": "equals",
+            "display": "=",
+            "path": "/Keyboard/equals",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 15,
+            "byLayout": 15,
+            "name": "a",
+            "display": "A",
+            "path": "/Keyboard/a",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 16,
+            "byLayout": 16,
+            "name": "b",
+            "display": "B",
+            "path": "/Keyboard/b",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 17,
+            "byLayout": 17,
+            "name": "c",
+            "display": "C",
+            "path": "/Keyboard/c",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 18,
+            "byLayout": 18,
+            "name": "d",
+            "display": "D",
+            "path": "/Keyboard/d",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 19,
+            "byLayout": 19,
+            "name": "e",
+            "display": "E",
+            "path": "/Keyboard/e",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 20,
+            "byLayout": 20,
+            "name": "f",
+            "display": "F",
+            "path": "/Keyboard/f",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 21,
+            "byLayout": 21,
+            "name": "g",
+            "display": "G",
+            "path": "/Keyboard/g",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 22,
+            "byLayout": 22,
+            "name": "h",
+            "display": "H",
+            "path": "/Keyboard/h",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 23,
+            "byLayout": 23,
+            "name": "i",
+            "display": "I",
+            "path": "/Keyboard/i",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 24,
+            "byLayout": 24,
+            "name": "j",
+            "display": "J",
+            "path": "/Keyboard/j",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 25,
+            "byLayout": 25,
+            "name": "k",
+            "display": "K",
+            "path": "/Keyboard/k",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 26,
+            "byLayout": 26,
+            "name": "l",
+            "display": "L",
+            "path": "/Keyboard/l",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 27,
+            "byLayout": 27,
+            "name": "m",
+            "display": "M",
+            "path": "/Keyboard/m",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 28,
+            "byLayout": 28,
+            "name": "n",
+            "display": "N",
+            "path": "/Keyboard/n",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 29,
+            "byLayout": 29,
+            "name": "o",
+            "display": "O",
+            "path": "/Keyboard/o",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 30,
+            "byLayout": 30,
+            "name": "p",
+            "display": "P",
+            "path": "/Keyboard/p",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 31,
+            "byLayout": 31,
+            "name": "q",
+            "display": "Q",
+            "path": "/Keyboard/q",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 32,
+            "byLayout": 32,
+            "name": "r",
+            "display": "R",
+            "path": "/Keyboard/r",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 33,
+            "byLayout": 33,
+            "name": "s",
+            "display": "S",
+            "path": "/Keyboard/s",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 34,
+            "byLayout": 34,
+            "name": "t",
+            "display": "T",
+            "path": "/Keyboard/t",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 35,
+            "byLayout": 35,
+            "name": "u",
+            "display": "U",
+            "path": "/Keyboard/u",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 36,
+            "byLayout": 36,
+            "name": "v",
+            "display": "V",
+            "path": "/Keyboard/v",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 37,
+            "byLayout": 37,
+            "name": "w",
+            "display": "W",
+            "path": "/Keyboard/w",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 38,
+            "byLayout": 38,
+            "name": "x",
+            "display": "X",
+            "path": "/Keyboard/x",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 39,
+            "byLayout": 39,
+            "name": "y",
+            "display": "Y",
+            "path": "/Keyboard/y",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 40,
+            "byLayout": 40,
+            "name": "z",
+            "display": "Z",
+            "path": "/Keyboard/z",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 41,
+            "byLayout": 41,
+            "name": "1",
+            "display": "1",
+            "path": "/Keyboard/1",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 42,
+            "byLayout": 42,
+            "name": "2",
+            "display": "2",
+            "path": "/Keyboard/2",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 43,
+            "byLayout": 43,
+            "name": "3",
+            "display": "3",
+            "path": "/Keyboard/3",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 44,
+            "byLayout": 44,
+            "name": "4",
+            "display": "4",
+            "path": "/Keyboard/4",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 45,
+            "byLayout": 45,
+            "name": "5",
+            "display": "5",
+            "path": "/Keyboard/5",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 46,
+            "byLayout": 46,
+            "name": "6",
+            "display": "6",
+            "path": "/Keyboard/6",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 47,
+            "byLayout": 47,
+            "name": "7",
+            "display": "7",
+            "path": "/Keyboard/7",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 48,
+            "byLayout": 48,
+            "name": "8",
+            "display": "8",
+            "path": "/Keyboard/8",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 49,
+            "byLayout": 49,
+            "name": "9",
+            "display": "9",
+            "path": "/Keyboard/9",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 50,
+            "byLayout": 50,
+            "name": "0",
+            "display": "0",
+            "path": "/Keyboard/0",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 51,
+            "byLayout": 51,
+            "name": "leftShift",
+            "display": "Left Shift",
+            "path": "/Keyboard/leftShift",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 52,
+            "byLayout": 52,
+            "name": "rightShift",
+            "display": "Right Shift",
+            "path": "/Keyboard/rightShift",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 53,
+            "byLayout": 53,
+            "name": "leftAlt",
+            "display": "Left Alt",
+            "path": "/Keyboard/leftAlt",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 54,
+            "byLayout": 54,
+            "name": "rightAlt",
+            "display": "Right Alt",
+            "path": "/Keyboard/rightAlt",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 55,
+            "byLayout": 55,
+            "name": "leftCtrl",
+            "display": "Left Control",
+            "path": "/Keyboard/leftCtrl",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 56,
+            "byLayout": 56,
+            "name": "rightCtrl",
+            "display": "Right Control",
+            "path": "/Keyboard/rightCtrl",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 57,
+            "byLayout": 57,
+            "name": "leftMeta",
+            "display": "Left System",
+            "path": "/Keyboard/leftMeta",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 58,
+            "byLayout": 58,
+            "name": "rightMeta",
+            "display": "Right System",
+            "path": "/Keyboard/rightMeta",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 59,
+            "byLayout": 59,
+            "name": "contextMenu",
+            "display": "Context Menu",
+            "path": "/Keyboard/contextMenu",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 60,
+            "byLayout": 60,
+            "name": "escape",
+            "display": "Escape",
+            "path": "/Keyboard/escape",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 61,
+            "byLayout": 61,
+            "name": "leftArrow",
+            "display": "Left Arrow",
+            "path": "/Keyboard/leftArrow",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 62,
+            "byLayout": 62,
+            "name": "rightArrow",
+            "display": "Right Arrow",
+            "path": "/Keyboard/rightArrow",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 63,
+            "byLayout": 63,
+            "name": "upArrow",
+            "display": "Up Arrow",
+            "path": "/Keyboard/upArrow",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 64,
+            "byLayout": 64,
+            "name": "downArrow",
+            "display": "Down Arrow",
+            "path": "/Keyboard/downArrow",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 65,
+            "byLayout": 65,
+            "name": "backspace",
+            "display": "Backspace",
+            "path": "/Keyboard/backspace",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 66,
+            "byLayout": 66,
+            "name": "pageDown",
+            "display": "Page Down",
+            "path": "/Keyboard/pageDown",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 67,
+            "byLayout": 67,
+            "name": "pageUp",
+            "display": "Page Up",
+            "path": "/Keyboard/pageUp",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 68,
+            "byLayout": 68,
+            "name": "home",
+            "display": "Home",
+            "path": "/Keyboard/home",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 69,
+            "byLayout": 69,
+            "name": "end",
+            "display": "End",
+            "path": "/Keyboard/end",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 70,
+            "byLayout": 70,
+            "name": "insert",
+            "display": "Insert",
+            "path": "/Keyboard/insert",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 71,
+            "byLayout": 71,
+            "name": "delete",
+            "display": "Delete",
+            "path": "/Keyboard/delete",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 72,
+            "byLayout": 72,
+            "name": "capsLock",
+            "display": "Caps Lock",
+            "path": "/Keyboard/capsLock",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 73,
+            "byLayout": 73,
+            "name": "numLock",
+            "display": "Num Lock",
+            "path": "/Keyboard/numLock",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 74,
+            "byLayout": 74,
+            "name": "printScreen",
+            "display": "Print Screen",
+            "path": "/Keyboard/printScreen",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 75,
+            "byLayout": 75,
+            "name": "scrollLock",
+            "display": "Scroll Lock",
+            "path": "/Keyboard/scrollLock",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 76,
+            "byLayout": 76,
+            "name": "pause",
+            "display": "Pause/Break",
+            "path": "/Keyboard/pause",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 77,
+            "byLayout": 77,
+            "name": "numpadEnter",
+            "display": "Numpad Enter",
+            "path": "/Keyboard/numpadEnter",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 78,
+            "byLayout": 78,
+            "name": "numpadDivide",
+            "display": "Numpad /",
+            "path": "/Keyboard/numpadDivide",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 79,
+            "byLayout": 79,
+            "name": "numpadMultiply",
+            "display": "Numpad *",
+            "path": "/Keyboard/numpadMultiply",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 80,
+            "byLayout": 80,
+            "name": "numpadPlus",
+            "display": "Numpad +",
+            "path": "/Keyboard/numpadPlus",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 81,
+            "byLayout": 81,
+            "name": "numpadMinus",
+            "display": "Numpad -",
+            "path": "/Keyboard/numpadMinus",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 82,
+            "byLayout": 82,
+            "name": "numpadPeriod",
+            "display": "Numpad .",
+            "path": "/Keyboard/numpadPeriod",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 83,
+            "byLayout": 83,
+            "name": "numpadEquals",
+            "display": "Numpad =",
+            "path": "/Keyboard/numpadEquals",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 84,
+            "byLayout": 84,
+            "name": "numpad0",
+            "display": "Numpad 0",
+            "path": "/Keyboard/numpad0",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 85,
+            "byLayout": 85,
+            "name": "numpad1",
+            "display": "Numpad 1",
+            "path": "/Keyboard/numpad1",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 86,
+            "byLayout": 86,
+            "name": "numpad2",
+            "display": "Numpad 2",
+            "path": "/Keyboard/numpad2",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 87,
+            "byLayout": 87,
+            "name": "numpad3",
+            "display": "Numpad 3",
+            "path": "/Keyboard/numpad3",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 88,
+            "byLayout": 88,
+            "name": "numpad4",
+            "display": "Numpad 4",
+            "path": "/Keyboard/numpad4",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 89,
+            "byLayout": 89,
+            "name": "numpad5",
+            "display": "Numpad 5",
+            "path": "/Keyboard/numpad5",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 90,
+            "byLayout": 90,
+            "name": "numpad6",
+            "display": "Numpad 6",
+            "path": "/Keyboard/numpad6",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 91,
+            "byLayout": 91,
+            "name": "numpad7",
+            "display": "Numpad 7",
+            "path": "/Keyboard/numpad7",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 92,
+            "byLayout": 92,
+            "name": "numpad8",
+            "display": "Numpad 8",
+            "path": "/Keyboard/numpad8",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 93,
+            "byLayout": 93,
+            "name": "numpad9",
+            "display": "Numpad 9",
+            "path": "/Keyboard/numpad9",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 94,
+            "byLayout": 94,
+            "name": "f1",
+            "display": "F1",
+            "path": "/Keyboard/f1",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 95,
+            "byLayout": 95,
+            "name": "f2",
+            "display": "F2",
+            "path": "/Keyboard/f2",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 96,
+            "byLayout": 96,
+            "name": "f3",
+            "display": "F3",
+            "path": "/Keyboard/f3",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 97,
+            "byLayout": 97,
+            "name": "f4",
+            "display": "F4",
+            "path": "/Keyboard/f4",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 98,
+            "byLayout": 98,
+            "name": "f5",
+            "display": "F5",
+            "path": "/Keyboard/f5",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 99,
+            "byLayout": 99,
+            "name": "f6",
+            "display": "F6",
+            "path": "/Keyboard/f6",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 100,
+            "byLayout": 100,
+            "name": "f7",
+            "display": "F7",
+            "path": "/Keyboard/f7",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 101,
+            "byLayout": 101,
+            "name": "f8",
+            "display": "F8",
+            "path": "/Keyboard/f8",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 102,
+            "byLayout": 102,
+            "name": "f9",
+            "display": "F9",
+            "path": "/Keyboard/f9",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 103,
+            "byLayout": 103,
+            "name": "f10",
+            "display": "F10",
+            "path": "/Keyboard/f10",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 104,
+            "byLayout": 104,
+            "name": "f11",
+            "display": "F11",
+            "path": "/Keyboard/f11",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 105,
+            "byLayout": 105,
+            "name": "f12",
+            "display": "F12",
+            "path": "/Keyboard/f12",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 106,
+            "byLayout": 106,
+            "name": "OEM1",
+            "display": "OEM1",
+            "path": "/Keyboard/OEM1",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 107,
+            "byLayout": 107,
+            "name": "OEM2",
+            "display": "OEM2",
+            "path": "/Keyboard/OEM2",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 108,
+            "byLayout": 108,
+            "name": "OEM3",
+            "display": "OEM3",
+            "path": "/Keyboard/OEM3",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 109,
+            "byLayout": 109,
+            "name": "OEM4",
+            "display": "OEM4",
+            "path": "/Keyboard/OEM4",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 110,
+            "byLayout": 110,
+            "name": "OEM5",
+            "display": "OEM5",
+            "path": "/Keyboard/OEM5",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 111,
+            "byLayout": 111,
+            "name": "IMESelectedObsoleteKey",
+            "display": "IMESelectedObsoleteKey",
+            "path": "/Keyboard/IMESelectedObsoleteKey",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 112,
+            "byLayout": 112,
+            "name": "f13",
+            "display": "F13",
+            "path": "/Keyboard/f13",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 113,
+            "byLayout": 113,
+            "name": "f14",
+            "display": "F14",
+            "path": "/Keyboard/f14",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 114,
+            "byLayout": 114,
+            "name": "f15",
+            "display": "F15",
+            "path": "/Keyboard/f15",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 115,
+            "byLayout": 115,
+            "name": "f16",
+            "display": "F16",
+            "path": "/Keyboard/f16",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 116,
+            "byLayout": 116,
+            "name": "f17",
+            "display": "F17",
+            "path": "/Keyboard/f17",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 117,
+            "byLayout": 117,
+            "name": "f18",
+            "display": "F18",
+            "path": "/Keyboard/f18",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 118,
+            "byLayout": 118,
+            "name": "f19",
+            "display": "F19",
+            "path": "/Keyboard/f19",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 119,
+            "byLayout": 119,
+            "name": "f20",
+            "display": "F20",
+            "path": "/Keyboard/f20",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 120,
+            "byLayout": 120,
+            "name": "f21",
+            "display": "F21",
+            "path": "/Keyboard/f21",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 121,
+            "byLayout": 121,
+            "name": "f22",
+            "display": "F22",
+            "path": "/Keyboard/f22",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 122,
+            "byLayout": 122,
+            "name": "f23",
+            "display": "F23",
+            "path": "/Keyboard/f23",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 123,
+            "byLayout": 123,
+            "name": "f24",
+            "display": "F24",
+            "path": "/Keyboard/f24",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 124,
+            "byLayout": 124,
+            "name": "mediaPlayPause",
+            "display": "MediaPlayPause",
+            "path": "/Keyboard/mediaPlayPause",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 125,
+            "byLayout": 125,
+            "name": "mediaRewind",
+            "display": "MediaRewind",
+            "path": "/Keyboard/mediaRewind",
+            "shortDisplay": "",
+            "layout": "Key"
+        },
+        {
+            "index": 126,
+            "byLayout": 126,
+            "name": "mediaForward",
+            "display": "MediaForward",
+            "path": "/Keyboard/mediaForward",
+            "shortDisplay": "",
+            "layout": "Key"
+        }
+    ],
+    "events": [
+        {
+            "changes": 1,
+            "length": 2,
+            "commits": 0,
+            "canceled": false,
+            "text": "",
+            "preedit": "にほ"
+        },
+        {
+            "changes": 2,
+            "length": 0,
+            "commits": 2,
+            "canceled": false,
+            "text": "日本",
+            "preedit": ""
+        },
+        {
+            "changes": 2,
+            "length": 0,
+            "commits": 2,
+            "canceled": true,
+            "text": "日本",
+            "preedit": ""
+        }
+    ]
+}

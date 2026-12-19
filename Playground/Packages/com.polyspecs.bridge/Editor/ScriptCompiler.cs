@@ -117,6 +117,8 @@ namespace PolySpecs.Editor
         internal bool UsesInputUsers {get;private set;}
         internal bool UsesActionJson {get;private set;}
         internal bool UsesKeyIndex {get;private set;}
+        internal bool UsesKeyLabels {get;private set;}
+        internal bool UsesTextEvents {get;private set;}
         internal bool MeasuresText {get;private set;}
         internal bool MeasuresLayout {get;private set;}
         internal bool ResizesText {get;private set;}
@@ -1747,7 +1749,16 @@ namespace PolySpecs.Editor
                 UsesInputProcessors=true;
                 if(m.IsGenericMethod)InputProcessorType(m.GetGenericArguments()[0]);
             }
-            if(type=="InputSystem.Keyboard"&&name=="get_Item"||type=="InputSystem.Controls.KeyControl"&&name=="get_keyCode")UsesKeyIndex=true;
+            if(type=="InputSystem.Keyboard"){
+                if(name is "get_Item" or "get_allKeys" or "FindKeyOnCurrentKeyboardLayout")UsesKeyIndex=true;
+                if(name is "add_onTextInput" or "remove_onTextInput" or "add_onIMECompositionChange" or "remove_onIMECompositionChange"
+                    or "OnTextInput" or "OnIMECompositionChanged" or "SetIMEEnabled" or "SetIMECursorPosition" or "get_imeSelected")
+                    UsesSoftInput=UsesTextEvents=true;
+            }
+            if(type=="InputSystem.LowLevel.ITextInputReceiver")UsesSoftInput=UsesTextEvents=true;
+            if(type=="InputSystem.Controls.KeyControl"&&name=="get_keyCode")UsesKeyIndex=true;
+            if((type=="InputSystem.InputControl"||type=="InputSystem.Controls.KeyControl")&&
+                name is "get_name" or "get_displayName" or "get_shortDisplayName" or "get_path")UsesKeyLabels=true;
             if((type=="InputSystem.InputActionMap"||type=="InputSystem.InputActionAsset")&&
                 (name=="FromJson"||name=="ToJson"||name=="LoadFromJson")){
                 UsesActionJson=UsesActionSetup=true;

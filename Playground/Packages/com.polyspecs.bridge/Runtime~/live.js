@@ -298,6 +298,7 @@ function polyLive(config,mount,log,send) {
         surface(hit){if(state)transmit({t:'surface',hit})},
         message(topic,value){transmit({t:'message',topic,value})},
         tick(dt){
+            keyboard?.flush();
             if(state){
                 if(dirty&&state.ui)state.ui.refresh();
                 const drawn=localHands&&localHands.draw(dt,dirty);

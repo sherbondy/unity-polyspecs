@@ -59,3 +59,49 @@ test('Length limits cannot split a surrogate pair and keyboard failure releases 
     assert.equal(messages[1].op,'dismiss');
     assert.equal(sessions[0].closed,1);
 });
+
+test('Open, replace, adjust and restore a multiline selection with one revision per change',()=>{
+    const {open,messages,sessions,sync,client}=player();
+    open(10,{line:'MultiLineNewline',value:'a🌿bc',anchor:2,focus:5});
+    const a=sessions[0];
+    assert.equal(a.multiline,true);
+    assert.deepEqual([a.anchor,a.focus],[1,5]);
+    a.change('a\r\n🌿bc',5,3);
+    assert.deepEqual(messages.map(v=>[v.op,v.revision,v.value,v.anchor,v.focus]),
+        [['change',1,'a\n🌿bc',4,2]]);
+    assert.deepEqual(a.updates,[['a\n🌿bc',4,2]]);
+    a.selection(0,4);a.selection(0,4);
+    assert.equal(messages.length,2);
+    const update={op:'sync',request:10,e:2,revision:2,value:'a\n🌿bc',anchor:2,focus:0};
+    client.apply({...update,revision:1});
+    assert.equal(a.updates.length,1);
+    client.apply(update);
+    client.apply(update);
+    assert.deepEqual(a.updates.at(-1),['a\n🌿bc',2,0]);
+    assert.equal(a.updates.length,2);
+    a.dismiss();a.dismiss();
+    assert.deepEqual(messages.at(-1),{t:'text',op:'dismiss',e:2,request:10,revision:3,value:update.value,anchor:2,focus:0});
+    sync(3,'ignored',10);
+    assert.equal(a.updates.length,2);
+});
+test('A multi-line submit accepts pasted lines and sends one Done while the single-line mode strips them',()=>{
+    const {open,sessions,messages}=player();
+    for(const line of ['MultiLineSubmit','SingleLine']){
+        open(sessions.length+1,{line});
+        const a=sessions.at(-1);
+        assert.equal(a.multiline,false);
+        a.change('a\r\nb\nc\t',7,7);
+        a.submit();
+        assert.equal(messages.at(-1).op,'submit');
+        assert.equal(messages.at(-1).value,line==='MultiLineSubmit'?'a\nb\nc\t':'abc');
+        assert.equal(messages.at(-1).anchor,messages.at(-1).value.length);
+    }
+});
+test('Truncating an edit to the previous text still corrects the host, without a duplicate event',()=>{
+    const {open,sessions,messages}=player();
+    const value='a'.repeat(1024);
+    open(1,{value,selectAll:false});
+    sessions[0].change(value+'b',1025,1025);
+    assert.deepEqual(sessions[0].updates,[[value,1024,1024]]);
+    assert.equal(messages.length,0);
+});

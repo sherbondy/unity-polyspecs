@@ -77,6 +77,13 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
         if(disconnect)send(unity,JSON.stringify({v:1,t:'text',op:'lost',e,request,peer:lens.peer}));
         else send(lens,JSON.stringify({v:1,t:'text',op:'close',e,request}));
     }
+    // Caret positions use UTF-16 offsets. Older clients omit both values.
+    // Never forward arbitrary additional fields from either peer.
+    function caret(obj){
+        const {anchor,focus,value}=obj;
+        const valid=i=>Number.isInteger(i)&&i>=0&&i<=value.length;
+        return valid(anchor)&&valid(focus)?{anchor,focus}:{};
+    }
     function textCommand(obj){
         const {op,e,request,peer,layout,value,revision,selectAll}=obj;
         if(!unity.textInput||!unity.epoch||unity.epoch!==e||!id(request)||request<1)return;
@@ -85,11 +92,12 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
             if(!lens||!keyboardLayouts.has(layout)||typeof value!=='string'||value.length>1024)return;
             dismissKeyboard();
             keyboard={lens,e,request,revision:0};
-            send(lens,JSON.stringify({v:1,t:'text',op,e,request,layout,value,selectAll:!!selectAll}));
+            const line=['MultiLineSubmit','MultiLineNewline'].includes(obj.line)?obj.line:undefined;
+            send(lens,JSON.stringify({v:1,t:'text',op,e,request,layout,value,selectAll:!!selectAll,line,...caret(obj)}));
         }else if(keyboard&&keyboard.request===request&&keyboard.lens.peer===peer){
             if(op==='close')dismissKeyboard();
             else if(op==='sync'&&typeof value==='string'&&value.length<=1024&&revision===keyboard.revision)
-                send(keyboard.lens,JSON.stringify({v:1,t:'text',op,e,request,revision,value}));
+                send(keyboard.lens,JSON.stringify({v:1,t:'text',op,e,request,revision,value,...caret(obj)}));
         }
     }
     function textEdit(ws,obj){
@@ -97,8 +105,10 @@ function start({port=7568,host='127.0.0.1',lensKey,editorKey,cert,key,lanHost,la
         if(!keyboard||keyboard.lens!==ws||keyboard.request!==request||keyboard.e!==e)return;
         if(!['change','submit','dismiss'].includes(op)||!id(revision)||revision!==keyboard.revision+1||
             typeof value!=='string'||value.length>1024)return ws.close(1008);
+        const range=caret(obj);
+        if((Object.hasOwn(obj,'anchor')||Object.hasOwn(obj,'focus'))&&range.anchor===undefined)return ws.close(1008);
         keyboard.revision=revision;
-        send(unity,JSON.stringify({v:1,t:'text',op,e,request,revision,peer:ws.peer,value}));
+        send(unity,JSON.stringify({v:1,t:'text',op,e,request,revision,peer:ws.peer,value,...range}));
         if(op!=='change')keyboard=null;
     }
     const bounded=(xs,n)=>Array.isArray(xs)&&xs.length===n&&xs.every(x=>Number.isFinite(x)&&Math.abs(x)<1e6);

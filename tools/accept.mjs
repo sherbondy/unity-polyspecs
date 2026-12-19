@@ -42,7 +42,7 @@ try{
     const result=regatta||ascent?await (await import('./game-window.mjs')).followGame(logs,
         ascent?'three switches, Level2 movement PASS':'4 new boats, throttle PASS',windowMs,ascent?'Ascent':'Race',observing?folder:null):
         logs({mode:'refresh',maxWindowMs:windowMs,untilText:waitFor||'60 frames |',
-            ...(/^surface-/.test(label)||label==='tide-bell'||label==='tide-import'?{quietWindowMs:-1}:{})});
+            ...(/^surface-/.test(label)||label==='badge'||label==='composition'||label==='keylayout'||label==='tide-bell'||label==='tide-import'?{quietWindowMs:-1}:{})});
     const warnings=result.errors.filter(e=>e.startsWith('W '));
     const errors=result.errors.filter(e=>!e.startsWith('W '));
     const source=/^(?:source|render)-[a-z0-9]+$/.test(label)&&report.packageId==='dev.polyspecs.tests.'+label.replace('-','');
@@ -63,12 +63,13 @@ try{
     const cueSheet=label==='cue-sheet';
     const spritePress=label==='sprite-layers'||label==='sprite-default';
     const harbor=label==='tide-bell'||label==='tide-import';
-    const prints=harbor||surface||cueSheet||spritePress||source||cloth||timing||boardTiming||wellTiming||measurePhysics||rallyTiming||effectorSteps?projectPrints(result,waitFor):result.prints;
+    const textTrial=label==='badge'||label==='composition'||label==='keylayout';
+    const prints=textTrial||harbor||surface||cueSheet||spritePress||source||cloth||timing||boardTiming||wellTiming||measurePhysics||rallyTiming||effectorSteps?projectPrints(result,waitFor):result.prints;
     const lines=prints.filter(p=>p.includes('[PolySpecs]')).map(p=>p.slice(p.indexOf('[PolySpecs]')+11).trim());
     // Pixel and pose transfers contain large private samples. Keep failure
     // diagnostics useful without printing the transfer payloads.
     const diagnostic=lines.filter(v=>!/(?:^Pose data |^Surface data |^Surface checkpoint |^Ink |^Window \d|^Grade \d|^Motion row |^Renderer pixels |[A-Za-z0-9+/]{96})/.test(v)).slice(-12);
-    if(errors.length||result.status!=='success'||result.errorsCapped||!harbor&&!surface&&!cueSheet&&!spritePress&&!source&&!cloth&&!timing&&!boardTiming&&!wellTiming&&!rallyTiming&&!measurePhysics&&!effectorSteps&&result.printsCapped)throw Error(JSON.stringify({
+    if(errors.length||result.status!=='success'||result.errorsCapped||!textTrial&&!harbor&&!surface&&!cueSheet&&!spritePress&&!source&&!cloth&&!timing&&!boardTiming&&!wellTiming&&!rallyTiming&&!measurePhysics&&!effectorSteps&&result.printsCapped)throw Error(JSON.stringify({
         status:result.status,errorsCapped:result.errorsCapped,printsCapped:result.printsCapped,
         events:lines.length,diagnostic,errors:errors.slice(0,6)
     }));
@@ -138,6 +139,13 @@ try{
         const solver=solverMessages(prints);
         proof.comparison={...physicsSummary(prints,scenes.map(row=>row.name)),solver,sources:Object.fromEntries(
             sources.map(k=>[k,hash(readFileSync('Validation/'+k))]))};
+    }
+    if(label==='composition'||label==='keylayout'){
+        assert.equal(waitFor,label==='composition'?'Text concluded':'Layout concluded');
+        assert(!result.rotated&&result.untilTextSeen,'Incomplete Simulator run');
+        const {captureComposition,captureKeyLayout}=await import('./composition.mjs');
+        if(label==='composition')captureComposition(prints,proof,folder);
+        else captureKeyLayout(prints,proof,folder);
     }
     if(harbor){
         assert.equal(waitFor,'Harbor concluded');
@@ -295,7 +303,13 @@ try{
         const {captureProject}=await import('./project-traces.mjs');
         captureProject(lines,proof,parent,report);
     }
-    if(['selection','choices','keycaps'].includes(label)){
+    if(label==='badge'){
+        assert.equal(waitFor,'Badge concluded');
+        assert(!result.rotated&&result.untilTextSeen,'Incomplete Simulator run');
+        const {captureBadge}=await import('./badge.mjs');
+        captureBadge(prints,lines,proof,parent,report);
+    }
+    if(['selection','choices','keycaps','ui-selection','ui-choices','ui-keycaps'].includes(label)){
         const {captureControls}=await import('./managed-controls.mjs');
         captureControls(lines,proof,parent,report);
     }

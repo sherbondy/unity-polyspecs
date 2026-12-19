@@ -9,7 +9,7 @@ using UnityEngine.UI;
 
 namespace PolySpecs.Editor
 {
-    // Only a currently focused single-line field on the Unity main thread
+    // Only a currently focused field on the Unity main thread
     // can receive edits. Clients cannot specify a Unity object or event.
     internal sealed class LiveKeyboard
     {
@@ -19,15 +19,13 @@ namespace PolySpecs.Editor
         internal static Action<EventSystem,Action<GameObject,SpatialSource>> Bind;
         readonly int[] peers=new int[3];
         readonly double[] observed=new double[3];
-        int lastPeer,peer,epoch,revision,request;
+        int lastPeer,peer,epoch,revision,request,sentAnchor,sentFocus;
         double at;
         Selectable pressed;
         Action<GameObject,SpatialSource> onPress;
         Selectable field,previous;
         string sent="";
-        // Unity's input modules validate typed characters in order, but the
-        // public uGUI setter truncates *before* filtering a programmatic
-        // assignment. Reuse the installed versions of the built-in filters.
+        // Keep the player and the Editor on the installed validation rules.
         static Func<T,string,int,char,char> Filter<T>() where T:Selectable
         {
             var method=typeof(T).GetMethod("Validate",
@@ -35,7 +33,9 @@ namespace PolySpecs.Editor
                 new[]{typeof(string),typeof(int),typeof(char)},null);
             return (Func<T,string,int,char,char>)method?.CreateDelegate(typeof(Func<T,string,int,char,char>));
         }
+#if !UNITY_6000_7_OR_NEWER
         static readonly Func<InputField,string,int,char,char> BasicValidate=Filter<InputField>();
+#endif
         static readonly Func<TMP_InputField,string,int,char,char> TmpValidate=Filter<TMP_InputField>();
         static bool Active=>Application.isPlaying&&!EditorApplication.isPaused&&PlayToLens.TextInput;
         internal void Observe(JObject m,int current)
@@ -75,21 +75,54 @@ namespace PolySpecs.Editor
                 EventSystem.current.currentSelectedGameObject!=c.gameObject)return false;
             if(c is InputField u)
                 return u.isFocused&&!u.readOnly&&u.inputType!=InputField.InputType.Password&&
-                    u.lineType==InputField.LineType.SingleLine&&u.text.Length<=MaxLength;
+                    u.text.Length<=MaxLength;
             if(c is TMP_InputField tmp)
                 return tmp.isFocused&&!tmp.readOnly&&tmp.inputType!=TMP_InputField.InputType.Password&&
-                    tmp.lineType==TMP_InputField.LineType.SingleLine&&tmp.text.Length<=MaxLength&&
-                    tmp.characterValidation!=TMP_InputField.CharacterValidation.CustomValidator&&
-                    tmp.characterValidation!=TMP_InputField.CharacterValidation.Regex;
+                    tmp.text.Length<=MaxLength;
             return false;
         }
         string Text=>field is InputField basic?basic.text:((TMP_InputField)field).text;
+        internal static int Boundary(string value,int offset)
+        {
+            offset=Math.Max(0,Math.Min(value.Length,offset));
+            if(offset>0&&offset<value.Length&&char.IsSurrogatePair(value,offset-1))offset--;
+            return offset;
+        }
+        static string Line(Selectable c)=>c is InputField basic?basic.lineType.ToString():((TMP_InputField)c).lineType.ToString();
+        static (int anchor,int focus) Range(Selectable c,string value)
+        {
+            if(c is InputField u)
+                return (Boundary(value,u.selectionAnchorPosition),Boundary(value,u.selectionFocusPosition));
+            var tmp=(TMP_InputField)c;
+            return (Boundary(value,tmp.selectionStringAnchorPosition),Boundary(value,tmp.selectionStringFocusPosition));
+        }
+        internal static void Select(Selectable c,string value,int anchor,int focus)
+        {
+            anchor=Boundary(value,anchor);
+            focus=Boundary(value,focus);
+            if(c is InputField u){
+                u.selectionAnchorPosition=anchor;
+                u.selectionFocusPosition=focus;
+            }else{
+                var tmp=(TMP_InputField)c;
+                tmp.selectionStringAnchorPosition=anchor;
+                tmp.selectionStringFocusPosition=focus;
+            }
+        }
+        static string Clean(string text,bool multi)
+        {
+            text=text.Replace("\0","");
+            return multi?text.Replace("\r\n","\n").Replace("\r","\n"):
+                text.Replace("\n","").Replace("\r","").Replace("\t","");
+        }
         void Sync(LiveTransport connection)
         {
             if(!Allowed(field)){Close(connection);return;}
-            if(Text==sent)return;
-            sent=Text;
-            connection.Send(JsonConvert.SerializeObject(new{v=1,t="text",op="sync",e=epoch,peer,request,revision,value=sent}));
+            var value=Text;
+            var (anchor,focus)=Range(field,value);
+            if(value==sent&&anchor==sentAnchor&&focus==sentFocus)return;
+            sent=value;sentAnchor=anchor;sentFocus=focus;
+            connection.Send(JsonConvert.SerializeObject(new{v=1,t="text",op="sync",e=epoch,peer,request,revision,value,anchor,focus}));
         }
         internal void Tick(LiveTransport connection,int current,System.Collections.Generic.HashSet<int> members)
         {
@@ -115,34 +148,79 @@ namespace PolySpecs.Editor
                 selectAll=tmp.onFocusSelectAll;
             }
             sent=Text;
-            connection.Send(JsonConvert.SerializeObject(new{v=1,t="text",op="open",e=epoch,peer,request,layout,selectAll,value=sent}));
+            (sentAnchor,sentFocus)=Range(field,sent);
+            string line=Line(field);
+            int anchor=selectAll?0:sentAnchor,focus=selectAll?sent.Length:sentFocus;
+            connection.Send(JsonConvert.SerializeObject(new{v=1,t="text",op="open",e=epoch,peer,request,layout,selectAll,value=sent,line,anchor,focus}));
         }
         static string Limit(string text,int limit)
         {
-            if(limit<=0||text.Length<=limit)return text;
-            if(char.IsHighSurrogate(text[limit-1]))limit--;
-            return text.Substring(0,limit);
+            limit=limit>0?Math.Min(limit,MaxLength):MaxLength;
+            int n=Math.Min(text.Length,limit);
+            if(n>0&&char.IsHighSurrogate(text[n-1]))n--;
+            return n==text.Length?text:text.Substring(0,n);
         }
         internal static string Validate(Selectable field,string text)
         {
             var u=field as InputField;
             var tmp=field as TMP_InputField;
             int limit=u?u.characterLimit:tmp.characterLimit;
-            // A uGUI custom delegate runs in u.text. Do not invoke it twice.
-            if(u&&(u.onValidateInput!=null||u.characterValidation==InputField.CharacterValidation.None||
-                limit<=0||text.Length<=limit||BasicValidate==null))return Limit(text,limit);
-            if(tmp&&tmp.onValidateInput==null&&tmp.characterValidation==TMP_InputField.CharacterValidation.None)
+            if(u){
+                // uGUI owns its custom delegate. Calling it here would
+                // validate each key twice when Receive assigns u.text.
+#if UNITY_6000_7_OR_NEWER
+                if(u.onValidateInput!=null||u.characterValidation!=InputField.CharacterValidation.None)
+                    return text;
+#else
+                if(u.onValidateInput==null&&u.characterValidation!=InputField.CharacterValidation.None&&
+                    limit>0&&text.Length>limit&&BasicValidate!=null){
+                    string basic="";
+                    foreach(var code in text){
+                        char next=BasicValidate(u,basic,basic.Length,code);
+                        if(next!='\0')basic+=next;
+                        if(basic.Length>=limit)break;
+                    }
+                    return Limit(basic,limit);
+                }
+#endif
+                return Limit(text,limit);
+            }
+            if(tmp.onValidateInput==null&&tmp.characterValidation==TMP_InputField.CharacterValidation.None)
                 return Limit(text,limit);
             string output="";
             foreach(var code in text){
-                if(limit>0&&output.Length>=limit)break;
-                char next=u?BasicValidate(u,output,output.Length,code):
-                    tmp.onValidateInput!=null?tmp.onValidateInput(output,output.Length,code):
-                    TmpValidate!=null?TmpValidate(tmp,output,output.Length,code):'\0';
+                if(!tmp)throw new InvalidOperationException("The text field no longer exists.");
+                char next;
+                if(tmp.onValidateInput!=null)next=tmp.onValidateInput(output,output.Length,code);
+                else if(tmp.characterValidation==TMP_InputField.CharacterValidation.CustomValidator){
+                    // Match the TMP mobile loop. A validator can mutate the
+                    // full string via ref, return a character or do both.
+                    // Calling TMP's private Validate here would also update
+                    // the field before its setter could fire onValueChanged.
+                    if(!tmp.inputValidator)continue;
+                    var before=output;
+                    int pos=output.Length;
+                    next=tmp.inputValidator.Validate(ref output,ref pos,code);
+                    if(output==null||output.Length>MaxLength)throw new InvalidOperationException("Invalid validator output.");
+                    if(before!=output)continue;
+                }else{
+                    if(TmpValidate==null)throw new MissingMethodException("TMP_InputField.Validate");
+                    next=TmpValidate(tmp,output,output.Length,code);
+                }
                 if(next!='\0')output+=next;
             }
-            if(output.Length>0&&char.IsHighSurrogate(output[output.Length-1]))output=output.Substring(0,output.Length-1);
-            return output;
+            return Limit(output,limit);
+        }
+        internal static string Prepare(Selectable c,string value)=>Clean(value,Line(c)!="SingleLine");
+        static bool ReadRange(JObject m,string input,out int anchor,out int focus)
+        {
+            anchor=focus=input.Length;
+            if(m["anchor"]==null&&m["focus"]==null)return false;
+            if(m["anchor"]?.Type!=JTokenType.Integer||m["focus"]?.Type!=JTokenType.Integer)return false;
+            if(!int.TryParse(m["anchor"].ToString(),out var a)||!int.TryParse(m["focus"].ToString(),out var b))return false;
+            if(a<0||a>input.Length||b<0||b>input.Length)return false;
+            anchor=a;focus=b;
+            return true;
         }
         internal bool Receive(JObject m,LiveTransport connection)
         {
@@ -154,15 +232,40 @@ namespace PolySpecs.Editor
                     ! (op=="change"||op=="submit"||op=="dismiss"))return false;
                 string input=(string)m["value"];
                 if(input.Length>MaxLength)return false;
-                revision++;sent=input;
-                input=input.Replace("\0","").Replace("\n","").Replace("\r","").Replace("\t","");
-                if(Text!=input){
-                    input=Validate(field,input);
-                    if(!Allowed(field)){Close(connection);return false;}
-                    if(field is InputField u)u.text=input;
-                    else if(field is TMP_InputField tmp)tmp.text=input;
+                bool selected=ReadRange(m,input,out var anchor,out var focus);
+                if(!selected&&(m["anchor"]!=null||m["focus"]!=null))return false;
+                revision++;sent=input;sentAnchor=anchor;sentFocus=focus;
+                string value=Prepare(field,input);
+                try{
+                    if(Text!=value){
+                        value=Validate(field,value);
+                        if(!Allowed(field)){Close(connection);return false;}
+                        if(field is InputField u)u.text=value;
+                        else if(field is TMP_InputField tmp)tmp.text=value;
+                    }
+                    if(!Allowed(field)){Close(connection);return true;}
+                    if(selected){
+                        var accepted=Text;
+                        int Map(int index){
+                            index=Boundary(input,index);
+                            if(input==accepted)return index;
+                            // Preserve an unchanged prefix or suffix even if
+                            // the keyboard edited the middle of a selection.
+                            if(index==input.Length)return accepted.Length;
+                            int remaining=input.Length-index;
+                            if(remaining<=accepted.Length&&string.CompareOrdinal(input,index,accepted,accepted.Length-remaining,remaining)==0)
+                                return accepted.Length-remaining;
+                            return Math.Min(index,accepted.Length);
+                        }
+                        Select(field,accepted,Map(anchor),Map(focus));
+                    }
+                }catch(Exception error){
+                    // A game callback can destroy the field, throw or return
+                    // an invalid value. Do not log a player's typed text.
+                    Close(connection);
+                    Debug.LogWarning("Play to Lens closed the input session after "+error.GetType().Name+". Check the field's validator and callbacks.");
+                    return false;
                 }
-                if(!Allowed(field)){Close(connection);return true;}
                 if(op=="change"){Sync(connection);return true;}
             }
             var target=field;

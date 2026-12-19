@@ -55,6 +55,7 @@ def contents():
         require(file.is_file(), 'Unexpected file ' + name)
         if not name.startswith('downloads/'):
             require(file.suffix in {'.css', '.html', '.jpg', '.js', '.json', '.png', '.svg', '.woff2'} or
+                    name == 'examples/BadgeValidator.cs.txt' or
                     (re.fullmatch(r'reports/cloth/sheet-[0-5]\.bin', name) and file.stat().st_size == 110 * 143 * 18),
                     'Unknown manual file ' + name)
             yield name, file.read_bytes()
@@ -62,6 +63,8 @@ def contents():
 
 def prepare():
     files = dict(contents())
+    require(files.get('examples/BadgeValidator.cs.txt') == (ROOT / 'Validation/Runtime/BadgeValidator.cs').read_bytes(),
+            'Missing or outdated TMP validator example')
     downloads = DIST / 'downloads'
     kit = json.loads((downloads / 'packages.json').read_bytes())
     version = kit['version']
@@ -113,7 +116,7 @@ def prepare():
     files['downloads/history.json'] = (json.dumps(history, ensure_ascii=False, indent=2) + '\n').encode()
     for path, body in files.items():
         if path.endswith(('.html', '.js', '.json')):
-            for url in re.findall(rb'(?<=["\x27])/(downloads/[\w.+/-]+)', body):
+            for url in re.findall(rb'(?<=["\x27])/((?:downloads|examples)/[\w.+/-]+)', body):
                 require(url.decode() in files, 'Missing ' + url.decode() + ' in ' + path)
     files['README.txt'] = f"""PolySpecs {version} manual
 

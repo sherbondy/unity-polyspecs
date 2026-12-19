@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
+import {verifyComposition,verifyKeyLayout} from '../tools/composition.mjs';
+import {verifyBadge} from '../tools/badge.mjs';
 import {boardResult,catalogResults,drivingResults,wellResult,tableRuns} from '../tools/route-results.mjs';
 import {frameSummary} from '../Playground/Packages/com.polyspecs.bridge/Tools~/frame-times.mjs';
 import {intervalView} from './web/interval-view.js';
 
 function windowFor(run,name,part){
     const src=run.comparison;
-    const slice=part?src.sections[part]:src.summary;
+    const slice=part?(src.sections??src)[part]:(src.summary??src.full);
     const {skip,count}=slice;
     const entries=src.entries.slice(skip,skip+count);
     // The slider addresses a local slice. Its visible interval numbers
@@ -23,6 +25,7 @@ function stages(run,labels){
 
 export function recordings(){
     const [script,native]=drivingResults(),gem=boardResult();
+    const edits=verifyComposition(),keys=verifyKeyLayout(),badge=verifyBadge();
     const {runs,timing}=catalogResults();
     const rally={startup:'Start',driving:'Drive and park',overshoot:'Overshoot the first stop',recovery:'Reverse and recover',
         middle:'Second stop',finish:'Final stop',poke:'Poke to reset'};
@@ -43,6 +46,10 @@ export function recordings(){
             windowFor(installed.report,'Imported sample','play'),windowFor(installed.report,'Imported sample with startup')]},
         {name:'AR Foundation',hint:'The four placement runs use a controlled surface. Anchor storage uses the Lens service. The tracker did not localize a pose in this recording.',
             rows:tracking.flatMap(({name,report})=>[windowFor(report,name,'play'),windowFor(report,name+' with startup')])},
+        {name:'Keyboard and text',hint:'Compare composition after 24 warmup intervals with the complete run. Key lookup and TMP edits begin at the first interval. The tests drive keyboard callbacks in the Simulator.',rows:[
+            windowFor(edits,'Compose and commit','play'),windowFor(edits,'IME Input with startup'),
+            windowFor(keys,'Read 126 keys','browse'),windowFor(keys,'All keyboard intervals'),
+            windowFor(badge,'Validate three fields','play'),windowFor(badge,'All TMP intervals')]},
         {name:'PhysicsExamples2D',hint:`Of ${scenes.length} PhysicsExamples2D scenes, ${timing.meanPass} averaged at least 30 fps and ${timing.p95Pass} kept 95% of intervals within 33.3 ms. Each scene runs for 60 updates. The first scene in each batch starts after its first update. Later scenes include the switch.`,rows:scenes}
     ];
     return {sets,timing};

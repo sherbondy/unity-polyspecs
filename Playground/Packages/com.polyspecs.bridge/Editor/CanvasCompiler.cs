@@ -125,10 +125,6 @@ namespace PolySpecs.Editor
             if(!label)report.Error("PS223",path,"Assign a Text Component before exporting an editable field.");
             if(secret&&!string.IsNullOrEmpty(value))
                 report.Error("PS223",path,"Clear the starting value on a masked input field before export.");
-            if(validation=="Regex"||validation=="CustomValidator")
-                report.Error("PS224",path,"Custom TMP input validation cannot run in the portable keyboard.");
-            if(validation=="Name"||validation=="EmailAddress")
-                report.Warn("PS224",path,"The standalone character filter approximates Unity's "+validation+" checks. Validate the submitted value in your game.");
             string layout=KeyboardLayout(secret,validation,keyboard);
             data["keyboard"]=true;
             control["edit"]=new JObject{

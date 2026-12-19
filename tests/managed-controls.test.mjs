@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {verifyControls} from '../tools/managed-controls.mjs';
 
-for(const id of ['selection','choices','keycaps']){
+for(const id of ['selection','choices','keycaps','ui-selection','ui-choices','ui-keycaps']){
     test(id+' executes original managed UI methods in the signed project',()=>{
         const proof=JSON.parse(readFileSync('Validation/simulator/'+id+'.json'));
         const {calls}=verifyControls(id,proof);

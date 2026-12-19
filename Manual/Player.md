@@ -97,7 +97,9 @@ The development host leaves keyboard input off by default. Start the session, th
 3. Type the code and submit it. The active client gets the keyboard. Unity checks the focused field, applies the change and sends the updated scene to paired clients.
 4. Uncheck **XR text input** or choose **Forget keys** when finished. The latter also stops the session and invalidates credentials.
 
-Use only non-sensitive test text. Other previews see all visible scene labels. The player rejects live edits to password and read-only fields, multiline fields and custom TMP regex or validator fields. Input is limited to 1,024 UTF-16 code units per field. A reconnect or complete scene resync ends the keyboard request. Press the field again to resume.
+Use only non-sensitive test text. Every paired preview can see visible labels. The keyboard sends the value and selection to Unity, which applies the field’s validation rules. [Compare multiline fields, TMP validators and Return behavior](Composition.md#edit-through-play-to-lens).
+
+Live editing is limited to 1,024 UTF-16 units per field. Password and read-only fields cannot accept live edits. A reconnect or full scene refresh ends the keyboard request. Press the field again to resume.
 
 ![Three successful transmissions in a live Lens Studio preview with Unity running the game](../docs/public/images/beacon-live.jpg)
 

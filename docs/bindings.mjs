@@ -479,7 +479,9 @@ export function bindingPages(page,index,evidence=JSON.parse(readFileSync('Valida
             name.startsWith('UnityEngine.XR.Interaction.Toolkit')?
             'See <a href="/controls/#keep-focus-after-release">focus by hand group</a>, <a href="/controls/#fly-updraft">custom instruments</a> and <a href="/rigs/">using a sample rig</a>.':
             name==='UnityEngine.InputSystem'?
-            'See <a href="/input/">input mapping</a>, <a href="/rebinding/">runtime rebinding</a> and <a href="/touch/">hand-driven touch</a>.':
+            'See <a href="/input/">input mapping</a>, <a href="/composition/">key lookup and composition</a>, <a href="/rebinding/">runtime rebinding</a> and <a href="/touch/">hand-driven touch</a>.':
+            name==='UnityEngine.InputSystem.LowLevel'?
+            'Follow <a href="/composition/#listen-for-drafts-and-commits">IMECompositionString events</a> from an active keyboard.':
             title==='Unity Editor'?'Only the listed scene reference calls are available. The Unity Editor runs on your computer.':
             'Open a type to inspect its calls. Check overloads with Analyze and review <a href="/support/">runtime limits</a>.';
         const samples=uses.has(name)?` · <a class="ns-uses" href="/usage/?namespace=${encodeURIComponent(name)}#explore-member-names">Usage in ${words(uses.get(name).size,'source')} ↗</a>`:'';

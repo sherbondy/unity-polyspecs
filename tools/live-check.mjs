@@ -16,19 +16,26 @@ if(cutoff<1)throw Error('Expected a Play to Lens project');
 const scene={createSceneObject(){
     return {setParent(){},getTransform(){return {setLocalPosition(){}}},createComponent(){return {textFill:{}}},destroy(){}};
 }};
+let incoming=0;
 const io={createWebSocket(url){
     if(!/^ws:\/\/127\.0\.0\.1:756[89]\/?$/.test(url))throw Error('Conformance only targets a local editor');
-    return new WebSocket(url);
+    const channel=new WebSocket(url);
+    // A visual sync can come from the local hand renderer alone. Wait for
+    // new Editor frames on loopback before advancing the virtual fingertip.
+    channel.on('message',data=>{
+        if(!config.lan&&JSON.parse(data.toString()).t==='frame')incoming++;
+    });
+    return channel;
 }};
 const Base64={encode:a=>Buffer.from(a).toString('base64'),decode:a=>new Uint8Array(Buffer.from(a,'base64'))};
 let keyboard=null,opened=0,closed=0;
 const TextInputSystem={
-    KeyboardOptions:class{},TextUpdate:class{},
-    KeyboardType:{Text:'Text',Num:'Num'},ReturnKeyType:{Done:'Done'}
+    KeyboardOptions:class{onSetComposingText;onCommitText;onPerformEditorAction;onSetComposingRegion;onUpdateText;onBeginBatchEdit;onEndBatchEdit},TextUpdate:class{},
+    KeyboardType:{Text:'Text',Num:'Num'},ReturnKeyType:{Done:'Done',Return:'Return'}
 };
 const textInputSystem={
     requestKeyboard(opts){keyboard=opts;opened++},
-    updateText(u){if(keyboard)keyboard.corrected=u.text},
+    updateText(u){if(keyboard){keyboard.corrected=u.text;keyboard.caret=[u.selectionStart,u.selectionEnd]}},
     dismissKeyboard(){keyboard=null;closed++}
 };
 const {polyLive,config,polyScene}=runInNewContext(bundle.slice(0,cutoff)+'\n;({polyLive,config:polyConfig,polyScene})',
@@ -53,6 +60,8 @@ async function until(check,title,ms=5000){
 try{
     await until(()=>!!state,'Unity snapshot',8000);
     if(process.argv[3]==='keyboard')await testKeyboard();
+    else if(process.argv[3]==='badge')await testBadge();
+    else if(process.argv[3]==='multiline')await testMultiline();
     else await testOrbit();
 }finally{clearInterval(timer);bridge.close()}
 
@@ -65,12 +74,13 @@ async function testKeyboard(){
     const p=state.world(node('Call sign')).p;
     const touch=async depth=>{
         bridge.spatial(hand(2,p.x,p.y,p.z-depth,false));
-        await delay(190);
+        await frames(5);
     };
+    await frames(3);
     await touch(.05);
     assert.equal(keyboard,null);
     for(const [index,code] of ['lef','bay','pne'].entries()){
-        await touch(.001);await touch(.05);
+        await touch(0);await touch(.05);
         await until(()=>keyboard,'keyboard request '+index);
         const session=keyboard;
         assert.equal(session.initialText,'');
@@ -93,12 +103,105 @@ async function testKeyboard(){
     const replay=state.world(node('Transmit')).p;
     for(const depth of [.06,0,.06]){
         bridge.spatial(hand(2,replay.x,replay.y,replay.z-depth,false));
-        await delay(190);
+        await frames(5);
     }
     await until(()=>step()==='0 / 3','replay');
     bridge.spatial({slot:2,cancel:true});
     const passed={encrypted:!!config.lan,sceneCount,updates,opened,closed,validated:true,linked:3,replay:true};
     console.log(JSON.stringify(passed));
+}
+
+async function frames(n){
+    if(config.lan){await delay(n*50);return}
+    const first=incoming;
+    await until(()=>incoming>=first+n,'live frame confirmation');
+}
+async function pressField(name='Call sign'){
+    const p=state.world(state.nodes.find(n=>n.name===name)).p;
+    await frames(3);
+    for(const distance of [.06,0,.06]){
+        bridge.spatial(hand(2,p.x,p.y,p.z-distance,false));
+        await frames(4);
+    }
+}
+
+async function testMultiline(){
+    assert.equal(state.doc.name,'Beacon Atlas');
+    const node=name=>state.nodes.find(n=>n.name===name);
+    const step=()=>node('Stations').label.text;
+    const text=()=>node('Value').label.text;
+    await until(()=>step()==='0 / 0 / 0'&&text()==='ABCD','test scene');
+    await pressField();
+    await until(()=>keyboard,'multiline keyboard');
+    const active=keyboard;
+    assert.equal(active.initialText,'ABCD');
+    assert.equal(active.returnKeyType,'Return');
+    assert.deepEqual([active.initialSelectedRange.x,active.initialSelectedRange.y],[0,4]);
+    // Reverse selection, then mark two different drafts. Neither should
+    // modify the Unity value until the replacement is committed.
+    active.onSetSelection(3,1);
+    active.onSetComposingText('zh',1);
+    active.onSetComposingText('中',1);
+    active.onTextChanged('A中D',{x:2,y:2});
+    await frames(4);
+    assert.equal(step(),'0 / 0 / 0');
+    assert.equal(text(),'ABCD');
+    active.onCommitText('中#',1);
+    await until(()=>active.corrected==='A中D','validated composition');
+    assert.deepEqual(active.caret,[2,2]);
+    await until(()=>step()==='1 / 0 / 0','one composition change');
+    active.onReturnKeyPressed();
+    active.onCommitText('\n',1);
+    active.onPerformEditorAction(1);
+    active.onCommitText('Q',1);
+    await until(()=>step()==='3 / 0 / 0','newline and insertion');
+    assert.equal(text(),'A中\nQD');
+    active.onKeyboardStateChanged(false);
+    await until(()=>step()==='3 / 0 / 1','one end edit');
+    active.onCommitText('stale',1);
+    await frames(4);
+    assert.equal(step(),'3 / 0 / 1');
+    assert.equal(text(),'A中\nQD');
+    assert.equal(sceneCount,1);
+    assert.equal(opened,1);
+    bridge.spatial({slot:2,cancel:true});
+    console.log(JSON.stringify({sceneCount,updates,opened,changes:3,submits:0,ends:1,selection:true,composition:true,filtered:true,newline:true}));
+}
+
+async function testBadge(){
+    assert.equal(state.doc.name,'Beacon Atlas');
+    const node=name=>state.nodes.find(n=>n.name===name);
+    const step=()=>node('Stations').label.text;
+    const text=()=>node('Badge').label.text.replace(/\u200b$/,'');
+    await until(()=>step()==='0 / 0 / 0 / 0','TMP test scene');
+    await pressField('Plate');
+    await until(()=>keyboard,'TMP keyboard');
+    const first=keyboard;
+    assert.equal(first.initialText,'');
+    assert.equal(first.returnKeyType,'Done');
+    first.onCommitText('b3aiy!',1);
+    await until(()=>first.corrected==='BAY','TMP validator');
+    assert.deepEqual(first.caret,[3,3]);
+    await until(()=>step()==='1 / 0 / 0 / 6'&&text()==='BAY','one TMP value change');
+    first.onReturnKeyPressed();
+    await until(()=>step()==='1 / 1 / 1 / 6','one TMP submit');
+    assert.equal(keyboard,null);
+    await pressField('Plate');
+    await until(()=>keyboard,'reopen TMP keyboard');
+    const second=keyboard;
+    assert.equal(second.initialText,'BAY');
+    second.onSetSelection(0,3);
+    second.onCommitText('read',1);
+    await until(()=>!keyboard,'close a read-only field');
+    second.onCommitText('stale',1);
+    await frames(4);
+    assert.equal(text(),'READ');
+    assert.equal(step(),'2 / 1 / 1 / 10');
+    assert.equal(opened,2);
+    assert.equal(closed,2);
+    assert.equal(sceneCount,1);
+    bridge.spatial({slot:2,cancel:true});
+    console.log(JSON.stringify({sceneCount,updates,opened,closed,changes:2,submits:1,ends:1,validations:10,readOnly:true}));
 }
 
 async function testOrbit(){

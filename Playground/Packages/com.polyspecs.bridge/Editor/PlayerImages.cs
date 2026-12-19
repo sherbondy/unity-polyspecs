@@ -9,7 +9,7 @@ namespace PolySpecs.Editor
 {
     internal sealed partial class ScriptCompiler
     {
-        // Mono can bind references inside Assembly.Load(bytes) to the Editor's
+        // Mono can bind references inside player images to the Editor's
         // copy of the dependency. In a chain A -> B -> C this makes the player
         // B<T> fail a constraint defined in the player C, even though the
         // original player compiles. Give only the in-memory metadata images
@@ -22,7 +22,7 @@ namespace PolySpecs.Editor
         static void BindImages(Assembly[] sources, Dictionary<string,byte[]> originals, string directory)
         {
             var names=new HashSet<string>(sources.Select(a=>a.GetName().Name).Where(originals.ContainsKey),StringComparer.Ordinal);
-            if(names.Count<2)return;
+            if(names.Count==0)return;
             // Use the Cecil that ships with the Editor, as for native arrays.
             // Read the actual player references, including #if !UNITY_EDITOR.
             var module=Type.GetType("Mono.Cecil.ModuleDefinition, Unity.Cecil",true);
@@ -30,10 +30,11 @@ namespace PolySpecs.Editor
             var resolver=module.Assembly.GetType("Mono.Cecil.DefaultAssemblyResolver",true);
             using var search=(IDisposable)Activator.CreateInstance(resolver);
             var add=resolver.GetMethod("AddSearchDirectory");
-            add.Invoke(search,new object[]{directory});
-            foreach(var path in AppDomain.CurrentDomain.GetAssemblies()
-                .Where(a=>!a.IsDynamic&&!string.IsNullOrEmpty(a.Location))
-                .Select(a=>Path.GetDirectoryName(a.Location)).Distinct(StringComparer.Ordinal))
+            if(directory!=null)add.Invoke(search,new object[]{directory});
+            foreach(var path in LoadedAssemblies()
+                .Where(a=>!a.IsDynamic&&PlayerSource(a))
+                .Select(SourcePath).Where(path=>!string.IsNullOrEmpty(path))
+                .Select(path=>Path.GetDirectoryName(path)).Where(path=>!string.IsNullOrEmpty(path)).Distinct(StringComparer.Ordinal))
                 add.Invoke(search,new object[]{path});
             var options=Activator.CreateInstance(reader);
             reader.GetProperty("AssemblyResolver").SetValue(options,search);
@@ -41,22 +42,13 @@ namespace PolySpecs.Editor
             var write=module.GetMethod("Write",new[]{typeof(Stream)});
             object Get(object o,string key)=>o.GetType().GetProperty(key).GetValue(o);
             string Name(object item)=>(string)Get(item,"Name");
-            string scope="PolySpecs_"+Guid.NewGuid().ToString("N")+"_";
+            string scope=imageScope??"PolySpecs_"+Guid.NewGuid().ToString("N")+"_";
             void Rename(object item)=>item.GetType().GetProperty("Name").SetValue(item,scope+Name(item));
-            var targets=new HashSet<string>(StringComparer.Ordinal);
-            var rewrite=new HashSet<string>(StringComparer.Ordinal);
-            foreach(var name in names){
-                using var input=new MemoryStream(originals[name],false);
-                using var source=(IDisposable)read.Invoke(null,new object[]{input,options});
-                foreach(object reference in (IEnumerable)Get(source,"AssemblyReferences")){
-                    var dependency=Name(reference);
-                    if(!names.Contains(dependency))continue;
-                    targets.Add(dependency);
-                    rewrite.Add(name);
-                }
-            }
-            if(targets.Count==0)return;
-            rewrite.UnionWith(targets);
+            // The Unity 6.7 loader reuses an Editor assembly with the same
+            // identity, even when LoadFromBytes receives a different image.
+            // Isolate each player root, including a single assembly with no
+            // outgoing project references. Rewrite dependencies within this
+            // group together so that generic type constraints still match.
             // Writing a parameter default can require the underlying type of
             // an enum from any renamed dependency, even one whose
             // name sorts after the consumer. Give the private resolver every
@@ -68,7 +60,7 @@ namespace PolySpecs.Editor
             var binaries=new List<(string name,byte[] bytes)>();
             try
             {
-                foreach(var name in rewrite.OrderBy(n=>n,StringComparer.Ordinal))
+                foreach(var name in names.OrderBy(n=>n,StringComparer.Ordinal))
                 {
                     var input=new MemoryStream(originals[name],false);
                     streams.Add(input);
@@ -78,9 +70,9 @@ namespace PolySpecs.Editor
                         var assembly=Get(source,"Assembly");
                         var identity=Get(assembly,"Name");
                         if(Name(identity)!=name)throw new InvalidDataException("Unexpected player image for "+name);
-                        if(targets.Contains(name))Rename(identity);
+                        Rename(identity);
                         foreach(object reference in (IEnumerable)Get(source,"AssemblyReferences"))
-                            if(targets.Contains(Name(reference)))Rename(reference);
+                            if(names.Contains(Name(reference)))Rename(reference);
                         register.Invoke(search,new[]{assembly});
                     }
                     catch
@@ -109,9 +101,15 @@ namespace PolySpecs.Editor
             }
             foreach(var item in binaries)
             {
-                var result=Assembly.Load(item.bytes);
+                var result=LoadImage(item.bytes);
+                var expected=scope+item.name;
+                if(result.GetName().Name!=expected||sources.Contains(result))
+                    throw new InvalidDataException("Unexpected player assembly identity for "+item.name);
                 loadedImages.Add(result);
                 images.Add(item.name,result);
+                // Reflection metadata tokens refer to the written module.
+                // Retain that image for marshal attributes and PE lookups.
+                originals[item.name]=item.bytes;
             }
             imageScope=scope;
         }

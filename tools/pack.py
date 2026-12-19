@@ -88,7 +88,7 @@ REQUIRED = {
               "Editor/SurfacePass.cs", "Editor/SurfaceUpdates.cs", "Editor/ForwardLighting.cs", "Editor/MaterialVariants.cs",
               "Screen~/SceneColor.screenTexture", "Screen~/SceneColor.screenTexture.meta",
               "Editor/FlowPlan.cs","Editor/BurstStorage.cs","Runtime~/sharedStorage.js",
-              "Tests/Editor/ControlFlowChecks.cs","Tests/Editor/GridArithmeticChecks.cs","Tests/Editor/SharedStorageChecks.cs",
+              "Tests/Editor/LiveTextChecks.cs","Tests/Editor/ControlFlowChecks.cs","Tests/Editor/GridArithmeticChecks.cs","Tests/Editor/SharedStorageChecks.cs",
               "Tests/Editor/PolySpecs.Checks.Editor.asmdef", "Tests/Editor/ExportChecks.cs",
               "XR~/Tracking/HandLeft.handTracking3D", "XR~/Tracking/HandRight.handTracking3D"],
     "xr":["Runtime/SpecsHandSubsystem.cs","Runtime/SpecsInteractor.cs","Editor/HandsSimulatorWindow.cs","Editor/LiveVisualCompiler.cs","Editor/LiveKeyboardInput.cs","Editor/LocomotionCompiler.cs"],
