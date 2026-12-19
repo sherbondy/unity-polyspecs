@@ -440,6 +440,10 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='UIElements.Angle')return {$type:type,$struct:true,value:0,unit:0};
         if(type==='UIVertex')return S.graphicMeshes.blank();
         if(type==='System.Guid')return S.guids.value();
+        if(S.actions?.events&&type.startsWith('InputSystem.')){
+            const value=S.actions.events.zero(type);
+            if(value)return value;
+        }
         if(type==='InputSystem.LowLevel.IMECompositionString')return {$type:type,$struct:true,text:''};
         if(type==='InputSystem.Utilities.InternedString')return {$type:type,$struct:true,text:null};
         if(type==='InputSystem.InputControlPath+ParsedPathComponent')return {$type:type,$struct:true,name:'',layout:'',displayName:'',usages:[]};
@@ -558,6 +562,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.requests&&x&&S.requests.matches(x,'System.IDisposable'))return S.requests.dispose(x);
         if(x?.$type==='Jobs.TransformAccessArray')return S.transformJobs.array('Dispose',x,[]);
         if(x?.$type==='Rendering.CommandBuffer')return S.commands.dispose(x);
+        if(S.actions?.disposable(x))return S.actions.release(x);
         if(x?.$gpuBuffer)return S.compute.storage.release(x);
         if(x?.$type==='Rendering.VolumeStack')return S.post.dispose(x);
         if(x?.$type==='Rendering.ProfilingScope'||x?.$graphBuilder||x?.$feature)return S.features.dispose(x);

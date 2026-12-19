@@ -1,0 +1,73 @@
+{
+  "label": "playback",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.playback",
+  "packageSha256": "c7e7829f70c8160f1596888f8d54e44cd97c1e5580eed21be45cb0421bc12b94",
+  "scriptSha256": "c2a96a4acbce49d093948665c643ad621398a73ed71285ae21c7fc5bcc45c581",
+  "packageBytes": 1205375,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 3,
+  "scripts": 2,
+  "methods": 210,
+  "diagnostics": [
+    "PS334"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 3 objects | 0 meshes | 210 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 3 objects",
+    "Playback | 119 checks, 130 measurements PASS"
+  ],
+  "usage": {
+    "id": "7d7b9e036bbd474d9b0b76196aaa68684a4bc5a0a126d86360e5d83f28d13783",
+    "slots": 364,
+    "methods": 210,
+    "bits": "1////z8AwP///////////////////////////////////3EAoPu3PZn939/HP/8DAP4FAP////+/////f/8B9f//v/L/7x8y",
+    "siteDeclarations": 364,
+    "reached": 312,
+    "emittedMethods": 210,
+    "entered": 157,
+    "enteredPublicDeclarations": 51
+  },
+  "inputRecorder": {
+    "package": "com.unity.inputsystem",
+    "version": "6.7.0",
+    "folder": "Samples~/InputRecorder",
+    "files": {
+      "InputRecorder.cs": "d3e76d822585116c0a19958081485f491be3a530073297b1af40d4d53ff8801d",
+      "InputRecorder.cs.meta": "7e6538be0180acdeceb790862e0676bf0eac533315e1ccdd532f7f2ce5b30c91",
+      "InputRecorderInspector.cs": "aaf628a6be95a7b2965beaf57685743815b5386df950443ebf8f61b320565a56",
+      "InputRecorderInspector.cs.meta": "66c49496fec8a0d67ae1842e5782ef21c815bbc9446c6ddd4a7185815a1dc16a",
+      "InputRecorderSample.unity": "fded476932924be4db02c95a1462b4d8920fcafc2163cb07691fb66ce511ffa2",
+      "InputRecorderSample.unity.meta": "9213d3314b109474fdaf20968f8870ed55b1630f86d7e14c7bc691bf7d162e01",
+      "InputRecorderSampleSettings.lighting": "e940315160d0f8049a7ce0029d78bf7c6c6b94a5e3ab190ad57f1ec5349627fb",
+      "InputRecorderSampleSettings.lighting.meta": "6034011cce1c38db662e7529d2bae11e8903f9d842c05eca6cefd97b3fddeb9c",
+      "README.md": "ed7fb8de071b6f2650ce1ffb80668708efd59c3e0cc147d75ee3b632f5d181d5",
+      "README.md.meta": "e1bd8a44dc7e5490ad19290d01817fd899b7e3907d2dea8bbb8732b6f5c4ee12",
+      "Unity.InputSystem.Recorder.asmdef": "18f365367733ffc93a375116adc16d6861dda904597981892a1e325081b79b80",
+      "Unity.InputSystem.Recorder.asmdef.meta": "5385e501498ebddf9c618a4d40d8b4229a478723d291c94991a89ccf919d782d"
+    }
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/PlaybackTrial.cs": "90f2b516482eadcf30d324e0011b7705647c377cd77be8ee9456117a001d70b5",
+      "Editor/PlaybackTrials.cs": "cb2bcd14014c366ea5733a3e32303f5807e37fc2d9eaded5806ec8a8a5ee469b",
+      "PlayMode/PlaybackChecks.cs": "1fde42938c5a814a1c2f941da83738980eaf4e8303fdedb660b92b988fcda88c",
+      "Interop/PlaybackTrace.js": "838ee8848302e04094f4b53751eabb019f6b80928262dbf5907362cfa4ed3e2b",
+      "Runtime/PolySpecs.EventLab.asmdef": "04d7dfde8a9f1793c70b960fc7ee8df920183156ed93dc37c9d9798b456cdedc",
+      "PlayMode/PolySpecs.EventTests.asmdef": "775f3fe083a10fc5ca57be8712d6da1d635e7447136a23bf4013901319b977c9"
+    },
+    "checks": 119,
+    "count": 130,
+    "reference": "AABAQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIBAAACgQAAADEMAAKBAAAAAQAAAgD8AAABAAABAQAAAAEAAAMBAAAAAAAAAMEEAAE5DAACAP83MzD7nwwC/AACAPgAAAkMAAEBAAACAPwAAAAAAAABBAACoQwAAwEMAAMBDAACAQQAA4EEAAERCAACgQQAAIEIAAIA/AABQQgAAgD4AAFhCAACgQQAAIEIAAAAAAABQQgAAAAAAAFhCAADbQwAA10MAACBCAABQQgAAWEIAACBCAABQQgAAWEIAACBCAABQQgAAWEIAACBCAABQQgAAWEIAAAAAAACAPwAAgD8AAAAAAADwQgAAgD8AAAAAAABAPwAAkEEAAKhBAACgQQAAoEAAAKBAAAAAAAAAAD8AAAAAAACAPgAAgD8AAGA/AACQQQAAgD8AAAAAAAAAAAAAoEAAAIBAAABAQAAAgEAAAIA/AAAgQgAAgD8AAIA/AACAPwAAAAAAAAAAAABAQAAAgD8AAIBAAAAAQAAAAEAAQGpEAADAPs3MTD/NzMy+AABgPwAAoEEAAAA/AADAQQA8WEcAMV9HAAAAQAAAgD8AAIA/AACAPwAAcEMAAEA/AABAvgAAAL8AAJxDAABYQwAAgD8AAIA+AAAAPgAAAL8AAJC/AAAgPwAAgD8AAAA/AACAPg==",
+    "simulator": "AABAQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIBAAACgQAAADEMAAKBAAAAAQAAAgD8AAABAAABAQAAAAEAAAMBAAAAAAAAAMEEAAE5DAACAP83MzD7nwwC/AACAPgAAAkMAAEBAAACAPwAAAAAAAABBAACoQwAAwEMAAMBDAACAQQAA4EEAAERCAACgQQAAIEIAAIA/AABQQgAAgD4AAFhCAACgQQAAIEIAAAAAAABQQgAAAAAAAFhCAADbQwAA10MAACBCAABQQgAAWEIAACBCAABQQgAAWEIAACBCAABQQgAAWEIAACBCAABQQgAAWEIAAAAAAACAPwAAgD8AAAAAAADwQgAAgD8AAAAAAABAPwAAkEEAAKhBAACgQQAAoEAAAKBAAAAAAAAAAD8AAAAAAACAPgAAgD8AAGA/AACQQQAAgD8AAAAAAAAAAAAAoEAAAIBAAABAQAAAgEAAAIA/AAAgQgAAgD8AAIA/AACAPwAAAAAAAAAAAABAQAAAgD8AAIBAAAAAQAAAAEAAQGpEAADAPs3MTD/NzMy+AABgPwAAoEEAAAA/AADAQQA8WEcAMV9HAAAAQAAAgD8AAIA/AACAPwAAcEMAAEA/AABAvgAAAL8AAJxDAABYQwAAgD8AAIA+AAAAPgAAAL8AAJC/AAAgPwAAgD8AAAA/AACAPg=="
+  }
+}

@@ -113,6 +113,128 @@ namespace PolySpecs.Editor
         internal bool UsesProjectActions {get;private set;}
         internal bool UsesBindingDetails {get;private set;}
         internal bool UsesRebinding {get;private set;}
+        internal bool UsesInputEvents {get;private set;}
+        internal JArray EventStreamSlots {get;private set;}
+        internal int? EventObserverSlot {get;private set;}
+        internal JArray EventMonitorSlots {get;private set;}
+
+        internal readonly JObject EventPayloads=new JObject();
+        void EventPayload(MethodBase method,string type,string member)
+        {
+            if(type=="InputSystem.InputSystem"&&member=="AddDevice"){
+                if(!method.IsGenericMethod&&TypeKey(method.GetParameters()[0].ParameterType)=="InputSystem.Layouts.InputDeviceDescription")
+                    throw new NotSupportedException("Device matching by native description requires the host's layout registry.");
+                if(method.IsGenericMethod&&TypeKey(method.GetGenericArguments()[0]) is not
+                    ("InputSystem.Keyboard" or "InputSystem.Gamepad" or "InputSystem.Mouse" or
+                     "XR.Hands.XRHandDevice" or "XR.Hands.MetaAimHand" or "InputSystem.XR.XRController" or "InputSystem.XR.XRHMD"))
+                    throw new NotSupportedException("No standalone event layout for "+TypeKey(method.GetGenericArguments()[0]));
+                return;
+            }
+            if(type=="InputSystem.LowLevel.StateEvent"||type=="InputSystem.LowLevel.DeltaStateEvent"){
+                if(member is "From" or "FromDefaultStateFor"){
+                    if(method.GetParameters()[0].ParameterType==typeof(UnityEngine.InputSystem.LowLevel.InputEventPtr))
+                        throw new NotSupportedException("Use the event value APIs in place of unmanaged input pointers.");
+                    UsesBuffers=true;
+                }
+                if(member=="GetState"&&!method.IsStatic)
+                    throw new NotSupportedException("Read state using StateEvent.GetState<T>(eventPtr).");
+            }
+            if(!method.IsGenericMethod||member is not ("QueueStateEvent" or "QueueEvent" or "QueueDeltaStateEvent" or
+                "Change" or "GetState" or "IsA"))return;
+            var item=method.GetGenericArguments()[0];
+            var key=TypeKey(item);
+            if(key is "InputSystem.LowLevel.GamepadState" or "InputSystem.LowLevel.KeyboardState" or
+                "InputSystem.LowLevel.MouseState" or "InputSystem.LowLevel.TextEvent" or
+                "InputSystem.LowLevel.IMECompositionEvent" or "InputSystem.LowLevel.DeviceConfigurationEvent" or
+                "InputSystem.LowLevel.DeviceRemoveEvent" or "InputSystem.LowLevel.DeviceResetEvent")return;
+            if(key is "InputSystem.LowLevel.StateEvent" or "InputSystem.LowLevel.DeltaStateEvent"){
+                if(member=="QueueEvent")throw new NotSupportedException("Queue the pointer returned by StateEvent.From or DeltaStateEvent.From.");
+                return;
+            }
+            if(EventPayloads[key]!=null)return;
+            var size=ManagedSize(item);
+            var spec=new JObject { ["size"]=size };
+            if(typeof(UnityEngine.InputSystem.LowLevel.IInputEventTypeInfo).IsAssignableFrom(item)){
+                // Layout is resolved from the installed player's assemblies.
+                // Read the declared FourCC in the Lens, never run game code here.
+                var contract=typeof(UnityEngine.InputSystem.LowLevel.IInputEventTypeInfo);
+                var info=item.GetInterfaceMap(contract).TargetMethods.Single();
+                if(!Compiles(info.DeclaringType))throw new NotSupportedException("No managed event type code for "+key);
+                spec["event"]=Id(info);
+                var fields=item.GetFields(Instance).OrderBy(Unity.Collections.LowLevel.Unsafe.UnsafeUtility.GetFieldOffset).ToArray();
+                if(size<20||size>65535||fields.Length==0||fields[0].FieldType!=typeof(UnityEngine.InputSystem.LowLevel.InputEvent)||
+                    Unity.Collections.LowLevel.Unsafe.UnsafeUtility.GetFieldOffset(fields[0])!=0)
+                    throw new NotSupportedException("Input event "+key+" needs its InputEvent header at byte zero.");
+                spec["header"]=fields[0].Name;
+                var parts=new JArray();
+                int end=20;
+                foreach(var field in fields.Skip(1)){
+                    int offset=Unity.Collections.LowLevel.Unsafe.UnsafeUtility.GetFieldOffset(field);
+                    if(offset<end)throw new NotSupportedException("Overlapping input fields in "+key);
+                    end=offset+ManagedSize(field.FieldType);
+                    parts.Add(new JArray(field.Name,offset-20,JToken.Parse(StorageLayout(field.FieldType))));
+                }
+                spec["fields"]=parts;
+            }else{
+                if(typeof(UnityEngine.InputSystem.LowLevel.IInputStateTypeInfo).IsAssignableFrom(item)){
+                    var info=item.GetInterfaceMap(typeof(UnityEngine.InputSystem.LowLevel.IInputStateTypeInfo)).TargetMethods.Single();
+                    if(!Compiles(info.DeclaringType))throw new NotSupportedException("No managed input format for "+key);
+                    spec["format"]=Id(info);
+                }
+                spec["shape"]=JToken.Parse(StorageLayout(item));
+            }
+            EventPayloads.Add(key,spec);
+        }
+
+        static bool EventStream(Type t)=>t==typeof(IObservable<UnityEngine.InputSystem.LowLevel.InputEventPtr>);
+
+        void InputEventCall(MethodBase method,string type,string member)
+        {
+            if(!(type.StartsWith("InputSystem.LowLevel.InputEventTrace",StringComparison.Ordinal)||
+                EventStream(method.DeclaringType)||
+                type.StartsWith("InputSystem.InputControlExtensions+InputEventControl",StringComparison.Ordinal)||
+                type=="InputSystem.InputSystem"&&member=="get_onAnyButtonPress"||
+                type=="InputSystem.InputControlExtensions"&&member is "GetFirstButtonPressOrNull" or "GetAllButtonPresses" or
+                    "HasButtonPress" or "EnumerateControls" or "EnumerateChangedControls"||
+                type is "InputSystem.LowLevel.InputEvent" or "InputSystem.LowLevel.TextEvent" or
+                    "InputSystem.LowLevel.IMECompositionEvent" or "InputSystem.LowLevel.DeviceConfigurationEvent" or
+                    "InputSystem.LowLevel.DeviceResetEvent" or "InputSystem.LowLevel.DeviceRemoveEvent" or
+                    "InputSystem.LowLevel.InputEventListener" or "InputSystem.LowLevel.KeyboardState" or
+                    "InputSystem.LowLevel.GamepadState" or "InputSystem.LowLevel.MouseState" or
+                    "InputSystem.LowLevel.InputState" or "InputSystem.Utilities.FourCC" or
+                    "InputSystem.LowLevel.StateEvent" or "InputSystem.LowLevel.DeltaStateEvent"||
+                type=="InputSystem.LowLevel.InputEventPtr"&&member is not ("get_valid" or "get_id" or "get_time" or "get_deviceId" or "get_handled" or "set_handled")||
+                type=="InputSystem.InputSystem"&&member is "AddDevice" or "RemoveDevice" or "EnableDevice" or
+                    "DisableDevice" or "ResetDevice" or "IsDeviceEnabled" or "QueueEvent" or "QueueStateEvent" or
+                    "QueueDeltaStateEvent" or "QueueTextEvent" or "QueueConfigChangeEvent" or "Update" or
+                    "get_onEvent" or "set_onEvent" or "add_onBeforeUpdate" or "remove_onBeforeUpdate" or
+                    "add_onAfterUpdate" or "remove_onAfterUpdate"||
+                type=="InputSystem.InputControlExtensions"&&member.EndsWith("Event",StringComparison.Ordinal)||
+                type=="InputSystem.InputDevice"&&member is "get_enabled" or "get_lastUpdateTime" or "get_wasUpdatedThisFrame" or "MakeCurrent"))
+                return;
+
+            UsesInputEvents=UsesKeyIndex=UsesInputPaths=UsesInputLayouts=UsesInt64=UsesValueContracts=UsesCollections=true;
+            EventPayload(method,type,member);
+            if(member=="Subscribe"&&(type=="InputSystem.LowLevel.InputEventListener"||EventStream(method.DeclaringType)))
+                EventObserverSlot??=VirtualSlot(typeof(IObserver<UnityEngine.InputSystem.LowLevel.InputEventPtr>).GetMethod("OnNext"));
+            if(type=="InputSystem.LowLevel.InputState"&&member is "AddChangeMonitor" or "AddChangeMonitorTimeout"&&EventMonitorSlots==null){
+                var monitor=typeof(UnityEngine.InputSystem.LowLevel.IInputStateChangeMonitor);
+                EventMonitorSlots=new JArray(VirtualSlot(monitor.GetMethod("NotifyControlStateChanged")),
+                    VirtualSlot(monitor.GetMethod("NotifyTimerExpired")));
+            }
+            if(type!="InputSystem.LowLevel.InputEventTrace"||member is not ("LoadFrom" or "ReadFrom" or "WriteTo"))return;
+            if(method.GetParameters()[0].ParameterType==typeof(string)){
+                Storage??=new JObject();
+                return;
+            }
+            if(EventStreamSlots!=null)return;
+            // Keep the caller's Stream implementation and its current position.
+            int Slot(string name,params Type[] p)=>VirtualSlot(typeof(System.IO.Stream).GetMethod(name,p));
+            EventStreamSlots=new JArray(Slot("get_Length"),Slot("get_Position"),Slot("set_Position",typeof(long)),
+                Slot("Read",typeof(byte[]),typeof(int),typeof(int)),Slot("Write",typeof(byte[]),typeof(int),typeof(int)),
+                Slot("Flush"));
+        }
+
         internal bool UsesInputValues {get;private set;}
         internal bool UsesUIInputModule {get;private set;}
         internal bool UsesDefaultUIActions {get;private set;}
@@ -691,7 +813,10 @@ namespace PolySpecs.Editor
             bool linear=catches.Count==0&&targets.Count==1&&!il.Any(i=>i.opcode.FlowControl==FlowControl.Branch||i.opcode.FlowControl==FlowControl.Cond_Branch);
             int size=Math.Max(1,il.Max(i=>i.height));
             string before="";
-            if(method.Name!=".cctor"&&method.DeclaringType.TypeInitializer!=null&&
+            // Host initialization owns the InputSystem manager. Compiling
+            // its observable getter must never bootstrap the editor runtime.
+            if(method.DeclaringType!=typeof(UnityEngine.InputSystem.InputSystem)&&
+                method.Name!=".cctor"&&method.DeclaringType.TypeInitializer!=null&&
                 (method.IsStatic||method.IsConstructor||method.DeclaringType.IsValueType)){
                 EnsureInitializer(method.DeclaringType);
                 before="R.initialize("+Quote(TypeKey(method.DeclaringType))+");";
@@ -1802,8 +1927,23 @@ namespace PolySpecs.Editor
             if(type=="Animator"&&(name=="get_pivotWeight"||name=="get_pivotPosition"))UsesFootPivot=true;
             if(type=="Animator"||type=="AnimatorControllerParameter"||type=="AnimatorClipInfo"||type=="Animation"||type=="AnimationState"||type=="AnimatorTransitionInfo"||type=="AnimatorStateInfo"||type=="AnimationClip"||type=="Motion"||type=="RuntimeAnimatorController")UsesAnimator=true;
             if(type.StartsWith("XR.Hands.Gestures.",StringComparison.Ordinal))UsesFingerShapes=true;
-            if(type=="XR.Hands.XRHandDevice"||type.StartsWith("InputSystem.",StringComparison.Ordinal))UsesInput=true;
+            if(type is "XR.Hands.XRHandDevice" or "XR.Hands.MetaAimHand"||type.StartsWith("InputSystem.",StringComparison.Ordinal))UsesInput=true;
             ControlPathCall(type,name);
+            InputEventCall(m,type,name);
+            if(type=="InputSystem.LowLevel.StateEvent"&&name=="GetEventSizeWithPayload"&&m.IsGenericMethod)
+                return (24+ManagedSize(m.GetGenericArguments()[0])).ToString(CultureInfo.InvariantCulture);
+            if(type=="InputSystem.InputSystem"&&name=="get_onAnyButtonPress"||
+               type=="InputSystem.LowLevel.InputState"&&name=="AddChangeMonitor"&&
+               typeof(Delegate).IsAssignableFrom(m.GetParameters()[1].ParameterType))
+                return "R.run("+Id(m)+","+arguments+")";
+            if(EventStream(t)&&name=="Subscribe"&&m is MethodInfo subscribe){
+                // A boxed InputEventListener and a game's own event source
+                // both implement IObservable<InputEventPtr>.
+                var slot=VirtualSlot(subscribe);
+                var source="R.receiver("+self+")";
+                return "(R.overridden("+slot+","+self+")?R.run(R.method("+slot+","+self+"),["+source+","+args[0]+"]):"+
+                    "R.call(\"InputSystem.LowLevel.InputEventListener\",\"Subscribe\","+source+","+arguments+"))";
+            }
             if(type=="InputSystem.UI.InputSystemUIInputModule"){
                 UsesUIInputModule=UsesBindingDetails=UsesCollections=true;
                 if(name=="AssignDefaultActions"||name=="UnassignActions")UsesDefaultUIActions=true;
@@ -2468,7 +2608,7 @@ namespace PolySpecs.Editor
             if(t==typeof(LineRenderer)&&(name=="SetPositions"||name=="GetPositions"||name=="SetPosition"||name=="GetPosition"))
                 return "R.lines.call("+self+".$node,"+Quote(name)+","+arguments+")";
             if(type=="XR.Hands.XRHandJoint"&&name=="get_id")return "R.get("+self+").index+1";
-            if(type.StartsWith("XR.Hands.",StringComparison.Ordinal)&&type!="XR.Hands.XRHandDevice"){
+            if(type.StartsWith("XR.Hands.",StringComparison.Ordinal)&&type is not ("XR.Hands.XRHandDevice" or "XR.Hands.MetaAimHand")){
                 var receiver=m.IsStatic?"null":t.IsValueType?"R.get("+self+")":self;
                 var api=type.StartsWith("XR.Hands.Gestures.",StringComparison.Ordinal)?"handShapes":"spatial";
                 return "R."+api+".call("+Quote(type)+","+Quote(name)+","+receiver+","+arguments+")";

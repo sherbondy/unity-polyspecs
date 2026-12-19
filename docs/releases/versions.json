@@ -251,9 +251,14 @@
   },
   "0.51.0": {
     "title": "Game networking and local asset groups",
-    "source": "159f6c3c8ea9c0dbf7aad0fe3236444530472368"
+    "source": "159f6c3c8ea9c0dbf7aad0fe3236444530472368",
+    "archive": "3edebd88ee971dec53b7d8e23ae8adb1ad285ab2"
   },
   "0.52.0": {
-    "title": "Local levels, camera visibility and coroutine control"
+    "title": "Local levels, camera visibility and coroutine control",
+    "source": "3edebd88ee971dec53b7d8e23ae8adb1ad285ab2"
+  },
+  "0.53.0": {
+    "title": "Input recording, event streams and XR replay"
   }
 }

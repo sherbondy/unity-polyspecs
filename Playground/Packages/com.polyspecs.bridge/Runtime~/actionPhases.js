@@ -19,6 +19,8 @@ function polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players,inter
         }
         if(a.enabled&&a.phase===3&&phase!==3)a.completedFrame=frame();
         a.phase=phase;
+        a.eventSuppressed=!!S.actions?.events?.suppressed(a.activeControl);
+        if(a.eventSuppressed)return a.enabled;
         const startTime=a.start??time;
         if(notify)notify(a,phase+2);
         if(a[event[phase]]||a.map?.actionTriggered||a.map?.asset?.players?.size){
@@ -218,7 +220,9 @@ function polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players,inter
     }
     function step(a){
         const s=pipeline.sample(a),c=s.used;
-        if(c&&!s.strength&&c.down===frame()&&c.up===frame()&&!s.entry.composite){
+        // Queued events have already run one phase step per state. The
+        // synthetic pulse is only for a host snapshot with both edge flags.
+        if(c&&!c.sourceDevice&&!c.eventDriven&&!s.strength&&c.down===frame()&&c.up===frame()&&!s.entry.composite){
             advance(a,{...s,strength:1,raw:1,value:1});
             if(!a.enabled)return;
         }

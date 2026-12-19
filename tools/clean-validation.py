@@ -19,7 +19,8 @@ HDRP_LAB = '.work/HighDefinition/.work/CompatLab'
 LABS = ('.work/SampleLab', '.work/CompatLab', HDRP_LAB, '.work/kit20/PolySpecsArcade', '.work/TwoD/Gem',
         '.work/TwoD/Harvest', '.work/Dynamics', '.work/Mechanisms',
         '.work/Unity67/World', '.work/Unity67/Playground', '.work/Unity67/SampleLab', '.work/Unity67/Mechanisms', '.work/Unity67/Dynamics',
-        '.work/Unity67/Gem', '.work/Unity67/Harvest', '.work/Unity67/Bakery', '.work/Unity67/Catalog', '.work/Unity67/Levels')
+        '.work/Unity67/Gem', '.work/Unity67/Harvest', '.work/Unity67/Bakery', '.work/Unity67/Catalog', '.work/Unity67/Levels',
+        '.work/Unity67/Events')
 RUN = re.compile(r'([a-zA-Z0-9][a-zA-Z0-9_.+-]*)-[0-9a-f]{32}')
 GROUPS = {'Consumer', 'Behaviour', 'Behaviours', 'Raw', 'Cue', 'Arcade', 'Glasswing', 'WindChimes', 'EchoKeys',
           'Trials', 'Diagnostics', 'Direct', 'Simulated', 'Dynamics', 'IK', 'SpriteTrials', 'Tiles', 'rally-pace'}

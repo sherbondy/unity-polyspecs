@@ -4,7 +4,7 @@ function polyActions(M,S){
     const {v,v2,q,ar,sub,len,scale,copy,clamp}=M;
     const actions=[],devices=Object.create(null),controls=Object.create(null);
     const inactive=Object.create(null);
-    let paths=null;
+    let paths=null,events=null;
     const tracked=[false,false,false];
     let allocated=0;
     const settings=Object.assign({$type:'InputSystem.InputSettings',flags:Object.create(null),
@@ -59,16 +59,16 @@ function polyActions(M,S){
     let lastPoint=null,delta=v2(),handsAvailable=false,deviceChange=null;
     let width=S.doc.viewportWidth||1280;
     let height=width/(S.doc.aspect||1.5);
-    const frame=()=>S.time.frameCount;
+    const frame=()=>events?events.updateCount:S.time.frameCount;
     let lastChange=-1;
-    const clock=()=>S.time.unscaledTime;
+    const clock=()=>events?.dispatchTime??S.time.unscaledTime;
     let actionChange=null;
     function notify(a,change){
         if(actionChange)S.broadcast(actionChange,[a,change]);
         if(change===8&&(a.resolved||enabled(a)))users?.controlsChanged(a);
     }
     if(S.doc.inputPaths)paths=polyInputPaths(M,S,{
-        layouts,control,device,matches,devices:()=>call('InputSystem.InputSystem','get_devices',null,[]),
+        layouts,control,device,matches,multiple:path=>events?.multiple(path),devices:()=>call('InputSystem.InputSystem','get_devices',null,[]),
         changed(d){
             refreshPaths(d,true);
             S.broadcast(deviceChange,[d,6]);
@@ -156,7 +156,8 @@ function polyActions(M,S){
         }
         if(!controls[key]){
             const match=String(path).match(/^(?:<([^>]+)>|(\*))(?:\{([^}]+)\})?\/(.+)$/);
-            const layout=match&&(match[1]||match[2]);
+            const sourceDevice=match&&events?.named(match[1]);
+            const layout=sourceDevice?.layout||(match&&(match[1]||match[2]));
             const requiredLayout=layout&&lower(layout)!=='gamepad'&&layouts?.basedOn(layout,'Gamepad')?layout:null;
             const device=requiredLayout?'gamepad':lower(layout);
             const side=!match||!match[3]?0:lower(match[3])==='lefthand'?1:2;
@@ -164,6 +165,7 @@ function polyActions(M,S){
             if(device==='touchscreengestureinputcontroller')needsGestures=true;
             if(device==='touchscreen'||device==='touchscreengestureinputcontroller')contacts();
             controls[key]={$type:'InputSystem.InputControl',path,name,device,requiredLayout,deviceLayout:device==='touchscreen'?'Touchscreen':layout,physical,side,pressed:false,down:-1,up:-1};
+            if(sourceDevice)controls[key].sourceDevice=sourceDevice;
             const kind=layoutOf(device,name);
             if(kind)controls[key].$type=controlNS+kind+'Control';
             if(controlMatches(controls[key],controlNS+'ButtonControl'))controls[key].pressPoint=-1;
@@ -182,19 +184,41 @@ function polyActions(M,S){
             return devices[path]||(devices[path]={$type:tag,$device:true,deviceId:++allocated,path,side:0,device:'gamepad',layout,name:layout});
         }
         const key='<'+type+'>'+(side?(side===1?'{LeftHand}':'{RightHand}'):'');
-        const tag=type==='XRHandDevice'?'XR.Hands.XRHandDevice':type==='XRHMD'?'InputSystem.XR.XRHMD':'InputSystem.'+type;
+        const tag=type==='XRHandDevice'||type==='MetaAimHand'?'XR.Hands.'+type:
+            type==='XRHMD'||type==='XRController'?'InputSystem.XR.'+type:'InputSystem.'+type;
         return devices[key]||(devices[key]={$type:tag,$device:true,deviceId:++allocated,path:key,side,device:lower(type),layout:type,name:type+(side===1?'Left':side===2?'Right':'')});
     }
+    function disposable(x){
+        if(events?.disposable(x))return true;
+        switch(x?.$type){
+            case 'InputSystem.InputAction':case 'InputSystem.InputActionMap':
+            case 'InputSystem.InputActionRebindingExtensions+RebindingOperation':
+            case 'InputSystem.InputControlList`1':case 'InputSystem.InputControlScheme+MatchResult':
+            case 'InputSystem.Utilities.ReadOnlyArray`1+Enumerator':return true;
+        }
+        return false;
+    }
+    function release(x){
+        if(events?.disposable(x))return events.dispose(x);
+        return call(x.$type,'Dispose',x,[]);
+    }
     function matches(x,type){
+        if(type==='System.IDisposable'&&disposable(x))return true;
         if(x.$type==='InputSystem.UI.ExtendedPointerEventData'&&
             (type==='EventSystems.PointerEventData'||type==='EventSystems.BaseEventData'||type==='EventSystems.AbstractEventData'))return true;
         if(layouts?.padMatches(x,type))return true;
         if(type==='InputSystem.OnScreen.OnScreenControl')return x.$type?.startsWith('InputSystem.OnScreen.');
         if(type==='InputSystem.InputControl')return !!x.$device||x.$type?.startsWith('InputSystem.Controls.');
+        if(type.startsWith('InputSystem.InputControl\x601<')&&type.endsWith('>')){
+            if(!x.$type?.startsWith(controlNS))return false;
+            const kind=paths?.valueType(x)||inputKind(x,read(x));
+            return type==='InputSystem.InputControl\x601<'+kind+'>';
+        }
         if(type==='InputSystem.InputControl`1'||type.startsWith(controlNS))return controlMatches(x,type);
         if(type==='InputSystem.IInputActionCollection'||type==='InputSystem.IInputActionCollection2')
             return x.$type==='InputSystem.InputActionAsset'||x.$type==='InputSystem.InputActionMap';
         if(type==='InputSystem.InputDevice')return !!x.$device;
+        if(type==='InputSystem.TrackedDevice')return !!x.$device&&['xrhmd','xrcontroller','xrhanddevice','metaaimhand'].includes(x.device);
         if(type==='InputSystem.Pointer')return !!x.$device&&['mouse','touchscreen','pen'].includes(x.device);
         return false;
     }
@@ -267,7 +291,7 @@ function polyActions(M,S){
         if(c.stamp!==frame()||touch&&c.revision!==S.contacts.revision){
             c.stamp=frame();
             if(touch)c.revision=S.contacts.revision;
-            const stick=touch?null:sources.stick(c);
+            const stick=touch?null:events?.read(c)||sources.stick(c);
             const raw=touch?contacts().read(c.name):stick?stick.raw:sources.raw(c,delta,magnitude);
             const consumed=rebinding?.suppress(c);
             c.unprocessed=consumed?pipeline.zero(raw):raw;
@@ -282,7 +306,7 @@ function polyActions(M,S){
                 if(composites)c.pressTime=on?clock():-1;
             }
             if(touch)contacts().stamp(c);
-            else if(!consumed&&!c.physical&&!S.panel?.assigned(c)&&!(c.device==='gamepad'&&sources.hasGamepad()||c.device==='keyboard'&&sources.hasKeys())&&
+            else if(!consumed&&!c.sourceDevice&&!c.physical&&!S.panel?.assigned(c)&&!(c.device==='gamepad'&&sources.hasGamepad()||c.device==='keyboard'&&sources.hasKeys())&&
                 ['press','leftbutton','primarytouch/press','space','enter','anykey','buttonsouth'].includes(c.name)){
                 if(S.input.down)c.down=frame();
                 if(S.input.up)c.up=frame();
@@ -338,6 +362,17 @@ function polyActions(M,S){
     const actionJson=S.doc.actionJson!=null?polyActionJson(S,hooks,bindings,setup,processors):null;
     if(parameters)parameters.attach(bindings,pipeline);
     const rebinding=S.doc.rebind?polyRebinding(M,S,hooks,bindings):null;
+    if(S.doc.inputEvents)events=polyInputEvents(M,S,{
+        control,device,notify:deviceEvent,step,settings,clock:()=>S.time.unscaledTime,frame,paths,allocate:()=>++allocated,
+        hardware,raw:c=>sources.stick(c)?.raw??sources.raw(c,delta,magnitude),
+        dirty(d){
+            for(const c of Object.values(controls)){
+                if(c.sourceDevice?c.sourceDevice===d:!d.$local&&c.device===d.device)c.stamp=-1;
+            }
+        },
+        changed(d){refreshPaths(d)},
+        kind:inputKind,magnitude,keyName
+    });
     function actionKey(value){
         if(value==null)throw S.exception('A name or ID is required.','System.ArgumentNullException');
         const text=lower(value?.$type==='System.Guid'?value.id:value);
@@ -541,6 +576,10 @@ function polyActions(M,S){
         if(padPresent&&!padPaused&&(motorLow||motorHigh)&&clock()>=renew)motors();
         sources.tick(width,height,needsGestures);
         users?.tick();
+        if(events)events.update(true);
+        else step();
+    }
+    function step(){
         if(rebinding)rebinding.tick();
         for(const k of Object.keys(controls))read(controls[k]);
         if(lastChange===frame()&&(settings.shortcutKeysConsumeInput||settings.shortcutKeysUseActionPriority))shortcuts();
@@ -614,7 +653,20 @@ function polyActions(M,S){
     }
     // Unity's optimized control flag is a managed performance hint. Track
     // requested flag values locally. The Lens input source remains native.
+    function hardware(){
+        const all=[device('Touchscreen')];
+        if(sources.hasGamepad())all.push(device('Gamepad'));
+        if(hasKeys())all.push(device('Keyboard'));
+        if(hasMouse())all.push(device('Mouse'));
+        if(S.spatial)all.push(device('XRHMD'));
+        if(handsAvailable)all.push(device('XRHandDevice',1),device('XRHandDevice',2));
+        return all;
+    }
     function call(type,name,x,args,generic,target,param){
+        if(events){
+            const result=events.call(type,name,x,args,generic,target,param);
+            if(result!==events.pass)return result;
+        }
         if(paths){
             const result=paths.call(type,name,x,args,generic,target,param);
             if(result!==paths.pass)return result;
@@ -696,15 +748,7 @@ function polyActions(M,S){
                 if(generic==='XR.Hands.XRHandDevice')return handsAvailable?device('XRHandDevice',1):null;
                 return null;
             }
-            if(name==='get_devices'){
-                const all=[device('Touchscreen')];
-                if(sources.hasGamepad())all.push(device('Gamepad'));
-                if(hasKeys())all.push(device('Keyboard'));
-                if(hasMouse())all.push(device('Mouse'));
-                if(S.spatial)all.push(device('XRHMD'));
-                if(handsAvailable)all.push(device('XRHandDevice',1),device('XRHandDevice',2));
-                return all;
-            }
+            if(name==='get_devices')return events?events.devices():hardware();
             deviceChange=S.combine(deviceChange,a,name.startsWith('remove_'));return;
         }
         if((type==='InputSystem.InputActionMap'||type==='InputSystem.InputActionAsset')&&
@@ -759,7 +803,7 @@ function polyActions(M,S){
         if(type==='InputSystem.Keyboard'&&name==='get_Item'){
             const key=S.doc.keyNames?.[a];
             if(!key||a<=0)throw S.exception('Invalid keyboard key','System.ArgumentOutOfRangeException');
-            return control('<Keyboard>/'+keyName(key));
+            return control((x?.path||'<Keyboard>')+'/'+keyName(key));
         }
         if(type==='InputSystem.Gamepad'&&name==='get_all')return sources.hasGamepad()?[device('Gamepad')]:[];
         if(type==='InputSystem.InputControlExtensions'){
@@ -834,6 +878,10 @@ function polyActions(M,S){
             const flag=String(a).toUpperCase();
             if(name==='SetInternalFeatureFlag'){settings.flags[flag]=!!b;return}
             if(name==='IsFeatureEnabled')return +!!settings.flags[flag];
+        }
+        if(type==='InputSystem.XR.XRController'&&(name==='get_leftHand'||name==='get_rightHand')){
+            const usage=name==='get_leftHand'?'LeftHand':'RightHand';
+            return paths?paths.call('InputSystem.InputSystem','GetDevice',null,[usage],type):null;
         }
         if(type==='XR.Hands.XRHandDevice'&&(!x||name==='get_leftHand'||name==='get_rightHand'))
             return handsAvailable?device('XRHandDevice',name==='get_leftHand'?1:2):null;
@@ -1016,10 +1064,10 @@ function polyActions(M,S){
             case 'get_activeControl':return x.activeControl;
             case 'get_inProgress':case 'IsInProgress':return +(x.phase===2||x.phase===3);
             case 'IsPressed':return +x.pressed;
-            case 'WasPressedThisDynamicUpdate':case 'WasPressedThisFrame':return +(x.pressFrame===frame());
-            case 'WasReleasedThisDynamicUpdate':case 'WasReleasedThisFrame':return +(x.releaseFrame===frame());
-            case 'WasCompletedThisDynamicUpdate':case 'WasCompletedThisFrame':return +(x.completedFrame===frame());
-            case 'WasPerformedThisDynamicUpdate':case 'WasPerformedThisFrame':case 'get_triggered':return +(x.performedFrame===frame());
+            case 'WasPressedThisDynamicUpdate':case 'WasPressedThisFrame':return +(!x.eventSuppressed&&x.pressFrame===frame());
+            case 'WasReleasedThisDynamicUpdate':case 'WasReleasedThisFrame':return +(!x.eventSuppressed&&x.releaseFrame===frame());
+            case 'WasCompletedThisDynamicUpdate':case 'WasCompletedThisFrame':return +(!x.eventSuppressed&&x.completedFrame===frame());
+            case 'WasPerformedThisDynamicUpdate':case 'WasPerformedThisFrame':case 'get_triggered':return +(!x.eventSuppressed&&x.performedFrame===frame());
             case 'get_activeValueType':return activeKind(x,x.activeControl,x.value);
             case 'ReadValueAsObject':return boxedValue(x,x.phase,x.value,x.activeControl);
             case 'ReadValue':return typed(x.value,generic);
@@ -1036,7 +1084,7 @@ function polyActions(M,S){
         for(const a of actions.slice())if(a.enabled)phases.cancel(a);
     }
     if(project)enable(project,true);
-    return {trackedValue,cursorButton,unpositioned,settings,entries:a=>a.plan||(a.plan=pipeline.compile(a)),project:pipeline.project,
+    return {events,disposable,release,trackedValue,cursorButton,unpositioned,settings,entries:a=>a.plan||(a.plan=pipeline.compile(a)),project:pipeline.project,
         tick,at,addPlayer,matches,layouts,padLayout,onScreen,bindings,players,setup,dispose,activate:active,attach,call,profile,suspend,contactChange:touchActions.changed,gaze:sources.gaze,setController:sources.setController,
         setGamepad:sources.setGamepad,setKeys:sources.setKeys,setMouse:sources.setMouse,setGaze:sources.setGaze};
 }

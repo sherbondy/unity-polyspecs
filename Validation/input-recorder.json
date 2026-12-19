@@ -1,0 +1,19 @@
+{
+  "package": "com.unity.inputsystem",
+  "version": "6.7.0",
+  "folder": "Samples~/InputRecorder",
+  "files": {
+    "InputRecorder.cs": "d3e76d822585116c0a19958081485f491be3a530073297b1af40d4d53ff8801d",
+    "InputRecorder.cs.meta": "7e6538be0180acdeceb790862e0676bf0eac533315e1ccdd532f7f2ce5b30c91",
+    "InputRecorderInspector.cs": "aaf628a6be95a7b2965beaf57685743815b5386df950443ebf8f61b320565a56",
+    "InputRecorderInspector.cs.meta": "66c49496fec8a0d67ae1842e5782ef21c815bbc9446c6ddd4a7185815a1dc16a",
+    "InputRecorderSample.unity": "fded476932924be4db02c95a1462b4d8920fcafc2163cb07691fb66ce511ffa2",
+    "InputRecorderSample.unity.meta": "9213d3314b109474fdaf20968f8870ed55b1630f86d7e14c7bc691bf7d162e01",
+    "InputRecorderSampleSettings.lighting": "e940315160d0f8049a7ce0029d78bf7c6c6b94a5e3ab190ad57f1ec5349627fb",
+    "InputRecorderSampleSettings.lighting.meta": "6034011cce1c38db662e7529d2bae11e8903f9d842c05eca6cefd97b3fddeb9c",
+    "README.md": "ed7fb8de071b6f2650ce1ffb80668708efd59c3e0cc147d75ee3b632f5d181d5",
+    "README.md.meta": "e1bd8a44dc7e5490ad19290d01817fd899b7e3907d2dea8bbb8732b6f5c4ee12",
+    "Unity.InputSystem.Recorder.asmdef": "18f365367733ffc93a375116adc16d6861dda904597981892a1e325081b79b80",
+    "Unity.InputSystem.Recorder.asmdef.meta": "5385e501498ebddf9c618a4d40d8b4229a478723d291c94991a89ccf919d782d"
+  }
+}

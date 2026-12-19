@@ -1,0 +1,14 @@
+{
+  "name": "PolySpecs.EventTests",
+  "references": [
+    "PolySpecs.EventLab",
+    "Unity.InputSystem",
+    "Unity.XR.Hands",
+    "Unity.InputSystem.Recorder",
+    "Unity.InputSystem.TestFramework"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

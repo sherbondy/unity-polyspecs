@@ -618,7 +618,14 @@ namespace PolySpecs.Editor
                         registrations.Add(new JArray(key,UnityEngine.InputSystem.InputSystem.GetNameOfBaseLayout(key)??""));
                     data["inputLayouts"]=registrations;
                 }
-                if(controlLookup)CollectControlPaths();
+                if(controlLookup)CollectControlPaths(scripts.UsesInputEvents);
+                if(scripts.UsesInputEvents)data["inputEvents"]=new JObject{
+                    ["streams"]=scripts.EventStreamSlots,
+                    ["payloads"]=scripts.EventPayloads.Count==0?null:scripts.EventPayloads,
+                    ["observer"]=scripts.EventObserverSlot,
+                    ["monitors"]=scripts.EventMonitorSlots,
+                    ["platform"]=(int)(options.playerProfile==PlayerProfile.Mobile?RuntimePlatform.Android:RuntimePlatform.EmbeddedLinuxArm64)
+                };
                 if(scripts.UsesRebinding)data["rebind"]=true;
                 if(scripts.UsesInputValues)data["inputValues"]=true;
                 if(scripts.UsesActionParameters)data["actionParameters"]=true;

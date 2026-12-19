@@ -758,6 +758,7 @@ function polyBindings(M,S) {
     function nextItem(x){
         const receiver=x;
         if(x?.$box)x=x.value;
+        if(x?.$inputTrace||x?.$inputControls)return S.actions.events.iter('MoveNext',x);
         if(x?.$hostNext)return +x.$hostNext();
         if(x?.$nativeSequence)return +S.reactive.advance(x);
         if(x?.$next>=0)return +S.run(x.$next,[S.receiver(receiver)]);
@@ -769,6 +770,7 @@ function polyBindings(M,S) {
     function currentItem(x,object=false){
         const receiver=x;
         if(x?.$box)x=x.value;
+        if(x?.$inputTrace||x?.$inputControls)return S.actions.events.iter('get_Current',x);
         if(x?.$current>=0)return S.run(x.$current,[S.receiver(receiver)]);
         if(x?.$nativeSequence)return null;
         if(x?.$next>=0)return copy(x['<>2__current']);
@@ -815,6 +817,12 @@ function polyBindings(M,S) {
     }
     function call(type,name,target,args,generic,param,second) {
         const x=S.get(target),n=x&&x.$node,[a,b,c]=args;
+        if(type==='System.IDisposable'&&name==='Dispose'&&S.actions?.disposable(x))return S.actions.release(x);
+        if(S.actions?.events&&x&&type.startsWith('System.Collections.')){
+            if(x.$inputTrace||x.$inputControls)return S.actions.events.iter(name,x);
+            if((x.$type==='InputSystem.LowLevel.InputEventTrace'||x.$type==='InputSystem.InputControlExtensions+InputEventControlCollection')&&name==='GetEnumerator')
+                return S.actions.events.call(x.$type,name,x,args);
+        }
         if(type==='System.String'&&name==='GetHashCode'&&!args.length)return S.boxes.hash(x);
         if((type==='System.Object'||type==='System.ValueType')&&S.boxes){
             if(name==='ReferenceEquals')return +(a===b);
@@ -1464,7 +1472,7 @@ function polyBindings(M,S) {
             type==='UI.Button'||type==='UI.Selectable'||type==='UI.Toggle'||type==='UI.Slider'||type==='UI.Scrollbar'||
             type==='UI.InputField'||type==='UI.Dropdown'||(x===n?.control&&type===x?.$type&&(x.edit||x.options))||type==='UI.Image'||type==='UI.RawImage'||type==='UI.ColorBlock'||type==='UI.SpriteState'||type==='UI.AnimationTriggers'||name==='get_rectTransform'))
             return S.ui.call(type,name,x,args);
-        if(S.actions&&(type.startsWith('InputSystem.')||type==='XR.Hands.XRHandDevice'))
+        if(S.actions&&(type.startsWith('InputSystem.')||type==='XR.Hands.XRHandDevice'||type==='XR.Hands.MetaAimHand'))
             return S.actions.call(type,name,x,args,generic,target,param);
         if(S.spatial&&(type==='XR.InputDevice'||type==='XR.InputDevices'||type==='SubsystemManager'||type.startsWith('XR.Hands.')||type==='PolySpecs.SpatialInput'||type==='PolySpecs.SpatialPointer'||type==='PolySpecs.SpecsSurface'||type==='PolySpecs.SpecsHands'))
             return S.spatial.call(type,name,x,args);

@@ -20,8 +20,11 @@ namespace PolySpecs.Editor
             "DualShock4GamepadHID","DualSenseGamepadHID","XInputController","SwitchProControllerHID"
         };
 
-        internal static JObject ControlCatalog()
+        internal static JObject ControlCatalog(bool includeState=false)
         {
+            var controlFlags=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
+            var linked=typeof(InputControl).GetProperty("usesStateFromOtherControl",controlFlags);
+            var button=typeof(InputControl).GetProperty("isButton",controlFlags);
             var available=new HashSet<string>(InputSystem.ListLayouts(),StringComparer.OrdinalIgnoreCase);
             var methods=typeof(InputDevice).GetMethods(BindingFlags.Static|BindingFlags.NonPublic|BindingFlags.Public);
             var signature=new[]{typeof(string),typeof(string),typeof(InputDeviceDescription),typeof(bool)};
@@ -41,10 +44,18 @@ namespace PolySpecs.Editor
                     var aliases=new JArray(control.aliases.Select(n=>n.ToString()));
                     var usages=new JArray(control.usages.Select(n=>n.ToString()));
                     int flags=(control.noisy?1:0)|(control.synthetic?2:0);
+                    if(includeState){
+                        if(linked?.GetValue(control) is true)flags|=4;
+                        if(button?.GetValue(control) is true||control is UnityEngine.InputSystem.Controls.ButtonControl)flags|=8;
+                    }
                     rows.Add(new JArray(control.parent==null?-1:index[control.parent],
                         control.name,control.layout,control.displayName,control.shortDisplayName,
                         aliases,usages,TypeKey(control.GetType()),control.valueSizeInBytes,flags,
                         control.variants,TypeKey(control.valueType)));
+                    if(includeState){
+                        var block=control.stateBlock;
+                        ((JArray)rows.Last).Add(new JArray(block.byteOffset,block.bitOffset,block.sizeInBits,block.format.ToString()));
+                    }
                 }
                 layouts[label]=rows;
             }
@@ -77,10 +88,10 @@ namespace PolySpecs.Editor
             return layouts;
         }
 
-        void CollectControlPaths()
+        void CollectControlPaths(bool includeState)
         {
             try{
-                data["inputPaths"]=ControlCatalog();
+                data["inputPaths"]=ControlCatalog(includeState);
             }catch(Exception ex){
                 report.Error("PS481","Input control paths","Cannot read the installed control layouts. "+
                     ex.GetBaseException().Message+" Check the Input System package and registered layout overrides.");

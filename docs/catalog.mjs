@@ -255,6 +255,8 @@ export function validation(){
             ['Beacon Atlas','Three stations and Replay','Typed codes in the Lens Studio keyboard simulation with two previews connected to Unity. A separate standalone run verified one typed station.']
         ]],
         ['Input, UI and text',[
+            ['<a href="/input-recording/">Input Recorder</a>','14 input updates','<a href="/reports/recorder.json">112 readings</a>'],
+            ['<a href="/input-recording/#record-a-hand">Input events and XR poses</a>','119 checks','<a href="/reports/playback.json">130 readings</a>'],
             ['<a href="/input-menus/">Input System menus</a>','25 checkpoints and 70 values','<a href="/reports/remapping.json">Unity’s Rebinding UI scene</a> follows new controls into play. Check <a href="/reports/parameters.json">processor settings and binding groups</a>.'],
             ['<a href="/composition/">Keyboard and composition</a>','21 edits and 126 controls','<a href="/reports/composition.json">Three fields in Unity’s IME Input scene</a> matched the <a href="/reports/composition-reference.json">Unity reference</a>. Check <a href="/reports/keylayout.json">logical key labels and paths</a> separately from physical keyboard behavior.'],
             ['<a href="/composition/#choose-a-validator">Validation and focus</a>','Three TMP validators','Compare a <a href="/reports/badge.json">validator asset, pattern and delegate</a> in the Simulator. <a href="/reports/live-entry.json">Paired edits</a> used simulated keyboard callbacks with Unity Play Mode on loopback.'],

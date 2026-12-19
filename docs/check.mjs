@@ -193,6 +193,16 @@ assert(get('/input/index.html').includes('data-pointer-record')&&get('/input/ind
         assert.equal(evidence.comparison.reference,evidence.comparison.simulator);
     }
     assert(get('/cameras/index.html').includes('data-lookout='));
+    const page=get('/input-recording/index.html');
+    assert(page.includes('data-recording=')&&page.includes('/assets/recording.js'));
+    assert(page.includes('InputEventTrace.ReplayController.html'));
+    for(const [name,checks,count] of [['recorder',11,112],['playback',119,130]]){
+        const path='/reports/'+name+'.json',proof=json(path);
+        assert(page.includes(path));
+        assert.equal(proof.inputRecorder.version,'6.7.0');
+        assert.equal(proof.comparison.checks,checks);
+        assert.equal(proof.comparison.count,count);
+    }
 }
 {
     const page=get('/requests/index.html');
@@ -252,7 +262,7 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/cameras/#track-markers-in-a-camera" aria-label="Compare camera visibility in Unity and the Lens Studio Simulator"'));
+    assert(get('/index.html').includes('href="/input-recording/#follow-a-press" aria-label="Compare recorded keys in Unity and the Lens Studio Simulator"'));
     const bundles=get('/asset-bundles/index.html');
     assert(bundles.includes('data-gantry')&&bundles.includes('data-g-step=\"5\"'));
     const physics=get('/physics/index.html');

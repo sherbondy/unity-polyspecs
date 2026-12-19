@@ -194,6 +194,7 @@ function polyActionDevices(M,S,settings,onScreen){
         return true;
     }
     function available(c){
+        if(c.sourceDevice)return c.sourceDevice.added&&!c.sourceDevice.disabled;
         if(c.requiredLayout&&!S.actions?.layouts?.basedOn(S.actions.padLayout(),c.requiredLayout))return false;
         if(handLayouts.has(c.device)){
             const k=posePath(c.device,c.name).split('/')[0];

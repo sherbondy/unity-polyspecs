@@ -8,9 +8,11 @@ import {requireComparison} from './simulator-receipt.mjs';
 
 const hash=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
 export function componentEvidence({name,id,probe=name,label=id,test,count,checks,validate,tolerance=.0001,assets=[],captureClock=false,localBuild=false,clientDir='CanvasLab',testsDir='CanvasTests',assetDirs=[]}){
-    const files=['Runtime/'+name+'Trial.cs','Editor/'+probe+'Trials.cs',
+    // When the client is an upstream scene, its own files stay in
+    // the local licensed project. Pin their identities in its verifier.
+    const files=[clientDir===null?null:'Runtime/'+name+'Trial.cs','Editor/'+probe+'Trials.cs',
         'PlayMode/'+name+'Checks.cs','Interop/'+probe+'Trace.js',...assets];
-    const sources=()=>Object.fromEntries(files.map(file=>[file,hash('Validation/'+file)]));
+    const sources=()=>Object.fromEntries(files.filter(Boolean).map(file=>[file,hash('Validation/'+file)]));
     function unpack(encoded){
         const bytes=Buffer.from(encoded,'base64');
         assert.equal(bytes.length,count*4);
@@ -48,6 +50,7 @@ export function componentEvidence({name,id,probe=name,label=id,test,count,checks
         assert(selected[0].includes('result="Passed"'));
         assert(xml.includes(name+' checks '+checks+', measurements '+count));
         for(const [local,index] of [[clientDir,0],[testsDir,2],...assets.map((_,i)=>[assetDirs[i]||clientDir,4+i])]){
+            if(index===0&&clientDir===null)continue;
             const client=join(lab,'Assets',local,files[index].split('/').at(-1));
             assert.equal(hash(client),hash('Validation/'+files[index]));
             assert(statSync(client).mtimeMs<=statSync(root).mtimeMs);

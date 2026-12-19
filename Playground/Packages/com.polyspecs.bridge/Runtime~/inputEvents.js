@@ -1,0 +1,662 @@
+// Low-level Input System events use the same controls and action maps as
+// physical devices. Each added device has a separate state buffer and path.
+function polyInputEvents(M,S,h){
+    const P=polyInputPackets(S),paths=h.paths;
+    const state=polyInputState(M,S,P,{...h,block:paths.block,owner:paths.owner});
+    const pass={},ns='InputSystem.LowLevel.',trace=ns+'InputEventTrace';
+    const tracked=['XRHMD','XRHandDevice','XRController','MetaAimHand'];
+    const families=['Keyboard','Mouse','Gamepad',...tracked],added=[],removed=new Set(),byName=new Map(),latest=new Map();
+    const listeners={},localQueues=[],hardwareSamples=new Map();
+    const codes={StateEvent:'STAT',DeltaStateEvent:'DLTA',TextEvent:'TEXT',DeviceRemoveEvent:'DREM',
+        DeviceConfigurationEvent:'DCFG',DeviceResetEvent:'DRST',IMECompositionEvent:'IMES'};
+    const fail=(message,kind='ArgumentException')=>{throw S.exception(message,'System.'+kind)};
+    const now=h.clock;
+    const prefix=Object.keys(S.doc.keyNames||{}).filter(k=>+k>0&&+k<128).map(k=>[+k,h.keyName(S.doc.keyNames[k])]);
+    const pointer=e=>({$type:ns+'InputEventPtr',$struct:true,event:e});
+    const devices=()=>h.hardware().filter(d=>!removed.has(d)).concat(added);
+    const present=d=>!!d&&(d.$local?d.added:!removed.has(d)&&h.hardware().includes(d));
+    const binary=polyInputEventData(S,P,state,{now,fail,pointer,paths,hardwarePacket,codes,present,pass});
+    const named=layout=>byName.get(layout?.toLowerCase());
+    const lookup=id=>devices().find(d=>d.deviceId===id);
+    function multiple(path){
+        if(!added.length||typeof path!=='string')return false;
+        const root=/^<([^>]+)>(?:\{[^}]+\})?\//.exec(path);
+        return !!root&&added.some(d=>d.device===root[1].toLowerCase());
+    }
+    const current=layout=>{
+        const last=latest.get(layout);
+        if(present(last))return last;
+        return devices().filter(d=>d.layout===layout).pop()||null;
+    };
+    let processing=false,sequence=0,stepCount=0,dispatchTime=null,suppressedDevice=null;
+    function listen(key,callback,on){
+        if(callback==null)fail('Missing input listener','ArgumentNullException');
+        const native=typeof callback==='function';
+        const fn=native?{receiver:callback,$nativeDelegate:key==='onEvent'?(ptr,d)=>callback(ptr.event,d):callback}:callback;
+        listeners[key]=S.combine(listeners[key],fn,!on);
+    }
+    function notify(name,...args){if(listeners[name])S.broadcast(listeners[name],args)}
+    function create(layout,name){
+        if(!layout)fail('Missing input device layout','ArgumentNullException');
+        const labelType=String(layout).replace(/^(?:InputSystem\.(?:XR\.)?|XR\.Hands\.)/,'').toLowerCase();
+        const kind=families.find(k=>k.toLowerCase()===labelType);
+        const root=kind&&S.doc.inputPaths?.[kind]?.[0];
+        if(tracked.includes(kind)&&!root?.[12])fail('Missing exported XR layout '+layout,'NotSupportedException');
+        if(!kind)fail('Cannot create a device for '+layout,'NotSupportedException');
+        const existing=new Set(devices().map(d=>d.name.toLowerCase()));
+        let label=name||kind,suffix=0;
+        while(existing.has(label.toLowerCase()))label=(name||kind)+(++suffix);
+        const id=h.allocate(),slot='local-'+id;
+        // Unity can construct internal FastKeyboard/FastMouse layouts.
+        // The same public class must work for both live and replay devices.
+        const type=tracked.includes(kind)?root[7]:'InputSystem.'+kind;
+        const d={$type:type,$device:true,$local:true,deviceId:id,path:'<'+slot+'>',
+            side:0,layout:kind,device:kind.toLowerCase(),name:label};
+        byName.set(slot,d);
+        return add(d);
+    }
+    function add(d){
+        if(!d)fail('Missing device','ArgumentNullException');
+        if(present(d))return d;
+        if(!d.$local&&!removed.has(d))fail('Device was not initialized','InvalidOperationException');
+        if(d.$local){
+            d.added=true;added.push(d);
+            d.state=new Uint8Array(state.describe(d).stateSizeInBytes);
+        }
+        removed.delete(d);d.disabled=false;
+        latest.set(d.layout,d);h.notify(d,0);
+        return d;
+    }
+    function remove(d){
+        if(!d)fail('Missing device','ArgumentNullException');
+        if(!present(d))return;
+        if(d.$local){
+            d.added=false;
+            added.splice(added.indexOf(d),1);
+        }else removed.add(d);
+        if(latest.get(d.layout)===d)latest.delete(d.layout);
+        forget(d);hardwareSamples.delete(d);d.state=null;
+        h.dirty(d);h.notify(d,1);
+    }
+    function checked(d){
+        if(!d)fail('Missing device','ArgumentNullException');
+        if(!present(d))fail('Device has not been added','InvalidOperationException');
+        return d;
+    }
+    function reset(d,hard){
+        checked(d);
+        const buffer=new Uint8Array(state.describe(d).stateSizeInBytes);
+        if(!hard&&d.device==='mouse'&&d.state)buffer.set(d.state.subarray(0,8));
+        d.state=buffer;
+        h.dirty(d);h.step();h.notify(d,hard?9:8);
+    }
+    function enable(d,enabled,keep=false){
+        checked(d);
+        if(!d.disabled===enabled)return;
+        if(!enabled)reset(d,false);
+        d.disabled=!enabled;d.keepEvents=!enabled&&keep;h.notify(d,enabled?4:5);
+    }
+    function read(c){
+        if(!families.some(k=>k.toLowerCase()===c.device))return;
+        const d=c.sourceDevice||paths.owner(c);
+        if(!d)return;
+        c.eventDriven=!!d.state;
+        if(d.state&&(!d.disabled||d.keepEvents)){
+            const value=state.sample(c,d.state);
+            if(value)return value;
+        }
+        if(d.$local||d.disabled||removed.has(d)){
+            const raw=state.neutral(c);
+            return {raw,value:raw};
+        }
+    }
+    function queue(e){
+        if(!e||!e.valid)fail('Expected a valid input event');
+        if(!Number.isFinite(e.time))fail('Expected a finite event time');
+        localQueues.push({...e,id:++sequence,handled:false,payload:e.payload.slice(),next:null,owner:null});
+    }
+    function submit(d,packet,time){
+        checked(d);
+        queue({...packet,time:time==null||time<0?now():time,deviceId:d.deviceId,valid:true});
+    }
+    function apply(d,e,source=e,accumulate=true){
+        const p=state.payload(e);
+        if(!p)return false;
+        const meta=state.describe(d);
+        if(meta.stateFormat!==p.format||p.offset>=meta.stateSizeInBytes)return false;
+        if(!d.state)d.state=new Uint8Array(meta.stateSizeInBytes);
+        const end=Math.min(d.state.length,p.offset+p.bytes.length);
+        const data=p.bytes.subarray(0,end-p.offset);
+        const priorState=monitors.some(m=>m.d===d)?d.state.slice():null;
+        if(accumulate&&d.device==='mouse'){
+            // Delta controls accumulate within a single input update.
+            const read=new DataView(data.buffer,data.byteOffset,data.length);
+            const write=new DataView(d.state.buffer);
+            const sums=[];
+            for(let pos=8;pos<24;pos+=4)if(p.offset<=pos&&pos+4<=end)
+                sums.push([pos,write.getFloat32(pos,true)+read.getFloat32(pos-p.offset,true)]);
+            d.state.set(data,p.offset);
+            for(const [pos,sum] of sums)write.setFloat32(pos,sum,true);
+        }else d.state.set(data,p.offset);
+        if(accumulate){
+            d.lastInputStep=stepCount;d.lastInputTime=e.time;
+            latest.set(d.layout,d);
+        }
+        h.dirty(d);
+        notify('onChange',d,pointer(source));
+        signal(d,priorState,source,e.time);
+        // A handled 6.7 event still changes device and control values.
+        // Suppression applies to action notifications triggered by that event.
+        const prior=suppressedDevice;
+        suppressedDevice=source?.handled?d:null;
+        try{h.step()}finally{suppressedDevice=prior}
+        return true;
+    }
+    function dispatch(e){
+        const d=lookup(e.deviceId);
+        if(!d||d.disabled&&!d.keepEvents&&e.type!==P.code('DREM')&&e.type!==P.code('DCFG'))return false;
+        if(!d.$local&&!d.state&&state.payload(e)){
+            d.state=new Uint8Array(state.describe(d).stateSizeInBytes);
+            h.dirty(d);
+        }
+        dispatchTime=e.time;
+        try{
+            notify('onEvent',pointer(e),d);
+            if(!present(d))return false;
+            if(e.type===P.code('TEXT')){
+                if(d.layout==='Keyboard'&&e.payload.length===4){
+                    const ch=new DataView(e.payload.buffer,e.payload.byteOffset).getUint32(0,true);
+                    if(ch<=0x10ffff){
+                        const message=String.fromCodePoint(ch);
+                        for(let i=0;i<message.length;i++){
+                            const unit=message.charCodeAt(i);
+                            if(d.$local)S.broadcast(d.onText,[unit]);
+                            else S.softInput?.receive('OnTextInput',unit);
+                        }
+                    }
+                }
+                return false;
+            }
+            if(e.type===P.code('IMES')){
+                if(d.layout==='Keyboard'){
+                    const message=binary.composition(e);
+                    if(d.$local)S.broadcast(d.onIme,[message]);
+                    else S.softInput?.receive('OnIMECompositionChanged',message);
+                }
+                return false;
+            }
+            if(e.type===P.code('DCFG')){h.notify(d,7);return false}
+            if(e.type===P.code('DREM')){remove(d);return false}
+            if(e.type===P.code('DRST')){reset(d,binary.resetFlag(e.time));return true}
+            if(e.time<d.lastInputTime)return false;
+            return apply(d,e);
+        }finally{e.valid=false;dispatchTime=null}
+    }
+    function update(auto=false){
+        if(processing)fail('An input update is already running','InvalidOperationException');
+        processing=true;stepCount++;
+        try{
+            for(const d of devices())if(d.state&&d.device==='mouse'){
+                d.state.fill(0,8,24);h.dirty(d);
+            }
+            notify('onBeforeUpdate');
+            if(auto)sampleHardware();
+            let steps=0,used=0,bytes=0;
+            try{
+                while(used<localQueues.length){
+                    const e=localQueues[used++];
+                    bytes+=P.size(e);
+                    if(bytes>5*1024*1024)fail('Input event queue exceeded the update budget','InvalidOperationException');
+                    S.step();
+                    if(dispatch(e))steps++;
+                }
+            }finally{localQueues.splice(0,used)}
+            if(!steps)h.step();
+            tickTimers();
+            notify('onAfterUpdate');
+        }finally{processing=false}
+    }
+    // InputEventListener is shared by all copies of the value-type facade.
+    // Keep exactly one slot on the underlying device event when subscribed.
+    const observers=[],monitors=[],timers=[];
+    function invoke(slot,receiver,args){
+        if(slot==null)fail('Missing exported input callback','InvalidOperationException');
+        return S.run(S.method(slot,receiver),[S.receiver(receiver),...args]);
+    }
+    function publish(e){
+        const pending=observers.slice().reverse();
+        for(const token of pending)if(token.active)
+            invoke(S.doc.inputEvents.observer,token.observer,[pointer(e)]);
+    }
+    function subscribe(observer){
+        if(!observer)fail('Missing observer','ArgumentNullException');
+        const token={$type:'InputSystem.LowLevel.InputEventListener+DisposableObserver',
+            $inputSubscription:true,observer,active:true};
+        if(!observers.length)listen('onEvent',publish,true);
+        observers.push(token);
+        return token;
+    }
+    function unsubscribe(token){
+        if(!token.active)return;
+        token.active=false;
+        observers.splice(observers.indexOf(token),1);
+        token.observer=null;
+        if(!observers.length)listen('onEvent',publish,false);
+    }
+    function clearWhere(list,match,first=false){
+        for(let i=0;i<list.length;i++)if(match(list[i])){
+            list[i].active=false;
+            list.splice(i--,1);
+            if(first)return;
+        }
+    }
+    function forget(d){
+        clearWhere(timers,t=>t.d===d);
+        clearWhere(monitors,m=>m.d===d);
+    }
+    const sameIndex=(a,b)=>!S.i64.compare(a,b,false);
+    function monitorCall(name,args){
+        const [c,m,i,g,t]=args;
+        if(name==='RemoveChangeMonitorTimeout'){
+            clearWhere(timers,item=>item.m===c&&sameIndex(item.index,m)&&item.timer===i,true);
+            return;
+        }
+        if(!c||!m)fail('Missing control or monitor','ArgumentNullException');
+        const d=paths.owner(c);
+        if(name==='RemoveChangeMonitor'){
+            if(!present(d))return;
+            clearWhere(monitors,item=>item.d===d&&item.m===m&&sameIndex(item.index,i),true);
+            clearWhere(timers,item=>item.m===m&&sameIndex(item.index,i));
+            return;
+        }
+        if(!present(d))fail('Device for control has not been added');
+        if(name==='AddChangeMonitor'){
+            const block=paths.block(c);
+            if(!block)fail('No state block for control');
+            monitors.push({c,m,d,index:i,group:g,block,active:true});
+        }else timers.push({c,m,d,index:g,timer:t,time:i,active:true});
+    }
+    function tickTimers(){
+        if(!timers.length)return;
+        const time=now();
+        for(const item of timers.slice()){
+            if(!item.active||item.time>time)continue;
+            clearWhere(timers,t=>t===item,true);
+            invoke(S.doc.inputEvents.monitors[1],item.m,[item.c,time,item.index,item.timer]);
+        }
+    }
+    // Match exact raw bit ranges. For example a keyboard event may change
+    // only one key even though it carries the state of the whole keyboard.
+    function changed(block,current,previous,offset=0){
+        const [byte,bit,bits]=block;
+        const start=byte*8+bit,end=start+bits;
+        for(let p=start;p<end;){
+            const n=Math.min(end-p,8-(p&7)),k=p>>>3;
+            const mask=((1<<n)-1)<<(p&7);
+            if(((current[k-offset]||0)^(previous?.[k]||0))&mask)return true;
+            p+=n;
+        }
+        return false;
+    }
+    function signal(d,prior,source,time){
+        if(!prior)return;
+        const pending=monitors.filter(m=>m.d===d&&changed(m.block,d.state,prior));
+        if(!pending.length)return;
+        const e=source||{valid:true,time,deviceId:65535,type:P.code('FAKE'),id:0,handled:false,payload:new Uint8Array()};
+        const handled=e.handled,skipped=new Set();
+        try{
+            for(const item of pending)if(item.active&&!skipped.has(item)){
+                invoke(S.doc.inputEvents.monitors[0],item.m,[item.c,time,pointer(e),item.index]);
+                if(e.handled&&!handled){
+                    for(const other of pending)if(other.m===item.m&&other.group===item.group)skipped.add(other);
+                }
+                e.handled=handled;
+            }
+        }finally{
+            e.handled=handled;
+            if(!source)e.valid=false;
+        }
+    }
+    const ext='InputSystem.InputControlExtensions+',collection=ext+'InputEventControlCollection',
+        enumerator=ext+'InputEventControlEnumerator';
+    function controlsInEvent(p,flags,d,threshold){
+        const e=p?.event;
+        if(!e?.valid)fail('Missing event','ArgumentNullException');
+        const packet=state.payload(e);
+        if(!packet)fail('Expected a state or delta event');
+        d=d||lookup(e.deviceId);
+        if(!d)fail('Missing input device for event');
+        return {$type:collection,$struct:true,p,flags,d,threshold};
+    }
+    function inEvent(list,presses=false,first=false,buttons=true){
+        const {p,d,flags,threshold}=list;
+        if(!p.event.valid)fail('Input event has expired','ObjectDisposedException');
+        const packet=state.payload(p.event);
+        if(!packet||packet.format!==state.describe(d).stateFormat)fail('Device state format mismatch','InvalidOperationException');
+        const {bytes,offset}=packet,current=d.state,result=[];
+        for(const node of paths.leaves(d)){
+            const block=node.row[12],attr=node.row[9];
+            if(!block||!(flags&8)&&attr&1||!(flags&4)&&attr&6)continue;
+            const start=block[0]*8+block[1];
+            if(start<offset*8||start+block[2]>(offset+bytes.length)*8)continue;
+            if(flags&1&&!changed(block,bytes,null,offset))continue;
+            if(flags&2&&!changed(block,bytes,current,offset))continue;
+            if(presses&&buttons&&!(attr&8))continue;
+            const control=paths.instance(node);
+            if(threshold||first){
+                const value=state.sample(control,bytes,offset)?.value;
+                const strength=typeof value==='number'?Math.abs(value):value?Math.hypot(value.x,value.y,value.z||0,value.w||0):-1;
+                if(strength>=0&&strength<threshold)continue;
+                if(first){
+                    const prior=current?state.sample(control,current)?.value:h.raw(control);
+                    if(state.same(value,prior))continue;
+                    return control;
+                }
+            }
+            result.push(control);
+            if(flags&16)for(let parent=node.parent;parent?.parent;parent=parent.parent)
+                result.push(paths.instance(parent));
+        }
+        return first?null:result;
+    }
+    function controlIter(name,x){
+        switch(name){
+            case 'get_eventPtr':return x.p;
+            case 'GetEnumerator':return {$type:enumerator,$inputControls:true,$struct:true,
+                list:x,items:inEvent(x),index:-1,disposed:false};
+            case 'get_Current':return x.items[x.index]||null;
+            case 'Reset':x.index=-1;return;
+            case 'MoveNext':
+                if(x.disposed||!x.list.p.event.valid)fail('Input event has expired','ObjectDisposedException');
+                return +(++x.index<x.items.length);
+            case 'Dispose':x.disposed=true;x.index=-1;return;
+        }
+        throw Error('Unknown input event control collection operation '+name);
+    }
+    function buttonEvent(name,p,magnitude,only){
+        const first=name!=='GetAllButtonPresses';
+        if(!p?.event?.valid||!state.payload(p.event))return name==='HasButtonPress'?0:first?null:[];
+        if(magnitude==null||magnitude<0)magnitude=h.settings.defaultButtonPressPoint;
+        const answer=inEvent(controlsInEvent(p,1,null,magnitude),true,first,only==null||!!only);
+        return name==='HasButtonPress'?+!!answer:answer;
+    }
+    const padButtons=['dpad/up','dpad/down','dpad/left','dpad/right','buttonNorth','buttonEast',
+        'buttonSouth','buttonWest','leftStickPress','rightStickPress','leftShoulder','rightShoulder','start','select'];
+    const mouseButtons=['leftButton','rightButton','middleButton','forwardButton','backButton'];
+    // Resolve each installed layout once. State offsets and padding come
+    // from the target Input System, so hand and head records can be read
+    // back by the same controls in Unity and by a remapped Lens device.
+    const plans=new WeakMap();
+    function trackedPacket(d){
+        const {stateFormat,stateSizeInBytes}=state.describe(d);
+        if(!stateSizeInBytes)return;
+        let plan=plans.get(d);
+        if(!plan){
+            plan=[];
+            for(const node of paths.roots(d)){
+                const block=node.row[12];
+                if(!block||node.row[9]&6)continue;
+                plan.push({c:paths.instance(node),block});
+            }
+            plans.set(d,plan);
+        }
+        const bytes=new Uint8Array(stateSizeInBytes);
+        for(const {c,block} of plan){
+            const value=h.raw(c);
+            if(value)state.store(block,value,bytes,0);
+        }
+        return state.statePacket(stateFormat,bytes);
+    }
+    function hardwarePacket(d){
+        if(tracked.includes(d.layout))return trackedPacket(d);
+        const read=name=>h.raw(h.control(d.path+'/'+name,null,true));
+        const x=state.zero(ns+d.layout+'State');
+        if(!x)return;
+        if(d.layout==='Keyboard'){
+            for(const [bit,name] of prefix)if(read(name)>0)x['k'+(bit>>>5)]|=1<<(bit&31);
+        }else{
+            const gamepad=d.layout==='Gamepad';
+            const list=gamepad?padButtons:mouseButtons;
+            for(let i=0;i<list.length;i++)if(read(list[i])>0)x.buttons|=1<<i;
+            for(const key of gamepad?['leftStick','rightStick','leftTrigger','rightTrigger']:['position','delta','scroll'])
+                x[key]=read(key);
+        }
+        return state.full(x);
+    }
+    function sampleHardware(){
+        // Only pay to encode a physical sample when an input client needs
+        // events or a replay has taken control of this device.
+        const primary=h.hardware();
+        for(const d of hardwareSamples.keys())if(!primary.includes(d))hardwareSamples.delete(d);
+        for(const d of primary){
+            if(d.disabled&&!d.keepEvents||removed.has(d)||!families.includes(d.layout))continue;
+            if(!listeners.onEvent&&!listeners.onChange&&!d.state&&!monitors.length)continue;
+            const packet=hardwarePacket(d);
+            if(!packet)continue;
+            const previous=hardwareSamples.get(d),next=packet.payload;
+            const repeatedDelta=d.device==='mouse'&&next.subarray(12,28).some(b=>b);
+            if(!repeatedDelta&&previous&&previous.length===next.length&&previous.every((b,i)=>b===next[i]))continue;
+            hardwareSamples.set(d,next);
+            if(!previous&&!next.subarray(4).some(b=>b))continue;
+            submit(d,packet);
+        }
+    }
+    function stream(source){
+        if(!source)fail('Missing trace stream','ArgumentNullException');
+        const slots=S.doc.inputEvents.streams;
+        if(!slots)fail('Stream operations were not exported','InvalidOperationException');
+        return (i,...args)=>S.run(S.method(slots[i],source),[source,...args]);
+    }
+    function write(source,bytes){
+        if(typeof source==='string')return S.storage.file('WriteAllBytes',[source,bytes]);
+        const call=stream(source);
+        for(let i=0;i<bytes.length;i+=32768){
+            const block=Array.from(bytes.subarray(i,i+32768));
+            S.boxes?.tag(block,'System.Byte[]');
+            call(4,block,0,block.length);
+        }
+        call(5);
+    }
+    function readTrace(source){
+        if(typeof source==='string')return P.readTrace(S.storage.file('ReadAllBytes',[source]));
+        const call=stream(source),start=S.i64.value(call(1)),length=S.i64.value(call(0))-start;
+        if(!Number.isSafeInteger(length)||length<0||length>16*1024*1024)fail('Invalid input trace length','IO.IOException');
+        const bytes=new Uint8Array(length),scratch=S.array(Math.min(length,32768),0);
+        S.boxes?.tag(scratch,'System.Byte[]');
+        for(let i=0;i<length;){
+            const count=Math.min(length-i,scratch.length),n=call(3,scratch,0,count);
+            if(!Number.isSafeInteger(n)||n<1||n>count)fail('Truncated input trace','IO.EndOfStreamException');
+            bytes.set(n===scratch.length?scratch:scratch.slice(0,n),i);
+            i+=n;
+        }
+        const file=P.readTrace(bytes);
+        call(2,start+file.cursor);
+        return file;
+    }
+    const traces=polyInputTraces(S,P,{
+        now,listen:(fn,on)=>listen('onEvent',fn,on),before:(fn,on)=>listen('onBeforeUpdate',fn,on),
+        describe:state.describe,queue,create:layout=>create(layout),remove,four:state.four,
+        platform:()=>S.doc.inputEvents.platform,fixed:()=>false,read:readTrace,write
+    });
+    const disposable=x=>!!x&&(x.$inputSubscription||x.$inputControls||x.$type===trace||x.$type===trace+'+ReplayController'||!!x.$inputTrace);
+    const iter=(name,x)=>x.$inputControls?controlIter(name,x):traces.iter(name,x);
+    const dispose=x=>x.$inputSubscription?unsubscribe(x):x.$inputTrace||x.$inputControls?
+        iter('Dispose',x):traces.call(x.$type,'Dispose',x,[]);
+    function eventPtr(name,x,args,generic){
+        const [a,b]=args,e=x?.event?.valid?x.event:null;
+        const same=(left,right)=>{
+            const p=left?.event,q=right?.event;
+            return p===q||!!p&&!!q&&p.id===q.id&&p.time===q.time&&p.type===q.type&&p.handled===q.handled&&
+                p.deviceId===q.deviceId&&p.payload.length===q.payload.length&&p.payload.every((v,i)=>v===q.payload[i]);
+        };
+        switch(name){
+            case 'get_valid':return +!!e;
+            case 'get_handled':return +!!e?.handled;
+            case 'get_id':return e?.id||0;
+            case 'get_deviceId':return e?.deviceId||0;
+            case 'get_time':return e?.time||0;
+            case 'get_sizeInBytes':return e?P.size(e):0;
+            case 'get_type':return state.four(e?.type||0);
+            case 'IsA':{
+                const code=binary.eventType(generic);
+                return +(code!=null&&!!e&&e.type===code);
+            }
+            case 'Next':return pointer(e?.next||null);
+            case 'Equals':return +(!!a&&(a.$box?a.value:a).$type===ns+'InputEventPtr'&&same(x,a.$box?a.value:a));
+            case 'op_Equality':return +(a?.event===b?.event);
+            case 'op_Inequality':return +(a?.event!==b?.event);
+            case 'GetHashCode':return e?e.id^e.type^e.deviceId:0;
+            case 'ToString':return e?'id='+e.id+' type='+P.text(e.type)+' device='+e.deviceId+' size='+P.size(e)+' time='+e.time:'null';
+        }
+        if(!e)fail('Input event has expired','InvalidOperationException');
+        switch(name){
+            case 'set_handled':e.handled=!!a;return;
+            case 'set_deviceId':e.deviceId=a&65535;return;
+            case 'set_id':e.id=a&0x7fffffff;return;
+            case 'set_time':e.time=a;return;
+        }
+        throw Error('Unknown input event operation '+name);
+    }
+    function extension(name,args){
+        const [a,b,c]=args;
+        if(name==='EnumerateControls')return controlsInEvent(a,b,c,args[3]);
+        if(name==='EnumerateChangedControls')return controlsInEvent(a,2,b,c);
+        if(name==='GetFirstButtonPressOrNull'||name==='GetAllButtonPresses'||name==='HasButtonPress')
+            return buttonEvent(name,a,b,c);
+        if(name==='WriteValueIntoEvent'){
+            if(!c?.event?.valid)fail('Expected a valid input event');
+            state.toEvent(a,c.event,b);return;
+        }
+        if(name==='ReadValueFromEvent'||name==='ReadUnprocessedValueFromEvent'||name==='ReadValueFromEventAsObject'||
+            name==='HasValueChangeInEvent'||name==='ResetToDefaultStateInEvent'){
+            if(!a||!b?.event?.valid)fail('Expected a control and valid input event');
+            const value=state.fromEvent(a,b.event,name==='ReadUnprocessedValueFromEvent');
+            const zero=state.neutral(a);
+            if(name==='HasValueChangeInEvent'){
+                if(value===undefined)return 0;
+                const current=read(a)?.value??h.raw(a);
+                return +!state.same(value,current);
+            }
+            if(name==='ResetToDefaultStateInEvent'){
+                if(value===undefined)return 0;
+                state.toEvent(a,b.event,zero);return 1;
+            }
+            if(name==='ReadValueFromEventAsObject')return value===undefined?null:S.boxes.wrap(h.kind(a,value),value);
+            if(c?.$ref){S.write(c,value??zero);return +(value!==undefined)}
+            return value??zero;
+        }
+        return pass;
+    }
+    function stateApi(name,args,generic){
+        const [a,b]=args;
+        switch(name){
+            case 'get_currentTime':return now();
+            case 'get_currentUpdateType':return 1;
+            case 'get_updateCount':return stepCount;
+            case 'add_onChange':case 'remove_onChange':listen('onChange',a,name[0]==='a');return;
+            case 'IsIntegerFormat':return +['BIT ','SBIT','INT ','UINT','SHRT','USHT','BYTE','LNG ','ULNG'].includes(P.text(a.code));
+            case 'AddChangeMonitor':case 'AddChangeMonitorTimeout':
+            case 'RemoveChangeMonitor':case 'RemoveChangeMonitorTimeout':return monitorCall(name,args);
+            case 'Change':{
+                if(!a)fail('Missing control','ArgumentNullException');
+                const d=checked(paths.owner(a)),value=S.get(b);
+                if(value?.$type===ns+'InputEventPtr'){
+                    if(!value.event?.valid)fail('Expected a valid event');
+                    const p=state.payload(value.event);
+                    if(!p)return;
+                    if(p.format!==state.describe(d).stateFormat)fail('Device state format mismatch');
+                    apply(d,value.event,value.event,false);return;
+                }
+                const source=args[3]?.event?.valid?args[3].event:null;
+                const bits=paths.block(a);
+                if(!a.$device&&(!bits||bits[1]||bits[2]%8))fail('Expected a byte-aligned control');
+                const e={...binary.deltaState(a,value,generic,true),deviceId:d.deviceId,id:0,time:source?source.time:now(),valid:true};
+                try{apply(d,e,source,false)}finally{e.valid=false}
+                return;
+            }
+        }
+        throw Error('Unknown input state method '+name);
+    }
+    function system(name,args,generic){
+        const [a,b,c]=args;
+        switch(name){
+            case 'AddDevice':
+                if(a?.$device)return add(a);
+                return generic?create(generic,a):create(a,b);
+            case 'RemoveDevice':remove(a);return;
+            case 'ResetDevice':reset(a,!!b);return;
+            case 'DisableDevice':enable(a,false,!!b);return;
+            case 'EnableDevice':enable(a,true);return;
+            case 'QueueEvent':return queue(binary.encode(S.get(a)));
+            case 'QueueStateEvent':return submit(a,binary.queueState(b,generic),c);
+            case 'QueueDeltaStateEvent':return submit(paths.owner(a),binary.deltaState(a,b,generic),c);
+            case 'QueueConfigChangeEvent':return submit(a,{type:P.code('DCFG'),payload:new Uint8Array()},b);
+            case 'QueueTextEvent':{
+                const payload=new Uint8Array(4);
+                new DataView(payload.buffer).setUint32(0,b,true);
+                return submit(a,{type:P.code('TEXT'),payload},c);
+            }
+            case 'get_onEvent':return state.zero(ns+'InputEventListener');
+            case 'set_onEvent':return;
+            case 'add_onBeforeUpdate':case 'remove_onBeforeUpdate':
+            case 'add_onAfterUpdate':case 'remove_onAfterUpdate':
+                listen(name.slice(name.indexOf('_')+1),a,name[0]==='a');return;
+            case 'Update':return update();
+        }
+        return pass;
+    }
+    function call(type,name,x,args,generic,target,param){
+        const [a,b]=args;
+        if(type===trace||type.startsWith(trace+'+'))return traces.call(type,name,x,args,param);
+        if(type===ns+'InputEventPtr'){
+            if(x?.event&&!x.event.payload)return pass;
+            return eventPtr(name,x,args,generic);
+        }
+        if(type===collection||type===enumerator)return controlIter(name,x);
+        if(type===ns+'InputEventListener'){
+            if(name==='Subscribe')return subscribe(a);
+            if(name==='op_Addition'||name==='op_Subtraction'){
+                listen('onEvent',b,name==='op_Addition');
+                return a;
+            }
+            throw Error('Unknown input listener method '+name);
+        }
+        if(type===ns+'InputState')return stateApi(name,args,generic);
+        if(type.startsWith(ns)){
+            const result=binary.call(type,name,x,args,generic,target);
+            if(result!==pass)return result;
+        }
+        if(type==='InputSystem.Utilities.FourCC'||type===ns+'KeyboardState'||type===ns+'GamepadState'||type===ns+'MouseState'){
+            const value=type==='InputSystem.Utilities.FourCC'?state.fourCall(name,x,args):state.structure(type,name,x,args);
+            if(name==='.ctor'&&target?.$ref)S.write(target,value);
+            return value;
+        }
+        if(type==='InputSystem.InputSystem')return system(name,args,generic);
+        if(type==='InputSystem.InputControlExtensions')return extension(name,args);
+        if(type==='InputSystem.InputDevice'){
+            if(name==='get_enabled')return +(!x.disabled&&present(x));
+            if(name==='get_lastUpdateTime')return x.lastInputTime||0;
+            if(name==='get_wasUpdatedThisFrame')return +(x.lastInputStep===stepCount);
+            if(name==='MakeCurrent'){latest.set(x.layout,x);return}
+        }
+        if(name==='get_current'&&families.includes(type.slice(12)))return current(type.slice(12));
+        if(type==='InputSystem.Gamepad'&&name==='get_all')return devices().filter(d=>d.device==='gamepad');
+        if((type==='InputSystem.Keyboard'||type===ns+'ITextInputReceiver')&&x?.$local){
+            if(name==='add_onIMECompositionChange'||name==='remove_onIMECompositionChange'){
+                x.onIme=S.combine(x.onIme,a,name[0]==='r');return;
+            }
+            if(name==='OnIMECompositionChanged'){S.broadcast(x.onIme,[a]);return}
+            if(name==='add_onTextInput'||name==='remove_onTextInput'){
+                x.onText=S.combine(x.onText,a,name[0]==='r');return;
+            }
+            if(name==='OnTextInput'){S.broadcast(x.onText,[a]);return}
+            if(name==='get_allKeys'||name==='FindKeyOnCurrentKeyboardLayout'){
+                const keys=prefix.map(([,key])=>h.control(x.path+'/'+key));
+                return name==='get_allKeys'?keys:keys.find(k=>k.name===String(a).toLowerCase())||null;
+            }
+        }
+        return pass;
+    }
+    const suppressed=c=>!!suppressedDevice&&!!c&&(c.sourceDevice||paths.owner(c))===suppressedDevice;
+    return {suppressed,get updateCount(){return stepCount},get dispatchTime(){return dispatchTime},call,pass,zero:type=>state.zero(type)||binary.zero(type),iter,dispose,disposable,named,multiple,devices,read,update};
+}

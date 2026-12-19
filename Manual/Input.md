@@ -6,6 +6,8 @@ For gamepad navigation and sensitivity controls, [connect a settings menu](Input
 
 For two independent screen drags or an existing mobile game, start with [multi-touch input](Touch.md). For a world-space target, use the ray, direct or poke interactor that matches the action.
 
+To reproduce a short sequence of key or hand changes, [record and replay input](InputRecording.md).
+
 ## Inspect a ray
 
 Choose a line type and an aim angle. Each view uses a separate **Unity Play Mode capture**. The heading and reference frame also vary across cases. Mint shows travel up to the first collision. Dashes continue to the end of the sampled path. The chart projects the points along the initial heading and rescales each view to fit. Vertical guides are one metre apart.

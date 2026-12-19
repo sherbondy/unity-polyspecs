@@ -154,7 +154,7 @@ function polyInputPaths(M,S,h){
         if(!c)return null;
         if(owners.has(c))return owners.get(c);
         if(c.$device)return tree(c);
-        const root=tree(h.device(c.deviceLayout||c.device,c.side));
+        const root=tree(c.sourceDevice||h.device(c.deviceLayout||c.device,c.side));
         const node=root.byName.get(lower(c.name));
         if(node)owners.set(c,node);
         return node;
@@ -483,7 +483,7 @@ function polyInputPaths(M,S,h){
         // Ordinary hand, panel and unpaired keyboard paths retain their
         // existing projections. Wildcard expressions resolve when an
         // action is enabled and when its device or usage set changes.
-        if(!variable(path))return null;
+        if(!variable(path)&&!h.multiple?.(path))return null;
         const keys=[];
         for(const d of h.devices()){
             for(const hit of find(d,path,0,false,true)){
@@ -495,10 +495,22 @@ function polyInputPaths(M,S,h){
     }
     function depends(path,device,usageOnly){
         if(!path||usageOnly&&!path.includes('{'))return false;
-        if(!variable(path)&&!/^<Gamepad>\//i.test(path))return false;
+        if(!variable(path)&&!/^<Gamepad>\//i.test(path)&&!device.$local)return false;
         const root=parse(path)[0];
         if(!root)return false;
         return !root.layout||layoutTest(root.layout,device.layout,glob);
     }
-    return {call,pass,bindingPath,expand,depends};
+    const block=c=>description(c)?.row[12];
+    const owner=c=>description(c)?.device;
+    const children=d=>tree(d).all.slice(1).map(instance);
+    function leaves(d){
+        const root=tree(d);
+        if(!root.leaves){
+            const start=n=>n.row[12][0]*8+n.row[12][1];
+            root.leaves=root.all.filter(n=>n.parent&&!n.children.length&&n.row[12])
+                .sort((a,b)=>start(a)-start(b));
+        }
+        return root.leaves;
+    }
+    return {call,pass,bindingPath,expand,depends,block,owner,children,leaves,roots:d=>tree(d).children,instance,valueType:c=>description(c)?.row[11]};
 }

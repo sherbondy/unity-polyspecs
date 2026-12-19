@@ -59,6 +59,15 @@ namespace PolySpecs.Editor
         bool ManagedRecord(Type type)
         {
             if(ARManaged(type)||StandardInteraction(type)||type==CardinalUtilityType)return true;
+            // Compile the installed Input System's observable operators,
+            // including captured callbacks, through ordinary CLR dispatch.
+            // Only attaching to the device event stream needs a host call.
+            if(type.Assembly==typeof(UnityEngine.InputSystem.InputSystem).Assembly){
+                if(ManagedObservable(type))return true;
+                if(type.DeclaringType==typeof(UnityEngine.InputSystem.LowLevel.InputState)||
+                    type.DeclaringType==typeof(UnityEngine.InputSystem.InputSystem)&&
+                    type.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute),false))return true;
+            }
             // UnityEvent serialization normalizes qualified type names in
             // both callback directions. Use the project's own string logic.
             if(type.Assembly==typeof(UnityEngine.Events.UnityEvent).Assembly&&

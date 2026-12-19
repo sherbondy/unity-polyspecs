@@ -1,0 +1,8 @@
+{
+  "name": "PolySpecs.EventLab",
+  "references": [
+    "Unity.InputSystem",
+    "Unity.XR.Hands",
+    "Unity.InputSystem.Recorder"
+  ]
+}

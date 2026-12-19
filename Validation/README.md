@@ -140,7 +140,7 @@ Review [the results](unity67-library/results.json) before retiring any private b
 
 ### Verify binding evidence in Unity 6.7
 
-The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 32 [engine tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground`, `SampleLab`, `Catalog` and `Levels`. Run [ApiInventory](Editor/ApiInventory.cs) in `SampleLab`, `Catalog` and `Levels` with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in all four inventory projects, including `CompatLab`.
+The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 34 [engine tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground`, `SampleLab`, `Catalog`, `Levels` and `Events`. Run [ApiInventory](Editor/ApiInventory.cs) in `SampleLab`, `Catalog`, `Levels` and `Events` with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in all five inventory projects, including `CompatLab`.
 
 ```sh
 python3 -B tools/binding-evidence67.py --record LAB UNITY67
@@ -387,6 +387,24 @@ node --test tests/shelf.test.mjs tests/addressables.test.mjs
 ```
 
 Repeat the steps for [Stockroom](Runtime/StockroomTrial.cs) using the same setup and catalog. Copy its [Play Mode test](PlayMode/StockroomChecks.cs) and [trace](Interop/StockroomTrace.js), save `stockroom.xml`, and evaluate [StockroomTrials](Editor/StockroomTrials.cs). Accept with label `stockroom` and marker `Stockroom | 16 checks, 21 measurements PASS`. The [second run](simulator/stockroom.json) expects PS486. It selects the fourth prefab at runtime. Run `node --test tests/stockroom.test.mjs` to check the records.
+
+## Reproduce the Input Recorder tests
+
+Create a separate Unity 6000.7.1f1 project named `Events` with Product Name **PolySpecsEvents**, a saved empty scene and a `Builds` folder. Install the released bridge, Input System 6.7.0, XR Hands 1.10.0, the Unity Test Framework and Unity Pipeline 1.1.0. Select the Input System as the active input handler. Run in batch mode using a standalone macOS target.
+
+1. From the installed Input System package, copy the files directly under `Samples~/InputRecorder` into `Assets/Recorder`. Keep the original metadata, skip `.sample.json`, `Tests.meta` and the nested test folder. The [input manifest](input-recorder.json) pins all 12 files. Keep the sample itself outside the SDK repository.
+2. Put [PlaybackTrial](Runtime/PlaybackTrial.cs) and [its assembly definition](Runtime/PolySpecs.EventLab.asmdef) in `Assets/EventLab`. Put [RecorderChecks](PlayMode/RecorderChecks.cs), [PlaybackChecks](PlayMode/PlaybackChecks.cs) and the [test assembly definition](PlayMode/PolySpecs.EventTests.asmdef) in `Assets/EventTests`. Copy [RecorderTrace](Interop/RecorderTrace.js) and [PlaybackTrace](Interop/PlaybackTrace.js) to `Inputs`.
+3. Run `PolySpecs.Measurements.PlaybackChecks.RecordAndReplay` and `PolySpecs.Measurements.RecorderChecks.OriginalScene` separately in Play Mode. Keep the generated `Builds/playback.values` and `Builds/recorder.values` in the project. Save the passing NUnit reports as `.work/nunit31/playback.xml` and `.work/nunit31/recorder.xml` in the repository.
+4. In Edit Mode, use [PlaybackTrials](Editor/PlaybackTrials.cs) from the saved empty scene. For [RecorderTrials](Editor/RecorderTrials.cs), first open `Assets/Recorder/InputRecorderSample.unity`. Each signed export writes a pointer at `Builds/latest-<id>.txt`.
+5. Open the generated Lens projects one at a time in Lens Studio. Run the following commands from the repository, replacing each path with the Project folder under the corresponding export directory. Keep the original sample, observation driver and builds in place for the [source and value checks](../tools/input-recording-evidence.mjs).
+
+```sh
+node tools/accept.mjs "/path/to/Playback-export/Project" playback "Playback | 119 checks, 130 measurements PASS" "Playback | 119 checks, 130 measurements PASS" 109000
+node tools/accept.mjs "/path/to/Recorder-export/Project" recorder "Recorder | 11 checks, 112 measurements PASS" "Recorder | 11 checks, 112 measurements PASS" 109000
+node --test tests/input-recording.test.mjs tests/input-events.test.mjs tests/input-traces.test.mjs
+```
+
+[Recorder](simulator/recorder.json) uses the original Unity scene and component. An outside driver supplies keyboard states and reads the controls over 14 updates. [Playback](simulator/playback.json) uses the same component in a separate scene with a C# client that submits state changes, reads and writes events, replays streams and tests remapped XR devices. These checks compare input state and callback behavior. They exclude artwork, physical keyboards and live hand tracking latency.
 
 ## Reproduce local levels, culling and coroutines
 

@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "3bd63adad483ca402038d3a5e79283bbcd52e6ee9191033a2ae4d8ad722e609e",
+  "sourcesSha256": "4b589cdb8e3ba6e35306de80b21f2711baea064eca5344e6a3054e83b8396c5d",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 13568,
-      "matchingNameUnused": 13181
+      "matchingName": 13782,
+      "matchingNameUnused": 13395
     },
     ".NET": {
       "methods": 24194,
@@ -20748,6 +20748,36 @@
         0
       ],
       "members": {
+        "EnumerateChangedControls": [
+          1,
+          0,
+          0
+        ],
+        "EnumerateControls": [
+          1,
+          0,
+          0
+        ],
+        "GetAllButtonPresses": [
+          1,
+          0,
+          0
+        ],
+        "GetFirstButtonPressOrNull": [
+          1,
+          0,
+          0
+        ],
+        "HasButtonPress": [
+          1,
+          0,
+          0
+        ],
+        "HasValueChangeInEvent": [
+          1,
+          0,
+          0
+        ],
         "IsActuated": [
           1,
           0,
@@ -20758,7 +20788,80 @@
           0,
           0
         ],
+        "ReadUnprocessedValueFromEvent": [
+          2,
+          0,
+          0
+        ],
         "ReadValueAsObject": [
+          1,
+          0,
+          0
+        ],
+        "ReadValueFromEvent": [
+          2,
+          0,
+          0
+        ],
+        "ReadValueFromEventAsObject": [
+          1,
+          0,
+          0
+        ],
+        "ResetToDefaultStateInEvent": [
+          1,
+          0,
+          0
+        ],
+        "WriteValueIntoEvent": [
+          2,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.InputControlExtensions+InputEventControlCollection": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "get_eventPtr": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.InputControlExtensions+InputEventControlEnumerator": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "MoveNext": [
+          1,
+          0,
+          0
+        ],
+        "Reset": [
+          1,
+          0,
+          0
+        ],
+        "get_Current": [
           1,
           0,
           0
@@ -21229,6 +21332,11 @@
         0
       ],
       "members": {
+        "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
         "get_added": [
           1,
           0,
@@ -21245,6 +21353,21 @@
           0
         ],
         "get_deviceId": [
+          1,
+          0,
+          0
+        ],
+        "get_enabled": [
+          1,
+          0,
+          0
+        ],
+        "get_lastUpdateTime": [
+          1,
+          0,
+          0
+        ],
+        "get_wasUpdatedThisFrame": [
           1,
           0,
           0
@@ -21514,12 +21637,27 @@
         1
       ],
       "members": {
+        "AddDevice": [
+          4,
+          0,
+          0
+        ],
         "AddDeviceUsage": [
           2,
           0,
           0
         ],
         "DisableAllEnabledActions": [
+          1,
+          0,
+          0
+        ],
+        "DisableDevice": [
+          1,
+          0,
+          0
+        ],
+        "EnableDevice": [
           1,
           0,
           0
@@ -21579,6 +21717,31 @@
           0,
           0
         ],
+        "QueueConfigChangeEvent": [
+          1,
+          0,
+          0
+        ],
+        "QueueDeltaStateEvent": [
+          1,
+          0,
+          0
+        ],
+        "QueueEvent": [
+          2,
+          0,
+          0
+        ],
+        "QueueStateEvent": [
+          1,
+          0,
+          0
+        ],
+        "QueueTextEvent": [
+          1,
+          0,
+          0
+        ],
         "RegisterBindingComposite": [
           2,
           0,
@@ -21594,8 +21757,18 @@
           0,
           0
         ],
+        "RemoveDevice": [
+          1,
+          0,
+          0
+        ],
         "RemoveDeviceUsage": [
           2,
+          0,
+          0
+        ],
+        "ResetDevice": [
+          1,
           0,
           0
         ],
@@ -21619,7 +21792,22 @@
           0,
           0
         ],
+        "Update": [
+          1,
+          0,
+          0
+        ],
         "add_onActionChange": [
+          1,
+          0,
+          0
+        ],
+        "add_onAfterUpdate": [
+          1,
+          0,
+          0
+        ],
+        "add_onBeforeUpdate": [
           1,
           0,
           0
@@ -21639,6 +21827,16 @@
           1,
           1
         ],
+        "get_onAnyButtonPress": [
+          1,
+          0,
+          0
+        ],
+        "get_onEvent": [
+          1,
+          0,
+          0
+        ],
         "get_settings": [
           1,
           0,
@@ -21649,7 +21847,22 @@
           0,
           0
         ],
+        "remove_onAfterUpdate": [
+          1,
+          0,
+          0
+        ],
+        "remove_onBeforeUpdate": [
+          1,
+          0,
+          0
+        ],
         "remove_onDeviceChange": [
+          1,
+          0,
+          0
+        ],
+        "set_onEvent": [
           1,
           0,
           0
@@ -22438,6 +22651,145 @@
         ]
       }
     },
+    "InputSystem.LowLevel.DeltaStateEvent": {
+      "totals": [
+        6,
+        0,
+        0
+      ],
+      "members": {
+        "From": [
+          2,
+          0,
+          0
+        ],
+        "get_deltaStateSizeInBytes": [
+          1,
+          0,
+          0
+        ],
+        "get_typeStatic": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.LowLevel.DeviceConfigurationEvent": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "Create": [
+          1,
+          0,
+          0
+        ],
+        "ToEventPtr": [
+          1,
+          0,
+          0
+        ],
+        "get_typeStatic": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.LowLevel.DeviceRemoveEvent": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "Create": [
+          1,
+          0,
+          0
+        ],
+        "ToEventPtr": [
+          1,
+          0,
+          0
+        ],
+        "get_typeStatic": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.LowLevel.DeviceResetEvent": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "Create": [
+          1,
+          0,
+          0
+        ],
+        "get_typeStatic": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.LowLevel.GamepadState": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "WithButton": [
+          1,
+          0,
+          0
+        ],
+        "get_Format": [
+          1,
+          0,
+          0
+        ],
+        "get_format": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.LowLevel.IMECompositionEvent": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "Create": [
+          1,
+          0,
+          0
+        ],
+        "get_typeStatic": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "InputSystem.LowLevel.IMECompositionString": {
       "totals": [
         5,
@@ -22491,6 +22843,109 @@
         ]
       }
     },
+    "InputSystem.LowLevel.InputEvent": {
+      "totals": [
+        15,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_deviceId": [
+          1,
+          0,
+          0
+        ],
+        "get_eventId": [
+          1,
+          0,
+          0
+        ],
+        "get_handled": [
+          1,
+          0,
+          0
+        ],
+        "get_sizeInBytes": [
+          1,
+          0,
+          0
+        ],
+        "get_time": [
+          1,
+          0,
+          0
+        ],
+        "get_type": [
+          1,
+          0,
+          0
+        ],
+        "set_deviceId": [
+          1,
+          0,
+          0
+        ],
+        "set_eventId": [
+          1,
+          0,
+          0
+        ],
+        "set_handled": [
+          1,
+          0,
+          0
+        ],
+        "set_sizeInBytes": [
+          1,
+          0,
+          0
+        ],
+        "set_time": [
+          1,
+          0,
+          0
+        ],
+        "set_type": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.LowLevel.InputEventListener": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "Subscribe": [
+          1,
+          0,
+          0
+        ],
+        "op_Addition": [
+          1,
+          0,
+          0
+        ],
+        "op_Subtraction": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "InputSystem.LowLevel.InputEventPtr": {
       "totals": [
         26,
@@ -22498,6 +22953,31 @@
         0
       ],
       "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "IsA": [
+          1,
+          0,
+          0
+        ],
+        "Next": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
         "get_deviceId": [
           1,
           0,
@@ -22513,7 +22993,17 @@
           0,
           0
         ],
+        "get_sizeInBytes": [
+          1,
+          0,
+          0
+        ],
         "get_time": [
+          1,
+          0,
+          0
+        ],
+        "get_type": [
           1,
           0,
           0
@@ -22523,7 +23013,479 @@
           0,
           0
         ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
+        "set_deviceId": [
+          1,
+          0,
+          0
+        ],
         "set_handled": [
+          1,
+          0,
+          0
+        ],
+        "set_id": [
+          1,
+          0,
+          0
+        ],
+        "set_time": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.LowLevel.InputEventTrace": {
+      "totals": [
+        31,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "Disable": [
+          1,
+          0,
+          0
+        ],
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "Enable": [
+          1,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "GetNextEvent": [
+          1,
+          0,
+          0
+        ],
+        "LoadFrom": [
+          2,
+          0,
+          0
+        ],
+        "ReadFrom": [
+          2,
+          0,
+          0
+        ],
+        "Replay": [
+          1,
+          0,
+          0
+        ],
+        "Resize": [
+          1,
+          0,
+          0
+        ],
+        "WriteTo": [
+          2,
+          0,
+          0
+        ],
+        "add_onEvent": [
+          1,
+          0,
+          0
+        ],
+        "get_FrameMarkerEvent": [
+          1,
+          0,
+          0
+        ],
+        "get_allocatedSizeInBytes": [
+          1,
+          0,
+          0
+        ],
+        "get_deviceId": [
+          1,
+          0,
+          0
+        ],
+        "get_deviceInfos": [
+          1,
+          0,
+          0
+        ],
+        "get_enabled": [
+          1,
+          0,
+          0
+        ],
+        "get_eventCount": [
+          1,
+          0,
+          0
+        ],
+        "get_maxSizeInBytes": [
+          1,
+          0,
+          0
+        ],
+        "get_onFilterEvent": [
+          1,
+          0,
+          0
+        ],
+        "get_recordFrameMarkers": [
+          1,
+          0,
+          0
+        ],
+        "get_totalEventSizeInBytes": [
+          1,
+          0,
+          0
+        ],
+        "remove_onEvent": [
+          1,
+          0,
+          0
+        ],
+        "set_deviceId": [
+          1,
+          0,
+          0
+        ],
+        "set_onFilterEvent": [
+          1,
+          0,
+          0
+        ],
+        "set_recordFrameMarkers": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.LowLevel.InputEventTrace+DeviceInfo": {
+      "totals": [
+        8,
+        0,
+        0
+      ],
+      "members": {
+        "get_deviceId": [
+          1,
+          0,
+          0
+        ],
+        "get_layout": [
+          1,
+          0,
+          0
+        ],
+        "get_stateFormat": [
+          1,
+          0,
+          0
+        ],
+        "get_stateSizeInBytes": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.LowLevel.InputEventTrace+ReplayController": {
+      "totals": [
+        17,
+        0,
+        0
+      ],
+      "members": {
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "OnEvent": [
+          1,
+          0,
+          0
+        ],
+        "OnFinished": [
+          1,
+          0,
+          0
+        ],
+        "PlayAllEvents": [
+          1,
+          0,
+          0
+        ],
+        "PlayAllEventsAccordingToTimestamps": [
+          1,
+          0,
+          0
+        ],
+        "PlayAllFramesOneByOne": [
+          1,
+          0,
+          0
+        ],
+        "PlayOneEvent": [
+          1,
+          0,
+          0
+        ],
+        "Rewind": [
+          1,
+          0,
+          0
+        ],
+        "WithAllDevicesMappedToNewInstances": [
+          1,
+          0,
+          0
+        ],
+        "WithDeviceMappedFromTo": [
+          2,
+          0,
+          0
+        ],
+        "get_createdDevices": [
+          1,
+          0,
+          0
+        ],
+        "get_finished": [
+          1,
+          0,
+          0
+        ],
+        "get_paused": [
+          1,
+          0,
+          0
+        ],
+        "get_position": [
+          1,
+          0,
+          0
+        ],
+        "get_trace": [
+          1,
+          0,
+          0
+        ],
+        "set_paused": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.LowLevel.InputState": {
+      "totals": [
+        14,
+        0,
+        0
+      ],
+      "members": {
+        "AddChangeMonitor": [
+          2,
+          0,
+          0
+        ],
+        "AddChangeMonitorTimeout": [
+          1,
+          0,
+          0
+        ],
+        "Change": [
+          3,
+          0,
+          0
+        ],
+        "IsIntegerFormat": [
+          1,
+          0,
+          0
+        ],
+        "RemoveChangeMonitor": [
+          1,
+          0,
+          0
+        ],
+        "RemoveChangeMonitorTimeout": [
+          1,
+          0,
+          0
+        ],
+        "add_onChange": [
+          1,
+          0,
+          0
+        ],
+        "get_currentTime": [
+          1,
+          0,
+          0
+        ],
+        "get_currentUpdateType": [
+          1,
+          0,
+          0
+        ],
+        "get_updateCount": [
+          1,
+          0,
+          0
+        ],
+        "remove_onChange": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.LowLevel.KeyboardState": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "Press": [
+          1,
+          0,
+          0
+        ],
+        "Release": [
+          1,
+          0,
+          0
+        ],
+        "Set": [
+          1,
+          0,
+          0
+        ],
+        "get_Format": [
+          1,
+          0,
+          0
+        ],
+        "get_format": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.LowLevel.MouseState": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "WithButton": [
+          1,
+          0,
+          0
+        ],
+        "get_Format": [
+          1,
+          0,
+          0
+        ],
+        "get_format": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.LowLevel.StateEvent": {
+      "totals": [
+        10,
+        0,
+        0
+      ],
+      "members": {
+        "From": [
+          2,
+          0,
+          0
+        ],
+        "FromDefaultStateFor": [
+          1,
+          0,
+          0
+        ],
+        "GetEventSizeWithPayload": [
+          1,
+          0,
+          0
+        ],
+        "GetState": [
+          2,
+          0,
+          0
+        ],
+        "get_stateSizeInBytes": [
+          1,
+          0,
+          0
+        ],
+        "get_typeStatic": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.LowLevel.TextEvent": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "Create": [
+          2,
+          0,
+          0
+        ],
+        "get_typeStatic": [
           1,
           0,
           0
@@ -22596,10 +23558,25 @@
         4
       ],
       "members": {
+        "get_backButton": [
+          1,
+          0,
+          0
+        ],
+        "get_clickCount": [
+          1,
+          0,
+          0
+        ],
         "get_current": [
           1,
           1,
           1
+        ],
+        "get_forwardButton": [
+          1,
+          0,
+          0
         ],
         "get_leftButton": [
           1,
@@ -23622,6 +24599,60 @@
         ]
       }
     },
+    "InputSystem.Utilities.FourCC": {
+      "totals": [
+        13,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          3,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "FromInt32": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "ToInt32": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Implicit": [
+          2,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "InputSystem.Utilities.InternedString": {
       "totals": [
         18,
@@ -24009,6 +25040,64 @@
           1,
           1,
           1
+        ]
+      }
+    },
+    "InputSystem.XR.XRController": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "get_leftHand": [
+          1,
+          0,
+          0
+        ],
+        "get_rightHand": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.XR.XRHMD": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        "get_centerEyePosition": [
+          1,
+          0,
+          0
+        ],
+        "get_centerEyeRotation": [
+          1,
+          0,
+          0
+        ],
+        "get_leftEyePosition": [
+          1,
+          0,
+          0
+        ],
+        "get_leftEyeRotation": [
+          1,
+          0,
+          0
+        ],
+        "get_rightEyePosition": [
+          1,
+          0,
+          0
+        ],
+        "get_rightEyeRotation": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -107048,6 +108137,60 @@
           0
         ],
         "set_xrHandJointID": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.Hands.MetaAimHand": {
+      "totals": [
+        18,
+        0,
+        0
+      ],
+      "members": {
+        "get_aimFlags": [
+          1,
+          0,
+          0
+        ],
+        "get_indexPressed": [
+          1,
+          0,
+          0
+        ],
+        "get_littlePressed": [
+          1,
+          0,
+          0
+        ],
+        "get_middlePressed": [
+          1,
+          0,
+          0
+        ],
+        "get_pinchStrengthIndex": [
+          1,
+          0,
+          0
+        ],
+        "get_pinchStrengthLittle": [
+          1,
+          0,
+          0
+        ],
+        "get_pinchStrengthMiddle": [
+          1,
+          0,
+          0
+        ],
+        "get_pinchStrengthRing": [
+          1,
+          0,
+          0
+        ],
+        "get_ringPressed": [
           1,
           0,
           0

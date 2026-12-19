@@ -3,18 +3,21 @@ import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-test('the Unity 6.7 method inventory uses signed replays from all four profiles, independently of the 6.2 profile',()=>{
+test('the Unity 6.7 method inventory uses signed replays from all five profiles, independently of the 6.2 profile',()=>{
     execFileSync('python3',['-B','tools/binding-evidence67.py']);
     const raw=readFileSync('Validation/bindings67.json','utf8');
     assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
     const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
-    assert.equal(Object.keys(latest.programs).length,226);
+    assert.equal(Object.keys(latest.programs).length,228);
     assert.equal(latest.inputs.SampleLab.unity,'6000.7.1f1');
     assert.equal(latest.inputs.Catalog.unity,'6000.7.1f1');
     const addresses=latest.bindingUsage['AddressableAssets.Addressables'];
     for(const member of ['LoadAssetsAsync','LoadResourceLocationsAsync','LoadAssetAsync','InitializeAsync','GetDownloadSizeAsync'])
         assert.ok(addresses.members[member][2]>0,member);
     assert.equal(latest.inputs.Levels.unity,'6000.7.1f1');
+    assert.equal(latest.inputs.Events.unity,'6000.7.1f1');
+    for(const member of ['Enable','Disable','Replay','ReadFrom','WriteTo','Resize','GetNextEvent'])
+        assert.ok(latest.bindingUsage['InputSystem.LowLevel.InputEventTrace'].members[member][2]>0,member);
     assert.deepEqual(addresses.members.LoadSceneAsync,[8,8,8]);
     assert.deepEqual(addresses.members.UnloadSceneAsync,[5,5,5]);
     for(const [type,n] of [['CullingGroup',20],['CullingGroupEvent',7],['BoundingSphere',2]])
@@ -26,7 +29,7 @@ test('the Unity 6.7 method inventory uses signed replays from all four profiles,
     assert.deepEqual(previous.bindingUsage[name].totals,[85,85,85]);
     assert.deepEqual(latest.bindingUsage['InputSystem.UI.ExtendedPointerEventData'].members.get_uiToolkitPointerId,[1,1,1]);
     assert(latest.bindingUsage.Vector3.totals[2]<latest.bindingUsage.Vector3.totals[0]);
-    for(const label of ['pointerowners','protocol','shelf','stockroom','landfall','lookout','lifeline','transport-requests','ui-selection','cockpit','interactionqueue']){
+    for(const label of ['pointerowners','protocol','shelf','stockroom','landfall','lookout','lifeline','playback','recorder','transport-requests','ui-selection','cockpit','interactionqueue']){
         const proof=JSON.parse(readFileSync('Validation/simulator/'+label+'.json'));
         assert.equal(latest.programs[label].packageSha256,proof.packageSha256);
     }
@@ -47,6 +50,8 @@ def rejects(mutation):
     except ValueError: return
     raise AssertionError('An inconsistent method inventory was accepted')
 rejects(lambda x: x['inputs'].pop('Catalog'))
+rejects(lambda x: x['inputs'].pop('Events'))
+rejects(lambda x: x['programs'].pop('recorder'))
 rejects(lambda x: x['inputs'].pop('Levels'))
 rejects(lambda x: x['programs'].pop('landfall'))
 rejects(lambda x: x['programs'].pop('shelf'))

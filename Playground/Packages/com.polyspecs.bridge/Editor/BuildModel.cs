@@ -356,12 +356,27 @@ namespace PolySpecs.Editor
                 t.Name.StartsWith("Tuple`",StringComparison.Ordinal)||t.Name is "Tuple" or "ValueTuple" or
                 "TupleExtensions" or "IValueTupleInternal" or "ITupleInternal")||
              t.FullName is "System.Runtime.CompilerServices.ITuple" or "System.Numerics.Hashing.HashHelpers");
+        // Nested subscribers with equal input types can close over different
+        // result types on the same chain. Keep their interface maps, delegate
+        // fields and static storage separate, just like a game's own classes.
+        public static bool ManagedObservable(Type type)
+        {
+            if(type.Assembly!=typeof(UnityEngine.InputSystem.InputSystem).Assembly)return false;
+            while(type.DeclaringType!=null)type=type.DeclaringType;
+            if(type==typeof(UnityEngine.InputSystem.Utilities.Observable))return true;
+            if(type.Namespace is not ("UnityEngine.InputSystem.Utilities" or "UnityEngine.InputSystem.LowLevel")||
+                type.IsValueType||type.IsAbstract)return false;
+            return type.GetInterfaces().Any(t=>t.IsGenericType&&
+                (t.GetGenericTypeDefinition()==typeof(IObserver<>)||t.GetGenericTypeDefinition()==typeof(IObservable<>)));
+        }
         public static string TypeKey(Type t)
         {
             if(t.IsByRef)return TypeKey(t.GetElementType());
             if(t.IsArray)return TypeKey(t.GetElementType())+"["+new string(',',t.GetArrayRank()-1)+"]";
             if(t.IsGenericType&&!t.ContainsGenericParameters&&compiled!=null&&
-                (compiled.Contains(t.Assembly)||FrameworkSequence(t)||FrameworkOrdered(t)||FrameworkTuple(t)||t.GetGenericTypeDefinition()==typeof(LinkedList<>)||
+                (compiled.Contains(t.Assembly)||FrameworkSequence(t)||FrameworkOrdered(t)||FrameworkTuple(t)||
+                 ManagedObservable(t)||t.GetGenericTypeDefinition()==typeof(IObservable<>)||t.GetGenericTypeDefinition()==typeof(IObserver<>)||
+                 t.GetGenericTypeDefinition()==typeof(LinkedList<>)||
                  t.GetGenericTypeDefinition()==typeof(LinkedListNode<>)||t.GetGenericTypeDefinition()==typeof(LinkedList<>.Enumerator)))
                 return TypeArgument(t);
             if(t.IsGenericType)t=t.GetGenericTypeDefinition();

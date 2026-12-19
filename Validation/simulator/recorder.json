@@ -1,0 +1,73 @@
+{
+  "label": "recorder",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.recorder",
+  "packageSha256": "d8c8f3a53eaf51a9c7f62365f98302538caed03c2989471b12c93b9b1b7dc681",
+  "scriptSha256": "565ba0363e7e42b9ae275a0604ada5e3cf4d6d357cd3a0b775c27cbf7f5431ec",
+  "packageBytes": 1009993,
+  "signatureVerified": true,
+  "meshCount": 3,
+  "triangles": 25,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 14,
+  "scripts": 1,
+  "methods": 18,
+  "diagnostics": [
+    "PS110",
+    "PS340"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "InputRecorderSample ready | 14 objects | 0 meshes | 18 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 14 objects",
+    "Recorder | 11 checks, 112 measurements PASS"
+  ],
+  "usage": {
+    "id": "28f46411211bf81db831220bafa6c1d0f4678c9aaab019fc5e0ca59937efe639",
+    "slots": 46,
+    "methods": 18,
+    "bits": "13///cPTvL8=",
+    "siteDeclarations": 46,
+    "reached": 35,
+    "emittedMethods": 18,
+    "entered": 14,
+    "enteredPublicDeclarations": 7
+  },
+  "inputRecorder": {
+    "package": "com.unity.inputsystem",
+    "version": "6.7.0",
+    "folder": "Samples~/InputRecorder",
+    "files": {
+      "InputRecorder.cs": "d3e76d822585116c0a19958081485f491be3a530073297b1af40d4d53ff8801d",
+      "InputRecorder.cs.meta": "7e6538be0180acdeceb790862e0676bf0eac533315e1ccdd532f7f2ce5b30c91",
+      "InputRecorderInspector.cs": "aaf628a6be95a7b2965beaf57685743815b5386df950443ebf8f61b320565a56",
+      "InputRecorderInspector.cs.meta": "66c49496fec8a0d67ae1842e5782ef21c815bbc9446c6ddd4a7185815a1dc16a",
+      "InputRecorderSample.unity": "fded476932924be4db02c95a1462b4d8920fcafc2163cb07691fb66ce511ffa2",
+      "InputRecorderSample.unity.meta": "9213d3314b109474fdaf20968f8870ed55b1630f86d7e14c7bc691bf7d162e01",
+      "InputRecorderSampleSettings.lighting": "e940315160d0f8049a7ce0029d78bf7c6c6b94a5e3ab190ad57f1ec5349627fb",
+      "InputRecorderSampleSettings.lighting.meta": "6034011cce1c38db662e7529d2bae11e8903f9d842c05eca6cefd97b3fddeb9c",
+      "README.md": "ed7fb8de071b6f2650ce1ffb80668708efd59c3e0cc147d75ee3b632f5d181d5",
+      "README.md.meta": "e1bd8a44dc7e5490ad19290d01817fd899b7e3907d2dea8bbb8732b6f5c4ee12",
+      "Unity.InputSystem.Recorder.asmdef": "18f365367733ffc93a375116adc16d6861dda904597981892a1e325081b79b80",
+      "Unity.InputSystem.Recorder.asmdef.meta": "5385e501498ebddf9c618a4d40d8b4229a478723d291c94991a89ccf919d782d"
+    }
+  },
+  "comparison": {
+    "sources": {
+      "Editor/RecorderTrials.cs": "e22278e90d0fe751dadbf16d6a12fd90ca23e9e0886db4f23e254f3c8aa84757",
+      "PlayMode/RecorderChecks.cs": "1677512f94de21032e196f218727a2fd23550600c8f77d4ddb8692a8d1ecb8ff",
+      "Interop/RecorderTrace.js": "09c3e5cdb3730073a7f5c16e0ebcbc5afed47aeeae8d025f4d34bc6d6b7739f9",
+      "Runtime/PolySpecs.EventLab.asmdef": "04d7dfde8a9f1793c70b960fc7ee8df920183156ed93dc37c9d9798b456cdedc",
+      "PlayMode/PolySpecs.EventTests.asmdef": "775f3fe083a10fc5ca57be8712d6da1d635e7447136a23bf4013901319b977c9"
+    },
+    "checks": 11,
+    "count": 112,
+    "reference": "AACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAQAAAcEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIBAAADwQgAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAoEAAAAxDAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AADgQAAASEMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBAABcQwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAEEAAFxDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQQAAXEMAAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAABBAABcQwAAgD8AAABAAAAAAAAAAAAAAAAAAAAAAAAAAEEAAFxDAACAPwAAgEAAAIA/AAAAAAAAAAAAAAAAAAAAQQAAXEMAAIA/AACgQAAAgD8AAAAAAAAAAAAAAAAAAABBAABcQwAAgD8AAOBAAAAAAAAAAAAAAAAAAAAAAAAAAEEAAFxDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQQAAXEMAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+    "simulator": "AACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAQAAAcEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIBAAADwQgAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAoEAAAAxDAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AADgQAAASEMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBAABcQwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAEEAAFxDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQQAAXEMAAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAABBAABcQwAAgD8AAABAAAAAAAAAAAAAAAAAAAAAAAAAAEEAAFxDAACAPwAAgEAAAIA/AAAAAAAAAAAAAAAAAAAAQQAAXEMAAIA/AACgQAAAgD8AAAAAAAAAAAAAAAAAAABBAABcQwAAgD8AAOBAAAAAAAAAAAAAAAAAAAAAAAAAAEEAAFxDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQQAAXEMAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  }
+}

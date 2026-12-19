@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "inputsSha256": "ae68d4888946af3fb48c694266c0083a0f9cd83ce66d8b5044c056a58b8ad6d1",
+  "inputsSha256": "de98eeda31b42df3401a788471c67784bdeeaf2cb5a459d8da309a584a360313",
   "player": {
     "unity": "6000.7.1f1",
     "target": "StandaloneOSX",

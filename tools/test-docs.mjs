@@ -228,10 +228,13 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/cameras/#track-markers-in-a-camera');
+        assert.equal(await feature.getAttribute('href'),'/input-recording/#follow-a-press');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
+        await one('[data-recording]').waitFor();
+        assert.equal(page.url(),origin+'/input-recording/#follow-a-press');
+        await go('/cameras/#track-markers-in-a-camera');
         {
             const diagram=one('[data-lookout]');
             await diagram.waitFor();
@@ -1743,6 +1746,32 @@ async function render(browser,width,height){
         assert.equal(await play.innerText(),'Play');
         await action(demo,'Color');
         assert((await drawn())[0]>0);
+    }
+    await go('/input-recording/');
+    {
+        const demo=one('[data-recording]'),bar=demo.locator('input[type=range]');
+        assert.equal(await bar.inputValue(),'3');
+        assert.equal(await demo.locator('.ir-down b').innerText(),'A');
+        assert.equal(await demo.locator('.ir-now').count(),3);
+        await bar.press('ArrowRight');
+        assert.equal(await demo.locator('.ar-time b').textContent(),'Hold A');
+        assert.deepEqual(await demo.locator('.ir-stats b').allTextContents(),['5','140 B','–']);
+        await action(demo,'Unity Play Mode');
+        assert.equal(await demo.locator('.ir-source button[aria-pressed=true]').innerText(),'Unity Play Mode');
+        for(let i=0;i<7;i++)await bar.press('ArrowRight');
+        assert.deepEqual(await demo.locator('.ir-stats b').allTextContents(),['8','220 B','5 / 8']);
+        assert.equal(await demo.locator('.ir-down b').innerText(),'A');
+        await action(demo,'Lens Studio');
+        assert.equal(await demo.locator('.ar-time b').textContent(),'Replay the hold');
+        await snap('input-recording',demo);
+        await demo.locator('[aria-label="Next update"]').click();
+        assert.equal(await demo.locator('.ir-down').count(),0);
+        await demo.locator('[aria-label="Previous update"]').click();
+        assert.equal(await bar.inputValue(),'11');
+        await bar.press('End');
+        assert(await demo.locator('[aria-label="Next update"]').isDisabled());
+        await bar.press('Home');
+        assert(await demo.locator('[aria-label="Previous update"]').isDisabled());
     }
     await go('/input-menus/');
     {

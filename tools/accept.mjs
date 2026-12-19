@@ -436,6 +436,10 @@ try{
         const {captureLookout}=await import('./lookout-evidence.mjs');
         captureLookout(lines,proof,folder);
     }
+    if(label==='playback'||label==='recorder'){
+        const {captureInput}=await import('./input-recording-evidence.mjs');
+        captureInput(lines,proof,folder);
+    }
     if(label==='lifeline'){
         const {captureLifeline}=await import('./lifeline-evidence.mjs');
         captureLifeline(lines,proof,folder);
