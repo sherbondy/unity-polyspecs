@@ -14,10 +14,88 @@ namespace PolySpecs.Editor
     {
         internal bool UsesBuffers {get;private set;}
 
+        // Collections moved to the engine in 6.4. The compatibility package
+        // forwards public types, so use the defining assembly of the type.
+        static bool CollectionsModule(Type type)
+        {
+            var asm=type.Assembly;
+            if(ModuleName(asm)=="UnityEngine.ManagedKernelModule")
+                return asm==typeof(NativeArray<>).Assembly;
+            return ModuleName(asm)=="Unity.Collections";
+        }
+
+        // Link the stateless helpers from this project's actual Collections
+        // module, including their private helpers and nested value types.
+        // A constrained call on IUTF8Bytes or INativeList<T> then reaches
+        // the same typed storage as a direct call from a game assembly.
+        static bool CollectionImplementation(Type type)
+        {
+            if(type.IsByRef||type.IsPointer||
+                type.IsArray||type.IsEnum||!CollectionsModule(type))return false;
+            var top=type;
+            while(top.IsNested)top=top.DeclaringType;
+            if(top.Namespace=="Unity.Collections.LowLevel.Unsafe")
+                return top.Name is "UnsafeAppendBuffer" or "UnsafeDisposeJob";
+            if(top.Namespace!="Unity.Collections")return false;
+            return top.Name is "UnsafeDisposeJob" or "FixedList32BytesExtensions" or "FixedList64BytesExtensions" or
+                "FixedList128BytesExtensions" or "FixedList512BytesExtensions" or "FixedList4096BytesExtensions" or
+                "BitField32" or "BitField64" or "Bitwise" or
+                "Unicode" or "UTF8ArrayUnsafeUtility" or "FixedStringUtils" or "FixedStringMethods";
+        }
+
+        // Translate size and alignment at the Unity boundary. Handle identity
+        // and allocation lifetime stay in the checked, Lens-local arena.
+        string AllocatorCall(MethodBase method,string[] args)
+        {
+            var pars=method.GetParameters();
+            if(method.Name=="ConvertToAllocatorHandle"&&pars.Length==1)
+                return "("+args[0]+"&65535)";
+            if(pars.Length==0||TypeKey(pars[0].ParameterType)!="Unity.Collections.AllocatorManager+AllocatorHandle")
+                throw new NotSupportedException("Use the built-in Temp, TempJob or Persistent allocator.");
+            EnableAddresses();
+            if(method.Name=="Free"&&pars.Length>=2&&pars[1].ParameterType.IsPointer)
+                return "R.pointers.utility('Free',["+args[1]+","+args[0]+"])";
+            if(method.Name=="Allocate"){
+                if(pars.Length==2&&method.IsGenericMethod){
+                    var element=method.GetGenericArguments().Single();
+                    CheckNativeElement(element);
+                    var align=typeof(UnsafeUtility).GetMethod(nameof(UnsafeUtility.AlignOf),Type.EmptyTypes)
+                        .MakeGenericMethod(element).Invoke(null,null);
+                    return "R.pointers.utility('Allocate',["+args[0]+","+UnsafeUtility.SizeOf(element)+","+align+","+args[1]+"])";
+                }
+                if(pars.Length==4)return "R.pointers.utility('Allocate',["+string.Join(",",args)+"])";
+            }
+            throw new NotSupportedException("Unsupported allocation operation "+method.Name+".");
+        }
+
+        string KernelAllocation(MethodBase method,string args)
+        {
+            var pars=method.GetParameters();
+            if((method.Name=="Allocate"&&pars.Length==3&&pars[0].ParameterType==typeof(long)&&
+                pars[1].ParameterType==typeof(int)||method.Name=="Free"&&pars.Length==2&&pars[0].ParameterType.IsPointer)&&
+                TypeKey(pars.Last().ParameterType)=="Unity.Collections.AllocatorManager+AllocatorHandle"){
+                EnableAddresses();
+                return "R.pointers.utility("+Quote(method.Name=="Allocate"?"Malloc":"Free")+","+args+")";
+            }
+            throw new NotSupportedException("Use a built-in allocator for managed kernel storage.");
+        }
+
+        // Resolve player references back to the installed Editor before
+        // asking Unity to describe its queue layout or packet encoding.
+        Type CollectionProbe(Type owner)
+        {
+            var local=EditorType(owner);
+            if(!CollectionsModule(local)||ModuleName(local.Assembly)=="Unity.Collections"&&
+                UnityEditor.PackageManager.PackageInfo.FindForAssembly(local.Assembly)?.name!="com.unity.collections")
+                throw new NotSupportedException("Expected the installed Unity Collections module.");
+            return local;
+        }
+
         internal static bool NativeStorage(Type t)
         {
+            if(NativeTextType(t)||TableType(t)||UnsafeContainer(t)||StreamType(t)||DataStreamType(t)||BitStorageType(t))return true;
             if(t.Namespace!="Unity.Collections"||!t.IsGenericType)return false;
-            return TableType(t)||TypeKey(t) is "Unity.Collections.NativeArray`1" or "Unity.Collections.NativeList`1" or
+            return TypeKey(t) is "Unity.Collections.NativeArray`1" or "Unity.Collections.NativeList`1" or
                 "Unity.Collections.NativeSlice`1" or "Unity.Collections.NativeReference`1" or
                 "Unity.Collections.NativeReference`1+ReadOnly" or "Unity.Collections.NativeArray`1+ReadOnly";
         }
@@ -39,21 +117,44 @@ namespace PolySpecs.Editor
             var pars=method.GetParameters();
             var types=method.IsGenericMethod?method.GetGenericArguments():t.GetGenericArguments();
             var element=types[0];
-            if(pars.Any(p=>p.ParameterType.IsPointer||p.ParameterType.Name.StartsWith("Unsafe",StringComparison.Ordinal))||
-               types.Length>1&&TypeKey(types[1])!="Unity.Collections.NativeSortExtension+DefaultComparer`1"||
-               !element.IsPrimitive&&!element.IsEnum&&!(InlineStorage(element)&&!element.IsGenericType))
-                throw new NotSupportedException("Use a scalar or FixedString sort with the default comparer on a NativeArray, NativeSlice or NativeList.");
+            string id="null",layout="null";
+            var custom=types.Length>1&&TypeKey(types[1])!="Unity.Collections.NativeSortExtension+DefaultComparer`1";
+            if(custom||!element.IsPrimitive&&!element.IsEnum&&!InlineStorage(element)){
+                var owner=custom?types[1]:element;
+                var contract=(custom?typeof(System.Collections.Generic.IComparer<>):typeof(IComparable<>)).MakeGenericType(element);
+                if(!contract.IsAssignableFrom(owner))
+                    throw new NotSupportedException("The comparer must implement the sort element's comparison contract.");
+                var comparison=owner.GetInterfaceMap(contract).TargetMethods.Single();
+                if(!Compiles(comparison.DeclaringType))
+                    throw new NotSupportedException("Compile the comparison method with the player assemblies.");
+                Observe(owner);
+                id=Id(comparison).ToString();
+            }
             if(element==typeof(long)||element==typeof(ulong))UsesInt64=true;
             if(InlineStorage(element))UsesFixedValues=true;
             if(method.Name=="Schedule")UsesJobs=true;
-            return "R.nativeSort("+Quote(method.Name)+","+self+","+args+","+Quote(TypeKey(element))+")";
+            if(t.Name=="FixedListExtensions"||method.Name is "SortJob" or "Schedule"||pars.Any(p=>p.ParameterType.IsPointer||
+               p.ParameterType.IsByRefLike||p.ParameterType.Name=="UnsafeList`1")){
+                UsesMemoryViews=true;
+                if(pars.Any(p=>p.ParameterType.IsByRefLike))UsesSpans=true;
+                EnableAddresses();
+                layout=RawLayout(element);
+            }
+            return "R.nativeSort("+Quote(method.Name)+","+self+","+args+","+Quote(TypeKey(element))+","+
+                id+","+layout+","+(custom?"true":"false")+")";
         }
 
         string BufferCall(MethodBase method,string self,string args)
         {
             var owner=method.DeclaringType;
-            if(owner.Name=="NativeSortExtension"||owner.Name=="SortJob`2"||
+            if(owner.Name=="NativeSortExtension"||owner.Name=="FixedListExtensions"||owner.Name=="SortJob`2"||owner.Name=="SortJobDefer`2"||
                 owner.DeclaringType?.Name=="NativeSortExtension")return SortCall(method,self,args);
+            if(CollectionOperation(owner))return CollectionOperationCall(method,args);
+            var view=ListViewCall(method,self,args);
+            if(view!=null)return view;
+            if(DataStreamType(owner))return DataStreamCall(method,self,args);
+            if(UnsafeContainer(owner))return UnsafeContainerCall(method,self,args);
+            if(StreamType(owner))return StreamCall(method,self,args);
             if(TableType(owner))return TableCall(method,self,args);
             var key=TypeKey(owner);
             var pars=method.GetParameters();
@@ -65,9 +166,6 @@ namespace PolySpecs.Editor
             if(name=="Dispose"&&pars.Length!=0||pars.Any(p=>p.ParameterType.IsPointer||
                 TypeKey(p.ParameterType).StartsWith("Unity.Collections.LowLevel.",StringComparison.Ordinal)))
                 throw new NotSupportedException("Use main-thread collection operations without jobs, pointers or unsafe buffers.");
-            if(key=="Unity.Collections.NativeArrayExtensions"&&name=="CopyFrom"&&
-                TypeKey(pars[1].ParameterType)!="Unity.Collections.NativeList`1")
-                throw new NotSupportedException("Use CopyFrom with a managed array, NativeArray or NativeList.");
             string spec="";
             if(name==".ctor"){
                 Type element=owner.GetGenericArguments().Single();

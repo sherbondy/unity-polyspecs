@@ -775,6 +775,13 @@ namespace PolySpecs.Editor
             if(scene?.data["collections"]!=null)js.AppendLine(Source("collections.js"));
             if(scene?.data["buffers"]!=null)js.AppendLine(Source("buffers.js"));
             if(scene?.data["tables"]!=null)js.AppendLine(Source("nativeTables.js"));
+            if(scene?.data["bucketViews"]!=null)js.AppendLine(Source("bucketViews.js"));
+            if(scene?.data["bitStorage"]!=null)js.AppendLine(Source("bitStorage.js"));
+            if(scene?.data["nativeText"]!=null)js.AppendLine(Source("nativeText.js"));
+            if(scene?.data["collectionOps"]!=null)js.AppendLine(Source("collectionOps.js"));
+            if(scene?.data["nativeStreams"]!=null)js.AppendLine(Source("nativeStreams.js"));
+            if(scene?.data["unsafeContainers"]!=null)js.AppendLine(Source("unsafeContainers.js"));
+            if(scene?.data["dataStreams"]!=null)js.AppendLine(Source("dataStreams.js"));
             if(scene?.data["graphicMeshes"]!=null)js.AppendLine(Source("graphicMeshes.js"));
             if(scene?.data["typography"]!=null)js.AppendLine(Source("typography.js"));
             if(scene?.data["uiRays"]!=null)js.AppendLine(Source("raycasters.js"));
@@ -855,6 +862,7 @@ namespace PolySpecs.Editor
                 if(scene.data["webDecoders"]!=null)js.AppendLine(Source("webAssets.js"));
             }
             if(scene?.data["jobs"]!=null)js.AppendLine(Source("jobs.js"));
+            if(scene?.data["jobProducers"]!=null)js.AppendLine(Source("jobProducers.js"));
             if(scene?.data["transformJobs"]!=null)js.AppendLine(Source("transformJobs.js"));
             if(scene?.data["particleJobs"]!=null)js.AppendLine(Source("particleJobs.js"));
             if(scene?.data["numerics"]!=null)js.AppendLine(Source("mathematics.js"));

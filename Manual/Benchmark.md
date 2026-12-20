@@ -12,7 +12,7 @@ See the [current score and remaining checks](Releases.md#compatibility-at-a-glan
 
 Use the [third-party scene results](Packages.md#compare-the-scenes) to check the original project cases for this release. They retain build blockers, first-frame differences and unmatched objects. The [API inventory](Packages.md#check-dependency-coverage) distinguishes references to specific overloads and fields from calls observed during execution. Both measurements stay separate from the 40 historical scenarios.
 
-The [XR Examples](Stations.md#follow-the-hands) and [optimized character](Animation.md#test-an-optimized-character) comparisons exercise interactions, animation and mesh deformation in additional projects. Their results appear separately so the 40 scenarios stay comparable across versions.
+The [Jobs101](Jobs.md), [XR Examples](Stations.md#follow-the-hands) and [optimized character](Animation.md#test-an-optimized-character) comparisons exercise search jobs, interactions, animation and mesh deformation in additional projects. Their results appear separately so the 40 scenarios stay comparable across versions.
 
 ## Highest impact work
 

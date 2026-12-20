@@ -10,6 +10,27 @@ function polyStorageViews(S){
     function codec(layout){
         if(typeof layout!=='string'){
             const [size,type,fields]=layout;
+            if(layout[4]){
+                const [start,capacity,element]=layout[4],unit=codec(element);
+                const zero=unit.read(new DataView(new ArrayBuffer(unit.size)),0);
+                function validate(n){
+                    if(!Number.isInteger(n)||n<0||n>capacity||start+n*unit.size>size)
+                        throw S.exception('Invalid inline collection length','System.ArgumentException');
+                }
+                return {size,read(view,pos){
+                    const length=view.getUint16(pos,true);
+                    validate(length);
+                    const v=S.fixedValues.zero(type,capacity,zero,unit.size);
+                    for(let i=0;i<length;i++)v.values.push(unit.read(view,pos+start+i*unit.size));
+                    return v;
+                },write(view,pos,v){
+                    const values=v?.values??[];
+                    validate(values.length);
+                    new Uint8Array(view.buffer,view.byteOffset+pos,size).fill(0);
+                    view.setUint16(pos,values.length,true);
+                    for(let i=0;i<values.length;i++)unit.write(view,pos+start+i*unit.size,values[i]);
+                }};
+            }
             if(layout[3])return {size,read(view,pos){
                 const bytes=new Uint8Array(view.buffer,view.byteOffset+pos,size);
                 return {$type:type,$struct:true,$inline:bytes.slice()};
@@ -32,6 +53,15 @@ function polyStorageViews(S){
             const bytes=S.guids.call('ToByteArray',x||S.guids.value(),[]);
             new Uint8Array(d.buffer,d.byteOffset+o,16).set(bytes);
         }};
+        if(layout==='Handle')return {size:8,read(d,o){
+            const n=d.getInt32(o+4,true)*4294967296+d.getUint32(o,true);
+            if(!Number.isSafeInteger(n))throw S.exception('Handle exceeds the local range');
+            return n;
+        },write(d,o,n){
+            if(!Number.isSafeInteger(n))throw S.exception('Only numeric handles can use shared handle storage');
+            d.setUint32(o,n,true);d.setInt32(o+4,Math.floor(n/4294967296),true);
+        }};
+        if(layout==='Allocation')return {size:8,read:S.pointers.decode,write:S.pointers.encode};
         if(layout==='XRNativePtr')return {size:8,read(d,o){
             if(d.getUint32(o,true)||d.getUint32(o+4,true))throw S.exception('Native XR pointers cannot cross the Lens boundary','System.NotSupportedException');
             return 0;

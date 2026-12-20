@@ -10,10 +10,47 @@ namespace PolySpecs.Editor
 {
     internal sealed partial class ScriptCompiler
     {
+        internal bool UsesNativeText {get;private set;}
+        static bool NativeTextType(Type t)=>TypeKey(t) is "Unity.Collections.NativeText" or
+            "Unity.Collections.NativeText+ReadOnly" or "Unity.Collections.NativeText+Enumerator" or
+            "Unity.Collections.LowLevel.Unsafe.UnsafeText";
+
+        void EnableTextStorage()
+        {
+            EnableAddresses();
+            UsesBuffers=UsesUnsafeContainers=UsesFixedValues=UsesNativeText=true;
+        }
+
+        string NativeTextCall(MethodBase m,string self,string args)
+        {
+            EnableTextStorage();
+            var t=m.DeclaringType;
+            var pars=m.GetParameters();
+            if(m.Name=="Dispose"&&pars.Length>0)UsesJobs=true;
+            return "R.nativeText.call("+Quote(TypeKey(t))+","+Quote(m.Name)+","+self+","+args+")";
+        }
+
+        // The convenience Substring overload obtains the source allocator
+        // by dereferencing a native header. Supply the same handle to the
+        // explicit-allocator overload and execute that method's player IL.
+        string OwnedSubstring(MethodBase m,string[] args)
+        {
+            if(m.Name!="Substring"||m.IsGenericMethod||
+                m.DeclaringType.FullName!="Unity.Collections.FixedStringMethods")return null;
+            var pars=m.GetParameters();
+            if(pars.Length!=3||pars[2].ParameterType!=typeof(int)||
+                pars[0].ParameterType.GetElementType()?.FullName!="Unity.Collections.NativeText")return null;
+            var withAllocator=m.DeclaringType.GetMethods(BindingFlags.Static|BindingFlags.Public)
+                .Single(x=>x.Name==m.Name&&!x.IsGenericMethod&&x.GetParameters().Length==4&&
+                    TypeKey(x.GetParameters()[3].ParameterType)=="Unity.Collections.AllocatorManager+AllocatorHandle");
+            EnableTextStorage();
+            return "R.run("+Id(withAllocator)+",["+string.Join(",",args)+",R.nativeText.allocator("+args[0]+")])";
+        }
+
         internal bool UsesFixedValues {get;private set;}
         static readonly Regex FixedName=new Regex(@"^Fixed(String|List)(32|64|128|512|4096)Bytes(`1)?$");
         internal static bool InlineStorage(Type type)=>type.Namespace=="Unity.Collections"&&
-            !type.IsNested&&FixedName.IsMatch(type.Name)&&ScriptCompiler.ModuleName(type.Assembly)=="Unity.Collections";
+            !type.IsNested&&FixedName.IsMatch(type.Name)&&CollectionsModule(type);
 
         internal static int InlineCapacity(Type type)
         {
@@ -39,12 +76,27 @@ namespace PolySpecs.Editor
             var pars=method.GetParameters().Select(p=>p.ParameterType.IsByRef?p.ParameterType.GetElementType():p.ParameterType).ToArray();
             var result=method is MethodInfo m?m.ReturnType:t;
             if(result.IsByRef)result=result.GetElementType();
+            if(method.Name=="AsFixedList"&&InlineStorage(t)&&InlineStorage(result)){
+                EnableAddresses();
+                return "R.fixedValues.asList("+self+","+RawLayout(t)+","+RawLayout(result)+")";
+            }
+            if(InlineStorage(t)&&t.IsGenericType&&method.Name is "CompareTo" or "Equals" or "GetHashCode" or "op_Equality" or "op_Inequality"){
+                EnableAddresses();
+                return "R.fixedValues.records("+Quote(method.Name)+","+self+","+args+","+RawLayout(t.GetGenericArguments()[0])+")";
+            }
+            if(InlineStorage(t)&&method.Name is "GetUnsafePtr" or "GetUnsafeReadOnlyPtr" or
+                "AsSpan" or "AsReadOnlySpan" or "AddRange" or "AddRangeNoResize"){
+                EnableAddresses();
+                if(result.IsByRefLike||pars.Any(p=>p.IsByRefLike))UsesSpans=UsesMemoryViews=true;
+                return "R.fixedValues.address("+Quote(method.Name)+","+self+","+args+","+RawLayout(t)+")";
+            }
             bool supported(Type a)=>a.IsPrimitive||a.IsEnum||a==typeof(object)||a==typeof(string)||
-                InlineStorage(a)||TypeKey(a) is "Unity.Collections.Unicode+Rune" or "Unity.Collections.AllocatorManager+AllocatorHandle";
+                InlineStorage(a)||NativeTextType(a)||TypeKey(a) is "Unity.Collections.Unicode+Rune" or "Unity.Collections.AllocatorManager+AllocatorHandle";
             var list=t.IsGenericType&&t.Name.StartsWith("FixedList",StringComparison.Ordinal);
             if(pars.Any(a=>!supported(a)&&(!list||a!=t.GetGenericArguments()[0]))||
                 t.Name=="FixedStringMethods"&&(!InlineStorage(pars[0])||pars[0].IsGenericType))
                 throw new NotSupportedException("Use a supported FixedString or FixedList overload without pointers, spans or custom encodings.");
+            if(pars.Any(NativeTextType))EnableTextStorage();
             if(method.Name=="ToNativeArray")UsesBuffers=true;
             if(pars.Contains(typeof(long))||pars.Contains(typeof(ulong)))UsesInt64=true;
             string signature=string.Join(",",pars.Select(p=>p.Name));

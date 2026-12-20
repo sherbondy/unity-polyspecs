@@ -685,7 +685,7 @@ namespace PolySpecs.Editor
             if(t==typeof(Vector3Int))return "R.v()";
             if(t==typeof(RectInt))return "({x:0,y:0,width:0,height:0})";
             if(InlineStorage(t))return InlineDefault(t);
-            if(TypeKey(t)=="Unity.Collections.Unicode+Rune")return "R.fixedValues.rune(0)";
+            if(TypeKey(t)=="Unity.Collections.Unicode+Rune"){UsesFixedValues=true;return "R.fixedValues.rune(0)";}
             if(t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(Nullable<>))return "null";
             return t.IsPrimitive||t.IsEnum?"0":"R.zero("+Quote(TypeKey(t))+")";
         }
@@ -834,7 +834,9 @@ namespace PolySpecs.Editor
             string before="";
             // Host initialization owns the InputSystem manager. Compiling
             // its observable getter must never bootstrap the editor runtime.
-            if(method.DeclaringType!=typeof(UnityEngine.InputSystem.InputSystem)&&
+            // NativeReference's static safety ID is private to Unity's
+            // allocator. Its value operations use checked Lens storage.
+            if(method.DeclaringType!=typeof(UnityEngine.InputSystem.InputSystem)&&!NativeReferenceValue(method)&&
                 method.Name!=".cctor"&&method.DeclaringType.TypeInitializer!=null&&
                 (method.IsStatic||method.IsConstructor||method.DeclaringType.IsValueType)){
                 EnsureInitializer(method.DeclaringType);
@@ -1274,6 +1276,14 @@ namespace PolySpecs.Editor
                         if(field.IsStatic&&(field.DeclaringType==typeof(IntPtr)||field.DeclaringType==typeof(UIntPtr))&&
                             field.Name=="Zero"&&(op=="ldsfld"||op=="ldsflda")){
                             Push(op=="ldsflda"?"R.ref([0],0)":"0");break;
+                        }
+                        if(field.IsStatic&&(op=="ldsfld"||op=="ldsflda")&&
+                            TypeKey(field.DeclaringType)=="Unity.Collections.AllocatorManager"&&CollectionsModule(field.DeclaringType)){
+                            string handle=field.Name switch{
+                                "Invalid"=>"0","None"=>"1","Temp"=>"2","TempJob"=>"3","Persistent"=>"4",
+                                _=>throw new NotSupportedException("Only built-in game allocators can be used on a Lens.")
+                            };
+                            Push(op=="ldsflda"?"R.ref(["+handle+"],0)":handle);break;
                         }
                         if(field.IsStatic&&field.DeclaringType==typeof(string)&&field.Name=="Empty"&&(op=="ldsfld"||op=="ldsflda")){
                             Push(op=="ldsflda"?"R.ref(["+Quote("")+"],0)":Quote(""));break;
@@ -2139,6 +2149,10 @@ namespace PolySpecs.Editor
             // Resolve the actual method through Target, never a string name.
             if(type=="UI.InputField"&&name is "get_caretPositionInternal" or "get_caretSelectPositionInternal")
                 return "R.ui.text.caret("+self+","+(name=="get_caretPositionInternal"?"true":"false")+")";
+            if(type=="Unity.Collections.AllocatorManager"&&CollectionsModule(t))return AllocatorCall(m,args);
+            if(type=="Unity.Collections.Memory+Unmanaged"&&CollectionsModule(t))return KernelAllocation(m,arguments);
+            if(OwnedSubstring(m,args) is string slice)return slice;
+            if(EngineBody(m)&&m.IsStatic)return "R.run("+Id(m)+","+arguments+")";
             if(EngineBody(m))return "R.run("+Id(m)+",["+self+(args.Length>0?","+string.Join(",",args):"")+"])";
             if(Compiles(t)||typeof(MulticastDelegate).IsAssignableFrom(t))
             {
@@ -2257,9 +2271,24 @@ namespace PolySpecs.Editor
                     throw new NotSupportedException("Override OnPopulateMesh(VertexHelper) for custom uGUI geometry.");
                 UsesGraphicMeshes=true;
             }
+            if(type is "Unity.Jobs.LowLevel.Unsafe.JobsUtility" or "Unity.Jobs.LowLevel.Unsafe.JobsUtility+JobScheduleParameters"||
+               type=="Unity.Collections.CollectionHelper"&&name=="CheckReflectionDataCorrect")return JobUtilityCall(m,self,arguments);
             if(t.Namespace is "Unity.Jobs" or "UnityEngine.Jobs" or "UnityEngine.ParticleSystemJobs")return JobCall(m,self,arguments);
+            if(NativeTextType(t))return NativeTextCall(m,self,arguments);
+            if(BitStorageType(t))return BitStorageCall(m,self,arguments);
             if(t.Namespace=="Unity.Collections"&&FixedFamily(t))return InlineCall(m,self,arguments);
-            if(t.Namespace=="Unity.Collections"||TableType(t))return BufferCall(m,self,arguments);
+            if(t.Namespace=="Unity.Collections"||CollectionOperation(t)||TableType(t)||StreamType(t)||UnsafeContainer(t)||DataStreamType(t)){
+                // A C# in/ref/out argument may be a dereferenced T*, not a
+                // managed reference. Adapt it at the call boundary using
+                // the declared parameter layout, preserving write-through.
+                for(int i=0;i<pars.Length;i++){
+                    var p=pars[i].ParameterType;
+                    if(!p.IsByRef||RawLayout(p.GetElementType(),false) is not string shape)continue;
+                    EnableAddresses();
+                    args[i]="R.pointers.argument("+args[i]+","+shape+")";
+                }
+                return BufferCall(m,self,"["+string.Join(",",args)+"]");
+            }
             if(t.Namespace=="Unity.Mathematics"||EngineNumericConversion(m,pars))
                 return NumericCall(m,self,arguments,args);
             if(pars.Any(p=>IsBuffer(p.ParameterType))){

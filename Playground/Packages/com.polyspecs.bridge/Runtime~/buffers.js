@@ -32,6 +32,7 @@ function polyBuffers(M,S){
             bad('unallocated or disposed storage');
         }
         if(b.readback)throw S.exception('Storage is locked by an unfinished GPU readback','System.InvalidOperationException');
+        if(x.generation!==undefined&&x.generation!==b.generation)bad('stale pointer after list reallocation');
         if(x.version!==undefined&&x.version!==b.version)bad('stale view after a list resize');
         if(b.origin)S.pointers.check(b.origin,0,write);
         if(write&&x.readOnly){
@@ -53,7 +54,7 @@ function polyBuffers(M,S){
         const dynamic=type===list;
         // The allocation record is a reference. Never deep-copy it when the
         // compiler copies a value, including values stored inside game structs.
-        const block={$type:'$storage',live:true,zero,stride,allocator,version:0,
+        const block={$type:'$storage',live:true,zero,stride,allocator,version:0,generation:0,
             capacity:dynamic?reserve(capacity,stride):capacity,
             data:dynamic?[]:S.array(capacity,zero)};
         if(allocator===2)temporary.add(block);
@@ -110,6 +111,8 @@ function polyBuffers(M,S){
     }
     function equal(a,b){
         if(a===b)return true;
+        if(a?.$i64||b?.$i64)return !!(a?.$i64&&b?.$i64&&a.lo===b.lo&&a.hi===b.hi);
+        if(a?.$fixed&&b?.$fixed)return equal(a.values,b.values);
         if(typeof a==='number')return Number.isNaN(a)&&Number.isNaN(b);
         if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;
         const keys=Object.keys(a);
@@ -128,7 +131,7 @@ function polyBuffers(M,S){
     function resize(b,n,noResize=false){
         if(length(n)>b.capacity){
             if(noResize)bad('list capacity exceeded');
-            b.capacity=reserve(n,b.stride);
+            b.capacity=reserve(n,b.stride);b.generation++;
         }
         b.version++;
         const arr=b.data;
@@ -141,10 +144,10 @@ function polyBuffers(M,S){
             case 'get_Capacity':return block.capacity;
             case 'set_Capacity':case 'SetCapacity':
                 if(length(a)<n)bad('capacity below length');
-                block.capacity=reserve(a,block.stride);
+                if(block.capacity!==reserve(a,block.stride)){block.capacity=reserve(a,block.stride);block.generation++}
                 block.version++;return;
-            case 'TrimExcess':block.capacity=n;block.version++;return;
-            case 'set_Length':case 'Resize':case 'ResizeUninitialized':return resize(block,a);
+            case 'TrimExcess':if(block.capacity!==n){block.capacity=n;block.generation++}block.version++;return;
+            case 'set_Count':case 'set_Length':case 'Resize':case 'ResizeUninitialized':return resize(block,a);
             case 'Clear':return resize(block,0);
             case 'ElementAt':return S.ref(items,index(x,a));
             case 'Add':case 'AddNoResize':case 'AddReplicate':{
@@ -208,12 +211,25 @@ function polyBuffers(M,S){
         const x=S.get(target);
         const a=S.get(args[0]),b=S.get(args[1]),c=S.get(args[2]);
         if(type===ns+'AllocatorManager+AllocatorHandle'){
-            if(name==='op_Implicit')return a;
-            if(name==='get_IsCustomAllocator'||name==='get_IsAutoDispose')return 0;
-            return x;
+            switch(name){
+                case 'op_Implicit':return a&65535;
+                case 'get_IsCustomAllocator':case 'get_IsAutoDispose':return 0;
+                case 'get_Value':case 'get_Handle':case 'get_ToAllocator':case 'GetHashCode':return x;
+                case 'set_Handle':return S.write(target,a);
+                case 'Equals':return +(x===a);
+                case 'CompareTo':return x-a;
+                case 'op_Equality':return +(a===b);
+                case 'op_Inequality':return +(a!==b);
+                case 'op_LessThan':return +(a<b);
+                case 'op_GreaterThan':return +(a>b);
+                case 'op_LessThanOrEqual':return +(a<=b);
+                case 'op_GreaterThanOrEqual':return +(a>=b);
+                default:throw S.exception('Unsupported allocator operation '+name,'System.NotSupportedException');
+            }
         }
         if(name==='.ctor'){
-            const value=construct(type,args.map(S.get),zero,stride,first);
+            const value=type.endsWith('+Enumerator')?{$type:type,$struct:true,$enumerator:true,items:copy(a),index:-1}:
+                construct(type,args.map(S.get),zero,stride,first);
             if(target?.$ref)S.write(target,value);
             return value;
         }
@@ -234,14 +250,14 @@ function polyBuffers(M,S){
             case 'Dispose':if(!x?.$enumerator)dispose(x);return;
             case 'get_IsCreated':return +!!x?.block;
             case 'get_IsEmpty':return +(!x?.block||count(x)===0);
-            case 'get_Length':return count(x);
+            case 'get_Count':case 'get_Length':return count(x);
             case 'get_Stride':return x?.block?.stride||0;
             case 'get_Item':return get(x,a);
             case 'set_Item':return put(x,a,b);
             case 'get_Value':return get(x,0);
             case 'set_Value':return put(x,0,a);
             case 'GetSubArray':return view(array,x,a,b);
-            case 'AsReadOnly':return view(type===reference?reference+'+ReadOnly':reader,x);
+            case 'AsParallelReader':case 'AsReadOnly':return view(type===reference?reference+'+ReadOnly':reader,x);
             case 'AsDeferredJobArray':
                 // Defer the storage and length lookup until the job runs.
                 // A producer may reallocate the list before its dependency completes.
@@ -293,5 +309,5 @@ function polyBuffers(M,S){
         if(a.storeItem)a.storeItem(at,value);
         else a[at]=value;
     }
-    return {call,dispose,endFrame,toArray,exchange,borrow,make,check,get,put,count,length,numeric,writeNumeric};
+    return {call,equal,dispose,endFrame,toArray,exchange,borrow,make,check,get,put,count,length,numeric,writeNumeric};
 }

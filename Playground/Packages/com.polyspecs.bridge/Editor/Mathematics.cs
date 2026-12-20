@@ -23,6 +23,19 @@ namespace PolySpecs.Editor
                 (NumericShape.IsMatch(type.Name)||type.Name is "RigidTransform" or "quaternion" or "Random" or "AffineTransform");
         }
 
+        // Use the installed Mathematics implementation for scalar overloads
+        // with 64-bit arguments or results. They must keep both words through
+        // shifts, bit casts and masks, even when the result fits in an int.
+        static bool WideMath(MethodBase method)
+        {
+            if(!method.IsStatic||method is not MethodInfo info||
+                info.DeclaringType.FullName!="Unity.Mathematics.math")return false;
+            static bool wide(Type t)=>t==typeof(long)||t==typeof(ulong);
+            var args=info.GetParameters();
+            return (wide(info.ReturnType)||args.Any(p=>wide(p.ParameterType)))&&
+                info.ReturnType.IsPrimitive&&args.All(p=>p.ParameterType.IsPrimitive)&&info.GetMethodBody()!=null;
+        }
+
         static bool NumericParameter(Type type)
         {
             if(type.IsByRef)type=type.GetElementType();

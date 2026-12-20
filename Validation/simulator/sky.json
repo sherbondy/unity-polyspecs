@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.sky",
-  "packageSha256": "ab13da75ae80e4163dda92dd3a8d563ba3163dc435652c8483f38dd1e5058a6e",
-  "scriptSha256": "ac6118301b4d9a21d37c2d0872d33a7146d96684d8ff0452daaa3d0f99cc2bee",
-  "packageBytes": 814370,
+  "packageSha256": "ebef440222f28bef1b83ef745875d065269982b500a6e74e868458cc98167b94",
+  "scriptSha256": "0fba7c06d49a719ddc49bc54fe29266c6f9a8f5b2b9df289329d400ab490589a",
+  "packageBytes": 815675,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Sky | 250 pixels, translation, projection and camera rotation PASS"
   ],
   "usage": {
-    "id": "cf1d83356bc406a7c6f34dfb76258a2e72cc0e37fcfc91f2b1aa33365cd6e297",
+    "id": "7d9b745c4aa1d96cd9fb520928479751b0b1b21e6b3c042c768cc58bd080b0cd",
     "slots": 11,
     "methods": 3,
     "bits": "/z8=",

@@ -168,6 +168,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.fixedValues)S.fixedValues=polyFixedValues(M,S);
     if(doc.nativeSort)S.nativeSort=polyNativeSort(M,S);
     if(doc.jobs)S.jobs=polyJobs(M,S);
+    if(doc.jobProducers)S.jobProducers=polyJobProducers(M,S);
     if(doc.transformJobs)S.transformJobs=polyTransformJobs(M,S);
     if(doc.particleJobs)S.particleJobs=polyParticleJobs(M,S);
     if(doc.numerics)S.numerics=polyNumerics(M,S);
@@ -461,7 +462,13 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='Color'||type==='Color32')return color(0,0,0,0);
         if(type==='Unity.Jobs.JobHandle'&&S.jobs)return S.jobs.done(0);
         if(type==='Jobs.TransformAccessArray'||type==='Jobs.TransformAccess')return {$type:type,$struct:true};
-        if(S.buffers&&type.startsWith('Unity.Collections.Native'))return {$type:type,$struct:true,$buffer:true,block:null,start:0,size:0};
+        if(S.dataStreams&&(type==='Unity.Collections.DataStreamWriter'||type==='Unity.Collections.DataStreamReader'))
+            return {$type:type,$struct:true,p:0,n:0,bits:0,failures:0,m_SendHandleData:0};
+        if(S.bitStorage?.owns(type))return {$type:type,$struct:true,Ptr:0,Length:0,Capacity:0,Allocator:0};
+        if(S.nativeText?.owns(type))return S.nativeText.empty(type);
+        if(S.unsafeContainers?.owns(type))return {$type:type,$struct:true,Ptr:0,m_length:0,m_capacity:0,Allocator:0,head:0};
+        if(S.buffers&&(type.startsWith('Unity.Collections.Native')||type.startsWith('Unity.Collections.Unsafe')||
+            type.startsWith('Unity.Collections.LowLevel.Unsafe.Unsafe')))return {$type:type,$struct:true,$buffer:true,block:null,start:0,size:0};
         if(type==='XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportRequest')return {$struct:true,$type:type,destinationPosition:v(),destinationRotation:q(0,0,0,0),matchOrientation:0,requestTime:0};
         if(type==='Animations.ConstraintSource')return {$struct:true,$type:type,weight:0,sourceTransform:null};
         if(type==='UIElements.TextShadow')return {$type:type,$struct:true,offset:v2(),blurRadius:0,color:color(0,0,0,0)};
@@ -616,6 +623,9 @@ function polyScene(doc,program,adapter={},native=null) {
         if(x?.$type==='UI.VertexHelper')return S.graphicMeshes.call('Dispose',x,[]);
         if(x?.$pairs)return S.tables.dispose(x);
         if(x?.$type==='Mesh+MeshDataArray')return S.meshData.dispose(x);
+        if(S.bitStorage?.owns(x?.$type))return S.bitStorage.release(x);
+        if(S.nativeText?.owns(x?.$type))return S.nativeText.call(x.$type,'Dispose',x,[]);
+        if(S.unsafeContainers?.owns(x?.$type))return S.unsafeContainers.release(x);
         if(x?.$buffer)return S.buffers.dispose(x);
         if(x?.$pool)return S.collections.pool(x.$type,'Dispose',x,[]);
         if(x?.$tween&&S.reactive)return S.reactive.complete(x);
@@ -701,12 +711,19 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.hashes)S.hashes=polyHashes(S);
     if(doc.compute)S.compute=polyCompute(M,S);
     if(doc.pointers)S.pointers=polyPointers(S);
+    if(doc.bucketViews)S.bucketViews=polyBucketViews(M,S);
+    if(doc.bitStorage)S.bitStorage=polyBitStorage(S);
+    if(doc.collectionOps)S.collectionOps=polyCollectionOps(M,S);
+    if(doc.nativeStreams)S.nativeStreams=polyNativeStreams(S);
+    if(doc.unsafeContainers)S.unsafeContainers=polyUnsafeContainers(S);
+    if(doc.nativeText)S.nativeText=polyNativeText(M,S);
     if(doc.types?.$shared)S.shared=polySharedStorage(S);
     if(doc.volumes)S.volumes=polyVolumes(S);
     if(doc.fileStreams)S.fileStreams=polyFileStreams(S);
     if(doc.textConversion)S.textConversion=polyTextConversion(S);
     if(doc.managedResources)S.managedResources=polyManagedResources(S);
     if(doc.memoryViews)S.memoryViews=polyMemoryViews(S);
+    if(doc.dataStreams)S.dataStreams=polyDataStreams(S);
     if(doc.plugins)S.plugins=polyPlugins(S);
     if(typeof polyVideo!=='undefined'&&doc.video)S.video=polyVideo(M,S);
     if(typeof polyLayout!=='undefined'&&doc.layout)S.layout=polyLayout(M,S);

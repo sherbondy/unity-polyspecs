@@ -90,7 +90,18 @@ namespace PolySpecs.Editor
         }
         // These managed entry points call public component members. In
         // particular, Transform's iterator rereads childCount on every step.
+        // This storage and its lifetime belong to the bridge. Only the
+        // operations on the stored value run the engine's managed code.
+        static bool NativeReferenceValue(MethodBase method)=>
+            method.DeclaringType.Name=="NativeReference`1"&&CollectionsModule(method.DeclaringType)&&
+            method.Name is "Equals" or "GetHashCode" or "op_Equality" or "op_Inequality";
         static bool EngineBody(MethodBase method)=>
+            WideMath(method)||
+            NativeReferenceValue(method)||
+            // Let the installed package decide whether an implicit conversion
+            // takes a defensive struct copy before constructing a span.
+            method.IsStatic&&method.Name=="op_Implicit"&&method is MethodInfo cast&&
+                cast.ReturnType.IsByRefLike&&InlineStorage(method.DeclaringType)||
             method.DeclaringType==typeof(System.Environment)&&method.Name=="get_CommandLine"||
             method.DeclaringType==typeof(Transform)&&method.Name=="GetEnumerator"||
             TypeKey(method.DeclaringType)=="TextCore.NativeTextGenerationSettings"&&method.Name=="get_Default"||
@@ -106,7 +117,7 @@ namespace PolySpecs.Editor
             m.Name.EndsWith("_Injected",StringComparison.Ordinal)&&m.GetMethodBody()==null;
         bool ManagedRecord(Type type)
         {
-            if(IntegerTimeRecord(type))return true;
+            if(IntegerTimeRecord(type)||CollectionImplementation(type))return true;
             if(ARManaged(type)||StandardInteraction(type)||type==CardinalUtilityType)return true;
             // A late-bound player image may refer to the package types
             // already classified by the project's input configuration.
@@ -413,7 +424,9 @@ namespace PolySpecs.Editor
                 var implementation=type.GetMethod(slot.Name,BindingFlags.Instance|BindingFlags.Public|
                     BindingFlags.DeclaredOnly,null,slot.GetParameters().Select(p=>p.ParameterType).ToArray(),null);
                 if(implementation!=null&&implementation.GetBaseDefinition().DeclaringType==typeof(object)){
-                    if(Compiles(type))return implementation;
+                    // Some host-backed structs expose individual managed
+                    // overrides without making the whole type a script.
+                    if(Compiles(type)||EngineBody(implementation))return implementation;
                     if(bindings.TryGetValue(TypeKey(type),out var members)&&members.Split(' ').Contains(slot.Name)){
                         NoteCall(implementation,"binding");
                         return implementation;

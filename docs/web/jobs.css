@@ -1,0 +1,15 @@
+.seek-lab .gl-legend span:nth-child(2){color:#ff9d86}
+.seek-lab .gl-links{padding-top:13px;border-top:1px solid #303b52}
+.seek-lab .gl-map{max-height:405px}
+.seek-lab .seek-edge{stroke:#485a76;stroke-width:1.35;fill:none}
+.seek-lab .seek-edge.selected{stroke:var(--beam);stroke-width:2.7}
+.seek-lab .seek-dot,.seek-lab .seek-gem{stroke:#0d1220;stroke-width:1.2;fill:#9fd3ff}
+.seek-lab .seek-gem{fill:#ff9d86}
+.seek-lab .seek-ring{stroke:var(--beam);stroke-width:1.4;fill:none}
+.seek-lab .chosen{stroke-width:1.8;stroke:#fff}
+.seek-lab .gl-readings strong{color:var(--beam)}
+@container (max-width:410px){
+    .seek-lab .gl-fields,.seek-lab .gl-readings{grid-template-columns:minmax(0,1fr)}
+    .seek-lab .gl-readings span{text-align:left}
+    .seek-lab .gl-links a{margin-left:0}
+}

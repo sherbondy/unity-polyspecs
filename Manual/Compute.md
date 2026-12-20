@@ -143,6 +143,8 @@ The [grid test](../Validation/simulator/matrixboard.json) compares 39 values inc
 
 ## Choose an owner
 
+For a variable number of results per index, [write a NativeStream](Jobs.md#collect-a-variable-number-of-hits). For resizable text, bit arrays and packed network data, [check buffer ownership](Jobs.md#keep-storage-valid) before retaining a view.
+
 | Type | Owns storage | Use it for |
 | --- | --- | --- |
 | [NativeArray](https://polyspecs.dev/bindings/unity-collections/#type-unity-collections-nativearray-1) | Yes when allocated by its constructor | A fixed number of elements. Use `Copy` to populate a range. |
@@ -175,11 +177,15 @@ The [overload comparison](../Validation/numerics.json) runs selected calls again
 
 ## Schedule bounded work
 
+[Run the four Jobs101 scenes](Jobs.md) to compare direct updates, a single job, a parallel job and a sorted search. The comparison uses 20 seekers and 36 targets. Test the size of your own workload before shipping.
+
 Standalone exports run supported `IJob`, `IJobFor` and `IJobParallelFor` calls synchronously in issue order. Jobs finish before `Schedule` returns. [Job handles](https://polyspecs.dev/bindings/unity-jobs/#type-unity-jobs-jobhandle) represent completed work. Put outputs in shared containers. Avoid code that requires overlapping execution or depends on which worker finishes first.
 
 The exporter can compile arithmetic inside [IJobParallelFor](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Unity.Jobs.IJobParallelFor.html) and other supported jobs into operations on individual numbers. Keep your Unity code and container checks. Methods outside this optimization use the regular translator. The [arithmetic test](../Validation/simulator/arithmetic.json) checks six optimized methods alongside jobs with shared data, repeated writes, slices and matrix transforms. Compare the values before measuring speed.
 
-Use `IJobParallelForBatch` to process contiguous ranges. A final range may be shorter than the batch size. `IJobFilter` appends passing indices or filters an existing `NativeList<int>` in place. For `IJobParallelForDefer`, create a view with `AsDeferredJobArray()` and pass the list to `Schedule` with the producer’s handle. Read the view inside `Execute`. Pointer-based length arguments are unsupported.
+Use `IJobParallelForBatch` to process contiguous ranges. A final range may be shorter than the batch size. `IJobFilter` appends passing indices or filters an existing `NativeList<int>` in place. For `IJobParallelForDefer`, create a view with `AsDeferredJobArray()` and pass the list to `Schedule` with the producer’s handle. Read the view inside `Execute`. A pointer to a live, readable integer in Lens storage can also provide the length. Keep both the count and the underlying data valid until the job completes.
+
+For a custom producer, keep its registration and concrete job type reachable. The [storage comparison](Jobs.md#interpret-the-comparison) runs Unity’s shared-key index producer from Boids. Check the generated work ranges and avoid retaining pointers to job data or a work-stealing cursor after the callback returns.
 
 The [collection job test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Jobs/Runtime/ProducersTrial.cs) covers these operations and generated startup registration. A job can be registered during export even if the game never schedules it. Only scheduled or directly invoked job bodies need executable code in the Lens.
 

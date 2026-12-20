@@ -21,15 +21,17 @@ function polyNativeTables(M,S){
     function construct(type,args,key,keySize,keyKind,val,valSize,blockView=false){
         const [a,b]=args;
         if(type===arrays)return paired(a,b,key,keySize,val,valSize);
-        const isQueue=type===queue||type===ring;
-        const limit=type===queue?1000000:B.length(a);
-        const out=B.make(type,0,type===queue?a:b,key,keySize);
+        const dynamic=type===queue||type===ns+'UnsafeQueue`1';
+        const isQueue=dynamic||type===ring;
+        const limit=dynamic?1000000:B.length(a);
+        const out=B.make(type,0,dynamic?a:b,key,keySize);
         const block=out.block,parallel=type.includes('Parallel'),multi=type.includes('MultiHash');
         block.capacity=isQueue||parallel?limit:ceiling(limit);
         // The block already participates in the frame-scoped allocator used
         // for arrays. Disposal drops all entries, including their key tokens.
         block.data=isQueue?{queue:true,head:0,base:0,items:[],page:blockView?Math.max(1,Math.floor(16368/keySize)):0}:
             {parallel,multi,set:type.includes('HashSet'),keyKind,val,valSize,
+                keys:keyKind?.custom?S.comparisons.index(keyKind.custom,null):null,
                 index:new Map(),entries:[],free:[],size:0,revision:0};
         return out;
     }
@@ -41,8 +43,12 @@ function polyNativeTables(M,S){
     }
     function count(t){return t.queue?t.items.length-t.head:t.size}
     function handle(type,x,readOnly){
+        // UnsafeHashMap and UnsafeHashSet carry their count by value.
+        // Their entry storage stays aliased, including non-structural writes.
+        const header=readOnly&&x.$type.startsWith(ns+'LowLevel.Unsafe.UnsafeHash');
         return value(type,{$buffer:true,block:x.block,readOnly,writer:!readOnly,
-            version:readOnly&&x.block.data.queue?x.block.version:undefined});
+            header:header?{count:count(x.block.data),generation:x.block.generation}:undefined,
+            version:readOnly&&x.block.data.queue&&x.$type===queue?x.block.version:undefined});
     }
     function keyValue(x,kind){
         if(kind==='System.UInt32'||kind==='UInt32')return x>>>0;
@@ -54,7 +60,9 @@ function polyNativeTables(M,S){
     // fields and unambiguous separators, so concatenation or object identity
     // cannot merge (1,23) and (12,3). Signed zero compares equal.
     function token(t,x){
+        if(t.keys)return t.keys.locate(x,false);
         if(typeof x==='number')return keyValue(x,t.keyKind);
+        if(x?.$i64)return 'i64:'+x.hi+','+x.lo;
         if(x?.$fixed&&x.text)return x.values.join(',');
         if(!x||typeof x!=='object')bad('invalid native key');
         const fields=[];
@@ -66,22 +74,22 @@ function polyNativeTables(M,S){
         gather(x);
         return fields.join(',');
     }
-    function same(a,b){
-        if(a===b)return true;
-        if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;
-        const keys=Object.keys(a);
-        return keys.length===Object.keys(b).length&&keys.every(k=>same(a[k],b[k]));
+    function same(a,b,kind){
+        return kind?.custom?S.comparisons.equal(kind.custom,null,a,b):B.equal(a,b);
     }
     const item=(t,key)=>t.entries[t.index.get(token(t,key))];
     function resize(b,n){
         const t=b.data;
         B.length(n);
         if(t.parallel&&n<b.capacity)bad('parallel capacity cannot shrink');
+        if(b.capacity!==Math.max(n,t.size))b.generation++;
         b.capacity=Math.max(n,t.size);
         b.version++;
     }
     function insert(x,key,val,action){
-        const b=B.check(x,true),t=b.data,id=token(t,key),prev=t.index.get(id);
+        const b=B.check(x,true),t=b.data;
+        let id=token(t,key);
+        const prev=t.index.get(id);
         if(!t.multi&&prev!==undefined){
             if(action==='set_Item'){t.entries[prev].value=copy(val);return}
             if(!t.set&&action==='Add')bad('key already present');
@@ -90,8 +98,10 @@ function polyNativeTables(M,S){
         if(t.size>=1000000)bad('entry limit exceeded');
         if(t.size===b.capacity){
             if(x.writer)bad('reserve capacity before scheduling a parallel writer');
+            b.generation++;
             b.capacity=t.parallel?Math.max(1,b.capacity*2):ceiling(b.capacity+256);
         }
+        if(t.keys&&id===null)id=t.keys.locate(key,true);
         const slot=t.free.length?t.free.pop():t.entries.length;
         t.entries[slot]={key:copy(keyValue(key,t.keyKind)),value:copy(val),id,slot,
             next:prev??-1,revision:++t.revision};
@@ -103,15 +113,15 @@ function polyNativeTables(M,S){
         const entry=b.data.entries[iter.slot];
         return iter.block===b&&entry&&entry.revision===iter.revision?entry:null;
     }
-    function remove(x,key,which=null,filter=false){
+    function remove(x,key,which=null,filter=false,kind=null){
         const b=B.check(x,true),t=b.data,id=token(t,key);
         if(which&&!filter&&!find(b,which))bad('invalid multimap iterator');
         let prior=null,n=0;
         for(let e=t.entries[t.index.get(id)];e;e=t.entries[e.next]){
-            if(filter?!same(e.value,which):which&&e.slot!==which.slot){prior=e;continue}
+            if(filter?!same(e.value,which,kind):which&&e.slot!==which.slot){prior=e;continue}
             if(prior)prior.next=e.next;
             else if(e.next>=0)t.index.set(id,e.next);
-            else t.index.delete(id);
+            else{t.index.delete(id);t.keys?.remove(id)}
             t.entries[e.slot]=null;
             t.free.push(e.slot);
             t.size--;n++;
@@ -124,7 +134,7 @@ function polyNativeTables(M,S){
         if(t.queue){
             t.items.length=t.head=t.base=0;
         }else{
-            t.index.clear();
+            t.index.clear();t.keys?.clear();
             t.entries.length=t.free.length=t.size=0;
         }
         b.version++;
@@ -245,12 +255,54 @@ function polyNativeTables(M,S){
         S.write(it,value(iterator,{block:b,slot:entry?.slot??-1,revision:entry?.revision??0,next:entry?.next??-1}));
         return +!!entry;
     }
-    function unique(arr){
+    // Intersection uses tokens from the destination, so custom equality
+    // and collisions work across arrays, lists and the four set families.
+    function setOperation(name,args,shape){
+        const [x,y]=args.map(S.get),t=B.check(x,true).data;
+        const incoming=y?.block?.data?.set?B.check(y).data:null;
+        if(incoming===t){
+            if(name==='ExceptWith')clear(x);
+            return;
+        }
+        const common=name==='IntersectWith'?new Set():null;
+        function visit(key){
+            if(common){
+                const id=token(t,key);
+                if(t.index.has(id))common.add(id);
+            }else if(name==='UnionWith')insert(x,key,0,'Add');
+            else if(name==='ExceptWith')remove(x,key);
+            else bad('unknown set operation '+name);
+        }
+        if(incoming){
+            for(const entry of incoming.entries)if(entry)visit(entry.key);
+        }else if(y?.$fixed){
+            for(const key of y.values)visit(key);
+        }else if(shape){
+            const n=S.unsafeContainers.call(y.$type,'get_Length',y,[],shape);
+            for(let i=0;i<n;i++)visit(S.unsafeContainers.call(y.$type,'get_Item',y,[i],shape));
+        }else{
+            const n=B.count(y);
+            for(let i=0;i<n;i++)visit(B.get(y,i));
+        }
+        if(common)for(const entry of t.entries)
+            if(entry&&!common.has(entry.id))remove(x,entry.key);
+    }
+    function compare(kind,a,b){
+        if(kind?.custom)return S.comparisons.compare(kind.custom,null,a,b);
+        if(kind==='System.UInt64'||kind==='System.Int64')
+            return S.i64.compare(a,b,kind==='System.UInt64');
+        if(a?.$fixed)return S.fixedValues.compare(a.values,b.values);
+        a=keyValue(a,kind);b=keyValue(b,kind);
+        if(Number.isNaN(a))return Number.isNaN(b)?0:-1;
+        if(Number.isNaN(b))return 1;
+        return a===b?0:a<b?-1:1;
+    }
+    function unique(arr,kind){
         const n=B.count(arr);
         let write=0,last;
         for(let i=0;i<n;i++){
             const v=B.get(arr,i);
-            if(i!==0&&v===last)continue;
+            if(i!==0&&same(v,last,kind))continue;
             if(write!==i)B.put(arr,write,v);
             last=v;write++;
         }
@@ -264,12 +316,14 @@ function polyNativeTables(M,S){
             return created;
         }
         if(type===ns+'NativeParallelHashMapExtensions'){
-            if(name==='Unique')return unique(S.get(a));
-            if(name==='Remove'){remove(S.get(a),S.get(b),S.get(c),true);return}
+            if(name==='Unique')return unique(S.get(a),key);
+            if(name==='Remove'){remove(S.get(a),S.get(b),S.get(c),true,key);return}
             if(name==='GetUniqueKeyArray'){
                 const keys=snapshot(B.check(S.get(a)),'GetKeyArray',S.get(b));
-                keys.block.data.sort((x,y)=>x-y);
-                return value('System.ValueTuple`2',{Item1:keys,Item2:unique(keys)});
+                try{
+                    keys.block.data.sort((x,y)=>compare(key,x,y));
+                    return value('System.ValueTuple`2',{Item1:keys,Item2:unique(keys,key)});
+                }catch(e){B.dispose(keys);throw e}
             }
         }
         if(name==='Dispose'){
@@ -284,24 +338,32 @@ function polyNativeTables(M,S){
         if(name==='get_IsCreated')return +!!x?.block;
         if((name==='IsEmpty'||name==='get_IsEmpty')&&!x?.block)return 1;
         const block=B.check(x),t=block.data;
+        if(x.header&&x.header.generation!==block.generation)bad('stale view after table reallocation');
+        const n=x.header?.count??count(t);
         switch(name){
-            case 'IsEmpty':case 'get_IsEmpty':return +(count(t)===0);
-            case 'Count':case 'get_Count':case 'get_Length':return count(t);
+            case 'IsEmpty':case 'get_IsEmpty':return +(n===0);
+            case 'Count':case 'get_Count':case 'get_Length':return n;
             case 'get_Capacity':return block.capacity;
+            case 'get_ThreadIndex':case 'get_m_ThreadIndex':return 0;
             case 'set_Capacity':return resize(B.check(x,true),a);
             case 'TrimExcess':return resize(B.check(x,true),ceiling(count(t)));
             case 'Clear':return clear(x);
             case 'AsReadOnly':return handle(type+'+ReadOnly',x,true);
             case 'AsParallelWriter':return handle(type+'+ParallelWriter',x,false);
             case 'GetKeyArray':case 'GetValueArray':case 'GetKeyValueArrays':
-            case 'ToNativeArray':case 'ToArray':return snapshot(block,name,S.get(a));
+            case 'ToNativeArray':case 'ToArray':
+                if(n!==count(t))bad('reacquire the read-only view before copying a resized table');
+                return snapshot(block,name,S.get(a));
             case 'GetEnumerator':return cursor(type,x);
             case 'GetValuesForKey':return cursor(type,x,S.get(a),true);
         }
         if(t.queue)return line(x,name,a);
         const k=S.get(a);
         switch(name){
-            case 'Add':case 'TryAdd':case 'set_Item':return insert(x,k,S.get(b),name);
+            case 'Add':case 'TryAdd':case 'set_Item':
+                if(x.writer&&args.length>(t.set?1:2)&&args[args.length-1]!==0)
+                    bad('parallel writer index must address the single executing thread');
+                return insert(x,k,t.set?0:S.get(b),name);
             case 'Contains':case 'ContainsKey':return +t.index.has(token(t,k));
             case 'get_Item':{
                 const e=item(t,k);
@@ -336,5 +398,5 @@ function polyNativeTables(M,S){
         }
         bad(type+'.'+name);
     }
-    return {call,dispose};
+    return {call,dispose,setOperation};
 }

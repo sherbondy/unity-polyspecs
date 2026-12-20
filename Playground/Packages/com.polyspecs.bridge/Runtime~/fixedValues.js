@@ -34,6 +34,7 @@ function polyFixedValues(M,S){
     }
     function bytesOf(input){
         if(input?.$fixed)return input.values;
+        if(input?.$textStorage)return S.nativeText.bytes(input);
         if(input?.$type===rune)return encode(String.fromCodePoint(input.value));
         return encode(input==null?'':String(input));
     }
@@ -153,9 +154,78 @@ function polyFixedValues(M,S){
         }
         fail('unsupported fixed string operation '+name);
     }
+    // A FixedList compares its element records byte by byte, including
+    // padding. This differs from IEquatable<T> and from a numeric sort.
+    function records(name,target,args,shape){
+        const [a,b]=args.map(S.get),binary=name.startsWith('op_');
+        const x=binary?a:S.get(target),y=binary?b:a?.$box?a.value:a;
+        const p=S.pointers,n=x.values.length,width=p.width(shape);
+        const at=(v,m)=>m?p.bytes(p.array(v.values,shape),m*width):[];
+        if(name==='GetHashCode')return code(at(x,n));
+        if(!y?.$fixed||y.text||width!==y.stride)return +(name==='op_Inequality');
+        const m=y.values.length,common=Math.min(n,m);
+        const l=at(x,common),r=at(y,common);
+        let d=0;
+        for(let i=0;i<l.length&&!d;i++)d=l[i]-r[i];
+        if(!d)d=Math.sign(n-m);
+        return name==='CompareTo'?d:+(name==='op_Inequality'?d!==0:d===0);
+    }
+    function asList(x,src,dst){
+        const p=S.pointers;
+        const ref=x?.$ref?x:S.ref([x],0);
+        return p.reference(p.local(ref,src),dst);
+    }
+    // Inline data belongs to its containing value. Resolve every
+    // access through the original address so that a struct assignment
+    // remains visible through previously issued pointers and spans.
+    function address(name,target,args,layout){
+        const p=S.pointers,ref=target??args[0],x=S.get(ref);
+        const [start,capacity,element]=layout[4],width=p.width(element);
+        if(name==='AddRange'||name==='AddRangeNoResize'){
+            const [a,b]=args.map(S.get),span=args.length===1,n=span?a.length:b;
+            if(!Number.isInteger(n)||n<0||n>capacity-x.values.length)fail('invalid range for fixed list');
+            if(!n)return;
+            const src=span?S.memoryViews.address(a,element):a;
+            p.check(src,n*width);
+            const values=Array.from({length:n},(_,i)=>p.load(p.add(src,i*width),element));
+            for(let i=0;i<n;i++)x.values.push(values[i]);
+            if(ref?.$ref)S.write(ref,x);
+            return;
+        }
+        const location=ref?.$ref?ref:S.ref([x],0);
+        const ptr=p.add(p.local(location,layout),start);
+        const ro=name==='AsReadOnlySpan'||name==='GetUnsafeReadOnlyPtr';
+        const data=p.window(ptr,layout[0]-start,ro);
+        if(name==='GetUnsafePtr'||name==='GetUnsafeReadOnlyPtr')return data;
+        return S.memoryViews.fromPointer(ro?'System.ReadOnlySpan`1':'System.Span`1',data,x.values.length,element);
+    }
+    // A ref returned by a stream, span or unsafe operation can point
+    // directly into a packed record. Mutations must reach those bytes.
     function call(type,name,target,args,sig,initial){
+        const extension=type===ns+'FixedStringMethods',ref=extension?args[0]:target;
+        const layout=ref?.shape?.[4];
+        if(ref?.$pointer&&layout){
+            if(name==='ElementAt'){
+                bounds(S.get(ref).values,S.get(args[0]));
+                const [start,,element]=layout,p=S.pointers;
+                return p.reference(p.add(ref.$pointer,start+S.get(args[0])*p.width(element)),element);
+            }
+            if(/^(?:set_|TryResize|Clear|Add|Insert|Remove|Append|CopyFrom|Write)/.test(name)){
+                const v=S.get(ref);
+                try{return invoke(type,name,extension?target:v,extension?[v,...args.slice(1)]:args,sig,initial)}
+                finally{S.write(ref,v)}
+            }
+        }
+        return invoke(type,name,target,args,sig,initial);
+    }
+    function invoke(type,name,target,args,sig,initial){
         if(type===ns+'FixedStringMethods')return methods(name,args,sig);
         const x=S.get(target),[a,b]=args.map(S.get),data=x?.values;
+        if(name==='.ctor'&&type.endsWith('+Enumerator')){
+            const result={$type:type,$struct:true,$enumerator:true,items:copy(a),index:0,current:a.text?scalar(0):copy(a.zero)};
+            if(target?.$ref)S.write(target,result);
+            return result;
+        }
         if(type===rune){
             if(name==='.ctor'||name==='op_Implicit'){
                 const ch=scalar(a);
@@ -232,7 +302,7 @@ function polyFixedValues(M,S){
                 return result;
             }
             case 'CompareTo':return compare(data,bytesOf(a));
-            case 'Equals':return +((a?.$fixed||typeof a==='string')&&compare(data,bytesOf(a))===0);
+            case 'Equals':return +((a?.$fixed||a?.$textStorage||typeof a==='string')&&compare(data,bytesOf(a))===0);
             case 'GetEnumerator':
                 return {$type:type+'+Enumerator',$struct:true,$enumerator:true,items:copy(x),index:0,current:null};
             case 'Reset':x.index=0;x.current=null;return;
@@ -250,5 +320,5 @@ function polyFixedValues(M,S){
         }
         fail('unsupported inline value operation '+name);
     }
-    return {call,zero,compare,decode,rune:scalar};
+    return {call,zero,compare,address,asList,records,decode,read,code,bytesOf,rune:scalar};
 }

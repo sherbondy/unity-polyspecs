@@ -3,12 +3,12 @@ import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-test('the Unity 6.7 method inventory uses signed replays from all twelve profiles, independently of the 6.2 profile',()=>{
+test('the Unity 6.7 method inventory uses signed replays from all thirteen profiles, independently of the 6.2 profile',()=>{
     execFileSync('python3',['-B','tools/binding-evidence67.py']);
     const raw=readFileSync('Validation/bindings67.json','utf8');
     assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
     const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
-    assert.equal(Object.keys(latest.programs).length,281);
+    assert.equal(Object.keys(latest.programs).length,286);
     for(const id of ['replay-forms','replay-ownership','replay-surface']){
         const proof=JSON.parse(readFileSync('Validation/simulator/'+id+'.json'));
         assert.equal(proof.packageSha256,latest.programs[id].packageSha256);
@@ -27,7 +27,7 @@ test('the Unity 6.7 method inventory uses signed replays from all twelve profile
     assert.equal(latest.inputs.Events.unity,'6000.7.1f1');
     assert.equal(latest.inputs.Films.unity,'6000.7.1f1');
     assert.equal(latest.inputs.ContactGame.unity,'6000.7.1f1');
-    for(const [profile,assemblies,expected] of [['Warriors',260,36],['Stations',269,47]]){
+    for(const [profile,assemblies,expected] of [['Warriors',260,36],['Stations',269,47],['Streams',251,27]]){
         assert.equal(latest.inputs[profile].assemblies,assemblies);
         assert.equal(latest.inputs[profile].unity,'6000.7.1f1');
         assert.equal(latest.inputs[profile].compiled,expected);
@@ -62,7 +62,7 @@ test('the Unity 6.7 method inventory uses signed replays from all twelve profile
     assert.deepEqual(previous.bindingUsage[name].totals,[85,85,85]);
     assert.deepEqual(latest.bindingUsage['InputSystem.UI.ExtendedPointerEventData'].members.get_uiToolkitPointerId,[1,1,1]);
     assert(latest.bindingUsage.Vector3.totals[2]<latest.bindingUsage.Vector3.totals[0]);
-    for(const label of ['warriors','deformation','xr-selection','station01','station02','station03','station04','station08','station09','stars','barrage','pitch','descent','merchant','labyrinth','matchroom','sequence','hierarchy','duration','relay','pointerowners','protocol','shelf','stockroom','landfall','lookout','lifeline','playback','recorder','reel','projector','contact','digitizer','windows','sky','axle','crew','drive','magnets','cameras00','cameras19','transport-requests','ui-selection','cockpit','interactionqueue']){
+    for(const label of ['stream','seek1','seek2','seek3','seek4','warriors','deformation','xr-selection','station01','station02','station03','station04','station08','station09','stars','barrage','pitch','descent','merchant','labyrinth','matchroom','sequence','hierarchy','duration','relay','pointerowners','protocol','shelf','stockroom','landfall','lookout','lifeline','playback','recorder','reel','projector','contact','digitizer','windows','sky','axle','crew','drive','magnets','cameras00','cameras19','transport-requests','ui-selection','cockpit','interactionqueue']){
         const proof=JSON.parse(readFileSync('Validation/simulator/'+label+'.json'));
         assert.equal(latest.programs[label].packageSha256,proof.packageSha256);
     }
@@ -82,6 +82,8 @@ def rejects(mutation):
     try: audit['verify'](test)
     except ValueError: return
     raise AssertionError('An inconsistent method inventory was accepted')
+rejects(lambda x: x['inputs'].pop('Streams'))
+rejects(lambda x: x['programs'].pop('seek4'))
 rejects(lambda x: x['inputs'].pop('Stations'))
 rejects(lambda x: x['programs'].pop('warriors'))
 rejects(lambda x: x['programs'].pop('xr-selection'))

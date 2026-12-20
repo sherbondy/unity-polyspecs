@@ -1,7 +1,7 @@
 {
   "unity": "6000.7.1f1",
-  "release": "0.59.0",
-  "bindings": "11c203c2b40bdc2fc3d60e7d90b46813589a62532971666a3842146f0c526214",
+  "release": "0.60.0",
+  "bindings": "9a0993125a9ddfe9820cc69ad9444509954c4e793c713939d5311157675f2b5f",
   "mode": "Standalone",
   "urp": "17.7.0",
   "scope": "Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.",

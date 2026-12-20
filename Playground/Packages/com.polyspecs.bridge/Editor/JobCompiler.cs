@@ -9,6 +9,21 @@ namespace PolySpecs.Editor
 {
     internal sealed partial class ScriptCompiler
     {
+        internal bool UsesJobProducers {get;private set;}
+        string JobUtilityCall(MethodBase method,string self,string args)
+        {
+            UsesJobs=UsesJobProducers=true;
+            var name=method.Name;
+            if(name==".ctor"||name=="ScheduleParallelForDeferArraySize")EnableAddresses();
+            string extra="";
+            if(name=="CreateJobReflectionData"){
+                int first=Array.FindIndex(method.GetParameters(),p=>p.ParameterType==typeof(object));
+                if(first<1)throw new NotSupportedException("Unsupported producer signature.");
+                extra=","+first;
+            }
+            if(name=="CheckReflectionDataCorrect")extra=","+Quote(RuntimeKey(method.GetGenericArguments()[0]));
+            return "R.jobProducers.call("+Quote(name)+","+self+","+args+extra+")";
+        }
         internal bool UsesJobs {get;private set;}
         internal bool UsesTransformJobs {get;private set;}
         internal bool UsesParticleJobs {get;private set;}
@@ -30,12 +45,12 @@ namespace PolySpecs.Editor
         readonly Dictionary<(Type job,Type contract),MethodInfo> jobProducers = new();
         MethodInfo JobProducer(Type job,Type contract)
         {
-            if(contract==null||!job.IsValueType||job.ContainsGenericParameters||!scripts.Contains(job.Assembly))
+            if(contract==null||!job.IsValueType||job.ContainsGenericParameters||!Compiles(job))
                 throw new NotSupportedException("Use concrete job structs from a compiled player assembly.");
             if(jobProducers.TryGetValue((job,contract),out var saved))return saved;
             var map=job.GetInterfaceMap(contract);
             var execute=Array.FindIndex(map.InterfaceMethods,t=>t.Name=="Execute");
-            if(execute<0||!scripts.Contains(map.TargetMethods[execute].DeclaringType.Assembly))
+            if(execute<0||!Compiles(map.TargetMethods[execute].DeclaringType))
                 throw new NotSupportedException("The job must supply its own Execute method.");
             return jobProducers[(job,contract)]=map.TargetMethods[execute];
         }
@@ -68,8 +83,7 @@ namespace PolySpecs.Editor
                 return "R.particleJobs.member("+Quote(TypeKey(owner))+","+Quote(m.Name)+",R.get("+self+"),"+args+")";
             if(!m.IsGenericMethod||!owner.Name.EndsWith("Extensions",StringComparison.Ordinal))
                 throw new NotSupportedException("Use a main-thread job with a concrete project struct.");
-            if(m.GetParameters().Any(p=>p.ParameterType.IsPointer))
-                throw new NotSupportedException("Use NativeList for deferred length. Pointer-backed job lengths are unavailable.");
+            if(m.GetParameters().Any(p=>p.ParameterType.IsPointer))EnableAddresses();
             var job=m.GetGenericArguments()[0];
             var contract=((MethodInfo)m).GetGenericMethodDefinition().GetGenericArguments().First().GetGenericParameterConstraints()
                 .FirstOrDefault(t=>t.IsInterface&&t.Name.StartsWith("IJob",StringComparison.Ordinal));

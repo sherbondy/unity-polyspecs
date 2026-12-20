@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.contact",
-  "packageSha256": "562042bf9ee99e7367073bb1306d2d42992fb4f65e9951db7e694f18e9105c13",
-  "scriptSha256": "aa739eeba95ec6e76c524ed257a5f38fa396e9fe8d1ddb77ab6360e8a99d9d1b",
-  "packageBytes": 3688477,
+  "packageSha256": "b72324adb66edf936bd6b387efc85e4471cf557bcb3179f25b8b18a5c813024f",
+  "scriptSha256": "573ac647f394b3eedf07aec8249dcb61cf36f294c5065060b84f3f7abb70ae82",
+  "packageBytes": 3698577,
   "signatureVerified": true,
   "meshCount": 24,
   "triangles": 1220,
@@ -47,7 +47,7 @@
     "Contact | 31 checks, 39 measurements PASS"
   ],
   "usage": {
-    "id": "a0d04c37f711a4c0adf84d5eaa51b81e778afa3656f12f1240fd4d512a52e4ee",
+    "id": "65f7f263b379a51f0a61302ad4bb0fdc7b8e114e6781253f19297290fbe312cf",
     "slots": 1155,
     "methods": 1019,
     "bits": "//////9/7v/////B//////////f///9///z//38AAP6////3n//////9//P///99/viDHf/P////fxAA/P//d3j8/Om+d/8AAADg/99zBwDwPzi4/wAA9P8HAABAwLwPAAD4BwD8bwIAYHoMBJEBACAAlAEAAAAAAAAAIACAAQEAAAAAAGD/3wAAAgAAAAAA+P/13/////////f/4f//39/9/3/+////fPGj/////wEAAIC/7/b/9bfbw/H/g/cAAP5Cn3yHQdwX+v8BAADwCQAAAODfyY9d/08BAABgAADfBwC8IwAAAAAA+AEHwTkHAAAAAQBAAQwAAAAAQEAAAAAAAAAAAAAAAAAAwP/s5SE=",
@@ -66,32 +66,32 @@
     {
       "scene": "Menu",
       "intervals": 60,
-      "ms": 2039.111,
-      "p95": 36.397
+      "ms": 2027.691,
+      "p95": 35.935
     },
     {
       "scene": "Drawing",
       "intervals": 72,
-      "ms": 2390.852,
-      "p95": 35.83
+      "ms": 2378.098,
+      "p95": 43.461
     },
     {
       "scene": "Rolling",
       "intervals": 120,
-      "ms": 3973.605,
-      "p95": 34.836
+      "ms": 3975.761,
+      "p95": 35.079
     },
     {
       "scene": "Swiping",
-      "intervals": 93,
-      "ms": 3086.495,
-      "p95": 36.151
+      "intervals": 101,
+      "ms": 3356.582,
+      "p95": 36.228
     },
     {
       "scene": "Tapping",
       "intervals": 117,
-      "ms": 3922.422,
-      "p95": 35.121
+      "ms": 3921.271,
+      "p95": 34.656
     }
   ],
   "comparison": {

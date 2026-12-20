@@ -4,7 +4,11 @@ import { join } from 'node:path';
 import memberNotes from './notes.mjs';
 const json=file=>JSON.parse(readFileSync(file,'utf8'));
 export const catalog=json('docs/api.json');
-export const bindings=json('Playground/Packages/com.polyspecs.bridge/Runtime~/bindings.json');
+// Repeated spaces separate names in the compiler manifest. Keep the
+// searchable catalog and the API pages on the same set of member names.
+const manifest=json('Playground/Packages/com.polyspecs.bridge/Runtime~/bindings.json');
+export const bindings=Object.fromEntries(Object.entries(manifest).map(([type,names])=>
+    [type,names.split(' ').filter(Boolean).join(' ')]));
 const folders=['bridge','xr','samples'].map(x=>'Playground/Packages/com.polyspecs.'+x);
 const sources=[];
 function scan(dir){

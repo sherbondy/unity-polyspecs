@@ -18,6 +18,17 @@ namespace PolySpecs.Editor
         string StorageLayout(Type type)
         {
             if(type.IsEnum)return StorageLayout(Enum.GetUnderlyingType(type));
+            if(InlineStorage(type)){
+                UsesFixedValues=true;
+                var element=type.IsGenericType?type.GetGenericArguments()[0]:typeof(byte);
+                int alignment=(int)typeof(UnsafeUtility).GetMethod(nameof(UnsafeUtility.AlignOf),Type.EmptyTypes)
+                    .MakeGenericMethod(element).Invoke(null,null);
+                var header=Math.Max(2,alignment);
+                int capacity=InlineCapacity(type),size=UnsafeUtility.SizeOf(type);
+                if(header+capacity*UnsafeUtility.SizeOf(element)+(type.IsGenericType?0:1)>size)
+                    throw new NotSupportedException("Unexpected inline collection layout "+type);
+                return "["+size+","+Quote(TypeKey(type))+",[],false,["+header+","+capacity+","+RawLayout(element)+"]]";
+            }
             if(type==typeof(Guid)){UsesGuid=true;return Quote("Guid");}
             if(ARNamespace(type)&&type.IsValueType)ARType(type);
             if(type.IsPointer||type==typeof(IntPtr)||type==typeof(UIntPtr)||!type.IsValueType||

@@ -650,6 +650,40 @@ node tools/accept.mjs "$BUILD/Project" "$LABEL" "$REQUIRED" "$WAIT_FOR" 105000
 node --test tests/scene-evidence.test.mjs
 ```
 
+## Jobs101 and collection storage
+
+Start with the [Jobs101 guide](../Manual/Jobs.md). Use a **new** project at `.work/Unity67/Streams` with Unity 6000.7.1f1, Collections 6.7.0, Mathematics 1.4.0, Burst 2.0.0 and the bridge. Set **Product Name** to **PolySpecsStreams** and enable **Allow ‘unsafe’ Code**. Use the macOS player, a clean batch Editor, a single clean scene and signing. Store private builds outside version control.
+
+1. Check out [the source revision](https://github.com/Unity-Technologies/EntityComponentSystemSamples/tree/5f77d4d2ac20d9367506e2ec49bd5618cd21756c) separately. With the Editor closed, run the following from the PolySpecs root. This verifies 41 pinned files and installs the capture scripts. It stops if a destination file exists.
+
+```sh
+LAB="$PWD/.work/Unity67/Streams"
+node tools/jobs-sources.mjs /path/to/EntityComponentSystemSamples "$LAB/Assets/JobsSource"
+node tools/jobs-setup.mjs --client
+```
+
+2. In the lab run [StreamExport.cs](Editor/StreamExport.cs) and [SeekExport.cs](Editor/SeekExport.cs) with Unity's `script eval`. Each prints a new directory. Set `STREAM` to the absolute StreamCase directory and `SEEK` to the absolute SeekCase directory. The latter contains a player with the four scenes. The scene preparation changes the two population counts and bounds in temporary copies. It adds an observer and leaves Unity’s game scripts alone.
+3. Run both players. Each writes to fresh files beside its app bundle. Use the commands below to copy only the clock values into the Lens drivers. The Unity position and selection records remain on the Mac.
+
+```sh
+"$STREAM/Stream.app/Contents/MacOS/PolySpecsStreams" -batchmode -force-metal -noaudio -logFile "$STREAM/capture.log"
+"$SEEK/Seek.app/Contents/MacOS/PolySpecsStreams" -batchmode -force-metal -noaudio -logFile "$SEEK/capture.log"
+node tools/jobs-setup.mjs --clocks "$SEEK"
+```
+
+4. Run `SeekExport.cs` again to sign the four Lenses in the same directory. Check all four signatures and the stream signature. Run `node tools/jobs-setup.mjs --finish "$SEEK"` to clear the build marker. A new measurement needs a new player export.
+5. Open the stream project in Lens Studio. Pause the preview and run the first capture below. Open one Step project at a time and run the second capture with `N` set to 1 through 4. Close each preview before continuing.
+
+```sh
+MARK="Stream | 2185 checks, 5171 measurements PASS"
+node tools/accept.mjs "$STREAM/Project" stream "$MARK" "$MARK" 95000
+N=1
+MARK="Seek $N | 180 updates, 56 actors captured"
+node tools/accept.mjs "$SEEK/Step$N/Project" "seek$N" "$MARK" "$MARK" 95000
+```
+
+The [verifier](../tools/jobs-measures.mjs) reads both recordings. Every sampled position and selection must agree within 1 mm. For all sampled search inputs the chosen position must also be a nearest target in its own recording. Step 1 exposes only the actor poses. Run `node --test tests/jobs-measures.test.mjs` to exercise the verifier, including the case where both players return the same incorrect answer. Use the measured frame intervals to judge speed. The clock passed to the game advances by 1/30 second per update.
+
 ## XR Interaction Toolkit Examples
 
 Start with [the six exercises](../Manual/Stations.md) for controls and reach. Use Unity 6000.7.1f1 on macOS with the standalone player target, URP 17.7, Input System 6.7, a clean batch Editor, signing enabled and the installed bridge. Keep private projects and exports outside version control. The two [6.7 source upgrades](../tools/upgrade-fixture.mjs) below run before the first Unity import. They verify the original and resulting C# hashes. Omit `--apply` to validate the migration without changing a file.

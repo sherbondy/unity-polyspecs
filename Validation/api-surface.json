@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "8215794f763e065ba31aabf25b30839bf418c77478eed2f86233d9cd827b8ece",
+  "sourcesSha256": "5372365ebebe66264ab0905c358bf2746738afdfddf0f304883e4aad3e4a6b5b",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 11564,
-      "matchingNameUnused": 9603
+      "matchingName": 11586,
+      "matchingNameUnused": 9625
     },
     "Unity packages": {
       "methods": 35861,
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 14026,
-      "matchingNameUnused": 13639
+      "matchingName": 15083,
+      "matchingNameUnused": 14696
     },
     ".NET": {
       "methods": 24194,
@@ -78643,6 +78643,30 @@
         ]
       }
     },
+    "Unity.Burst.CompilerServices.Hint": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "Assume": [
+          1,
+          0,
+          0
+        ],
+        "Likely": [
+          1,
+          0,
+          0
+        ],
+        "Unlikely": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Unity.Burst.SharedStatic`1": {
       "totals": [
         9,
@@ -78881,6 +78905,30 @@
         ]
       }
     },
+    "Unity.Collections.AllocatorManager": {
+      "totals": [
+        13,
+        0,
+        0
+      ],
+      "members": {
+        "Allocate": [
+          3,
+          0,
+          0
+        ],
+        "ConvertToAllocatorHandle": [
+          1,
+          0,
+          0
+        ],
+        "Free": [
+          3,
+          0,
+          0
+        ]
+      }
+    },
     "Unity.Collections.AllocatorManager+AllocatorHandle": {
       "totals": [
         23,
@@ -78888,6 +78936,26 @@
         0
       ],
       "members": {
+        "CompareTo": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          3,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "get_Handle": [
+          1,
+          0,
+          0
+        ],
         "get_IsAutoDispose": [
           1,
           0,
@@ -78908,7 +78976,609 @@
           0,
           0
         ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_GreaterThan": [
+          1,
+          0,
+          0
+        ],
+        "op_GreaterThanOrEqual": [
+          1,
+          0,
+          0
+        ],
         "op_Implicit": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
+        "op_LessThan": [
+          1,
+          0,
+          0
+        ],
+        "op_LessThanOrEqual": [
+          1,
+          0,
+          0
+        ],
+        "set_Handle": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.CollectionHelper": {
+      "totals": [
+        19,
+        0,
+        0
+      ],
+      "members": {
+        "Align": [
+          2,
+          0,
+          0
+        ],
+        "CheckReflectionDataCorrect": [
+          1,
+          0,
+          0
+        ],
+        "ConvertExistingDataToNativeArray": [
+          1,
+          0,
+          0
+        ],
+        "ConvertExistingNativeListToNativeArray": [
+          1,
+          0,
+          0
+        ],
+        "CreateNativeArray": [
+          5,
+          0,
+          0
+        ],
+        "CreateNativeParallelMultiHashMap": [
+          1,
+          0,
+          0
+        ],
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "DisposeNativeArray": [
+          1,
+          0,
+          0
+        ],
+        "Hash": [
+          1,
+          0,
+          0
+        ],
+        "IsAligned": [
+          2,
+          0,
+          0
+        ],
+        "IsPowerOfTwo": [
+          1,
+          0,
+          0
+        ],
+        "Log2Ceil": [
+          1,
+          0,
+          0
+        ],
+        "Log2Floor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.DataStreamReader": {
+      "totals": [
+        49,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Flush": [
+          1,
+          0,
+          0
+        ],
+        "GetBitsRead": [
+          1,
+          0,
+          0
+        ],
+        "GetBytesRead": [
+          1,
+          0,
+          0
+        ],
+        "ReadByte": [
+          1,
+          0,
+          0
+        ],
+        "ReadBytes": [
+          2,
+          0,
+          0
+        ],
+        "ReadDouble": [
+          1,
+          0,
+          0
+        ],
+        "ReadFixedString": [
+          1,
+          0,
+          0
+        ],
+        "ReadFixedString128": [
+          1,
+          0,
+          0
+        ],
+        "ReadFixedString32": [
+          1,
+          0,
+          0
+        ],
+        "ReadFixedString4096": [
+          1,
+          0,
+          0
+        ],
+        "ReadFixedString512": [
+          1,
+          0,
+          0
+        ],
+        "ReadFixedString64": [
+          1,
+          0,
+          0
+        ],
+        "ReadFloat": [
+          1,
+          0,
+          0
+        ],
+        "ReadInt": [
+          1,
+          0,
+          0
+        ],
+        "ReadIntNetworkByteOrder": [
+          1,
+          0,
+          0
+        ],
+        "ReadLong": [
+          1,
+          0,
+          0
+        ],
+        "ReadPackedDouble": [
+          1,
+          0,
+          0
+        ],
+        "ReadPackedDoubleDelta": [
+          1,
+          0,
+          0
+        ],
+        "ReadPackedFixedString128Delta": [
+          1,
+          0,
+          0
+        ],
+        "ReadPackedFixedString32Delta": [
+          1,
+          0,
+          0
+        ],
+        "ReadPackedFixedString4096Delta": [
+          1,
+          0,
+          0
+        ],
+        "ReadPackedFixedString512Delta": [
+          1,
+          0,
+          0
+        ],
+        "ReadPackedFixedString64Delta": [
+          1,
+          0,
+          0
+        ],
+        "ReadPackedFixedStringDelta": [
+          1,
+          0,
+          0
+        ],
+        "ReadPackedFloat": [
+          1,
+          0,
+          0
+        ],
+        "ReadPackedFloatDelta": [
+          1,
+          0,
+          0
+        ],
+        "ReadPackedInt": [
+          1,
+          0,
+          0
+        ],
+        "ReadPackedIntDelta": [
+          1,
+          0,
+          0
+        ],
+        "ReadPackedLong": [
+          1,
+          0,
+          0
+        ],
+        "ReadPackedLongDelta": [
+          1,
+          0,
+          0
+        ],
+        "ReadPackedUInt": [
+          1,
+          0,
+          0
+        ],
+        "ReadPackedUIntDelta": [
+          1,
+          0,
+          0
+        ],
+        "ReadPackedULong": [
+          1,
+          0,
+          0
+        ],
+        "ReadPackedULongDelta": [
+          1,
+          0,
+          0
+        ],
+        "ReadRawBits": [
+          1,
+          0,
+          0
+        ],
+        "ReadShort": [
+          1,
+          0,
+          0
+        ],
+        "ReadShortNetworkByteOrder": [
+          1,
+          0,
+          0
+        ],
+        "ReadUInt": [
+          1,
+          0,
+          0
+        ],
+        "ReadUIntNetworkByteOrder": [
+          1,
+          0,
+          0
+        ],
+        "ReadULong": [
+          1,
+          0,
+          0
+        ],
+        "ReadUShort": [
+          1,
+          0,
+          0
+        ],
+        "ReadUShortNetworkByteOrder": [
+          1,
+          0,
+          0
+        ],
+        "SeekSet": [
+          1,
+          0,
+          0
+        ],
+        "get_HasFailedReads": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsLittleEndian": [
+          1,
+          0,
+          0
+        ],
+        "get_Length": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.DataStreamWriter": {
+      "totals": [
+        50,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          3,
+          0,
+          0
+        ],
+        "AsNativeArray": [
+          1,
+          0,
+          0
+        ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "Flush": [
+          1,
+          0,
+          0
+        ],
+        "WriteByte": [
+          1,
+          0,
+          0
+        ],
+        "WriteBytes": [
+          2,
+          0,
+          0
+        ],
+        "WriteDouble": [
+          1,
+          0,
+          0
+        ],
+        "WriteFixedString128": [
+          1,
+          0,
+          0
+        ],
+        "WriteFixedString32": [
+          1,
+          0,
+          0
+        ],
+        "WriteFixedString4096": [
+          1,
+          0,
+          0
+        ],
+        "WriteFixedString512": [
+          1,
+          0,
+          0
+        ],
+        "WriteFixedString64": [
+          1,
+          0,
+          0
+        ],
+        "WriteFloat": [
+          1,
+          0,
+          0
+        ],
+        "WriteInt": [
+          1,
+          0,
+          0
+        ],
+        "WriteIntNetworkByteOrder": [
+          1,
+          0,
+          0
+        ],
+        "WriteLong": [
+          1,
+          0,
+          0
+        ],
+        "WritePackedDouble": [
+          1,
+          0,
+          0
+        ],
+        "WritePackedDoubleDelta": [
+          1,
+          0,
+          0
+        ],
+        "WritePackedFixedString128Delta": [
+          1,
+          0,
+          0
+        ],
+        "WritePackedFixedString32Delta": [
+          1,
+          0,
+          0
+        ],
+        "WritePackedFixedString4096Delta": [
+          1,
+          0,
+          0
+        ],
+        "WritePackedFixedString512Delta": [
+          1,
+          0,
+          0
+        ],
+        "WritePackedFixedString64Delta": [
+          1,
+          0,
+          0
+        ],
+        "WritePackedFloat": [
+          1,
+          0,
+          0
+        ],
+        "WritePackedFloatDelta": [
+          1,
+          0,
+          0
+        ],
+        "WritePackedInt": [
+          1,
+          0,
+          0
+        ],
+        "WritePackedIntDelta": [
+          1,
+          0,
+          0
+        ],
+        "WritePackedLong": [
+          1,
+          0,
+          0
+        ],
+        "WritePackedLongDelta": [
+          1,
+          0,
+          0
+        ],
+        "WritePackedUInt": [
+          1,
+          0,
+          0
+        ],
+        "WritePackedUIntDelta": [
+          1,
+          0,
+          0
+        ],
+        "WritePackedULong": [
+          1,
+          0,
+          0
+        ],
+        "WritePackedULongDelta": [
+          1,
+          0,
+          0
+        ],
+        "WriteRawBits": [
+          1,
+          0,
+          0
+        ],
+        "WriteShort": [
+          1,
+          0,
+          0
+        ],
+        "WriteShortNetworkByteOrder": [
+          1,
+          0,
+          0
+        ],
+        "WriteUInt": [
+          1,
+          0,
+          0
+        ],
+        "WriteUIntNetworkByteOrder": [
+          1,
+          0,
+          0
+        ],
+        "WriteULong": [
+          1,
+          0,
+          0
+        ],
+        "WriteUShort": [
+          1,
+          0,
+          0
+        ],
+        "WriteUShortNetworkByteOrder": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_HasFailedWrites": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsLittleEndian": [
+          1,
+          0,
+          0
+        ],
+        "get_Length": [
+          1,
+          0,
+          0
+        ],
+        "get_LengthInBits": [
           1,
           0,
           0
@@ -78937,6 +79607,16 @@
           0,
           0
         ],
+        "AddRange": [
+          1,
+          0,
+          0
+        ],
+        "AddRangeNoResize": [
+          1,
+          0,
+          0
+        ],
         "AddReplicate": [
           1,
           0,
@@ -78947,12 +79627,27 @@
           0,
           0
         ],
+        "CompareTo": [
+          5,
+          0,
+          0
+        ],
         "ElementAt": [
           1,
           0,
           0
         ],
+        "Equals": [
+          6,
+          0,
+          0
+        ],
         "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
           1,
           0,
           0
@@ -79022,8 +79717,18 @@
           0,
           0
         ],
+        "op_Equality": [
+          5,
+          0,
+          0
+        ],
         "op_Implicit": [
           4,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          5,
           0,
           0
         ],
@@ -79051,6 +79756,11 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "Dispose": [
           1,
           0,
@@ -79095,6 +79805,16 @@
           0,
           0
         ],
+        "AddRange": [
+          1,
+          0,
+          0
+        ],
+        "AddRangeNoResize": [
+          1,
+          0,
+          0
+        ],
         "AddReplicate": [
           1,
           0,
@@ -79105,12 +79825,27 @@
           0,
           0
         ],
+        "CompareTo": [
+          5,
+          0,
+          0
+        ],
         "ElementAt": [
           1,
           0,
           0
         ],
+        "Equals": [
+          6,
+          0,
+          0
+        ],
         "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
           1,
           0,
           0
@@ -79180,8 +79915,18 @@
           0,
           0
         ],
+        "op_Equality": [
+          5,
+          0,
+          0
+        ],
         "op_Implicit": [
           4,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          5,
           0,
           0
         ],
@@ -79209,6 +79954,11 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "Dispose": [
           1,
           0,
@@ -79253,6 +80003,16 @@
           0,
           0
         ],
+        "AddRange": [
+          1,
+          0,
+          0
+        ],
+        "AddRangeNoResize": [
+          1,
+          0,
+          0
+        ],
         "AddReplicate": [
           1,
           0,
@@ -79263,12 +80023,27 @@
           0,
           0
         ],
+        "CompareTo": [
+          5,
+          0,
+          0
+        ],
         "ElementAt": [
           1,
           0,
           0
         ],
+        "Equals": [
+          6,
+          0,
+          0
+        ],
         "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
           1,
           0,
           0
@@ -79338,8 +80113,18 @@
           0,
           0
         ],
+        "op_Equality": [
+          5,
+          0,
+          0
+        ],
         "op_Implicit": [
           4,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          5,
           0,
           0
         ],
@@ -79367,6 +80152,11 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "Dispose": [
           1,
           0,
@@ -79411,6 +80201,16 @@
           0,
           0
         ],
+        "AddRange": [
+          1,
+          0,
+          0
+        ],
+        "AddRangeNoResize": [
+          1,
+          0,
+          0
+        ],
         "AddReplicate": [
           1,
           0,
@@ -79421,12 +80221,27 @@
           0,
           0
         ],
+        "CompareTo": [
+          5,
+          0,
+          0
+        ],
         "ElementAt": [
           1,
           0,
           0
         ],
+        "Equals": [
+          6,
+          0,
+          0
+        ],
         "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
           1,
           0,
           0
@@ -79496,8 +80311,18 @@
           0,
           0
         ],
+        "op_Equality": [
+          5,
+          0,
+          0
+        ],
         "op_Implicit": [
           4,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          5,
           0,
           0
         ],
@@ -79525,6 +80350,11 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "Dispose": [
           1,
           0,
@@ -79569,6 +80399,16 @@
           0,
           0
         ],
+        "AddRange": [
+          1,
+          0,
+          0
+        ],
+        "AddRangeNoResize": [
+          1,
+          0,
+          0
+        ],
         "AddReplicate": [
           1,
           0,
@@ -79579,12 +80419,27 @@
           0,
           0
         ],
+        "CompareTo": [
+          5,
+          0,
+          0
+        ],
         "ElementAt": [
           1,
           0,
           0
         ],
+        "Equals": [
+          6,
+          0,
+          0
+        ],
         "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
           1,
           0,
           0
@@ -79654,8 +80509,18 @@
           0,
           0
         ],
+        "op_Equality": [
+          5,
+          0,
+          0
+        ],
         "op_Implicit": [
           4,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          5,
           0,
           0
         ],
@@ -79683,6 +80548,11 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "Dispose": [
           1,
           0,
@@ -79705,6 +80575,20 @@
         ]
       }
     },
+    "Unity.Collections.FixedListExtensions": {
+      "totals": [
+        10,
+        0,
+        0
+      ],
+      "members": {
+        "Sort": [
+          10,
+          0,
+          0
+        ]
+      }
+    },
     "Unity.Collections.FixedString128Bytes": {
       "totals": [
         53,
@@ -79718,6 +80602,11 @@
           0
         ],
         "Add": [
+          1,
+          0,
+          0
+        ],
+        "AsFixedList": [
           1,
           0,
           0
@@ -79748,6 +80637,11 @@
           0
         ],
         "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "GetUnsafePtr": [
           1,
           0,
           0
@@ -79831,6 +80725,11 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "Dispose": [
           1,
           0,
@@ -79870,6 +80769,11 @@
           0,
           0
         ],
+        "AsFixedList": [
+          1,
+          0,
+          0
+        ],
         "Clear": [
           1,
           0,
@@ -79896,6 +80800,11 @@
           0
         ],
         "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "GetUnsafePtr": [
           1,
           0,
           0
@@ -79979,6 +80888,11 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "Dispose": [
           1,
           0,
@@ -80018,6 +80932,11 @@
           0,
           0
         ],
+        "AsFixedList": [
+          1,
+          0,
+          0
+        ],
         "Clear": [
           1,
           0,
@@ -80044,6 +80963,11 @@
           0
         ],
         "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "GetUnsafePtr": [
           1,
           0,
           0
@@ -80127,6 +81051,11 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "Dispose": [
           1,
           0,
@@ -80166,6 +81095,11 @@
           0,
           0
         ],
+        "AsFixedList": [
+          1,
+          0,
+          0
+        ],
         "Clear": [
           1,
           0,
@@ -80192,6 +81126,11 @@
           0
         ],
         "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "GetUnsafePtr": [
           1,
           0,
           0
@@ -80275,6 +81214,11 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "Dispose": [
           1,
           0,
@@ -80314,6 +81258,11 @@
           0,
           0
         ],
+        "AsFixedList": [
+          1,
+          0,
+          0
+        ],
         "Clear": [
           1,
           0,
@@ -80340,6 +81289,11 @@
           0
         ],
         "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "GetUnsafePtr": [
           1,
           0,
           0
@@ -80423,6 +81377,11 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "Dispose": [
           1,
           0,
@@ -80574,6 +81533,30 @@
         ]
       }
     },
+    "Unity.Collections.HashSetExtensions": {
+      "totals": [
+        66,
+        0,
+        0
+      ],
+      "members": {
+        "ExceptWith": [
+          22,
+          0,
+          0
+        ],
+        "IntersectWith": [
+          22,
+          0,
+          0
+        ],
+        "UnionWith": [
+          22,
+          0,
+          0
+        ]
+      }
+    },
     "Unity.Collections.KVPair`2": {
       "totals": [
         4,
@@ -80598,6 +81581,69 @@
         ],
         "get_Value": [
           1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.DataStreamExtensions": {
+      "totals": [
+        6,
+        0,
+        0
+      ],
+      "members": {
+        "Create": [
+          1,
+          0,
+          0
+        ],
+        "GetUnsafeReadOnlyPtr": [
+          1,
+          0,
+          0
+        ],
+        "ReadBytesUnsafe": [
+          1,
+          0,
+          0
+        ],
+        "ReadFixedStringUnsafe": [
+          1,
+          0,
+          0
+        ],
+        "ReadPackedFixedStringDeltaUnsafe": [
+          1,
+          0,
+          0
+        ],
+        "WriteBytesUnsafe": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.HashSetExtensions": {
+      "totals": [
+        126,
+        0,
+        0
+      ],
+      "members": {
+        "ExceptWith": [
+          42,
+          0,
+          0
+        ],
+        "IntersectWith": [
+          42,
+          0,
+          0
+        ],
+        "UnionWith": [
+          42,
           0,
           0
         ]
@@ -80661,6 +81707,68 @@
         ]
       }
     },
+    "Unity.Collections.LowLevel.Unsafe.NativeBitArrayUnsafeUtility": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "ConvertExistingDataToNativeBitArray": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.NativeListUnsafeUtility": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "GetInternalListDataPtrUnchecked": [
+          1,
+          0,
+          0
+        ],
+        "GetUnsafePtr": [
+          1,
+          0,
+          0
+        ],
+        "GetUnsafeReadOnlyPtr": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.NativeReferenceUnsafeUtility": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "GetUnsafePtr": [
+          1,
+          0,
+          0
+        ],
+        "GetUnsafePtrWithoutChecks": [
+          1,
+          0,
+          0
+        ],
+        "GetUnsafeReadOnlyPtr": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Unity.Collections.LowLevel.Unsafe.NativeSliceUnsafeUtility": {
       "totals": [
         3,
@@ -80679,6 +81787,1838 @@
           1
         ],
         "GetUnsafeReadOnlyPtr": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeAtomicCounter32": {
+      "totals": [
+        6,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Add": [
+          1,
+          0,
+          0
+        ],
+        "AddSat": [
+          1,
+          0,
+          0
+        ],
+        "Reset": [
+          1,
+          0,
+          0
+        ],
+        "Sub": [
+          1,
+          0,
+          0
+        ],
+        "SubSat": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeAtomicCounter64": {
+      "totals": [
+        6,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Add": [
+          1,
+          0,
+          0
+        ],
+        "AddSat": [
+          1,
+          0,
+          0
+        ],
+        "Reset": [
+          1,
+          0,
+          0
+        ],
+        "Sub": [
+          1,
+          0,
+          0
+        ],
+        "SubSat": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeBitArray": {
+      "totals": [
+        25,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "AsReadOnly": [
+          1,
+          0,
+          0
+        ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "Copy": [
+          2,
+          0,
+          0
+        ],
+        "CountBits": [
+          1,
+          0,
+          0
+        ],
+        "Dispose": [
+          2,
+          0,
+          0
+        ],
+        "Find": [
+          2,
+          0,
+          0
+        ],
+        "GetBits": [
+          1,
+          0,
+          0
+        ],
+        "IsSet": [
+          1,
+          0,
+          0
+        ],
+        "Resize": [
+          1,
+          0,
+          0
+        ],
+        "Set": [
+          2,
+          0,
+          0
+        ],
+        "SetBits": [
+          2,
+          0,
+          0
+        ],
+        "SetCapacity": [
+          1,
+          0,
+          0
+        ],
+        "TestAll": [
+          1,
+          0,
+          0
+        ],
+        "TestAny": [
+          1,
+          0,
+          0
+        ],
+        "TestNone": [
+          1,
+          0,
+          0
+        ],
+        "TrimExcess": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeBitArray+ReadOnly": {
+      "totals": [
+        10,
+        0,
+        0
+      ],
+      "members": {
+        "CountBits": [
+          1,
+          0,
+          0
+        ],
+        "Find": [
+          2,
+          0,
+          0
+        ],
+        "GetBits": [
+          1,
+          0,
+          0
+        ],
+        "IsSet": [
+          1,
+          0,
+          0
+        ],
+        "TestAll": [
+          1,
+          0,
+          0
+        ],
+        "TestAny": [
+          1,
+          0,
+          0
+        ],
+        "TestNone": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeHashMap`2": {
+      "totals": [
+        22,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Add": [
+          1,
+          0,
+          0
+        ],
+        "AsReadOnly": [
+          1,
+          0,
+          0
+        ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "ContainsKey": [
+          1,
+          0,
+          0
+        ],
+        "Dispose": [
+          2,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "GetKeyArray": [
+          1,
+          0,
+          0
+        ],
+        "GetKeyValueArrays": [
+          1,
+          0,
+          0
+        ],
+        "GetValueArray": [
+          1,
+          0,
+          0
+        ],
+        "Remove": [
+          1,
+          0,
+          0
+        ],
+        "TrimExcess": [
+          1,
+          0,
+          0
+        ],
+        "TryAdd": [
+          1,
+          0,
+          0
+        ],
+        "TryGetValue": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_Count": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "get_Item": [
+          1,
+          0,
+          0
+        ],
+        "set_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "set_Item": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeHashMap`2+Enumerator": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "MoveNext": [
+          1,
+          0,
+          0
+        ],
+        "Reset": [
+          1,
+          0,
+          0
+        ],
+        "get_Current": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeHashMap`2+ReadOnly": {
+      "totals": [
+        11,
+        0,
+        0
+      ],
+      "members": {
+        "ContainsKey": [
+          1,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "GetKeyArray": [
+          1,
+          0,
+          0
+        ],
+        "GetKeyValueArrays": [
+          1,
+          0,
+          0
+        ],
+        "GetValueArray": [
+          1,
+          0,
+          0
+        ],
+        "TryGetValue": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_Count": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "get_Item": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeHashSet`1": {
+      "totals": [
+        16,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Add": [
+          1,
+          0,
+          0
+        ],
+        "AsReadOnly": [
+          1,
+          0,
+          0
+        ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "Contains": [
+          1,
+          0,
+          0
+        ],
+        "Dispose": [
+          2,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "Remove": [
+          1,
+          0,
+          0
+        ],
+        "ToNativeArray": [
+          1,
+          0,
+          0
+        ],
+        "TrimExcess": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_Count": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "set_Capacity": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeHashSet`1+Enumerator": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "MoveNext": [
+          1,
+          0,
+          0
+        ],
+        "Reset": [
+          1,
+          0,
+          0
+        ],
+        "get_Current": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeHashSet`1+ReadOnly": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        "Contains": [
+          1,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "ToNativeArray": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_Count": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeListExtensions": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        "ArraysEqual": [
+          1,
+          0,
+          0
+        ],
+        "Contains": [
+          3,
+          0,
+          0
+        ],
+        "IndexOf": [
+          3,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeList`1": {
+      "totals": [
+        38,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "Add": [
+          1,
+          0,
+          0
+        ],
+        "AddNoResize": [
+          1,
+          0,
+          0
+        ],
+        "AddRange": [
+          2,
+          0,
+          0
+        ],
+        "AddRangeNoResize": [
+          2,
+          0,
+          0
+        ],
+        "AddReplicate": [
+          1,
+          0,
+          0
+        ],
+        "AsParallelReader": [
+          1,
+          0,
+          0
+        ],
+        "AsParallelWriter": [
+          1,
+          0,
+          0
+        ],
+        "AsReadOnly": [
+          1,
+          0,
+          0
+        ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "CopyFrom": [
+          2,
+          0,
+          0
+        ],
+        "Create": [
+          1,
+          0,
+          0
+        ],
+        "Destroy": [
+          1,
+          0,
+          0
+        ],
+        "Dispose": [
+          2,
+          0,
+          0
+        ],
+        "ElementAt": [
+          1,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "InsertRange": [
+          1,
+          0,
+          0
+        ],
+        "InsertRangeWithBeginEnd": [
+          1,
+          0,
+          0
+        ],
+        "RemoveAt": [
+          1,
+          0,
+          0
+        ],
+        "RemoveAtSwapBack": [
+          1,
+          0,
+          0
+        ],
+        "RemoveRange": [
+          1,
+          0,
+          0
+        ],
+        "RemoveRangeSwapBack": [
+          1,
+          0,
+          0
+        ],
+        "Resize": [
+          1,
+          0,
+          0
+        ],
+        "SetCapacity": [
+          1,
+          0,
+          0
+        ],
+        "TrimExcess": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "get_Item": [
+          1,
+          0,
+          0
+        ],
+        "get_Length": [
+          1,
+          0,
+          0
+        ],
+        "set_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "set_Item": [
+          1,
+          0,
+          0
+        ],
+        "set_Length": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeList`1+Enumerator": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "MoveNext": [
+          1,
+          0,
+          0
+        ],
+        "Reset": [
+          1,
+          0,
+          0
+        ],
+        "get_Current": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeList`1+ParallelWriter": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "AddNoResize": [
+          1,
+          0,
+          0
+        ],
+        "AddRangeNoResize": [
+          2,
+          0,
+          0
+        ],
+        "get_Ptr": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeList`1+ReadOnly": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeParallelHashMap`2": {
+      "totals": [
+        22,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Add": [
+          1,
+          0,
+          0
+        ],
+        "AsParallelWriter": [
+          1,
+          0,
+          0
+        ],
+        "AsReadOnly": [
+          1,
+          0,
+          0
+        ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "ContainsKey": [
+          1,
+          0,
+          0
+        ],
+        "Count": [
+          1,
+          0,
+          0
+        ],
+        "Dispose": [
+          2,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "GetKeyArray": [
+          1,
+          0,
+          0
+        ],
+        "GetKeyValueArrays": [
+          1,
+          0,
+          0
+        ],
+        "GetValueArray": [
+          1,
+          0,
+          0
+        ],
+        "Remove": [
+          1,
+          0,
+          0
+        ],
+        "TryAdd": [
+          1,
+          0,
+          0
+        ],
+        "TryGetValue": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "get_Item": [
+          1,
+          0,
+          0
+        ],
+        "set_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "set_Item": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeParallelHashMap`2+Enumerator": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "MoveNext": [
+          1,
+          0,
+          0
+        ],
+        "Reset": [
+          1,
+          0,
+          0
+        ],
+        "get_Current": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeParallelHashMap`2+ParallelWriter": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "TryAdd": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_ThreadIndex": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeParallelHashMap`2+ReadOnly": {
+      "totals": [
+        11,
+        0,
+        0
+      ],
+      "members": {
+        "ContainsKey": [
+          1,
+          0,
+          0
+        ],
+        "Count": [
+          1,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "GetKeyArray": [
+          1,
+          0,
+          0
+        ],
+        "GetKeyValueArrays": [
+          1,
+          0,
+          0
+        ],
+        "GetValueArray": [
+          1,
+          0,
+          0
+        ],
+        "TryGetValue": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "get_Item": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeParallelHashSet`1": {
+      "totals": [
+        16,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Add": [
+          1,
+          0,
+          0
+        ],
+        "AsParallelWriter": [
+          1,
+          0,
+          0
+        ],
+        "AsReadOnly": [
+          1,
+          0,
+          0
+        ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "Contains": [
+          1,
+          0,
+          0
+        ],
+        "Count": [
+          1,
+          0,
+          0
+        ],
+        "Dispose": [
+          2,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "Remove": [
+          1,
+          0,
+          0
+        ],
+        "ToNativeArray": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "set_Capacity": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeParallelHashSet`1+Enumerator": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "MoveNext": [
+          1,
+          0,
+          0
+        ],
+        "Reset": [
+          1,
+          0,
+          0
+        ],
+        "get_Current": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeParallelHashSet`1+ParallelWriter": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "Add": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeParallelHashSet`1+ReadOnly": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        "Contains": [
+          1,
+          0,
+          0
+        ],
+        "Count": [
+          1,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "ToNativeArray": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeParallelMultiHashMap`2": {
+      "totals": [
+        25,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Add": [
+          1,
+          0,
+          0
+        ],
+        "AsParallelWriter": [
+          1,
+          0,
+          0
+        ],
+        "AsReadOnly": [
+          1,
+          0,
+          0
+        ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "ContainsKey": [
+          1,
+          0,
+          0
+        ],
+        "Count": [
+          1,
+          0,
+          0
+        ],
+        "CountValuesForKey": [
+          1,
+          0,
+          0
+        ],
+        "Dispose": [
+          2,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "GetKeyArray": [
+          1,
+          0,
+          0
+        ],
+        "GetKeyValueArrays": [
+          1,
+          0,
+          0
+        ],
+        "GetValueArray": [
+          1,
+          0,
+          0
+        ],
+        "GetValuesForKey": [
+          1,
+          0,
+          0
+        ],
+        "Remove": [
+          3,
+          0,
+          0
+        ],
+        "SetValue": [
+          1,
+          0,
+          0
+        ],
+        "TryGetFirstValue": [
+          1,
+          0,
+          0
+        ],
+        "TryGetNextValue": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "set_Capacity": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeParallelMultiHashMap`2+Enumerator": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "MoveNext": [
+          1,
+          0,
+          0
+        ],
+        "Reset": [
+          1,
+          0,
+          0
+        ],
+        "get_Current": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeParallelMultiHashMap`2+KeyValueEnumerator": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "MoveNext": [
+          1,
+          0,
+          0
+        ],
+        "Reset": [
+          1,
+          0,
+          0
+        ],
+        "get_Current": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeParallelMultiHashMap`2+ParallelWriter": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "Add": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeParallelMultiHashMap`2+ReadOnly": {
+      "totals": [
+        11,
+        0,
+        0
+      ],
+      "members": {
+        "ContainsKey": [
+          1,
+          0,
+          0
+        ],
+        "Count": [
+          1,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "GetKeyArray": [
+          1,
+          0,
+          0
+        ],
+        "GetKeyValueArrays": [
+          1,
+          0,
+          0
+        ],
+        "GetValueArray": [
+          1,
+          0,
+          0
+        ],
+        "TryGetFirstValue": [
+          1,
+          0,
+          0
+        ],
+        "TryGetNextValue": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeRingQueue`1": {
+      "totals": [
+        12,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "Dequeue": [
+          1,
+          0,
+          0
+        ],
+        "Dispose": [
+          2,
+          0,
+          0
+        ],
+        "Enqueue": [
+          1,
+          0,
+          0
+        ],
+        "TryDequeue": [
+          1,
+          0,
+          0
+        ],
+        "TryEnqueue": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "get_Length": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeStream": {
+      "totals": [
+        12,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "AsReader": [
+          1,
+          0,
+          0
+        ],
+        "AsWriter": [
+          1,
+          0,
+          0
+        ],
+        "Count": [
+          1,
+          0,
+          0
+        ],
+        "Dispose": [
+          2,
+          0,
+          0
+        ],
+        "IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "ScheduleConstruct": [
+          2,
+          0,
+          0
+        ],
+        "ToNativeArray": [
+          1,
+          0,
+          0
+        ],
+        "get_ForEachCount": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeStream+Reader": {
+      "totals": [
+        8,
+        0,
+        0
+      ],
+      "members": {
+        "BeginForEachIndex": [
+          1,
+          0,
+          0
+        ],
+        "Count": [
+          1,
+          0,
+          0
+        ],
+        "EndForEachIndex": [
+          1,
+          0,
+          0
+        ],
+        "Peek": [
+          1,
+          0,
+          0
+        ],
+        "Read": [
+          1,
+          0,
+          0
+        ],
+        "ReadUnsafePtr": [
+          1,
+          0,
+          0
+        ],
+        "get_ForEachCount": [
+          1,
+          0,
+          0
+        ],
+        "get_RemainingItemCount": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeStream+Writer": {
+      "totals": [
+        6,
+        0,
+        0
+      ],
+      "members": {
+        "Allocate": [
+          2,
+          0,
+          0
+        ],
+        "BeginForEachIndex": [
+          1,
+          0,
+          0
+        ],
+        "EndForEachIndex": [
+          1,
+          0,
+          0
+        ],
+        "Write": [
+          1,
+          0,
+          0
+        ],
+        "get_ForEachCount": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeText": {
+      "totals": [
+        16,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "Dispose": [
+          2,
+          0,
+          0
+        ],
+        "ElementAt": [
+          1,
+          0,
+          0
+        ],
+        "GetUnsafePtr": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "TryResize": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "get_Item": [
+          1,
+          0,
+          0
+        ],
+        "get_Length": [
+          1,
+          0,
+          0
+        ],
+        "set_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "set_Item": [
+          1,
+          0,
+          0
+        ],
+        "set_Length": [
           1,
           0,
           0
@@ -80859,6 +83799,35 @@
         ]
       }
     },
+    "Unity.Collections.LowLevel.Unsafe.UnsafeUtilityExtensions": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "AddressOf": [
+          1,
+          0,
+          0
+        ],
+        "AsRef": [
+          1,
+          0,
+          0
+        ],
+        "ReadArrayElementBoundsChecked": [
+          1,
+          0,
+          0
+        ],
+        "WriteArrayElementBoundsChecked": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Unity.Collections.NativeArrayExtensions": {
       "totals": [
         11,
@@ -80883,6 +83852,11 @@
         ],
         "IndexOf": [
           3,
+          0,
+          0
+        ],
+        "Reinterpret": [
+          1,
           0,
           0
         ]
@@ -81019,6 +83993,11 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "Dispose": [
           1,
           0,
@@ -81107,6 +84086,11 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "Dispose": [
           1,
           0,
@@ -81123,6 +84107,184 @@
           0
         ],
         "get_Current": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.NativeBitArray": {
+      "totals": [
+        26,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "AsNativeArray": [
+          1,
+          0,
+          0
+        ],
+        "AsReadOnly": [
+          1,
+          0,
+          0
+        ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "Copy": [
+          2,
+          0,
+          0
+        ],
+        "CountBits": [
+          1,
+          0,
+          0
+        ],
+        "Dispose": [
+          2,
+          0,
+          0
+        ],
+        "Find": [
+          2,
+          0,
+          0
+        ],
+        "GetBits": [
+          1,
+          0,
+          0
+        ],
+        "IsSet": [
+          1,
+          0,
+          0
+        ],
+        "Resize": [
+          1,
+          0,
+          0
+        ],
+        "Set": [
+          1,
+          0,
+          0
+        ],
+        "SetBits": [
+          2,
+          0,
+          0
+        ],
+        "SetCapacity": [
+          1,
+          0,
+          0
+        ],
+        "TestAll": [
+          1,
+          0,
+          0
+        ],
+        "TestAny": [
+          1,
+          0,
+          0
+        ],
+        "TestNone": [
+          1,
+          0,
+          0
+        ],
+        "TrimExcess": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "get_Length": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.NativeBitArray+ReadOnly": {
+      "totals": [
+        11,
+        0,
+        0
+      ],
+      "members": {
+        "CountBits": [
+          1,
+          0,
+          0
+        ],
+        "Find": [
+          2,
+          0,
+          0
+        ],
+        "GetBits": [
+          1,
+          0,
+          0
+        ],
+        "IsSet": [
+          1,
+          0,
+          0
+        ],
+        "TestAll": [
+          1,
+          0,
+          0
+        ],
+        "TestAny": [
+          1,
+          0,
+          0
+        ],
+        "TestNone": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "get_Length": [
           1,
           0,
           0
@@ -81588,6 +84750,16 @@
           0,
           0
         ],
+        "AsParallelReader": [
+          1,
+          0,
+          0
+        ],
+        "AsParallelWriter": [
+          1,
+          0,
+          0
+        ],
         "AsReadOnly": [
           1,
           0,
@@ -81614,6 +84786,11 @@
           0
         ],
         "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "GetUnsafeList": [
           1,
           0,
           0
@@ -81720,6 +84897,30 @@
         ]
       }
     },
+    "Unity.Collections.NativeList`1+ParallelWriter": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        "AddNoResize": [
+          1,
+          0,
+          0
+        ],
+        "AddRangeNoResize": [
+          3,
+          0,
+          0
+        ],
+        "get_Ptr": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Unity.Collections.NativeParallelHashMapExtensions": {
       "totals": [
         6,
@@ -81728,6 +84929,11 @@
       ],
       "members": {
         "GetUniqueKeyArray": [
+          2,
+          0,
+          0
+        ],
+        "GetUnsafeBucketData": [
           2,
           0,
           0
@@ -81900,6 +85106,16 @@
           0
         ],
         "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_ThreadIndex": [
+          1,
+          0,
+          0
+        ],
+        "get_m_ThreadIndex": [
           1,
           0,
           0
@@ -82355,6 +85571,11 @@
           0
         ],
         "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_m_ThreadIndex": [
           1,
           0,
           0
@@ -82833,6 +86054,11 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "Dispose": [
           1,
           0,
@@ -82876,6 +86102,11 @@
           10,
           0,
           0
+        ],
+        "SortJobDefer": [
+          2,
+          0,
+          0
         ]
       }
     },
@@ -82893,6 +86124,439 @@
         ]
       }
     },
+    "Unity.Collections.NativeStream": {
+      "totals": [
+        12,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "AsReader": [
+          1,
+          0,
+          0
+        ],
+        "AsWriter": [
+          1,
+          0,
+          0
+        ],
+        "Count": [
+          1,
+          0,
+          0
+        ],
+        "Dispose": [
+          2,
+          0,
+          0
+        ],
+        "IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "ScheduleConstruct": [
+          2,
+          0,
+          0
+        ],
+        "ToNativeArray": [
+          1,
+          0,
+          0
+        ],
+        "get_ForEachCount": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.NativeStream+Reader": {
+      "totals": [
+        8,
+        0,
+        0
+      ],
+      "members": {
+        "BeginForEachIndex": [
+          1,
+          0,
+          0
+        ],
+        "Count": [
+          1,
+          0,
+          0
+        ],
+        "EndForEachIndex": [
+          1,
+          0,
+          0
+        ],
+        "Peek": [
+          1,
+          0,
+          0
+        ],
+        "Read": [
+          1,
+          0,
+          0
+        ],
+        "ReadUnsafePtr": [
+          1,
+          0,
+          0
+        ],
+        "get_ForEachCount": [
+          1,
+          0,
+          0
+        ],
+        "get_RemainingItemCount": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.NativeStream+Writer": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        "Allocate": [
+          2,
+          0,
+          0
+        ],
+        "BeginForEachIndex": [
+          1,
+          0,
+          0
+        ],
+        "EndForEachIndex": [
+          1,
+          0,
+          0
+        ],
+        "PatchMinMaxRange": [
+          1,
+          0,
+          0
+        ],
+        "Write": [
+          1,
+          0,
+          0
+        ],
+        "get_ForEachCount": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.NativeText": {
+      "totals": [
+        63,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          16,
+          0,
+          0
+        ],
+        "Add": [
+          1,
+          0,
+          0
+        ],
+        "AsReadOnly": [
+          1,
+          0,
+          0
+        ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "CompareTo": [
+          8,
+          0,
+          0
+        ],
+        "Dispose": [
+          2,
+          0,
+          0
+        ],
+        "ElementAt": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          9,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "GetUnsafePtr": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "TryResize": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "get_Item": [
+          1,
+          0,
+          0
+        ],
+        "get_Length": [
+          1,
+          0,
+          0
+        ],
+        "get_Value": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          5,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          5,
+          0,
+          0
+        ],
+        "set_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "set_Item": [
+          1,
+          0,
+          0
+        ],
+        "set_Length": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.NativeText+Enumerator": {
+      "totals": [
+        6,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "MoveNext": [
+          1,
+          0,
+          0
+        ],
+        "Reset": [
+          1,
+          0,
+          0
+        ],
+        "get_Current": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.NativeText+ReadOnly": {
+      "totals": [
+        43,
+        0,
+        0
+      ],
+      "members": {
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "CompareTo": [
+          8,
+          0,
+          0
+        ],
+        "ElementAt": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          9,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "GetUnsafePtr": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "TryResize": [
+          1,
+          0,
+          0
+        ],
+        "get_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "get_Item": [
+          1,
+          0,
+          0
+        ],
+        "get_Length": [
+          1,
+          0,
+          0
+        ],
+        "get_Value": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          5,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          5,
+          0,
+          0
+        ],
+        "set_Capacity": [
+          1,
+          0,
+          0
+        ],
+        "set_IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "set_Item": [
+          1,
+          0,
+          0
+        ],
+        "set_Length": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.SortJobDefer`2": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "Schedule": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Unity.Collections.SortJob`2": {
       "totals": [
         1,
@@ -82901,6 +86565,30 @@
       ],
       "members": {
         "Schedule": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.StreamCompressionModel": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "CalculateBucket": [
+          1,
+          0,
+          0
+        ],
+        "GetCompressedSizeInBits": [
+          1,
+          0,
+          0
+        ],
+        "get_Default": [
           1,
           0,
           0
@@ -82950,6 +86638,157 @@
           0
         ],
         "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.UnsafeQueue`1": {
+      "totals": [
+        14,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "AsParallelWriter": [
+          1,
+          0,
+          0
+        ],
+        "AsReadOnly": [
+          1,
+          0,
+          0
+        ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "Dequeue": [
+          1,
+          0,
+          0
+        ],
+        "Dispose": [
+          2,
+          0,
+          0
+        ],
+        "Enqueue": [
+          1,
+          0,
+          0
+        ],
+        "IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "Peek": [
+          1,
+          0,
+          0
+        ],
+        "ToArray": [
+          1,
+          0,
+          0
+        ],
+        "TryDequeue": [
+          1,
+          0,
+          0
+        ],
+        "get_Count": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.UnsafeQueue`1+Enumerator": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "MoveNext": [
+          1,
+          0,
+          0
+        ],
+        "Reset": [
+          1,
+          0,
+          0
+        ],
+        "get_Current": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.UnsafeQueue`1+ParallelWriter": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "Enqueue": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Collections.UnsafeQueue`1+ReadOnly": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "get_Count": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_Item": [
           1,
           0,
           0
@@ -83241,6 +87080,11 @@
         2
       ],
       "members": {
+        "CheckFenceIsDependencyOrDidSyncFence": [
+          1,
+          0,
+          0
+        ],
         "CombineDependencies": [
           4,
           0,
@@ -83299,9 +87143,93 @@
         0
       ],
       "members": {
+        "CreateJobReflectionData": [
+          4,
+          0,
+          0
+        ],
+        "GetJobRange": [
+          1,
+          0,
+          0
+        ],
+        "GetWorkStealingRange": [
+          1,
+          0,
+          0
+        ],
+        "ResetJobWorkerCount": [
+          1,
+          0,
+          0
+        ],
+        "Schedule": [
+          1,
+          0,
+          0
+        ],
+        "ScheduleParallelFor": [
+          1,
+          0,
+          0
+        ],
+        "ScheduleParallelForDeferArraySize": [
+          1,
+          0,
+          0
+        ],
         "get_IsExecutingJob": [
           1,
           1,
+          0
+        ],
+        "get_JobCompilerEnabled": [
+          1,
+          0,
+          0
+        ],
+        "get_JobDebuggerEnabled": [
+          1,
+          0,
+          0
+        ],
+        "get_JobWorkerCount": [
+          1,
+          0,
+          0
+        ],
+        "get_JobWorkerMaximumCount": [
+          1,
+          0,
+          0
+        ],
+        "get_ThreadIndex": [
+          1,
+          0,
+          0
+        ],
+        "get_ThreadIndexCount": [
+          1,
+          0,
+          0
+        ],
+        "set_JobWorkerCount": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Jobs.LowLevel.Unsafe.JobsUtility+JobScheduleParameters": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
           0
         ]
       }

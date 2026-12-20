@@ -389,6 +389,13 @@ namespace PolySpecs.Editor
                 if(scripts.UsesMeshBuffers)data["meshBuffers"]=true;
                 if(scripts.UsesMeshData)data["meshData"]=true;
                 if(scripts.UsesTables)data["tables"]=true;
+                if(scripts.UsesBucketViews)data["bucketViews"]=true;
+                if(scripts.UsesBitStorage)data["bitStorage"]=true;
+                if(scripts.UsesNativeText)data["nativeText"]=true;
+                if(scripts.UsesCollectionOps)data["collectionOps"]=true;
+                if(scripts.UsesNativeStreams)data["nativeStreams"]=true;
+                if(scripts.UsesUnsafeContainers)data["unsafeContainers"]=true;
+                if(scripts.DataStreams!=null)data["dataStreams"]=scripts.DataStreams;
                 if(scripts.UsesCanvasClipping)data["clip"]=true;
                 if(scripts.Creates("UI.Mask")||scripts.Creates("UI.RectMask2D"))data["canvasMasks"]=true;
                 if(scripts.Creates("EventSystems.EventSystem"))data["ui"]=true;
@@ -456,6 +463,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesResourceIndex)data["resourceIndex"]=true;
                 if(scripts.UsesAddressables&&data["addresses"]==null)data["addresses"]=new JArray();
                 if(scripts.UsesJobs)data["jobs"]=true;
+                if(scripts.UsesJobProducers)data["jobProducers"]=true;
                 if(scripts.UsesTransformJobs)data["transformJobs"]=true;
                 if(scripts.UsesParticleJobs)data["particleJobs"]=true;
                 if(scripts.UsesNumerics)data["numerics"]=true;

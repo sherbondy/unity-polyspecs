@@ -286,9 +286,14 @@
   },
   "0.58.0": {
     "title": "Saved scenes, physics order and Unity player comparisons",
-    "source": "604c705c75232737f75a0c1ed998dba60c089e53"
+    "source": "604c705c75232737f75a0c1ed998dba60c089e53",
+    "archive": "f69a718b4c696880ee7c0c2003407061efec0519"
   },
   "0.59.0": {
-    "title": "XRI interactions and optimized characters"
+    "title": "XRI interactions and optimized characters",
+    "source": "f69a718b4c696880ee7c0c2003407061efec0519"
+  },
+  "0.60.0": {
+    "title": "Jobs101, native streams and collection storage"
   }
 }

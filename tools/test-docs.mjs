@@ -228,10 +228,58 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/xr-examples/#follow-the-hands');
+        assert.equal(await feature.getAttribute('href'),'/jobs/#find-the-nearest-target');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
+        {
+            const lab=one('[data-seek-lab]'),pick=name=>lab.locator('[data-seek-'+name+']');
+            await pick('map').locator('.seek-dot').first().waitFor();
+            assert.equal(page.url(),origin+'/jobs/#find-the-nearest-target');
+            assert.equal(await pick('stage').inputValue(),'4');
+            assert.equal(await pick('index').locator('option').count(),20);
+            assert.equal(await pick('map').locator('.seek-dot').count(),20);
+            assert.equal(await pick('map').locator('.seek-gem').count(),36);
+            const samples=[1,2,3,30,60,90,120,150,180];
+            await snap('jobs',lab);
+            const data=await lab.evaluate(node=>JSON.parse(node.dataset.seekLab));
+            for(const stage of [1,2,3,4]){
+                const current=data[stage-1];
+                await pick('stage').selectOption(String(stage));
+                assert.equal(await pick('proof').getAttribute('href'),'/reports/seek'+stage+'.json');
+                assert.equal(await pick('stats').textContent(),stage===1?'504 positions compared':'3600 / 3600 exact matches');
+                assert.equal(await pick('map').locator('.seek-edge').count(),stage===1?0:20);
+                await pick('step').press('Home');
+                assert(await pick('prev').isDisabled());
+                const who=stage===1?19:20-stage;
+                await pick('index').selectOption(String(who));
+                for(const [index,frame] of samples.entries()){
+                    if(index===1)await pick('next').click();
+                    else if(index>1)await pick('step').press('ArrowRight');
+                    assert.equal(await pick('at').textContent(),'Frame '+frame+' / 180');
+                    assert.equal(await pick('step').getAttribute('aria-valuetext'),'Frame '+frame);
+                    const [actual,points,hits]=current.snapshots[index];
+                    assert.equal(actual,frame);
+                    assert.equal(points.length,56);
+                    const [x,y]=points[who];
+                    assert.equal(await pick('coords').textContent(),'Seeker '+(who+1)+' · '+x.toFixed(1)+', '+y.toFixed(1)+' m');
+                    const dist=q=>Math.hypot(x-q[0],y-q[1]);
+                    if(stage>1){
+                        const target=hits[who];
+                        assert(target>=20&&target<56);
+                        const d=dist(points[target]);
+                        assert(d-Math.min(...points.slice(20).map(dist))<.0005);
+                        assert.equal(await pick('distance').textContent(),d.toFixed(2)+' m to target');
+                        assert.equal(await pick('map').locator('.seek-gem.chosen').count(),1);
+                    }else assert.equal(await pick('distance').textContent(),'Actor positions only');
+                    assert(!await pick('map').evaluate(el=>/NaN|Infinity|undefined/.test(el.outerHTML)));
+                }
+                assert(await pick('next').isDisabled());
+                await pick('prev').click();
+                assert.equal(await pick('at').textContent(),'Frame 150 / 180');
+            }
+        }
+        await go('/xr-examples/#follow-the-hands');
         const xr=one('[data-xr-lab]'),field=name=>xr.locator('[data-xr-'+name+']');
         await field('map').locator('path').first().waitFor();
         assert.equal(page.url(),origin+'/xr-examples/#follow-the-hands');

@@ -1,10 +1,10 @@
 # Current release
 
-PolySpecs 0.59.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
+PolySpecs 0.60.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
 
-[Play six XR Examples](Stations.md) with Unity’s original interaction scripts. Pick up a peg, use two hands to control a claw and turn a key in a lock. Follow the [hand paths](Stations.md#follow-the-hands) to see which gesture produced each result.
+[Run Unity’s Jobs101 scenes](Jobs.md) to choose the closest target in a moving crowd. Compare a search in `Update` with three scheduled versions. [Follow one seeker](Jobs.md#find-the-nearest-target) across the four runs, then use a [stream](Jobs.md#collect-a-variable-number-of-hits) to return a variable number of results.
 
-For a character game, [test an optimized rig](Animation.md#test-an-optimized-character) with Warriors. Check the weapon attachment, input labels and [pause effect](RendererFeatures.md#map-a-texture-filter).
+The standalone exporter can compile custom job producers and comparers. It runs their C# code on one Lens script thread. Keep job dependencies explicit and measure your target population before shipping.
 
 ## Compatibility at a glance
 
@@ -14,19 +14,19 @@ Top priorities include [2D physics](Physics.md#read-the-comparisons) · [Happy H
 
 Unity 6000.7.1f1 passed 235 [Edit Mode](../Validation/edit-mode.json) and 74 [Play Mode](../Validation/play-mode.json) checks. The 22 signed [Arcade builds](../Validation/arcade.json) range from 1.00 to 2.29 MB. The benchmark also includes results from earlier Unity versions.
 
-Six [XR Examples](Stations.md#follow-the-hands) completed 62 interaction checks in 1,018 Simulator frames. The runs averaged 25.88 to 29.55 fps. The [XRI comparison](../Validation/simulator/xr-selection.json) checked 1,382 measurements against the Unity macOS player. These replays used generated input.
+Six [XR Examples](Stations.md#follow-the-hands) completed 62 interaction checks in 1,018 Simulator frames. The runs averaged 25.78 to 29.39 fps. The [XRI comparison](../Validation/simulator/xr-selection.json) checked 1,382 measurements against the Unity macOS player. These replays used generated input.
 
-[Warriors](Animation.md#test-an-optimized-character) matched 144 of 144 updates. Of 83,050 sampled vertex positions, 83,050 were within 1 mm of Unity. The run averaged 27.33 fps. A separate [mesh comparison](../Validation/simulator/deformation.json) checked 5,390 measurements.
+[Warriors](Animation.md#test-an-optimized-character) matched 144 of 144 updates. Of 83,050 sampled vertex positions, 83,050 were within 1 mm of Unity. The run averaged 27.15 fps. A separate [mesh comparison](../Validation/simulator/deformation.json) checked 5,390 measurements.
 
-Against the **Unity macOS player**, one [Unity Playground run](Games.md#compare-the-runs) across seven levels matched 73 of 73 checkpoints. Including scene changes, it averaged 29.87 fps in the Simulator. Frame p95 was 35.73 ms. The [camera comparison](Multiplayer.md#read-the-camera-comparison) matched 68 of 69 views and selected the same camera in 69.
+Against the **Unity macOS player**, one [Unity Playground run](Games.md#compare-the-runs) across seven levels matched 73 of 73 checkpoints. Including scene changes, it averaged 29.85 fps in the Simulator. Frame p95 was 35.50 ms. The [camera comparison](Multiplayer.md#read-the-camera-comparison) matched 68 of 69 views and selected the same camera in 69.
 
 With [saved scene order](Physics.md#match-a-desktop-player), both Box2D solvers matched 54 of 54 scenes against the player (19,305 of 19,305 measurements per solver). The fixed benchmark scores the separate Editor comparison.
 
-Against **Editor Play Mode** in separate [Unity Playground runs](Games.md#compare-the-runs), all 6 games matched the recorded outcomes. Motion stayed within limits at 69 of 73 checkpoints and throughout 5 games. In [PaddleGameSO](Games.md#try-paddlegameso), 2 of 3 modes matched the recorded scores. No mode matched both scores and goal timing. The 7 signed runs averaged 29.31 to 29.83 fps in the Simulator.
+Against **Editor Play Mode** in separate [Unity Playground runs](Games.md#compare-the-runs), all 6 games matched the recorded outcomes. Motion stayed within limits at 69 of 73 checkpoints and throughout 5 games. In [PaddleGameSO](Games.md#try-paddlegameso), 2 of 3 modes matched the recorded scores. No mode matched both scores and goal timing. The 7 signed runs averaged 28.59 to 29.90 fps in the Simulator.
 
 The separate **Editor** test ran all 20 [Cinemachine scenes](Multiplayer.md#compare-camera-views) for 60 frames. Camera selection matched Unity in 69 of 69 sampled views. 46 views met all pose, lens and viewport limits. 13 of 20 scenes met them at every checkpoint. These comparisons do not measure full game completion or image fidelity.
 
-In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.05 fps with native Box2D and 29.79 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 29.97 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged 30.02 fps with a frame p95 of 35.36 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
+In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.05 fps with native Box2D and 29.79 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 29.97 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged 30.02 fps with a frame p95 of 38.80 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
 
 The [Updraft flight](Performance.md#inspect-a-flight) completed three deliveries in the Simulator. It missed the 30 fps average target at **29.01 fps** over 261 intervals. Frame p95 was 37.20 ms, above the 33.3 ms budget. Device performance remains a separate check.
 

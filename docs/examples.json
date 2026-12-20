@@ -5,5 +5,6 @@
     "InteractionQueueTrial",
     "ReelTrial",
     "ProjectorTrial",
-    "DigitizerTrial"
+    "DigitizerTrial",
+    "StreamTrial"
 ]

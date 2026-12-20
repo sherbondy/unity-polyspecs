@@ -47,6 +47,8 @@ For projectiles and streamers, [inspect Ribbon Flight](Manual/RibbonFlight.md). 
 
 [Try Unity’s XR Interaction Toolkit Examples](Manual/Stations.md). Insert a peg, carry a prize with the claw or unlock a door. Inspect the [hand paths](https://polyspecs.dev/xr-examples/#follow-the-hands) alongside each result.
 
+[Run Unity’s Jobs101 scenes](Manual/Jobs.md). Follow one seeker in all four implementations. [Compare its nearest target](https://polyspecs.dev/jobs/#find-the-nearest-target), then use a stream to collect results from a job.
+
 [Try Unity Playground](Manual/Games.md) with two hand controls. Play both sides in Football or keep moving as Maze changes levels. [Compare the paths](https://polyspecs.dev/games/#compare-the-runs) from separate Editor launches and one continuous seven-level run in a Unity 6.7 player.
 
 [Move an optimized character](Manual/Animation.md#test-an-optimized-character) with Unity’s Warriors project. Check a weapon attachment and a pause menu, then compare a captured mesh to the live pose.

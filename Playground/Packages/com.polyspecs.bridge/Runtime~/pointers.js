@@ -106,7 +106,29 @@ function polyPointers(S){
         let keys=localKeys.get(ref.owner);
         if(!keys)localKeys.set(ref.owner,keys=new Map());
         if(!keys.has(ref.key))keys.set(ref.key,{});
-        return typed(keys.get(ref.key),0,1,shape,()=>S.get(ref),(i,x)=>S.write(ref,x));
+        const p=typed(keys.get(ref.key),0,1,shape,()=>S.get(ref),(i,x)=>S.write(ref,x));
+        p.region.reference=ref;
+        return p;
+    }
+    function listHeader(header,list){
+        const region={key:header,begin:0,end:24,header,deferredList:list,check:write=>S.buffers.check(list,write),
+            transfer(from,data,write){
+                // The first field is a managed address. Only typed access
+                // may read it. Never invent a numeric host address.
+                if(from<8)fail('Read list pointers through typed fields','NotSupportedException');
+                if(write)fail('Set list size through the typed header','NotSupportedException');
+                const d=new DataView(new ArrayBuffer(24));
+                d.setInt32(8,header.m_length,true);d.setInt32(12,header.m_capacity,true);d.setInt32(16,header.Allocator,true);
+                data.set(new Uint8Array(d.buffer,from,data.length));
+            }};
+        return pointer(region);
+    }
+    function opaque(ref,type){
+        if(!ref?.$ref)fail('Expected typed job data');
+        let keys=localKeys.get(ref.owner);
+        if(!keys)localKeys.set(ref.owner,keys=new Map());
+        if(!keys.has(ref.key))keys.set(ref.key,{});
+        return pointer({key:keys.get(ref.key),begin:0,end:0,reference:ref,type});
     }
     function mark(ref,shape,isElement=false){
         // Mono can pin either the string object (+ OffsetToStringData)
@@ -123,6 +145,10 @@ function polyPointers(S){
     function bind(value,shape){
         if(!value||value.$ptr||!value.$ref||value.shape||!shape)return value;
         return {...value,shape};
+    }
+    function argument(value,shape){
+        if(value?.$ptr||typeof value==='number')return reference(native(value),shape);
+        return value;
     }
     function retype(value,shape){
         if(!value||!shape)return value;
@@ -184,12 +210,26 @@ function polyPointers(S){
             else bytes.set(r.bytes.subarray(p.offset,p.offset+bytes.length));
         }else r.transfer(p.offset,bytes,write);
     }
+    // A borrowed range preserves the owner's identity and liveness, but
+    // cannot be freed independently or used to reach an adjacent record.
+    function window(p,n,readOnly=false){
+        if(!p?.$ptr)p=native(p);
+        const source=check(p,size(n));
+        return pointer({key:source.key,begin:p.offset,end:p.offset+n,readOnly:readOnly||source.readOnly,
+            check:write=>check(p,n,write),
+            transfer:(at,data,write)=>transfer(pointer(source,at),data,write)},p.offset);
+    }
     function bytes(p,n){
         const a=new Uint8Array(size(n));
         transfer(p,a);
         return a;
     }
     function load(p,shape){
+        if(p?.region?.header&&p.offset===0){
+            check(p);
+            if(shape==='Allocation')return p.region.header.Ptr;
+            if(shape?.[1]===p.region.header.$type)return {...p.region.header};
+        }
         if(p?.$ref){
             if(!shape||!p.shape||p.shape===shape)return S.val(S.get(p));
             p=local(p);
@@ -214,6 +254,7 @@ function polyPointers(S){
         ref.$pointer=p;ref.shape=shape;return ref;
     }
     function receiver(p,shape){
+        if(p?.region?.header&&p.offset===0&&p.region.header.$type===shape?.[1]){check(p);return p.region.header}
         if(!p?.$ptr&&typeof p!=='number'){
             const obj=S.get(p);
             if(!shape[3])return obj;
@@ -223,6 +264,7 @@ function polyPointers(S){
                 p=pointer({key:bytes,begin:0,end:bytes.length,bytes});
             }
         }
+        if(shape[4])return load(p,shape);
         const obj={$struct:true,$type:shape[1]};
         if(shape[3])Object.defineProperty(obj,'$inline',{get:()=>bytes(p,shape[0])});
         Object.defineProperty(obj,'$fields',{value:{}});
@@ -245,16 +287,44 @@ function polyPointers(S){
         return p;
     }
     function alloc(n,alignment,allocator){
-        if(allocator<2||allocator>4||alignment<0||alignment>65536||(alignment&(alignment-1)))fail('Invalid allocation parameters','ArgumentException');
+        if(!Number.isInteger(allocator)||allocator<2||allocator>4||!Number.isInteger(alignment)||alignment<0||alignment>65536||(alignment&(alignment-1)))fail('Invalid allocation parameters','ArgumentException');
         if(size(n)>limit-total)fail('Unsafe allocations exceed the 16 MiB limit','OutOfMemoryException');
         const p=stack(n);
         p.region.allocator=allocator;
         allocations.add(p.region);total+=n;
         return p;
     }
+    // A serialized list header contains an offset and a Lens-local allocation
+    // number. Only owned, live storage has a number. Never encode native,
+    // pinned, borrowed or stack addresses, or resolve them through plugins.
+    const records=new Map();
+    let nextAllocation=0;
+    function encode(d,o,p){
+        if(!p){
+            d.setUint32(o,0,true);d.setUint32(o+4,0,true);return;
+        }
+        if(!p.$ptr||!allocations.has(p.region))fail('Address does not belong to a live allocation');
+        const r=check(p,0);
+        if(!r.record){
+            if(nextAllocation===4294967295)fail('Allocation id exhausted','OutOfMemoryException');
+            r.record=++nextAllocation;
+            records.set(r.record,r);
+        }
+        d.setUint32(o,p.offset,true);d.setUint32(o+4,r.record,true);
+    }
+    function decode(d,o){
+        const id=d.getUint32(o+4,true),offset=d.getUint32(o,true);
+        if(!id&&!offset)return 0;
+        const r=records.get(id);
+        if(!r)fail('Allocation is missing or released','ObjectDisposedException');
+        const p=pointer(r,offset);
+        check(p,0);
+        return p;
+    }
     function release(p,allocator){
         if(!p)return;
         if(!p.$ptr||p.offset||p.region.allocator!==allocator||!allocations.delete(p.region))fail('Invalid allocation base or allocator');
+        if(p.region.record)records.delete(p.region.record);
         total-=p.region.end;p.region.dead=true;p.region.bytes=null;
     }
     function endFrame(){for(const r of allocations)if(r.allocator===2)release(pointer(r),2)}
@@ -336,11 +406,19 @@ function polyPointers(S){
     function utility(name,args,shape,other){
         const [a,b,c,d,e,f]=args;
         switch(name){
-            case 'GetUnsafePtr':case 'GetUnsafeReadOnlyPtr':case 'GetUnsafeBufferPointerWithoutChecks':{
-                const p=array(S.get(a),shape);
+            case 'GetUnsafePtr':case 'GetUnsafeReadOnlyPtr':case 'GetUnsafeBufferPointerWithoutChecks':case 'GetUnsafePtrWithoutChecks':{
+                const value=S.get(a);
+                // Pin the current allocation identity. A new capacity must not
+                // silently retarget an already issued pointer to a new list.
+                const p=array(value?.$type==='Unity.Collections.NativeList`1'?
+                    {...value,generation:S.buffers.check(value).generation}:value,shape);
                 if(p&&name==='GetUnsafeReadOnlyPtr')p.region.readOnly=true;
                 return p;
             }
+            case 'Allocate':
+                if(!Number.isInteger(b)||b<=0||!Number.isInteger(d)||d<0)
+                    fail('Invalid element size or count','ArgumentOutOfRangeException');
+                return alloc(b*d,c,a);
             case 'Malloc':case 'MallocTracked':return alloc(a,b,c);
             case 'Free':case 'FreeTracked':return release(a,b);
             case 'MemMove':case 'MemCpy':return transfer(a,bytes(b,c),true);
@@ -421,5 +499,5 @@ function polyPointers(S){
         }
         return result;
     }
-    return {readString,buffer,permanent,constant,bind,retype,arithmetic,width:shape=>element(shape).size,native,mark,array,reference,receiver,utility,stack,compare,add,local,convert,load,store,bytes,transfer,gc,endFrame,check};
+    return {argument,typed,opaque,listHeader,encode,decode,window,readString,buffer,permanent,constant,bind,retype,arithmetic,width:shape=>element(shape).size,native,mark,array,reference,receiver,utility,stack,compare,add,local,convert,load,store,bytes,transfer,gc,endFrame,check};
 }

@@ -145,5 +145,5 @@ function polyMemoryViews(S){
         if(name==='Write'||name==='TryWrite'){ptr.store(p,shape,S.get(z));return name==='TryWrite'?1:undefined}
         invalid('Unrecognized memory operation '+name,'NotSupportedException');
     }
-    return {address,location,nativeCall,marshal};
+    return {nativeView,fromPointer,address,location,nativeCall,marshal};
 }

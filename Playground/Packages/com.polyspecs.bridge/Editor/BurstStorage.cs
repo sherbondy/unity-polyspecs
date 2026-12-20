@@ -83,6 +83,10 @@ namespace PolySpecs.Editor
         string BurstCall(MethodBase method,Type owner,string name,string self,string[] args)
         {
             var type=TypeKey(owner);
+            if(type=="Unity.Burst.CompilerServices.Hint"&&args.Length==1){
+                if(name is "Likely" or "Unlikely")return args[0];
+                if(name=="Assume")return "void ("+args[0]+")";
+            }
             if(type!="Unity.Burst.SharedStatic`1"&&type!="Unity.Burst.BurstRuntime"&&type!="Unity.Burst.BurstCompiler")
                 return null;
             var module=EditorType(owner).Assembly.GetName().Name;
@@ -115,7 +119,7 @@ namespace PolySpecs.Editor
             EnableAddresses();
             types["$shared"]??=new JObject();
             var element=owner.GetGenericArguments()[0];
-            var layout=RawLayout(element);
+            var layout=element==typeof(IntPtr)||element==typeof(UIntPtr)?Quote("Handle"):RawLayout(element);
             if(name=="get_Data")return "R.shared.data(R.get("+self+"),"+layout+")";
             if(name=="get_UnsafeDataPointer")return "R.shared.pointer(R.get("+self+"))";
             string first,second="0",align=args.Length==0?"0":args[0];

@@ -272,7 +272,11 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/xr-examples/#follow-the-hands" aria-label="Explore six XR Interaction Toolkit examples"'));
+    assert(get('/index.html').includes('href="/jobs/#find-the-nearest-target" aria-label="Compare four Unity Jobs101 scenes"'));
+    const jobs=get('/jobs/index.html');
+    assert(jobs.includes('data-seek-lab=')&&jobs.includes('data-seek-stage')&&jobs.includes('data-seek-step'));
+    assert(jobs.includes('href="/reports/jobs101.json"')&&jobs.includes('href="/examples/StreamTrial.cs.txt"'));
+    for(const id of ['stream','seek1','seek2','seek3','seek4'])assert(jobs.includes('href="/reports/'+id+'.json"'));
     const stations=get('/xr-examples/index.html');
     assert(stations.includes('data-xr-lab=')&&stations.includes('data-xr-selected')&&stations.includes('data-xr-plane'));
     for(const id of ['01','02','03','04','08','09'])assert(stations.includes('href="/reports/station'+id+'.json"'));

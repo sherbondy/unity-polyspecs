@@ -34,6 +34,7 @@ import {atlasViewer} from './atlas.mjs';
 import {gantryViewer} from './gantry.mjs';
 import {planarViewer} from './planar.mjs';
 import {stationViewer} from './xr-examples.mjs';
+import {jobsViewer} from './jobs.mjs';
 import {gameViewer,scoreCard} from './game-runs.mjs';
 import {playthroughs} from '../tools/playthroughs.mjs';
 import {cameraLab} from './camera-lab.mjs';
@@ -167,6 +168,7 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/renderer-features/')body=body
         .replace('<a href="/renderer-features/#compare-the-colors">recorded comparison</a>','recorded comparison')
         .replace(/(<h2>Compare the colors<\/h2>\s*<p>.*?<\/p>)/s,match=>match+filterViewer(write));
+    if(path==='/jobs/')body=body.replace(/(<h2>Find the nearest target<\/h2>\s*<p>.*?<\/p>)/s,match=>match+jobsViewer());
     if(path==='/xr-examples/')body=body.replace(/(<h2>Follow the hands<\/h2>\s*<p>.*?<\/p>)/s,match=>match+stationViewer());
     if(path==='/games/')body=body.replace(/(<h2>Compare the runs<\/h2>\s*<p>.*?<\/p>)/s,match=>match+gameViewer())
         .replace('<h2>Choose when to read input</h2>',scoreCard()+'<h2>Choose when to read input</h2>');
@@ -273,6 +275,7 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
         'calendar','formatting','regex','softinput','producers','assembly'].map(name=>'simulator/'+name),
     ...['30','50','60','90','api'].map(x=>'simulator/cloth-'+x),
     ...['http-direct','http-adapter','transfer','localfiles','requests'].map(name=>'simulator/transport-'+name),
+    'jobs101',...['stream','seek1','seek2','seek3','seek4'].map(name=>'simulator/'+name),
     'stations.lock','warriors.lock',...['xr-selection','warriors','deformation','station01','station02','station03','station04','station08','station09'].map(name=>'simulator/'+name),
     'scene-order',...['hierarchy','duration','relay','sequence','bodies-native','bodies-script'].map(name=>'simulator/'+name),
     'playthrough.lock',...playthroughs.map(name=>'simulator/'+name),

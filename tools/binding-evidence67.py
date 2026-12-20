@@ -31,11 +31,12 @@ RIGS = ('windows', 'sky', 'axle', 'drive', 'crew', 'magnets', 'hierarchy', 'dura
 # profiles. Source assembly inventories may share declarations.
 GAMES = ('stars', 'barrage', 'pitch', 'descent', 'labyrinth', 'merchant')
 PADDLE = ('matchroom',)
+STREAMS = ('stream', 'seek1', 'seek2', 'seek3', 'seek4')
 STATIONS = tuple('station' + n for n in ('01', '02', '03', '04', '08', '09'))
 CLIENTS = {'SampleLab': PLAYGROUND + SAMPLE, 'Catalog': CATALOG, 'Levels': LEVELS,
            'Events': EVENTS, 'Films': FILMS, 'ContactGame': CONTACT, 'Rigs': RIGS,
            'Playroom': GAMES + ('sequence',), 'Paddle': PADDLE, 'Warriors': ('warriors', 'deformation'),
-           'Stations': ('xr-selection',) + STATIONS}
+           'Stations': ('xr-selection',) + STATIONS, 'Streams': STREAMS}
 PROBES = tuple(name for labels in CLIENTS.values() for name in labels)
 check(len(PROBES) == len(set(PROBES)), 'Duplicate simulator client')
 PROFILES = {name: profile for profile, labels in CLIENTS.items() for name in labels}
@@ -80,6 +81,13 @@ def report_for_input(testing, name):
     build = Path(directory.read_text().strip())
     report = build / 'report.json'
     expected = folder / "Tests" if name.startswith("ui-") else folder
+    if name in STREAMS:
+        if name == 'stream':
+            check(re.fullmatch(r'StreamCase-[a-f0-9]{32}', build.name), 'Unexpected stream run')
+        else:
+            check(build.parent.parent == folder and re.fullmatch(r'SeekCase-[a-f0-9]{32}', build.parent.name)
+                  and build.name == 'Step' + name[-1], 'Unexpected Jobs101 replay ' + name)
+            expected = build.parent
     if name in STATIONS:
         check(build.parent.parent == folder and re.fullmatch(r'Stations-[a-f0-9]{32}', build.parent.name)
               and build.name == name[-2:], 'Unexpected XRI scene ' + name)

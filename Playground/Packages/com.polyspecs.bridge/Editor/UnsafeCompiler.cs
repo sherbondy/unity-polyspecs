@@ -28,6 +28,7 @@ namespace PolySpecs.Editor
                 if(required)throw new NotSupportedException("A memory operation requires an unmanaged element. Found "+type);
                 return null;
             }
+            if(type.Namespace=="Unity.Collections.LowLevel.Unsafe"&&type.Name=="UnsafeList`1")return ListHeader(type);
             try{return StorageLayout(type);}
             catch(NotSupportedException)when(!required){return null;}
         }
@@ -116,7 +117,9 @@ namespace PolySpecs.Editor
         {
             if(t==typeof(RuntimeHelpers)&&name=="get_OffsetToStringData")
                 return RuntimeHelpers.OffsetToStringData.ToString();
-            if(t!=typeof(GCHandle)&&t!=typeof(UnsafeUtility)&&t!=typeof(NativeArrayUnsafeUtility)&&
+            bool containerPointer=TypeKey(t) is "Unity.Collections.LowLevel.Unsafe.NativeListUnsafeUtility"
+                or "Unity.Collections.LowLevel.Unsafe.NativeReferenceUnsafeUtility";
+            if(!containerPointer&&t!=typeof(GCHandle)&&t!=typeof(UnsafeUtility)&&t!=typeof(NativeArrayUnsafeUtility)&&
                 t!=typeof(NativeSliceUnsafeUtility))return null;
             if(!bindings.TryGetValue(TypeKey(t),out var available)||!available.Split(' ').Contains(name))
                 throw new NotSupportedException("Unsupported memory operation "+t.FullName+"."+name);
@@ -127,9 +130,13 @@ namespace PolySpecs.Editor
                 UsesValueContracts=true;
                 return "R.pointers.gc("+Quote(name)+","+self+","+args+")";
             }
-            if(t==typeof(NativeArrayUnsafeUtility)||t==typeof(NativeSliceUnsafeUtility))UsesBuffers=true;
+            if(containerPointer||t==typeof(NativeArrayUnsafeUtility)||t==typeof(NativeSliceUnsafeUtility))UsesBuffers=true;
             if(name=="PinGCArrayAndGetDataAddress")pinArrays=UsesValueContracts=true;
             var types=m.IsGenericMethod?m.GetGenericArguments():Type.EmptyTypes;
+            if(containerPointer&&name=="GetInternalListDataPtrUnchecked"){
+                UsesUnsafeContainers=true;
+                return "R.unsafeContainers.native("+Quote(name)+",null,"+args+","+RawLayout(types[0])+")";
+            }
             if(t==typeof(UnsafeUtility)){
                 if(name=="SizeOf"||name=="AlignOf"||name=="IsBlittable"||name=="IsUnmanaged"||
                     name=="IsValidNativeContainerElementType"||name=="IsNativeContainerType"){
@@ -139,6 +146,11 @@ namespace PolySpecs.Editor
                     return result is bool b?(b?"1":"0"):result.ToString();
                 }
             }
+            // Job wrappers containing native handles are copied as typed values.
+            // Their addresses do not expose raw bytes to native libraries.
+            if(t==typeof(UnsafeUtility)&&name=="AddressOf"&&types.Length==1&&types[0].IsValueType&&
+               Compiles(types[0])&&UnsafeUtility.IsUnmanaged(types[0])&&RawLayout(types[0],false)==null)
+                return "R.pointers.opaque("+values[0]+","+Quote(RuntimeKey(types[0]))+")";
             var layouts=string.Concat(types.Select(x=>","+RawLayout(x)));
             return "R.pointers.utility("+Quote(name)+","+args+layouts+")";
         }

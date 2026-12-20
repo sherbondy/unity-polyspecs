@@ -13,6 +13,10 @@ function polyJobs(M,S){
             h.job=0;
         }
         switch(name){
+            case '.ctor':{const h=done(0);if(self?.$ref)S.write(self,h);return h}
+            case 'GetHashCode':return S.get(self).job|0;
+            case 'ToString':return String(S.get(self).job||0);
+            case 'CheckFenceIsDependencyOrDidSyncFence':return +(a?.$type===type&&b?.$type===type&&a.job<=ticket&&b.job<=ticket);
             case 'Complete':return complete(self);
             case 'CompleteAll':
                 if(args.length===1)S.buffers.toArray(a).forEach(complete);
@@ -79,7 +83,7 @@ function polyJobs(M,S){
         else if(kind==='IJobFilter')filter(id,job,S.get(args[1]),name.includes('Append'),args[2]);
         else{
             const deferred=kind==='IJobParallelForDefer';
-            const n=length(deferred?S.buffers.count(S.get(args[1])):args[1]);
+            const n=length(!deferred?args[1]:args[1]?.$ptr?S.pointers.load(args[1],'Int32'):S.buffers.count(S.get(args[1])));
             const batch=kind==='IJobParallelForBatch';
             const grouped=scheduled&&(deferred||batch||kind==='IJobParallelFor'||name.includes('Parallel'));
             if(grouped&&(!Number.isInteger(args[2])||args[2]<=0))
@@ -93,11 +97,12 @@ function polyJobs(M,S){
         }
         if(scheduled)return done();
     }
-    function execute(id,args){
+    function execute(id,args){return scope(()=>S.run(id,args))}
+    function scope(callback){
         const previous=S.executingJob;
         S.executingJob=true;
-        try{return S.run(id,args)}
+        try{return callback()}
         finally{S.executingJob=previous}
     }
-    return {handle,run,done,execute,init};
+    return {handle,run,done,execute,init,scope};
 }
