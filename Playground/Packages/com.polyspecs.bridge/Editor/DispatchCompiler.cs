@@ -66,6 +66,42 @@ namespace PolySpecs.Editor
             }
         }
 
+        // Some engine subsystems invoke interface slots without a C# call
+        // site. Bind these by the player's actual interface map. A receiver
+        // can be created with new, through AddComponent or by a later scene.
+        readonly HashSet<string> callbackContracts=new HashSet<string>(StringComparer.Ordinal);
+        internal void RequireCallbacks(Type contract)
+        {
+            if(!contract.IsInterface||contract.ContainsGenericParameters)
+                throw new ArgumentException("Expected a closed callback interface.");
+            if(!callbackContracts.Add(TypeKey(contract)))return;
+            foreach(var t in receivers.OrderBy(TypeKey,StringComparer.Ordinal).ToArray())BindCallbacks(t);
+        }
+        void BindCallbacks(Type t)
+        {
+            if(callbackContracts.Count==0)return;
+            foreach(var contract in t.GetInterfaces()){
+                var owner=TypeKey(contract);
+                if(!callbackContracts.Contains(owner))continue;
+                var key=TypeKey(t);
+                var table=types["$callbacks"] as JObject;
+                if(table==null)types["$callbacks"]=table=new JObject();
+                var callbacks=table[key] as JObject;
+                if(callbacks==null)table[key]=callbacks=new JObject();
+                if(callbacks[owner]!=null)continue;
+                var bound=new JObject();
+                callbacks[owner]=bound;
+                var map=t.GetInterfaceMap(contract);
+                for(int i=0;i<map.InterfaceMethods.Length;i++){
+                    var slot=map.InterfaceMethods[i].Name;
+                    var method=map.TargetMethods[i];
+                    if(!ScriptBody(method.DeclaringType))continue;
+                    if(bound[slot]!=null)throw new NotSupportedException("Ambiguous callback "+owner+"."+slot);
+                    bound[slot]=Id(method);
+                }
+            }
+        }
+
         internal bool Observe(Type t)
         {
             t=PlayerType(t);
@@ -118,6 +154,7 @@ namespace PolySpecs.Editor
                     types["$vignette"][key]=Id(map.TargetMethods[i]);
                 }
             }
+            BindCallbacks(t);
             RegisterWebCallbacks(t,key);
             if(types["$dispose"]!=null)RegisterDisposer(t);
             foreach(var slot in slots)Bind(t,slot.Key,(JObject)types["$dispatch"][slot.Value]);
@@ -160,8 +197,8 @@ namespace PolySpecs.Editor
         {
             if(left.Module==right.Module)return left.MetadataToken==right.MetadataToken;
             if(left.Name!=right.Name||Player(left.Module.Assembly)!=Player(right.Module.Assembly))return false;
-            var a=PlayerMethod(left);
-            var b=PlayerMethod(right);
+            var a=PlayerMethod(left,true);
+            var b=PlayerMethod(right,true);
             return a.Module==b.Module&&a.MetadataToken==b.MetadataToken;
         }
 
@@ -196,9 +233,21 @@ namespace PolySpecs.Editor
         {
             var contract=method.DeclaringType;
             if(!contract.IsAssignableFrom(t)){
-                if(!loadedImages.Contains(contract.Assembly))return;
-                contract=EditorType(contract);
-                if(!contract.IsAssignableFrom(t))return;
+                if(loadedImages.Contains(contract.Assembly))contract=EditorType(contract);
+                else if(playerCopies.TryGetValue(contract.Assembly,out var copy)){
+                    // A component added by a package can live in a deferred
+                    // player image while callers still see its Editor contract.
+                    // Match only corresponding closed types, never just names.
+                    if(contract.IsInterface)contract=t.GetInterfaces().FirstOrDefault(i=>
+                        i.Assembly==copy&&SameClosedType(i,method.DeclaringType));
+                    else{
+                        var candidate=t.BaseType;
+                        while(candidate!=null&&(candidate.Assembly!=copy||!SameClosedType(candidate,contract)))
+                            candidate=candidate.BaseType;
+                        contract=candidate;
+                    }
+                }
+                if(contract==null||!contract.IsAssignableFrom(t))return;
             }
             MethodInfo target=null;
             if(contract.IsInterface){
@@ -241,7 +290,7 @@ namespace PolySpecs.Editor
                 method.DeclaringType!=typeof(object)&&!typeof(Exception).IsAssignableFrom(method.DeclaringType)&&
                 !typeof(UnityEngine.Object).IsAssignableFrom(method.DeclaringType)&&
                 !(method.DeclaringType.IsInterface&&(method.DeclaringType.Assembly==typeof(UnityEngine.UI.Graphic).Assembly||
-                    method.DeclaringType==typeof(IComparable)||
+                    method.DeclaringType==typeof(IComparable)||TypeKey(method.DeclaringType)=="XR.Interaction.Toolkit.Transformers.IXRGrabTransformer"||
                     method.DeclaringType.Namespace is "System.Collections" or "System.Collections.Generic")))return fallback;
             var id=VirtualSlot(method);
             var self=method.DeclaringType==typeof(object)||method.DeclaringType.IsInterface?"R.receiver("+receiver+")":receiver;

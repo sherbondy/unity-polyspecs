@@ -1,0 +1,12 @@
+.xr-lab [data-xr-result]{margin-top:4px;color:#8df5c9;overflow-wrap:anywhere}
+.xr-lab .ar-time b{overflow-wrap:anywhere}
+.xr-readings{display:grid;gap:5px;margin:13px 0 15px;font:500 12.5px/1.6 var(--mono)}
+.xr-lab .gl-legend span:last-child{margin-left:0}
+.xr-lab .gl-links{padding-top:12px;border-top:1px solid #303b52}
+.xr-lab .gl-map text{font-family:var(--mono);font-weight:500}
+@container (max-width:410px){
+    .xr-lab .gl-fields{grid-template-columns:minmax(0,1fr)}
+    .xr-lab .gl-links a{margin-left:0}
+    .xr-lab .gl-map text{font-size:19px}
+    .xr-lab .gl-scrub{gap:7px}
+}

@@ -71,8 +71,14 @@ namespace PolySpecs.Editor
             if(swap)foreach(var pair in panelPrograms)
                 if(pair.Value!=null&&!panelReferences.ContainsKey(pair.Key.Item1))
                     panelReferences.Add(pair.Key.Item1,pair.Key.Item1.name);
+            // An unlit material referenced by a script may be used for
+            // both a mesh and an Image. Retain both vertex layouts.
+            if(swap&&data["ui"]!=null)
+                foreach(var pair in spatialPrograms)
+                    if(pair.Value!=null&&!pair.Value.forward&&!panelReferences.ContainsKey(pair.Key))
+                        panelReferences.Add(pair.Key,pair.Key.name);
             if(panelReferences.Count==0)return;
-            bool individual=panelSlots.Any(s=>!s.batch),batch=panelSlots.Any(s=>s.batch);
+            bool individual=panelSlots.Any(s=>!s.batch)||swap&&data["ui"]!=null,batch=panelSlots.Any(s=>s.batch);
             foreach(var pair in panelReferences){
                 if(!swap&&panelPrograms.Any(p=>p.Key.Item1==pair.Key))continue;
                 if(individual||!batch)PanelProgram(pair.Key,false,pair.Value);
@@ -112,6 +118,22 @@ namespace PolySpecs.Editor
                 report.Warn("PS170",path,asset.name+" translated to a Lens material. Compare noise, lighting, normals and precision in Preview."+notes);
             }
             return shader;
+        }
+
+        // Graphic has its own tint, sprite and canvas batching lifecycle.
+        // Keep its shader parameters on an independent material slot, just
+        // as SpriteRenderer does. Never replace its generated UI geometry.
+        void CaptureGraphicShader(UnityEngine.UI.Graphic graphic,JObject node,string path)
+        {
+            var mat=graphic.material;
+            if(!mat||!mat.shader||mat==graphic.defaultMaterial)return;
+            var shader=PanelProgram(mat.shader,false,path);
+            if(shader==null)return;
+            panelSlots.Add((node,mat,false,path));
+            node["paint"]=PanelPaint(mat,path);
+            node["shader"]=shader.id;
+            if(shader.UsesScene)node["readsBackdrop"]=true;
+            if(shader.UsesLighting)node["lit2D"]=true;
         }
 
         void CapturePanelShader(Renderer renderer,JObject node,string path)

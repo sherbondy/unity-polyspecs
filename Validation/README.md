@@ -140,7 +140,7 @@ Review [the results](unity67-library/results.json) before retiring any private b
 
 ### Verify binding evidence in Unity 6.7
 
-The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 78 [engine and gameplay tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground`, `SampleLab`, `Catalog`, `Levels`, `Events`, `Films`, `ContactGame`, `Rigs`, `Playroom` and `Paddle`. Run [ApiInventory](Editor/ApiInventory.cs) in `SampleLab`, `Catalog`, `Levels`, `Events`, `Films`, `ContactGame`, `Rigs`, `Playroom` and `Paddle` with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in all ten inventory projects, including `CompatLab`.
+The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 87 [engine and gameplay tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground`, `SampleLab`, `Catalog`, `Levels`, `Events`, `Films`, `ContactGame`, `Rigs`, `Playroom`, `Paddle`, `Stations` and `Warriors`. Run [ApiInventory](Editor/ApiInventory.cs) in `SampleLab`, `Catalog`, `Levels`, `Events`, `Films`, `ContactGame`, `Rigs`, `Playroom`, `Paddle`, `Stations` and `Warriors` with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in all twelve inventory projects, including `CompatLab`.
 
 ```sh
 python3 -B tools/binding-evidence67.py --record LAB UNITY67
@@ -649,6 +649,38 @@ Open `$BUILD/Project/PolySpecs.esproj` in Lens Studio. Run the following for eac
 node tools/accept.mjs "$BUILD/Project" "$LABEL" "$REQUIRED" "$WAIT_FOR" 105000
 node --test tests/scene-evidence.test.mjs
 ```
+
+## XR Interaction Toolkit Examples
+
+Start with [the six exercises](../Manual/Stations.md) for controls and reach. Use Unity 6000.7.1f1 on macOS with the standalone player target, URP 17.7, Input System 6.7, a clean batch Editor, signing enabled and the installed bridge. Keep private projects and exports outside version control. The two [6.7 source upgrades](../tools/upgrade-fixture.mjs) below run before the first Unity import. They verify the original and resulting C# hashes. Omit `--apply` to validate the migration without changing a file.
+
+1. Check out the [pinned examples](https://github.com/Unity-Technologies/XR-Interaction-Toolkit-Examples/tree/881f7e197c7b0958621ebd1a05f249bbe254d36f) at `.work/Unity67/Stations`. Run `node tools/upgrade-fixture.mjs Stations --apply`. This migrates the key collection in Keychain to EntityId. Keep the supplied samples. Use XR Interaction Toolkit 3.7.0, XR Hands 1.10.0, OpenXR 1.16.1, XR Management 4.5.4 and the installed PolySpecs XR package. The [source manifest](stations.lock.json) pins 547 files, including the material imports made by Unity.
+2. Copy [StationsBuild.cs](Editor/StationsBuild.cs) to the project's `AgentScripts` folder. After import, run `node tools/station-measures.mjs --prepare` at the repository root. It verifies the files and installs the six pose sequences in the project's `Inputs` folder. Set `PROJECT` to the absolute project path and use `unity command --project-path "$PROJECT" script eval --result-only -- --file AgentScripts/StationsBuild.cs --timeout 625`. Each scene gets a temporary rig placement and scale. The exporter checks the scene bytes after the build.
+3. Open one exported project at a time in Lens Studio. With `N=04`, run `node tools/accept.mjs "$(cat "$PROJECT/Builds/latest-station$N.txt")/Project" "station$N" "Station $N | " "Station $N | " 143000` from the repository. Repeat with 01, 02, 03, 08 and 09. Close each preview when finished. Run `node tools/station-measures.mjs` and `node --test tests/station-receipts.test.mjs` to check the inputs, outcomes and timings. Each input stores frame, hand slot, camera-relative x, y and z in millimetres, pinch state and roll. These checks measure scripted tasks in the Simulator.
+4. For a physical test, run `node tools/station-measures.mjs --clear-inputs`, then `node tools/station-measures.mjs --live`. Repeat the Unity export. Use the **new directory returned by Unity**. The latest-station pointers deliberately stay on the recorded builds. Confirm signature verification and that the reports omit the usage ID. Check reach, hand loss and sustained timing on the glasses.
+
+### Compare selection and skinned mesh data
+
+Use a separate run for each row. Install the two C# clients from [Runtime](Runtime) in the named Assets folder and the JavaScript file from [Interop](Interop) in `Inputs`. Copy the exporter from [Editor](Editor) into `AgentScripts` under the name given. Use the same batch command as above with that exporter. It builds the Lens and a matching macOS player from one temporary scene.
+
+| Project and label | Runtime files | Exporter and destination | Observer | Player |
+| --- | --- | --- | --- | --- |
+| Stations · xr-selection | SelectionCases / SelectionTrial.cs and SelectionCapture.cs | GrabSelectionTrials.cs → SelectionExport.cs | GrabSelectionTrace.js → SelectionTrace.js | Selection.app |
+| Warriors · deformation | SkinCases / DeformationTrial.cs and SkinCapture.cs | DeformationTrials.cs → SkinExport.cs | SkinTrace.js | Skin.app |
+
+Run the executable under the player's `Contents/MacOS` with `-batchmode -force-metal -noaudio -logFile "$RUN/capture.log"`, where `RUN` is the absolute directory containing the app. Keep the binary `selection.values` or `skin.values` alongside the log. Move the clients and their enclosing folder to `AgentScripts` before the original scene tests. Keep a single copy of each folder. For each row, open `$RUN/Project` and use the command below. Set `LABEL` to the row's label and `MARKER` to `Selection | 145 checks, 1382 measurements PASS` or `Deformation | 221 checks, 5390 measurements PASS`.
+
+```sh
+node tools/accept.mjs "$RUN/Project" "$LABEL" "$MARKER" "$MARKER" 99000
+node --test tests/station-receipts.test.mjs tests/character-receipts.test.mjs
+```
+
+### Compare Warriors with a macOS player
+
+1. Copy `InputSystem_Warriors_Project` from [the selected revision](https://github.com/UnityTechnologies/InputSystem_Warriors/tree/b7945bd71c7d47cc1876dd1d046c811fa3a311a4) into `.work/Unity67/Warriors`. Use Cinemachine 2.10.5. Run `node tools/upgrade-fixture.mjs Warriors --apply` to port its Kawase render pass to Render Graph. Include the missing `TMPro.cginc` and `TMPro_Properties.cginc` from TMP Essential Resources. The [manifest](warriors.lock.json) identifies the exact inputs. The migration affects one render feature. All 24 other C# files remain unchanged.
+2. In the private project, place [CharacterPlayer](Editor/CharacterPlayer.cs), [CharacterCapture](Runtime/CharacterCapture.cs) and [WarriorsTrials](Editor/WarriorsTrials.cs) under `AgentScripts` and [WarriorsTrace](Interop/WarriorsTrace.js) in `Inputs`. Also copy `CharacterCapture.cs` into Assets for the reference build only. Run the CharacterPlayer exporter as above. Remove the temporary Assets copy from the private project before exporting the Lens.
+3. Under the returned `Warrior-…` directory, create `Record-badges`. Set `OUT` to its absolute path. Run the macOS player with `-force-metal -screen-fullscreen 0 -screen-width 800 -screen-height 450 -polyMeasureCharacter "$OUT" -logFile "$OUT/Player.log"`. Wait for `Character comparison complete`. Save the path relative to Builds, including `/Record-badges`, in `Inputs/character-source.txt`.
+4. Run WarriorsTrials. Open the exported `00/Project` in Lens Studio. Set `MARKER="Warriors | 144 updates, 25 poses captured"` and run `node tools/accept.mjs "$RUN/00/Project" warriors "$MARKER" "$MARKER" 127000` with `RUN` set to the returned Pilot directory. The [comparison](../tools/warrior-measures.mjs) checks character movement, the player label and 83,050 vertex samples. It does not test the whole game or verify the final postprocessed image.
 
 ## Two-handed games
 

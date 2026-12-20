@@ -7,6 +7,9 @@ import {libraryPairs} from './library-pairs.mjs';
 import {playthroughNote} from './playthroughs.mjs';
 import {cameraNote} from './rig-evidence.mjs';
 import {verifyViews} from './view-measures.mjs';
+import {verifyStation} from './station-measures.mjs';
+import {verifySamples} from './player-measures.mjs';
+import {verifyWarriors} from './warrior-measures.mjs';
 import {verifySequence} from './sequence-evidence.mjs';
 import {verifySceneOrder} from './scene-order.mjs';
 import {flightNote} from './flight.mjs';
@@ -59,6 +62,23 @@ function runner(label,{rows,totals:t}){
     assert.equal(t.matched,matched);
     assert.equal(t.percent,Math.round(1000*matched/t.total)/10);
     return '| '+label+' | '+matched+' / '+t.total+' ('+t.percent+'%) | '+(t.ran-matched)+' | '+t.blocked+' | '+(t.unavailable??0)+' |';
+}
+// Keep direct measurements separate from game-specific success conditions.
+export function interactionNote(){
+    const xr=verifySamples(read('Validation/simulator/xr-selection.json'));
+    const skin=verifySamples(read('Validation/simulator/deformation.json'));
+    const warrior=verifyWarriors(read('Validation/simulator/warriors.json'));
+    const scenes=['01','02','03','04','08','09'].map(id=>verifyStation(read('Validation/simulator/station'+id+'.json')));
+    const sum=name=>scenes.reduce((total,row)=>total+row[name],0);
+    const fps=scenes.map(r=>r.fps);
+    return 'Six [XR Examples](Stations.md#follow-the-hands) completed '+sum('checks')+' interaction checks in '+
+        number(sum('frames'))+' Simulator frames. The runs averaged '+Math.min(...fps).toFixed(2)+' to '+
+        Math.max(...fps).toFixed(2)+' fps. The [XRI comparison](../Validation/simulator/xr-selection.json) checked '+
+        number(xr.count)+' measurements against the Unity macOS player. These replays used generated input.'+
+        '\n\n[Warriors](Animation.md#test-an-optimized-character) matched '+warrior.matched+' of '+warrior.compared+
+        ' updates. Of '+number(warrior.vertexSamples)+' sampled vertex positions, '+number(warrior.withinMillimetre)+
+        ' were within 1 mm of Unity. The run averaged '+warrior.fps.toFixed(2)+' fps. A separate '+
+        '[mesh comparison](../Validation/simulator/deformation.json) checked '+number(skin.count)+' measurements.';
 }
 export function targetSummary(version,edit,play,arcade){
     matchingEditor([edit,play,...arcade],version);
@@ -211,7 +231,7 @@ export function checkSummary(write=false){
     const version=read('Playground/Packages/com.polyspecs.bridge/package.json').version;
     const parity=read('Validation/parity.json');
     const target=targetSummary(editorOf(),read('Validation/edit-mode.json'),read('Validation/play-mode.json'),read('Validation/arcade.json'));
-    const expected=releaseSummary(version,parity,read('Validation/unity67-library/results.json'),target+'\n\n'+playerNote()+'\n\n'+playthroughNote()+'\n\n'+cameraNote()+'\n\n'+routeNote()+'\n\n'+flightNote());
+    const expected=releaseSummary(version,parity,read('Validation/unity67-library/results.json'),target+'\n\n'+interactionNote()+'\n\n'+playerNote()+'\n\n'+playthroughNote()+'\n\n'+cameraNote()+'\n\n'+routeNote()+'\n\n'+flightNote());
     const usagePath='Manual/Usage.md',usage=readFileSync(usagePath,'utf8');
     const survey=inventorySummary(usageSummary(usage,parity),read('Validation/bindings67.json').programs,
         read('Validation/unity67-library/declarations.json').packages);

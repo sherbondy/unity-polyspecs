@@ -228,10 +228,50 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/games/');
+        assert.equal(await feature.getAttribute('href'),'/xr-examples/#follow-the-hands');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
+        const xr=one('[data-xr-lab]'),field=name=>xr.locator('[data-xr-'+name+']');
+        await field('map').locator('path').first().waitFor();
+        assert.equal(page.url(),origin+'/xr-examples/#follow-the-hands');
+        assert.equal(await field('selected').inputValue(),'08');
+        assert.equal(await field('values').locator('div').count(),2);
+        await snap('xr-claw',xr);
+        const ids=await field('selected').locator('option').evaluateAll(xs=>xs.map(x=>x.value));
+        assert.deepEqual(ids.sort(),['01','02','03','04','08','09']);
+        let checks=0;
+        for(const id of ids){
+            const proof='/reports/station'+id+'.json';
+            const {comparison}=JSON.parse(readFileSync(join(root,proof)));
+            await field('selected').selectOption(id);
+            assert.equal(await field('proof').getAttribute('href'),proof);
+            for(const [view,horizontal,vertical] of [['side','Forward','Up'],['top','Right','Forward'],['front','Right','Up']]){
+                await field('plane').selectOption(view);
+                const labels=await field('map').locator('text').allTextContents();
+                assert.deepEqual(labels.slice(0,2),['↑ '+vertical,horizontal+' →']);
+            }
+            await field('step').press('Home');
+            assert(await field('prev').isDisabled());
+            for(const [,order,frame,label] of comparison.checks){
+                if(order===2)await field('next').click();
+                else if(order>2)await field('step').press('ArrowRight');
+                assert.equal(await field('title').textContent(),label);
+                assert.equal(await field('index').textContent(),'Check '+order+' of '+comparison.checks.length);
+                assert.equal(await field('map').locator('text').last().textContent(),'Frame '+frame);
+                const invalid=await field('map').evaluate(node=>/NaN|Infinity|undefined/.test(node.outerHTML));
+                assert(!invalid);
+                const hands=await field('values').locator('div').allTextContents();
+                assert.equal(hands.length,new Set(comparison.input.filter(r=>r[0]<=frame).map(r=>r[1])).size);
+                checks++;
+            }
+            assert(await field('next').isDisabled());
+            await field('prev').click();
+            assert.equal(await field('step').inputValue(),String(comparison.checks.length-1));
+            await snap('xr-'+id,xr);
+        }
+        assert.equal(checks,62);
+        await go('/games/');
         const game=one('[data-game-lab]');
         await game.locator('.gl-gem.gl-here').waitFor();
         assert.equal(page.url(),origin+'/games/');

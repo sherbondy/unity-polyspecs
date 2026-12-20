@@ -390,13 +390,13 @@ namespace PolySpecs.Editor
             if(!typeof(ISerializationCallbackReceiver).IsAssignableFrom(t))return;
             var map=t.GetInterfaceMap(typeof(ISerializationCallbackReceiver));
             for(int i=0;i<map.InterfaceMethods.Length;i++)
-                if(map.InterfaceMethods[i].Name=="OnAfterDeserialize"&&scripts.Contains(map.TargetMethods[i].DeclaringType.Assembly))
+                if(map.InterfaceMethods[i].Name=="OnAfterDeserialize"&&ScriptBody(map.TargetMethods[i].DeclaringType))
                     hooks["$after"]=Id(map.TargetMethods[i]);
         }
 
         internal void Register(Type t)
         {
-            bool ordinary=!ARPackage(t);
+            bool ordinary=!ARPackage(t)&&!Implements(t);
             IncludeModule(t.Assembly,ordinary);
             if(ordinary)scripts.Add(t.Assembly);
             t=PlayerType(t);
@@ -442,7 +442,7 @@ namespace PolySpecs.Editor
             foreach(var routine in namedRoutines)RegisterReceiver(t,routine,true);
             if(dynamicRoutines)RegisterDynamicReceivers(t,true);
             RegisterAnimationNames(t);
-            for(var c=t;c!=null && c!=typeof(MonoBehaviour)&&c!=typeof(ScriptableObject)&&(scripts.Contains(c.Assembly)||ARManaged(c));c=c.BaseType)
+            for(var c=t;c!=null && c!=typeof(MonoBehaviour)&&c!=typeof(ScriptableObject)&&(ScriptBody(c)||ARManaged(c));c=c.BaseType)
                 foreach(var m in c.GetMethods(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.DeclaredOnly)
                     .Where(m=>Hooks.Contains(m.Name)||IncludeGizmos&&
                         (m.Name=="OnDrawGizmos"||m.Name=="OnDrawGizmosSelected")&&m.GetParameters().Length==0)
@@ -500,10 +500,11 @@ namespace PolySpecs.Editor
         {
             if(names.Length==0)return;
             type=PlayerType(type);
+            if(Implements(type))boundary=PlayerType(boundary);
             var hooks=types[TypeKey(type)];
             foreach(var method in type.GetMethods(Instance)){
                 if(!method.IsVirtual||!names.Contains(method.Name)||method.DeclaringType==boundary||
-                   !boundary.IsAssignableFrom(method.DeclaringType)||!scripts.Contains(method.DeclaringType.Assembly))continue;
+                   !boundary.IsAssignableFrom(method.DeclaringType)||!ScriptBody(method.DeclaringType))continue;
                 var baseMethod=method.GetBaseDefinition();
                 if(baseMethod==method||!baseMethod.DeclaringType.IsAssignableFrom(boundary))continue;
                 var key="$"+method.Name;
@@ -530,7 +531,7 @@ namespace PolySpecs.Editor
             index=Id(player);
             return true;
         }
-        internal bool IsGameMethod(MethodInfo method)=>scripts.Contains(method.DeclaringType.Assembly);
+        internal bool IsGameMethod(MethodInfo method)=>ScriptBody(method.DeclaringType);
         internal int RegisterCallback(MethodInfo m)
         {
             if(m.IsStatic)EnsureInitializer(m.DeclaringType);
@@ -641,7 +642,7 @@ namespace PolySpecs.Editor
                     case OperandType.ShortInlineVar:x=(int)r.ReadByte();break;
                     case OperandType.InlineVar:x=(int)r.ReadUInt16();break;
                     case OperandType.InlineString:x=m.Module.ResolveString(r.ReadInt32());break;
-                    case OperandType.InlineMethod:x=m.Module.ResolveMethod(r.ReadInt32(),context,args);break;
+                    case OperandType.InlineMethod:x=ResolveCall(m.Module,r.ReadInt32(),context,args);break;
                     case OperandType.InlineField:x=m.Module.ResolveField(r.ReadInt32(),context,args);break;
                     case OperandType.InlineType:x=m.Module.ResolveType(r.ReadInt32(),context,args);break;
                     case OperandType.InlineTok:{
@@ -775,6 +776,7 @@ namespace PolySpecs.Editor
         {
             var body=method.GetMethodBody()??throw new NotSupportedException("No managed method body");
             var il=Read(method,body);
+            SelectManagedBurst(method,il);
             SelectBackend(il,body);
             bool memory=AddressMethod(method)||body.LocalVariables.Any(v=>v.IsPinned||v.LocalType.IsPointer)||
                 il.Any(i=>i.code=="localloc"||i.code=="initblk"||i.code=="cpblk"||
@@ -1758,6 +1760,7 @@ namespace PolySpecs.Editor
                 StorageCall(m);
             CubeOperation(type,name);
             SpriteOperation(type,name);
+            SkinOperation(type,name);
             if(type=="Sprite"&&name=="GetPhysicsOutline"&&m.GetParameters().Length==1||
                 type=="ImageConversion"&&name=="LoadImage"&&m.GetParameters().Any(p=>p.ParameterType.IsByRefLike))
                 UsesSpans=true;
@@ -2445,7 +2448,7 @@ namespace PolySpecs.Editor
             if(type=="AddressableAssets.AssetReferenceT`1"||type=="ResourceManagement.AsyncOperations.AsyncOperationHandle`1")
                 typeArgument=Quote(TypeKey(t.GetGenericArguments()[0]));
             if(playableType!=null)typeArgument=Quote(playableType);
-            if(type=="UIElements.BindingId"&&name=="op_Implicit")typeArgument=Quote(TypeKey(((MethodInfo)m).ReturnType));
+            if((type=="UIElements.BindingId"||type=="RenderingLayerMask")&&name=="op_Implicit")typeArgument=Quote(TypeKey(((MethodInfo)m).ReturnType));
             if((type=="Unity.Properties.PropertyContainer"||type=="UIElements.ConverterGroup"||type=="UIElements.ConverterGroups")&&m.IsGenericMethod)
                 typeArgument=Quote(string.Join("|",m.GetGenericArguments().Select(TypeKey)));
             if(type.StartsWith("XR.Interaction.Toolkit.Inputs.Readers.",StringComparison.Ordinal)&&t.IsGenericType)

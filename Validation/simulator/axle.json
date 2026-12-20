@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.axle",
-  "packageSha256": "6681aca3efecaebba32acaa6e5f16a6972de2591c59d5ed1803cac2486676cf7",
-  "scriptSha256": "3f167abb342e453febff5b0f312377b59aadcf13c007d4321998a29dd5b5ce48",
-  "packageBytes": 1653793,
+  "packageSha256": "1ae64d4ba3186273f520c370281f8f4e1cfb5e58417144afc2694f2cac5b3007",
+  "scriptSha256": "b1d7b5250fe95657ef7abe743a65064eb31e3e0acfed995b28a1e36d5c0d41b0",
+  "packageBytes": 1660369,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -24,7 +24,7 @@
     "Axle | 97 checks, 882 measurements PASS"
   ],
   "usage": {
-    "id": "01dd66d10ea7488fd8ca0822614e334c69b9d76c335b76a342400672515e8026",
+    "id": "e01c28c80b1fcab228b17521ded7802285caf4c86da6e095cb41e736ebfe1f4d",
     "slots": 74,
     "methods": 10,
     "bits": "/////////////Q8=",

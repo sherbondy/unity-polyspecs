@@ -85,9 +85,11 @@ namespace PolySpecs.Editor
             if(t.parent&&templates.Contains(t.parent))templates.Add(t);
             ids[t]=live?LiveObjectIds.Get(t.gameObject,true):objects.Count+1;
             objects.Add(t);
-            if(Standalone&&!scripts.UsesOverrides&&t.TryGetComponent<Animator>(out var animator)&&
-                animator.runtimeAnimatorController&&!uniqueControllers.Add(animator.runtimeAnimatorController))
-                scripts.RequireControllers();
+            if(Standalone&&t.TryGetComponent<Animator>(out var animator)){
+                RecoverHierarchy(animator);
+                if(!scripts.UsesOverrides&&animator.runtimeAnimatorController&&!uniqueControllers.Add(animator.runtimeAnimatorController))
+                    scripts.RequireControllers();
+            }
             for(int i=0;i<t.childCount;i++)Visit(t.GetChild(i));
         }
         internal int Id(Transform t)=>t && ids.TryGetValue(t,out var id)?id:0;
@@ -230,6 +232,18 @@ namespace PolySpecs.Editor
                 for(int j=0;j<32;j++)if(!Physics.GetIgnoreLayerCollision(i,j))allowed3D[i]|=1<<j;
             }
             data["layers"]=layers;
+#if UNITY_6000_7_OR_NEWER
+            // Rendering layers, physics layers and XRI interaction layers
+            // are independent tables. Defined values are bit masks, not
+            // sequential indices. Preserve gaps and custom layer names.
+            data["renderingLayers"]=new JObject{
+                {"names",new JArray(RenderingLayerMask.GetDefinedRenderingLayerNames())},
+                {"values",new JArray(RenderingLayerMask.GetDefinedRenderingLayerValues())},
+                {"last",RenderingLayerMask.GetLastDefinedRenderingLayerIndex()},
+                {"count",RenderingLayerMask.GetRenderingLayerCount()},
+                {"defaultMask",RenderingLayerMask.defaultRenderingLayerMask.value},
+                {"mask",RenderingLayerMask.GetDefinedRenderingLayersCombinedMaskValue()}};
+#endif
             if(allowed3D.Any(i=>i!=-1))data["matrix"]=new JArray(allowed3D);
             if(allowed2D.Any(i=>i!=-1))data["matrix2D"]=new JArray(allowed2D);
             data["nodes"]=new JArray();
@@ -1115,7 +1129,26 @@ namespace PolySpecs.Editor
                 if(sr.spriteSortPoint==SpriteSortPoint.Pivot)n["sortPivot"]=true;
                 n["flipX"]=sr.flipX;n["flipY"]=sr.flipY;n["order"]=sr.sortingOrder;
             }
-            else if(renderer is SkinnedMeshRenderer sk&&sk.sharedMesh)Skin(n,sk,path);
+            else if(renderer is SkinnedMeshRenderer sk){
+                if(!sk.skinnedMotionVectors)n["skinMotion"]=false;
+                if(sk.forceMatrixRecalculationPerRender)n["skinForce"]=true;
+                if(sk.vertexBufferTarget!=GraphicsBuffer.Target.Vertex)n["skinTarget"]=(int)sk.vertexBufferTarget;
+                var shaderUser=sk.GetShaderUserValue();
+                if(shaderUser!=0)n["shaderUser"]=shaderUser;
+                if(sk.sharedMesh)Skin(n,sk,path);
+                else{
+                    n["kind"]="SkinnedMeshRenderer";
+                    var surfaces=new JArray();
+                    foreach(var mat in sk.sharedMaterials)surfaces.Add(assets.Surface(mat,path));
+                    if(surfaces.Count==0)surfaces.Add(assets.Surface(null,path));
+                    n["parts"]=surfaces;
+                    if(sk.quality!=SkinQuality.Auto)n["skinQuality"]=(int)sk.quality;
+                    if(sk.updateWhenOffscreen)n["updateOffscreen"]=true;
+                    var bones=sk.bones.Select(b=>Id(b)).ToArray();
+                    if(bones.Length>0||sk.rootBone)n["skin"]=new JObject{
+                        {"bones",new JArray(bones)},{"root",Id(sk.rootBone)}};
+                }
+            }
             else if(renderer is MeshRenderer mr)
             {
                 go.TryGetComponent<MeshFilter>(out var mf);
@@ -1665,6 +1698,9 @@ namespace PolySpecs.Editor
                     {"fadeTransitionWidth",lod.fadeTransitionWidth},{"renderers",lodRenderers}};
             }
             if(value is LayerMask mask)return mask.value;
+#if UNITY_6000_7_OR_NEWER
+            if(value is RenderingLayerMask renderingMask)return renderingMask.value;
+#endif
             if(value is ContactFilter2D filter){
                 data["queries2D"]=true;
                 return new JObject{{"$type","ContactFilter2D"},{"$struct",true},

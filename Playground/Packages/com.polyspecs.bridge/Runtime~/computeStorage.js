@@ -21,6 +21,49 @@ function polyComputeStorage(S){
         used+=bytes;
         return {$type:type,$gpuBuffer:true,id:++next,count,stride,flags,mode,data,counter,view:new DataView(data.buffer)};
     }
+    // Both Mesh and Sprite expose the same sparse stream. A PerShape
+    // record starts with its vertex, a PerVertex record with its frame.
+    // Offsets are words (including the table), not byte or vertex indices.
+    function blendBuffer(total,frames,layout){
+        if(layout!==0&&layout!==1)fail('Invalid blend shape buffer layout');
+        let n=0;
+        for(const frame of frames)n+=frame.ids?frame.ids.length:frame.length/10;
+        if(!n)fail('Cannot access an empty blend shape buffer');
+        const header=layout?total+1:0,words=header+10*n;
+        if(!Number.isSafeInteger(words)||words>max/4)
+            fail('Blend buffer exceeds 16 MiB','System.OutOfMemoryException');
+        const data=new Uint8Array(words*4),u=new Uint32Array(data.buffer),f=new Float32Array(data.buffer);
+        const offsets=layout?new Uint32Array(total):null;
+        if(layout){
+            for(const row of frames){
+                if(row.ids)for(const id of row.ids)offsets[id]+=10;
+                else for(let j=0;j<row.length;j+=10)offsets[row[j]]+=10;
+            }
+            let at=header;
+            for(let i=0;i<total;i++){
+                const size=offsets[i];
+                u[i]=offsets[i]=at;
+                at+=size;
+            }
+            u[total]=at;
+        }
+        let next=0;
+        for(let k=0;k<frames.length;k++){
+            const frame=frames[k],split=!!frame.ids;
+            const values=split?frame.values:frame;
+            const count=split?frame.ids.length:values.length/10;
+            for(let i=0;i<count;i++){
+                const vertex=split?frame.ids[i]:values[i*10];
+                const offset=layout?offsets[vertex]:next;
+                u[offset]=layout?k:vertex;
+                const from=split?i*9:i*10+1;
+                for(let j=0;j<9;j++)f[offset+1+j]=values[from+j];
+                if(layout)offsets[vertex]+=10;
+                else next+=10;
+            }
+        }
+        return {data,flags:16,stride:layout?4:40,live:true};
+    }
     function meshBuffer(owner){
         if(owner.id==null)owner.id=++next;
         const {data,id,stride,flags}=owner;
@@ -122,5 +165,5 @@ function polyComputeStorage(S){
         }
         fail('Unknown buffer operation '+name,'System.NotSupportedException');
     }
-    return {call,release,transfer,meshBuffer,requireBuffer,copyCounter,raw,counter,get allocated(){return used}};
+    return {call,release,transfer,blendBuffer,meshBuffer,requireBuffer,copyCounter,raw,counter,get allocated(){return used}};
 }

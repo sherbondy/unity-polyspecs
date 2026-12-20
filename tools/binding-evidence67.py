@@ -31,9 +31,11 @@ RIGS = ('windows', 'sky', 'axle', 'drive', 'crew', 'magnets', 'hierarchy', 'dura
 # profiles. Source assembly inventories may share declarations.
 GAMES = ('stars', 'barrage', 'pitch', 'descent', 'labyrinth', 'merchant')
 PADDLE = ('matchroom',)
+STATIONS = tuple('station' + n for n in ('01', '02', '03', '04', '08', '09'))
 CLIENTS = {'SampleLab': PLAYGROUND + SAMPLE, 'Catalog': CATALOG, 'Levels': LEVELS,
            'Events': EVENTS, 'Films': FILMS, 'ContactGame': CONTACT, 'Rigs': RIGS,
-           'Playroom': GAMES + ('sequence',), 'Paddle': PADDLE}
+           'Playroom': GAMES + ('sequence',), 'Paddle': PADDLE, 'Warriors': ('warriors', 'deformation'),
+           'Stations': ('xr-selection',) + STATIONS}
 PROBES = tuple(name for labels in CLIENTS.values() for name in labels)
 check(len(PROBES) == len(set(PROBES)), 'Duplicate simulator client')
 PROFILES = {name: profile for profile, labels in CLIENTS.items() for name in labels}
@@ -44,7 +46,7 @@ def source_project(name):
 
 
 def identifier(name):
-    return name.removeprefix('ui-').removeprefix('transport-').removeprefix('replay-')
+    return name.removeprefix('ui-').removeprefix('transport-').removeprefix('replay-').removeprefix('xr-')
 
 
 def provenance():
@@ -53,10 +55,16 @@ def provenance():
                    libraries['hash_file'](ROOT / 'Validation/unity67-library/declarations.json')])
 
 
+def package_id(name):
+    if name in STATIONS:
+        return 'dev.polyspecs.stations.s' + name[-2:]
+    return 'dev.polyspecs.tests.' + identifier(name).replace('-', '')
+
+
 def records():
     for name in PROBES:
         proof = read(ROOT / 'Validation/simulator' / (name + '.json'))
-        check(proof['unity'] == '6000.7.1f1' and proof['packageId'] == 'dev.polyspecs.tests.' + identifier(name).replace('-', '')
+        check(proof['unity'] == '6000.7.1f1' and proof['packageId'] == package_id(name)
               and proof['packageSha256'] == audit['proof_id'](name) and proof['warningCount'] == 0,
               'Check input receipt ' + name)
         yield name, proof
@@ -72,7 +80,11 @@ def report_for_input(testing, name):
     build = Path(directory.read_text().strip())
     report = build / 'report.json'
     expected = folder / "Tests" if name.startswith("ui-") else folder
-    if name in GAMES or name in PADDLE:
+    if name in STATIONS:
+        check(build.parent.parent == folder and re.fullmatch(r'Stations-[a-f0-9]{32}', build.parent.name)
+              and build.name == name[-2:], 'Unexpected XRI scene ' + name)
+        expected = build.parent
+    if name in GAMES or name in PADDLE or name == 'warriors':
         check(re.fullmatch(r'Pilot-[a-f0-9]{32}', build.parent.name) and build.parent.parent == folder
               and re.fullmatch(r'[0-9]{2}', build.name), 'Unexpected game run ' + name)
         expected = build.parent

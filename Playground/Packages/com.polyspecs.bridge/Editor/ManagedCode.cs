@@ -16,7 +16,7 @@ namespace PolySpecs.Editor
         internal void CaptureTypes(Action capture)
         {
             var previous = Format.compiled;
-            try { Format.compiled=scripts;capture(); }
+            try { Format.compiled=ScriptBody;capture(); }
             finally { Format.compiled=previous; }
         }
 
@@ -39,9 +39,50 @@ namespace PolySpecs.Editor
         // Lower their IL directly when their storage is serializable managed
         // fields, and no native representation is registered for the type.
         readonly Dictionary<Type,bool> recordTypes = new Dictionary<Type,bool>();
+        // A package can own both a native-facing subsystem and ordinary
+        // gameplay components derived from it. Compile the requested bodies
+        // from its player image without making every type in the assembly a
+        // managed script. This keeps references, events and engine objects at
+        // the same bridge boundary used by application-authored subclasses.
+        readonly HashSet<Type> implementations=new HashSet<Type>();
+        readonly HashSet<Type> implementationFamilies=new HashSet<Type>();
+        void IncludeType(Type t)
+        {
+            implementations.Add(t);
+            if(t.IsGenericType)implementationFamilies.Add(t.GetGenericTypeDefinition());
+        }
+        internal void IncludeImplementation(params Type[] types)
+        {
+            foreach(var type in types){
+                if(type==null||type.IsByRef||type.IsPointer||type.IsArray||type.IsInterface||
+                    type.ContainsGenericParameters)throw new ArgumentException("Expected a concrete player implementation.");
+                if(implementations.Contains(type))continue;
+                IncludeModule(type.Assembly,false);
+                IncludeType(type);
+                IncludeType(PlayerType(type));
+            }
+        }
+        bool Implements(Type t)
+        {
+            // Reflection returns an open declaring type even for a closed
+            // nested lambda cache. Reapply only the enclosing type arguments
+            // before checking the explicitly selected implementation.
+            var receiver=t;
+            for(;t!=null;t=t.DeclaringType){
+                if(implementations.Contains(t))return true;
+                if(t==receiver||!implementationFamilies.Contains(t)||receiver.ContainsGenericParameters)continue;
+                var arity=t.GetGenericArguments().Length;
+                var args=receiver.GetGenericArguments();
+                if(args.Length<arity)continue;
+                if(args.Length>arity)Array.Resize(ref args,arity);
+                if(implementations.Contains(t.MakeGenericType(args)))return true;
+            }
+            return false;
+        }
+        bool ScriptBody(Type t)=>scripts.Contains(t.Assembly)||Implements(t);
         internal bool Compiles(Type type)
         {
-            if(scripts.Contains(type.Assembly))return true;
+            if(ScriptBody(type))return true;
             if(recordTypes.TryGetValue(type,out var lower))return lower;
             lower=ManagedRecord(type);
             recordTypes.Add(type,lower);
@@ -67,6 +108,12 @@ namespace PolySpecs.Editor
         {
             if(IntegerTimeRecord(type))return true;
             if(ARManaged(type)||StandardInteraction(type)||type==CardinalUtilityType)return true;
+            // A late-bound player image may refer to the package types
+            // already classified by the project's input configuration.
+            if(type.FullName?.StartsWith(XriInputs,StringComparison.Ordinal)==true){
+                var source=EditorType(type);
+                if(source==SectorType||source==CardinalUtilityType)return true;
+            }
             // Compile the installed Input System's observable operators,
             // including captured callbacks, through ordinary CLR dispatch.
             // Only attaching to the device event stream needs a host call.

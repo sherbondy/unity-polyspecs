@@ -128,7 +128,7 @@ function polyMeshData(M,S){
             // Apply replaces the streams, not the name, object identity,
             // renderer references, user-specified bounds or buffer targets.
             for(const k of [...channels,'parts','extraChannels','layout','vertexCount','vertexBytes',
-                'indexBytes','format','lodCount','lodCurve'])out[k]=m[k];
+                'indexBytes','format','lodCount','lodCurve','deformation','names','frames'])out[k]=m[k];
             meshes.dirty(out,true);
         }
         dispose(source);

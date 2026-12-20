@@ -37,18 +37,24 @@ function polyXRPaths(M,S,straight){
         }else next(add(origin,scale(forward,c.distance??12)));
         return p.linePath={ray,config:c,frame:S.time.frameCount,points,segments,extent};
     }
-    function cast(p,ray,boxes){
+    function cast(p,ray,boxes,many=false){
+        // A line stops at the first chord with hits. Keep the ordered hits
+        // on that chord until target filtering and occlusion have run.
+        const decorate=(hit,index,travel)=>{
+            if(hit){hit.endpoint=index;hit.travel=travel+hit.distance}
+            return hit;
+        };
         if(!p.config.lineType){
-            const result=straight(p,ray,boxes,p.config.distance);
-            if(result){result.endpoint=1;result.travel=result.distance}
-            return result;
+            const result=straight(p,ray,boxes,p.config.distance,many);
+            return many?result.map(hit=>decorate(hit,1,0)):decorate(result,1,0);
         }
         for(const chord of path(p,ray).segments){
             if(chord.length<1e-7)continue;
-            const hit=straight(p,chord,boxes,chord.length);
-            if(hit){hit.endpoint=chord.index;hit.travel=chord.start+hit.distance;return hit}
+            const result=straight(p,chord,boxes,chord.length,many);
+            if(many?result.length:result)return many?result.map(hit=>decorate(hit,chord.index,chord.start)):
+                decorate(result,chord.index,chord.start);
         }
-        return null;
+        return many?[]:null;
     }
     function at(curve,d){
         if(d<=0)return copy(curve.points[0]);

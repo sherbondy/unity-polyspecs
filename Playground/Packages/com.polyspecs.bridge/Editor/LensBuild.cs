@@ -938,6 +938,7 @@ namespace PolySpecs.Editor
             if(scene?.data["meshData"]!=null)js.AppendLine(Source("meshData.js"));
             if(scene?.data["meshResiduals"]!=null)js.AppendLine(Source("meshResiduals.js"));
             if(live||scene?.data["mutableMeshes"]!=null)js.AppendLine(Source("procedural.js"));
+            if(scene?.data["skinSources"]!=null)js.AppendLine(Source("skinSources.js"));
             if(scene?.data["cooking"]!=null)js.AppendLine(Source("meshCooking.js"));
             if(scene?.data["terrainData"]!=null)js.AppendLine(Source("terrain.js"));
             if(scene?.data["imgui"]!=null)js.AppendLine(Source("imgui.js"));
@@ -1015,7 +1016,7 @@ namespace PolySpecs.Editor
                 if(!live&&scene?.data["xr"]?["follow"]!=null)js.AppendLine(Source("xrFollow.js"));
                 if(!live&&scene?.data["xr"]?["rig"]!=null)js.AppendLine(Source("xrPaths.js")).AppendLine(Source("xrManipulation.js")).AppendLine(Source("xrRig.js"));
                 if(scene?.data["xr"]?["limits"]!=null)js.AppendLine(Source("handshapes.js"));
-                js.AppendLine(Source("spatial.js")).AppendLine(Source("interaction.js")).AppendLine(Source("tracking.js"));
+                js.AppendLine(Source("spatial.js")).AppendLine(Source("xrManagers.js")).AppendLine(Source("xrTargets.js")).AppendLine(Source("interaction.js")).AppendLine(Source("tracking.js"));
                 js.AppendLine("var polyHands=[requireAsset('./Tracking/HandLeft.handTracking3D'),requireAsset('./Tracking/HandRight.handTracking3D')];");
             }
             if(live&&options.encryptedLan)js.AppendLine(File.ReadAllText(Path.Combine(source,"Tools~","lan.js")));

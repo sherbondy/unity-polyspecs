@@ -104,40 +104,9 @@ function polySpriteBlend(M,S){
         const storage=S.compute.storage;
         const views=handles.get(s)||[];
         if(views[layout])return storage.meshBuffer(views[layout]);
-        const total=valid(s),frames=[];
-        let n=0;
-        for(const row of names(s))for(const frame of row.frames){
-            n+=frame.values.length/10;frames.push(frame.values);
-        }
-        if(!n)fail('Cannot access an empty sprite blend shape buffer');
-        const header=layout?total+1:0,words=header+10*n;
-        if(!Number.isSafeInteger(words)||words>4194304)
-            fail('Sprite blend buffer exceeds 16 MiB','System.OutOfMemoryException');
-        const data=new Uint8Array(words*4),u=new Uint32Array(data.buffer),f=new Float32Array(data.buffer);
-        const offsets=layout?new Uint32Array(total):null;
-        if(layout){
-            for(const v of frames)for(let j=0;j<v.length;j+=10)offsets[v[j]]+=10;
-            let at=header;
-            for(let i=0;i<total;i++){
-                const size=offsets[i];
-                u[i]=offsets[i]=at;
-                at+=size;
-            }
-            u[total]=at;
-        }
-        let next=0;
-        for(let k=0;k<frames.length;k++){
-            const v=frames[k];
-            for(let i=0;i<v.length;i+=10){
-                const index=v[i];
-                const offset=layout?offsets[index]:next;
-                u[offset]=layout?k:index;
-                for(let j=1;j<10;j++)f[offset+j]=v[i+j];
-                if(layout)offsets[index]+=10;
-                else next+=10;
-            }
-        }
-        views[layout]={data,flags:16,stride:layout?4:40,live:true};
+        const frames=[];
+        for(const row of names(s))for(const frame of row.frames)frames.push(frame.values);
+        views[layout]=storage.blendBuffer(valid(s),frames,layout);
         handles.set(s,views);
         return storage.meshBuffer(views[layout]);
     }

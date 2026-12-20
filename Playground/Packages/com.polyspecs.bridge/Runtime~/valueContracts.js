@@ -214,6 +214,10 @@ function polyValueContracts(M,S){
         if(S.values?.isGrid(type))return S.values.call(type,'ToString',value,[style]);
         if(type==='Hash128'&&S.hashes)return S.hashes.text(value);
         if(type==='InputSystem.Utilities.InternedString')return value.text||'';
+        if(S.actions&&type.startsWith('InputSystem.')){
+            const text=S.actions.inputText(value,type);
+            if(text!==undefined)return text;
+        }
         if(type==='Ray'||type==='Ray2D')return S.call(type,'ToString',value,[style]);
         if(type==='Pose')return S.call('Pose','ToString',value,[style]);
         if(S.ar?.values.owns(type))return S.ar.values.call(type,'ToString',value,style?[style]:[]);

@@ -28,6 +28,12 @@ The exporter follows the reachable player methods across assemblies. It keeps ge
 
 Adding source can reveal more dependencies. A compiled camera controller can still request a render pass the Lens cannot draw. The [3D project checks](Projects.md#test-a-large-3d-project) show how to separate these results from playable scenes.
 
+### Follow a callback into a package
+
+Keep the original assembly and register the callback through its public interface. For example, the grab transformer list in XRI accepts a C# implementation of an interface. During export the compiler includes reachable transformer implementations, follows the matching interface methods and keeps state on each instance. Compare a one-hand grab with a two-hand grab, then release one hand. The [selection check](../Validation/simulator/xr-selection.json) exercises the manager and transformer calls.
+
+A Burst direct call can use the matching managed implementation when the player assembly supplies it. This runs translated player code. Native-only function pointers, unmapped engine calls and arbitrary plug-in binaries still need [separate support](NativePlugins.md). Review the first unsupported call in **Analyze**.
+
 ### Resolve a moved scene script
 
 A text scene can contain a local MonoScript record left over from an older package. If **Analyze** reports **PS200**, first check that the expected packages are installed and compile in Unity.

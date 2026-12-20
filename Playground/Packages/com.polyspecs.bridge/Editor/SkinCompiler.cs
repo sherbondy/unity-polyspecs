@@ -82,7 +82,7 @@ namespace PolySpecs.Editor
             if(collapsed.Count>0)data["collapsed"]=new JArray(collapsed);
             return data;
         }
-        internal SkinData(SkinnedMeshRenderer renderer,SceneCompiler scene,string path)
+        internal SkinData(SkinnedMeshRenderer renderer,SceneCompiler scene,string path,Func<Transform,int> resolve=null)
         {
             var mesh=renderer.sharedMesh;
             var bones=renderer.bones;
@@ -90,7 +90,7 @@ namespace PolySpecs.Editor
             mesh.GetBindposes(matrices);
             if(bones.Length==0||bones.Length!=matrices.Count||bones.Length>255)
                 throw new InvalidDataException("Expected 1–255 bones and one bind pose per bone.");
-            boneIds=bones.Select(scene.Id).ToArray();
+            boneIds=bones.Select(resolve??scene.Id).ToArray();
             if(boneIds.Any(id=>id==0))throw new InvalidDataException("A bone is missing or outside the exported scene.");
             SetInverse(matrices);
             var counts=mesh.GetBonesPerVertex();
@@ -98,12 +98,14 @@ namespace PolySpecs.Editor
             if(counts.Length!=mesh.vertexCount)throw new InvalidDataException("The mesh has no skin weights.");
             weights=new byte[mesh.vertexCount*12];
             int offset=0;
+            int cap=renderer.quality==SkinQuality.Auto?(int)QualitySettings.skinWeights:(int)renderer.quality;
+            if(cap<1)cap=4;
             bool reduced=false;
             for(int i=0;i<counts.Length;i++)
             {
                 int count=counts[i];
-                if(count>4)reduced=true;
-                int used=Math.Min(count,4);
+                if(count>4&&cap>4)reduced=true;
+                int used=Math.Min(count,Math.Min(4,cap));
                 float sum=0;
                 for(int j=0;j<used;j++)sum+=all[offset+j].weight;
                 if(sum<=0||!float.IsFinite(sum))throw new InvalidDataException("The mesh has an unweighted vertex.");
@@ -176,19 +178,39 @@ namespace PolySpecs.Editor
             var mesh=renderer.sharedMesh;
             node["kind"]="SkinnedMeshRenderer";
             if(renderer.updateWhenOffscreen)node["updateOffscreen"]=true;
+            if(renderer.quality!=SkinQuality.Auto)node["skinQuality"]=(int)renderer.quality;
             if(Standalone&&renderer.TryGetComponent(out Cloth cloth)){
                 CaptureCloth(node,renderer,cloth,path);
                 return;
             }
             var morphs=Morphs(node,renderer);
             if(morphs==null)node["meshInfo"]=new JObject{{"name",mesh.name},{"vertexCount",mesh.vertexCount}};
+            // A renderer can refer to a rigged Mesh without assigning
+            // joints. Unity then uses the source vertices and any active
+            // blend shapes. Optimized Animators keep their own hidden
+            // palette and must be recovered before drawing.
+            if(mesh.bindposeCount<=1&&renderer.bones.Length==0&&!packedSkins.ContainsKey(renderer))
+            {
+                var animator=renderer.GetComponentInParent<Animator>(true);
+                if(!animator||animator.hasTransformHierarchy){
+                    node["parts"]=assets.MeshParts(mesh,renderer.sharedMaterials,path,true,null,morphs);
+                    if(renderer.rootBone)node["skin"]=new JObject{{"root",Id(renderer.rootBone)},{"bones",new JArray()}};
+                    return;
+                }
+            }
             if(mesh.bindposeCount>0)
             {
                 try
                 {
-                    var skin=new SkinData(renderer,this,path);
+                    var packed=packedSkins.TryGetValue(renderer,out var binding);
+                    var skin=packed?new SkinData(binding.copy,this,path,binding.rig.Index):new SkinData(renderer,this,path);
                     node["parts"]=assets.MeshParts(mesh,renderer.sharedMaterials,path,true,skin,morphs);
-                    node["skin"]=new JObject{{"bones",new JArray(skin.boneIds)},{"root",Id(renderer.rootBone)}};
+                    var table=new JObject{{"bones",new JArray(skin.boneIds)},{"root",Id(renderer.rootBone)}};
+                    if(packed){
+                        table["skeleton"]=Id(binding.rig.source.transform);
+                        table["joint"]=binding.rig.Index(binding.copy.rootBone);
+                    }
+                    node["skin"]=table;
                     return;
                 }
                 catch(Exception ex)when(ex is InvalidDataException||ex is UnityException||ex is InvalidOperationException)

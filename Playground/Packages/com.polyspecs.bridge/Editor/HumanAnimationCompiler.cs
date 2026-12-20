@@ -33,6 +33,7 @@ namespace PolySpecs.Editor
             if(avatar)config["avatarRef"]=AvatarId(avatar);
             if(!animator.hasTransformHierarchy)config["optimized"]=true;
             if(animator.hasRootMotion)config["hasRootMotion"]=true;
+            var source=RigSource(animator,config);
             if(!avatar||!avatar.isHuman){
                 if(animator.applyRootMotion){
                     config["rootMotion"]=true;
@@ -40,12 +41,12 @@ namespace PolySpecs.Editor
                 }
                 return;
             }
-            if(!avatar.isValid||!animator.hasTransformHierarchy){
+            if(!avatar.isValid||!source.hasTransformHierarchy){
                 report.Warn("PS134",path,"Humanoid animation needs a valid Avatar with accessible transforms. Disable Optimize Game Objects on this model.");
                 return;
             }
             int index=humanRigs.FindIndex(a=>a.avatar==avatar);
-            if(index<0){index=humanRigs.Count;humanRigs.Add(animator);}
+            if(index<0){index=humanRigs.Count;humanRigs.Add(source);}
             humanTargets[animator.gameObject]=index;
             config["humanRig"]=index;
             config["rootMotion"]=animator.applyRootMotion;

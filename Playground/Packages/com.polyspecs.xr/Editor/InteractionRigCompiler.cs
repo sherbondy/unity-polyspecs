@@ -97,6 +97,7 @@ namespace PolySpecs.XR.Editor
                 }
             }
             node["interactionGroup"]=new JObject{{"type",TypeKey(group.GetType())},{"enabled",group.enabled},
+                {"manager",scene.Id(group.interactionManager?group.interactionManager.transform:null)},
                 {"members",list},{"overrides",overrides}};
         }
 
@@ -104,6 +105,8 @@ namespace PolySpecs.XR.Editor
         {
             Rig(scene);
             settings["nearFar"]=true;
+            settings["nearOrder"]=(int)n.nearCasterSortingStrategy;
+            settings["sortAfter"]=n.sortNearTargetsAfterTargetFilter;
             if(n.interactionAttachController is Component attach)settings["attachController"]=scene.Id(attach.transform);
             settings["near"]=n.enableNearCasting;
             settings["far"]=n.enableFarCasting;
@@ -195,6 +198,18 @@ namespace PolySpecs.XR.Editor
                 var caster=(InteractionCasterBase)component;
                 string key=caster is SphereInteractionCaster?"sphereCaster":"curveCaster";
                 node[key]=new JObject{{"type",TypeKey(caster.GetType())},{"enabled",caster.enabled}};
+                return true;
+            }
+            if(component is XRInteractorReticleVisual reticle){
+                Rig(scene);
+                node["reticleVisual"]=new JObject{
+                    {"type",TypeKey(reticle.GetType())},{"enabled",reticle.enabled},
+                    {"maxRaycastDistance",reticle.maxRaycastDistance},{"raycastMask",reticle.raycastMask.value},
+                    {"reticlePrefab",scene.Reference(reticle.reticlePrefab,path+".reticlePrefab")},
+                    {"prefabScalingFactor",reticle.prefabScalingFactor},{"undoDistanceScaling",reticle.undoDistanceScaling},
+                    {"alignPrefabWithSurfaceNormal",reticle.alignPrefabWithSurfaceNormal},
+                    {"endpointSmoothingTime",reticle.endpointSmoothingTime},
+                    {"drawWhileSelecting",reticle.drawWhileSelecting},{"drawOnNoHit",reticle.drawOnNoHit}};
                 return true;
             }
             if(component is CurveVisualController visual&&visual.lineRenderer&&

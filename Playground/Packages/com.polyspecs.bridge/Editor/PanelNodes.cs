@@ -41,6 +41,13 @@ namespace PolySpecs.Editor
                         string n=At(0).As(3),s=At(1).As(1);
                         return new Expr("vec3("+n+".xy * "+s+",mix(1.0,"+n+".z,clamp("+s+",0.0,1.0)))",3);
                     }
+                    case "Triplanar":return Triplanar(context,node);
+                    case "Checkerboard":return Checkerboard(context,node);
+                    case "ColorMask":{
+                        var delta=Temp(new Expr($"distance({At(0).As(3)}, {At(1).As(3)})"));
+                        return new Expr($"clamp(1.0 - ({delta} - {At(2).As(1)}) / max({At(4).As(1)}, 0.00001), 0.0, 1.0)");
+                    }
+                    case "Blend":return Blend(context,node);
                     case "NormalBlend":{
                         string a=At(0).As(3),b=At(1).As(3);
                         if((int?)node["m_BlendMode"]==1){
@@ -68,7 +75,16 @@ namespace PolySpecs.Editor
                     }
                     case "TangentVector":case "BitangentVector":return Tangent((int?)node["m_Space"]??0,kind=="BitangentVector");
                     case "SubGraph":return Sub(context,node,port);
-                    case "RedirectNodeData":return At(0);
+                    case "Preview":case "RedirectNodeData":return At(0);
+                    case "Rotate":{
+                        int unit=(int?)node["m_Unit"]??0;
+                        if(unit<0||unit>1)throw Gap("rotation unit");
+                        var center=Temp(At(1).Cast(2));
+                        var p=Temp(new Expr($"{At(0).As(2)} - {center}",2));
+                        var t=Temp(new Expr(At(2).As(1)+(unit==1?" * 0.01745329252":"")));
+                        var cs=Temp(new Expr($"vec2(cos({t}), sin({t}))",2));
+                        return new Expr($"{center} + {p} * {cs}.x + vec2({p}.y, -{p}.x) * {cs}.y",2);
+                    }
                     case "InverseLerp":{
                         var a=At(0);var b=At(1);var value=At(2);
                         int n=Resolve(a,b,value);
@@ -88,33 +104,12 @@ namespace PolySpecs.Editor
                         if(tex.width!=0)throw Gap("texture sample source");
                         string key=Key(Id(node),-992);
                         if(!context.registers.TryGetValue(key,out var sample)){
-                            var binding=graph.inputs.FirstOrDefault(p=>p.slot+"Input"==tex.code);
-                            var sampler=context.source.Edge(node,3);
-                            if(sampler!=null){
-                                var state=context.source.Follow(sampler["m_Node"]);
-                                int filter=(int?)state["m_filter"]??0,wrap=(int?)state["m_wrap"]??0;
-                                if(binding==null||Kind(state)!="SamplerState"||filter<0||filter>1||wrap<0||wrap>2||
-                                    (int?)state["m_aniso"]>0)throw Gap("custom sampler");
-                                if(binding.filter!=-1&&(binding.filter!=filter||binding.wrap!=wrap))throw Gap("conflicting sampler states");
-                                binding.filter=filter;binding.wrap=wrap;
-                            }
+                            var binding=Sampler(context,node,tex,3);
                             if(binding?.tiling==true){
                                 var st=Binding(binding.key+"_ST","tiling",4,new JArray(1,1,0,0));
                                 uv=Temp(new Expr(uv.As(2)+" * "+st+".xy + "+st+".zw",2));
                             }
-                            sample=Temp(new Expr(tex+".sample("+uv.As(2)+")",4));
-                            if(binding?.kind=="light")sample=Temp(new Expr("vec4("+sample+".rgb * 4.0, "+sample+".a)",4));
-                            else if((int?)node["m_TextureType"]==1&&(int?)node["m_NormalMapSpace"]==1){
-                                if(binding!=null)binding.kind="normal";
-                                sample=Temp(new Expr("vec4("+sample+".rgb * 2.0 - 1.0,"+sample+".a)",4));
-                            }else if((int?)node["m_TextureType"]==1){
-                                if(binding!=null)binding.kind="normal";
-                                var xy=Temp(new Expr("vec2("+sample+".r * "+sample+".a,"+sample+".g) * 2.0 - 1.0",2));
-                                sample=Temp(new Expr("vec4("+xy+", sqrt(max(0.0, 1.0-dot("+xy+","+xy+"))), "+sample+".a)",4));
-                            }else if(graph.linear){
-                                library.Add("decode");
-                                sample=Temp(new Expr("vec4(psLinear("+sample+".rgb), "+sample+".a)",4));
-                            }
+                            sample=Sample(tex,uv,binding,(int?)node["m_TextureType"]??0,(int?)node["m_NormalMapSpace"]==1);
                             context.registers[key]=sample;
                         }
                         if(port==0)return sample;
@@ -145,7 +140,7 @@ namespace PolySpecs.Editor
                         return Transform(At(0),(int)conversion["from"],(int)conversion["to"],(int?)node["m_ConversionType"]??0,
                             (bool?)node["m_Normalize"]??false);
                     }
-                    case "Color":return Literal(node["m_Color"]?["color"]??node["m_Color"]??node["m_Value"],4);
+                    case "Color":return ColorConstant(node);
                     case "Boolean":return Literal(node["m_Value"],1);
                     case "Vector1":return At(1).Cast(1);
                     case "Vector2":case "Vector3":case "Vector4":{

@@ -281,3 +281,33 @@ test('temporary color views isolate far-plane draws, viewports and skinned subme
         assert.equal(s.targets.active,null);
     }
 });
+
+test('BlitMaterialParameters preserves independent property blocks, texture slots and color multipliers',()=>{
+    const type=G+'Util.RenderGraphUtils',descriptor=type+'+BlitMaterialParameters';
+    let invalid=false;
+    const g=graphTrial(({s,graphCall,call,graph,color})=>{
+        s.doc.blitKernels={Diffuse:{initial:.5,property:'_Spread',input:'_MainTex',tint:'_Gain',
+            multiplier:[.75,1,1,1],passes:[[[0,0,1]],[[1,0,1]]],alpha:['scaled','opaque']}};
+        const material={$type:'Material',shader:{name:'Diffuse'},values:{'@_Spread':2}};
+        const target=graphCall('CreateTexture',color);
+        for(let i=0;i<2;i++){
+            const block=s.call('MaterialPropertyBlock','.ctor',null,[]);
+            if(!i){
+                s.call('MaterialPropertyBlock','SetFloat',block,['_Spread',3.25]);
+                s.call('MaterialPropertyBlock','SetColor',block,['_Gain',M.color(.5,.25,.35,.8)]);
+            }
+            const sourceId=s.call('Shader','PropertyToID',null,[invalid?'_Wrong':'_MainTex']);
+            const request=call(descriptor,'.ctor',null,
+                [i?target:color,i?color:target,material,i,block,0,sourceId],
+                '','source destination material shaderPass mpb geometry sourceTexturePropertyID');
+            call(type,'AddBlitPass',null,[graph,request]);
+        }
+    });
+    g.tick();
+    const kernels=g.state.features.output(g.state.find('Scope'),{}).kernels;
+    assert.deepEqual(Array.from(kernels,k=>[k.step,...k.multiplier,...k.alpha]),[
+        [3.25,.5,.25,.35,.8,.8,0],[2,.75,1,1,1,0,1]
+    ]);
+    invalid=true;
+    assert.throws(()=>g.tick(),/source texture/);
+});

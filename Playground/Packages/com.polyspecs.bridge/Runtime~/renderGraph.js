@@ -233,7 +233,7 @@ function polyRenderGraph(M,S,f,F,pool){
                 options.scale&&(options.scale.x!==1||options.scale.y!==1))fail('Use a full 2D texture at mip zero');
             const source=resolve(options.source),dest=resolve(options.destination);
             if(source.depth===true||dest.depth===true)fail('Depth copies are not supported');
-            record(()=>F.blit(source,dest,options.material,options.shaderPass,name==='AddCopyPass'));return;
+            record(()=>F.blit(source,dest,options.material,options.shaderPass,name==='AddCopyPass',options));return;
         }
         fail(type+'.'+name);
     }

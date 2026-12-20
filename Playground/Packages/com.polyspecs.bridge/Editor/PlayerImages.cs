@@ -19,6 +19,55 @@ namespace PolySpecs.Editor
             imageScope!=null && value!=null ? value.Replace(imageScope,string.Empty) : value;
         internal static string ModuleName(Assembly asm) => PublicName(asm.GetName().Name);
 
+        // The editor can expose a different native-facing signature than
+        // the player. With UNITY_ENABLE_CHECKS, for instance, a package
+        // may add CallerFilePath and CallerLineNumber to a public method.
+        // Resolve the player's exact MemberRef against its compiled image.
+        // Never pick by name/arity or synthesize optional parameters.
+        static MethodBase ResolveCall(Module origin,int token,Type[] ownerArgs,Type[] methodArgs)
+        {
+            try{return origin.ResolveMethod(token,ownerArgs,methodArgs);}
+            catch(MissingMethodException) when(imageScope!=null && (token>>24)==0x0a){
+                var result=FindPlayerMember(origin,token);
+                if(result!=null)return result;
+                throw;
+            }
+        }
+
+        static MethodBase FindPlayerMember(Module origin,int token)
+        {
+            var module=Type.GetType("Mono.Cecil.ModuleDefinition, Unity.Cecil",true);
+            var read=module.GetMethod("ReadModule",new[]{typeof(Stream)});
+            object Get(object o,string key)=>o.GetType().GetProperty(key).GetValue(o);
+            string FullName(object o)=>(string)Get(o,"FullName");
+            using var stream=MetadataStream(origin);
+            using var source=(IDisposable)read.Invoke(null,new object[]{stream});
+            var reference=module.GetMethod("LookupToken",new[]{typeof(int)}).Invoke(source,new object[]{token});
+            var type=Get(reference,"DeclaringType");
+            var scope=Get(type,"Scope");
+            if(scope==null || scope.GetType().Name!="AssemblyNameReference")return null;
+            var name=(string)Get(scope,"Name");
+            if(!deferred.ContainsKey(name))return null;
+            if(!images.TryGetValue(name,out var player)){
+                var editor=LoadedAssemblies().FirstOrDefault(a=>!a.IsDynamic&&PlayerSource(a)&&a.GetName().Name==name);
+                if(editor==null)return null;
+                BindImages(new[]{editor},deferred,null);
+                player=images[name];
+            }
+            using var data=MetadataStream(player.ManifestModule);
+            using var target=(IDisposable)read.Invoke(null,new object[]{data});
+            var definition=module.GetMethod("GetType",new[]{typeof(string)}).Invoke(target,new object[]{FullName(type)});
+            if(definition==null)return null;
+            var signature=FullName(reference);
+            foreach(var candidate in (IEnumerable)Get(definition,"Methods")){
+                if(FullName(candidate)!=signature||!Equals(Get(reference,"HasThis"),Get(candidate,"HasThis")))continue;
+                var id=Get(candidate,"MetadataToken");
+                var row=(int)id.GetType().GetMethod("ToInt32").Invoke(id,null);
+                return player.ManifestModule.ResolveMethod(row);
+            }
+            return null;
+        }
+
         static void BindImages(Assembly[] sources, Dictionary<string,byte[]> originals, string directory)
         {
             var names=new HashSet<string>(sources.Select(a=>a.GetName().Name).Where(originals.ContainsKey),StringComparer.Ordinal);

@@ -327,7 +327,7 @@ namespace PolySpecs.Editor
         public static string PathOf(Transform t)=>t.parent? PathOf(t.parent)+"/"+t.name:t.name;
         // A compiled assembly needs separate vtables and static storage for
         // each closed generic. Bound engine APIs still share a family key.
-        [ThreadStatic] internal static ISet<System.Reflection.Assembly> compiled;
+        [ThreadStatic] internal static Func<Type,bool> compiled;
         static string TypeArgument(Type t)
         {
             if(t.IsByRef)return TypeArgument(t.GetElementType())+"&";
@@ -384,7 +384,7 @@ namespace PolySpecs.Editor
             if(t.IsByRef)return TypeKey(t.GetElementType());
             if(t.IsArray)return TypeKey(t.GetElementType())+"["+new string(',',t.GetArrayRank()-1)+"]";
             if(t.IsGenericType&&!t.ContainsGenericParameters&&compiled!=null&&
-                (compiled.Contains(t.Assembly)||FrameworkSequence(t)||FrameworkOrdered(t)||FrameworkTuple(t)||
+                (compiled(t)||FrameworkSequence(t)||FrameworkOrdered(t)||FrameworkTuple(t)||
                  ManagedObservable(t)||t.GetGenericTypeDefinition()==typeof(IObservable<>)||t.GetGenericTypeDefinition()==typeof(IObserver<>)||
                  t.GetGenericTypeDefinition()==typeof(LinkedList<>)||
                  t.GetGenericTypeDefinition()==typeof(LinkedListNode<>)||t.GetGenericTypeDefinition()==typeof(LinkedList<>.Enumerator)))

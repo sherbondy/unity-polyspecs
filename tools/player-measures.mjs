@@ -5,16 +5,21 @@ import {readFileSync,existsSync} from 'node:fs';
 import {join,resolve,basename} from 'node:path';
 import {createHash} from 'node:crypto';
 import {requireComparison} from './simulator-receipt.mjs';
+import {readTrace} from './trace-blocks.mjs';
 
 const specs={
+    'xr-selection':{checks:145,count:1382,key:'Selection',title:'Selection',
+        clients:['SelectionTrial.cs','SelectionCapture.cs']},
+    deformation:{checks:221,count:5390,key:'Skin',title:'Deformation',
+        clients:['DeformationTrial.cs','SkinCapture.cs']},
     hierarchy:{checks:146,count:503,key:'Tree',title:'Hierarchy',
         clients:['HierarchyTrial.cs','HierarchyWitness.cs','TreeCapture.cs']},
     duration:{checks:63,count:2176,key:'Clock',title:'Frame',
         clients:['FrameTrial.cs','ClockCapture.cs']}
 };
 const resultLine=({title,checks,count})=>title+' | '+checks+' checks, '+count+' measurements PASS';
-const driver=s=>s.key==='Clock'?'FrameSeriesTrace.js':'TreeTrace.js';
-const exporter=s=>s.title+'Trials.cs';
+const driver=s=>s.key==='Selection'?'GrabSelectionTrace.js':s.key==='Skin'?'SkinTrace.js':s.key==='Clock'?'FrameSeriesTrace.js':'TreeTrace.js';
+const exporter=s=>s.key==='Selection'?'GrabSelectionTrials.cs':s.title+'Trials.cs';
 const hash=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
 const read=file=>readFileSync(file,'utf8');
 function sources(s){
@@ -33,7 +38,7 @@ const angles=new Set([80,253,291,329,367,388].flatMap(first=>Array.from({length:
 export function verifySamples(proof){
     const s=specs[proof.label];
     assert(s&&Object.hasOwn(specs,proof.label));
-    requireComparison(proof,proof.label,proof.label);
+    requireComparison(proof,proof.label,proof.label==='xr-selection'?'selection':proof.label);
     const {checks,count}=s;
     assert.equal(proof.unity,'6000.7.1f1');
     assert.equal(proof.checkpoints.filter(line=>line===resultLine(s)).length,1);
@@ -46,6 +51,54 @@ export function verifySamples(proof){
     assert(proof.usage.entered>0&&proof.usage.entered<=proof.methods);
     assert(proof.usage.reached>0&&proof.usage.reached<=proof.usage.slots);
     const a=unpack(q.reference,count),b=unpack(q.simulator,count);
+    if(proof.label==='xr-selection'){
+        for(const v of [a,b]){
+            const close=(start,expected)=>expected.forEach((n,i)=>assert(Math.abs(v[start+i]-n)<=.00005,
+                'Unexpected socket value '+(start+i)));
+            assert.equal(v[0],101);
+            assert.deepEqual(v.slice(1228,1230),[0,1]); // pre-flush counts in the pinned XRI player
+            close(1230,[.2,.08,.09,.12,0,.3,.4,.9]);
+            close(1268,[.0088,.0117,.0096]); // fixed scale is relative to the initial size
+            close(1283,[.15,.16,.17,.33,.44,1.05]);
+            close(1319,[.13538462,.16,.09846154]); // aspect-preserving fit
+            close(1334,[.33,.51,1.05]); // one 7 cm offset on drop
+            close(1379,[.11,.13,.08]);
+        }
+        let peak=0,exact=0;
+        for(let i=0;i<count;i++){
+            const delta=Math.abs(a[i]-b[i]);
+            assert(delta<=5e-5,'Selection sample '+i);
+            if(!delta)exact++;
+            peak=Math.max(peak,delta);
+        }
+        return {checks,count,exact,peak};
+    }
+    if(proof.label==='deformation'){
+        // The driver reads two views of the last submitted draw. There
+        // is no motion-vector pass in this project. The buffers must
+        // agree even across an asset replacement and a flag change.
+        const switches=[1,1,1,1,0,0,1,1,1,1,1,1];
+        for(const v of [a,b]){
+            assert.deepEqual(v.slice(0,4),[1,1,0,0]);
+            for(const [phase,on] of switches.entries()){
+                const i=296+235*phase;
+                const target=phase>=7&&phase<=10?57:49;
+                assert.deepEqual(v.slice(i,i+2),[target,target]);
+                assert.equal(v[i+82],on);
+                for(let j=i+2;j<i+82;j+=2)assert.equal(v[j],v[j+1],'Unexpected motion vector history');
+                if(phase<11)for(const start of [i+153,i+229])
+                    assert.deepEqual(v.slice(start,start+6),[2,0,1,2,3,0]);
+            }
+        }
+        let peak=0,exact=0;
+        for(let i=0;i<count;i++){
+            const delta=Math.abs(a[i]-b[i]);
+            assert(delta<=5e-5,'Deformation sample '+i);
+            if(!delta)exact++;
+            peak=Math.max(peak,delta);
+        }
+        return {checks,count,exact,peak};
+    }
     if(proof.label==='duration'){
         for(let i=0;i<count;i++){
             assert(Number.isInteger(a[i])&&a[i]>=0&&a[i]<65536);
@@ -85,17 +138,8 @@ export function captureSamples(lines,proof,folder){
     assert.equal(hash(join(lab,'AgentScripts',key+'Export.cs')),hash('Validation/Editor/'+exporter(s)));
     const code=read(join(folder,'Assets/Bridge.js'));
     assert(code.includes(read('Validation/Interop/'+driver(s)).trim()));
-    const blocks=[];let offset=0;
-    const prefix=title+' data ';
-    for(const line of lines.filter(x=>x.startsWith(prefix))){
-        const [,start,data]=/^(\d+) ([a-zA-Z0-9+/=]+)$/.exec(line.slice(prefix.length))||[];
-        assert.equal(+start,offset);
-        const raw=Buffer.from(data,'base64');
-        assert.equal(raw.toString('base64'),data);
-        assert(raw.length>0&&raw.length<=384);
-        offset+=raw.length;blocks.push(raw);
-    }
+    const data=readTrace(lines,title,count*4);
     proof.comparison={sources:sources(s),checks,count,player:'StandaloneOSX',
-        reference:ref.subarray(4).toString('base64'),simulator:Buffer.concat(blocks).toString('base64')};
+        reference:ref.subarray(4).toString('base64'),simulator:data.toString('base64')};
     verifySamples(proof);
 }

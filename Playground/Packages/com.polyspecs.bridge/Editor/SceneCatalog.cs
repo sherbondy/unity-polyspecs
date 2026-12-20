@@ -25,6 +25,7 @@ namespace PolySpecs.Editor
         {
             try{CaptureLoaded();}
             finally{
+                if(skeletonScene.IsValid())EditorSceneManager.ClosePreviewScene(skeletonScene);
                 ReleaseLayouts();
                 // Never change the user's active scene or close a scene they
                 // opened. Changes in the private copies are never saved.

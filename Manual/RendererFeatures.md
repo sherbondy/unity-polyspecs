@@ -89,9 +89,11 @@ Check [PS446](https://polyspecs.dev/diagnostics/#PS446) for unavailable shader i
 
 ### Map a texture filter
 
-For a spatial filter, the exporter can measure one to eight passes. Each pass must preserve a constant color and apply identical weights to the red, green, blue and alpha channels. Use at most 25 positive taps within 12 texels of the center at unit distance. Fractional offsets can expand the work to several samples per tap. The limit is 48 samples per pass after expansion.
+For a spatial filter, the exporter can measure one to eight passes. Use positive color weights. The exporter tests the response of the RGB channels, a separate tint or gain and the alpha policy against GPU renders. Use at most 25 positive taps within 12 texels of the center at unit distance. Fractional offsets can expand the work to several samples per tap. The limit is 48 samples per pass after expansion.
 
-Use the camera color and at most one scalar for distance in texels. Avoid time, depth, shader variants and extra texture inputs. The exporter checks the result against test images at several spacings. Read **PS193** to confirm which property it recognized and how many samples each pass needs. Check bright edges on a dark background and the alpha channel.
+Sample the camera color through `_BlitTexture`, or use `_MainTex` with `_MainTex_TexelSize` on a mesh blit. Use at most one scalar for distance in texels and one color or vector for tint. Avoid time, depth, shader variants and extra texture inputs. The exporter checks the result against test images at several spacings. Read **PS193** to confirm which property it recognized and how many samples each pass needs. Check bright edges on a dark background and the alpha channel.
+
+For a pause menu, record the passes on the camera that owns the effect. Alternate between distinct source and destination textures. Give each pass its own material property block for the offset, so a later edit cannot change the earlier sample positions. [Warriors](Animation.md#test-an-optimized-character) uses a Kawase blur with this setup. Check the title text separately from the softened scene behind it.
 
 ### Map a color shader
 

@@ -30,6 +30,16 @@ function polyCanvasUpdates(M,S){
     function material(n,i=0){
         return n.ui?.materials?.[i]||n.parts?.[i]?.material||null;
     }
+    function imageMaterial(n,m){
+        if(n.kind!=='UI.Image'&&n.kind!=='UI.RawImage')return false;
+        if(!n.paint){
+            const shader=m?.shader?.name??m?.panelName;
+            if(!S.doc.spriteShaders?.[shader]?.sprite)return false;
+            n.paint={layout:'sprite'};n.paintParts=[n.paint];
+        }
+        S.visual.setMaterial(n.paint,m||defaultMaterial(),false);
+        return true;
+    }
     function texture(n,p){
         for(const entry of n.ui.secondary||[])if(entry?.key)S.visual.property(p,entry.key,entry.value?.id??null);
         p.transparent=true;
@@ -182,6 +192,7 @@ function polyCanvasUpdates(M,S){
             case 'Clear':
                 releaseMesh(u);u.submitted=null;u.texture=null;u.alphaTexture=null;
                 u.popMaterials=[];u.materials=[];u.hasPopInstruction=false;
+                if(n.paint)imageMaterial(n,null);
                 update(n);return;
             case 'GetMesh':return readback(n)||null;
             case 'SetMesh':{
@@ -200,6 +211,13 @@ function polyCanvasUpdates(M,S){
                 const i=typeof b==='number'?b:0;
                 if(!Number.isInteger(i)||i<0||i>1023)invalid('Invalid material slot');
                 values[i]=a;
+                if(!pop&&i===0&&imageMaterial(n,a)){
+                    if(args.length>1&&typeof b!=='number'){
+                        u.texture=b;
+                        for(const p of n.parts||[])p.texture=b?.id||null;
+                    }
+                    return;
+                }
                 if(!pop){
                     const p=layer(n,i);
                     if(a)S.visual.setMaterial(p,a,false);
@@ -260,9 +278,15 @@ function polyCanvasUpdates(M,S){
             case 'get_onCullStateChanged':return u.cullEvent||(u.cullEvent={signals:{},key:'onCullStateChanged'});
             case 'set_onCullStateChanged':u.cullEvent=a;return;
             case 'OnCullingChanged':if(!u.cull)dirty(x);return;
-            case 'get_material':case 'get_materialForRendering':return u.graphicMaterial||material(n)||defaultMaterial();
+            case 'get_material':case 'get_materialForRendering':
+                return ('graphicMaterial' in u?u.graphicMaterial:material(n))||defaultMaterial();
             case 'get_defaultMaterial':return defaultMaterial();
-            case 'set_material':if(u.graphicMaterial!==a){u.graphicMaterial=a;dirty(x,'SetMaterialDirty');notify(x,'SetMaterialDirty')}return;
+            case 'set_material':
+                if(u.graphicMaterial!==a){
+                    u.graphicMaterial=a;
+                    dirty(x,'SetMaterialDirty');notify(x,'SetMaterialDirty');
+                }
+                return;
             case 'Rebuild':
                 if(a===3&&!u.cull){
                     const flags=u.redraw??3;
@@ -279,7 +303,7 @@ function polyCanvasUpdates(M,S){
                 return;
             case 'UpdateMaterial':{
                 const r=n.components.CanvasRenderer;
-                if(r&&u.graphicMaterial)renderer('SetMaterial',r,[u.graphicMaterial,0]);
+                if(r&&'graphicMaterial' in u)renderer('SetMaterial',r,[u.graphicMaterial||defaultMaterial(),0]);
                 return;
             }
             case 'UpdateGeometry':
@@ -310,7 +334,8 @@ function polyCanvasUpdates(M,S){
             u.redraw=(u.redraw||0)|flags;
             if(flags&1)u.dirty=true;
         }
-        if(phase!==1&&(hook(x,'Rebuild')!=null||u?.customGraphic&&
+        const image=(x.$node.kind==='UI.Image'||x.$node.kind==='UI.RawImage')&&'graphicMaterial' in (u||{});
+        if(phase!==1&&(image&&(flags&2)||hook(x,'Rebuild')!=null||u?.customGraphic&&
             (hook(x,'UpdateGeometry')!=null||hook(x,'UpdateMaterial')!=null))){
             install();queues[1].add(x);
         }
@@ -355,7 +380,8 @@ function polyCanvasUpdates(M,S){
                     for(const x of list)if(enabled(x)){
                         // A derived Graphic may inherit Rebuild but override
                         // only one of its virtual pre-render operations.
-                        if(i&&hook(x,'Rebuild')==null&&x.$node.ui?.customGraphic)
+                        if(i&&hook(x,'Rebuild')==null&&(x.$node.ui?.customGraphic||
+                            x.$node.kind==='UI.Image'||x.$node.kind==='UI.RawImage'))
                             graphic('Rebuild',x,[step]);
                         else invoke(x,'Rebuild',step);
                     }

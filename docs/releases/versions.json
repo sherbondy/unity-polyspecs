@@ -281,9 +281,14 @@
   },
   "0.57.0": {
     "title": "Two-player games and input timing",
-    "source": "59d3d989ccd885e4567d32022f3e11be969ebd65"
+    "source": "59d3d989ccd885e4567d32022f3e11be969ebd65",
+    "archive": "604c705c75232737f75a0c1ed998dba60c089e53"
   },
   "0.58.0": {
-    "title": "Saved scenes, physics order and Unity player comparisons"
+    "title": "Saved scenes, physics order and Unity player comparisons",
+    "source": "604c705c75232737f75a0c1ed998dba60c089e53"
+  },
+  "0.59.0": {
+    "title": "XRI interactions and optimized characters"
   }
 }

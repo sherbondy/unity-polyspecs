@@ -69,6 +69,10 @@ public static class TrialBuild
 
 The equivalent [command line](Build.md) settings include `-polyBuildScenes true`, `-polyAudio false`, `-polyTexture 2048` and `-polyControls Adaptive`. For specific extra scenes, pass a quoted, semicolon-separated list of project paths to `-polyAdditionalScenes`. Use `-polyAspect` and `-polyKeys` to override panel inputs. A strict build rejects warnings and disables automatic texture retries.
 
+## Test an XR or character project
+
+For a spatial project, open the isolated [XR Examples](Stations.md) and keep the existing XR Origin and interaction manager. Start with two socket colors, then try simultaneous contact and a joystick. For a game on a panel, [use Warriors](Animation.md#test-an-optimized-character) to check character deformation, an attached weapon and a pause effect.
+
 ## Test a navigation script
 
 Use [Glowbrook](Navigation.md) for a complete playable example. To check an existing component, separate the request, the calculated route and the agent’s response. Project a known hit onto the floor, check the area filter and path status, then measure motion before and after crossing a gap.

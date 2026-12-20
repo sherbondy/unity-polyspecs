@@ -181,6 +181,9 @@ namespace PolySpecs.Editor
 
         static bool VolumeValue(Type t)=>t.IsEnum||t.IsPrimitive||t==typeof(string)||t==typeof(Color)||
             t==typeof(Vector2)||t==typeof(Vector3)||t==typeof(Vector4)||t==typeof(LayerMask)||
+#if UNITY_6000_7_OR_NEWER
+            t==typeof(RenderingLayerMask)||
+#endif
             typeof(Texture2D).IsAssignableFrom(t)||typeof(RenderTexture).IsAssignableFrom(t);
 
         ScriptableObject GlobalProfile(RenderPipelineAsset pipeline)

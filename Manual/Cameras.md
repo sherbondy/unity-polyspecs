@@ -159,6 +159,8 @@ Field Notes starts with 230,400 color pixels. Its three prints add 110,592 pixel
 Use a Base camera on an orthographic game screen or explicit render texture. Set the second camera’s **Render Type** to **Overlay**, assign a separate culling mask, then add it to the Base camera’s **Stack**. Keep the views centered.
 
 - Enable **Clear Depth** for an overlay that must draw in front. Leave it off when nearer objects in the base layer should occlude the overlay.
+- Check **Rendering Layers** on lights and meshes independently of the camera’s **Culling Mask**. A hidden light object can illuminate a visible renderer. A light and a renderer need a shared rendering layer.
+- Draw a full-screen filter before the overlay’s opaque objects to blur the background while keeping the menu sharp. Compare [the pause pass](RendererFeatures.md#map-a-texture-filter) at the same resolution.
 - The runtime follows the stack list, camera enable state, masks and camera transforms. A detached Overlay camera has no independent output.
 - [The stack trial](../Validation/simulator/stack.json) compares six frames with Unity. It reverses the overlays, disables a camera, empties the stack, preserves depth for a foreground and background pair and restores both overlays.
 - Check [URP camera data](https://polyspecs.dev/bindings/unityengine-rendering-universal/#type-rendering-universal-universaladditionalcameradata) and [Unity’s Camera Stacking manual](https://docs.unity3d.com/6000.7/Documentation/Manual/urp/camera-stacking.html) for setup. For custom color passes, [configure a renderer feature](RendererFeatures.md). Check the stack order on each camera. For camera grading, [add a URP volume](Volumes.md). Deferred attachments need separate review.

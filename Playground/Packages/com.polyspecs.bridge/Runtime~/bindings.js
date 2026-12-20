@@ -158,6 +158,10 @@ function polyBindings(M,S) {
         if(x.$type==='UIElements.UniqueStyleString')return x.text??'';
         const id=S.boxes?.override(x,'ToString');
         if(Number.isInteger(id))return S.run(id,[x]);
+        if(S.actions&&x.$type){
+            const label=S.actions.inputText(x);
+            if(label!==undefined)return label;
+        }
         if(typeof x==='number'&&typeof f==='string'&&f){
             if(/^0+$/.test(f)||/^D\d+$/i.test(f))return String(x).padStart(f[0]==='0'?f.length:Number(f.slice(1)),'0');
             if(/^F\d*$/i.test(f))return x.toFixed(f.length>1?Number(f.slice(1)):2);
@@ -1236,9 +1240,20 @@ function polyBindings(M,S) {
         if(type==='Rendering.VertexAttributeDescriptor'||type==='Rendering.SubMeshDescriptor')
             return S.meshes.buffers.descriptor(type,name,target,args);
         if(type==='MeshFilter'||type==='MeshRenderer'&&name.endsWith('_additionalVertexStreams'))return S.meshes.call(type,name,x,args);
+        if(type==='BlendShapeBufferRange')return x[name.slice(4)]??0;
+        if(type==='BoneWeight1')return S.meshes.skins.one(name,x,args);
         if(type==='Mesh'){
             switch(name){
                 case 'get_vertexCount':return x.vertexCount;
+                case 'SetBindposes':case 'SetBoneWeights':
+                case 'set_bindposes':case 'set_boneWeights':case 'AddBlendShapeFrame':case 'ClearBlendShapes':
+                    return S.meshes.skins.edit(x,name,args);
+                case 'get_skinWeightBufferLayout':case 'GetBoneWeightBuffer':
+                case 'GetBlendShapeBuffer':case 'GetBlendShapeBufferRange':
+                case 'GetAllBoneWeights':case 'GetBonesPerVertex':
+                case 'get_bindposeCount':case 'get_bindposes':case 'GetBindposes':
+                case 'get_boneWeights':case 'GetBoneWeights':case 'GetBlendShapeFrameVertices':
+                    return S.meshes.skins.mesh(name,x,args);
                 case 'get_blendShapeCount':return x.names.length;
                 case 'GetBlendShapeName':return x.names[a]||'';
                 case 'GetBlendShapeIndex':return x.names.indexOf(a);
@@ -1248,11 +1263,38 @@ function polyBindings(M,S) {
             }
         }
         if(type==='SkinnedMeshRenderer'){
-            if(name==='get_sharedMesh')return n.morph?.mesh||n.meshInfo||null;
+            if(name==='get_sharedMesh')return S.meshes?.skins?S.meshes.skins.shared(n):n.morph?.mesh||n.meshInfo||null;
+            if(name==='GetVertexBuffer'||name==='GetPreviousVertexBuffer')
+                return S.meshes.skins.vertexBuffer(n,name==='GetPreviousVertexBuffer');
+            if(name==='get_vertexBufferTarget')return n.skinTarget??n.raw.skinTarget??1;
+            if(name==='set_vertexBufferTarget'){n.skinTarget=a|0;return}
+            if(name==='get_skinnedMotionVectors')return +(n.skinMotion??n.raw.skinMotion??true);
+            if(name==='set_skinnedMotionVectors'){n.skinMotion=!!a;return}
+            if(name==='get_forceMatrixRecalculationPerRender')return +(n.skinForce??n.raw.skinForce??false);
+            if(name==='set_forceMatrixRecalculationPerRender'){n.skinForce=!!a;return}
+            if(name==='GetShaderUserValue')return n.shaderUser??n.raw.shaderUser??0;
+            if(name==='SetShaderUserValue'){n.shaderUser=a>>>0;return}
+            if(name==='get_quality')return n.quality??n.raw.skinQuality??0;
+            if(name==='get_updateWhenOffscreen')return +!!(n.updateOffscreen??n.raw.updateOffscreen);
+            if(name==='set_updateWhenOffscreen'){n.updateOffscreen=!!a;return}
+            if(name==='set_rootBone'){
+                const id=a?.$node?.id||0;
+                n.skin=n.skin?.optimized?{...n.skin,publicRoot:id,root:id||n.skin.originalRoot}:
+                    {...n.skin,bones:n.skin?.bones||[],root:id};
+                return;
+            }
+            if(name==='set_quality'||name==='set_bones'||name==='set_sharedMesh')return S.meshes.skins.change(n,name,a);
+            if(name==='BakeMesh')return S.meshes.skins.bake(n,a,!!b,rendererBox(n,true));
             if(name==='GetBlendShapeWeight')return n.morph?.weights[a]||0;
-            if(name==='SetBlendShapeWeight')return S.morphs?.set(n,a,b);
-            if(name==='get_bones')return n.skin?n.skin.bones.map(id=>component(map[id],'Transform')):[];
-            if(name==='get_rootBone')return n.skin?component(map[n.skin.root],'Transform'):null;
+            if(name==='SetBlendShapeWeight'){
+                if(S.morphs)return S.morphs.set(n,a,b);
+                if(n.morph&&Number.isInteger(a)&&a>=0&&a<n.morph.weights.length&&Number.isFinite(b)&&n.morph.weights[a]!==b){
+                    n.morph.weights[a]=b;n.morph.version++;
+                }
+                return;
+            }
+            if(name==='get_bones')return n.skin&&!n.skin.optimized?n.skin.bones.map(id=>component(map[id],'Transform')):[];
+            if(name==='get_rootBone')return n.skin?component(map[n.skin.optimized?n.skin.publicRoot:n.skin.root],'Transform'):null;
         }
         if(type==='Renderer'&&(name.endsWith('ProbeUsage')||name.endsWith('_shadowCastingMode')||
            name.endsWith('_allowOcclusionWhenDynamic')||name.endsWith('_receiveShadows'))){
@@ -1528,7 +1570,7 @@ function polyBindings(M,S) {
         if(S.locomotion&&(type==='Unity.XR.CoreUtils.XROrigin'||type.startsWith('XR.Interaction.Toolkit.Locomotion.')))
             return S.locomotion.call(type,name,x,args);
         if(S.interaction&&(type.startsWith('XR.Interaction.Toolkit.')||type.startsWith('PolySpecs.XR.')))
-            return S.interaction.call(type,name,x,args);
+            return S.interaction.call(type,name,x,args,generic);
         if(type==='System.Delegate')return S.combine(a,b,name==='Remove');
         if(type.startsWith('Video.VideoPlayer+')&&type.endsWith('EventHandler')||type==='System.EventHandler`1'||type.startsWith('System.Action')||type.startsWith('Events.UnityAction')||type.startsWith('System.Func`')||
             type==='System.Predicate`1'||type==='System.Comparison`1'||type==='System.Converter`2'){
@@ -1946,6 +1988,42 @@ function polyBindings(M,S) {
         }
         if(type==='Rigidbody2D')return body2D(n,name,args,second);
         if(type==='Rigidbody')return spatialBody(n,name,args);
+        if(type==='RenderingLayerMask'){
+            const info=doc.renderingLayers;
+            const keys=info?.names||['Default'],values=info?.values||[1];
+            const index=name=>{
+                const i=keys.indexOf(name);
+                return i<0?-1:31-Math.clz32(values[i]);
+            };
+            switch(name){
+                case 'get_value':return x>>>0;
+                case 'set_value':return S.write(target,a>>>0);
+                case 'get_defaultRenderingLayerMask':return info?.defaultMask??1;
+                case 'op_Implicit':return generic==='System.Int32'||generic==='Int32'?a|0:a>>>0;
+                case 'RenderingLayerToName':{
+                    if(a<0||a>=32)return '';
+                    const i=values.indexOf(1<<a);
+                    return i>=0?keys[i]:'';
+                }
+                case 'NameToRenderingLayer':return index(a);
+                case 'GetMask':{
+                    if(a==null)throw S.exception('Layer names cannot be null','System.ArgumentNullException');
+                    const names=Array.isArray(a)?a:S.spans(a.$type,'ToArray',a,[],'System.String');
+                    let mask=0;
+                    for(const key of names){
+                        const i=keys.indexOf(key);
+                        if(i>=0)mask|=values[i];
+                    }
+                    return mask>>>0;
+                }
+                case 'GetDefinedRenderingLayerCount':return keys.length;
+                case 'GetLastDefinedRenderingLayerIndex':return info?.last??0;
+                case 'GetDefinedRenderingLayersCombinedMaskValue':return info?.mask??1;
+                case 'GetDefinedRenderingLayerNames':return keys.slice();
+                case 'GetDefinedRenderingLayerValues':return values.slice();
+                case 'GetRenderingLayerCount':return info?.count??1;
+            }
+        }
         if(type==='LayerMask'){
             const index=value=>Object.prototype.hasOwnProperty.call(doc.layers||{},value)?doc.layers[value]:-1;
             switch(name){
@@ -2442,7 +2520,7 @@ function polyBindings(M,S) {
                     generic==='UI.RectMask2D'||generic==='UI.Mask'||S.layout?.supports(generic)||generic==='UI.Image'||generic==='UI.RawImage'||generic==='UI.Text'||S.ui?.controlType(generic))
                     return S.canvasUpdates.add(n,generic);
                 if(generic==='TextMesh')return S.worldText.attach(n);
-                if(generic==='MeshFilter'||generic==='MeshRenderer')return S.meshes.addComponent(n,generic);
+                if(generic==='MeshFilter'||generic==='MeshRenderer'||generic==='SkinnedMeshRenderer')return S.meshes.addComponent(n,generic);
                 if(generic==='Video.VideoPlayer'&&S.video)return S.video.add(n);
                 if(generic==='AudioSource'&&S.sounds){
                     const c=S.sounds.attach(n);

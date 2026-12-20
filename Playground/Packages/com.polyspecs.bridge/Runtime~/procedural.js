@@ -13,6 +13,7 @@ function polyProcedural(M,S){
         return {center,size,min:sub(center,extents),max:add(center,extents),extents};
     }
     const buffers=S.doc.meshBuffers?polyMeshBuffers(M,S,{bad,channels,bounds,dirty,part,fill}):null;
+    const skins=S.doc.skinSources?polySkinSources(M,S,{channels,dirty,fill,bounds}):null;
     function create(name=''){
         const item={$type:'Mesh',$asset:true,$clone:true,name,readable:1,vertexCount:0,format:0,
             parts:[empty()],bounds:bounds(),names:[],frames:[],revision:1,topology:1,users:new Set(),streamUsers:new Set()};
@@ -61,6 +62,7 @@ function polyProcedural(M,S){
             return p;
         });
         if(i!==data.byteLength)bad('invalid asset size');
+        if(source.deformation)skins.rows(m,source.deformation);
         return m;
     }
     function clone(m,suffix='(Clone)'){
@@ -75,6 +77,7 @@ function polyProcedural(M,S){
         result.indexBytes=m.indexBytes?.slice();
         result.vertexTarget=m.vertexTarget;result.indexTarget=m.indexTarget;
         result.bounds=copy(m.bounds);result.format=m.format;result.vertexCount=m.vertexCount;
+        result.deformation=m.deformation;result.names=m.names.slice();result.frames=m.frames.map(f=>f.slice());
         return result;
     }
     function update(n){
@@ -106,7 +109,7 @@ function polyProcedural(M,S){
     }
     function addComponent(n,type){
         if(type==='MeshFilter')return attach(n);
-        n.kind='MeshRenderer';blank(n);n.materialCount=0;return S.attach(n,'MeshRenderer');
+        n.kind=type;blank(n);n.materialCount=0;return S.attach(n,type);
     }
     function getMesh(n,instance){
         if(!n.drawMesh){
@@ -148,12 +151,14 @@ function polyProcedural(M,S){
     function destroy(m){
         if(!m?.$clone||m.$dead)return;
         buffers?.invalidate(m);
+        skins?.expire(m);
         m.$dead=true;for(const n of m.users)assign(n,null,false);
         for(const n of m.streamUsers)setStream(n,null);
     }
     function dirty(m,topology=false){
         buffers?.invalidate(m);
         m.revision++;if(topology){m.topology++;m.batches=null}
+        if(skins)skins.touched(m);
         for(const n of m.users)update(n);
         for(const n of m.streamUsers)if(n.drawMesh)n.drawMesh.draws=null;
     }
@@ -257,9 +262,10 @@ function polyProcedural(M,S){
             if(values.length>262144)bad('exceeded 262,144 vertices');
             if(m.vertexCount!==values.length)for(const k of channels){
                 if(k===key||!m[k].length)continue;
-                if(m[k].length>values.length)m[k].length=values.length;
+                m[k]=m[k].slice(0,values.length);
                 while(m[k].length<values.length)m[k].push(zero(k));
             }
+            skins?.resize(m,values.length);
             m.vertexCount=values.length;
         }else if(values.length&&values.length!==m.vertexCount)bad(key+' length must match vertexCount');
         const layout=m[key].length!==values.length;
@@ -311,6 +317,8 @@ function polyProcedural(M,S){
                 if(a===0||a===false)m.layout=[];
                 m.vertexBytes=m.indexBytes=null;m.extraChannels=[];
                 for(const k of channels)m[k]=[];
+                if(skins)skins.clear(m,!!m.layout&&a!==0&&a!==false);
+                m.names=[];m.frames=[];
                 m.vertexCount=0;m.parts=[empty()];dirty(m,true);return;
             case 'set_subMeshCount':
                 if(a<0||a>1024)bad('invalid subMeshCount');
@@ -377,19 +385,22 @@ function polyProcedural(M,S){
     }
     function draws(n){
         const state=n.drawMesh;
+        const deform=n.kind==='SkinnedMeshRenderer'&&!!skins;
+        if(deform&&skins.changedShape(n))state.draws=null;
         if(state.draws)return state.draws;
         const m=buffers?buffers.graphics(state.mesh):state.mesh,result=state.draws=[];
-        if(!m||m.$dead||!m.vertexCount||!m.parts.length||n.kind!=='MeshRenderer'&&!n.terrain)return result;
+        if(!m||m.$dead||!m.vertexCount||!m.parts.length||n.kind!=='MeshRenderer'&&!n.terrain&&!deform)return result;
         if(!m.batches)m.batches=m.parts.map(part=>batch(m,part));
-        const view=renderMesh(n);
-        if(view.vertices.length!==m.vertexCount)return result;
+        const view=deform?skins.drawView(n,m):renderMesh(n);
+        const skin=deform?skins.palette(n,m):null;
+        if(skin===false||view.vertices.length!==m.vertexCount)return result;
         blank(n);
         const slots=n.slots||n.parts;
         const single=n.selectedSubmesh!==undefined;
         for(let i=0;i<(single?1:Math.max(slots.length,m.parts.length));i++){
             const surface=slots[Math.min(i,slots.length-1)];
             const parts=m.batches[single?n.selectedSubmesh:Math.min(i,m.parts.length-1)];
-            if(surface&&parts)for(const data of parts)result.push({mesh:view,part:surface,data});
+            if(surface&&parts)for(const data of parts)result.push({mesh:view,part:surface,data,skin});
         }
         return result;
     }
@@ -430,7 +441,7 @@ function polyProcedural(M,S){
                 for(let d=0;d<4;d++)out[k++]=derived[4*j+d];
             }
         }
-        return out;
+        return draw.skin?skins.interleave(draw,out):out;
     }
     // Compare actual cooked shapes, including scale and child transforms.
     // A moved static collider or an edited path must not reuse stale points.
@@ -493,5 +504,5 @@ function polyProcedural(M,S){
         for(const n of m.streamUsers)setStream(n,null);
         pool[i]=null;
     }
-    return {buffers,load,decode,call,clone,setIndices,pool,unload,getMesh,addComponent,attach,release,destroy,setStream,renderMesh,draws,interleaved,collider,create,assign,dirty,measure,triangles,bounds};
+    return {skins,buffers,load,decode,call,clone,setIndices,pool,unload,getMesh,addComponent,attach,release,destroy,setStream,renderMesh,draws,interleaved,collider,create,assign,dirty,measure,triangles,bounds};
 }

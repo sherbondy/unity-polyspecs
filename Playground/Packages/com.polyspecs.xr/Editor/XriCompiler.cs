@@ -22,10 +22,88 @@ namespace PolySpecs.XR.Editor
     // the interaction contract and reachable callbacks, never XRI assemblies.
     internal sealed partial class XriCompiler : ISceneAdapter, IAssetAdapter, ISceneFinalizer, IViewAdapter
     {
+        static readonly string[] TransformerHooks={
+            "OnLink","OnGrab","OnGrabCountChanged","Process","OnUnlink","get_canProcess","get_registrationMode"
+        };
+        static JObject TransformerList(ScriptCompiler scripts)
+        {
+            // Preserve XRI's buffer and snapshot semantics even if a transformer
+            // adds or removes other transformers while callbacks are in flight.
+            var open=typeof(XRGrabInteractable).Assembly.GetType(
+                "UnityEngine.XR.Interaction.Toolkit.Utilities.Registration.SmallRegistrationList`1",true);
+            var type=open.MakeGenericType(typeof(IXRGrabTransformer));
+            scripts.IncludeImplementation(type,type.BaseType);
+            scripts.Serialized(type);
+            var config=new JObject{{"type",TypeKey(type)}};
+            var members=type.GetMethods(System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic|
+                System.Reflection.BindingFlags.Instance);
+            foreach(var name in new[]{"Register","Unregister","Flush","MoveItemImmediately","GetRegisteredItems",
+                "GetRegisteredItemAt","IsRegistered","IsStillRegistered","get_flushedCount","get_registeredSnapshot"})
+                config[name]=scripts.RegisterCallback(members.Single(m=>m.Name==name));
+            return config;
+        }
+
+        static void ConfigureTransformers(SceneCompiler scene)
+        {
+            var xr=Xr(scene);
+            if(xr["grabTransformer"]!=null)return;
+            var general=typeof(XRGeneralGrabTransformer);
+            xr["grabs"]=true;
+            xr["grabTransformer"]=TypeKey(general);
+            // XRI creates the default transformer lazily. Link its constructor
+            // and callbacks even in scenes with no authored transformer.
+            var scripts=scene.scripts;
+            scripts.IncludeImplementation(typeof(XRBaseGrabTransformer),general,
+                typeof(UnityEngine.XR.Interaction.Toolkit.Utilities.BurstMathUtility),
+                typeof(Unity.XR.CoreUtils.Vector3Extensions));
+            scripts.RequireCallbacks(typeof(IXRGrabTransformer));
+            scripts.RequireCallbacks(typeof(IXRDropTransformer));
+            xr["transformerList"]=TransformerList(scripts);
+            scripts.FactoryType(general);
+            scripts.RegisterOverrides(general,typeof(XRBaseGrabTransformer),TransformerHooks);
+        }
+
+        static void ConfigureSockets(SceneCompiler scene)
+        {
+            var xr=Xr(scene);
+            if(xr["socketTransformer"]!=null)return;
+            ConfigureTransformers(scene);
+            var type=typeof(XRSocketGrabTransformer);
+            var scripts=scene.scripts;
+            scripts.IncludeImplementation(type,typeof(Unity.XR.CoreUtils.TransformExtensions),
+                typeof(Unity.XR.CoreUtils.BoundsUtils),typeof(UnityEngine.XR.Interaction.Toolkit.Utilities.BurstMathUtility));
+            scripts.RequireCallbacks(typeof(IXRGrabTransformer));
+            scripts.Serialized(type);
+            var config=new JObject{{"type",TypeKey(type)}};
+            foreach(var name in new[]{"socketInteractor","socketSnappingRadius","scaleMode","fixedScale","targetBoundsSize",
+                "canProcess","scaleOnlyMode"}){
+                var field=type.GetProperty(name,System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.Public|
+                    System.Reflection.BindingFlags.NonPublic);
+                if(field?.GetSetMethod(true)==null)throw new NotSupportedException("Missing socket property "+name+".");
+                config[name]=scripts.RegisterCallback(field.GetSetMethod(true));
+            }
+            xr["socketTransformer"]=config;
+        }
+
         static JObject Xr(SceneCompiler scene)
         {
             if(scene.data["xr"]==null)scene.data["xr"]=new JObject{{"hands",true}};
-            return (JObject)scene.data["xr"];
+            var xr=(JObject)scene.data["xr"];
+            if(scene.Standalone&&xr["registration"]==null){
+                // Read the same resource as XRI without creating settings in
+                // the authoring project when the package defaults are in use.
+                var settings=Resources.Load<ScriptableObject>("XRInteractionRuntimeSettings");
+                var policies=new JObject();
+                if(settings){
+                    using var options=new UnityEditor.SerializedObject(settings);
+                    int Read(string name)=>options.FindProperty(name)?.intValue??0;
+                    policies["create"]=Read("m_ManagerCreationMode")==0;
+                    policies["single"]=Read("m_InteractionManagerSingletonMode")==1;
+                    policies["manual"]=Read("m_InteractionManagerRegistrationMode")==1;
+                }
+                xr["registration"]=policies;
+            }
+            return xr;
         }
         static JObject Signals(SceneCompiler scene,string path,Component owner,params (string name,UnityEventBase signal)[] signals)
         {
@@ -46,11 +124,15 @@ namespace PolySpecs.XR.Editor
         {
             bool grab=x is XRGrabInteractable;
             var ids=new HashSet<int>();
+            var surfaces=new JArray();
             IEnumerable<Collider> colliders=x.colliders.Count>0?x.colliders:x.GetComponentsInChildren<Collider>(true).Where(c=>c.GetComponentInParent<XRBaseInteractable>(true)==x);
             foreach(var collider in colliders)
                 if(collider&&scene.Id(collider.transform)!=0&&
                     !(collider.TryGetComponent<XRInteractableSnapVolume>(out var volume)&&volume.snapCollider==collider))
+                {
                     ids.Add(scene.Id(collider.transform));
+                    if(scene.Standalone)surfaces.Add(scene.Reference(collider,path+".colliders"));
+                }
             bool panelCollider=SceneCompiler.UsesPanelCollider(x.gameObject);
             if(panelCollider)ids.Add(scene.Id(x.transform));
             if(ids.Count==0){
@@ -60,6 +142,8 @@ namespace PolySpecs.XR.Editor
             }
             var value=new JObject{
                 {"type",TypeKey(x.GetType())},{"enabled",x.enabled},{"grab",grab},{"layers",x.interactionLayers.value},
+                {"manager",scene.Id(x.interactionManager?x.interactionManager.transform:null)},
+                {"distanceMode",(int)x.distanceCalculationMode},{"surfaces",surfaces},
                 {"focus",(int)x.focusMode},{"multiple",x.selectMode==InteractableSelectMode.Multiple},{"colliders",new JArray(ids.OrderBy(i=>i))},
                 {"events",Signals(scene,path,x,("hoverEntered",x.hoverEntered),("hoverExited",x.hoverExited),("selectEntered",x.selectEntered),
                     ("selectExited",x.selectExited),("firstHoverEntered",x.firstHoverEntered),("lastHoverExited",x.lastHoverExited),
@@ -87,6 +171,7 @@ namespace PolySpecs.XR.Editor
                     Xr(scene)["custom"]=true;
                     value["custom"]=true;
                     scene.CaptureScript(x,boundary,node,path,"ProcessInteractable","IsHoverableBy","IsSelectableBy",
+                        "GetDistance","GetDistanceSqrToInteractor",
                         "GetAttachTransform","OnHoverEntering","OnHoverEntered","OnHoverExiting","OnHoverExited",
                         "OnSelectEntering","OnSelectEntered","OnSelectExiting","OnSelectExited",
                         "OnFocusEntering","OnFocusEntered","OnFocusExiting","OnFocusExited","OnActivated","OnDeactivated");
@@ -108,33 +193,24 @@ namespace PolySpecs.XR.Editor
             }
             if(x is XRGrabInteractable g)
             {
-                var one=g.startingSingleGrabTransformers?.OfType<XRGeneralGrabTransformer>().FirstOrDefault()??g.GetComponent<XRGeneralGrabTransformer>();
-                if(one&&one.allowOneHandedScaling){
-                    value["oneHandedScaleSpeed"]=one.oneHandedScaleSpeed;
-                    if(one.clampScaling){value["minOne"]=one.minimumScaleRatio;value["maxOne"]=one.maximumScaleRatio;}
+                if(scene.Standalone){
+                    ConfigureTransformers(scene);
+                    JArray TransformList(IEnumerable<XRBaseGrabTransformer> items)=>new JArray(
+                        (items??Enumerable.Empty<XRBaseGrabTransformer>()).Select(t=>t?scene.Reference(t,path):null));
+                    value["single"]=TransformList(g.startingSingleGrabTransformers);
+                    value["multi"]=TransformList(g.startingMultipleGrabTransformers);
+                    value["onObject"]=TransformList(g.GetComponents<XRBaseGrabTransformer>());
+                    value["addDefaults"]=g.addDefaultGrabTransformers;
                 }
-                var general=g.startingMultipleGrabTransformers?.OfType<XRGeneralGrabTransformer>().FirstOrDefault()??x.GetComponent<XRGeneralGrabTransformer>();
-                JArray Custom(IEnumerable<IXRGrabTransformer> items)=>new JArray(
-                    (items??Enumerable.Empty<IXRGrabTransformer>()).OfType<XRBaseGrabTransformer>()
-                    .Where(item=>item&&item.GetType().Assembly!=typeof(XRBaseGrabTransformer).Assembly)
-                    .Select(item=>scene.Reference(item,path)));
-                var single=Custom(g.startingSingleGrabTransformers);
-                var multiple=Custom(g.startingMultipleGrabTransformers);
-                if(single.Count+multiple.Count==0)single=Custom(g.GetComponents<XRBaseGrabTransformer>());
-                if(single.Count>0)value["single"]=single;
-                if(multiple.Count>0)value["multi"]=multiple;
                 value["position"]=g.trackPosition;value["rotation"]=g.trackRotation;
                 value["trackScale"]=g.trackScale;
-                value["scale"]=g.trackScale&&general&&general.allowTwoHandedScaling;
                 value["dynamic"]=g.useDynamicAttach;value["attach"]=scene.Id(g.attachTransform);
+                value["individualAttach"]=true;
+                value["secondary"]=scene.Id(g.secondaryAttachTransform);
+                value["reinitialize"]=g.reinitializeDynamicAttachEverySingleGrab;
                 value["throw"]=g.throwOnDetach;value["velocityScale"]=g.throwVelocityScale;
                 value["forceGravity"]=g.forceGravityOnDetach;value["farAttach"]=(int)g.farAttachMode;
-                if(general){
-                    value["threshold"]=general.thresholdMoveRatioForScale;value["multiplier"]=general.scaleMultiplier;
-                    if(general.clampScaling){value["minScale"]=general.minimumScaleRatio;value["maxScale"]=general.maximumScaleRatio;}
-                }
                 if(scene.Standalone){
-                    Xr(scene)["grabs"]=true;
                     scene.data["curves"]=true;
                     value["motion"]=new JObject{
                         {"movementType",(int)g.movementType},
@@ -177,6 +253,16 @@ namespace PolySpecs.XR.Editor
                 {"attach",scene.Id(interactor.attachTransform)},{"events",Signals(scene,path,interactor,
                     ("selectEntered",interactor.selectEntered),("selectExited",interactor.selectExited),
                     ("hoverEntered",interactor.hoverEntered),("hoverExited",interactor.hoverExited))}};
+            if(scene.Standalone){
+                settings["manager"]=scene.Id(interactor.interactionManager?interactor.interactionManager.transform:null);
+                settings["createAttach"]=!(interactor is SpecsInteractor);
+                settings["disableVisualsWhenBlockedInGroup"]=interactor.disableVisualsWhenBlockedInGroup;
+                settings["rayAttach"]=interactor is XRRayInteractor&&!(interactor is XRGazeInteractor);
+                if(interactor.startingSelectedInteractable)
+                    settings["startingSelection"]=scene.Reference(interactor.startingSelectedInteractable,path+".startingSelectedInteractable");
+                if(interactor.startingTargetFilter)
+                    settings["startingFilter"]=scene.Reference(interactor.startingTargetFilter,path+".startingTargetFilter");
+            }
             if(interactor is ClimbTeleportInteractor climb){
                 Locomotion(scene);
                 settings["climbAssist"]=true;
@@ -191,16 +277,28 @@ namespace PolySpecs.XR.Editor
             else if(interactor is XRSocketInteractor socket)
             {
                 settings["socket"]=true;settings["active"]=socket.socketActive;
+                if(scene.Standalone){
+                    ConfigureSockets(scene);
+                    settings["hoverSnap"]=socket.hoverSocketSnapping;
+                    settings["socketScaleMode"]=(int)socket.socketScaleMode;
+                    settings["fixedScale"]=V(socket.fixedScale);
+                    settings["targetBoundsSize"]=V(socket.targetBoundsSize);
+                }
                 if(scene.Standalone&&socket.GetType().Assembly!=typeof(XRSocketInteractor).Assembly){
                     settings["custom"]=true;
                     Xr(scene)["custom"]=true;
                     scene.CaptureScript(socket,typeof(XRSocketInteractor),node,path,"CanHover","CanSelect",
+                        "CanHoverSnap","get_socketSnappingLimit","get_ejectExistingSocketsWhenSnapping",
                         "GetAttachTransform","ProcessInteractor","OnHoverEntering","OnHoverEntered","OnHoverExiting",
                         "OnHoverExited","OnSelectEntering","OnSelectEntered","OnSelectExiting","OnSelectExited");
                 }
                 settings["radius"]=socket.socketSnappingRadius;settings["delay"]=socket.recycleDelayTime;
-                if(!interactor.TryGetComponent<Collider>(out _))
-                    scene.Report.Warn("PS404",path,"Use a sphere or box trigger on the socket for a bounded snap region.");
+                settings["monitorContacts"]=true;
+                settings["keep"]=socket.keepSelectedTargetValid;
+                settings["hoverSocketSnapping"]=socket.hoverSocketSnapping;
+                if(!socket.GetComponentsInChildren<Collider>(true).Any(c=>c.isTrigger&&
+                   (c.gameObject==socket.gameObject||c.attachedRigidbody&&c.attachedRigidbody.gameObject==socket.gameObject)))
+                    scene.Report.Warn("PS404",path,"No socket trigger. Starting selections and manager requests still work. Add a trigger for contact selection.");
             }
             else if(interactor is SpecsInteractor s)
             {
@@ -261,6 +359,7 @@ namespace PolySpecs.XR.Editor
                 }
                 if(interactor is XRDirectInteractor direct){
                     settings["ui"]=false;
+                    settings["nearOrder"]=2;
                     settings["mask"]=direct.physicsLayerMask.value;
                     settings["nearTriggers"]=(int)direct.physicsTriggerInteraction;
                     if(direct.TryGetComponent<SphereCollider>(out var trigger)){
@@ -304,7 +403,7 @@ namespace PolySpecs.XR.Editor
                     settings["coneAngle"]=ray.coneCastAngle;
                     settings["triggers"]=(int)ray.raycastTriggerInteraction;
                     settings["snapVolumes"]=(int)ray.raycastSnapVolumeInteraction;
-                    settings["forceGrab"]=ray.useForceGrab;
+                    settings["forceGrab"]=ray.useForceGrab;settings["closestOnly"]=ray.hitClosestOnly;
                     settings["blockUI"]=ray.blockUIOnInteractableSelection;
                     settings["distance"]=ray.maxRaycastDistance;settings["mask"]=ray.raycastMask.value;
                     settings["ui"]=ray.enableUIInteraction;
@@ -343,6 +442,7 @@ namespace PolySpecs.XR.Editor
                 var snap=volume.snapCollider?volume.snapCollider:volume.GetComponent<Collider>();
                 if(!snap||!bound)scene.Report.Warn("PS435",path,"Assign an XR Interactable Snap Volume collider and target.");
                 node["snapVolume"]=new JObject{{"type",TypeKey(volume.GetType())},{"enabled",volume.enabled},
+                    {"manager",scene.Id(volume.interactionManager?volume.interactionManager.transform:null)},
                     {"target",bound?scene.Id(bound.transform):0},{"collider",snap?scene.Reference(snap,path+".snapCollider"):null},
                     {"snapTo",volume.snapToCollider?scene.Reference(volume.snapToCollider,path+".snapToCollider"):null},
                     {"disable",volume.disableSnapColliderWhenSelected}};
@@ -443,9 +543,39 @@ namespace PolySpecs.XR.Editor
                 });
                 return true;
             }
-            if(component is XRInteractionManager)
+            if(component is XRInteractionManager manager)
             {
-                Xr(scene);node["manager"]=true;return true;
+                Xr(scene);node["manager"]=true;node["managerEnabled"]=manager.enabled;return true;
+            }
+            if(component is XRBaseTargetFilter filterAsset)
+            {
+                if(!scene.Standalone)return true;
+                if(!(filterAsset is XRTargetFilter filterComponent)||node["targetFilter"]!=null){
+                    scene.Report.Error("PS487",path,"Use one built-in XR Target Filter per GameObject. Custom target filters require Unity.");
+                    return true;
+                }
+                Xr(scene);
+                var list=new JArray();
+                foreach(var evaluator in filterComponent){
+                    if(evaluator==null||evaluator.weight==null){
+                        scene.Report.Error("PS487",path,"Restore the missing target evaluator or weight curve.");
+                        continue;
+                    }
+                    var row=new JObject{{"type",TypeKey(evaluator.GetType())},{"enabled",evaluator.enabled},
+                        {"weight",CurveData.Curve(evaluator.weight)}};
+                    if(evaluator.GetType()==typeof(XRDistanceEvaluator))row["maxDistance"]=((XRDistanceEvaluator)evaluator).maxDistance;
+                    else if(evaluator.GetType()==typeof(XRLastSelectedEvaluator))row["maxTime"]=((XRLastSelectedEvaluator)evaluator).maxTime;
+                    else if(evaluator.GetType()==typeof(XRAngleGazeEvaluator)){
+                        var gaze=(XRAngleGazeEvaluator)evaluator;
+                        row["maxAngle"]=gaze.maxAngle;
+                        row["gaze"]=scene.Id(gaze.gazeTransform);
+                    }
+                    else scene.Report.Error("PS487",path,"Unsupported target evaluator "+evaluator.GetType().Name+". Use Distance, Angle Gaze or Last Selected.");
+                    list.Add(row);
+                }
+                scene.data["curves"]=true;
+                node["targetFilter"]=new JObject{{"type",TypeKey(filterComponent.GetType())},{"enabled",filterComponent.enabled},{"evaluators",list}};
+                return true;
             }
             if(component is XRBaseInteractable interactable)
             {
@@ -455,10 +585,23 @@ namespace PolySpecs.XR.Editor
             {
                 Xr(scene);Interactor(interactor,node,scene,path);return true;
             }
-            if(component is XRGeneralGrabTransformer)return true;
-            if(component is XRBaseGrabTransformer transformer&&component.GetType().Assembly!=typeof(XRBaseGrabTransformer).Assembly){
-                scene.CaptureScript(transformer,typeof(XRBaseGrabTransformer),node,path,
-                    "OnLink","OnGrab","OnGrabCountChanged","Process","OnUnlink","get_canProcess");
+            if(component is XRBaseGrabTransformer transformer){
+                if(!scene.Standalone)return true;
+                ConfigureTransformers(scene);
+                var boundary=typeof(XRBaseGrabTransformer);
+                var source=component.GetType();
+                // Use the installed component's own Process and grab hooks,
+                // including authored constraints, poses and scaling rules.
+                for(var parent=source;parent!=null&&parent!=boundary;parent=parent.BaseType){
+                    if(parent.Assembly!=boundary.Assembly)continue;
+                    scene.scripts.IncludeImplementation(parent);
+                    if(parent==typeof(XRDualGrabFreeTransformer))
+                        scene.scripts.IncludeImplementation(typeof(XRSingleGrabFreeTransformer));
+                    if(parent==typeof(XRGeneralGrabTransformer))
+                        scene.scripts.IncludeImplementation(typeof(UnityEngine.XR.Interaction.Toolkit.Utilities.BurstMathUtility),
+                            typeof(Unity.XR.CoreUtils.Vector3Extensions));
+                }
+                scene.CaptureScript(transformer,boundary,node,path,TransformerHooks);
                 return true;
             }
             var type=component.GetType();

@@ -27,6 +27,7 @@ function polyBuffers(M,S){
     function check(x,write=false){
         const b=x?.block;
         if(!b?.live){
+            if(b?.meshStream)throw S.exception('Mesh data has been replaced','System.ObjectDisposedException');
             if(b?.spriteStream)throw S.exception('Sprite data has been replaced','System.ObjectDisposedException');
             bad('unallocated or disposed storage');
         }
@@ -34,6 +35,7 @@ function polyBuffers(M,S){
         if(x.version!==undefined&&x.version!==b.version)bad('stale view after a list resize');
         if(b.origin)S.pointers.check(b.origin,0,write);
         if(write&&x.readOnly){
+            if(b.meshStream)throw S.exception('Mesh data is read-only','System.InvalidOperationException');
             if(b.spriteStream)throw S.exception('Sprite data is read-only','System.InvalidOperationException');
             bad('cannot modify a read-only view');
         }
@@ -93,6 +95,7 @@ function polyBuffers(M,S){
         transfer(src,0,dst,0,count(src));
     }
     function toArray(x){
+        if(x?.$type===array&&!x.block&&x.size===0)return [];
         const arr=new Array(count(x));
         copyAll(x,arr);
         return arr;

@@ -44,6 +44,7 @@ function polyMeshBuffers(M,S,api){
                 const n=i<2?3:i<4?4:ar(m[channels[i]][0]).length;
                 m.layout.push([i,0,n,0]);
             }
+            if(m.deformation?.layout&&S.meshes?.skins)m.layout.push(...S.meshes.skins.attributes(m.deformation,1));
         }
         return m.layout;
     }
@@ -88,13 +89,17 @@ function polyMeshBuffers(M,S,api){
         checkLength(bytes*n);
         rows.sort((a,b)=>a[0]-b[0]);
         for(let i=1;i<rows.length;i++)if(rows[i][3]<rows[i-1][3])bad('vertex streams must be ordered by attribute');
-        for(const key of channels)m[key]=[];
-        m.extraChannels=[];
+        // Validate skin descriptors against the new streams before
+        // replacing the mesh or retiring any borrowed buffers.
+        const next={layout:rows,vertexCount:n,vertexBytes:[],extraChannels:[],deformation:m.deformation};
+        for(const key of channels)next[key]=[];
         for(const [i,,d] of rows){
-            const target=i<channels.length?m[channels[i]]:m.extraChannels[i]=[];
+            const target=i<channels.length?next[channels[i]]:next.extraChannels[i]=[];
             for(let j=0;j<n;j++)target.push(value(i,d));
         }
-        m.layout=rows;m.vertexCount=n;m.vertexBytes=[];dirty(m,true);
+        S.meshes?.skins?.direct(next,true);
+        Object.assign(m,next);
+        dirty(m,true);
     }
     // These use the same conversion rules for partial typed writes and for
     // reading a mesh that was first edited with the high level channel API.
@@ -141,8 +146,10 @@ function polyMeshBuffers(M,S,api){
         for(const [i,f,d,stream] of layout(m)){
             if(stream!==s)continue;
             const src=m[channels[i]]||m.extraChannels?.[i]||[],size=widths[f];
-            for(let j=0;j<src.length;j++){
-                const a=ar(src[j]);
+            const skin=i>=12&&m.deformation?.offset&&S.meshes?.skins;
+            for(let j=0;j<(skin?m.vertexCount:src.length);j++){
+                const a=skin?skin.channel(m,i,d,j):ar(src[j]);
+                if(!a)bad("invalid vertex skin data");
                 for(let k=0;k<d;k++)write(view,at+j*len+k*size,f,a[k]??0);
             }
             at+=size*d;
@@ -151,11 +158,19 @@ function polyMeshBuffers(M,S,api){
     }
     function decode(m,s,bytes,begin,end){
         const len=stride(m,s),first=Math.floor(begin/len),last=Math.ceil(end/len);
+        if(!len||!Number.isInteger(first)||!Number.isInteger(last)||first<0||first>last||last>m.vertexCount)
+            bad('invalid vertex stream range');
+        // A submitted frame can still own the old arrays. Commit new
+        // lanes together, only after validation. This also isolates a
+        // failed GPU write from the CPU view and from the previous draw.
+        const next={extraChannels:(m.extraChannels||[]).slice()};
         const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
         let at=0;
         for(const [i,f,d,stream] of layout(m)){
             if(stream!==s)continue;
-            const dst=m[channels[i]]||m.extraChannels[i],size=widths[f];
+            const key=channels[i],prior=key?m[key]:next.extraChannels[i];
+            const dst=first===0&&last===m.vertexCount?new Array(last):(prior||[]).slice(),size=widths[f];
+            if(key)next[key]=dst;else next.extraChannels[i]=dst;
             for(let j=first;j<last;j++){
                 const pos=at+j*len;
                 const x=read(view,pos,f),y=d>1?read(view,pos+size,f):0,
@@ -166,6 +181,11 @@ function polyMeshBuffers(M,S,api){
             }
             at+=size*d;
         }
+        if(layout(m).some(([i,,,id])=>i>=12&&id===s)&&S.meshes?.skins){
+            Object.assign(next,{vertexCount:m.vertexCount,layout:m.layout,deformation:m.deformation});
+            S.meshes.skins.direct(next);
+        }
+        Object.assign(m,next);
     }
     function transfer(data,src,from,to,count,shape){
         const kind=storage.codec(shape);
@@ -185,10 +205,7 @@ function polyMeshBuffers(M,S,api){
         const range=transfer(dst,data,from,to,count,shape);
         if(!count)return;
         try{decode(m,s,dst,range[0],range[1])}
-        catch(error){
-            dst.set(range[2],range[0]);decode(m,s,dst,range[0],range[1]);
-            throw error;
-        }
+        catch(error){dst.set(range[2],range[0]);throw error}
         dirty(m);
     }
     function indexStart(m,i){
@@ -295,14 +312,7 @@ function polyMeshBuffers(M,S,api){
         if(index===-1){
             out.indexBytes=bytes;out.batches=null;
             out.parts=m.parts.map((p,i)=>({...p,indices:unpack(out,indexStart(m,i),p.indices.length)}));
-        }else{
-            out.extraChannels=(out.extraChannels||[]).slice();
-            for(const [i,,,stream] of layout(m))if(stream===index){
-                if(i<channels.length)out[channels[i]]=out[channels[i]].slice();
-                else out.extraChannels[i]=(out.extraChannels[i]||[]).slice();
-            }
-            decode(out,index,bytes,from,to);
-        }
+        }else decode(out,index,bytes,from,to);
         gpu.view=out;
         for(const n of m.users)n.drawMesh.draws=null;
         for(const n of m.streamUsers)if(n.drawMesh)n.drawMesh.draws=null;
@@ -313,7 +323,8 @@ function polyMeshBuffers(M,S,api){
         let owner=m.gpu.owners.get(index);
         if(!owner){
             const element=index===-1?(m.format?4:2):stride(m,index);
-            const flags=index===-1?(m.indexTarget??2):(m.vertexTarget??1)|4;
+            const skin=index!==-1&&entry(m,13)?.[3]===index;
+            const flags=index===-1?(m.indexTarget??2):(m.vertexTarget??1)|(skin?16:4);
             const bytes=index===-1?indexData(m):vertexData(m,index);
             if(!element||!bytes.length)bad('mesh has no corresponding buffer');
             // Raw index buffers are padded to the next 32-bit word.

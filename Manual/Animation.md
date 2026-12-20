@@ -100,6 +100,51 @@ public class Lever : MonoBehaviour
 
 Transform position curves take ownership of the vector. Keep the child’s X and Z at zero or author those axes too. A repeating clip can keep a queued clip waiting indefinitely. To interrupt immediately, call `Play` or select `QueueMode.PlayNow`. A queued state has its own time, weight and speed. Retrieve and adjust the state that the queue call returns.
 
+## Test an optimized character
+
+Use [Unity’s Warriors project](https://github.com/UnityTechnologies/InputSystem_Warriors/tree/b7945bd71c7d47cc1876dd1d046c811fa3a311a4) to check a character with a weapon, camera effects and an input prompt. The [project snapshot](../Validation/warriors.lock.json) tracks the scene, models, shaders, controls and scripts. The character uses **Optimize Game Objects**. You can leave that setting enabled.
+
+1. Use a copy, open it in Unity 6.7 LTS and resolve package imports. The comparison uses Cinemachine 2.10.5, Input System 6.7 and URP 17.7. Keep the gameplay code and check the character in Unity first.
+2. Port the custom Kawase blur pass to [URP Render Graph](RendererFeatures.md#map-a-texture-filter). Resolve any missing TextMesh Pro shader includes using the version installed with uGUI. The reference project changes one renderer feature and keeps the other 24 C# files.
+3. [Install the bridge](Install.md#add-the-packages). Open **Assets / Scenes / Scene_Example_Warriors**. Choose **Standalone game** with a 16∶9 [game panel](Panels.md) and [Adaptive controls](Games.md#choose-a-layout). List `com.unity.cinemachine` and, if installed, `com.unity.splines` under [Additional source packages](Packages.md#choose-additional-source-packages).
+4. Start the round, move with the left control, then press **E** on the panel. Follow the weapon through the attack. Press **P** to pause and again to resume. Check the input label, player badge and menu as well as the feet and hands.
+
+An optimized model can report an empty `SkinnedMeshRenderer.bones` array even while it animates. PolySpecs asks Unity to reconstruct the hierarchy on a temporary copy and uses that order to drive the skin. Exposed transforms such as a weapon mount retain their attachments. For direct script access to a particular transform, expose it in the model importer. If the exporter cannot recover the hierarchy, check [PS134](https://polyspecs.dev/diagnostics/#PS134).
+
+The [Simulator comparison](../Validation/simulator/warriors.json) records 144 updates and 25 poses. It compares character, renderer, hand and tool transforms with a Unity macOS player, checks Animator state, menu state and labels, and uses 58 measured joint matrices to reconstruct 3,322 vertices per pose. These are geometry and state checks. Inspect shadows, floor contrast and the pause blur separately.
+
+### Read or bake a skin
+
+Use [BakeMesh](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/SkinnedMeshRenderer.BakeMesh.html) to capture a deformed pose for use by another component. Reuse a destination mesh and release it when done. Pass `true` for `useScale` when the destination should include renderer scale.
+
+```csharp
+using UnityEngine;
+
+public sealed class CapturePose : MonoBehaviour
+{
+    public SkinnedMeshRenderer source;
+    public MeshFilter preview;
+    Mesh pose;
+
+    public void Capture()
+    {
+        if (!pose) pose = new Mesh();
+        source.BakeMesh(pose, false);
+        preview.sharedMesh = pose;
+    }
+
+    void OnDestroy()
+    {
+        if (preview && preview.sharedMesh == pose) preview.sharedMesh = null;
+        if (pose) Destroy(pose);
+    }
+}
+```
+
+Place **Preview** at the source renderer's transform and assign matching materials. Move it to the side after capture. Compare a bent elbow under a nonuniform parent scale, then repeat after changing the mesh or a blend shape. The [deformation test](../Validation/simulator/deformation.json) checks attributes, weights, bone order and current and previous buffer reads.
+
+Accessing the mesh from C# can retain additional source data in the package. Variable-length weight streams can contain more than four influences. The Lens draw uses up to four weights per vertex. Check [PS132](https://polyspecs.dev/diagnostics/#PS132) for reductions. Include a fast-moving joint in any visual test.
+
 ## Verify the export
 
 Review **PS137** for overlapping motions and **PS138** for missing or ambiguous receivers. Reproduce a blend at the same X and Y in Unity and on the Lens. Inspect `GetCurrentAnimatorClipInfo(0)` for each clip’s contribution and compare the resulting pose.

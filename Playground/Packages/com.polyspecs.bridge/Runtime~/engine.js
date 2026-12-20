@@ -117,6 +117,14 @@ function polyScene(doc,program,adapter={},native=null) {
         ((directional?doc.noMainShadows:doc.noExtraShadows)?0:doc.shadowRange);
     function rawActive(n,on){if(n.active!==!!on){n.active=!!on;tree++}}
     function indexVisibility(n,on){
+        if(n.poseRig){
+            const joints=n.poseRig.joints;
+            for(let i=2;i<joints.length;i++){
+                const bone=joints[i];
+                if(on){visible.add(bone);hidden.delete(bone)}
+                else if(visible.delete(bone)&&adapter.sync)hidden.add(bone);
+            }
+        }
         if(on){
             visible.add(n);hidden.delete(n);
         }else if(visible.delete(n)&&adapter.sync)hidden.add(n);
@@ -379,6 +387,8 @@ function polyScene(doc,program,adapter={},native=null) {
     function zero(type) {
         if(type==='TransformHandle'||type==='Unity.Loading.LoadableSceneId')return {$type:type,$struct:true,key:0};
         if(type==='SceneManagement.Scene')return S.scenes?.invalid()||{$type:type,handle:0};
+        if(type==='RenderingLayerMask'||type==='LayerMask')return 0;
+        if(type==='BoneWeight1')return {$type:type,$struct:true,weight:0,boneIndex:0};
         if(type==='BoneWeight'||type==='U2D.SpriteBone')return S.spriteStreams?.zero(type)||{$type:type,$struct:true};
         if(S.ar&&(type.startsWith('XR.ARSubsystems.')||type.startsWith('XR.ARFoundation.')))return S.ar.values.zero(type);
         if(type==='Hash128')return {$type:type,$struct:true,u64_0:0,u64_1:0};
@@ -438,6 +448,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='JointSuspension2D')return {$type:type,$struct:true,frequency:0,dampingRatio:0,angle:0};
         if(type==='Ray')return {origin:v(),direction:v()};
         if(type==='Ray2D')return {origin:v2(),direction:v2()};
+        if(type==='XR.Interaction.Toolkit.Interactables.DistanceInfo')
+            return {$type:type,$struct:true,point:v(),distanceSqr:0,collider:null};
         if(type==='Pose')return {position:v(),rotation:q(0,0,0,0)};
         if(S.numerics&&type.startsWith('Unity.Mathematics.'))return S.numerics.zero(type.slice(18));
         if(type==='Unity.Mathematics.float2')return v2();
@@ -734,6 +746,7 @@ function polyScene(doc,program,adapter={},native=null) {
         // Reserve authored IDs for as-yet unloaded scenes.
         for(const raw of doc.nodes)serial=Math.max(serial,raw.id+1);
     }
+    if(doc.skeletons&&!S.scenes)for(const raw of doc.nodes)serial=Math.max(serial,raw.id+1);
     const records=doc.assets||[];
     const mixers=(doc.mixers||[]).map(m=>({$asset:true,$type:'Audio.AudioMixer',name:m.name,defaults:m.values,
         values:Object.assign(Object.create(null),m.values)}));
@@ -1401,6 +1414,77 @@ function polyScene(doc,program,adapter={},native=null) {
     // Cloning and additive loads assemble whole subtrees before activation.
     // Applying the scaler at allocation would resize the parent while none
     // of its children exist, discarding their anchored offsets.
+    // Private animation poses are transform data. They share the matrix
+    // cache, visibility and skin uploader, but have no public child links,
+    // execution order, component queries or scene ownership of their own.
+    function createSkeleton(n,source){
+        const joints=[null,n],paths=Object.create(null),labels=['',''];
+        paths['']=n;
+        for(const [parent,name,p,r,s] of source.joints){
+            if(!joints[parent])throw Error('Invalid skeleton parent on '+n.name);
+            const path=labels[parent]?labels[parent]+'/'+name:name;
+            const id=serial++,node={id,name,parent:joints[parent].id,p:M.single(vec(p)),q:M.single(vec(r)),s:M.single(vec(s)),
+                active:true,prefab:n.prefab,layer:n.layer,generated:true,scripts:[],components:Object.create(null),raw:{}};
+            map[id]=node;
+            labels.push(path);
+            joints.push(node);
+            if(!paths[path])paths[path]=node;
+        }
+        n.poseRig={joints,paths,sockets:[]};
+    }
+    function bindSkeleton(n,remap){
+        const local=id=>remap?.[id]||id;
+        if(n.poseRig){
+            const rig=n.poseRig;
+            for(const [slot,id] of n.raw.animator.skeleton.sockets){
+                const pose=rig.joints[slot],socket=map[local(id)];
+                if(!pose||!socket||socket.parent!==n.id)continue;
+                // Unity exposes an optimized renderer at its skin root.
+                // Its authored transform path still owns non-pose curves.
+                const skin=socket.raw.skin;
+                const source=skin?.skeleton&&local(skin.skeleton)===n.id&&rig.joints[skin.joint];
+                rig.sockets.push({slot,pose:source||pose,socket});
+                pose.socket=socket;
+            }
+        }
+        const data=n.raw.skin;
+        if(!data?.skeleton)return;
+        const id=local(data.skeleton),joints=map[id]?.poseRig?.joints;
+        if(!joints)throw Error('Missing animation rig on '+n.name);
+        const slot=i=>{
+            if(!joints[i])throw Error('Invalid skin binding on '+n.name);
+            return joints[i].id;
+        };
+        n.skin={bones:data.bones.map(slot),root:data.joint?slot(data.joint):id,
+            optimized:true,owner:id,publicRoot:local(data.root),originalRoot:data.joint?slot(data.joint):id};
+    }
+    // Mirror only the transformed sockets Unity actually exposes. A sword
+    // under an exposed hand is still the same object with the same parent.
+    function syncSockets(n){
+        for(const {pose,socket} of n.poseRig.sockets){
+            if(socket.dead||socket.parent!==n.id)continue;
+            let matrix=M.localMatrix(pose),rotation=pose.q;
+            for(let p=map[pose.parent];p&&p!==n;p=map[p.parent]){
+                matrix=M.composeMatrix(M.localMatrix(p),matrix);
+                rotation=product(p.q,rotation);
+            }
+            socket.p=matrix[3];
+            socket.q=M.single(qnorm(rotation));
+            socket.s=M.transformScale(matrix,socket.q);
+        }
+    }
+    S.syncSockets=syncSockets;
+    function freeSkeleton(n){
+        const joints=n.poseRig.joints;
+        for(let i=joints.length-1;i>1;i--){
+            const joint=joints[i];
+            joint.dead=true;
+            visible.delete(joint);hidden.delete(joint);
+            if(adapter.destroy)adapter.destroy(joint);
+            delete map[joint.id];
+        }
+        n.poseRig=null;
+    }
     function makeNode(raw,deferVisibility=false) {
         const id=raw.id!==undefined?raw.id:serial++;
         requireCapacity(1);
@@ -1444,6 +1528,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(raw.line)S.lines.load(n,raw.line);
         if(raw.label)n.label=Object.assign({},raw.label,{color:color(...raw.label.color)});
         if(raw.kind)attach(n,raw.kind);
+        if(raw.runtimeSkin!==undefined&&S.meshes?.skins)S.meshes.skins.dynamic(n,raw.runtimeSkin,raw.runtimeWeights);
         if(raw.worldText)S.worldText.attach(n,raw.worldText);
         if(raw.terrain&&S.terrain)S.terrain.attach(n,raw.terrain);
         if(raw.filter){
@@ -1457,6 +1542,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(raw.graph)S.graphs.attach(n,raw.graph);
         if(raw.videoPlayers)for(const player of raw.videoPlayers)S.video.attach(n,player);
         else if(raw.video)S.video.attach(n,raw.video);
+        if(raw.animator?.skeleton)createSkeleton(n,raw.animator.skeleton);
         if(raw.animator&&S.animation)S.animation.attach(n,raw.animator);
         if(raw.director||raw.signals)S.directors.attach(n,raw);
         if(raw.navSurface||raw.navLinks||raw.navAgent||raw.navObstacle||raw.navModifier)S.nav.attach(n,raw);
@@ -1544,6 +1630,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     S.createBehaviour=createBehaviour;
     function hydrate(n,remap,transfer) {
+        if(n.poseRig||n.raw.skin?.skeleton)bindSkeleton(n,remap);
         if(n.cloth)S.fabric.hydrate(n,remap);
         if(n.navParts)S.nav.hydrate(n,remap);
         if(n.lod)S.levels.hydrate(n,remap);
@@ -1614,6 +1701,19 @@ function polyScene(doc,program,adapter={},native=null) {
             if(n.animator.motion)raw.animator.rootMotion=n.animator.rootMotion;
         }
         else if(raw.animator)delete raw.animator;
+        // A clone itself can become the source of another instantiation.
+        // Serialize current public IDs, not template IDs or private joint IDs.
+        if(n.poseRig&&raw.animator)raw.animator.skeleton={
+            ...n.raw.animator.skeleton,sockets:n.poseRig.sockets
+                .filter(e=>!e.socket.dead&&e.socket.parent===n.id).map(e=>[e.slot,e.socket.id])};
+        if(n.skin)raw.skin=n.skin.optimized?
+            {...n.raw.skin,skeleton:n.skin.owner,root:n.skin.publicRoot}:n.skin;
+        if(n.kind==='SkinnedMeshRenderer'){
+            if(n.drawMesh){raw.runtimeSkin=n.drawMesh.mesh;raw.runtimeWeights=n.morph?.weights.slice()}
+            if(n.updateOffscreen!==undefined)raw.updateOffscreen=n.updateOffscreen;
+            for(const key of ["skinForce","skinMotion","skinTarget","shaderUser"])if(n[key]!==undefined)raw[key]=n[key];
+            if(n.quality!==undefined)raw.skinQuality=n.quality;
+        }
         if(n.cloth)raw.cloth=S.fabric.snapshot(n);
         if(n.ui)S.ui.snapshot(n,raw);
         if(n.worldText)S.worldText.snapshot(n,raw);
@@ -1701,7 +1801,7 @@ function polyScene(doc,program,adapter={},native=null) {
             for(const k of ['joints3D','joints2D','triggers','effectors2D','speakers','videoPlayers','volumes'])
                 if(n[k])packet[k]=n[k].slice();
             packet.children=childNodes(n).filter(child=>child.id<watermark&&!child.dead&&
-                !child.tileInstance&&!child.raw.panelProxy).map(visit);
+                !child.tileInstance&&!child.raw.panelProxy&&!child.raw.xrAttach).map(visit);
             return packet;
         }
         const pose=preservedPose(original);
@@ -1725,7 +1825,7 @@ function polyScene(doc,program,adapter={},native=null) {
             visit(original);
             requireCapacity(count);
         }
-        function copyChild(n){return n.id<watermark&&!n.dead&&!n.tileInstance&&!n.raw.panelProxy}
+        function copyChild(n){return n.id<watermark&&!n.dead&&!n.tileInstance&&!n.raw.panelProxy&&!n.raw.xrAttach}
         function clone(n,parent) {
             const raw={...(packet?n.record:cloneRecord(n)),id:serial++,parent};
             remap[n.id]=raw.id;
@@ -1938,6 +2038,9 @@ function polyScene(doc,program,adapter={},native=null) {
         return on;
     }
     function activateComponents(n,on,defer,only=null){
+        if(on&&n.pointer)S.interaction.awake(n.pointer);
+        if(on&&n.reticleVisual)S.rig.awake(n.reticleVisual);
+        if(on&&S.interaction&&(n.pointer||n.target||n.manager||n.interactionGroup||n.snapVolume))S.interaction.activate(n);
         if(n.animator)S.animation.active(n.animator,on);
         if(n.navParts)S.nav.activate(n,on);
         if(n.director)S.directors.active(n.director,on);
@@ -2027,7 +2130,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(s.$dead||s.$dying)return;
         s.$dying=true;
         disableScript(s);
-        if(detach&&(s.$node.target===s||s.$node.pointer===s))S.interaction.detach(s);
+        if(detach&&(s.$node.target===s||s.$node.pointer===s||s.$node.manager===s||s.$node.targetFilter===s))S.interaction.detach(s);
         if(S.scheduling)S.scheduling.release(s);
         if(s.$awake)invoke(s,'OnDestroy');
         s.$dead=true;
@@ -2052,19 +2155,29 @@ function polyScene(doc,program,adapter={},native=null) {
         const script=!!item.$record,animator=(item.$type==='Animator'||item.$type==='Animation')&&item===n?.animator;
         const speaker=n?.speakers?.includes(item),volume=n?.volumes?.includes(item);
         const fabric=!!n?.cloth&&item===n.cloth;
+        const interaction=!script&&n&&S.interaction&&(n.reticleVisual===item||n.manager===item||
+            n.pointer===item||n.target===item||n.targetFilter===item||n.snapVolume===item||n.interactionGroup===item);
         const worldLabel=!!n?.worldText&&item===n.components.TextMesh;
         const navigation=n?.navParts?.includes(item),levels=item===n?.lod;
         const arComponent=n?.ar?.includes(item),player=n?.videoPlayers?.includes(item);
-        if(!player&&!arComponent&&!item.$asset&&!script&&!speaker&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel&&item.$type!=='GameObject')
+        if(!interaction&&!player&&!arComponent&&!item.$asset&&!script&&!speaker&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel&&item.$type!=='GameObject')
             throw exception('Cannot remove '+item.$type+' independently');
         if(!now){
             if(destruction.has(item))return;
             destruction.add(item);
-            if(script){item.$retiring=true;disableScript(item)}
+            if(interaction){item.$retiring=true;S.interaction.deactivate(n,item)}
+            else if(script){item.$retiring=true;disableScript(item)}
             else if(n&&!player&&!arComponent&&!speaker&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel)disableTree(n);
             return;
         }
         destruction.delete(item);
+        if(interaction){
+            item.$dying=true;
+            S.interaction.detach(item);
+            for(const key of Object.keys(n.components))if(n.components[key]===item)delete n.components[key];
+            item.$dead=true;
+            return;
+        }
         if(player){S.video.dispose(item);return}
         if(arComponent){S.ar.dispose(n,item);return}
         if(fabric){S.fabric.detach(n);return}
@@ -2139,6 +2252,7 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         if(n.worldText)S.worldText.release(n);
         if(n.trail)S.trails.release(n);
+        if(n.sourceMesh)n.sourceMesh.skinReaders?.delete(n);
         if(n.drawMesh||n.vertexStream)S.meshes.release(n);
         S.visual.release(n);
         if(n.projection)S.cameras.invalidate();
@@ -2152,6 +2266,7 @@ function polyScene(doc,program,adapter={},native=null) {
             if(slot.Captured?.$node===n)slot.Captured=null;
         }
         visible.delete(n);hidden.delete(n);
+        if(n.poseRig)freeSkeleton(n);
         if(physical.delete(n))physics.clearQueries();
         physics.smooth.delete(n);clips.delete(n);animated.delete(n);
         if(adapter.destroy)adapter.destroy(n);
@@ -2524,6 +2639,7 @@ function polyScene(doc,program,adapter={},native=null) {
         interpolating=false;
         if(S.scheduling)S.scheduling.phase('EarlyUpdate',startScripts,'ScriptRunDelayedStartupFrame');
         else startScripts();
+        if(S.interaction)S.interaction.start();
         for(const msg of pending.splice(0))for(const n of nodes)hook(n,'OnLensMessage',msg);
         if(S.spatial)S.spatial.updateHands(0);
         alignScreens();
@@ -2631,7 +2747,7 @@ function polyScene(doc,program,adapter={},native=null) {
                 }
             S.gizmos.reset();
         }
-        if(S.doc.xr?.custom)S.interaction.before();
+        if(S.doc.xr?.custom||S.doc.xr?.grabTransformer)S.interaction.before();
         if(S.host)S.host.before();
         if(S.trails)S.trails.tick();
         if(S.pixelCameras)for(const n of S.pixelCameras)if(!n.prefab)S.cameras.grid(n);
@@ -2653,6 +2769,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.toolkit){S.toolkit.refresh();S.toolkit.feedback()}
         if(S.ui)S.ui.refresh();
         if(S.worldText)S.worldText.refresh();
+        if(S.doc.skinBuffers)S.meshes.skins.retain();
         if(adapter.sync){
             if(S.host?.meters)S.host.meters.start('Render');
             if(physics.smooth.size)physics.present(accumulator,state=>adapter.sync(state));
@@ -2682,7 +2799,7 @@ function polyScene(doc,program,adapter={},native=null) {
             n.spriteRig.root=remap[n.spriteRig.root]||n.spriteRig.root;
             S.visual.bindSprite(n);
         }
-        else if(n.skin)n.skin={bones:n.skin.bones.map(id=>remap[id]||id),root:remap[n.skin.root]||n.skin.root};
+        else if(n.skin&&!n.skin.skeleton)n.skin={bones:n.skin.bones.map(id=>remap[id]||id),root:remap[n.skin.root]||n.skin.root};
     }
     function* loadNodes(raws,prepare){
         // Reserve the complete ID range before resolving references. A

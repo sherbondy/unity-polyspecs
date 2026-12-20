@@ -2,17 +2,17 @@
   "unity": "6000.7.1f1",
   "referenceSha256": "d0146e471110ed0a0da35529fecf9a785f15a7a1209a7d753374a0b395e06c4e",
   "traceSha256": "204207d2449c91c4503879b9de5c611f657340213b40298c02ee00f84cd06996",
-  "sceneSha256": "bb370c99ca536c56cef578b30c57c86c2b04ffe16cdba6bfcd1e9e7590f616a9",
+  "sceneSha256": "2c261be9a1468f921ac3fc5b317d3bf1f78965588df868a5e413cd1832791f48",
   "methodsSha256": "e693455db8a3a50bfb68c8dacf56b14f4f95c1b800dca6e6ab3fe53cf670da00",
   "sample": {
-    "scriptSha256": "28739aece55528fff94ce3fb7e61957946ab7936ef7ba4fc958a7c9cfd16c8ef",
-    "packageSha256": "38e8d43ea910d24e68d54625e51bc1ab4d9e417ac33084463ddfe7abaae9cb54"
+    "scriptSha256": "77180a90720007c2dad4ca0ee9fa15da4e8215b5c63642bb6aa383ba0cda6a7d",
+    "packageSha256": "bc7d3d4ee5f737e3c7b1e0468e8f54201fa33a4c85c0471bd470add70c1ed157"
   },
   "simulator": {
-    "scriptSha256": "0b8b115699cf743e4c60504b74c93f53c38a3b7939e528128cda441a70ca7df2",
-    "packageSha256": "6788f09daa35c4cdc2957365751fa76f5bd319aced5d78920ca9aa436bb18300",
-    "positions": 1984,
-    "errorMm": 0.270086
+    "scriptSha256": "ba0537448b8ac797b91a20c4780105609b0d269914e0bdcd8e3fc5f55ff8a2a9",
+    "packageSha256": "f4ec3a0e648ec78452cb4fbc9ea730fc8e73785daabbd9e73d4422fde0ad1b93",
+    "positions": 1976,
+    "errorMm": 0.219374
   },
   "rate": 60,
   "bones": [

@@ -48,7 +48,7 @@ function polyHumanMotion(M,S){
     }
     function prepare(c){
         const h=c.motion;
-        if(c.human)h.nodes=h.rig.paths.map(path=>S.find(path,c.$node));
+        if(c.human)h.nodes=h.rig.paths.map(path=>c.$node.poseRig?.paths[path]||S.find(path,c.$node));
         h.previous=h.pending=null;
         c.deltaPosition=v();c.deltaRotation=q();c.velocity=v();c.angularVelocity=v();
     }
@@ -199,7 +199,8 @@ function polyHumanMotion(M,S){
                 const id=args[0];
                 if(!Number.isInteger(id)||id<0||id>=h.rig.links.length)throw S.exception('Human bone index out of range');
                 const node=h.nodes[h.rig.links[id]];
-                return node&&!node.dead?S.component(node,'Transform'):null;
+                const bone=node?.socket||node;
+                return bone&&!bone.dead?S.component(bone,'Transform'):null;
             }
             case 'get_pivotWeight':return h?.previous?.pivotWeight||0;
             case 'get_pivotPosition':{

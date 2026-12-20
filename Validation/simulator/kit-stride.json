@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.consumer",
-  "packageSha256": "ffbe0acd26b3d744f642004b2a9d266af5847158beafd6e61acc5ee2ff98e4db",
-  "scriptSha256": "a7bea83a168c9d302ad954f23d241adc04d786368fb43dae92b8c9270ecdd2f5",
-  "packageBytes": 1441729,
+  "packageSha256": "b1faefa79d94642d9caf9cf06a8015828998ffc63e68630853c3a8b64aa3bd04",
+  "scriptSha256": "5b07b48ec0d82c95fc69d1997521851020e10c4ec80eee3d2bb9fad7148f7115",
+  "packageBytes": 1478680,
   "signatureVerified": true,
   "meshCount": 43,
   "triangles": 10942,
@@ -24,7 +24,7 @@
     "Stride Sync ready | 112 objects | 35 meshes | 23 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 112 objects",
-    "Stride Sync | 1980 root, hip and foot positions vs Unity, peak 0.00017295242644464954 m PASS",
+    "Stride Sync | 1988 root, hip and foot positions vs Unity, peak 0.00018362974736725086 m PASS",
     "Stride Sync | two Avatars, one clip, cancel, pinch, poke, finish and reset PASS"
   ]
 }

@@ -423,6 +423,12 @@ function polyRendererFeatures(M,S){
         return result;
     }
     function initColor(m,x,id){
+        const defaults=S.doc.filterMaterials?.[id];
+        if(defaults)for(const name in defaults){
+            const value=defaults[name],field=['_Color','_BaseColor','_MainColor'].includes(name)?'color':'@'+name;
+            if(field==='color')m.color=color(...value);
+            else m.values[field]??=value;
+        }
         const grade=x.$grade||S.doc.colorPasses?.[id];
         if(!grade)return;
         m.$grade=grade;
@@ -454,19 +460,38 @@ function polyRendererFeatures(M,S){
     }
     // RT handles and materials are mutable. Each graph pass captures its
     // own immutable sampling parameters when the command executes.
-    function kernelPasses(mat,pass){
+    function kernelPasses(mat,pass,options){
         const shader=mat?.shader?.name,filter=S.doc.blitKernels?.[shader];
         if(!filter?.passes)return null;
         if(!Number.isInteger(pass)||pass< -1||pass>=filter.passes.length)
             fail('Invalid shader pass '+pass+' for '+shader);
-        const step=filter.property?(mat.values?.['@'+filter.property]??filter.initial):1;
+        if(options?.sourceTexturePropertyID!=null&&options.sourceTexturePropertyID!==-1&&filter.input&&
+            S.visual.propertyName(options.sourceTexturePropertyID)!==filter.input)
+            fail('The source texture does not match '+filter.input+' on '+shader);
+        const block=(options?.mpb||options?.propertyBlock)?.values;
+        const value=name=>S.visual.property({material:mat,overrides:block},name);
+        const step=filter.property?(value(filter.property)??filter.initial):1;
         if(!Number.isFinite(step))fail('A finite sample distance is required');
+        const tint=filter.tint&&value(filter.tint);
+        const multiplier=tint?ar(tint):filter.multiplier?.slice()||[1,1,1,1];
+        if(!multiplier.every(Number.isFinite))fail('A finite filter color is required');
+        if(filter.color&&S.doc.linearPasses&&tint?.x===undefined)
+            for(let i=0;i<3;i++){
+                const v=multiplier[i];
+                multiplier[i]=v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+            }
         const passes=pass===-1?filter.passes:[filter.passes[pass]];
-        return passes.map(taps=>({taps,step}));
+        return passes.map((taps,i)=>{
+            const mode=filter.alpha?.[pass===-1?i:pass]||'sample';
+            if(!filter.tint&&mode==='sample')return {taps,step};
+            const a=multiplier[3];
+            return {taps,step,multiplier,alpha:mode==='sample'?[1,0]:mode==='scaled'?[a,0]:
+                mode==='opaque'?[0,1]:mode==='tint'?[0,a]:[0,0]};
+        });
     }
-    function blit(input,output,mat=null,pass=0,exact=false){
+    function blit(input,output,mat=null,pass=0,exact=false,options=null){
         const f=current(),a=texture(input,f),b=texture(output,f);
-        const seq=kernelPasses(mat,pass);
+        const seq=kernelPasses(mat,pass,options);
         if(!seq&&pass>0)fail('Use a measured shader pass');
         if(!a||!b)fail('A color copy requires live source and destination targets');
         const grade=materialColor(mat);
@@ -476,14 +501,21 @@ function polyRendererFeatures(M,S){
         const plan=f.plans.get(a)||copies.get(a);
         if(plan){
             const data=plan.data;
-            if((seq||data.kernels||grade?.length===92||data.grade?.length===92)&&(a.width!==b.width||a.height!==b.height))
+            // A URP overlay starts with the preceding camera's color.
+            // BeforeRenderingOpaques (250) reads it before the overlay
+            // scene is drawn. Preserve that boundary through graph copies.
+            const early=f.camera.universal?.renderType===1&&f.event<=250;
+            const stages=early?'priorKernels':'kernels',tone=early?'priorGrade':'grade';
+            if((seq||data.kernels||data.priorKernels||grade?.length===92||data.grade?.length===92||
+                data.priorGrade?.length===92)&&(a.width!==b.width||a.height!==b.height))
                 fail('A neighborhood filter requires matching texture dimensions');
             if(seq){
-                if(data.grade)fail('Run texture filters before the color transform');
-                const kernels=(data.kernels||[]).concat(seq);
-                if(kernels.length>8)fail('Use up to eight consecutive texture filters');
-                assign(b,{camera:plan.camera,data:{...data,kernels}});
-            }else if(grade)assign(b,{camera:plan.camera,data:{...data,grade:compose(data.grade,grade)}});
+                if(data[tone])fail('Run texture filters before the color transform');
+                const kernels=(data[stages]||[]).concat(seq);
+                if(kernels.length+(data[early?'kernels':'priorKernels']?.length||0)>8)
+                    fail('Use up to eight consecutive texture filters');
+                assign(b,{camera:plan.camera,data:{...data,[stages]:kernels}});
+            }else if(grade)assign(b,{camera:plan.camera,data:{...data,[tone]:compose(data[tone],grade)}});
             else assign(b,plan);
             return;
         }

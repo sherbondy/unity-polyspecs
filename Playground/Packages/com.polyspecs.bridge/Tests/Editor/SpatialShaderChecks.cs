@@ -30,6 +30,38 @@ namespace PolySpecs.Checks.Editor
             Assert.AreEqual(sprite,PanelShader.SpriteTarget("memory",new StringReader(source)));
         }
 
+        [TestCase("ColorRGBMaterialSlot",0,true)]
+        [TestCase("ColorRGBMaterialSlot",1,false)]
+        [TestCase("Vector3MaterialSlot",0,false)]
+        public void MeshConstantsDistinguishColorPickersFromOrdinaryVectors(string slot,int mode,bool srgb)
+        {
+            static object Link(string id)=>new{m_Id=id};
+            object[] records={
+                new{m_Type="GraphData",m_ObjectId="g",m_Nodes=new[]{Link("paint")},m_Edges=Array.Empty<object>()},
+                new{m_Type="UniversalTarget",m_ObjectId="target",m_ActiveSubTarget=Link("lit")},
+                new{m_Type="UniversalLitSubTarget",m_ObjectId="lit"},
+                new{m_Type="BlockNode",m_ObjectId="paint",m_Name="SurfaceDescription.BaseColor",m_Slots=new[]{Link("pin")}},
+                new{m_Type=slot,m_ObjectId="pin",m_Id=0,m_Value=new{x=.5,y=.02,z=1},m_ColorMode=mode}
+            };
+            var text=string.Join("\n",records.Select(r=>JsonConvert.SerializeObject(r)));
+            var graph=new PanelShader("sg0","memory",false,new StringReader(text),true);
+            graph.Finish(null,1,false,false);
+            bool decode=srgb&&UnityEngine.QualitySettings.activeColorSpace==UnityEngine.ColorSpace.Linear;
+            StringAssert.Contains(decode?"vec3 albedo = vec3(0.21404114,0.00154798762,1.0);":
+                "vec3 albedo = vec3(0.5,0.02,1.0);",graph.Pixel);
+        }
+
+        [Test]
+        public void ColorTransferPreservesExtendedValuesAndDecodesOnlySrgbChannels()
+        {
+            Assert.AreEqual(.21404114048,PanelShader.ColorChannel(.5,true),1e-9);
+            Assert.AreEqual(.02/12.92,PanelShader.ColorChannel(.02,true),1e-10);
+            Assert.AreEqual(3,PanelShader.ColorChannel(3,true,true));
+            Assert.AreEqual(.5,PanelShader.ColorChannel(.5,false));
+            Assert.AreEqual(.5,PanelShader.ColorChannel(.5,false,true));
+            Assert.AreEqual(.735356983,PanelShader.ColorChannel(.5,false,true,true),1e-8);
+        }
+
         // Build a graph with real serialization boundaries and deliberately
         // unrelated object IDs. No URP package is required by this test.
         static PanelShader Compile(string body="shade = basePigment;",int workflow=1,bool lit=true,

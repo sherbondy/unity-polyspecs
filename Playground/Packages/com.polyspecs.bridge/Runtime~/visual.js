@@ -152,7 +152,7 @@ function polyVisual(M,S){
             // Renderer material properties are independent from the Sprite,
             // Tilemap or ParticleSystem color supplied by its vertex stream.
             n.paint={source};n.paintParts=[n.paint];
-            if(S.doc.spriteShaders)n.paint.layout=raw.kind==='SpriteRenderer'?'sprite':'batch';
+            if(S.doc.spriteShaders)n.paint.layout=raw.kind==='SpriteRenderer'||raw.ui?'sprite':'batch';
             set(n.paint,asset(source),false);
         }
         if(!n.parts)return;
@@ -189,7 +189,17 @@ function polyVisual(M,S){
         }
     }
     function cloneParts(from,to){
-        if(from.paint?.material&&to.paint)set(to.paint,from.paint.material,false);
+        if(from.paint?.material){
+            if(!to.paint&&to.ui){
+                to.paint={layout:'sprite'};to.paintParts=[to.paint];
+            }
+            if(to.paint)set(to.paint,from.paint.material,false);
+        }
+        if(from.ui&&to.ui){
+            if(from.ui.materials)to.ui.materials=from.ui.materials.slice();
+            if(from.ui.popMaterials)to.ui.popMaterials=from.ui.popMaterials.slice();
+            if('graphicMaterial' in from.ui)to.ui.graphicMaterial=from.ui.graphicMaterial;
+        }
         if(!to.parts)return;
         for(let i=0;i<from.parts.length;i++){
             const src=from.parts[i],dst=to.parts[i];

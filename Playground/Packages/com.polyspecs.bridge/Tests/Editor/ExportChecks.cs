@@ -18,6 +18,40 @@ namespace PolySpecs.Checks.Editor
     public sealed class ExportChecks
     {
         [Test]
+        public void ChildControlResolutionMatchesStockGamepadAndDoesNotModifyTheRegistry()
+        {
+            var devices=UnityEngine.InputSystem.InputSystem.devices.ToArray();
+            var layouts=UnityEngine.InputSystem.InputSystem.ListLayouts().OrderBy(v=>v).ToArray();
+            var provider=UnityEngine.InputSystem.InputSystem.LoadLayout("Dpad").type;
+            var normal=SceneCompiler.ControlCatalog(true);
+            var isolated=SceneCompiler.GamepadCatalog(true);
+            Assert.IsTrue(Newtonsoft.Json.Linq.JToken.DeepEquals(normal,isolated),
+                "Gamepad state offsets, child aliases, processor metadata and display names must match.");
+            var rows=(Newtonsoft.Json.Linq.JArray)isolated["Gamepad"];
+            int pad=Enumerable.Range(0,rows.Count).Single(i=>(string)rows[i][1]=="dpad"&&(int)rows[i][0]==0);
+            var directions=rows.Where(r=>(int)r[0]==pad).Select(r=>(string)r[1]).ToArray();
+            CollectionAssert.IsSubsetOf(new[]{"up","down","left","right","x","y"},directions);
+            Assert.IsTrue(((string)rows[pad][7]).EndsWith("DpadControl",StringComparison.Ordinal));
+            CollectionAssert.AreEqual(devices,UnityEngine.InputSystem.InputSystem.devices.ToArray());
+            CollectionAssert.AreEqual(layouts,UnityEngine.InputSystem.InputSystem.ListLayouts().OrderBy(v=>v).ToArray());
+            Assert.AreSame(provider,UnityEngine.InputSystem.InputSystem.LoadLayout("DPad").type);
+        }
+
+        [Test]
+        public void FailedAndNestedChildLayoutReadsRestoreThePreviousCache()
+        {
+            var child=UnityEngine.InputSystem.InputSystem.LoadLayout("Vector2");
+            var before=SceneCompiler.ControlCatalog();
+            var sentinel=new ArgumentException("abort catalog read");
+            Assert.AreSame(sentinel,Assert.Throws<ArgumentException>(()=>
+                SceneCompiler.WithChildLayout<int>(child,()=>{
+                    Assert.Throws<InvalidOperationException>(()=>SceneCompiler.WithChildLayout(child,()=>0));
+                    throw sentinel;
+                })));
+            Assert.IsTrue(Newtonsoft.Json.Linq.JToken.DeepEquals(before,SceneCompiler.ControlCatalog()));
+        }
+
+        [Test]
         public void SignedScriptCheckParsesWithoutExecutingAndRejectsDuplicateBindings()
         {
             var dir=Path.GetFullPath(Path.Combine("Temp","Bridge syntax "+Guid.NewGuid().ToString("N")));
@@ -371,6 +405,23 @@ namespace PolySpecs.Checks.Editor
             for(int i=0;i<60;i++)Assert.IsTrue(w.Sample(true));
             Assert.IsTrue(w.Complete&&w.Loop);
             Assert.AreEqual(60,w.Length);
+        }
+
+        [Test]
+        public void PlayerCompilerDistinguishesAnUnavailableBackendFromScriptErrors()
+        {
+            var capture=new PolySpecs.Editor.ScriptCompiler.PlayerDiagnostics();
+            const string msg="Failed to compile player scripts because the player build support for 'MacStandaloneSupport' is not installed.";
+            string Read()=>capture.MissingBuildSupport(BuildTarget.StandaloneOSX,ScriptingImplementation.IL2CPP);
+            capture.Receive(msg,"",LogType.Warning);
+            capture.Receive(msg.Replace("MacStandaloneSupport","/private/folder"),msg,LogType.Error);
+            capture.Receive("prefix "+msg,"private stack",LogType.Error);
+            Assert.IsNull(Read());
+            capture.Receive(msg+"\n","private stack",LogType.Error);
+            StringAssert.Contains("IL2CPP",Read());
+            StringAssert.Contains("MacStandaloneSupport",Read());
+            StringAssert.DoesNotContain("private",Read());
+            Assert.IsEmpty(capture.Summary());
         }
 
         [Test]

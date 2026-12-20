@@ -1,3 +1,38 @@
+function polySyncLight(e,l,selected,scale){
+    const light=e.light;
+    if(e.lightLayers&&e.boundLayers!==e.lightLayers){
+        light.renderLayer=e.boundLayers=e.lightLayers;
+    }
+    const changed=e.lightKind!==l.type;
+    if(changed){
+        e.lightKind=l.type;
+        light.lightType=LightType[l.type]??LightType.Point;
+    }
+    if(l.type==='Spot'){
+        if(changed||e.outer!==l.angle)light.outerConeAngleDegrees=(e.outer=l.angle)/2;
+        if(changed||e.inner!==l.inner)light.innerConeAngleDegrees=(e.inner=l.inner)/2;
+    }
+    if(typeof ShadowType!=='undefined'){
+        const mode=selected?l.shadows:0;
+        if(changed||e.shadow!==mode){
+            e.shadow=mode;
+            light.shadowType=mode?ShadowType.ShadowMap:ShadowType.None;
+            if(mode){
+                // Keep the cone and the origin of a spot light authored.
+                // A directional light has no finite location in Unity.
+                light.autoLightSourcePosition=l.type==='Directional';
+                light.autoShadowFrustumSize=l.type==='Directional';
+                light.shadowBlurRadius=mode===2?1.5:0;
+            }
+        }
+        if(mode&&(changed||e.strength!==l.shadowStrength))
+            light.shadowDensity=e.strength=l.shadowStrength;
+        if(mode&&(changed||e.near!==l.shadowNearPlane*scale))
+            light.shadowFrustumNearClipPlane=e.near=l.shadowNearPlane*scale;
+    }
+    if(changed||e.lightRange!==l.range*scale)light.falloffRange=e.lightRange=l.range*scale;
+}
+
 // IDs supplied by Lens can be sparse and can be reused immediately after up.
 // Only the first contact owns compatibility mouse and pointer callbacks.
 // A remaining finger must never take over the previous finger's drag.
@@ -199,16 +234,21 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         return builder;
     }
     function editableSurface(state,item,draw){
-        const {mesh,part,data}=draw,graph=state.doc.panelShaders?.[part.meshShader];
+        const {mesh,part,data,skin}=draw,graph=state.doc.panelShaders?.[part.meshShader];
         const colors=!!mesh.colors.length||!!graph?.colors;
         const tangent=item.variant==='mappedNormal'||!!graph?.tangent,extended=item.variant==='distanceField';
-        if(item.stream===mesh&&item.revision===mesh.revision&&item.batch===data&&item.uv===part.uv&&item.tangent===tangent&&item.extended===extended)return;
+        if(item.stream===mesh&&item.revision===mesh.revision&&item.batch===data&&item.uv===part.uv&&
+            item.tangent===tangent&&item.extended===extended&&item.palette===skin)return;
         let builder=item.editable;
-        if(!builder||item.colors!==colors||item.tangent!==tangent||item.extended!==extended){
+        // Skin conversion rewrites the index buffer and assigns local
+        // joint palettes. Build from the original draw after a mesh swap,
+        // morph or quality change. Static poses reuse the same GPU mesh.
+        if(!builder||skin||item.palette||item.colors!==colors||item.tangent!==tangent||item.extended!==extended){
             const layout=[{name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}];
             if(colors)layout.push({name:'color',components:4});
             if(extended)layout.push({name:'texture1',components:2});
             if(tangent)layout.push({name:'tangent',components:4});
+            if(skin)layout.push({name:'boneData',components:4});
             builder=item.editable=new MeshBuilder(layout);
             builder.topology=MeshTopology.Triangles;builder.indexType=MeshIndexType.UInt16;
             item.colors=colors;item.tangent=tangent;item.extended=extended;item.batch=null;
@@ -219,10 +259,15 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         builder.appendVerticesInterleaved(state.meshes.interleaved(draw,tangent,extended,!!graph?.colors));
         if(topology){
             builder.appendIndices(data.indices);
+            if(skin){
+                builder.setBones(skin.inverse.map((_,i)=>'Joint'+i),skin.inverse.map(matrix));
+                item.skinMesh=null;
+            }
             if(!builder.isValid())throw Error('Invalid procedural mesh '+mesh.name);
         }
         builder.updateMesh();
         if(topology)item.visual.mesh=builder.getMesh();
+        item.palette=skin;
         item.stream=mesh;item.revision=mesh.revision;item.batch=data;item.uv=part.uv;
     }
     function sliceSurface(state,item,slice,uv){
@@ -730,7 +775,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             (part.material?.values||part.values)?.['@_BumpMap']);
         const pbr=detailed?(mapped?(normal&&script.mappedNormal?'mappedNormal':'mapped'):'painted'):'surface';
         const ribbon=line&&part.legacyLine&&script.ribbon?'ribbon':'vertex';
-        const graphic=!line&&script.graphicLayer&&(n?.kind==='UI.Image'||n?.kind==='UI.RawImage');
+        const graphic=!line&&!custom&&script.graphicLayer&&(n?.kind==='UI.Image'||n?.kind==='UI.RawImage');
         const distance=part.distanceField&&script.distanceField;
         const sprite=n?.kind==='SpriteRenderer'&&(script.spriteColor||script.graphicLayer)&&part.texture&&!movie;
         const variant=writer?'stencil':distance?'distanceField':graphic?'graphic':custom||(buffer?'litSprite':line?ribbon:part.falloff?'fingers':part.highlight?'highlight':part.lit?pbr:sprite?(script.graphicLayer?'graphic':'spriteColor'):tex||part.transparent?'decal':'flat');
@@ -1133,11 +1178,13 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         }
         if(l[8]!==sx||l[9]!==sy||l[10]!==s.z){t.setLocalScale(new vec3(sx,sy,s.z));l[8]=sx;l[9]=sy;l[10]=s.z}
         const visible=n.visible&&n.sprite!==null&&!n.sprite?.incomplete&&!n.culled;
-        const unbind=e.rig&&(!n.skin||n.cloth);
+        const draws=n.drawMesh?state.meshes.draws(n):null;
+        const bound=n.skin&&!n.cloth&&(!draws||draws[0]?.skin);
+        const unbind=e.rig&&!bound;
         const vis=changed(l,11,visible)||!!unbind;
         const order=changed(l,18,drawOrder(n));
         const reflect=!!(e.sprite&&n.skin&&(n.flipX||n.flipY));
-        if(n.skin&&!n.cloth&&(e.rig!==n.skin||e.reflect!==reflect)){
+        if(bound&&(e.rig!==n.skin||e.reflect!==reflect)){
             if(!e.skin)e.skin=e.obj.createComponent('Component.Skin');
             e.rig=n.skin;e.reflect=reflect;
             if(reflect&&!e.proxy)e.proxy=[];
@@ -1148,7 +1195,6 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 e.skin.setSkinBone('Joint'+i,reflect?e.proxy[i]:bone.obj);
             }
         }else if(unbind)polyUnbindRig(e);
-        const draws=n.drawMesh?state.meshes.draws(n):null;
         const editing=n.ui?.editing,index=n.parts?.length||0;
         const required=draws?draws.length:n.line?1:editing?index+1:n.fx?0:index;
         while(e.visuals.length<required)e.visuals.push({materials:Object.create(null),
@@ -1164,8 +1210,10 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             applySurface(state,item,part,!!n.ui?.planes?.feather||part.picture?.stride>=12||!!n.line||!!draw?.mesh.colors.length&&!part.lit,!!(n.sprite&&n.sprite.joints&&!n.skin),n.stencil?null:lightPass?.buffer(n),n.sprite?.mask,!!n.stencil,n);
             const flags=n.renderFlags||n.raw.renderFlags;
             if(flags&&typeof MeshShadowMode!=='undefined'){
-                const mode=flags[0]?(flags[1]?MeshShadowMode.Both:MeshShadowMode.Caster):
-                    (flags[1]?MeshShadowMode.Receiver:MeshShadowMode.None);
+                const lamp=state.shadowSource?.light;
+                const mode=lamp&&!(lamp.mask&(1<<n.layer))?MeshShadowMode.None:
+                    flags[0]?(flags[1]?MeshShadowMode.Both:MeshShadowMode.Caster):
+                        (flags[1]?MeshShadowMode.Receiver:MeshShadowMode.None);
                 if(item.shadowMode!==mode){item.visual.meshShadowMode=mode;item.shadowMode=mode}
             }
             if(draw){
@@ -1180,10 +1228,11 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 if(changed(item.last,8,on))item.visual.enabled=on;
                 continue;
             }
-            if(n.morph&&visible&&state.morphs)morphSurface(state,n,item,part);
+            if(!draw&&n.morph&&visible&&state.morphs)morphSurface(state,n,item,part);
             if(n.cloth&&visible&&state.fabric)clothSurface(state,n,item,part,n.selectedSubmesh??i);
-            if(n.skin&&!n.cloth&&(item.skin!==e.skin||item.skinMesh!==part.mesh)){
-                item.visual.setSkin(e.skin);item.skin=e.skin;item.skinMesh=part.mesh;
+            const asset=draw?.skin||part.mesh;
+            if(bound&&(item.skin!==e.skin||item.skinMesh!==asset)){
+                item.visual.setSkin(e.skin);item.skin=e.skin;item.skinMesh=asset;
             }
             surfaceOrder(item,n,part,order,i);
             if(part===editing){
@@ -1281,26 +1330,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         if(n.light&&!e.light)e.light=e.obj.createComponent('Component.LightSource');
         if(e.light) {
             const c=n.light.color;
-            if(n.light.type==='Spot'){
-                if(e.outer!==n.light.angle)e.light.outerConeAngleDegrees=(e.outer=n.light.angle)/2;
-                if(e.inner!==n.light.inner)e.light.innerConeAngleDegrees=(e.inner=n.light.inner)/2;
-            }
-            if(typeof ShadowType!=='undefined'){
-                const mode=state.shadowSource===n?n.light.shadows:0;
-                if(e.shadow!==mode){
-                    e.shadow=mode;
-                    e.light.shadowType=mode?ShadowType.ShadowMap:ShadowType.None;
-                    if(mode)e.light.shadowBlurRadius=mode===2?1.5:0;
-                }
-                if(mode&&e.strength!==n.light.shadowStrength)
-                    e.light.shadowDensity=e.strength=n.light.shadowStrength;
-                if(mode&&e.near!==n.light.shadowNearPlane)
-                    e.light.shadowFrustumNearClipPlane=(e.near=n.light.shadowNearPlane)*doc.scale;
-            }
-            if(e.lightKind!==n.light.type){
-                e.lightKind=n.light.type;e.light.lightType=LightType[n.light.type]??LightType.Point;
-            }
-            if(e.lightRange!==n.light.range){e.lightRange=n.light.range;e.light.falloffRange=n.light.range*doc.scale}
+            polySyncLight(e,n.light,state.shadowSource===n,doc.scale);
             if(changed(l,13,n.light.enabled))e.light.enabled=n.light.enabled;
             if(changed(l,14,n.light.intensity))e.light.intensity=n.light.intensity;
             if(colorChanged(e.color||(e.color=[]),c))e.light.color=new vec3(c.r,c.g,c.b);
@@ -1332,7 +1362,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             let choice=null;
             for(const n of state.lamps){
                 const l=n.light;
-                if(n.dead||n.prefab||!l.enabled||!l.shadows||!l.shadowStrength||!state.active(n)||state.ar?.located?.(n)===false)continue;
+                if(n.dead||n.prefab||!l.enabled||l.mask===0||!l.shadows||!l.shadowStrength||!state.active(n)||state.ar?.located?.(n)===false)continue;
                 if(state.shadowRange(l.type==='Directional')===0)continue;
                 if(l.type==='Directional'){choice=n;break}
                 if(!choice&&l.type==='Spot')choice=n;

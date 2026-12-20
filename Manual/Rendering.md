@@ -271,7 +271,7 @@ Author in Unity’s left-handed world coordinates. Leave a single perspective ca
 
 For programmatic control, [blend two AnimationClips](Playables.md#blend-two-clips) with `AnimationMixerPlayable` or use a [Timeline](Playables.md#bind-a-timeline). Choose a [controller playable](https://polyspecs.dev/bindings/unityengine-animations/#type-animations-animatorcontrollerplayable) when transitions and parameters belong to an Animator Controller. An override controller can replace clips by name or object at runtime. Restore the original and inspect a second Animator before relying on shared overrides. See the [override test](../Validation/simulator/overrides.json).
 
-Use generic bone tracks for characters. Give every skin valid bind poses, a root bone and exported joints. The compiler retains and normalizes up to four influences per vertex. Compare the same pose in Unity and in the Lens. Inspect the tip of a long limb, where small errors are easiest to see.
+Use generic bone tracks for characters. Give every skin valid bind poses, a root bone and exported joints. The Lens draw uses up to four normalized influences per vertex. See [optimized character rigs and CPU baking](Animation.md#test-an-optimized-character) for source weights and `BakeMesh`. Compare the same pose in Unity and in the Lens. Inspect the tip of a long limb, where small errors are easiest to see.
 
 ![Skinned character in the Lens Studio preview](../docs/public/images/trail-hop.jpg)
 

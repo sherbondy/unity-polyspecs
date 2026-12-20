@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Reflection;
 using Newtonsoft.Json.Linq;
 using static PolySpecs.Editor.Format;
@@ -8,6 +10,41 @@ namespace PolySpecs.Editor
 {
     internal sealed partial class ScriptCompiler
     {
+        // Burst's direct-call postprocessor emits a forwarding method,
+        // a native dispatch thunk and an ordinary managed implementation.
+        // Standalone has no Burst code loader. Follow the player assembly's
+        // managed path before following the native thunk to an indirect call.
+        // Replace only an attributed forwarding call with an exact signature.
+        // Arbitrary function pointers and unrelated calli still fail analysis.
+        static void SelectManagedBurst(MethodBase owner,List<Instruction> il)
+        {
+            if(!owner.IsStatic||owner is not MethodInfo method||method.IsGenericMethod||il.Count<2||
+                il[il.Count-1].code!="ret"||il[il.Count-2].code!="call"||
+                il[il.Count-2].operand is not MethodInfo thunk||thunk.Name!="Invoke"||!thunk.IsStatic||
+                thunk.DeclaringType.DeclaringType!=method.DeclaringType||
+                !thunk.DeclaringType.Name.EndsWith("$BurstDirectCall",StringComparison.Ordinal)||
+                !thunk.DeclaringType.Name.StartsWith(method.Name+"_",StringComparison.Ordinal))return;
+            bool Compiled(MethodInfo m)=>m.CustomAttributes.Any(a=>
+                a.AttributeType.FullName=="Unity.Burst.BurstCompileAttribute"&&
+                ModuleName(a.AttributeType.Assembly) is "Unity.Burst" or "UnityEngine.BurstModule");
+            if(!Compiled(method))return;
+            var parameters=method.GetParameters();
+            bool Matches(MethodInfo candidate)
+            {
+                if(!candidate.IsStatic||candidate.IsGenericMethod||candidate.ReturnType!=method.ReturnType)return false;
+                var other=candidate.GetParameters();
+                if(parameters.Length!=other.Length)return false;
+                for(int i=0;i<parameters.Length;i++)if(parameters[i].ParameterType!=other[i].ParameterType)return false;
+                return true;
+            }
+            if(!Matches(thunk))return;
+            var target=method.DeclaringType.GetMethods(BindingFlags.Public|BindingFlags.NonPublic|
+                BindingFlags.Static|BindingFlags.DeclaredOnly).SingleOrDefault(candidate=>
+                    candidate.Name==method.Name+"$BurstManaged"&&Matches(candidate)&&Compiled(candidate));
+            if(target?.GetMethodBody()==null)throw new NotSupportedException("Missing managed Burst body for "+method);
+            il[il.Count-2].operand=target;
+        }
+
         // Unity 6.7 ships Burst in an engine module. Earlier projects may
         // carry the managed package. Ask the installed runtime for each
         // type hash, using the original rather than the temporary player

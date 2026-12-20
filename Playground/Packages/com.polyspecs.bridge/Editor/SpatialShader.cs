@@ -44,7 +44,7 @@ namespace PolySpecs.Editor
                 var pin=main.source.Pins(node).First();
                 int id=(int)pin["m_Id"];
                 if(main.source.Edge(node,id)!=null)return Input(main,node,id).Cast(fallback.width);
-                return pin["m_Value"]==null?fallback:Literal(pin["m_Value"],fallback.width);
+                return pin["m_Value"]==null?fallback:SlotValue(pin,fallback.width);
             }
 
             void BuildMesh()

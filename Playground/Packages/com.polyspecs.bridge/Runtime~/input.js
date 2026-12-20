@@ -709,7 +709,63 @@ function polyActions(M,S){
         if(handsAvailable)all.push(device('XRHandDevice',1),device('XRHandDevice',2));
         return all;
     }
+    function actionControls(x){
+        // A hand may drive an unbound submit/click through compatibility
+        // input. That does not install a keyboard, mouse or gamepad.
+        const seen=new Set();
+        for(const b of x.bindings){
+            if(!b.path||bindings&&!bindings.accepts(x,b))continue;
+            for(const path of pipeline.expand(b.path,x)){
+                const c=control(path,x);
+                if(!sources.available(c))continue;
+                if(!c.sourceDevice&&(c.device==='gamepad'&&!sources.hasGamepad()||
+                    c.device==='mouse'&&!hasMouse()||c.device==='keyboard'&&!hasKeys()))continue;
+                seen.add(c);
+            }
+        }
+        return Array.from(seen);
+    }
+    // A callvirt instruction for a control can target Object.ToString.
+    // The same override also applies inside Format, Concat and boxed values.
+    function inputText(x,type=x?.$type){
+        if(!x)return;
+        if(x.$device||x.device&&x.path&&(type==='InputSystem.InputControl'||type?.startsWith(controlNS))){
+            if(paths){
+                const label=paths.call('InputSystem.InputControl','ToString',x,[]);
+                if(label!==paths.pass)return label;
+            }
+            const c=sources.describe(x);
+            return (c.layout||type?.slice(controlNS.length).replace(/Control$/,'')||'')+':'+c.path;
+        }
+        switch(type){
+            case 'InputSystem.InputActionAsset':
+                return (x.name||'')+' (UnityEngine.InputSystem.InputActionAsset)';
+            case 'InputSystem.InputActionMap':
+                return x.asset?inputText(x.asset)+':'+(x.name||''):x.name||'<Unnamed Action Map>';
+            case 'InputSystem.InputActionReference':{
+                const a=x.action;
+                if(!a)return (x.name||'')+' (UnityEngine.InputSystem.InputActionReference)';
+                return (a.map?.asset?(a.map.asset.name||'')+':':'')+(a.map?(a.map.name||'')+'/'+(a.name||''):a.guid||'');
+            }
+            case 'InputSystem.InputAction':{
+                const label=x.name==null?'<Unnamed>':(x.map?.name?x.map.name+'/':'')+x.name;
+                const active=actionControls(x);
+                if(!active.length)return label;
+                return label+'['+active.map(c=>call('InputSystem.InputControl','get_path',c,[])).join(',')+']';
+            }
+            case 'InputSystem.InputBinding':
+                return (x.action?x.action+':':'')+(x.overridePath??x.path??'')+(x.groups?'['+x.groups+']':'');
+            case 'InputSystem.Users.InputUser':
+            case 'InputSystem.InputControlScheme':
+            case 'InputSystem.InputControlScheme+DeviceRequirement':
+                if(users)return users.call(type,'ToString',x,[]);
+        }
+    }
     function call(type,name,x,args,generic,target,param){
+        if(name==='ToString'){
+            const label=inputText(x,x?.$type||type);
+            if(label!==undefined)return label;
+        }
         if(events){
             const result=events.call(type,name,x,args,generic,target,param);
             if(result!==events.pass)return result;
@@ -1141,7 +1197,7 @@ function polyActions(M,S){
             case 'get_processors':return x.processors||null;
             case 'get_interactions':return x.interaction||null;
             case 'get_expectedControlType':return x.expected||null;
-            case 'get_controls':return Array.from(new Set(x.bindings.filter(b=>b.path&&(!bindings||bindings.accepts(x,b))).flatMap(b=>pipeline.expand(b.path,x).map(p=>control(p,x))))).filter(sources.available);
+            case 'get_controls':return actionControls(x);
             case 'GetTimeoutCompletionPercentage':return x.driving?.managed?interactions.progress(x):x.timeout?clamp((clock()-x.timeout.start)/x.timeout.duration):+(x.phase===3);
             case 'get_activeControl':return x.activeControl;
             case 'get_inProgress':case 'IsInProgress':return +(x.phase===2||x.phase===3);
@@ -1170,7 +1226,7 @@ function polyActions(M,S){
         for(const a of actions.slice())if(a.enabled)phases.cancel(a);
     }
     if(project)enable(project,true);
-    return {events,frame,disposable,release,trackedValue,cursorButton,unpositioned,settings,entries:a=>a.plan||(a.plan=pipeline.compile(a)),project:pipeline.project,
+    return {inputText,events,frame,disposable,release,trackedValue,cursorButton,unpositioned,settings,entries:a=>a.plan||(a.plan=pipeline.compile(a)),project:pipeline.project,
         capture,tick,at,addPlayer,matches,layouts,padLayout,onScreen,bindings,players,setup,dispose,activate:active,attach,call,profile,suspend,contactChange:touchActions.changed,gaze:sources.gaze,setController:sources.setController,
         setGamepad:sources.setGamepad,setKeys:sources.setKeys,setMouse:sources.setMouse,setGaze:sources.setGaze};
 }

@@ -272,7 +272,10 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/games/" aria-label="Compare seven levels in Unity and the Simulator"'));
+    assert(get('/index.html').includes('href="/xr-examples/#follow-the-hands" aria-label="Explore six XR Interaction Toolkit examples"'));
+    const stations=get('/xr-examples/index.html');
+    assert(stations.includes('data-xr-lab=')&&stations.includes('data-xr-selected')&&stations.includes('data-xr-plane'));
+    for(const id of ['01','02','03','04','08','09'])assert(stations.includes('href="/reports/station'+id+'.json"'));
     const games=get('/games/index.html');
     assert(games.includes('data-game-lab')&&games.includes('data-game-json'));
     assert(games.includes('data-reference')&&games.includes('data-accuracy'));

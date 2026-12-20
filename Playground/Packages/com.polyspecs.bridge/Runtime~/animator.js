@@ -269,7 +269,7 @@ function polyAnimation(M,S){
         c.layers=d.layers.map((layer,i)=>{
             const props=Object.create(null),excluded=Object.create(null);
             for(const id of layer.excluded||[]){
-                const key=typeof id==='string'?S.find(id,c.$node)?.id:local(id);
+                const key=typeof id==='string'?(c.$node?.poseRig?.paths[id]||S.find(id,c.$node))?.id:local(id);
                 if(key!=null)excluded[key]=true;
             }
             if(c.human&&layer.bodyMask)humans.mask(c.human,c.$node,layer.bodyMask,id=>excluded[id]=true);
@@ -295,7 +295,8 @@ function polyAnimation(M,S){
     function bindClip(raw,c,local=id=>id){
         const groups=Object.create(null);
         for(const track of raw.tracks){
-            const n=track.path!=null?c.$node&&S.find(track.path,c.$node):S.map[local(track.id)];
+            const target=track.path!=null?c.$node&&(c.$node.poseRig?.paths[track.path]||S.find(track.path,c.$node)):S.map[local(track.id)];
+            const n=target?.socket&&!/^(p|q|s|euler)\./.test(track.key)?target.socket:target;
             if(!n)continue;
             // These are controller inputs, not Transform properties. An unbound
             // clip or a clip with an unknown parameter has no such output.
@@ -734,6 +735,7 @@ function polyAnimation(M,S){
         if(c.listeners)listeners.flush(c);
         if(c.motion&&!out&&c.layers.length)humans.commit(c,dt,culled);
         else if(c.listeners)listeners.flush(c,'OnStateMove');
+        if(!out&&!culled&&c.$node?.poseRig)S.syncSockets(c.$node);
     }
     // A visibility result belongs to the previous render. Use each
     // camera's actual culling planes and layer mask. Never key on the
@@ -770,6 +772,7 @@ function polyAnimation(M,S){
                     }
                     c.hiddenPose=null;
                     if(c.human)humans.solve(c);
+                    if(c.$node.poseRig)S.syncSockets(c.$node);
                 }
                 c.rendered=true;
             }
@@ -807,6 +810,7 @@ function polyAnimation(M,S){
     }
     function writeDefaults(c){
         for(const p of Object.values(c.props))if(p.parameter==null&&!p.n.dead)assign(p,p.rest);
+        if(c.$node?.poseRig)S.syncSockets(c.$node);
     }
     // Disabling just the component pauses its clock. Hiding the object
     // (including through an ancestor) also affects parameters and defaults.

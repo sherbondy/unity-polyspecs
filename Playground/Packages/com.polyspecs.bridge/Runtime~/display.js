@@ -423,7 +423,7 @@ function polyVisibility(M,S){
         // outside those bounds. Keep them and any unresolved rig active.
         const skinned=n.kind==='SkinnedMeshRenderer';
         if(n.drawMesh||n.cloth||n.worldText||(skinned?
-            (!n.skin||n.raw.updateOffscreen||n.skin.root&&!S.map[n.skin.root]||
+            (!n.skin||(n.updateOffscreen??n.raw.updateOffscreen)||n.skin.root&&!S.map[n.skin.root]||
                 !n.fixedBox&&!n.localBox&&!n.bounds?.size?.some(x=>x>0)):
             (n.skin||n.morph)))return true;
         if(!(mask&(1<<n.layer)))return false;
@@ -1087,7 +1087,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         if(filterCount+sequence.length>8)throw Error('At most eight active texture filter passes are supported');
         const {x,y,u,t}=image,du=u/size.x,dv=t/size.y;
         for(let index=sequence.length-1;index>=0;index--){
-            const {taps,step}=sequence[index];
+            const {taps,step,multiplier,alpha}=sequence[index];
             let f=filterPool[filterCount++];
             if(!f){
                 const obj=child(stage,'Texture filter'),c=obj.createComponent('Component.Camera');
@@ -1116,6 +1116,15 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
                 p.pixelStep=new vec4(du,dv,0,0);
                 p.extent=new vec4(x-rx,y-ry,x+rx,y+ry);
                 f.du=du;f.dv=dv;f.cx=x;f.cy=y;f.imageW=size.x;f.imageH=size.y;
+            }
+            if(runtime.doc.filterTint){
+                const c=multiplier||[1,1,1,1],a=alpha||[1,0];
+                if(!f.tint||c.some((v,i)=>v!==f.tint[i])){
+                    p.tint=new vec4(c[0],c[1],c[2],c[3]);f.tint=c;
+                }
+                if(!f.alpha||a[0]!==f.alpha[0]||a[1]!==f.alpha[1]){
+                    p.alphaMode=new vec4(a[0],a[1],0,0);f.alpha=a;
+                }
             }
             if(f.taps!==taps||f.distance!==step){
                 const parts=filterOffsets(taps,step);
@@ -1312,7 +1321,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         if(visibleMask!==mainMask){mainMask=visibleMask;dirty=true}
         const drawn=new Set();
         if(state.video||moviePool.length)movieTargets(state,drawn);
-        function drive(n,tex,order,capture=false,pass=null){
+        function prepare(n,tex,order,capture,pass){
             if(!n||!n.projection&&!pass?.face||!state.active(n)||!pass&&!n.components.Camera.$enabled||!tex)return;
             const viewInfo=pass?.base&&n===primary&&substitute||pass?.info||(n===primary&&substitute)||n.projection;
             const output=state.features&&!pass?.featureCopy?state.features.output(n,viewInfo):viewInfo;
@@ -1327,19 +1336,37 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             entry.planes=info.hud?null:state.cameras.clipPlanes(info,w);
             entry.depthAxis=info.layerCullDistances&&!info.layerCullSpherical?M.rotate(w.q,M.v(0,0,1)):null;
             if(entry.planes||info.layerCullDistances)filters=true;
-            // All views on the attachment feed one filter stack. Reserve
-            // draw slots on either side of the camera for projection changes.
-            const layers=info.graphViews;
-            order=pass?.layerOrder??(camera.renderOrder+(order-camera.renderOrder)*(state.features?28:2));
-            const size=tex.control.resolution;
-            const resolveOrder=order+(pass?.window?pass.layers?.length||0:0)*(state.features?28:2);
-            tex=extraction(entry,tex,image,resolveOrder);
-            entry.destination=tex;
-            if(info.kernels)tex=filtered(entry,tex,image,order,size);
-            if(entry.texture!==tex){entry.texture=tex;c.renderTarget=tex}
+            entry.order=pass?.layerOrder??(camera.renderOrder+(order-camera.renderOrder)*(state.features?28:2));
+            entry.finish=entry.order+(pass?.window?pass.layers?.length||0:0)*(state.features?28:2);
+            entry.size=tex.control.resolution;
             let front=0,back=0;
-            if(layers)for(const layer of layers)if(layer.background)back++;else front++;
-            const mainOrder=order-1-(info.kernels?.length||0)-2*front;
+            if(info.graphViews)for(const layer of info.graphViews)if(layer.background)back++;else front++;
+            entry.behind=back;
+            entry.mainOrder=entry.order-1-(info.kernels?.length||0)-2*front;
+            if(entry.prior?.crop)entry.prior.crop.obj.enabled=false;
+            return entry;
+        }
+        // Allocate color attachments backwards, then issue the scene
+        // cameras forwards. The previous camera writes directly into the
+        // first filter's input. No texture copy or CPU readback is needed.
+        // A split-screen resolve encloses the entire stack.
+        function attach(entry,out,window=false){
+            const {info,image,order,size}=entry;
+            let tex=window?out:extraction(entry,out,image,entry.finish);
+            if(info.kernels)tex=filtered(entry,tex,image,order,size);
+            if(entry.texture!==tex){entry.texture=tex;entry.c.renderTarget=tex}
+            if(!info.priorGrade&&!info.priorKernels)return tex;
+            const prior=entry.prior||(entry.prior={});
+            prior.node=entry.node;
+            prior.info={featureCopy:true,grade:info.priorGrade,kernels:info.priorKernels};
+            const before=entry.mainOrder-2*entry.behind-1;
+            const screen={...image,x:.5,y:.5,u:1,t:1,sx:1,sy:1,adjusted:false};
+            if(info.priorGrade)tex=extraction(prior,tex,screen,before);
+            return info.priorKernels?filtered(prior,tex,screen,before,size):tex;
+        }
+        function render(entry){
+            const {info,image,texture:tex,size,c,capture,node:n,pose:w,mainOrder,behind:back}=entry;
+            const layers=info.graphViews;
             c.renderOrder=mainOrder;
             if(layers){
                 let before=mainOrder-back*2+1,after=mainOrder+2;
@@ -1347,7 +1374,8 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
                 for(const layer of layers){
                     const lower=layer.background;
                     const fields={...info,graphViews:null,graphDraws:layer.graphDraws,graphSubview:true,onlyDraws:true,
-                        featureCopy:true,grade:null,kernels:null,drawViewport:layer.drawViewport,post:null,
+                        featureCopy:true,grade:null,kernels:null,priorGrade:null,priorKernels:null,
+                        drawViewport:layer.drawViewport,post:null,
                         clearFlags:lower&&clearBackground?info.clearFlags:4,mask:-1,
                         customView:layer.view||info.customView,customProjection:layer.project||info.customProjection};
                     if(lower)clearBackground=false;
@@ -1390,6 +1418,26 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             drawSky(entry,sky&&state.harmonics?.skyFaces,w,image);
             return entry;
         }
+        function drive(n,tex,order,capture=false,pass=null){
+            const base=prepare(n,tex,order,capture,pass);
+            if(!base)return;
+            const layers=pass?.layers||pass?.overlays;
+            if(!layers?.length){
+                attach(base,tex);
+                return render(base);
+            }
+            const stack=[base];
+            for(const layer of layers){
+                state.secondaryMask|=layer.info.mask;
+                const item=prepare(layer.n,tex,++order,false,layer);
+                if(item)stack.push(item);
+            }
+            const window=!!pass.window;
+            if(window)tex=extraction(base,tex,base.image,base.finish);
+            for(let i=stack.length-1;i>=0;i--)tex=attach(stack[i],tex,window&&i===0);
+            for(const entry of stack)render(entry);
+            return base;
+        }
         const effect=aspect&&state.targets?.finalImage;
         compose(state,aspect,effect);
         state.secondaryMask=0;
@@ -1403,30 +1451,27 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         if(hud!==splitHUD){splitHUD=hud;dirty=true}
         if(hud)filters=true;
         if(aspect){
+            // RGB-only filters can write zero alpha even though the
+            // presentation surface is opaque. Keep alpha on the intermediate
+            // targets and respect transparent or overlay-only panels.
+            const opaque=!doc.transparentScreen&&screens.some(p=>p.base&&
+                (p.info.clearFlags===1||p.info.color&&p.info.clearFlags!==3&&p.info.clearFlags!==4));
+            if(panel.opaque!==opaque){
+                panel.opaque=opaque;panel.pass.blendMode=opaque?BlendMode.Disabled:BlendMode.Normal;
+            }
             const out=effect?compositor.source:panel.texture;
             let order=first;
             for(const pass of screens){
                 if(pass.n!==primary)state.secondaryMask|=pass.info.mask;
                 pass.first=order===first;
-                const base=drive(pass.n,out,order++,false,pass);
-                if(!base)continue;
-                // Keep stack depth on the base attachment. The viewport
-                // resolve is ordered after the final URP overlay.
-                const destination=pass.window?base.destination:out;
-                if(pass.layers)for(const layer of pass.layers){
-                    state.secondaryMask|=layer.info.mask;
-                    drive(layer.n,destination,order++,false,layer);
-                }
+                drive(pass.n,out,order,false,pass);
+                order+=1+(pass.layers?.length||0);
             }
         }
         if(state.targets)for(const pass of state.targets.passes(8-next,substitute)){
             state.secondaryMask|=pass.info.mask;
             const out=target(doc,pass.info.target);
             drive(pass.n,out,camera.renderOrder-22+next,false,pass);
-            if(pass.overlays)for(const layer of pass.overlays){
-                state.secondaryMask|=layer.info.mask;
-                drive(layer.n,out,camera.renderOrder-22+next,false,layer);
-            }
         }
         // Capture the full camera set before choosing the render subset.
         // Cull unselected levels only once the complete set of Lens view
@@ -1453,6 +1498,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         }
         for(let i=filterCount;i<filterPool.length;i++)if(filterPool[i].out)disableFilter(filterPool[i]);
         for(let i=next;i<views.length;i++)if(views[i].used){
+            if(views[i].prior?.crop)views[i].prior.crop.obj.enabled=false;
             if(views[i].crop)views[i].crop.obj.enabled=false;
             if(views[i].crop?.lut)views[i].crop.lut.c.enabled=false;
             hideMovies(views[i],0);
@@ -1532,7 +1578,22 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         if(!set)set=main.except(main);
         cache.set(key,set);return set;
     }
+    // A Unity light illuminates the layers in its culling mask. Its
+    // own GameObject layer can be hidden by a camera. Native LightSource
+    // uses a separate LayerSet from its SceneObject and the panel's blit
+    // cameras must never receive lights from the game.
+    function lightLayers(mask){
+        let set=!board&&(mainMask&mask)?main:null;
+        for(const v of views){
+            if(v.used&&(v.mask&mask))set=set?set.union(v.layer):v.layer;
+        }
+        return set||main.except(main);
+    }
     function assign(n,e){
+        if(n.light&&(e.maskVersion!==maskVersion||e.cullingMask!==n.light.mask)){
+            e.cullingMask=n.light.mask;
+            e.lightLayers=lightLayers(n.light.mask??-1);
+        }
         const behind=!!(board&&config.captureLayer!=null&&!n.ui&&!n.fx?.clip?.flow&&!(n.paint?.view||n.raw).readsBackdrop&&
             (n.lightLayer??n.sortLayer??0)<=config.captureLayer);
         const reject=exclusions(n,e);

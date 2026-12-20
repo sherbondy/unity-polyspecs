@@ -4,8 +4,8 @@ function polyXRRig(M,S){
     const {v,add,sub,scale,dot,len,unit,copy,look,color}=M;
     const manipulation=polyXRManipulation(M,S);
     const follow=typeof polyXRFollow==='function'&&S.doc.xr.follow?polyXRFollow(M,S):null;
-    const groups=[],modalities=[],drivers=[],visuals=[],volumes=[],assists=[];
-    const lists={interactionGroup:groups,modality:modalities,poseDriver:drivers,interactorVisual:visuals,snapVolume:volumes,gazeAssistance:assists};
+    const groups=[],modalities=[],drivers=[],visuals=[],reticles=[],volumes=[],assists=[];
+    const lists={interactionGroup:groups,modality:modalities,poseDriver:drivers,interactorVisual:visuals,reticleVisual:reticles,snapVolume:volumes,gazeAssistance:assists};
     const live=c=>!!(c&&c.$enabled&&S.active(c.$node));
     function attach(n,raw){
         if(follow)follow.attach(n,raw);
@@ -57,6 +57,11 @@ function polyXRRig(M,S){
             a.fallbackDivergence=a.config.angle;
             a.hideCursorWithNoActiveRays=a.config.hide;
             a.rayInteractors=a.config.rays.map(([id,teleportRay])=>({interactor:node(id)?.pointer,teleportRay,fallback:false}));
+        }
+        if(n.reticleVisual){
+            const c=n.reticleVisual;
+            Object.assign(c,c.config,{reticlePrefab:S.decode(c.config.reticlePrefab,remap),reticleActive:false,
+                endPoint:v(),endNormal:v()});
         }
         const visual=n.interactorVisual;
         if(visual){
@@ -281,19 +286,22 @@ function polyXRRig(M,S){
     // A cone uses a radius that increases with distance. Always prefer a
     // straight hit and never acquire a target behind a direct occluder.
     const paths=polyXRPaths(M,S,straight);
-    function straight(p,ray,boxes,distance){
+    function straight(p,ray,boxes,distance,many=false){
         const c=p.config,trigger=volumes.length&&c.snapVolumes!==undefined?2:c.triggers??2;
-        const direct=S.physics.raycast(ray,distance,c.mask,trigger,boxes);
-        if(!c.cast||direct&&c.cast===2)return direct;
+        const rays=S.physics.cast(ray,distance,c.mask,trigger,false,-Infinity,Infinity,boxes);
+        const direct=rays[0]||null;
+        if(!c.cast||direct&&c.cast===2)return many?rays:direct;
         const slope=c.cast===2?Math.tan(Math.min(80,Math.max(0,c.coneAngle||0))*M.rad):0;
         const radius=c.cast===1?Math.max(0,c.sphereRadius||0):0;
-        if(!radius&&!slope)return direct;
+        if(!radius&&!slope)return many?rays:direct;
         if(radius&&S.physics.sweeps){
             const sweeps=S.physics.sweeps,shape=sweeps.capsule(ray.origin,ray.origin,radius);
-            return sweeps.cast(shape,ray.direction,distance,c.mask,trigger,false,boxes)[0]||null;
+            const hits=sweeps.cast(shape,ray.direction,distance,c.mask,trigger,false,boxes);
+            return many?hits:hits[0]||null;
         }
         const dir=unit(ray.direction);
-        let best=direct,limit=best?best.distance:distance;
+        const results=[];
+        let best=direct,limit=many?distance:best?best.distance:distance;
         for(const b of boxes){
             if(b.d2||!(c.mask&(1<<b.n.layer))||b.source.trigger&&(trigger===1||!trigger&&S.doc.queriesHitTriggers===false))continue;
             const delta=sub(b.center,ray.origin),depth=dot(delta,dir),bound=len(b.h)+radius;
@@ -303,18 +311,105 @@ function polyXRRig(M,S){
                 const center=add(ray.origin,scale(dir,d)),point=S.physics.closest(b,center);
                 const gap=len(sub(center,point))-radius-slope*d;
                 if(gap<1e-5){
-                    if(d>0&&(!best||d<limit)){
-                        limit=d;best={point,distance:d,collider:b.source.component,normal:unit(sub(center,point)),
+                    if(d>0&&(many||!best||d<limit)){
+                        if(!many)limit=d;
+                        best={point,distance:d,collider:b.source.component,normal:unit(sub(center,point)),
                             transform:S.component(b.owner||b.n,'Transform'),rigidbody:S.component(b.owner,'Rigidbody')};
+                        if(many)results.push(best);
                     }
                     break;
                 }
                 d+=gap/(1+slope);
             }
         }
-        return best;
+        return many?results.sort((a,b)=>a.distance-b.distance):best;
+    }
+    // Unity's reticle is a separate root instance, not a point on the line
+    // renderer. Keep its activation independent of the source prefab.
+    function show(c,on){
+        c.reticleActive=!!on;
+        const n=c.instance?.$node;
+        if(n&&!n.dead&&n.active!==c.reticleActive)S.enable(n,c.reticleActive);
+    }
+    function clearInstance(c){
+        if(!c.instance)return;
+        const owned=c.instance;
+        c.instance=null;
+        if(!owned.$node.dead)S.destroyObject(owned);
+    }
+    function instantiate(c){
+        clearInstance(c);
+        const source=c.reticlePrefab;
+        if(source&&!source.$node.dead){
+            if(source.$node===c.$node)throw S.exception('A reticle cannot instantiate its own interactor.','System.InvalidOperationException');
+            c.instance=S.duplicate(source.$node,[],null,source);
+        }
+        show(c,false);
+    }
+    function awake(c){
+        if(c.created||!S.active(c.$node))return;
+        c.created=true;
+        instantiate(c);
+    }
+    function reticleCall(c,name,a){
+        const key=name.slice(4);
+        if(name.startsWith('get_'))return typeof c[key]==='boolean'?+c[key]:c[key];
+        if(key==='reticleActive'){show(c,a);return}
+        c[key]=typeof c[key]==='boolean'?!!a:a;
+        if(key==='reticlePrefab'&&c.created)instantiate(c);
+    }
+    function reticle(c){
+        const p=c.$node.pointer;
+        if(!live(c)||!live(p)||p.hideCursor||p.selected&&!c.drawWhileSelecting||
+            p.blocked&&p.config.disableVisualsWhenBlockedInGroup!==false)return show(c,false);
+        const slot=slotFor(p);
+        if(!p.config.socket&&(!slot?.Tracked||slot.Canceled))return show(c,false);
+        const n=c.instance?.$node;
+        if(!n||n.dead)return show(c,false);
+        const at=S.world(S.map[p.attach]||p.$node);
+        let point=v(),normal=v(),hit;
+        if(p.config.mode===2){
+            const ui=p.uiTarget&&S.ui?.slots[p.config.source]?.hit;
+            hit=ui||p.currentHit;
+            if(hit){
+                point=hit.point;normal=hit.normal||normal;
+                if(ui&&dot(slot.Ray.direction,normal)>0)normal=scale(normal,-1);
+            }else if(c.drawOnNoHit){
+                const curve=paths.path(p,slot.Ray);
+                point=curve.points[curve.points.length-1]||point;
+            }
+        }else{
+            const ray={origin:at.p,direction:M.rotate(at.q,v(0,0,1))};
+            hit=S.physics.raycast(ray,c.maxRaycastDistance,c.raycastMask,0,S.physics.all());
+            if(hit){point=hit.point;normal=hit.normal}
+        }
+        if(!hit&&!c.drawOnNoHit)return show(c,false);
+        // XRI resets the velocity once per frame, then reuses it for the
+        // normal after smoothing the endpoint.
+        const ref=S.ref({},'velocity',v());
+        const smooth=(a,b)=>S.call('Vector3','SmoothDamp',null,[a,b,ref,c.endpointSmoothingTime]);
+        c.endPoint=smooth(c.endPoint,point);c.endNormal=smooth(c.endNormal,normal);
+        S.move(n,c.endPoint);
+        const origin=S.map[S.doc.xr.space],up=origin?M.rotate(S.world(origin).q,v(0,1,0)):v(0,1,0);
+        if(c.alignPrefabWithSurfaceNormal&&hit){
+            const d=dot(c.endNormal,up);
+            const axis=Math.abs(Math.abs(d)-1)<1e-6?scale(M.rotate(S.world(c.$node).q,v(0,0,1)),d):up;
+            const normal=unit(c.endNormal),forward=sub(axis,scale(normal,dot(axis,normal)));
+            if(len(forward)>1e-5)S.turn(n,look(forward,normal));
+        }else S.turn(n,look(up,unit(sub(at.p,c.endPoint))));
+        const factor=c.prefabScalingFactor*(c.undoDistanceScaling?len(sub(at.p,c.endPoint)):1);
+        S.setLocalScale(n,v(factor,factor,factor));
+        show(c,true);
+    }
+    function detachReticle(c){
+        if(!c)return;
+        clearInstance(c);
+        const i=reticles.indexOf(c);
+        if(i>=0)reticles.splice(i,1);
+        if(c.$node.reticleVisual===c)c.$node.reticleVisual=null;
     }
     function draw(){
+        for(const c of reticles)reticle(c);
         for(const visual of visuals){
             const p=visual.pointer,n=visual.target;
             if(!n||!n.line||n.dead)continue;
@@ -346,23 +441,30 @@ function polyXRRig(M,S){
         }
     }
     function deactivate(n,component){
+        if(n.reticleVisual&&(!component||component===n.reticleVisual||component===n.pointer))show(n.reticleVisual,false);
         const g=n.interactionGroup;
         if(g&&(!component||component===g))g.active=null;
         if(n.pointer)for(let group=n.pointer.group;group;group=group.group)
             if(group.active===n.pointer)group.active=null;
         if(n.modality&&(!component||n.modality===component))n.modality.state=-1;
     }
-    function dispose(n){
-        if(follow)follow.dispose(n);
-        if(n.snapVolume)setSnap(n.snapVolume,null);
-        for(const c of [n.pointer,n.interactionGroup])if(c){
+    function detach(n,component=null){
+        if(n.reticleVisual&&(!component||component===n.reticleVisual))detachReticle(n.reticleVisual);
+        if(n.snapVolume&&(!component||component===n.snapVolume))setSnap(n.snapVolume,null);
+        for(const c of [n.pointer,n.interactionGroup])if(c&&(!component||component===c)){
             if(c.group)c.group.items=c.group.items.filter(child=>child!==c);
             if(c.items)for(const child of c.items)child.group=null;
         }
         for(const [key,items] of Object.entries(lists)){
+            if(!n[key]||component&&n[key]!==component)continue;
             const index=items.indexOf(n[key]);if(index>=0)items.splice(index,1);
+            if(component)n[key]=null;
         }
     }
-    return {attach,hydrate,follow,manipulation,modalitiesChanged,poses,assist,slotFor,near,far,uiOrder,interact,paths,volumeCall,volumeFor,snapPoint,
-        cast:(p,ray,boxes)=>paths.cast(p,ray,filterVolumes(p,boxes)),draw,deactivate,dispose};
+    function dispose(n){
+        if(follow)follow.dispose(n);
+        detach(n);
+    }
+    return {attach,hydrate,awake,reticleCall,detach,show,follow,manipulation,modalitiesChanged,poses,assist,slotFor,near,far,uiOrder,interact,paths,volumeCall,volumeFor,snapPoint,
+        cast:(p,ray,boxes,many=false)=>paths.cast(p,ray,filterVolumes(p,boxes),many),draw,deactivate,dispose};
 }

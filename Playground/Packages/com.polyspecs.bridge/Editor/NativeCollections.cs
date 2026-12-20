@@ -120,7 +120,7 @@ namespace PolySpecs.Editor
                t==typeof(UnityEngine.Rendering.DepthState)||t==typeof(UnityEngine.Rendering.BlendState)||
                t==typeof(UnityEngine.Rendering.RenderTargetBlendState))return true;
             if(t==typeof(Unity.Jobs.JobHandle)||t.FullName is "UnityEngine.EntityId" or "UnityEngine.InstanceID")return true;
-            if(t==typeof(BoneWeight)||t==typeof(Vector2)||t==typeof(Vector3)||t==typeof(Vector4)||t==typeof(Quaternion)||
+            if(t==typeof(BoneWeight)||t==typeof(BoneWeight1)||t==typeof(Vector2)||t==typeof(Vector3)||t==typeof(Vector4)||t==typeof(Quaternion)||
                 t==typeof(Vector2Int)||t==typeof(Vector3Int)||t==typeof(Color)||t==typeof(Color32)||
                 t==typeof(Rect)||t==typeof(Bounds)||t==typeof(Matrix4x4)||t==typeof(ParticleSystem.Particle))return true;
             return NumericData(t);
@@ -177,6 +177,8 @@ namespace PolySpecs.Editor
                 bool v3=element==typeof(Vector3)||key=="Unity.Mathematics.float3";
                 bool v4=element==typeof(Vector4)||key=="Unity.Mathematics.float4";
                 bool ok=name switch{
+                    "SetBindposes"=>element==typeof(Matrix4x4),
+                    "SetBoneWeights"=>element==typeof(BoneWeight1)||element==typeof(byte),
                     "SetVertexBufferParams"=>element==typeof(UnityEngine.Rendering.VertexAttributeDescriptor),
                     "SetSubMeshes"=>element==typeof(UnityEngine.Rendering.SubMeshDescriptor),
                     "SetLods"=>element.FullName=="UnityEngine.MeshLodRange",

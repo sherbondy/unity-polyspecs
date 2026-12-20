@@ -21,7 +21,7 @@ The browser runs the [exported scene and scripts](https://github.com/sherbondy/u
 
 Start with one Animator and a walk or run clip that has forward travel.
 
-1. In Unity’s model importer, choose **Rig / Animation Type / Humanoid**. Configure a valid Avatar for the character. Leave **Optimize Game Objects** off so PolySpecs can find the bone transforms. See [Unity’s retargeting guide](https://docs.unity3d.com/6000.7/Documentation/Manual/Retargeting.html).
+1. In Unity’s model importer, choose **Rig / Animation Type / Humanoid**. Configure a valid Avatar for the character. For an optimized import, check the [skeleton and attachments](Animation.md#test-an-optimized-character) in a running build. See [Unity’s retargeting guide](https://docs.unity3d.com/6000.7/Documentation/Manual/Retargeting.html).
 2. Assign that Avatar and a controller to the Animator. Add the clip as a state. For a continuous walk, enable **Loop Time**. To let the clip move the character forward, leave **Bake Into Pose** off for **Root Transform Position (XZ)**. Verify the loop and heading in Unity’s [root motion settings](https://docs.unity3d.com/6000.7/Documentation/Manual/RootMotion.html).
 3. Enable **Apply Root Motion**. First check a straight path in Unity. If the character stays in place, inspect the source clip and any `OnAnimatorMove` handler on the same GameObject.
 4. Place a second character beside the first. Assign the same controller and the second character’s own Avatar. Compare the soles at contact and the distance traveled after two cycles.

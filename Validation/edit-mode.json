@@ -179,6 +179,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.ChildControlResolutionMatchesStockGamepadAndDoesNotModifyTheRegistry",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.ClampsTheFinalBudget(0L,1L)",
       "result": "Passed"
     },
@@ -259,6 +263,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.FailedAndNestedChildLayoutReadsRestoreThePreviousCache",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.FlagsOverlappingHingeLocks(FreezePositionZ,True,False)",
       "result": "Passed"
     },
@@ -320,6 +328,10 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.ExportChecks.PageBoundariesRetainTheOrderedByteStreamAndShareIdenticalBlobs",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.PlayerCompilerDistinguishesAnUnavailableBackendFromScriptErrors",
       "result": "Passed"
     },
     {
@@ -743,6 +755,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.ColorTransferPreservesExtendedValuesAndDecodesOnlySrgbChannels",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.IncidentLightUniformFollowsItsShaderStage(False)",
       "result": "Passed"
     },
@@ -804,6 +820,18 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.LitGraphUsesSceneLightsProbesFogAndUnconnectedBlockValues(1)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.MeshConstantsDistinguishColorPickersFromOrdinaryVectors(\"ColorRGBMaterialSlot\",0,True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.MeshConstantsDistinguishColorPickersFromOrdinaryVectors(\"ColorRGBMaterialSlot\",1,False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.MeshConstantsDistinguishColorPickersFromOrdinaryVectors(\"Vector3MaterialSlot\",0,False)",
       "result": "Passed"
     },
     {

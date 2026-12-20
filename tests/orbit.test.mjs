@@ -39,6 +39,7 @@ test('Orbit Foundry plays through three ray selections, matches sockets once and
         assert.deepEqual(g.planets[i].$node.p,g.homes[i].$node.p);
     }
     assert.equal(g.routes.$node.active,false);
+    assert.deepEqual(messages,[['foundry.complete','3']]);
     drag(0,g.docks[1]);assert.equal(g.filled,0);
 });
 test('Orbit Foundry responds to the compiled gesture event and releases a dock to the right hand',()=>{

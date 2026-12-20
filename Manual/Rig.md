@@ -33,6 +33,8 @@ If your project already uses interaction layer 31, review the interaction masks 
 
 Each trace adds a simulator-only input driver to a separate build. It supplies poses and checks the result through the exported scene. The [unassisted launches](https://polyspecs.dev/validation/#original-unity-projects) run without this driver. The original project files and tutorial media are separate Unity downloads.
 
+Use the [XR Interaction Toolkit Examples](Stations.md) to try a replenishing peg rack, a claw machine and a lock with a working key. The [hand input viewer](Stations.md#follow-the-hands) shows the separate poses used for each step.
+
 ## Follow one interaction
 
 **Far selection**. Check the hand ray origin against the index and thumb, then watch the reticle as it crosses the target. Verify the physics mask and XRI interaction layers. A pinch should acquire exactly one target. Move the hand sideways and then release it. Releasing away from the original collider should end the grab.
@@ -42,6 +44,52 @@ Each trace adds a simulator-only input driver to a separate build. It supplies p
 **Affordances**. Compare the value on the material property block with the rendered color or scale. A custom property can animate successfully while the current shader ignores it. PS433 identifies that case. Check the [six-state feedback trace](../Validation/simulator/responses.json) and the [hand highlight test](../Validation/simulator/highlights.json).
 
 **Tracking loss**. In [Hand Lab](Hands.md), switch between bones and meshes, spread the fingers, close both hands and roll the wrists. Move a hand out of view during a pinch. It should release its selection and hide on loss. Returning an open hand should never invent a press.
+
+## Choose between overlapping targets
+
+Place two grab interactables close enough to reach at once. Give each a collider and make sure both share an interaction layer with the hand. Select the interactor and assign an [XR Target Filter](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/target-filters.html) as its **Starting Target Filter**.
+
+| Goal | Setting | How to check |
+| --- | --- | --- |
+| Prefer the nearest visible edge | Choose **Collider Volume** for the interactable’s distance calculation. Add a Distance evaluator. | Hold your hand by the edge of a wide panel with a smaller object nearby. Compare with **Transform Position**. |
+| Favor the object in front of the viewer | Add an Angle Gaze evaluator and assign the XR Origin camera transform. | Turn your head while the candidates remain in range. A camera transform uses head direction. Eye tracking requires a separate pose source. |
+| Keep a recent selection easy to reacquire | Add a Last Selected evaluator and set **Max Time**. | Release one object. Return immediately, then wait for the preference to decay. |
+
+The filter multiplies weighted scores and puts the highest score first. A negative score removes the target. Zero keeps the target available. To test without filtering, disable the filter component. To change filters after startup, set `interactor.targetFilter`.
+
+On [XR Ray Interactor](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/xr-ray-interactor.html), clear **Hit Closest Only** to let a filter rank several hits. Test once with an ordinary solid collider between them. The ray stops at the obstruction. For curved rays, candidates come from the first segment with a hit. On [Near-Far Interactor](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/near-far-interactor.html), compare the near sorting strategy with and without a filter.
+
+Use one built-in filter per GameObject. A custom filter or custom evaluator needs a separate implementation. Check [PS487](https://polyspecs.dev/diagnostics/#PS487) before export.
+
+## Start with an object in a socket
+
+1. Assign **Starting Selected Interactable** on an [XR Socket Interactor](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/xr-socket-interactor.html). For a spawned object, assign it in `Awake`. Changing the field after the first selection does not request a new grab.
+2. To snap nearby objects, add a trigger collider. Check the physics layer matrix and use a Rigidbody on the grabbed item. A socket with no trigger can still start filled or receive an explicit selection through the interaction manager.
+3. Grab the object with a hand. Move it out of range, release, and bring it back. Disable the socket during a grab and check `args.isCanceled` before spawning a replacement.
+
+Read the original attachment pose from the selection event. The returned `Pose` is a snapshot. Read `GetAttachTransform` separately for the moving transform.
+
+```csharp
+using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
+
+public static class Grip
+{
+    public static void RestoreRayAttach(SelectEnterEventArgs args)
+    {
+        if (args.interactorObject is XRRayInteractor ray)
+        {
+            var item = args.interactableObject;
+            var original = ray.GetLocalAttachPoseOnSelect(item);
+            ray.GetAttachTransform(item).SetLocalPositionAndRotation(
+                original.position, original.rotation);
+        }
+    }
+}
+```
+
+Register the handler with `selectEntered.AddListener(Grip.RestoreRayAttach)` on an interactable when the design calls for pulling the object toward the hand. Remove the listener in `OnDisable`. Test a second hand separately. Each hand has its own attachment.
 
 ## Check the wrist fade
 

@@ -33,6 +33,7 @@ import {ribbonViewer} from './ribbon-flight.mjs';
 import {atlasViewer} from './atlas.mjs';
 import {gantryViewer} from './gantry.mjs';
 import {planarViewer} from './planar.mjs';
+import {stationViewer} from './xr-examples.mjs';
 import {gameViewer,scoreCard} from './game-runs.mjs';
 import {playthroughs} from '../tools/playthroughs.mjs';
 import {cameraLab} from './camera-lab.mjs';
@@ -166,6 +167,7 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/renderer-features/')body=body
         .replace('<a href="/renderer-features/#compare-the-colors">recorded comparison</a>','recorded comparison')
         .replace(/(<h2>Compare the colors<\/h2>\s*<p>.*?<\/p>)/s,match=>match+filterViewer(write));
+    if(path==='/xr-examples/')body=body.replace(/(<h2>Follow the hands<\/h2>\s*<p>.*?<\/p>)/s,match=>match+stationViewer());
     if(path==='/games/')body=body.replace(/(<h2>Compare the runs<\/h2>\s*<p>.*?<\/p>)/s,match=>match+gameViewer())
         .replace('<h2>Choose when to read input</h2>',scoreCard()+'<h2>Choose when to read input</h2>');
     if(path==='/multiplayer/')body=body.replace(/(<h2>Compare camera views<\/h2>\s*<p>.*?<\/p>)/s,match=>match+cameraLab());
@@ -271,6 +273,7 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
         'calendar','formatting','regex','softinput','producers','assembly'].map(name=>'simulator/'+name),
     ...['30','50','60','90','api'].map(x=>'simulator/cloth-'+x),
     ...['http-direct','http-adapter','transfer','localfiles','requests'].map(name=>'simulator/transport-'+name),
+    'stations.lock','warriors.lock',...['xr-selection','warriors','deformation','station01','station02','station03','station04','station08','station09'].map(name=>'simulator/'+name),
     'scene-order',...['hierarchy','duration','relay','sequence','bodies-native','bodies-script'].map(name=>'simulator/'+name),
     'playthrough.lock',...playthroughs.map(name=>'simulator/'+name),
     'camera-projects',...cameraChecks.map(name=>'simulator/'+name),
@@ -322,9 +325,10 @@ write('404.html',layout({path:'/404/',title:'Page unavailable',description:'Expl
 const browserHelpers=new Map(Object.entries({
     exceptionFilters:'exceptionFilters',i64:'int64',decimal:'decimal',civilTime:'civilTime',numbers:'numbers',regex:'regularExpressions',
     animationEvents:'animationEvents',legacyAnimation:'legacyAnimation',clipEdits:'clipEdits',blendSpaces:'blendSpace',
+    numerics:'mathematics',rotations:'rotations',affine:'affine',mathRandom:'mathRandom',numericText:'numericText',numericHashes:'numericHashes',
     managedText:'textOps',scheduling:'scheduling',valueContracts:'valueContracts',sceneRandom:'sceneRandom',
     graphicMeshes:'canvasUpdates',comparisons:'comparisons',deepLinks:'deepLinks',preferences:'preferences',storage:'storage',
-    mutableMeshes:'procedural',groundFeet:'groundFeet',characters:'characters',
+    mutableMeshes:'procedural',skinSources:'skinSources',groundFeet:'groundFeet',characters:'characters',
     typography:'typography',worldText:'worldText',values:'values',collections:'collections',curves:'curves',
     panelData:'panelData',toolkit:'panelTransitions',guids:'guids',graphicsFormats:'graphicsFormats'
 }));
@@ -333,9 +337,14 @@ function browserRuntime(modules,...scenes){
     for(const [text] of scenes){
         const doc=JSON.parse(text);
         for(const [flag,file] of browserHelpers)if(doc[flag]!=null)selected.add(file);
+        if(doc.xr?.grabs)selected.add('xrGrabs');
         if(doc.characters||doc.sweeps)selected.add('sweeps');
         if(doc.graphicsFormats||doc.pixels)selected.add('pixelFormat');
         if(doc.types?.$reflection)selected.add('typeInfo');
+    }
+    if(selected.has('interaction')){
+        selected.add('xrManagers');
+        selected.add('xrTargets');
     }
     if(selected.has('preferences')||selected.has('storage'))selected.add('persistent');
     const source=[...selected].map(name=>read('Playground/Packages/com.polyspecs.bridge/Runtime~/'+name+'.js')).join('\n');

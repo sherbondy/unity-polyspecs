@@ -1,0 +1,237 @@
+// Original Unity XR Interaction Toolkit Examples. Observers send tracked
+// hand poses. These checks cover game outcomes, not visual equivalence or
+// headset performance.
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync,existsSync,mkdirSync,lstatSync,realpathSync,unlinkSync} from 'node:fs';
+import {basename,join,resolve} from 'node:path';
+import {createHash} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {requireSimulation} from './simulator-receipt.mjs';
+
+const text=file=>readFileSync(file,'utf8');
+const hash=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
+const read=file=>JSON.parse(text(file));
+const lock='Validation/stations.lock.json';
+const samples={
+    '01':['Lever','Slider','PushButton'].flatMap(name=>['input','value 1','value 2','release'].map(k=>name+' '+k)),
+    '02':['InstantTracking','KinematicCube','VelocityTrackedCube','RibbonStick']
+        .flatMap(name=>['mode','hold','lift','gravity'].map(k=>name+' '+k)),
+    '03':['first grip','lift','two grips','aim','single grip restored','release'],
+    '04':['Red','Violet'].flatMap(color=>['grasp','refill','over cell','socket','alignment'].map(k=>color+' '+k)),
+    '08':['physical button','lifted prize','left grip','over chute','released','tray','retrieve','outside cabinet'],
+    '09':['locked','key grasp','key seated','held hinge','turnable key','unlocked','latch grasp','unlatched','pull','released handle']
+};
+const timings={'01':154,'02':204,'03':67,'04':80,'09':159};
+const source=id=>'Validation/Interop/Station'+id+'.js';
+const combined='Validation/Interop/StationTrace.js';
+const builder='Validation/Editor/StationsBuild.cs';
+function content(id){
+    assert(Object.hasOwn(samples,id));
+    return 'const station='+JSON.stringify(id)+';\n'+text(combined).replace('        // ACTIONS',text(source(id)).trimEnd().replace(/^(.+)$/gm,'        $1'));
+}
+const sources=id=>Object.fromEntries([lock,builder,combined,source(id)].map(f=>[f,hash(f)]));
+function project(lab){
+    const p=read(lock);
+    assert.equal(p.repository,'Unity-Technologies/XR-Interaction-Toolkit-Examples');
+    assert.equal(p.commit,'881f7e197c7b0958621ebd1a05f249bbe254d36f');
+    assert.equal(p.unity,'6000.7.1f1');
+    assert.equal(Object.keys(p.files).length,547);
+    for(const [file,digest] of Object.entries(p.files)){
+        const target=resolve(lab,file);
+        assert(target.startsWith(resolve(lab,'Assets')+'/')&&realpathSync(target)===target);
+        assert.equal(hash(target),p.migrations[file]||digest,file);
+    }
+    assert.equal(hash(join(lab,'AgentScripts/StationsBuild.cs')),hash(builder));
+}
+function positions(p){
+    assert(Array.isArray(p)&&p.length===3&&p.every(Number.isFinite));
+    return p;
+}
+const distance=(a,b)=>Math.hypot(...positions(a).map((x,i)=>x-positions(b)[i]));
+function validateOutcomes(id,v){
+    switch(id){
+        case '01':
+            for(const i of [0,4,8]){
+                assert(v[i]>0);
+                assert.deepEqual(v.slice(i+1,i+4),i===0?[0,1,0]:[1,0,0]);
+            }
+            break;
+        case '02':
+            for(const [k,mode] of [2,1,0,1].entries()){
+                const [m,a,b,c]=v.slice(4*k,4*k+4);
+                assert.equal(m,mode);
+                assert(distance(positions(a).map((x,i)=>x+[.06,.25,.04][i]),b)<.04);
+                assert(positions(c)[1]<b[1]-.15&&Math.abs(c[1]-a[1])<.15);
+            }
+            break;
+        case '03':
+            assert(positions(v[1])[1]>positions(v[0])[1]+.2);
+            assert.equal(v[2],2);
+            assert(distance(v[3],[.62134,.10356,.77667])<.03);
+            assert(distance(v[4],v[1])<.04);
+            positions(v[5]);
+            break;
+        case '04':
+            for(const [k,c] of ['Red','Violet'].entries()){
+                const [peg,refill,at,cell,error]=v.slice(5*k,5*k+5);
+                assert.equal(peg,'Peg'+c+'(Clone)');assert.equal(refill,peg);
+                positions(at);
+                assert.equal(cell,'[PerlerMachine] Attach '+(k?'(10,9)':'(7,8)'));
+                assert(Number.isFinite(error)&&error>=0&&error<.005);
+            }
+            assert(distance(v[2],v[7])>.1);
+            break;
+        case '08':
+            assert.deepEqual(v.slice(0,3),[1,'CowPrize','Joystick']);
+            assert(positions(v[3])[2]<.03&&v[3][1]>1.5);
+            assert.equal(v[4],0);
+            assert(positions(v[5])[1]>.64&&v[5][1]<.97&&v[5][2]<.05);
+            assert.equal(v[6],v[1]);
+            assert(positions(v[7])[0]>v[5][0]+.5);
+            break;
+        case '09':
+            assert.equal(v[1],'DoorKey');
+            positions(v[2]);positions(v[6]);
+            assert(Number.isFinite(v[3])&&v[3]>=0&&v[3]<.01);
+            assert(v[4]>.9&&v[5]<.1&&v[7]<.1);
+            assert(distance(v[0],v[8])>.3);
+            assert.equal(v[9],0);
+            break;
+    }
+}
+function verifyInput(id,rows,n){
+    assert(Array.isArray(rows)&&rows.length>0&&rows.length<=2*n);
+    const last=[-1,-1,-1],grabs=new Set();
+    let previous=0;
+    for(const row of rows){
+        assert(Array.isArray(row)&&row.length===7&&row.every(Number.isSafeInteger));
+        const [frame,slot,x,y,z,held,degrees]=row;
+        assert(slot===1||slot===2);
+        assert(frame>=4&&frame<n&&frame>=previous&&frame>last[slot]);
+        previous=frame;
+        last[slot]=frame;
+        assert(Math.abs(x)<=5000&&Math.abs(y)<=5000&&Math.abs(z)<=5000);
+        assert(held===0||held===1);
+        assert(degrees===0||id==='09'&&degrees>=-180&&degrees<=0);
+        if(held)grabs.add(slot);
+    }
+    const bimanual=id==='08'||id==='03';
+    assert.equal(last[1]>=0,bimanual);
+    assert(last[2]>=0);
+    assert.equal(grabs.has(1),bimanual);
+    assert(grabs.has(2));
+    if(id==='08')assert(rows.some(v=>v[1]===1&&v[5]===1&&rows.some(w=>w[0]===v[0]&&w[1]===2&&w[5]===0)));
+    if(id==='09')assert(rows.some(v=>v[6]===-180));
+    // Each participating hand has an open pose and enters the forward half-space.
+    for(const slot of [1,2]){
+        const frames=rows.filter(v=>v[1]===slot);
+        if(!frames.length)continue;
+        assert(frames.some(v=>v[4]>0));
+        assert(frames.some(v=>!v[5]));
+    }
+}
+export function verifyStation(proof){
+    const id=proof.label.slice(-2);
+    assert(Object.hasOwn(samples,id));
+    requireSimulation(proof,'station'+id,'dev.polyspecs.stations.s'+id);
+    assert.equal(proof.unity,'6000.7.1f1');
+    assert(proof.nativeBytes&&proof.checkpoints.some(v=>v.includes('ready |')&&v.includes('PhysX')));
+    assert.equal(proof.usage.emittedMethods,proof.methods);
+    assert(proof.usage.entered>0&&proof.usage.entered<=proof.methods&&proof.usage.reached>0);
+    const {checks,microseconds,rate}=proof.comparison;
+    assert.deepEqual(proof.comparison.sources,sources(id));
+    const n=microseconds.length;
+    assert.equal(rate,30);
+    verifyInput(id,proof.comparison.input,n);
+    if(id==='08')assert(n>=300&&n<=396);
+    else assert.equal(n,timings[id]);
+    assert(microseconds.every(x=>Number.isSafeInteger(x)&&x>0));
+    assert.equal(checks.length,samples[id].length);
+    let frame=0;
+    const values=checks.map((row,i)=>{
+        const [key,num,at,label,value]=row;
+        assert.equal(row.length,5);
+        assert.equal(id,key);assert.equal(i+1,num);
+        assert.equal(label,samples[id][i]);
+        assert(Number.isInteger(at)&&at>=frame&&at<n);
+        frame=at;
+        assert(value!=null);
+        return value;
+    });
+    validateOutcomes(id,values);
+    const last='Station '+id+' | '+checks.length+' checks, '+n+' frames PASS';
+    assert.equal(proof.checkpoints.filter(v=>v===last).length,1);
+    return {checks:checks.length,frames:n,fps:n*1e6/microseconds.reduce((a,b)=>a+b,0),
+        p95Ms:microseconds.slice().sort((a,b)=>a-b)[Math.ceil(n*.95)-1]/1000};
+}
+export function captureStation(lines,proof,folder){
+    const id=proof.label.slice(-2);
+    assert(Object.hasOwn(samples,id));
+    const dir=resolve(folder,'..'),lab=resolve(dir,'../../..');
+    assert.match(basename(resolve(dir,'..')),/^Stations-[a-f0-9]{32}$/);
+    assert.equal(basename(dir),id);
+    project(lab);
+    const scene=read(join(dir,'scene.json')),code=text(join(folder,'Assets/Bridge.js'));
+    assert.equal(scene.name.startsWith('Station_'+id+'_'),true);
+    assert(code.includes(content(id).trim()));
+    const checks=[],microseconds=[],input=[];
+    for(const line of lines){
+        if(line.startsWith('Station input ')){
+            const [,start,body]=/^Station input (\d+) (\[.+\])$/.exec(line)||[];
+            assert.equal(start,String(input.length));
+            const rows=JSON.parse(body);
+            assert(Array.isArray(rows)&&rows.length>0&&rows.length<=20);
+            input.push(...rows);
+            continue;
+        }
+        if(line.startsWith('Station check '))checks.push(JSON.parse(line.slice(14)));
+        if(!line.startsWith('Station intervals '))continue;
+        const [,offset,block]=/^Station intervals (\d+) (\[[\d,]+\])$/.exec(line)||[];
+        assert.equal(offset,String(microseconds.length));
+        const us=JSON.parse(block);
+        assert(us.length>0&&us.length<=70);
+        microseconds.push(...us);
+    }
+    proof.comparison={sources:sources(id),rate:30,checks,microseconds,input};
+    return verifyStation(proof);
+}
+
+export function stationInputs(lab,action){
+    assert(['--prepare','--live','--clear-inputs'].includes(action),'Unknown input mode');
+    const dest=join(lab,'Inputs');
+    assert.equal(realpathSync(lab),lab);
+    mkdirSync(dest,{recursive:true});
+    assert.equal(realpathSync(dest),dest);
+    const files=[['Stations.txt',Object.keys(samples).join(' ')+'\n']];
+    for(const id of Object.keys(samples))files.push(['Station'+id+'.js',content(id)]);
+    // Check all the paths before touching any files, including broken links.
+    for(const [file,script] of files){
+        const target=join(dest,file);
+        const stat=lstatSync(target,{throwIfNoEntry:false});
+        if(!stat)continue;
+        assert(stat.isFile()&&text(target)===script,'Unrelated file '+target);
+        assert(action!=='--live'||file==='Stations.txt','Replay installed. Run --clear-inputs before --live.');
+    }
+    for(const [file,script] of files){
+        const target=join(dest,file);
+        if(action==='--clear-inputs'){
+            if(existsSync(target))unlinkSync(target);
+        }else if((file==='Stations.txt'||action==='--prepare')&&!existsSync(target)){
+            writeFileSync(target,script,{flag:'wx'});
+        }
+    }
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+    const lab=resolve('.work/Unity67/Stations'),action=process.argv[2];
+    if(action){
+        assert.equal(process.argv.length,3);
+        project(lab);
+        stationInputs(lab,action);
+    }else{
+        assert(!action);
+        for(const id of Object.keys(samples)){
+            const result=verifyStation(read('Validation/simulator/station'+id+'.json'));
+            console.log(id,result.checks+' checks',result.frames+' frames',result.fps.toFixed(2)+' fps',result.p95Ms+' ms p95');
+        }
+    }
+}

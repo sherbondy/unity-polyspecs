@@ -21,6 +21,7 @@ namespace PolySpecs.Editor
         void EditableFilters(JArray nodes)
         {
             data["mutableMeshes"]=editableMeshes;
+            SkinSources(nodes);
             if(!scripts.ReadsFilters)return;
             for(int i=0;i<nodes.Count;i++){
                 if(nodes[i]["filter"]==null||!objects[i].TryGetComponent<MeshFilter>(out var filter))continue;

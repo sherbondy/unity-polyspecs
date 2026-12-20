@@ -20,7 +20,57 @@ namespace PolySpecs.Editor
             "DualShock4GamepadHID","DualSenseGamepadHID","XInputController","SwitchProControllerHID"
         };
 
+        // Layout names are case-insensitive. A root device can displace the
+        // child named in GamepadState (e.g. OpenXR DPad and Input System
+        // Dpad). Resolve both layers without registering or removing a
+        // layout, rebuilding a user's devices, or changing active bindings.
         internal static JObject ControlCatalog(bool includeState=false)
+        {
+            var current=InputSystem.LoadLayout("Dpad");
+            if(current?.type==null||!typeof(InputDevice).IsAssignableFrom(current.type))
+                return CollectLayouts(includeState,null);
+            return GamepadCatalog(includeState);
+        }
+
+        internal static JObject GamepadCatalog(bool includeState)
+        {
+            var pad=InputControlLayout.FromType("Dpad",typeof(UnityEngine.InputSystem.Controls.DpadControl));
+            pad.MergeLayout(InputSystem.LoadLayout("Vector2"));
+            return WithChildLayout(pad,()=>CollectLayouts(includeState,pad));
+        }
+
+        // InputDevice.Build resolves children through a ref-counted cache.
+        // Seed only an unused cache for the duration of this synchronous
+        // Editor operation. Refuse to interfere with another device build.
+        internal static T WithChildLayout<T>(InputControlLayout child,Func<T> capture)
+        {
+            const BindingFlags flags=BindingFlags.Static|BindingFlags.NonPublic;
+            var type=typeof(InputControlLayout);
+            var count=type.GetField("s_CacheInstanceRef",flags);
+            var slot=type.GetField("s_CacheInstance",flags);
+            var take=type.GetMethod("CacheRef",flags);
+            var field=slot?.FieldType.GetField("table",BindingFlags.Public|BindingFlags.Instance);
+            if(count==null||slot==null||take==null||field==null||
+                field.FieldType!=typeof(Dictionary<UnityEngine.InputSystem.Utilities.InternedString,InputControlLayout>))
+                throw new NotSupportedException("This Input System cannot isolate a device and child with the same layout name.");
+            if((int)count.GetValue(null)!=0)
+                throw new InvalidOperationException("Another Input System layout operation is active. Export after it finishes.");
+            var prior=slot.GetValue(null);
+            try{
+                using(var lease=(IDisposable)take.Invoke(null,null)){
+                    var temporary=Activator.CreateInstance(slot.FieldType);
+                    var table=new Dictionary<UnityEngine.InputSystem.Utilities.InternedString,InputControlLayout>();
+                    table.Add(child.name,child);
+                    field.SetValue(temporary,table);
+                    slot.SetValue(null,temporary);
+                    return capture();
+                }
+            }finally{
+                slot.SetValue(null,prior);
+            }
+        }
+
+        static JObject CollectLayouts(bool includeState,InputControlLayout pad)
         {
             var controlFlags=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
             var linked=typeof(InputControl).GetProperty("usesStateFromOtherControl",controlFlags);
@@ -68,14 +118,15 @@ namespace PolySpecs.Editor
                     types.Add((string)row[2]);
             foreach(string type in types.ToArray()){
                 var current=type;
-                while(!string.IsNullOrEmpty(current=InputSystem.GetNameOfBaseLayout(current))){
+                while(!string.IsNullOrEmpty(current=pad!=null&&string.Equals(current,"Dpad",StringComparison.OrdinalIgnoreCase)?
+                    "Vector2":InputSystem.GetNameOfBaseLayout(current))){
                     if(!types.Add(current))break;
                 }
             }
             var definitions=new JObject();
             var display=typeof(InputControlLayout).GetField("m_DisplayName",BindingFlags.Instance|BindingFlags.NonPublic);
             foreach(var type in types){
-                var layout=InputSystem.LoadLayout(type);
+                var layout=pad!=null&&string.Equals(type,"Dpad",StringComparison.OrdinalIgnoreCase)?pad:InputSystem.LoadLayout(type);
                 if(layout==null)continue;
                 var items=new JArray();
                 foreach(var item in layout.controls)

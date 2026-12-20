@@ -11,7 +11,7 @@ for(const [name,f] of Object.entries({csharp,javascript,bash,json}))hljs.registe
 const md=new MarkdownIt({html:false,linkify:false});
 export const slug=x=>x.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 export const manual={
-    Start:'/start/',Arcade:'/arcade/',Lightwell:'/lightwell/',Tabletop:'/tabletop/',Install:'/install/',Author:'/author/',Objects:'/objects/',LocalAssets:'/local-assets/',AssetBundles:'/asset-bundles/',Compute:'/compute/',Async:'/async/',GPU:'/gpu/',Generation:'/generation/',Workflow:'/workflow/',Hands:'/hands/',UI:'/ui/',Toolkit:'/toolkit/',Forms:'/forms/',Animation:'/animation/',Humanoid:'/humanoid/',Playables:'/playables/',Navigation:'/navigation/',Terrain:'/terrain/',Cameras:'/cameras/',Games:'/games/',Multiplayer:'/multiplayer/',Volumes:'/volumes/',RendererFeatures:'/renderer-features/',Text:'/text-input/',Composition:'/composition/',Rendering:'/rendering/',Movies:'/video/',Effects:'/effects/',RibbonFlight:'/trails/',Physics:'/physics/',Cloth:'/cloth/',Panels:'/2d/',Sprites:'/sprites/',Projects:'/projects/',Rig:'/rigs/',Controls:'/controls/',Performance:'/performance/',Input:'/input/',Interactions:'/interactions/',InputRecording:'/input-recording/',InputMenus:'/input-menus/',Rebinding:'/rebinding/',Touch:'/touch/',Usage:'/usage/',
+    Start:'/start/',Arcade:'/arcade/',Lightwell:'/lightwell/',Tabletop:'/tabletop/',Install:'/install/',Author:'/author/',Objects:'/objects/',LocalAssets:'/local-assets/',AssetBundles:'/asset-bundles/',Compute:'/compute/',Async:'/async/',GPU:'/gpu/',Generation:'/generation/',Workflow:'/workflow/',Hands:'/hands/',UI:'/ui/',Toolkit:'/toolkit/',Forms:'/forms/',Animation:'/animation/',Humanoid:'/humanoid/',Playables:'/playables/',Navigation:'/navigation/',Terrain:'/terrain/',Cameras:'/cameras/',Games:'/games/',Multiplayer:'/multiplayer/',Volumes:'/volumes/',RendererFeatures:'/renderer-features/',Text:'/text-input/',Composition:'/composition/',Rendering:'/rendering/',Movies:'/video/',Effects:'/effects/',RibbonFlight:'/trails/',Physics:'/physics/',Cloth:'/cloth/',Panels:'/2d/',Sprites:'/sprites/',Projects:'/projects/',Rig:'/rigs/',Stations:'/xr-examples/',Controls:'/controls/',Performance:'/performance/',Input:'/input/',Interactions:'/interactions/',InputRecording:'/input-recording/',InputMenus:'/input-menus/',Rebinding:'/rebinding/',Touch:'/touch/',Usage:'/usage/',
     Audio:'/audio/',Packages:'/packages/',NativePlugins:'/native-plugins/',Requests:'/requests/',Interop:'/interop/',Player:'/play/',Device:'/device/',Build:'/build/',Compatibility:'/support/',Benchmark:'/benchmark/',Releases:'/releases/',
     '../SECURITY':'/security/'
 };
@@ -20,11 +20,15 @@ export function route(href){
     if(href==='https://github.com/sherbondy/unity-polyspecs/releases')return '/archive/';
     // A relative link opens the evidence in the same Git tree as the
     // guide. Serve the identical file from the packaged manual too.
+    // GitHub drops the dot in "6.7". Keep the published manual anchor stable.
+    if(href==='Install.md#bring-an-existing-game-to-unity-67')return '/install/#bring-an-existing-game-to-unity-6-7';
     if(href==='../Validation/unity67-library/declarations.json')return '/reports/library-declarations67.json';
     if(href==='../Validation/unity67-library/results.json')return '/reports/library-results67.json';
     if(href==='../Validation/unity67-library/imports.json')return '/reports/library-imports67.json';
     if(/^\.\.\/Validation\/unity67-library\/simulator\/pkg-[a-z]+\.json$/.test(href))return '/reports/'+href.split('/').at(-1);
     if(href==='../Validation/Fixtures/sensor-timing.ndjson')return '/reports/sensor-timing.ndjson.txt';
+    if(href==='../Validation/stations.lock.json'||href==='../Validation/warriors.lock.json')
+        return '/reports/'+href.split('/').at(-1);
     if(href==='../Validation/playthrough.lock.json')return '/reports/playthrough.lock.json';
     if(href==='../Validation/ribbon-flight.json')return '/reports/ribbon-flight-reference.json';
     const source=/^\.\.\/Validation\/Runtime\/(RibbonFlight|BadgeValidator|CompositeBindingsTrial|InteractionQueueTrial|ReelTrial|ProjectorTrial|DigitizerTrial)\.cs$/.exec(href);

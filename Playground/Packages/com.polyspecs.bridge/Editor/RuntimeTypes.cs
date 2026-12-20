@@ -22,7 +22,7 @@ namespace PolySpecs.Editor
             "UI.Text","UI.Toggle","UI.ToggleGroup","UI.Selectable","UI.Slider","UI.Scrollbar","UI.ScrollRect","UI.InputField","UI.Dropdown",
             "UI.LayoutElement","UI.CanvasScaler","CanvasGroup","UI.Image","UI.RawImage","UI.Button","UI.RectMask2D","UI.Mask","UI.GraphicRaycaster",
             "XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster",
-            "EventSystems.EventSystem","EventSystems.PhysicsRaycaster","EventSystems.Physics2DRaycaster","RectTransform","Renderer","CanvasRenderer","Canvas","MeshFilter","MeshRenderer","TextMesh","Light","Camera","AudioSource","Video.VideoPlayer","LODGroup","Animator","Animation","InputSystem.PlayerInput","InputSystem.PlayerInputManager","InputSystem.UI.InputSystemUIInputModule","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
+            "EventSystems.EventSystem","EventSystems.PhysicsRaycaster","EventSystems.Physics2DRaycaster","RectTransform","Renderer","CanvasRenderer","Canvas","MeshFilter","MeshRenderer","SkinnedMeshRenderer","TextMesh","Light","Camera","AudioSource","Video.VideoPlayer","LODGroup","Animator","Animation","InputSystem.PlayerInput","InputSystem.PlayerInputManager","InputSystem.UI.InputSystemUIInputModule","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
             "PlatformEffector2D","ConstantForce2D","FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
             "DistanceJoint2D","FixedJoint2D","FrictionJoint2D","HingeJoint2D","RelativeJoint2D","SliderJoint2D",
             "SpringJoint2D","TargetJoint2D","WheelJoint2D","ParticleSystem","LineRenderer","TrailRenderer",
@@ -188,7 +188,7 @@ namespace PolySpecs.Editor
             MeasuresText=UsesTypography=UsesSoftInput=true;
         }
 
-        void FactoryType(Type t,bool asset=false)
+        internal void FactoryType(Type t,bool asset=false)
         {
             if(asset&&PipelineAsset(t)){RequireVolumeStack();return;}
             if(asset&&t==typeof(GUISkin)){UsesIMGUI=true;return;}
@@ -211,6 +211,7 @@ namespace PolySpecs.Editor
             }
             if(!asset&&CreatableComponents.Contains(key)){
                 if(key=="MeshFilter"||key=="MeshRenderer"||key=="Renderer")UsesMeshes=true;
+                if(key=="SkinnedMeshRenderer")skinValues=UsesMeshes=true;
                 t=EditorType(t);
                 if(key=="TextMesh")UsesWorldText=UsesTypography=true;
                 if(key=="UI.Text")UsesTypography=UsesGraphicMeshes=UsesMeshes=true;
@@ -259,7 +260,7 @@ namespace PolySpecs.Editor
                 return;
             }
             var boundary=asset?typeof(ScriptableObject):typeof(MonoBehaviour);
-            if(!boundary.IsAssignableFrom(t)||!scripts.Contains(t.Assembly)||t.IsAbstract||t.IsGenericType)
+            if(!boundary.IsAssignableFrom(t)||!ScriptBody(t)||t.IsAbstract||t.IsGenericType)
                 throw new NotSupportedException("Cannot construct "+key+". Use a concrete project "+boundary.Name+
                     (asset?".":" or a supported built-in component."));
             if(table[key]!=null)return;

@@ -141,8 +141,11 @@ namespace PolySpecs.Editor
             if(layers.Count==0)return;
             item["stack"]=layers;
             if(layers.Count>7)report.Warn("PS183",path,"Keep at most eight active cameras including the base, overlays and texture views.");
-            if(cam.targetTexture==null&&(volume||!cam.orthographic))
-                report.Warn("PS183",path,"Camera stacking needs an orthographic game screen or an explicit color target. The headset controls the spatial view.");
+            var display=sceneCameras.TryGetValue(cam.gameObject.scene,out var primary)&&primary?primary:cam;
+            bool board=!volume&&(options.gameView||display.orthographic||
+                display.TryGetComponent<PolyScreen>(out var panel)&&panel.isActiveAndEnabled);
+            if(cam.targetTexture==null&&!board)
+                report.Warn("PS183",path,"Use Game view on screen, PolyScreen or a color target for camera stacking. The headset controls the spatial view.");
             else report.Warn("PS183",path,"URP overlays reuse the base color target. Use a centered projection. Validate depth, off-axis views and any renderer features separately.");
         }
         void CaptureImagePass(PolyImagePass pass,string path)

@@ -104,6 +104,10 @@ function polyUI(M,S){
         if(raycasters)raycasters.attach(n,raw);
         if(!raw.ui)return;
         const u=n.ui=Object.assign({},raw.ui);
+        if(n.paint?.material&&raw.ui.ray!==undefined){
+            u.graphicMaterial=n.paint.material;
+            u.materials=[n.paint.material];
+        }
         n.rect=(raw.rect||[0,0,0,0]).slice();
         u.base=raw.ui.base||raw.rect;u.original=raw.rect;
         u.size=vec(u.size||[n.rect[2],n.rect[3]]);u.anchor=vec(u.anchor||[0,0]);

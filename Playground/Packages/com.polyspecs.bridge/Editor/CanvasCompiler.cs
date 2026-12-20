@@ -364,6 +364,7 @@ namespace PolySpecs.Editor
             }
             else if(graphic&&(!(graphic is TextMeshPro)||CustomGeometry(graphic)))
             {
+                if(Standalone&&graphic is Image or RawImage)CaptureGraphicShader(graphic,node,path);
                 ui["ray"]=graphic.raycastTarget;
                 var hitPadding=graphic.raycastPadding;
                 if(hitPadding!=Vector4.zero)ui["hitPadding"]=new JArray(hitPadding.x,hitPadding.y,hitPadding.z,hitPadding.w);

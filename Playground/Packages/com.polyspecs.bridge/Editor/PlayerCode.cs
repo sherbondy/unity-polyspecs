@@ -60,11 +60,31 @@ namespace PolySpecs.Editor
             static readonly System.Text.RegularExpressions.Regex Location=new System.Text.RegularExpressions.Regex(
                 @"(?:^|[/\\\s])((?:Assets|Packages|Library[/\\]PackageCache)[/\\][^\n\r<>:*?""|]{1,384}?\.cs)\((\d{1,9}),(\d{1,9})\)\s*:\s*error (CS\d{4,6})\b",
                 System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+            static readonly System.Text.RegularExpressions.Regex MissingModule=new System.Text.RegularExpressions.Regex(
+                @"\AFailed to compile player scripts because the player build support for '([A-Za-z0-9_.-]{1,96})' is not installed\.[\r\n]*\z",
+                System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+            string module;
+            internal string MissingBuildSupport(BuildTarget target,ScriptingImplementation backend)
+            {
+                lock(errors){
+                    if(module==null)return null;
+                    // The core player can be present without the optional
+                    // backend module. Do not edit PlayerSettings or quietly
+                    // change ENABLE_IL2CPP in a game that depends on it.
+                    return "Unity cannot compile for "+target+" with "+backend+
+                        ". Install matching build support ("+module+") for this Editor in Unity Hub or choose an installed "+
+                        "scripting backend in Player Settings. Changing the backend can change player defines.";
+                }
+            }
             readonly List<string> errors=new List<string>();
             internal void Receive(string message,string stack,UnityEngine.LogType level)
             {
                 if(string.IsNullOrEmpty(message)||level!=UnityEngine.LogType.Error&&level!=UnityEngine.LogType.Exception)return;
                 lock(errors){
+                    if(message.Length<=256){
+                        var missing=MissingModule.Match(message);
+                        if(missing.Success){module=missing.Groups[1].Value;return;}
+                    }
                     if(errors.Count>=5)return;
                     var value=message.Length>32768?message.Substring(0,32768):message;
                     foreach(System.Text.RegularExpressions.Match m in Location.Matches(value)){
@@ -83,7 +103,7 @@ namespace PolySpecs.Editor
             }
         }
 
-        static void CompilePlayer(BuildTarget target,BuildTargetGroup group,string[] defines,string dir)
+        static void CompilePlayer(BuildTarget target,BuildTargetGroup group,ScriptingImplementation backend,string[] defines,string dir)
         {
             var diagnostics=new PlayerDiagnostics();
             UnityEngine.Application.logMessageReceivedThreaded+=diagnostics.Receive;
@@ -95,6 +115,8 @@ namespace PolySpecs.Editor
                 throw new InvalidOperationException("Unity did not produce player assemblies for "+target+". Inspect the player compiler errors.");
             }
             catch(Exception error){
+                var missing=diagnostics.MissingBuildSupport(target,backend);
+                if(missing!=null)throw new InvalidOperationException(missing,error);
                 var summary=diagnostics.Summary();
                 if(summary.Length==0)throw;
                 throw new InvalidOperationException("Unity failed to compile for "+target+". "+summary+
@@ -117,7 +139,9 @@ namespace PolySpecs.Editor
             var group = BuildPipeline.GetBuildTargetGroup(target);
             var named = UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(group);
             var defines=PlayerDefines(profileFrames);
-            var key=target+":"+string.Join(";",defines)+":"+PlayerSettings.GetScriptingDefineSymbols(named)+":"+
+            var backend=PlayerSettings.GetScriptingBackend(named);
+            var profile=PlayerSettings.GetApiCompatibilityLevel(named);
+            var key=target+":"+backend+":"+profile+":"+string.Join(";",defines)+":"+PlayerSettings.GetScriptingDefineSymbols(named)+":"+
                 string.Join(";",playerModules.OrderBy(n=>n,StringComparer.Ordinal)) + ":" +
                 string.Join(";",sources.Select(a=>a.GetName().Name+"="+a.ManifestModule.ModuleVersionId.ToString("N")));
             if (key!=imageKey)
@@ -126,7 +150,7 @@ namespace PolySpecs.Editor
                 Directory.CreateDirectory(dir);
                 try
                 {
-                    CompilePlayer(target,group,defines,dir);
+                    CompilePlayer(target,group,backend,defines,dir);
                     // Some package assemblies first become reachable while
                     // capturing a scene, nested prefab or ScriptableObject.
                     // Retain the current player bytes in memory for those
@@ -242,12 +266,13 @@ namespace PolySpecs.Editor
             return found;
         }
 
-        MethodBase PlayerMethod(MethodBase method)
+        MethodBase PlayerMethod(MethodBase method,bool slotIdentity=false)
         {
             if (method.DeclaringType==null || !playerCopies.ContainsKey(method.DeclaringType.Assembly))return method;
-            // An engine binding is keyed by its original CLR type. Only
-            // remap methods that will actually execute as managed code.
-            if(!scripts.Contains(method.DeclaringType.Assembly)&&!Compiles(method.DeclaringType)&&!EngineBody(method))
+            // An engine binding is keyed by its original CLR type. Resolve
+            // a native-facing base slot across images for identity checks only.
+            // The engine call itself must retain its original binding.
+            if(!slotIdentity&&!Compiles(method.DeclaringType)&&!EngineBody(method))
                 return method;
             if (playerMethods.TryGetValue(method,out var retained))return retained;
             var type=PlayerType(method.DeclaringType);

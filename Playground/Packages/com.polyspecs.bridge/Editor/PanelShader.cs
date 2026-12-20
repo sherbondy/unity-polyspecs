@@ -30,16 +30,69 @@ namespace PolySpecs.Editor
                     throw Gap("missing or oversized graph source");
                 return File.OpenText(physical);
             }
-            internal readonly JArray targets;
-            internal Source(string file,TextReader provided=null)
+            // Earlier single-record assets embed their nodes as serialized
+            // strings. Delegate migration to the installed importer. Only use
+            // the type of a known, already imported Shader Graph asset here.
+            // A supplied reader (including migrated output) is always data.
+            static string Upgrade(string file)
+            {
+                var importer=AssetImporter.GetAtPath(file);
+                string name=importer?importer.GetType().FullName:null;
+                bool sub=name=="UnityEditor.ShaderGraph.ShaderSubGraphImporter";
+                if(!sub&&name!="UnityEditor.ShaderGraph.ShaderGraphImporter")
+                    throw Gap("Shader Graph importer unavailable for legacy graph");
+                var library=importer.GetType().Assembly;
+                var data=library.GetType("UnityEditor.ShaderGraph.GraphData",true);
+                var codec=library.GetType("UnityEditor.ShaderGraph.Serialization.MultiJson",true);
+                var graph=Activator.CreateInstance(data);
+                if(sub)data.GetProperty("isSubGraph").SetValue(graph,true);
+                var property=data.GetProperty("messageManager");
+                var messages=Activator.CreateInstance(property.PropertyType);
+                property.SetValue(graph,messages);
+                data.GetProperty("assetGuid").SetValue(graph,AssetDatabase.AssetPathToGUID(file));
+                using(var source=Open(file)){
+                    codec.GetMethod("Deserialize").MakeGenericMethod(data)
+                        .Invoke(null,new object[]{graph,source.ReadToEnd(),null,false});
+                }
+                try{
+                    data.GetMethod("OnEnable",System.Type.EmptyTypes).Invoke(graph,null);
+                    data.GetMethod("ValidateGraph",System.Type.EmptyTypes).Invoke(graph,null);
+                    var errors=property.PropertyType.GetMethod("HasSeverity");
+                    if(errors!=null&&(bool)errors.Invoke(messages,new object[]{null,System.Type.Missing}))
+                        throw Gap("Shader Graph validation failed after in-memory upgrade");
+                    var text=(string)codec.GetMethod("Serialize").Invoke(null,new[]{graph});
+                    if(string.IsNullOrEmpty(text)||Encoding.UTF8.GetByteCount(text)>8*1024*1024)
+                        throw Gap("empty or oversized upgraded graph");
+                    return text;
+                }finally{
+                    data.GetMethod("OnDisable",System.Type.EmptyTypes)?.Invoke(graph,null);
+                }
+            }
+            static IEnumerable<JObject> Records(string file,TextReader provided)
             {
                 using var stream=provided??Open(file);
                 using var json=new JsonTextReader(stream){SupportMultipleContent=true,MaxDepth=64,DateParseHandling=DateParseHandling.None};
-                JObject graph=null;
+                bool first=true;
                 while(json.Read()){
                     if(json.TokenType==JsonToken.Comment)continue;
-                    if(objects.Count>=16384)throw Gap("graph size");
                     var item=JObject.Load(json);
+                    if(first&&provided==null&&item["m_ObjectId"]==null&&
+                        item["m_SerializableNodes"] is JArray nodes&&item["m_SerializableEdges"] is JArray edges){
+                        if(nodes.Count>16384||edges.Count>65536)throw Gap("legacy graph size");
+                        while(json.Read())if(json.TokenType!=JsonToken.Comment)throw Gap("mixed graph serialization");
+                        foreach(var entry in Records(file,new StringReader(Upgrade(file))))yield return entry;
+                        yield break;
+                    }
+                    yield return item;
+                    first=false;
+                }
+            }
+            internal readonly JArray targets;
+            internal Source(string file,TextReader provided=null)
+            {
+                JObject graph=null;
+                foreach(var item in Records(file,provided)){
+                    if(objects.Count>=16384)throw Gap("graph size");
                     var id=(string)item["m_ObjectId"];
                     if(id==null||id.Length>64)throw Gap("graph serialization");
                     objects.Add(id,item);
@@ -123,10 +176,24 @@ namespace PolySpecs.Editor
             var s=value.ToString("G9",CultureInfo.InvariantCulture);
             return s.Contains(".")||s.Contains("E")?s:s+".0";
         }
+        // Shader Graph's RGB slots use the color picker, unlike Vector3
+        // inputs with the same serialized x, y, z fields. The picker stores
+        // ordinary colors as sRGB. HDR RGB slots already contain the shader
+        // value. A versioned HDR Color node, by contrast, stores linear RGB.
+        internal static double ColorChannel(double channel,bool linear,bool hdr=false,bool colorNode=false)
+        {
+            if(hdr){
+                if(linear||!colorNode)return channel;
+                return channel<=.0031308?12.92*channel:1.055*Math.Pow(channel,1.0/2.4)-.055;
+            }
+            if(!linear)return channel;
+            return channel<=.04045?channel/12.92:Math.Pow((channel+.055)/1.055,2.4);
+        }
         static string Type(int width)=>width==1?"float":"vec"+width;
         static int Dimension(string type)
         {
             if(type.StartsWith("Vector",StringComparison.Ordinal)&&type.Length>6&&type[6]>='1'&&type[6]<='4')return type[6]-'0';
+            if(type=="ColorRGBMaterialSlot")return 3;
             if(type.StartsWith("Color",StringComparison.Ordinal))return 4;
             if(type.StartsWith("Boolean",StringComparison.Ordinal))return 1;
             return type.StartsWith("Texture2D",StringComparison.Ordinal)?0:-1;
@@ -163,7 +230,7 @@ namespace PolySpecs.Editor
         internal static bool SpriteTarget(string file,TextReader provided=null)
         {
             var model=ActiveModel(new Source(file,provided));
-            return model is "UniversalSpriteLitSubTarget" or "UniversalSpriteCustomLitSubTarget" or "UniversalSpriteUnlitSubTarget";
+            return model is "UniversalCanvasSubTarget" or "UniversalSpriteLitSubTarget" or "UniversalSpriteCustomLitSubTarget" or "UniversalSpriteUnlitSubTarget";
         }
 
         Source Load(string file)
@@ -174,6 +241,7 @@ namespace PolySpecs.Editor
             }
             return result;
         }
+        readonly bool canvas,disableTint,canvasClip;
         internal PanelShader(string name,string file,bool colors,TextReader provided=null,bool mesh=false)
         {
             id=name;batch=colors;linear=QualitySettings.activeColorSpace==ColorSpace.Linear;
@@ -181,9 +249,15 @@ namespace PolySpecs.Editor
             this.mesh=mesh;
             string target=mesh?null:ActiveModel(root);
             lit=target=="UniversalSpriteLitSubTarget";
+            canvas=target=="UniversalCanvasSubTarget";
+            if(canvas){
+                var config=root.objects.Values.FirstOrDefault(o=>Kind(o)=="CanvasData");
+                disableTint=(bool?)config?["m_DisableTint"]??false;
+                canvasClip=(bool?)config?["m_AlphaClip"]??false;
+            }
             if(mesh){
                 forward=ConfigureMesh();
-            }else if(!lit&&target is not ("UniversalSpriteCustomLitSubTarget" or "UniversalSpriteUnlitSubTarget" or "UniversalUnlitSubTarget"))
+            }else if(!canvas&&!lit&&target is not ("UniversalSpriteCustomLitSubTarget" or "UniversalSpriteUnlitSubTarget" or "UniversalUnlitSubTarget"))
                 throw Gap("unsupported lighting target");
             vertex=new Stage(this,true);
             fragment=new Stage(this,false);
@@ -270,15 +344,34 @@ namespace PolySpecs.Editor
                 if(graph.mesh&&kind=="BitangentMaterialSlot")return Tangent((int?)pin["m_Space"]??0,true);
                 if(graph.mesh&&kind=="ViewDirectionMaterialSlot")return View((int?)pin["m_Space"]??2);
                 if(kind=="GradientInputMaterialSlot")return new Expr("",-1,(JObject)pin["m_Gradient"]);
-                return Literal(pin["m_Value"],Math.Max(1,width));
+                return SlotValue(pin,Math.Max(1,width));
             }
-            static Expr Literal(JToken value,int size)
+            Expr SlotValue(JObject pin,int width)
+            {
+                var kind=Kind(pin);
+                bool rgb=kind=="ColorRGBMaterialSlot";
+                bool color=rgb||kind=="ColorRGBAMaterialSlot";
+                return Literal(pin["m_Value"],width,color?graph.linear:(bool?)null,
+                    rgb&&(int?)pin["m_ColorMode"]==1);
+            }
+            Expr ColorConstant(JObject node)
+            {
+                var item=node["m_Color"] as JObject;
+                bool hdr=(int?)node["m_SGVersion"]>=1&&(int?)item?["mode"]==1;
+                return Literal(item?["color"]??item??node["m_Value"],4,graph.linear,hdr,true);
+            }
+            static Expr Literal(JToken value,int size,bool? linear=null,bool hdr=false,bool colorNode=false)
             {
                 if(value==null)return new Expr("0.0").Cast(size);
                 if(value.Type==JTokenType.Boolean)return new Expr((bool)value?"1.0":"0.0").Cast(size);
                 if(value.Type!=JTokenType.Object)return new Expr(Scalar((double)value)).Cast(size);
-                string component(int i)=>Scalar((double?)value["xyzw"[i].ToString()]??(double?)value["rgba"[i].ToString()]??
-                                             (double?)value["e0"+i]??0);
+                string component(int i)
+                {
+                    double channel=(double?)value["xyzw"[i].ToString()]??(double?)value["rgba"[i].ToString()]??
+                                   (double?)value["e0"+i]??0;
+                    if(i<3&&linear.HasValue)channel=ColorChannel(channel,linear.Value,hdr,colorNode);
+                    return Scalar(channel);
+                }
                 return size==1?new Expr(component(0)):new Expr(Type(size)+"("+string.Join(",",Enumerable.Range(0,size).Select(component))+")",size);
             }
             Expr Visit(Context c,JObject node,int slot)
@@ -422,12 +515,14 @@ namespace PolySpecs.Editor
                     mask=Block("SurfaceDescription.SpriteMask",new Expr("1.0")).Cast(4);
                     normal=Block("SurfaceDescription.NormalTS",new Expr("vec3(0.0,0.0,1.0)",3)).Cast(3);
                 }
-                if(Wired("SurfaceDescription.AlphaClipThreshold"))
+                if(graph.canvas?graph.canvasClip:Wired("SurfaceDescription.AlphaClipThreshold"))
                     Emit("if ("+alpha+" < "+Block("SurfaceDescription.AlphaClipThreshold",new Expr("0.0")).As(1)+") discard;");
                 if(Wired("SurfaceDescription.Emission"))
                     rgb=Temp(new Expr(rgb+" + "+Block("SurfaceDescription.Emission",new Expr("0.0")).As(3),3));
                 Emit("vec4 surface = vec4("+rgb+", "+alpha+");");
-                if(!tint)Emit("surface *= "+ColorInput+";");
+                // URP Canvas applies vertex tint after evaluating the graph,
+                // even if a node has also read the vertex color explicitly.
+                if(graph.canvas?!graph.disableTint:!tint)Emit("surface *= "+ColorInput+";");
             }
             internal void Finish(JArray styles)
             {
