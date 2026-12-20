@@ -223,12 +223,12 @@ The [offline gameplay test](../Validation/board.json) used ray input at 15, 30, 
 
 | Swipe choice | Trials | Wins | Out of moves |
 | --- | --- | --- | --- |
-| Follow the game’s hints on all three levels | 15 | 8 | Level 2 at each rate, plus level 1 at 90 and 120 Hz |
+| Follow the game’s hints on all three levels | 15 | 8 | Level 1 at 90, 120 Hz · Level 2 at all rates |
 | Favor legal matches near remaining level 2 objectives | 5 | 4 | Level 2 at 90 Hz |
 
-The [five-scene build](../Validation/simulator/gem-scenes.json) measures 11,972,493 bytes with 269 translated methods at a texture limit of 2048. The [11 clips](../Validation/board.json) include nine stereo tracks. Seven use Vorbis and four use PCM. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
+The [five-scene build](../Validation/simulator/gem-scenes.json) measures 12,590,277 bytes with 269 translated methods at a texture limit of 2048. The [11 clips](../Validation/board.json) include nine stereo tracks. Seven use Vorbis and four use PCM. The exporter reported three translated shader programs and 23 planar effects with no missing bakes. The simulator trace also checked the hold effect and the background distortion pass. Check timing, cascades, text and particle artwork against Unity before judging visual fidelity.
 
-**First interaction.** [Inspect the timing](Performance.md#compare-simulator-runs). From the first playable board through the end of the cascade and the next legal move search, the Simulator averaged 29.97 fps. Frame p95 was 35.92 ms and the longest interval was 112.44 ms. This missed both the 30 fps target and the 33.3 ms frame budget. Start from a cold launch. Press and hold a gem, then swipe it. Check the hold mesh and the background distortion during the move. The renderer reported both effects in [12 recorded swipes](../Validation/gem-effects.json) across Preview and Simulator. The game found 9 to 26 legal moves at the end of each run. The test counts each visible effect batch on every update. Several can appear in one frame. Inspect the final pixels separately.
+**First interaction.** [Inspect the timing](Performance.md#compare-simulator-runs). The Simulator averaged 30.02 fps from the playable board through the cascade and next legal move search. Frame p95 was 38.57 ms and the longest interval was 115.50 ms. 35 of 123 intervals exceeded the 33.3 ms budget. Including startup, the run averaged 29.22 fps. Start from a cold launch. Press and hold a gem, then swipe it. Look for the hold effect and background distortion. The renderer submitted both effects in [12 recorded swipes](../Validation/gem-effects.json) across Preview and Simulator. The game found 7 to 20 legal moves afterwards. Check the final pixels separately.
 
 ## Happy Harvest
 

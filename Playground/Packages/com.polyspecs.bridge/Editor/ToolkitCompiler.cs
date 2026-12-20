@@ -53,11 +53,81 @@ namespace PolySpecs.Editor
             data["lists"]=true;
             data["scrollers"]=true;
         }
+        // Resolved style reports pixels even for auto measurements. Keep
+        // this distinction when a runtime ListView binds a different row,
+        // reveals hidden children or changes the available content width.
+        static readonly FieldInfo StyleLayout=typeof(UIE.VisualElement).GetField("m_LayoutNode",StyleMembers);
+        static readonly PropertyInfo[] StyleDimensions=new[]{"Width","Height"}.Select(name=>
+            StyleLayout?.FieldType.GetProperty(name,StyleMembers)).ToArray();
+        static readonly PropertyInfo[] StyleEdges=new[]{"Left","Top","Right","Bottom"}.Select(name=>
+            StyleLayout?.FieldType.GetProperty(name,StyleMembers)).ToArray();
+        static void CaptureSizing(UIE.VisualElement element,JObject node)
+        {
+            if(StyleDimensions.Any(p=>p==null||p.PropertyType!=typeof(UIE.Length)))return;
+            var layout=StyleLayout.GetValue(element);
+            int auto=0;
+            for(int i=0;i<2;i++)
+                if(((UIE.Length)StyleDimensions[i].GetValue(layout)).IsAuto())auto|=1<<i;
+            node["auto"]=auto;
+            // A detached template can be measured at zero size. Preserve
+            // proportional anchors for the actual parent of each clone.
+            if(element.resolvedStyle.position!=UIE.Position.Absolute){
+                // Relative insets have already shifted the measured flex
+                // position. Retain that contribution for live USS changes.
+                var area=element.hierarchy.parent?.contentRect??default;
+                float Offset(int k,float span){
+                    for(int j=k;j<4;j+=2){
+                        if(!(StyleEdges[j]?.GetValue(layout) is UIE.Length length)||
+                           length.IsAuto()||length.IsNone()||!float.IsFinite(length.value))continue;
+                        var amount=length.unit==UIE.LengthUnit.Percent?length.value*span*.01f:length.value;
+                        return float.IsFinite(amount)?(j==k?amount:-amount):0;
+                    }
+                    return 0;
+                }
+                float x=Offset(0,area.width),y=Offset(1,area.height);
+                if(x!=0||y!=0)node["relativeOffset"]=new JArray(x,y);
+                return;
+            }
+            JObject anchors=null;
+            void Capture(PropertyInfo p){
+                if(p?.GetValue(layout) is UIE.Length v&&v.unit==UIE.LengthUnit.Percent&&float.IsFinite(v.value)){
+                    anchors??=new JObject();
+                    anchors[char.ToLowerInvariant(p.Name[0])+p.Name.Substring(1)]=new JObject{{"unit",1},{"value",v.value}};
+                }
+            }
+            foreach(var p in StyleDimensions)Capture(p);
+            foreach(var p in StyleEdges)Capture(p);
+            if(anchors!=null)node["anchors"]=anchors;
+        }
+        static JObject OverlayScroller(UIE.Scroller bar,bool vertical)
+        {
+            var style=bar.resolvedStyle;
+            if(style.position!=UIE.Position.Absolute)return null;
+            // A hidden scroller has a zero layout until binding creates an
+            // overflow. Read its style lengths, including percentage insets.
+            var layout=StyleLayout?.GetValue(bar);
+            JToken Metric(string name,float fallback)
+            {
+                var value=layout?.GetType().GetProperty(name,StyleMembers)?.GetValue(layout);
+                if(value is UIE.Length l&&!l.IsAuto()&&!l.IsNone()&&float.IsFinite(l.value)){
+                    if(l.unit==UIE.LengthUnit.Percent)return new JObject{{"value",l.value},{"unit",1}};
+                    return l.value;
+                }
+                return float.IsFinite(fallback)?fallback:0;
+            }
+            return new JObject{
+                {"start",Metric(vertical?"Top":"Left",vertical?style.top:style.left)},
+                {"end",Metric(vertical?"Bottom":"Right",vertical?style.bottom:style.right)},
+                {"offset",Metric(vertical?"Right":"Bottom",vertical?style.right:style.bottom)},
+                {"breadth",Metric(vertical?"Width":"Height",vertical?style.width:style.height)}
+            };
+        }
         void CaptureScroll(UIE.ScrollView view,JObject node)
         {
             data["scrollers"]=true;
             if(view==null)return;
             node["scroll"]=new JObject{
+                {"overlays",new JArray(OverlayScroller(view.horizontalScroller,false),OverlayScroller(view.verticalScroller,true))},
                 {"horizontalScrollerVisibility",(int)view.horizontalScrollerVisibility},
                 {"verticalScrollerVisibility",(int)view.verticalScrollerVisibility},
                 {"verticalPageSize",view.verticalPageSize},{"horizontalPageSize",view.horizontalPageSize},
@@ -69,16 +139,25 @@ namespace PolySpecs.Editor
         void CaptureList(UIE.ListView list,JObject node,string path,HashSet<string> warnings)
         {
             EnableLists();
-            CaptureScroll(UIE.UQueryExtensions.Q<UIE.ScrollView>(list),node);
+            var scroll=UIE.UQueryExtensions.Q<UIE.ScrollView>(list);
+            CaptureScroll(scroll,node);
             var options=new JObject{
                 {"fixedItemHeight",list.fixedItemHeight},{"selectionType",(int)list.selectionType},
                 {"showAlternatingRowBackgrounds",(int)list.showAlternatingRowBackgrounds},
                 {"showBorder",list.showBorder},{"virtualizationMethod",(int)list.virtualizationMethod},
+                {"showFoldoutHeader",list.showFoldoutHeader},{"showBoundCollectionSize",list.showBoundCollectionSize},
+                {"headerTitle",list.headerTitle},{"showAddRemoveFooter",list.showAddRemoveFooter},
+                {"allowAdd",list.allowAdd},{"allowRemove",list.allowRemove},
                 {"bindingSourceSelectionMode",(int)list.bindingSourceSelectionMode}
             };
+            if(scroll?.contentContainer!=null){
+                var spacing=scroll.contentContainer.resolvedStyle;
+                if(spacing.paddingLeft!=0||spacing.paddingRight!=0)
+                    options["inset"]=new JArray(spacing.paddingLeft,spacing.paddingRight);
+            }
             if(list.itemTemplate)options["template"]=Reference(list.itemTemplate,path+"/itemTemplate");
-            if(list.reorderable||list.showAddRemoveFooter||list.showFoldoutHeader||
-                list.horizontalScrollingEnabled)warnings.Add("ListView reorder, header, footer or horizontal scrolling");
+            if(list.showFoldoutHeader)EnablePanelFields();
+            if(list.reorderable||list.horizontalScrollingEnabled)warnings.Add("ListView drag reorder or horizontal scrolling");
             if(list.virtualizationMethod==UIE.CollectionVirtualizationMethod.DynamicHeight)
                 warnings.Add("ListView estimated row heights");
             node["list"]=options;
@@ -309,6 +388,7 @@ namespace PolySpecs.Editor
         }
         bool ToolkitAsset(ScriptableObject asset,JObject fields,string path)
         {
+            if(CapturePanelFont(asset,fields,path))return true;
             if(asset is UIE.VectorImage vector){
                 CaptureVectorImage(vector,fields,path);
                 return true;
@@ -402,10 +482,20 @@ namespace PolySpecs.Editor
             settings.hideFlags=HideFlags.HideAndDontSave;
             var size=settings.referenceResolution;
             if(!original||size.x<=0||size.y<=0)size=new Vector2Int(1080,720);
-            var view=sceneCameras.Values.FirstOrDefault(cam=>cam&&cam.orthographic&&!cam.targetTexture);
-            if(view&&!volume&&settings.scaleMode==UIE.PanelScaleMode.ScaleWithScreenSize){
+            // The panel and its pointer share the full display. Perspective
+            // cameras can also present a game screen or change at runtime.
+            // Keep authored world panels and texture targets independent.
+            var view=sceneCameras.Values.FirstOrDefault(cam=>cam&&!cam.targetTexture);
+            if(!world&&!volume&&!settings.targetTexture&&settings.scaleMode==UIE.PanelScaleMode.ScaleWithScreenSize&&
+               (options.gameView||view&&(view.orthographic||
+                view.TryGetComponent<PolyScreen>(out var screen)&&screen.isActiveAndEnabled))){
                 float aspect=ScreenAspect(view);
-                size.y=Mathf.RoundToInt(size.x/aspect);
+                if(float.IsFinite(aspect)&&aspect>0){
+                    // Retain the intended aspect if a dimension would hit
+                    // the 4096 measurement-target limit.
+                    size.x=Mathf.Clamp(size.x,64,Mathf.Min(4096,Mathf.FloorToInt(aspect*4096)));
+                    size.y=Mathf.RoundToInt(size.x/aspect);
+                }
             }
             var target=new RenderTexture(Mathf.Clamp(size.x,64,4096),Mathf.Clamp(size.y,64,4096),0){hideFlags=HideFlags.HideAndDontSave};
             var go=new GameObject("PolySpecs measurement panel"){hideFlags=HideFlags.HideAndDontSave};
@@ -465,7 +555,7 @@ namespace PolySpecs.Editor
                 float Finite(float value,float fallback=0)=>float.IsFinite(value)?value:fallback;
                 var visibility=new List<(UIE.VisualElement element,JObject node,int depth,
                     UIE.Visibility value,UIE.StyleEnum<UIE.Visibility> original)>();
-                JObject Element(UIE.VisualElement element,int depth)
+                JObject Element(UIE.VisualElement element,int depth,bool inheritedControl=false)
                 {
                     if(++count>4096||depth>64)throw new NotSupportedException("Split the panel into at most 4,096 elements and 64 nesting levels.");
                     var display=element.resolvedStyle.display;
@@ -481,6 +571,10 @@ namespace PolySpecs.Editor
                         {"direction",(int)s.flexDirection},{"position",(int)s.position}};
                     if(authored!=null&&authored.TryGetValue(element,out var ids))node["authoringPath"]=new JArray(ids);
                     RecordStyles(element,node);
+                    CaptureSizing(element,node);
+#if UNITY_6000_7_OR_NEWER
+                    CaptureGrid(element,node);
+#endif
                     if(element is UIE.TextElement){
                         node["whiteSpace"]=(int)s.whiteSpace;
                         if(s.unityTextOutlineWidth>0){
@@ -495,6 +589,10 @@ namespace PolySpecs.Editor
                     }
                     void Metric(string name,float val){if(float.IsFinite(val)&&val>0)node[name]=val;}
                     void Ink(string name,Color c){if(c.a>0)node[name]=V(c);}
+#if UNITY_6000_7_OR_NEWER
+                    Metric("rowGap",s.rowGap);
+                    Metric("columnGap",s.columnGap);
+#endif
                     Metric("borderTopWidth",s.borderTopWidth);
                     Metric("borderRightWidth",s.borderRightWidth);
                     Metric("borderBottomWidth",s.borderBottomWidth);
@@ -520,7 +618,7 @@ namespace PolySpecs.Editor
                     }
                     if(!string.IsNullOrEmpty(element.tooltip))node["tooltip"]=element.tooltip;
                     if(element.tabIndex!=0)node["tabIndex"]=element.tabIndex;
-                    if(element.focusable!=(element is UIE.Button or UIE.Toggle or UIE.Slider or UIE.SliderInt or UIE.DropdownField or UIE.TextField))
+                    if(element.focusable!=(element is UIE.Button or UIE.Toggle or UIE.Slider or UIE.SliderInt or UIE.MinMaxSlider or UIE.DropdownField or UIE.EnumField or UIE.TextField))
                         node["focusable"]=element.focusable;
                     if(element.usageHints!=UIE.UsageHints.None)node["usageHints"]=(int)element.usageHints;
                     if(!element.enabledSelf)node["enabled"]=false;
@@ -564,6 +662,7 @@ namespace PolySpecs.Editor
                     if(pivot!=new Vector3(element.layout.width*.5f,element.layout.height*.5f,0)&&
                         !float.IsNaN(pivot.x)&&!float.IsNaN(pivot.y)&&!float.IsNaN(pivot.z))node["origin"]=V(pivot);
                     if(s.rotate.angle.value!=0)node["rotation"]=s.rotate.angle.ToDegrees();
+                    CaptureSurface(element,node);
                     var image=s.backgroundImage;
                     var vector=image.vectorImage;
                     Sprite sprite=image.sprite;
@@ -601,13 +700,27 @@ namespace PolySpecs.Editor
                         if(s.unityFontStyleAndWeight!=FontStyle.Normal)node["fontStyle"]=(int)s.unityFontStyleAndWeight;
                         if(!text.enableRichText)node["plain"]=true;
                     }
-                    if(element is UIE.BaseSlider<float> slider){
+                    if(element is UIE.MinMaxSlider range){
+                        data["panelRanges"]=true;
+                        node["value"]=new JArray(range.minValue,range.maxValue);
+                        node["low"]=range.lowLimit;node["high"]=range.highLimit;
+                    }else if(element is UIE.BaseSlider<float> slider){
+                        data["panelRanges"]=true;
+                        node["fill"]=slider.fill;node["inverted"]=slider.inverted;
+                        if(slider.showInputField){EnablePanelFields();node["showInputField"]=true;}
                         node["value"]=slider.value;node["low"]=slider.lowValue;node["high"]=slider.highValue;
                         node["pageSize"]=slider.pageSize;node["vertical"]=slider.direction==UIE.SliderDirection.Vertical;
                     }else if(element is UIE.SliderInt sliderInt){
+                        data["panelRanges"]=true;
+                        node["fill"]=sliderInt.fill;node["inverted"]=sliderInt.inverted;
+                        if(sliderInt.showInputField){EnablePanelFields();node["showInputField"]=true;}
                         node["value"]=sliderInt.value;node["low"]=sliderInt.lowValue;node["high"]=sliderInt.highValue;
                         node["pageSize"]=sliderInt.pageSize;node["vertical"]=sliderInt.direction==UIE.SliderDirection.Vertical;
                     }else if(element is UIE.Toggle toggle){node["value"]=toggle.value?1:0;node["text"]=toggle.text;}
+                    else if(element is UIE.EnumField popup){
+                        data["valueContracts"]=true;
+                        scripts.CaptureEnumField(popup,node);
+                    }
                     else if(element is UIE.DropdownField drop){
                         node["choices"]=new JArray(drop.choices);node["value"]=drop.value;node["index"]=drop.index;
                     }
@@ -651,17 +764,26 @@ namespace PolySpecs.Editor
                             break;
                         case UIE.TreeView _:warnings.Add(element.GetType().Name);break;
                     }
-                    if(element.GetType().Assembly!=typeof(UIE.VisualElement).Assembly)warnings.Add("custom "+element.GetType().Name);
+                    var hasParts=CapturePanelComponents(element,node,path);
+                    bool isControl=element.GetType().Assembly!=typeof(UIE.VisualElement).Assembly;
+                    bool generated=inheritedControl&&UxmlData(element)==null;
+                    if(generated)node["generated"]=true;
+                    else if(isControl)CaptureElementFactory(element,node,path);
                     var children=new JArray();
-                    // The public content container excludes Unity's generated
-                    // control chrome. Portable Selectables own that chrome.
-                    if(node["entry"]==null&&node["list"]==null&&element is not UIE.Scroller&&element is not UIE.BaseSlider<float> && element is not UIE.SliderInt &&
-                        element is not UIE.Toggle&&element is not UIE.DropdownField&&element is not UIE.AbstractProgressBar)
-                        foreach(var child in element.Children().ToArray())children.Add(Element(child,depth+1));
+                    // Portable fields own the generated input surface. Keep
+                    // UXML children added by the application. ProgressBar
+                    // exposes the complete subtree, including its USS parts.
+                    bool generatedSurface=node["entry"]!=null||node["list"]!=null||element is UIE.Scroller or UIE.BaseSlider<float> or
+                        UIE.SliderInt or UIE.MinMaxSlider or UIE.Toggle or UIE.EnumField or UIE.DropdownField;
+                    foreach(var child in element.Children().ToArray()){
+                        if(generatedSurface&&UxmlData(child)==null)continue;
+                        children.Add(Element(child,depth+1,inheritedControl||isControl||hasParts));
+                    }
                     if(children.Count>0)node["children"]=children;
                     if(display==UIE.DisplayStyle.None){element.style.display=saved;Measure();}
                     return node;
                 }
+                int sheetStart=sheetNodes.Count;
                 var result=Element(root,0);
                 // Visibility is inherited. Baking the resolved hidden value on
                 // every child makes the children stay hidden after a menu opens.
@@ -686,6 +808,7 @@ namespace PolySpecs.Editor
                         Measure();
                     }
                 }
+                PanelDefaults(visibility.Select(item=>(item.element,item.node)),sheetStart,Measure);
                 if(warnings.Count>0)report.Warn("PS147",path,(source?source.name:"Runtime panel")+" requires visual review for "+string.Join(", ",warnings.OrderBy(v=>v))+".");
                 return new JObject{{"width",Finite(root.layout.width,size.x)},{"height",Finite(root.layout.height,size.y)},{"root",result}};
             }finally{

@@ -13,15 +13,59 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
     const clickables=e=>e.clickable?[e.clickable,...e.manipulators||[]]:e.manipulators||[];
     const canFocus=e=>!!e?.focusable&&enabled(e)&&e.tabIndex>=0&&displayed(e);
     const controller=panel=>panel&&(panel.focus||(panel.focus={$type:api+'FocusController',focusedElement:null}));
-    const valueTypes={TextElement:'System.String',Button:'System.String',Label:'System.String',Toggle:'System.Boolean',Slider:'System.Single',SliderInt:'System.Int32',DropdownField:'System.String',
+    const valueTypes={TextElement:'System.String',Button:'System.String',Label:'System.String',Toggle:'System.Boolean',Slider:'System.Single',SliderInt:'System.Int32',MinMaxSlider:'Vector2',DropdownField:'System.String',EnumField:'System.Enum',
         TextField:'System.String',IntegerField:'System.Int32',UnsignedIntegerField:'System.UInt32',LongField:'System.Int64',
         UnsignedLongField:'System.UInt64',FloatField:'System.Single',DoubleField:'System.Double'};
-    function emit(e,event,detail={},bubble=false,direct=false){
-        const data={$type:api+event+'Event',target:e,timestamp:now(),...detail};
+    function pooled(kind,valueType,args){
+        const [a,b,c]=args,change=kind==='ChangeEvent`1';
+        const event=kind.replace(/Event(?:`1)?$/,'');
+        const key=event==='KeyDown'||event==='KeyUp',nav=event.startsWith('Navigation');
+        const pointer=event==='Click'||event.startsWith('Pointer');
+        const data={$type:api+kind,$event:event,timestamp:now(),target:null,currentTarget:null,
+            propagationPhase:0,dispatch:false,tricklesDown:true,bubbles:true,modifiers:0,
+            ignoreDisabledElements:nav||key||event==='Click',originalMousePosition:v2()};
+        if(change){
+            data.valueType=valueType;
+            data.previousValue=copy(a);data.newValue=copy(b);
+        }else if(nav){
+            if(event==='NavigationMove'){
+                data.move=a&&typeof a==='object'?copy(a):v2();
+                const {x,y}=data.move;
+                data.direction=typeof a==='number'?a:x*x+y*y<.36?0:Math.abs(x)>Math.abs(y)?x>0?3:1:y>0?2:4;
+                data.modifiers=b||0;
+            }else data.modifiers=a||0;
+        }else if(key){
+            data.character=a?.character??a??0;
+            data.keyCode=a?.keyCode??b??0;
+            data.modifiers=a?.modifiers??c??0;
+        }else if(pointer){
+            data.pointerId=0;data.pointerType='';data.position=data.localPosition=data.deltaPosition=v();
+            data.clickCount=data.pressedButtons=data.deltaTime=data.pressure=0;
+            data.button=-1;data.isPrimary=false;
+        }
+        return data;
+    }
+    function send(source,event){
+        if(event==null)throw S.exception('Missing UI event','System.ArgumentNullException');
+        if(event.dispatch)throw S.exception('Cannot redispatch a UI event','System.InvalidOperationException');
+        if(!source?.panel)return;
+        const panel=source.panel;
+        const target=event.target||controller(panel)?.focusedElement||panel.root;
+        if(!target||target.panel!==panel)return;
+        event.target=target;
+        emit(target,event.$event,event,event.bubbles,!event.bubbles&&!event.tricklesDown,event);
+    }
+    function emit(e,event,detail={},bubble=false,direct=false,posted=null){
+        const data=posted||{$type:api+event+'Event',target:e,timestamp:now(),...detail};
+        data.dispatch=true;
+        data.bubbles=bubble;data.tricklesDown=!direct;
+        data.propagationPhase=0;
         // Freeze the path. A handler is allowed to remove or reparent itself.
         const path=[];
         for(let p=e;p;p=direct?null:p.parent)path.push(p);
         function invoke(p,trickle){
+            const disabled=data.ignoreDisabledElements&&!enabled(p);
+            data.propagationPhase=trickle?1:3;
             const list=p.handlers[event];
             if(!list)return;
             data.currentTarget=p;
@@ -34,22 +78,31 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
             }
             if(data.mousePosition&&data.localPosition)data.localMousePosition=v2(data.localPosition.x,data.localPosition.y);
             for(const entry of list.slice()){
-                if(entry.trickle!==trickle||event==='Change'&&entry.valueType&&valueTypes[e.kind]!==entry.valueType)continue;
+                if(disabled&&!entry.includeDisabled||entry.trickle!==trickle||event==='Change'&&entry.valueType&&(data.valueType||valueTypes[e.kind])!==entry.valueType)continue;
+                if(entry.parameter&&!p.eventArgs?.has(entry.parameter))continue;
                 if(entry.once){
                     const i=list.indexOf(entry);
                     if(i!==-1)list.splice(i,1);
                 }
-                S.broadcast(entry.fn,entry.user?[data,entry.arg]:[data]);
+                S.broadcast(entry.fn,entry.user?[data,entry.parameter?M.copy(p.eventArgs.get(entry.parameter)):entry.arg]:[data]);
                 if(data.immediate)break;
             }
         }
-        for(let i=path.length-1;i>0;i--){
-            invoke(path[i],true);if(data.stopped)return data;
+        try{
+            for(let i=path.length-1;i>0;i--){
+                invoke(path[i],true);if(data.stopped)return data;
+            }
+            invoke(e,true);
+            if(!data.immediate)invoke(e,false);
+            if(event==='NavigationSubmit'&&e.kind==='Button'&&enabled(e)&&!data.immediate&&!data.defaultPrevented){
+                if(e.clickable)invokeClick(e.clickable,data);
+                data.stopped=true;
+            }
+            if(bubble)for(let i=1;i<path.length&&!data.stopped;i++)invoke(path[i],false);
+            return data;
+        }finally{
+            data.currentTarget=null;data.dispatch=false;data.propagationPhase=0;
         }
-        invoke(e,true);
-        if(!data.immediate)invoke(e,false);
-        if(bubble)for(let i=1;i<path.length&&!data.stopped;i++)invoke(path[i],false);
-        return data;
     }
     function focus(e,on){
         const panel=e?.panel;
@@ -146,7 +199,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
         return {$type:api+'Clickable',clicked:withEvent?null:callback,
             clickedWithEventInfo:withEvent?callback:null,delay,interval,lastMousePosition:v2(),target:null};
     }
-    function invoke(item,data){
+    function invokeClick(item,data){
         if(data){
             data.currentTarget=item.target;
             if(data.position){
@@ -159,14 +212,14 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
         const evt=e.clickEvent;
         e.clickEvent=null;
         if(evt?.defaultPrevented)return;
-        for(const item of clickables(e))if(!item.delay&&!item.interval)invoke(item,evt);
+        for(const item of clickables(e))if(!item.delay&&!item.interval)invokeClick(item,evt);
     }
     function tick(){
         for(const [item,r] of repeat){
             if(!item.target?.panel||!enabled(item.target)||!held.has(r.id)){repeat.delete(item);continue}
             if(now()>=r.at){
                 r.at=now()+Math.max(1,item.interval);
-                if(S.ui.slots[r.slot]?.hover?.element===item.target)invoke(item,r.data);
+                if(S.ui.slots[r.slot]?.hover?.element===item.target)invokeClick(item,r.data);
             }
         }
         for(const [id,e] of captures)if(!e.node||!S.active(e.node)||!enabled(e))capture(id,null);
@@ -203,7 +256,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
             if(!result.defaultPrevented)for(const item of clickables(e)){
                 if(!item.delay&&!item.interval)continue;
                 repeat.set(item,{id,slot:data.$panelSlot,data:result,at:now()+Math.max(0,item.delay)});
-                invoke(item,result);
+                invokeClick(item,result);
             }
         }
     }
@@ -285,6 +338,8 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
     }
     function call(kind,name,x,args,param){
         const [a,b,c]=args,k=name.slice(4);
+        if(name==='set_target'){x.target=a;return}
+        if(name==='Dispose'){x.released=true;return}
         if(kind==='PointerCaptureHelper'){
             const cap=captures.get(b);
             if(name==='CapturePointer')return capture(b,a);
@@ -332,5 +387,5 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
             x.stopped=true;if(name==='StopImmediatePropagation')x.immediate=true;
         }
     }
-    return {call,emit,detach,activate,move,pointer,capture:id=>captures.get(id),cancel,end,focus,tick,clickable,getTarget,setTarget,setButton};
+    return {controller,call,emit,send,pooled,detach,activate,move,pointer,capture:id=>captures.get(id),cancel,end,focus,tick,clickable,getTarget,setTarget,setButton};
 }

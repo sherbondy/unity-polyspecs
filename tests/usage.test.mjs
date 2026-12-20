@@ -4,6 +4,16 @@ import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 
 const report=JSON.parse(readFileSync('Validation/usage.json','utf8'));
+test('a method can be unlisted and reached through compiled code',()=>{
+    const evidence=JSON.parse(readFileSync('Validation/bindings67.json','utf8'));
+    assert.deepEqual(Object.keys(evidence.survey).sort(),report.members.map(([name])=>name).sort());
+    assert.deepEqual(evidence.survey['TMPro.TMP_Text.set_text'],[1,0,0,1,1]);
+    assert.deepEqual(evidence.survey['GameObject.SetActive'],[1,1,1,0,0]);
+    const cli=execFileSync('python3',['-B','tools/usage.py','--read','Validation/usage.json',
+        '--evidence','--match','TMP_Text.set_text'],{encoding:'utf8'});
+    assert.match(cli,/TMPro\.TMP_Text\.set_text  · 1 declared, binding 0\/0, C# 1\/1/);
+});
+
 const pins=JSON.parse(readFileSync('Validation/projects.lock.json','utf8'));
 
 test('The static API survey covers only the checked-in source pins and aggregate Unity member names',()=>{

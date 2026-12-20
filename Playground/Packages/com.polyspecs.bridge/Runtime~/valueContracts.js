@@ -67,6 +67,10 @@ function polyValueContracts(M,S){
         if(obj==null)return false;
         const key=name(obj);
         if(type==='System.Object'||key===type||targets[key]?.includes(type))return true;
+        if(type==='System.Collections.IDictionary'&&obj.isSet===false&&obj.map instanceof Map)return true;
+        if(type==='System.IConvertible'&&(/^System\.(Boolean|Char|String|S?Byte|U?Int(16|32|64)|Single|Double|Decimal|DateTime)$/.test(key)||isEnum(key)))return true;
+        if(type==='System.IFormattable'&&(/^System\.(S?Byte|U?Int(16|32|64)|Single|Double|Decimal|DateTime|DateTimeOffset|TimeSpan|Guid)$/.test(key)||isEnum(key)))return true;
+        if(type==='System.IFormatProvider'&&/^System\.Globalization\.(CultureInfo|NumberFormatInfo|DateTimeFormatInfo)$/.test(key))return true;
         if(obj.$box&&(type==='System.ValueType'||type==='System.Enum'&&isEnum(key)))return true;
         if(type==='System.Array'&&Array.isArray(obj)&&(!tagged(obj)||key.endsWith(']')))return true;
         return false;
@@ -94,10 +98,17 @@ function polyValueContracts(M,S){
             !(shape[0]==='System.Type'&&typeof value==='string')&&test(value,shape[0])==null)
             throw S.exception('Array element must be assignable to '+shape[0],'System.ArrayTypeMismatchException');
     }
+    // Null assigned to a non-nullable collection element constructs
+    // default(T). A primitive default is a scalar even for an empty list,
+    // where inspecting the first existing item cannot reveal the type.
+    function empty(target){
+        if(isEnum(target)||/^System\.(?:S?Byte|Char|Boolean|U?Int(?:16|32|64|Ptr)|Single|Double)$/.test(target))return 0;
+        return S.zero(native(target));
+    }
     function fromObject(obj,shape,zero){
         const [target,kind]=shape;
         if(!kind)return test(obj,target,true);
-        if(obj==null)return kind===2?null:(zero!==undefined?M.copy(zero):S.zero(native(target)));
+        if(obj==null)return kind===2?null:(zero!==undefined?M.copy(zero):empty(target));
         return read(target,obj,kind===2);
     }
     function toObject(value,shape){
@@ -107,9 +118,13 @@ function polyValueContracts(M,S){
         const type=tagged(src);
         if(type)tag(dst,type);
     }
-    function load(arr,value){return toObject(value,(types.$elements?.[tags.get(arr)]??S.rectArrays?.info?.(tags.get(arr))?.shape))}
+    function elementShape(arr){
+        const key=tagged(arr);
+        return types.$elements?.[key]??S.rectArrays?.info?.(key)?.shape;
+    }
+    function load(arr,value){return toObject(value,elementShape(arr))}
     function store(arr,obj,zero){
-        const shape=(types.$elements?.[tags.get(arr)]??S.rectArrays?.info?.(tags.get(arr))?.shape);
+        const shape=elementShape(arr);
         return shape?fromObject(obj,shape,zero):obj?.$box?M.copy(obj.value):obj;
     }
     function identity(obj){

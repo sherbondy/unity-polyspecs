@@ -124,6 +124,7 @@ namespace PolySpecs.Editor
             // A manipulator is created with new, not by a scene loader. Its
             // protected overrides become reachable when a target is assigned.
             foreach(var contract in t.GetInterfaces()){
+                if(contract.FullName=="UnityEngine.Audio.IAudioGenerator")GeneratorType(t);
                 if(TypeKey(contract)!="UIElements.IManipulator")continue;
                 var handler=new JObject();
                 var map=t.GetInterfaceMap(contract);
@@ -289,7 +290,11 @@ namespace PolySpecs.Editor
             if(!method.IsVirtual||method.IsFinal||method.DeclaringType.IsSealed||Compiles(method.DeclaringType)||
                 method.DeclaringType!=typeof(object)&&!typeof(Exception).IsAssignableFrom(method.DeclaringType)&&
                 !typeof(UnityEngine.Object).IsAssignableFrom(method.DeclaringType)&&
+                !typeof(UnityEngine.UIElements.VisualElement).IsAssignableFrom(method.DeclaringType)&&
+                TypeKey(method.DeclaringType)!="UIElements.INotifyValueChanged`1"&&
                 !(method.DeclaringType.IsInterface&&(method.DeclaringType.Assembly==typeof(UnityEngine.UI.Graphic).Assembly||
+                    method.DeclaringType==typeof(IFormattable)||method.DeclaringType==typeof(IConvertible)||
+                    method.DeclaringType==typeof(IFormatProvider)||method.DeclaringType==typeof(ICustomFormatter)||
                     method.DeclaringType==typeof(IComparable)||TypeKey(method.DeclaringType)=="XR.Interaction.Toolkit.Transformers.IXRGrabTransformer"||
                     method.DeclaringType.Namespace is "System.Collections" or "System.Collections.Generic")))return fallback;
             var id=VirtualSlot(method);
@@ -501,6 +506,25 @@ namespace PolySpecs.Editor
                 !receivers.Concat(runtimeSources).Concat(sceneTypes).Concat(discoveredTypes)
                     .Any(k=>!k.IsAbstract&&!k.ContainsGenericParameters&&
                         (t.IsAssignableFrom(k)||EditorType(t).IsAssignableFrom(k)));
+            // A private interface in a managed module with no friend
+            // assemblies cannot acquire a receiver from another module.
+            // Check the complete module, including unreachable concrete
+            // types, as well as closed receivers discovered by this build.
+            // Compression streams use such optional header readers. Retain
+            // normal null/dispatch exceptions and report the empty slot.
+            var privateContracts=new Dictionary<Type,bool>();
+            bool NoImplementations(Type t)
+            {
+                if(!t.IsInterface||t.IsVisible||t.IsGenericType||scripts.Contains(t.Assembly)||!Empty(t))return false;
+                if(privateContracts.TryGetValue(t,out bool cached))return cached;
+                bool empty=false;
+                try{
+                    empty=!t.Assembly.GetCustomAttributesData().Any(attr=>attr.AttributeType.FullName==
+                        "System.Runtime.CompilerServices.InternalsVisibleToAttribute")&&
+                        !t.Assembly.GetTypes().Any(x=>!x.IsAbstract&&t.IsAssignableFrom(x));
+                }catch(ReflectionTypeLoadException){ /* keep the missing-slot diagnostic */ }
+                return privateContracts[t]=empty;
+            }
             bool Guarded(Type t)=>Empty(t)&&(testedContracts.Contains(t)||
                 testedContracts.Any(k=>k.IsInterface&&t.IsAssignableFrom(k)));
             foreach(var pair in slots){
@@ -520,7 +544,7 @@ namespace PolySpecs.Editor
                     // both receivers are uninhabited and *every* caller is
                     // an instance method on such a guarded type. For example
                     // an unordered LINQ query cannot create an ordered cursor.
-                    if(Guarded(contract)||Empty(contract)&&slotCallers.TryGetValue(m,out var origins)&&
+                    if(Guarded(contract)||NoImplementations(contract)||Empty(contract)&&slotCallers.TryGetValue(m,out var origins)&&
                         origins.Count>0&&origins.All(Guarded)){
                         report.uninhabitedSlots[pair.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)]=RuntimeKey(contract)+"."+m.Name;
                         continue;

@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:p="Test.Panel" xmlns:loc="Unity.Localization">
+    <ui:Template name="Face" src="Needle.uxml"/>
+    <ui:Template name="Board" src="Board.uxml"/>
+    <ui:VisualElement name="wrap">
+        <p:Dial name="default"/>
+        <p:Level name="level" prefix="Stage " seed="19" >
+            <ui:Label name="bonus" text="Extra" />
+            <p:Chip name="chip" active="true" text="Switch" />
+        </p:Level>
+        <p:Level name="second" prefix="Zone " seed="0"/>
+        <ui:Instance template="Face" name="left"><AttributeOverrides element-name="needle" prefix="Left " seed="17"/></ui:Instance>
+        <ui:Instance template="Face" name="right"><AttributeOverrides element-name="needle" prefix="Right " seed="0"/></ui:Instance>
+        <ui:Instance template="Board" name="board"><AttributeOverrides element-name="needle" prefix="Deep " seed="25"/></ui:Instance>
+        <ui:VisualElement name="port"><Test.Panel.Counter count="7"/></ui:VisualElement>
+        <p:HeatMeter name="oven" label="Oven" heat="191"/>
+        <ui:EnumField name="setting" label="Mode" type="Test.Panel.OvenMode, Assembly-CSharp" value="Warm"/>
+    </ui:VisualElement>
+    <ui:Label name="language" text="Unresolved">
+        <Bindings>
+            <loc:LocalizedString property="text" table="Workshop" entry="header"/>
+        </Bindings>
+    </ui:Label>
+</ui:UXML>

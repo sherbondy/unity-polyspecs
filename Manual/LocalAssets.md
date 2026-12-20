@@ -184,6 +184,12 @@ Yield the [ResourceRequest](https://docs.unity3d.com/6000.7/Documentation/Script
 
 [TextAsset](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/TextAsset.html) preserves the text Unity imported. Use `bytes` for binary data and `dataSize` for its byte count. Each `bytes` call returns a copy. Read it once and reuse it. Keep credentials and private data out of shipped files.
 
+## Read a compressed save
+
+Use `GZipStream` or `DeflateStream` for a single byte stream. For a group of data files, open a `ZipArchive`, find each known entry with `GetEntry`, then read it through `Open()`. Use a seekable stream for updates. Close the entry, then the archive, before reading the result. With `leaveOpen: true`, rewind the underlying memory stream yourself.
+
+The [archive comparison](../Validation/Runtime/AccessorTrial.cs) creates, lists, edits and deletes entries, including UTF-8 names. Bound the bytes you read and the number of entries. Compressed size is a poor estimate of working memory. Keep save data separate from packaged scenes and assets.
+
 ## Save and read files
 
 Use Unity’s application paths. They point to a private game filesystem in a Lens. Portable filenames work in both the Unity player and Lens Studio. Build paths with `Path.Combine` and keep names free of directory traversal or drive letters.

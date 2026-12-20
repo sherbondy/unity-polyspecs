@@ -185,6 +185,7 @@ function polyWorldText(M,S){
                 if(tab>0)x=(Math.floor(x/tab)+1)*tab;
                 last='';continue;
             }
+            if(last&&s.letterSpacing)x+=s.letterSpacing;
             if(last&&kern)x+=(kern[last+ch]||0)*size/Math.max(1,face.fontSize);
             const glyph=data(face,ch,size,style);
             if(!glyph&&ch!==' ')fallback=true;
@@ -217,10 +218,31 @@ function polyWorldText(M,S){
         const topology=j!==mesh.vertexCount;
         mesh.vertices.length=mesh.colors.length=mesh.uv.length=mesh.vertexCount=j;
         indices.length=j*1.5;
-        S.meshes.dirty(mesh,topology);
+        if(!d.temporary)S.meshes.dirty(mesh,topology);
+    }
+    // Render modifiable UI Toolkit glyphs with the same signed coverage
+    // atlas used by TextMesh. Leave a label on the native text renderer if
+    // a character cannot be represented by the packed atlas.
+    function caption(label,align,w,h,ink){
+        const font=label.face||builtin;
+        if(!font?.world?.glyphs||!font.material?.texture)return null;
+        const mesh={vertices:[],colors:[],uv:[],parts:[{indices:[]}]};
+        const settings={...defaults,characterSize:10,fontSize:label.size,anchor:align||0,alignment:(align||0)%3,
+            fontStyle:(label.italic?2:0)|(label.weight===700?1:0)};
+        settings.letterSpacing=label.letterSpacing;
+        const worldText={dirty:true,temporary:true,font,settings,mesh};
+        layout({worldText,label:{text:label.text,color:ink}});
+        if(worldText.fallback)return null;
+        const x=(settings.anchor%3-1)*w*.5,y=(1-Math.floor(settings.anchor/3))*h*.5;
+        const vertices=[];
+        for(let i=0;i<mesh.vertexCount;i++){
+            const p=mesh.vertices[i],uv=mesh.uv[i],t=mesh.colors[i];
+            vertices.push(p.x+x,p.y+y,p.z,0,0,1,uv.x,uv.y,t.r,t.g,t.b,t.a);
+        }
+        return {vertices,indices:mesh.parts[0].indices,stride:12,renderType:3,texture:font.material.texture};
     }
     function refresh(){
         for(const n of labels)if(!n.dead&&!n.prefab&&S.active(n))layout(n);
     }
-    return {call,attach,snapshot,layout,refresh,detach,release:n=>labels.delete(n)};
+    return {call,attach,snapshot,layout,caption,refresh,detach,release:n=>labels.delete(n)};
 }

@@ -1,0 +1,24 @@
+.card-lab .card-toggle,.card-lab .card-pick,.card-lab .card-workbench{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.card-lab .card-toggle{margin:16px 0 22px}
+.card-lab .card-workbench{grid-template-columns:minmax(0,1.6fr) minmax(202px,1fr);align-items:start;gap:18px}
+.card-lab .card-pick{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.card-lab .card-sheet{background:#0e1422;border:1px solid #303b52;border-radius:10px;padding:14px 9px 9px}
+.card-lab svg{width:100%;height:auto;display:block;overflow:visible}
+.card-lab .card-col{fill:#202b40}
+.card-lab svg text{text-anchor:middle;font:650 15px var(--mono);fill:#101a28}
+.card-lab svg text.card-column{fill:var(--dim);font-size:12px}
+.card-lab g{cursor:pointer;fill:#96d7ee}
+.card-lab g:hover{fill:var(--ok)}
+.card-lab g[data-chosen=true]{fill:var(--beam)}
+.card-lab .card-measures strong{display:block;font-size:16px;letter-spacing:-.02em;margin:14px 0 6px;color:var(--beam)}
+.card-lab .card-measures div{border-top:1px solid #303b52;padding:7px 0}
+.card-lab .card-measures span{font:500 13px var(--font);color:var(--dim)}
+.card-lab .card-measures b{display:block;font:540 13px/1.5 var(--mono)}
+.card-lab .card-measures div:last-child b{color:var(--ok)}
+.card-lab .card-note{font-size:14px;color:#dae2f2;margin:14px 0}
+.card-lab .card-links{border-top:1px solid #303b52;display:flex;flex-wrap:wrap;gap:8px 20px;padding-top:13px}
+.card-lab .card-links a{font-size:13px;color:var(--beam)}
+@container (max-width:510px){
+    .card-lab .card-workbench{grid-template-columns:minmax(0,1fr)}
+    .card-lab .card-measures div{display:flex;flex-wrap:wrap;gap:0 8px;justify-content:space-between}
+}

@@ -174,7 +174,7 @@ def namespace(call):
     return kind.rpartition(".")[0]
 
 
-def summary(data, limit, match, area="", presence="unlisted", grouped=False):
+def summary(data, limit, match, area="", presence="unlisted", grouped=False, evidence=None):
     known = {kind + "." + method for kind, entries in json.loads(BINDINGS.read_text()).items()
              for method in entries.split()}
     inputs = data["samples"]
@@ -185,6 +185,13 @@ def summary(data, limit, match, area="", presence="unlisted", grouped=False):
         listed = [v for v in rows if v[0] in known]
         return (str(len(listed)) + "/" + str(len(rows)) + " names listed, " +
                 str(sum(v[2] for v in listed)) + "/" + str(sum(v[2] for v in rows)) + " static uses")
+    if evidence is not None:
+        rows = evidence["survey"]
+        def count(column):
+            return sum(1 for key, *_ in candidates if rows.get(key, [0]*5)[column])
+        hits = sum(1 for key, *_ in candidates if key in rows and (rows[key][2] or rows[key][4]))
+        print("Signed replays ·", hits, "names observed,", count(2), "via a binding,", count(4),
+              "via a compiled C# body. A name may use both paths.")
     print((area + " · " if area else "") + totals(candidates) + ". A name match cannot verify an overload or behavior.")
     if grouped:
         by_area = defaultdict(list)
@@ -197,7 +204,15 @@ def summary(data, limit, match, area="", presence="unlisted", grouped=False):
     selected = [v for v in candidates if (presence == "all" or (v[0] in known) == (presence == "listed"))
                 and match.lower() in v[0].lower()]
     for key, files, sites, indices in selected[:limit]:
-        print(f"{len(indices):3} {files:4} {sites:5}  {key}")
+        suffix = ""
+        if evidence is not None:
+            if key in rows:
+                declared, bound, reached, managed, entered = rows[key]
+                suffix = (f"  · {declared} declared, binding {reached}/{bound}, C# {entered}/{managed}"
+                          if declared else "  · no public declaration matched")
+            else:
+                suffix = "  · outside pinned survey"
+        print(f"{len(indices):3} {files:4} {sites:5}  {key}{suffix}")
 
 
 def main():
@@ -213,6 +228,8 @@ def main():
     parser.add_argument("--limit", type=int, default=25)
     parser.add_argument("--match", default="", help="Filter member names by substring")
     parser.add_argument("--namespace", default="", help="Select one exact namespace, including UnityEngine when applicable")
+    parser.add_argument("--evidence", action="store_true",
+                        help="Show Unity 6.7 signed replay counts by member name (observed/emitted overloads)")
     parser.add_argument("--presence", choices=("listed", "unlisted", "all"), default="unlisted")
     parser.add_argument("--group-by-namespace", action="store_true",
                         help="Summarize each namespace instead of filtering and printing individual calls")
@@ -237,7 +254,15 @@ def main():
         data = report(*run(args.unity, inputs, args.assemblies), digest)
     if args.save:
         args.save.write_text(json.dumps(data, separators=(",", ":")) + "\n")
-    summary(data, args.limit, args.match, args.namespace, args.presence, args.group_by_namespace)
+    evidence = None
+    if args.evidence:
+        if args.group_by_namespace:
+            parser.error("--evidence requires individual names")
+        evidence = json.loads((ROOT / "Validation/bindings67.json").read_text())
+        payload = json.dumps(evidence["survey"], sort_keys=True, separators=(",", ":")).encode()
+        if sha256(payload).hexdigest() != evidence["surveySha256"]:
+            parser.error("Verify the release's signed replay evidence")
+    summary(data, args.limit, args.match, args.namespace, args.presence, args.group_by_namespace, evidence)
 
 
 if __name__ == "__main__":

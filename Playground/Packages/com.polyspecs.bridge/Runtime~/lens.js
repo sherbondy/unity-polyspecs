@@ -1201,7 +1201,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             visual:e.obj.createComponent('Component.RenderMeshVisual'),last:[]});
         for(let i=0;i<e.visuals.length;i++){
             const item=e.visuals[i],draw=draws?.[i],part=draws?draw?.part:editing&&i===index?editing:i===0&&n.ui?.art?n.ui.art:n.parts?.[i];
-            if(!part||part.materialMissing||!draw&&!part.mesh&&!part.picture&&!part.slice&&!n.line){item.visual.enabled=false;continue}
+            if(n.ui?.inkParts&&i<index||!part||part.materialMissing||!draw&&!part.mesh&&!part.picture&&!part.slice&&!n.line){item.visual.enabled=false;continue}
             if(item.listBase)restoreListState(item);
             if(item.listStencil){
                 const previous=item.pass.stencilState;
@@ -1278,7 +1278,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 e.text.lineSpacing=Math.max(.01,cfg.lineSpacing);e.text.enableRichText=!!cfg.richText;
             }
             const ink=n.label.displayColor||n.label.color;
-            const readable=n.visible&&ink.a>0&&(!n.ui?.legacy||!!n.ui.face&&n.label.size>0);
+            const readable=n.visible&&!n.ui?.inkText&&ink.a>0&&(!n.ui?.legacy||!!n.ui.face&&n.label.size>0);
             if(changed(l,15,readable))e.text.enabled=readable;
             if(n.ui?.legacy||n.ui?.effects)polyStyleText(n,e,ink);
             const style=n.label.appearance;
@@ -1550,6 +1550,9 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             viewer:()=>({eye:un(root.getTransform().getInvertedWorldTransform().multiplyPoint(camera.getTransform().getWorldPosition())),
                 image:{ortho:false,fov:camera.fov}}),
             frameWindow:meter,
+            // Replay extensions supply a recorded frame timeline. Live
+            // games can also observe time spent inside a single frame.
+            liveClock:!bridge&&!layoutOnly&&!extension?.initialFrame&&!extension?.beforeTick,
             nanos:typeof getRealTimeNanos==='function'?()=>Number(getRealTimeNanos()):null,
             webRead:doc.webOrigins?.length?polyLensRead:null,webImage:doc.webDecoders?polyLensWebImage:null,
             clipData:id=>tracks[id].bytes?.slice()||Base64.decode(JSON.parse(tracks[id].encoded.getString()).song),

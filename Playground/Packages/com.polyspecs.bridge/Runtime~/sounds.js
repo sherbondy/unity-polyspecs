@@ -25,6 +25,7 @@ function polySounds(M,S,mixers){
         c.sound={...defaults,clip:S.decode(raw.clip)||null,outputAudioMixerGroup:S.decode(raw.outputAudioMixerGroup)||null,
             voices:[],main:null,sample:0,playing:false,enabled:false};
         for(const k of Object.keys(defaults))if(raw[k]!==undefined)c.sound[k]=raw[k];
+        if(raw.generator)c.sound.generator=raw.generator.$asset===true?raw.generator:S.decode(raw.generator);
         n.sound=speakers[0].sound;
         return c;
     }
@@ -60,6 +61,7 @@ function polySounds(M,S,mixers){
         return n.speakers.map(c=>{
             const z=c.sound,raw={enabled:c.$enabled};
             for(const k of Object.keys(defaults))raw[k]=z[k];
+            if(z.generator)raw.generator=z.generator;
             if(z.clip)raw.clip=z.clip.$downloaded||z.clip.$runtime?z.clip:{$sound:z.clip.id};
             if(z.outputAudioMixerGroup)raw.outputAudioMixerGroup={$group:z.outputAudioMixerGroup.id};
             return raw;
@@ -79,6 +81,7 @@ function polySounds(M,S,mixers){
         if(i<0)return;
         z.voices.splice(i,1);voiceCount--;
         if(v.release)v.release(natural);
+        if(v.clip.generator)S.generators.destroy(v.clip.generator);
         if(S.adapter.audio&&v.started&&v.clip.track)S.adapter.audio(c.$node,v.clip.track,false,v.gain);
         sync(c);
     }
@@ -93,7 +96,7 @@ function polySounds(M,S,mixers){
         if(z.enabled===on)return;
         z.enabled=on;
         if(!on)stop(c);
-        else if(z.playOnAwake&&z.clip&&!z.main)play(c,z.clip);
+        else if(z.playOnAwake&&(z.clip||z.generator)&&!z.main)play(c,z.clip);
     }
     function detach(c){
         const n=c.$node;
@@ -131,11 +134,15 @@ function polySounds(M,S,mixers){
         if(S.adapter.audio&&v.clip.track)S.adapter.audio(c.$node,v.clip.track,true,v.gain);
     }
     function play(c,clip,shot=false,gain=1,delay=0){
-        if(!clip||clip.$dead||clip.$type!=='AudioClip'||!(clip.samples>0)||!(clip.frequency>0)||!c.$enabled||!S.active(c.$node))return false;
-        const z=c.sound;
-        if(clip.loadState===0)clip.loadState=2;
+        const z=c.sound,generated=!shot&&z.generator;
+        if(!c.$enabled||!S.active(c.$node)||!generated&&(!clip||clip.$dead||clip.$type!=='AudioClip'||!(clip.samples>0)||!(clip.frequency>0)))return false;
         if(!shot&&z.main)end(c,z.main);
         if(!admit(c))return false;
+        // Layout-only previews intentionally never execute player IL, so
+        // play-on-awake cannot construct the generator's control processor.
+        if(generated&&S.adapter.layoutOnly)return;
+        if(generated)clip=S.generators.open(generated,z.loop);
+        if(clip.loadState===0)clip.loadState=2;
         const v={clip,shot,gain:Math.max(0,gain),at:now+Math.max(0,delay),wait:Math.max(0,delay),
             duration:null,started:false,paused:false,position:shot?0:z.sample,revision:0};
         if(!shot)z.main=v;
@@ -154,6 +161,7 @@ function polySounds(M,S,mixers){
         if(!play(c,clip))S.dispose(n);
     }
     function tick(dt){
+        S.generators?.tick();
         if(!listener.pause)now+=dt;
         for(const c of active){
             const z=c.sound;
@@ -213,7 +221,14 @@ function polySounds(M,S,mixers){
             }
             return typeof x[k]==='boolean'?+x[k]:x[k];
         }
-        if(type==='AudioSettings')return k==='dspTime'?now:config.sampleRate;
+        if(type==='AudioSettings'){
+            if(name==='GetConfiguration')return {$type:'AudioConfiguration',$struct:true,
+                speakerMode:config.mode||2,sampleRate:config.sampleRate,dspBufferSize:config.frames||1024,
+                numRealVoices:config.realVoices||32,numVirtualVoices:config.virtualVoices||512};
+            if(name==='GetDSPBufferSize'){S.write(a,config.frames||1024);S.write(b,config.buffers||4);return}
+            if(k==='driverCapabilities'||k==='speakerMode')return config.mode||2;
+            return k==='dspTime'?now:config.sampleRate;
+        }
         if(type==='Audio.AudioMixerGroup')return x.audioMixer;
         if(type==='Audio.AudioMixer')return (x.groups||[]).filter(g=>g.path.includes(a));
         if(name==='GetOutputData'||name==='GetSpectrumData')
@@ -244,10 +259,18 @@ function polySounds(M,S,mixers){
             case 'set_timeSamples':return seek(z,a);
             case 'get_time':return z.clip?Math.fround(z.sample/z.clip.frequency):0;
             case 'set_time':return seek(z,a*(z.clip?.frequency||0));
-            case 'get_resource':return z.clip;
+            case 'get_generatorInstance':return S.generators.handle(z.main?.clip?.generator);
+            case 'get_generator':return z.generator??null;
+            case 'set_generator':
+                if(z.generator===a)return;
+                if(z.main)end(x,z.main);
+                z.clip=null;z.generator=a;z.sample=0;return;
+            case 'get_resource':return z.generator||z.clip;
             case 'set_resource':case 'set_clip':
-                if(a&&a.$type!=='AudioClip')throw S.exception('Only AudioClip resources are available');
-                if(a===z.clip)return;
+                if(name==='set_resource'&&a&&S.doc.types.$generators?.[a.$type])return call(type,'set_generator',x,args);
+                if(a&&a.$type!=='AudioClip')throw S.exception('Unsupported audio resource');
+                if(!z.generator&&a===z.clip)return;
+                z.generator=null;
                 if(z.main)end(x,z.main);
                 z.clip=a;z.sample=0;return;
             case 'set_pitch':z.pitch=clamp(a,-3,3);return;
@@ -283,7 +306,7 @@ function polySounds(M,S,mixers){
             if(clip.track)S.adapter.unloadClip?.(clip.track);
         }
     }
-    function close(){for(const c of active)stop(c)}
+    function close(){for(const c of active)stop(c);S.generators?.close()}
     return {close,memory,analysis,unload,trim,movie,movieClock,releaseMovie,playing:()=>Array.from(active).some(c=>c.sound.playing&&!pause(c.sound)),clips,groups,attach,snapshot,enable,detach,stop,pause,level,call,tick,releaseClip};
 }
 

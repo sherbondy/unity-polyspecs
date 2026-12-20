@@ -6,10 +6,15 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
     const fail=msg=>{throw S.exception('ListView: '+msg)};
     const kinds=new Set(['ListView','BaseListView','BaseVerticalCollectionView','CollectionViewController','ListViewController','BaseListViewController']);
     const count=e=>e.list.itemsSource?.length||0;
-    const source=(e,i)=>e.list.itemsSource?.[i]??null;
+    const itemValue=(e,i)=>e.list.itemsSource?.[i]??null;
+    function source(e,i){
+        const a=e.list.itemsSource,value=itemValue(e,i);
+        return a&&S.boxes&&i>=0&&i<a.length?S.boxes.load(a,value):value;
+    }
     const row=(e,i)=>e.list.visible.get(i)||null;
     const send=(fn,...args)=>fn==null?undefined:S.broadcast(fn,args);
     const tag=(item,key,value)=>{if(value)item.classes.add(key);else item.classes.delete(key)};
+    const controls=polyListControls(M,S,{element,insert,remove,dirty,send,tag,selection,scroll,invalidate,setSource,count});
     function frame(e,w,h,alpha,order){
         const l=e.list;
         if(!l.showBorder&&!l.edges)return;
@@ -32,7 +37,8 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
     }
     function setup(e,raw){
         const data=raw.list||{};
-        e.list={fixedItemHeight:22,selectionType:1,virtualizationMethod:0,showBorder:false,
+        e.list={allowAdd:true,allowRemove:true,showBoundCollectionSize:true,showFoldoutHeader:false,
+            showAddRemoveFooter:false,headerTitle:null,top:0,bottom:0,fixedItemHeight:22,selectionType:1,virtualizationMethod:0,showBorder:false,
             showAlternatingRowBackgrounds:0,bindingSourceSelectionMode:0,itemsSource:null,
             itemTemplate:null,...data,indices:[],visible:new Map(),sizes:new Map(),offsets:null,
             height:0,bodyHeight:0,first:0,last:0,refresh:true,sourceCount:0,
@@ -85,6 +91,9 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
         if(reset){l.sizes.clear();l.offsets=null;l.rebuild=true}
         l.refresh=true;
         dirty(e);
+        // Queries from the same callback already see the new empty
+        // element or its removal before the next layout pass.
+        if(!l.updating)controls.populate(e);
         if(e.panel&&l.height&&!l.updating)update(e,l.height);
     }
     function setSource(e,source){
@@ -101,7 +110,7 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
         if(S.panelData)S.panelData.changed(e,'itemsSource');
         l.sizes.clear();l.offsets=null;
         invalidate(e);
-        send(l.itemsSourceChanged);
+        controls.notify(e,'itemsSourceChanged');
     }
     function create(e){
         const l=e.list;
@@ -124,7 +133,7 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
             item.row.auto=true;
         }
         if(l.bindItem)send(l.bindItem,item,index);
-        else if(!l.itemTemplate&&!l.makeItem)item.text=String(source(e,index)??'');
+        else if(!l.itemTemplate&&!l.makeItem)item.text=String(itemValue(e,index)??'');
         mark(l,item,index);
         item.row.unbind=l.unbindItem;
         if(l.virtualizationMethod===1){
@@ -133,6 +142,28 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
                 l.sizes.set(index,size);l.offsets=null;dirty(e);
             }
         }
+    }
+    // A bind callback can add or remove USS classes on the item. Apply
+    // those rules before computing offsets, including recycled items.
+    // The measured template already reserves its original margins.
+    function measureRows(e,measure,width){
+        const l=e.list;
+        if(l.virtualizationMethod!==1||!l.visible.size)return;
+        let changed=false;
+        for(const [index,item] of l.visible){
+            const value=measure(item,width,l.fixedItemHeight);
+            if(!(value>0)||!Number.isFinite(value)||value===l.sizes.get(index))continue;
+            l.sizes.set(index,value);
+            changed=true;
+        }
+        if(!changed)return;
+        l.offsets=null;
+        l.bodyHeight=top(l,count(e));
+        for(const [index,item] of l.visible){
+            item.row.top=top(l,index);
+            item.row.height=top(l,index+1)-item.row.top;
+        }
+        dirty(e);
     }
     function unbind(item){
         const r=item.row;
@@ -229,7 +260,7 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
                 ordered.push(item);
             }
             for(const item of free){unbind(item);destroy(e,item)}
-            e.children=ordered;
+            e.children=controls.order(e,ordered);
             l.bodyHeight=top(l,count(e));
             l.visible=new Map(ordered.map(z=>[z.row.index,z]));
             return true;
@@ -270,10 +301,17 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
         const e=x.view||x,l=e.list,[a,b]=args,k=name.slice(4);
         if(name.startsWith('add_')||name.startsWith('remove_')){
             const key=name.slice(name.indexOf('_')+1);
-            l[key]=S.combine(l[key],a,name.startsWith('remove_'));
+            const target=x.view?x:l;
+            target[key]=S.combine(target[key],a,name.startsWith('remove_'));
             return;
         }
+        if(name.startsWith('set_')&&controls.properties.has(k))return controls.property(e,k,a);
         switch(name){
+            case 'AddItems':return controls.add(e,a);
+            case 'Move':return controls.move(e,a,b);
+            case 'RemoveItem':return controls.removeIndices(e,[a]);
+            case 'RemoveItems':return controls.removeIndices(e,a);
+            case 'ClearItems':return controls.clear(e);
             case 'get_contentContainer':return null;
             case 'get_viewController':return l.controller;
             case 'GetItemsCount':return count(e);
@@ -328,5 +366,5 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
         }
         fail(name);
     }
-    return {setup,frame,construct,attach,detach,update,tick,activate,handles:k=>kinds.has(k),call};
+    return {setup,frame,construct,attach,detach,update,measureRows,controls,tick,activate,handles:k=>kinds.has(k),call};
 }

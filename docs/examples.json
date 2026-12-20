@@ -6,5 +6,7 @@
     "ReelTrial",
     "ProjectorTrial",
     "DigitizerTrial",
-    "StreamTrial"
+    "StreamTrial",
+    "AccessorTrial",
+    "ToneGenerator"
 ]

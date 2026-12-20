@@ -19,6 +19,67 @@ namespace PolySpecs.Editor
         bool reflectFields,reflectAttributes,constructAttributes,reflectConstructors,constructArguments;
         bool retainAllAttributes,constructNonPublic;
         int memberRevision;
+        // A known lookup can retain a single property across possible
+        // concrete receivers. An enumeration or a computed name needs all
+        // matching accessors. Use the same MethodInfo records for both paths.
+        readonly HashSet<string> propertyQueries=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        bool reflectProperties,enumerateProperties,readProperties,writeProperties;
+        void PropertyQuery(List<Instruction> body,Instruction call,MethodBase method)
+        {
+            dynamicTypeLookup=true;
+            if(method.Name=="GetProperties"){enumerateProperties=true;return;}
+            var pars=method.GetParameters();
+            int index=body.IndexOf(call)-1;
+            if(pars.Length==2&&pars[1].ParameterType==typeof(BindingFlags)&&index>=0&&
+                body[index].code.StartsWith("ldc.i4",StringComparison.Ordinal))index--;
+            else if(pars.Length!=1){enumerateProperties=true;return;}
+            if(index>=0&&body[index].code=="ldstr"&&body[index].operand is string key)
+                propertyQueries.Add(key);
+            else enumerateProperties=true;
+        }
+
+        bool PropertyAccessor(MethodInfo method)
+        {
+            if(!method.IsSpecialName||!reflectProperties)return false;
+            var name=method.Name;
+            if(!(readProperties&&name.StartsWith("get_",StringComparison.Ordinal)||
+                writeProperties&&name.StartsWith("set_",StringComparison.Ordinal)))return false;
+            return enumerateProperties||propertyQueries.Contains(name.Substring(4));
+        }
+
+        void PropertyFacts(Type type,JObject row)
+        {
+            var entries=new JArray();
+            foreach(var p in type.GetProperties(AllMembers)){
+                var t=p.PropertyType;
+                var index=p.GetIndexParameters();
+                if(t.ContainsGenericParameters||t.IsByRefLike||t.IsByRef||t.IsPointer||
+                    index.Any(a=>a.ParameterType.IsPointer||a.ParameterType.IsByRef||a.ParameterType.IsByRefLike))continue;
+                var read=p.GetGetMethod(true);
+                var write=p.GetSetMethod(true);
+                if(read==null&&write==null)continue;
+                var owner=PlayerType(p.DeclaringType);
+                var info=new JObject{
+                    {"owner",Descriptor(owner)},{"name",p.Name},{"token",p.MetadataToken},
+                    {"attributes",(int)p.Attributes},{"flags",(read?.IsPublic==true||write?.IsPublic==true?16:32)|
+                        ((read??write).IsStatic?8:4)},
+                    {"propertyType",Descriptor(t)},{"index",new JArray(index.Select(a=>Descriptor(a.ParameterType)))}
+                };
+                memberRoots.Add(t);
+                foreach(var a in index)memberRoots.Add(a.ParameterType);
+                foreach(var pair in new[]{("get",read),("set",write)}){
+                    var m=pair.Item2;
+                    if(m==null)continue;
+                    var slot=new JObject{{"token",m.MetadataToken},{"public",m.IsPublic}};
+                    if(m.IsVirtual)slot["virtual"]=true;
+                    info[pair.Item1]=slot;
+                }
+                AttributeFacts(p,info);
+                entries.Add(info);
+            }
+            if(entries.Count!=0)row["properties"]=entries;
+        }
+
         void MemberRequest(MethodBase method)
         {
             var owner=method.DeclaringType;
@@ -30,7 +91,14 @@ namespace PolySpecs.Editor
             bool activate=owner==typeof(Activator)&&!method.IsGenericMethod&&name=="CreateInstance";
             bool member=owner==typeof(MemberInfo)&&(name=="get_MetadataToken"||
                 name=="get_ReflectedType"||name=="get_MemberType");
-            if(!fields&&!attributes&&!activate&&!member)return;
+            if(owner==typeof(PropertyInfo)||owner==typeof(Type)&&(name=="GetProperties"||name=="GetProperty")){
+                var args=method.GetParameters();
+                if(args.Any(p=>p.ParameterType==typeof(Binder)||p.ParameterType==typeof(ParameterModifier[])))
+                    throw new NotSupportedException("Use the default CLR property binder and exact index types.");
+                reflectProperties=true;
+                readProperties|=name is "GetValue" or "get_GetMethod" or "GetGetMethod" or "GetAccessors";
+                writeProperties|=name is "SetValue" or "get_SetMethod" or "GetSetMethod" or "GetAccessors";
+            }else if(!fields&&!attributes&&!activate&&!member)return;
             if(owner==typeof(Attribute)||owner==typeof(CustomAttributeExtensions)){
                 var args=method.GetParameters();
                 if(args.Length==0||!typeof(MemberInfo).IsAssignableFrom(args[0].ParameterType))
@@ -102,7 +170,7 @@ namespace PolySpecs.Editor
                 // values. Named setters and constructor side effects belong
                 // to the player, just like any other managed method.
                 var ctor=a.Constructor;
-                if(ctor.GetMethodBody()==null)continue;
+                if(ManagedBody(ctor)==null)continue;
                 Observe(attribute);
                 runtimeSources.Add(attribute);
                 EnsureInitializer(attribute);
@@ -171,7 +239,7 @@ namespace PolySpecs.Editor
                 // a nonpublic parameterless constructor, never private ones
                 // with arguments. Apply the same rule here as at dispatch.
                 if(!ctor.IsPublic&&(!constructNonPublic||parameters.Length!=0))continue;
-                if(!constructArguments&&parameters.Length!=0||ctor.GetMethodBody()==null||
+                if(!constructArguments&&parameters.Length!=0||ManagedBody(ctor)==null||
                     parameters.Any(p=>p.ParameterType.IsByRef||p.ParameterType.IsPointer||p.ParameterType.IsByRefLike))continue;
                 Observe(type);
                 EnsureInitializer(type);
@@ -187,7 +255,7 @@ namespace PolySpecs.Editor
             types["$members"]??=new JObject();
             types["$reflection"]??=new JObject();
             var revision=(reflectFields?1:0)|(reflectAttributes?2:0)|(constructAttributes?4:0)|
-                (reflectConstructors?8:0)|(constructArguments?16:0)|(retainAllAttributes?32:0)|(constructNonPublic?64:0);
+                (reflectConstructors?8:0)|(constructArguments?16:0)|(retainAllAttributes?32:0)|(constructNonPublic?64:0)|(reflectProperties?128:0);
             if(memberRevision!=revision){memberTypes.Clear();memberRevision=revision;}
             int previous;
             do{
@@ -205,6 +273,7 @@ namespace PolySpecs.Editor
                         types["$members"][key]=row;
                         AttributeFacts(t,row);
                         if(reflectFields&&(Compiles(t)||t.IsEnum||typeLiterals.Contains(t)))FieldFacts(t,row);
+                        if(reflectProperties&&(Compiles(t)||typeLiterals.Contains(t)))PropertyFacts(t,row);
                         if(reflectConstructors)ConstructorFacts(t,row);
                     }
                 }

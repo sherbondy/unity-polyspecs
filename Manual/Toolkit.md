@@ -4,6 +4,8 @@ Make a custom control with ordinary C# and a UIDocument. In Sky Dial, each hand 
 
 For UXML forms, editable fields, ListView, USS themes and style animations, open [Ferry Desk](Forms.md).
 
+For a panel with inventory slots, [make a grid](Elements.md), then [bind a localized caption](Elements.md#localize-a-label). For editable lists and numeric fields, start with [Ferry Desk](Forms.md).
+
 ## Play Sky Dial
 
 Drag each needle into its matching arc. You can move one at a time, or use two fingers on a touchscreen. Let go when both say **SYNC** and the center light will fill. Complete all three pairs.

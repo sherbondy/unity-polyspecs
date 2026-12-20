@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {samples} from './content.mjs';
 import MarkdownIt from 'markdown-it';
 import hljs from 'highlight.js/lib/core';
@@ -11,10 +12,15 @@ for(const [name,f] of Object.entries({csharp,javascript,bash,json}))hljs.registe
 const md=new MarkdownIt({html:false,linkify:false});
 export const slug=x=>x.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 export const manual={
-    Start:'/start/',Arcade:'/arcade/',Lightwell:'/lightwell/',Tabletop:'/tabletop/',Install:'/install/',Author:'/author/',Objects:'/objects/',LocalAssets:'/local-assets/',AssetBundles:'/asset-bundles/',Compute:'/compute/',Jobs:'/jobs/',Async:'/async/',GPU:'/gpu/',Generation:'/generation/',Workflow:'/workflow/',Hands:'/hands/',UI:'/ui/',Toolkit:'/toolkit/',Forms:'/forms/',Animation:'/animation/',Humanoid:'/humanoid/',Playables:'/playables/',Navigation:'/navigation/',Terrain:'/terrain/',Cameras:'/cameras/',Games:'/games/',Multiplayer:'/multiplayer/',Volumes:'/volumes/',RendererFeatures:'/renderer-features/',Text:'/text-input/',Composition:'/composition/',Rendering:'/rendering/',Movies:'/video/',Effects:'/effects/',RibbonFlight:'/trails/',Physics:'/physics/',Cloth:'/cloth/',Panels:'/2d/',Sprites:'/sprites/',Projects:'/projects/',Rig:'/rigs/',Stations:'/xr-examples/',Controls:'/controls/',Performance:'/performance/',Input:'/input/',Interactions:'/interactions/',InputRecording:'/input-recording/',InputMenus:'/input-menus/',Rebinding:'/rebinding/',Touch:'/touch/',Usage:'/usage/',
+    Start:'/start/',Arcade:'/arcade/',Lightwell:'/lightwell/',Tabletop:'/tabletop/',Install:'/install/',Author:'/author/',Objects:'/objects/',LocalAssets:'/local-assets/',AssetBundles:'/asset-bundles/',Compute:'/compute/',Jobs:'/jobs/',Async:'/async/',GPU:'/gpu/',Generation:'/generation/',Workflow:'/workflow/',Hands:'/hands/',UI:'/ui/',Toolkit:'/toolkit/',Forms:'/forms/',Elements:'/elements/',Animation:'/animation/',Humanoid:'/humanoid/',Playables:'/playables/',Navigation:'/navigation/',Terrain:'/terrain/',Cameras:'/cameras/',Games:'/games/',Multiplayer:'/multiplayer/',Volumes:'/volumes/',RendererFeatures:'/renderer-features/',Text:'/text-input/',Composition:'/composition/',Rendering:'/rendering/',Movies:'/video/',Effects:'/effects/',RibbonFlight:'/trails/',Physics:'/physics/',Cloth:'/cloth/',Panels:'/2d/',Sprites:'/sprites/',Projects:'/projects/',Rig:'/rigs/',Stations:'/xr-examples/',Controls:'/controls/',Performance:'/performance/',Input:'/input/',Interactions:'/interactions/',InputRecording:'/input-recording/',InputMenus:'/input-menus/',Rebinding:'/rebinding/',Touch:'/touch/',Usage:'/usage/',
     Audio:'/audio/',Packages:'/packages/',NativePlugins:'/native-plugins/',Requests:'/requests/',Interop:'/interop/',Player:'/play/',Device:'/device/',Build:'/build/',Compatibility:'/support/',Benchmark:'/benchmark/',Releases:'/releases/',
     '../SECURITY':'/security/'
 };
+export const exampleNames=JSON.parse(readFileSync(new URL('./examples.json',import.meta.url),'utf8'));
+if(!Array.isArray(exampleNames)||new Set(exampleNames).size!==exampleNames.length||
+    !exampleNames.every(name=>typeof name==='string'&&/^[A-Z][A-Za-z0-9]*$/.test(name)))
+    throw Error('Expected unique C# example names');
+const sources=new Map(exampleNames.map(name=>['../Validation/Runtime/'+name+'.cs','/examples/'+name+'.cs.txt']));
 const routes={...manual,'../Validation/README':'/validation/','../Validation/device':'/validation/device/'};
 export function route(href){
     if(href==='https://github.com/sherbondy/unity-polyspecs/releases')return '/archive/';
@@ -31,8 +37,7 @@ export function route(href){
         return '/reports/'+href.split('/').at(-1);
     if(href==='../Validation/playthrough.lock.json')return '/reports/playthrough.lock.json';
     if(href==='../Validation/ribbon-flight.json')return '/reports/ribbon-flight-reference.json';
-    const source=/^\.\.\/Validation\/Runtime\/(RibbonFlight|BadgeValidator|CompositeBindingsTrial|InteractionQueueTrial|ReelTrial|ProjectorTrial|DigitizerTrial|StreamTrial)\.cs$/.exec(href);
-    if(source)return '/examples/'+source[1]+'.cs.txt';
+    if(sources.has(href))return sources.get(href);
     if(href==='../Validation/remapping.json')return '/reports/remapping-reference.json';
     if(href==='../Validation/parameters.json')return '/reports/parameters-reference.json';
     if(href==='../Validation/composition.json')return '/reports/composition-reference.json';

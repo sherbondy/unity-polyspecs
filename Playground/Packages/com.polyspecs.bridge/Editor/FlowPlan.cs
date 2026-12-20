@@ -65,7 +65,7 @@ namespace PolySpecs.Editor
                 while(end<code.Count&&code[end].code=="nop")end++;
                 if(end==code.Count||code[end].code!="endfinally"||
                     code[end].offset+1!=c.HandlerOffset+c.HandlerLength)return false;
-                var bytes=type.GetMethod("Dispose",Type.EmptyTypes)?.GetMethodBody()?.GetILAsByteArray();
+                var bytes=ManagedBody(type.GetMethod("Dispose",Type.EmptyTypes))?.GetILAsByteArray();
                 return bytes!=null&&bytes.Length>0&&bytes[bytes.Length-1]==OpCodes.Ret.Value&&
                     bytes.Take(bytes.Length-1).All(op=>op==OpCodes.Nop.Value);
             }

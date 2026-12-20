@@ -79,8 +79,8 @@ namespace PolySpecs.Editor
             var names=typeof(UIE.IStyle).GetProperties(BindingFlags.Instance|BindingFlags.Public)
                 .Select(p=>string.Concat(p.Name.Select(c=>char.IsUpper(c)?"-"+char.ToLowerInvariant(c):c.ToString())))
                 .Select(k=>k.StartsWith("unity-",StringComparison.Ordinal)?"-"+k:k)
-                .Concat(new[]{"all","margin","padding","border-color","border-radius","border-width","flex",
-                    "transition","background-position","-unity-text-outline","-unity-font-style","-unity-text-overflow-position"});
+                .Concat(new[]{"grid-column","grid-row","all","gap","margin","padding","border-color","border-radius","border-width","flex",
+                    "animation","animation-name","animation-play-state","transition","background-position","-unity-text-outline","-unity-font-style","-unity-text-overflow-position"});
             foreach(var name in names.Distinct().OrderBy(n=>n,StringComparer.Ordinal)){
                 var property=new UIE.StylePropertyName(name);
                 if(!UIE.StylePropertyName.IsNullOrEmpty(property))ids[name]=property.GetHashCode();
@@ -155,6 +155,12 @@ namespace PolySpecs.Editor
                 foreach(var item in declared)output[item.Key]=item.Value;
                 return true;
             }
+            if(key=="gap"){
+                if(values.Length>2||values.Any(v=>!Number(v)&&!(v is JObject)))return false;
+                output["rowGap"]=a;
+                output["columnGap"]=values.Length==1?a:values[1];
+                return true;
+            }
             if(key=="margin"||key=="padding"){
                 if(values.Length>4||values.Any(n=>!Number(n)&&!(n is JObject)))return false;
                 output[key+"Top"]=a;output[key+"Right"]=values.Length>1?values[1]:a;
@@ -181,7 +187,7 @@ namespace PolySpecs.Editor
                 case "position":return EnumValue<UIE.Position>();
                 case "flexWrap":return EnumValue<UIE.Wrap>();
                 case "flexDirection":return EnumValue<UIE.FlexDirection>();
-                case "alignItems":case "alignSelf":case "alignContent":return EnumValue<UIE.Align>();
+                case "justifySelf":case "justifyItems":case "alignItems":case "alignSelf":case "alignContent":return EnumValue<UIE.Align>();
                 case "justifyContent":return EnumValue<UIE.Justify>();
                 case "unityTextAlign":return EnumValue<TextAnchor>();
                 case "whiteSpace":return EnumValue<UIE.WhiteSpace>();
@@ -209,6 +215,7 @@ namespace PolySpecs.Editor
                     if(words[0]!=null&&ColorUtility.TryParseHtmlString(words[0],out var tint)){output[key]=V(tint);return true;}
                     return false;
                 case "borderTopWidth":case "borderRightWidth":case "borderBottomWidth":case "borderLeftWidth":
+                case "zIndex":case "letterSpacing":
                 case "unityTextOutlineWidth":case "opacity":case "fontSize":case "flexGrow":case "flexShrink":case "rotate":
                     if(!Number(a))return false;
                     output[key]=a;return true;
@@ -216,6 +223,7 @@ namespace PolySpecs.Editor
                 case "minWidth":case "minHeight":case "maxWidth":case "maxHeight":
                 case "left":case "top":case "bottom":case "right":case "width":case "height":
                 case "paddingLeft":case "paddingTop":case "paddingBottom":case "paddingRight":
+                case "rowGap":case "columnGap":
                 case "marginLeft":case "marginTop":case "marginBottom":case "marginRight":
                     if(!Number(a)&&!(a is JObject))return false;
                     output[key]=a;return true;
@@ -348,11 +356,11 @@ namespace PolySpecs.Editor
             }
             // Retain typed values for ICustomStyle and declarations using
             // var(). Substitution depends on matching selectors at runtime.
-            JArray Tokens(SerializedProperty[] sequence,ref int offset,int end,int depth=0)
+            JArray Tokens(SerializedProperty[] sequence,ref int offset,int end,int depth=0,int countLimit=int.MaxValue)
             {
                 if(depth>32||end-offset>512)return null;
                 var result=new JArray();
-                while(offset<end){
+                while(offset<end&&result.Count<countLimit){
                     var entry=sequence[offset++];
                     int kind=entry.FindPropertyRelative("m_ValueType").intValue;
                     int index=entry.FindPropertyRelative("valueIndex").intValue;
@@ -372,6 +380,7 @@ namespace PolySpecs.Editor
                         case 5:case 6:case 12:{
                             var asset=StyleAsset(kind,index);
                             if(!asset)return null;
+                            if(asset is Font face)PanelTypeface(face);
                             var token=new JArray(6,Reference(asset,path+"/style asset"));
                             if(kind==12){
                                 var high=scaled.GetArrayElementAtIndex(index).FindPropertyRelative("highResolutionImage")?.objectReferenceValue;
@@ -389,6 +398,20 @@ namespace PolySpecs.Editor
                             result.Add(row);break;
                         }
                         case 10:{
+                            // The function length counts direct children,
+                            // including commas. A nested var() or minmax()
+                            // consumes several handles but only one child.
+                            if(index==3||index>=16&&index<=19){
+                                if(offset>=end)return null;
+                                var handle=sequence[offset++];
+                                if(handle.FindPropertyRelative("m_ValueType").intValue!=2)return null;
+                                int length=(int)floats.GetArrayElementAtIndex(handle.FindPropertyRelative("valueIndex").intValue).floatValue;
+                                if(length<=0||length>end-offset)return null;
+                                var args=Tokens(sequence,ref offset,end,depth+1,length);
+                                if(args==null||args.Count!=length)return null;
+                                data[index>=17?"panelGrid":"panelSurfaces"]=true;
+                                result.Add(new JArray(10,index,args));break;
+                            }
                             if(index!=1||offset+1>=end)return null;
                             var argc=sequence[offset++];
                             var arg=sequence[offset++];
@@ -398,7 +421,7 @@ namespace PolySpecs.Editor
                             var row=new JArray(8,strings.GetArrayElementAtIndex(arg.FindPropertyRelative("valueIndex").intValue).stringValue);
                             if(count>1){
                                 if(offset>=end||sequence[offset++].FindPropertyRelative("m_ValueType").intValue!=11)return null;
-                                var fallback=Tokens(sequence,ref offset,end,depth+1);
+                                var fallback=Tokens(sequence,ref offset,end,depth+1,(int)count-1);
                                 if(fallback==null||fallback.Count==0)return null;
                                 row.Add(fallback);
                             }else if(count!=1)return null;
@@ -416,7 +439,7 @@ namespace PolySpecs.Editor
                 Type choices=key switch{
                     "display"=>typeof(UIE.DisplayStyle),"visibility"=>typeof(UIE.Visibility),"position"=>typeof(UIE.Position),
                     "flexDirection"=>typeof(UIE.FlexDirection),"flexWrap"=>typeof(UIE.Wrap),
-                    "alignItems" or "alignSelf" or "alignContent"=>typeof(UIE.Align),
+                    "justifySelf" or "justifyItems" or "alignItems" or "alignSelf" or "alignContent"=>typeof(UIE.Align),
                     "overflow"=>typeof(UIE.Overflow),"textOverflow"=>typeof(UIE.TextOverflow),
                     "unityTextOverflowPosition"=>typeof(UIE.TextOverflowPosition),
                     "unityOverflowClipBox"=>typeof(UIE.OverflowClipBox),"unityBackgroundScaleMode"=>typeof(ScaleMode),
@@ -425,8 +448,13 @@ namespace PolySpecs.Editor
                         "transitionTimingFunction"=>typeof(UIE.EasingMode),
                     _=>null
                 };
-                if(choices==null&&key is not ("textShadow" or "unityTextOutline" or "unityTextOutlineWidth" or "unityTextOutlineColor" or
+                if(choices==null&&key is not ("animation" or "animationName" or "animationNames" or "animationDelay" or
+                    "animationPlayStates" or "animationPlayState" or "animationDuration" or "animationDirection" or
+                    "animationIterationCount" or "unityAnimationClip" or "textShadow" or "unityTextOutline" or "unityTextOutlineWidth" or "unityTextOutlineColor" or
                     "color" or "backgroundColor" or "unityBackgroundImageTintColor" or
+                    "gridRow" or "gridColumn" or "gridAutoFlow" or "gridAutoColumns" or "gridAutoRows" or
+                    "gridTemplateColumns" or "gridTemplateRows" or "gridRowStart" or "gridRowEnd" or "gridColumnStart" or "gridColumnEnd" or
+                    "boxShadow" or "zIndex" or "unityFontDefinition" or "unityFont" or "letterSpacing" or
                     "cursor" or "backgroundImage" or "flex" or "flexBasis" or "minWidth" or "minHeight" or "maxWidth" or "maxHeight" or
                     "unitySliceTop" or "unitySliceBottom" or "unitySliceLeft" or "unitySliceRight" or "unitySliceScale" or
                     "opacity" or "fontSize" or "flexGrow" or "flexShrink" or "rotate" or "translate" or "scale" or "transformOrigin" or
@@ -434,7 +462,7 @@ namespace PolySpecs.Editor
                     "borderTopWidth" or "borderRightWidth" or "borderBottomWidth" or "borderLeftWidth" or
                     "borderTopColor" or "borderRightColor" or "borderBottomColor" or "borderLeftColor" or
                     "borderTopLeftRadius" or "borderTopRightRadius" or "borderBottomRightRadius" or "borderBottomLeftRadius" or
-                    "margin" or "padding" or "left" or "top" or "right" or "bottom" or "width" or "height" or
+                    "rowGap" or "columnGap" or "gap" or "margin" or "padding" or "left" or "top" or "right" or "bottom" or "width" or "height" or
                     "paddingLeft" or "paddingTop" or "paddingBottom" or "paddingRight" or
                     "marginLeft" or "marginRight" or "marginTop" or "marginBottom"))return null;
                 var row=new JArray(key=="unityFontStyle"?"unityFontStyleAndWeight":key,operands);
@@ -471,7 +499,13 @@ namespace PolySpecs.Editor
                         if(key is "paddingRight" or "paddingLeft" or "paddingTop" or "paddingBottom" or
                             "marginRight" or "marginLeft" or "marginTop" or "marginBottom"){properties[key]=0;continue;}
                     }
-                    if(variable||name=="text-shadow"||name=="-unity-text-outline"||name=="transform-origin"||
+                    bool animated=name=="animation"||name.StartsWith("animation-",StringComparison.Ordinal)||name=="-unity-animation-clip";
+                    if(animated)PanelClips();
+                    bool surface=name is "box-shadow" or "letter-spacing" or "z-index" or "-unity-font-definition" or "-unity-font";
+                    if(surface)data["panelSurfaces"]=true;
+                    bool grid=name.StartsWith("grid-",StringComparison.Ordinal);
+                    if(grid||name is "justify-self" or "justify-items")data["panelGrid"]=true;
+                    if(variable||animated||grid||surface||name=="text-shadow"||name=="-unity-text-outline"||name=="transform-origin"||
                         name is "flex" or "background-image"||name=="cursor"&&(sequence.Length>1||sequence.Length==1&&sequence[0].FindPropertyRelative("m_ValueType").intValue is 5 or 6 or 12)||keyword&&name is ("flex-basis" or "min-width" or "min-height" or
                             "max-width" or "max-height" or "width" or "height" or "left" or "top" or "right" or "bottom")||
                         sequence.Any(v=>v.FindPropertyRelative("m_ValueType").intValue==10)){

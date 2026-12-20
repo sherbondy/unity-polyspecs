@@ -7,29 +7,65 @@ function polyToolkit(M,S){
     const api='UIElements.',unit=S.doc.toolkit.graphic;
     const white=[1,1,1,1],clear=[0,0,0,0],zeros=[0,0,0,0];
     const painter=S.doc.painter?polyPainter(M,S,unit):null;
+    const grid=S.doc.panelGrid?polyPanelGrid(M,S,{size:(x,n,v)=>size(x,n,v),
+        automatic,spacing,gap,contentInsets,constrained,dirty}):null;
+    const surfaces=S.doc.panelSurfaces?polyPanelSurfaces(M,S):null;
     const number=value=>typeof value==='number'?value:(value?.value??0);
     const size=(value,extent,fallback)=>value==null||value.keyword||value.unit===2||value.unit===3?fallback:value.unit===1?value.value*extent*.01:number(value);
     const short=type=>type?.startsWith(api)?type.slice(api.length):type;
-    const isText=e=>['TextElement','Label','Button','Toggle','DropdownField'].includes(e.kind);
+    const menu=e=>e.kind==='DropdownField'||e.kind==='EnumField';
+    const menuText=e=>e.enumOptions?e.choices[e.index]||'':String(e.value??'');
+    const menuValue=(type,value)=>S.boxes.wrap(type,Array.isArray(value)?S.i64.make(...value):value);
+    function initMenu(e,value,obsolete){
+        if(!value)throw S.exception('defaultValue','System.ArgumentNullException');
+        const type=S.boxes.name(value),table=S.doc.types?.$enumChoices?.[type];
+        if(!table)throw S.exception('Missing EnumField values for '+type,'System.ArgumentException');
+        const options=obsolete&&table[1]||table[0]||[];
+        e.choices=options.map(row=>row[0]);
+        e.enumOptions=options.map(row=>menuValue(type,row[1]));
+        e.value=value;
+        e.index=e.enumOptions.findIndex(entry=>S.boxes.equal(entry,value));
+        if(e.node)dirty(e);
+    }
+    const isText=e=>['TextElement','Label','Button','Toggle','DropdownField','EnumField'].includes(e.kind);
     const key=type=>short(type)?.replace(/Event(?:\x601)?$/,'');
     const inTree=(a,b)=>{for(let p=b;p;p=p.parent)if(p===a)return true;return false};
     const enabled=e=>e&&e.enabled!==false&&(!e.parent||enabled(e.parent));
-    const paintKeys=new Set(['opacity','backgroundColor','unityBackgroundImageTintColor',
+    const paintKeys=new Set(['opacity','backgroundColor','boxShadow','unityBackgroundImageTintColor',
         'scale','translate','rotate','transformOrigin']);
     const offsets=new Set(['left','top','right','bottom']);
-    // A style transition on an isolated leaf can reuse the exact layout
-    // inputs of its last visit. Absolute offsets cannot move a sibling,
-    // but can change a ScrollView's content bounds. All other changes,
-    // including class/selector edits, supersede the paint queue.
+    // Repaint requests and transforms preserve the selector tree and the
+    // measured layout. A size change must also measure any siblings whose
+    // share of a flex line can move. Stop at a fixed enclosing box. Rebuild
+    // the panel conservatively on hierarchy, selector or scrolling changes.
     function dirty(e,field){
         const panel=e?.panel;
         if(!panel||panel.dirty)return;
-        const last=e.placement;
-        if(field&&last&&last.epoch===panel.epoch&&!e.children.length&&
-            (paintKeys.has(field)||offsets.has(field)&&(e.style.position??e.raw.position)===1&&!e.parent.body)){
-            if(!panel.updates)panel.updates=new Set();
-            panel.updates.add(e);
-        }else panel.dirty=true;
+        const measure=field==='width'||field==='height'||field==='text';
+        if(!measure&&!paintKeys.has(field)&&field!=='repaint'&&
+            !(offsets.has(field)&&(e.style.position??e.raw.position)===1&&!e.parent?.body)){
+            panel.dirty=true;return;
+        }
+        if(!e.placement||e.placement.epoch!==panel.epoch){
+            // Hidden subtrees have no retained draw items. Their latest
+            // state is read when display or attachment next changes.
+            for(let z=e;z;z=z.parent)if((z.style.display??z.raw.display)===1)return;
+            panel.dirty=true;return;
+        }
+        let root=e;
+        if(measure){
+            while(root.parent&&((root.style.position??root.raw.position??0)!==1||root===e)){
+                root=root.parent;
+                if(root.list||root.body||root.row||root.entry)break;
+                if(!automatic(root,0)&&!automatic(root,1))break;
+            }
+        }
+        if(!root.parent||!root.placement||root.placement.epoch!==panel.epoch||root.body||
+            root.list||root.row||root.bar||root.entry||root.parent.body){
+            panel.dirty=true;return;
+        }
+        if(!panel.updates)panel.updates=new Map();
+        panel.updates.set(root,measure||!!panel.updates.get(root));
     }
     // Resolve inheritance at the current parent, including after reparenting.
     // An explicit Visible may override a Hidden ancestor, never display:none.
@@ -48,8 +84,10 @@ function polyToolkit(M,S){
     const {emit,pointer}=input;
     const transitions=polyPanelTransitions(M,S,read,dirty,emit,angle=>degrees(angle));
     const styles=S.doc.styleSheets?polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue):null;
+    const clips=S.doc.panelClips?polyPanelClips(M,S,dirty,read,angle=>degrees(angle)):null;
     const motion=S.doc.panelMotion?polyPanelMotion(M,S,read,dirty):null;
-    const fields=S.doc.editFields?polyTextFields(M,S,input,dirty,enabled,unit):null;
+    const fields=S.doc.editFields?polyTextFields(M,S,input,dirty,enabled,unit,validate):null;
+    const ranges=typeof polyPanelRanges==='function'?polyPanelRanges(M,S,{element,insert,remove,dirty,emit,fields,unit,setMixed,validate}):null;
     const lists=S.doc.lists?polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit):null;
     const scrollers=S.doc.scrollers?polyPanelScrollers(M,S,element,draw,dirty,enabled,emit,input):null;
     const degrees=angle=>typeof angle==='number'?angle:
@@ -69,7 +107,7 @@ function polyToolkit(M,S){
         }
         return out;
     }
-    const isLength=k=>/^(?:left|top|right|bottom|width|height|(?:min|max)(?:Width|Height)|border(?:Top|Bottom)(?:Left|Right)Radius|fontSize|flexBasis|(?:margin|padding)(?:Left|Right|Top|Bottom))$/.test(k);
+    const isLength=k=>/^(?:left|top|right|bottom|width|height|(?:min|max)(?:Width|Height)|border(?:Top|Bottom)(?:Left|Right)Radius|fontSize|letterSpacing|rowGap|columnGap|flexBasis|(?:margin|padding)(?:Left|Right|Top|Bottom))$/.test(k);
     const lengthValue=(value=0,unit=0)=>({$type:api+'Length',$struct:true,
         value:Math.fround(Math.max(-8388608,Math.min(8388608,value))),unit});
     const asLength=a=>typeof a==='number'?Number.isNaN(a)?lengthValue(0,3):lengthValue(a):lengthValue(a?.value,a?.unit);
@@ -134,6 +172,8 @@ function polyToolkit(M,S){
         if(k==='left'||k==='top')return owner.local?.[k==='left'?'x':'y']??0;
         if(k==='right')return pw-(owner.local?.x||0)-owner.bounds.width;
         if(k==='bottom')return ph-(owner.local?.y||0)-owner.bounds.height;
+        if(k==='rowGap'||k==='columnGap')return gap(owner,k==='rowGap'?1:0,[owner.bounds.width,owner.bounds.height]);
+        if(k==='letterSpacing')return size(value,dimensionStyle(owner,'fontSize',true),0);
         if(k==='fontSize')return size(value,owner.parent?number(read(owner.parent,k)):16,16);
         if(k.endsWith('Radius'))return edgeSize(owner,k,owner.bounds.width,owner.bounds.height);
         if(lower.includes(k)||upper.includes(k)){
@@ -317,14 +357,14 @@ function polyToolkit(M,S){
         if(k==='rotation')e.style.rotate=rotation(value);
         else if(k==='scale')e.style.scale=copy(value);
         else e.style.translate=translation(value);
-        dirty(e);
+        dirty(e,k==='scale'?'scale':k==='rotation'?'rotate':'translate');
     }
     function visit(e,fn){fn(e);for(const child of e.children)visit(child,fn)}
     // BaseField owns a stable label even while it is detached. Keep the
     // caption in the visual tree so UQuery, styles and bindings can reach it.
     const blankCaption='unity-base-field--no-label';
-    const familyOf=e=>e.entry?'text-field':e.kind==='Toggle'?'toggle':e.kind==='DropdownField'?'popup-field':
-        e.kind==='Slider'?'slider':e.kind==='SliderInt'?'slider-int':'';
+    const familyOf=e=>e.kind==='BaseField`1'?'base-field':e.entry?'text-field':e.kind==='Toggle'?'toggle':e.kind==='DropdownField'?'popup-field':e.kind==='EnumField'?'enum-field':
+        e.kind==='Slider'?'slider':e.kind==='SliderInt'?'slider-int':e.kind==='MinMaxSlider'?'min-max-slider':'';
     function buildField(e){
         const family=familyOf(e);
         if(!family)return;
@@ -333,7 +373,7 @@ function polyToolkit(M,S){
         if(family==='popup-field')kinds.push('base-popup-field');
         if(e.entry)kinds.push('base-text-field');
         if(slider)kinds.push('base-slider');
-        kinds.push(family);
+        if(family!=='base-field')kinds.push(family);
         for(const name of kinds)e.classes.add('unity-'+name);
         const labels=e.raw.labelClasses||['unity-label','unity-text-element',...kinds.map(n=>'unity-'+n+'__label')];
         if(slider&&!e.raw.labelClasses)labels.push('unity-base-field__label--with-dragger');
@@ -342,7 +382,7 @@ function polyToolkit(M,S){
         label.fieldOwner=e;
         // The field owns the control and its events. The child reserves the
         // input rectangle and draws the selected choice or toggle legend.
-        const caption=family==='popup-field'||family==='toggle';
+        const caption=menu(e)||family==='toggle';
         const body=e.fieldBody=element({type:api+(caption?'TextElement':'VisualElement'),
             position:1,ignore:true,classes:kinds.map(n=>'unity-'+n+'__input'),fontSize:e.raw.fontSize,color:e.raw.color},e);
         e.children.unshift(body);
@@ -352,6 +392,7 @@ function polyToolkit(M,S){
             e.children.unshift(label);
         }else e.classes.add(blankCaption);
         if(e.raw.mixed)setMixed(e,true);
+        if(ranges?.slider(e))ranges.setup(e);
     }
     function setCaption(e,text){
         const label=e.fieldLabel;
@@ -371,6 +412,7 @@ function polyToolkit(M,S){
     function setMixed(e,on){
         if(!!e.mixed===!!on)return;
         e.mixed=!!on;
+        if(e.customField?.mixed>=0&&S.overridden(e.customField.mixed,e))S.run(S.method(e.customField.mixed,e),[e]);
         if(e.entry)e.classes[on?'add':'delete']('unity-base-field__label--mixed-value');
         if(S.panelData)S.panelData.changed(e,'showMixedValue');
         dirty(e);
@@ -383,7 +425,7 @@ function polyToolkit(M,S){
         label.slot=[0,0,width,h];
         body.slot=[width,0,w-width,h];
         if(e.kind==='Toggle')body.text=(e.mixed?'—  ':e.value?'✓  ':'○  ')+e.text;
-        if(e.kind==='DropdownField')body.text=e.mixed?'—':String(e.value??'');
+        if(menu(e))body.text=e.mixed?'—':menuText(e);
     }
     // Unity assigns class IDs in the current scripting domain. Never persist
     // one in an export. Startup order and the loaded styles can change it.
@@ -462,7 +504,108 @@ function polyToolkit(M,S){
         }
         if(before!==e.classes.size)dirty(e);
     }
+    // Constructors run while detached. The base .ctor initializes the
+    // control, then game code can register listeners or create children.
+    // Keep those very instances: fields, scheduled items, manipulators and
+    // delegates may already refer to them before UXML adds its own children.
+    function restoreElement(e,raw,parent,assign){
+        if(!e?.children||!e?.classes||e.$type!==raw.type)
+            throw Error('UXML element did not initialize its base control: '+raw.type);
+        if(assign&&raw.factory&&raw.factory.type!==api+e.kind)
+            throw Error('UXML base mismatch for '+raw.type+': '+e.kind);
+        e.raw=raw;
+        if(assign&&raw.factory){
+            if(raw.name)styleId(raw.name);
+            // These assignments belong to the native base element. Keep
+            // constructor-installed callbacks and internal control objects.
+            e.name=raw.name||'';
+            for(const name of ['text','value','low','high','index','title','tooltip','usageHints','tabIndex','focusable','ignore','enabled'])
+                if(raw[name]!==undefined)e[name]=raw[name];
+            if(raw.choices)e.choices=raw.choices.slice();
+            if(e.fieldLabel){
+                if(raw.label!==undefined)setCaption(e,raw.label);
+                if(raw.mixed!==undefined)setMixed(e,raw.mixed);
+                if(e.enumOptions&&raw.enumType)initMenu(e,menuValue(raw.enumType,raw.selection),raw.includeObsolete);
+            }
+            if(raw.vector)e.image=S.decode(raw.vector);
+            if(raw.sourceImage)e.initialImage=S.decode(raw.sourceImage);
+            if(raw.uv)e.uv={x:raw.uv[0],y:raw.uv[1],width:raw.uv[2],height:raw.uv[3]};
+            if(S.panelData)S.panelData.restore(e,raw);
+            for(const [slot,saved] of raw.factory.set||[]){
+                const value=S.decode(saved);
+                if(typeof slot==='number')S.run(slot,[e,value]);
+                else S.set(e,slot,value);
+            }
+        }
+        if(assign&&raw.components)S.panelData.restoreParts(e,raw);
+        e.parent=parent;e.panel=parent?.panel||null;
+        if(!assign&&raw.name&&!e.name)e.name=raw.name;
+        for(const name of raw.classes||[])e.classes.add(name);
+        if(styles&&raw.sheets)for(const saved of raw.sheets){
+            const sheet=S.decode(saved);
+            if(sheet&&!e.sheets.includes(sheet))e.sheets.push(sheet);
+        }
+        // Merge the measured geometry for constructor-created children. A
+        // clone made inside a constructor may itself contain authored UXML.
+        // Do not synthesize missing C# children when player builds differ.
+        const initial=e.children.slice();
+        let next=0;
+        for(const child of raw.children||[]){
+            const current=initial[next];
+            if(current?.$type===child.type&&(child.generated||child.name===current.name)){
+                next++;
+                restoreElement(current,child,e,false);
+            }else if(!child.generated)e.children.push(element(child,e));
+        }
+        return e;
+    }
+    // Keep the presentation tree in the same hierarchy as the authored
+    // labels. UQuery, style changes and ordinary child traversal must all
+    // see the same VisualElement, including for a progress bar built in C#.
+    const barClass='unity-progress-bar';
+    function progressChildren(e,children){
+        e.classes.add(barClass);
+        const has=(n,s)=>n.classes?.includes(barClass+'__'+s);
+        const part=(s,extra={})=>({classes:[barClass+'__'+s],ignore:true,position:1,...extra});
+        const track=part('progress',{background:[.11,.59,.52,1]});
+        const label=part('title',{type:api+'Label',text:e.title,align:4,fontSize:16});
+        const shell=part('container',{name:barClass,children:[
+            part('background',{background:[.13,.19,.27,1],children:[track,part('title-container',{children:[label]})]})
+        ]});
+        if(!children.some(c=>has(c,'container')))children=[shell,...children];
+        return children;
+    }
+    function progressParts(e){
+        const get=(parent,cls)=>parent?.children.find(c=>c.classes.has(barClass+'__'+cls));
+        const shell=get(e,'container'),base=get(shell,'background'),fill=get(base,'progress');
+        const caption=get(base,'title-container'),label=get(caption,'title');
+        if(!fill||!label)return;
+        e.progress={shell,base,fill,caption,label};
+        shell.progressShell=base;caption.progressShell=label;base.progressOwner=e;
+        label.text=e.title;
+    }
+    function progressLayout(e,w,h){
+        if(e.progress)e.progress.shell.slot=[0,0,w,h];
+        else if(e.progressShell)e.progressShell.slot=[0,0,w,h];
+        else if(e.progressOwner){
+            const bar=e.progressOwner,{fill,caption}=bar.progress;
+            const span=bar.high-bar.low;
+            const fraction=Math.abs(span)<1e-12?1:clamp((bar.value-bar.low)/span);
+            const track=Math.max(0,Math.floor(w-2));
+            const width=fraction*track;
+            // Match AbstractProgressBar's two-pixel frame and subpixel
+            // zero threshold, including a collapsed zero progress fill.
+            fill.slot=[1,0,width<.1?0:width,h];
+            caption.slot=[0,0,w,h];
+        }
+    }
     function element(raw={},parent=null,instance=null){
+        // Headless layout previews intentionally load no executable game
+        // code. Use the measured authored hierarchy, including children
+        // captured from constructors, until a real player can hydrate it.
+        if(S.adapter?.layoutOnly&&(raw.factory||raw.components))
+            raw={...raw,type:raw.factory?.type||raw.type,factory:null,components:null};
+        if(raw.factory&&!instance)return restoreElement(S.make(raw.type,raw.factory.ctor,[]),raw,parent,true);
         if(raw.name)styleId(raw.name);
         const type=raw.type||api+'VisualElement',kind=short(type);
         const e=Object.assign(instance||{},{$type:instance?.$type||type,kind,raw,name:raw.name||'',parent,panel:parent?.panel||null,
@@ -471,7 +614,7 @@ function polyToolkit(M,S){
             low:raw.low??0,high:raw.high??1,choices:(raw.choices||[]).slice(),index:raw.index??0,
             style:Object.create(null),bounds:{x:0,y:0,width:0,height:0}});
         e.tabIndex=raw.tabIndex||0;
-        e.focusable=raw.focusable??['Button','Toggle','Slider','SliderInt','DropdownField','TextField'].includes(kind);
+        e.focusable=raw.focusable??['Button','Toggle','Slider','SliderInt','MinMaxSlider','DropdownField','EnumField','TextField'].includes(kind);
         e.tooltip=raw.tooltip||'';e.usageHints=raw.usageHints||0;
         if(raw.vector)e.image=S.decode(raw.vector);
         if(raw.sourceImage)e.initialImage=S.decode(raw.sourceImage);
@@ -481,13 +624,21 @@ function polyToolkit(M,S){
         if(scrollers)scrollers.setup(e,raw);
         if(fields?.handles(kind))fields.setup(e,raw);
         if(kind==='Button')input.setButton(e,input.clickable(null));
+        if(kind==='EnumField'){
+            e.enumOptions=[];e.value=null;e.index=-1;
+            if(raw.enumType)initMenu(e,menuValue(raw.enumType,raw.selection),raw.includeObsolete);
+        }
         if(kind==='DropdownField')e.value=raw.value??e.choices[e.index]??'';
         if(styles)styles.init(e,raw);
+        if(clips)clips.install(e);
         e.style.$owner=e;
         e.resolved={$owner:e};
         e.transform={$owner:e};
         if(S.panelData)S.panelData.restore(e,raw);
-        e.children=(raw.children||[]).map(child=>element(child,e));
+        if(raw.components){buildField(e);return restoreElement(e,raw,parent,true)}
+        const children=kind==='ProgressBar'?progressChildren(e,raw.children||[]):raw.children||[];
+        e.children=children.map(child=>element(child,e));
+        if(kind==='ProgressBar')progressParts(e);
         buildField(e);
         return e;
     }
@@ -532,7 +683,7 @@ function polyToolkit(M,S){
     // once, even if a listener reparents a sibling during dispatch.
     function panelChange(e,attach){
         const panel=e.panel;
-        if(!panel)return;
+        if(!panel||attach&&!panel.document.connected)return;
         const name=attach?'AttachToPanel':'DetachFromPanel';
         const detail=attach?{originPanel:null,destinationPanel:panel}:{originPanel:panel,destinationPanel:null};
         const recipients=[];
@@ -540,6 +691,11 @@ function polyToolkit(M,S){
             // The first style resolution belongs to the new attachment
             // even when the same selectors match after reinsertion.
             z.selectorCache=null;z.placement=null;
+            if(z.timers)for(const item of z.timers){
+                if(attach)resetTimer(item);
+                else scheduled.delete(item);
+            }
+            if(!attach&&clips)clips.release(z);
             panel.updates?.delete(z);
             if(attach&&z.styleMatches)z.styleMatches=null;
             if(z.handlers[name]?.length)recipients.push(z);
@@ -768,7 +924,7 @@ function polyToolkit(M,S){
         return !!(c?.panel&&c.$enabled&&!c.$node.dead&&S.active(c.$node)&&(!c.renderer||c.settings));
     }
     function notifyPanel(c){
-        if(!c.renderer||!c.panel||c.rebuilding||!c.root)return;
+        if(!c.panel||c.rebuilding||!c.root)return;
         const active=connected(c);
         if(active===c.connected)return;
         c.connected=active;
@@ -778,6 +934,7 @@ function polyToolkit(M,S){
             return;
         }
         panelChange(c.root,true);
+        if(!c.renderer)return;
         const current=c.root;
         // References resolve before the first UI reload notification. Keep
         // a snapshot so a callback can remove itself or retarget a reference.
@@ -788,6 +945,7 @@ function polyToolkit(M,S){
     }
     function bindTree(c,layout){
         const panel=c.panel;
+        c.connected=false;
         c.root=panel.root=element(layout.root||{rect:[0,0,panel.width,panel.height]});
         if(c.renderer){
             c.root.renderer=c;
@@ -801,8 +959,9 @@ function polyToolkit(M,S){
     function unbindTree(c,disposing){
         const panel=c.panel,root=panel.root;
         if(!root)return;
+        const attached=c.connected;
+        c.connected=false;
         if(c.renderer){
-            c.connected=false;
             if(c.references)for(const ref of [...c.references])if(ref.panelRenderer===c){
                 unloadReference(ref);
                 if(disposing)c.references.delete(ref);
@@ -810,7 +969,7 @@ function polyToolkit(M,S){
             panel.references=null;
             root.renderer=null;
         }
-        panelChange(root,false);
+        if(attached)panelChange(root,false);
         for(const item of scheduled)if(item.e.panel===panel)scheduled.delete(item);
         visit(root,transitions.detach);
         visit(root,e=>{
@@ -959,19 +1118,62 @@ function polyToolkit(M,S){
             if(e.row&&!e.clickEvent?.defaultPrevented)lists.activate(e);
             input.activate(e);
         }
-        if(event==='onValueChanged')change(e,e.kind==='DropdownField'?e.choices[args[0]]:args[0],true);
+        if(event==='onValueChanged')change(e,e.enumOptions?e.enumOptions[args[0]]:e.kind==='DropdownField'?e.choices[args[0]]:args[0],true);
+    }
+    // A field owns its validators. Mutations during a callback take effect
+    // at the next write, and nested IgnoreValidation scopes restore the
+    // previous state even when validation throws.
+    function validate(e,value){
+        const handlers=e.validators;
+        if(e.skipValidation||!handlers?.length)return value;
+        for(const callback of handlers.slice())value=S.broadcast(callback,[copy(value)]);
+        return value;
+    }
+    function fieldInput(e,child){
+        if(child&&child===e.fieldBody)return;
+        remove(e.fieldBody);
+        if(!child)child=element({type:api+'VisualElement'});
+        child.classes.add('unity-base-field__input');
+        child.focusable=true;
+        e.fieldBody=child;
+        insert(e,child,e.children.length);
+    }
+    function customValue(e,value,notify){
+        const info=e.customField;
+        const overrides=slot=>slot>=0&&S.overridden(slot,e);
+        const invoke=(slot,...args)=>S.run(S.method(slot,e),[e,...args]);
+        if(!notify){
+            e.value=copy(validate(e,value));
+            dirty(e,'repaint');
+            if(e.mixed&&overrides(info.mixed))invoke(info.mixed);
+            return;
+        }
+        if(!e.mixed&&(overrides(info.equals)?invoke(info.equals,copy(value)):S.boxes.equal(e.value,value)))return;
+        const previousValue=copy(overrides(info.before)?invoke(info.before):e.value);
+        if(overrides(info.setter))invoke(info.setter,copy(value));
+        else customValue(e,value,false);
+        setMixed(e,false);
+        if(e.panel)emit(e,'Change',{previousValue,newValue:copy(e.value),valueType:info.type},true);
+        S.panelData?.changed(e,'value');
     }
     function change(e,value,notify){
+        if(e.customField)return customValue(e,value,notify);
         if(e.entry)return fields.set(e,value,notify);
         if(e.ownerBar&&e.kind==='Slider')return scrollers.set(e.ownerBar,value,notify);
-        if(e.kind==='Slider'||e.kind==='SliderInt'){
-            value=clamp(value,Math.min(e.low,e.high),Math.max(e.low,e.high));
-            if(e.kind==='SliderInt')value=M.scalar('Round',[value]);
-        }
+        if(e.range)return ranges.set(e,value,notify);
         if(e.kind==='Toggle')value=+!!value;
         if(e.kind==='DropdownField')e.index=e.choices.indexOf(value);
-        const old=e.value;if(old===value&&!e.mixed)return;
-        if(e.mixed)setMixed(e,false);
+        const old=e.value;
+        if(e.enumOptions){
+            if(S.boxes.equal(old,value)&&!e.mixed)return;
+            e.index=e.enumOptions.findIndex(option=>S.boxes.equal(option,value));
+        }else if(old===value&&!e.mixed)return;
+        if(e.validators?.length){
+            value=validate(e,value);
+            if(e.enumOptions)e.index=e.enumOptions.findIndex(option=>S.boxes.equal(option,value));
+            if(e.kind==='DropdownField')e.index=e.choices.indexOf(value);
+        }
+        if(e.mixed&&notify)setMixed(e,false);
         e.value=value;dirty(e);
         if(notify){
             if(S.panelData)S.panelData.changed(e,'value');
@@ -979,12 +1181,12 @@ function polyToolkit(M,S){
         }
     }
     function opts(e){
-        const type=e.entry?'InputField':{Button:'Button',Slider:'Slider',SliderInt:'Slider',Toggle:'Toggle',DropdownField:'Dropdown'}[e.kind];
+        const type=e.entry?'InputField':{Button:'Button',Slider:'Slider',SliderInt:'Slider',MinMaxSlider:'Slider',Toggle:'Toggle',DropdownField:'Dropdown',EnumField:'Dropdown'}[e.kind];
         if(!type&&!e.row&&!e.manipulators?.length&&!Object.keys(e.handlers).some(name=>
             (name==='Click'||name.startsWith('Pointer')||name.startsWith('Mouse'))&&e.handlers[name].length))return null;
-        const value=e.kind==='DropdownField'?e.index:e.value;
+        const value=menu(e)?e.index:e.kind==='MinMaxSlider'?e.value.x:e.value;
         return {type:'UI.'+(type||'Button'),value,min:e.low,max:e.high,direction:e.raw.vertical?2:0,
-            whole:e.kind==='SliderInt',options:e.kind==='DropdownField'?e.choices:null,panel:unit.mesh,
+            whole:e.kind==='SliderInt',options:menu(e)?e.choices:null,panel:unit.mesh,
             fade:.075,colors:[white,[.8,1,.92,1],[.55,.96,.77,1],[.55,.56,.6,.6],white]};
     }
     const rawPart=()=>({mesh:unit.mesh,color:clear,transparent:true,overlay:true});
@@ -1010,18 +1212,7 @@ function polyToolkit(M,S){
             n.scroll.config.content=body.id;
         }
         S.ui.hydrate(n);
-        if(e.kind==='ProgressBar'){
-            const bar=(name,label=false)=>S.makeNode({name,parent:n.id,kind:'UI.Image',rect:[-.5,-.5,1,1],
-                ui:{ray:false,base:[-.5,-.5,1,1],alignment:4,toolkit:true},parts:[rawPart()],
-                label:label?{text:e.title,size:16,color:white}:null});
-            e.track=bar('Progress');e.knob=bar('Title',true);
-        }
-        if(e.kind==='Slider'||e.kind==='SliderInt'){
-            const child=(name,tint)=>S.makeNode({name,parent:n.id,kind:'UI.Image',rect:[-.5,-.5,1,1],ui:{ray:false,base:[-.5,-.5,1,1],toolkit:true},
-                parts:[{...rawPart(),color:tint}]});
-            e.track=child('Track',[.28,.37,.46,1]);
-            e.knob=child('Handle',[.3,.96,.76,1]);
-        }
+        if(e.range)ranges.draw(e,n);
         return n;
     }
     const whole=()=>({x:0,y:0,width:1,height:1});
@@ -1063,20 +1254,31 @@ function polyToolkit(M,S){
         const value=size(e.style[key]??e.raw[key],w,0);
         return Math.max(0,key.endsWith('Radius')?Math.min(value,Math.min(w,h)*.5):value);
     }
-    function roundedEdge(e,part,w,h,alpha,graphic){
+    function roundedEdge(e,part,w,h,alpha,graphic,shade){
         const n=e.node;
-        const styled=borderRadius.some(k=>e.style[k]||e.raw[k])||borderWidth.some(k=>e.style[k]||e.raw[k]);
+        const value=e.style.backgroundImage;
+        const fill=surfaces&&!graphic&&(value==null?e.raw.gradient&&surfaces.gradient(e.raw.gradient):value.gradient);
+        const gradient=fill?.stops?.length?fill:null;
+        const shadow=surfaces&&(e.style.boxShadow||e.raw.boxShadow&&surfaces.shadow(e.raw.boxShadow));
+        const drop=shadow?.color?.a>0&&(shadow.offset.x||shadow.offset.y||shadow.blurRadius||shadow.spreadRadius)?shadow:null;
+        const styled=gradient||drop||borderRadius.some(k=>e.style[k]||e.raw[k])||borderWidth.some(k=>e.style[k]||e.raw[k]);
         function clearEdge(){
             if(!e.edge)return;
             e.edge=null;n.parts.length=1;part.picture=null;n.ui.painted=false;
         }
         if(!styled||!(w>0&&h>0)){clearEdge();return}
         const widths=borderWidth.map(k=>edgeSize(e,k,w,h)),radii=borderRadius.map(k=>edgeSize(e,k,w,h));
-        if(widths.every(x=>!x)&&radii.every(x=>!x)){clearEdge();return}
+        if(!gradient&&!drop&&widths.every(x=>!x)&&radii.every(x=>!x)){clearEdge();return}
         const colors=borderColor.map(k=>{const c=e.style[k]??e.raw[k]??clear;return Array.isArray(c)?c:ar(c)});
         const uv=part.uv||[1,1,0,0];
         const signature=[w,h,...widths,...radii,...colors.flat(),...uv,...n.rect];
-        if(e.edge&&signature.every((v,i)=>v===e.edge[i])){
+        const tint=e.style.unityBackgroundImageTintColor||e.tint||e.raw.tint||white;
+        if(gradient){
+            signature.push('fill',...surfaces.signature(gradient),...shade,...(Array.isArray(tint)?tint:ar(tint)));
+            part.color=color(1,1,1,alpha);
+        }
+        if(drop)signature.push('shadow',...surfaces.signature(drop));
+        if(e.edge&&signature.length===e.edge.length&&signature.every((v,i)=>v===e.edge[i])){
             if(n.parts[1])n.parts[1].color.a=alpha;
             return;
         }
@@ -1111,11 +1313,17 @@ function polyToolkit(M,S){
             if(cross< -1e-9)batch.indices.push(i,j,k);
             else if(cross>1e-9)batch.indices.push(i,k,j);
         }
-        vertex(base,[w*.5,h*.5]);
-        for(const p of outer)vertex(base,p);
+        if(gradient){
+            base.stride=12;
+            surfaces.fill({batch:base,vertex,tri},outer,gradient,w,h,shade,tint);
+        }else{
+            vertex(base,[w*.5,h*.5]);
+            for(const p of outer)vertex(base,p);
+        }
+        if(drop)surfaces.shade({batch:edge,vertex,tri},drop.inset?inner:outer,w,h,radii,drop,[t,r,b,l]);
         for(let i=0;i<outer.length;i++){
             const j=(i+1)%outer.length,side=which[i],c=colors[side];
-            tri(base,0,i+1,j+1);
+            if(!gradient)tri(base,0,i+1,j+1);
             if(widths[side]<=0||c[3]<=0)continue;
             const a=vertex(edge,outer[i],c),d=vertex(edge,outer[j],c),g=vertex(edge,inner[j],c),f=vertex(edge,inner[i],c);
             tri(edge,a,d,g);tri(edge,a,g,f);
@@ -1207,10 +1415,10 @@ function polyToolkit(M,S){
         }
         // A handler makes a plain element pickable. It must not add a
         // button backplate under transparent custom artwork.
-        if(!shade)shade=['Button','ProgressBar','DropdownField','Toggle'].includes(e.kind)?[.13,.19,.27,1]:clear;
+        if(!shade)shade=['Button','DropdownField','EnumField','Toggle'].includes(e.kind)?[.13,.19,.27,1]:clear;
         if(!Array.isArray(shade))shade=ar(shade);
         part.color=color(shade[0],shade[1],shade[2],shade[3]*alpha);
-        roundedEdge(e,part,w,h,alpha,bg);
+        roundedEdge(e,part,w,h,alpha,bg,shade);
         if(e.edge)e.slice=null;
         else if(e.slice||bg)slicedBackground(e,part,w,h,bg);
         clipping(e,n,w);
@@ -1220,42 +1428,26 @@ function polyToolkit(M,S){
             n.label.color=color(ink[0],ink[1],ink[2],ink[3]*alpha);
             n.label.size=dimensionStyle(e,'fontSize',true)||16;
             prepareCaption(e,n,alpha);
+            if(surfaces){
+                const f=style.unityFontDefinition;
+                n.label.face=f?.font||f?.fontAsset?.panelSource||f?.fontAsset?.sourceFontFile||f?.fontAsset?.m_SourceFontFile||style.unityFont||
+                    (!f&&style.unityFont===undefined&&S.typography?.fonts[raw.panelFont])||null;
+                n.label.letterSpacing=dimensionStyle(e,'letterSpacing',true);
+            }
             const fontStyle=style.unityFontStyleAndWeight??raw.fontStyle??0;
             n.label.weight=(fontStyle&1)?700:400;n.label.italic=!!(fontStyle&2);
-            n.label.text=e.kind==='DropdownField'?String(e.value??''):e.kind==='Toggle'?(e.value?'✓  ':'○  ')+e.text:e.text;
+            n.label.text=menu(e)?menuText(e):e.kind==='Toggle'?(e.value?'✓  ':'○  ')+e.text:e.text;
         }
         if(n.control){
             if(e.kind==='Slider'||e.kind==='SliderInt')n.control.direction=raw.vertical?2:0;
             n.control.interactable=enabled(e);n.control.min=e.low;n.control.max=e.high;
-            n.control.value=e.entry?e.text:e.kind==='DropdownField'?e.index:e.value;
-            if(e.kind==='DropdownField')n.control.options=e.choices;
+            n.control.value=e.entry?e.text:menu(e)?e.index:e.kind==='MinMaxSlider'?e.value.x:e.value;
+            if(menu(e))n.control.options=e.choices;
         }
         if(e.fieldLabel)sizeField(e,w,h);
         if(e.entry)fields.paint(e,w,h,alpha,order);
         if(e.list)lists.frame(e,w,h,alpha,order);
-        if(e.kind==='ProgressBar'){
-            const amount=e.high===e.low?0:clamp((e.value-e.low)/(e.high-e.low));
-            e.track.rect=[-w/2,-h/2,w*amount,h];
-            e.track.order=order+1;e.track.parts[0].color=color(.11,.59,.52,alpha);
-            e.knob.rect=[-w/2,-h/2,w,h];e.knob.order=order+2;
-            e.knob.label.text=e.title;
-            const ink=style.color||raw.color||white;
-            const rgba=Array.isArray(ink)?ink:ar(ink);
-            e.knob.label.color=color(rgba[0],rgba[1],rgba[2],rgba[3]*alpha);
-            e.knob.label.size=number(style.fontSize??raw.fontSize)||16;
-        }else if(e.knob){
-            const t=e.high===e.low?0:clamp((e.value-e.low)/(e.high-e.low));
-            const start=e.captionPixels||0,span=w-start;
-            const k=Math.min(span,h)*.65,thick=Math.max(k*.18,1);
-            const [tw,th]=raw.vertical?[thick,h]:[span,thick];
-            e.track.p=v(start*.5,0);
-            if(n.control)n.control.track=e.track.id;
-            e.track.rect=[-tw/2,-th/2,tw,th];e.track.order=order+1;
-            e.knob.rect=[-k/2,-k/2,k,k];e.knob.order=order+2;
-            e.knob.p=raw.vertical?v(start*.5,(t-.5)*h):v(start*.5+(t-.5)*span,0);
-            S.enable(e.knob,!e.mixed&&span>0);
-            e.knob.parts[0].color.a=e.track.parts[0].color.a=alpha;
-        }
+        if(e.range)ranges.paint(e,n,w,h,alpha,order);
         return n;
     }
     // Preserve the measured Yoga result where possible. For branches with
@@ -1269,6 +1461,23 @@ function polyToolkit(M,S){
         if(a==null&&b==null&&c==null&&d==null)return raw;
         const width=extent??e.parent?.bounds.width??0;
         return [size(a,width,raw[0]),size(b,width,raw[1]),size(c,width,raw[2]),size(d,width,raw[3])];
+    }
+    const edges=['Left','Top','Right','Bottom'];
+    function contentInsets(e,width){
+        const pad=spacing(e,'padding',width);
+        return edges.map((side,i)=>{
+            const key='border'+side+'Width';
+            return pad[i]+Math.max(0,number(e.style[key]??e.raw[key]??0));
+        });
+    }
+    function gap(e,axis,dims){
+        const key=axis?'rowGap':'columnGap';
+        return Math.max(0,size(e.style[key]??e.raw[key],dims[axis],0));
+    }
+    function automatic(c,axis){
+        const value=c.style[axis?'height':'width'];
+        if(value!=null)return value.keyword===2||value.unit===2;
+        return c.raw.auto==null?!c.raw.rect?.[axis+2]:!!(c.raw.auto&(1<<axis));
     }
     const lower=['minWidth','minHeight'],upper=['maxWidth','maxHeight'];
     function constrained(e,axis,span,length){
@@ -1325,21 +1534,22 @@ function polyToolkit(M,S){
         line.size=items.reduce((size,item)=>size+item.length,0);
     }
     function flexLines(e,flow,row,extent){
-        const a=row?0:1,b=1-a,p=spacing(e,'padding',extent[0]);
+        const a=row?0:1,b=1-a,p=contentInsets(e,extent[0]);
         const spans=[Math.max(0,extent[0]-p[0]-p[2]),Math.max(0,extent[1]-p[1]-p[3])];
-        const available=spans[a];
+        const available=spans[a],between=gap(e,a,spans);
         const lines=[];
         let line;
         for(const c of flow){
-            const r=c.raw.rect||zeros,m=spacing(c,'margin'),delta=c.adjust||zeros;
+            const r=c.raw.rect||zeros,m=spacing(c,'margin',spans[0]),delta=c.adjust||zeros;
             const dims=[size(c.style.width,spans[0],r[2]+delta[2]),size(c.style.height,spans[1],r[3]+delta[3])];
             const basis=Math.max(0,size(c.style.flexBasis,available,dims[a]));
             dims[a]=constrained(c,a,available,basis);
             dims[b]=constrained(c,b,spans[b],dims[b]);
             const length=dims[a]+m[a]+m[a+2],breadth=dims[b]+m[b]+m[b+2];
-            if(!line||(e.style.flexWrap??e.raw.wrap)&&available>0&&line.size+length>available+.01){
+            if(!line||(e.style.flexWrap??e.raw.wrap)&&available>0&&line.size+between+length>available+.01){
                 line={size:0,cross:0,items:[]};lines.push(line);
             }
+            if(line.items.length)line.size+=between;
             line.items.push({c,m,length,breadth,basis});line.size+=length;
             line.cross=Math.max(line.cross,breadth);
         }
@@ -1347,40 +1557,96 @@ function polyToolkit(M,S){
     }
     function positionLines(e,row,w,h){
         if(!e.lines)return;
-        const r=e.raw,p=spacing(e,'padding',w),a=row?0:1,b=1-a,dims=[w,h];
+        const r=e.raw,p=contentInsets(e,w),a=row?0:1,b=1-a,dims=[w,h];
         const lines=flexLines(e,e.lines,row,dims);
         const span=dims[a]-p[a]-p[a+2],space=dims[b]-p[b]-p[b+2];
         const wrap=e.style.flexWrap??r.wrap;
-        const free=space-lines.reduce((n,l)=>n+l.cross,0);
+        const inside=[w-p[0]-p[2],h-p[1]-p[3]];
+        const between=gap(e,a,inside),across=gap(e,b,inside);
+        const free=space-lines.reduce((n,l)=>n+l.cross,0)-across*Math.max(0,lines.length-1);
         const reverse=(e.style.flexDirection??r.direction??0)%2===1;
         const justify=e.style.justifyContent??r.justify??0;
         const align=e.style.alignContent??r.alignContent??1;
         let cross=p[b]+(!wrap?0:align===2?free*.5:align===3?free:0);
         if((e.style.flexWrap??r.wrap)===2)lines.reverse();
         for(const line of lines){
-            distribute(line,a,Math.max(0,span));
-            const n=line.items.length,gap=span-line.size;
-            const step=justify===3&&n>1?gap/(n-1):justify===4?gap/n:justify===5?gap/(n+1):0;
-            let pos=justify===1?gap*.5:justify===2?gap:justify===4?step*.5:justify===5?step:0;
+            const n=line.items.length,reserved=between*(n-1);
+            line.size-=reserved;
+            distribute(line,a,Math.max(0,span-reserved));
+            const slack=span-reserved-line.size;
+            const step=slack<=0?0:justify===3&&n>1?slack/(n-1):justify===4?slack/n:justify===5?slack/(n+1):0;
+            let pos=justify===1?slack*.5:justify===2?slack:justify===4?step*.5:justify===5?step:0;
             const breadth=!wrap?Math.max(0,space):align===4?line.cross+Math.max(0,free)/lines.length:line.cross;
             for(const {c,m,length,breadth:itemSize} of line.items){
                 const slot=c.style.alignSelf||c.raw.self||e.style.alignItems||r.alignItems||4;
                 const point=c.slot=[0,0];
                 point[a+2]=Math.max(0,length-m[a]-m[a+2]);
-                const explicit=c.style[b?'height':'width'];
-                const stretch=slot===4&&explicit==null&&!c.raw.rect?.[b+2];
+                const stretch=slot===4&&automatic(c,b);
                 point[b+2]=constrained(c,b,space,(stretch?breadth:itemSize)-m[b]-m[b+2]);
                 point[a]=p[a]+(reverse?span-pos-length:pos)+m[a];
                 point[b]=cross+m[b]+(slot===2?.5:slot===3?1:0)*(breadth-itemSize);
-                pos+=length+step;
+                pos+=length+step+between;
             }
-            cross+=breadth;
+            cross+=breadth+across;
         }
     }
-    function reflow(e){
+    function rowHeight(item,width,estimate){
+        const source=item.raw,rect=source.rect||zeros,style=item.style;
+        const row=(style.flexDirection??source.direction??0)>=2;
+        const pad=contentInsets(item,width),oldPad=source.padding||zeros;
+        const between=gap(item,1,[width,rect[3]]);
+        let count=0;
+        let delta=pad[1]-oldPad[1],height=pad[1]+pad[3],cross=0;
+        for(const child of item.children){
+            const raw=child.raw,prior=raw.margin||zeros,original=raw.rect||zeros;
+            const current=child.style;
+            child.rowOffset=0;
+            if((current.position??raw.position)===1)continue;
+            const m=spacing(child,'margin',width);
+            const size0=original[3],h=(current.display??raw.display)===1?0:
+                constrained(child,1,rect[3],size(current.height,rect[3],size0+(child.adjust?.[3]||0)))+m[1]+m[3];
+            if((current.display??raw.display)!==1&&count++&&!row)height+=between;
+            if(!child.dynamic&&!item.lines){
+                child.rowOffset=(row?0:delta)+(m[1]-prior[1]);
+                if(!row)delta+=h-(size0+prior[1]+prior[3]);
+            }
+            if(row)cross=Math.max(cross,h);
+            else height+=h;
+        }
+        const explicit=size(style.height,rect[3],0);
+        if(explicit>0)return explicit;
+        if(!item.children.length)return rect[3]||estimate;
+        const measured=height+cross;
+        return constrained(item,1,rect[3],measured||rect[3]||estimate);
+    }
+    // Keep Unity's measured positions for unchanged trees. Reconstruct the
+    // occupied space when the displayed set changes or a template is bound
+    // at a different width. Measure auto-sized children before placing the
+    // parent. Fixed sizes, percentages and min/max constraints remain live.
+    function boundFlow(e,flow,row,r){
+        const a=row?0:1,b=1-a,p=contentInsets(e,r[2]);
+        const span=[Math.max(0,r[2]-p[0]-p[2]),Math.max(0,r[3]-p[1]-p[3])];
+        const lines=flexLines(e,flow,row,[r[2],r[3]]);
+        let main=0,cross=gap(e,b,span)*Math.max(0,lines.length-1);
+        for(const line of lines){main=Math.max(main,line.size);cross+=line.cross}
+        const extent=row?[main,cross]:[cross,main];
+        for(let i=0;i<2;i++){
+            if(!automatic(e,i)||e.row||!e.parent||e.raw.clone)continue;
+            const parent=e.parent,s=parent.style;
+            const along=((s.flexDirection??parent.raw.direction??0)>=2?0:1)===i;
+            const align=e.style.alignSelf||e.raw.self||s.alignItems||parent.raw.alignItems||4;
+            if(along?(e.style.flexGrow??e.raw.grow??0)>0:align===4)continue;
+            const wanted=extent[i]+p[i]+p[i+2];
+            e.adjust[i+2]=constrained(e,i,parent.raw.rect?.[i+2]||0,wanted)-r[i+2];
+        }
+        e.lines=flow;
+    }
+    function reflow(e,bound=false){
         const raw=e.raw,r=raw.rect||zeros,pad=spacing(e,'padding');
         const row=(e.style.flexDirection??raw.direction??0)>=2,main=row?0:1,cross=1-main;
         e.adjust=[0,0,0,0];e.slot=e.lines=null;
+        const inGrid=grid&&(e.style.display??raw.display)===2;
+        if(grid){e.gridFlow=null;e.gridMetrics=null}
         // UIElements.Image measures itself after receiving a texture. A
         // previously empty image can have one or both dimensions at zero.
         if(e.kind==='Image'&&e.image&&e.parent){
@@ -1392,13 +1658,29 @@ function polyToolkit(M,S){
                 e.adjust[k+2]=room>0?Math.min(room,dims[k]):dims[k];
             }
         }
-        if(!e.children.length)return;
+        if(!inGrid&&!e.children.length)return;
         const flow=[];
+        bound=bound||!!e.row;
+        let changed=false;
         for(const c of e.children){
-            reflow(c);
-            if((c.style.display??c.raw.display)!==1&&(c.style.position??c.raw.position??0)!==1)flow.push(c);
+            reflow(c,bound);
+            const visible=(c.style.display??c.raw.display)!==1;
+            if((c.style.position??c.raw.position??0)===1)continue;
+            if(visible)flow.push(c);
+            if(visible===(c.raw.display===1)||visible&&(c.adjust[2]||c.adjust[3]))changed=true;
         }
-        if(e.kind==='ScrollView'||e.list||!flow.length)return;
+        if(e.kind==='ScrollView'||e.list)return;
+        if(inGrid){
+            e.gridFlow=flow;
+            grid.compute(e,size(e.style.width,r[2],r[2]),size(e.style.height,r[3],r[3]),false);
+            return;
+        }
+        if(!e.body&&!e.fieldBody&&((bound||changed)&&raw.auto!=null||
+           flow.length&&[e.style.rowGap,e.style.columnGap].some(n=>n!=null&&n!==0))){
+            boundFlow(e,flow,row,r);
+            return;
+        }
+        if(!flow.length)return;
         const extent=[0,0],added=[0,0];
         let flexible=0,extra=0;
         for(const c of flow){
@@ -1459,14 +1741,27 @@ function polyToolkit(M,S){
         if(partial){
             const queued=panel.updates;
             panel.updates=null;
-            for(const e of queued){
+            // Measure before placing so a queued ancestor can draw all of
+            // its descendants once, regardless of notification order.
+            for(const [e,measure] of queued){
                 const r=e.placement;
-                if(e.panel!==panel||!r||r.epoch!==panel.epoch||e.children.length||!e.node){
-                    panel.dirty=true;
-                    break;
+                if(e.panel!==panel||!r||r.epoch!==panel.epoch||!e.node){
+                    panel.dirty=true;return;
                 }
+                if(measure){
+                    const {slot,adjust}=e;
+                    reflow(e,r.bound);
+                    e.slot=slot;e.adjust=adjust;
+                }
+            }
+            for(const e of queued.keys()){
+                let p=e.parent;
+                while(p&&!queued.has(p))p=p.parent;
+                if(p)continue;
+                const r=e.placement;
                 order=r.order;
-                place(e,r.parent,r.pw,r.ph,r.ox,r.oy,r.alpha,r.dx,r.dy);
+                place(e,r.parent,r.pw,r.ph,r.ox,r.oy,r.alpha,r.dx,r.dy,r.stretch);
+                if(panel.dirty)return;
             }
             return;
         }
@@ -1501,36 +1796,65 @@ function polyToolkit(M,S){
         if(styles)styles.tree(c.root);
         reflow(c.root);
         order=(doc.display?10000000:10000)+Math.round(c.order)*1024;
+        if(surfaces)surfaces.stack(c.root,order+4);
         function place(e,parent,pw,ph,ox,oy,alpha,dx,dy,stretch=false){
             const raw=e.raw,style=e.style,rect=raw.rect||zeros;
-            if((style.display??raw.display)===1){if(e.node){S.enable(e.node,false);visit(e,input.detach)}return}
+            if((style.display??raw.display)===1){
+                if(e.node?.on){
+                    S.enable(e.node,false);visit(e,input.detach);
+                    if(clips)visit(e,clips.release);
+                }
+                return;
+            }
+            if(clips)clips.layout(e);
             const hidden=visibility(e)===1;
             if(hidden)input.detach(e);
             // The epoch also invalidates hidden descendants and recycled
             // list rows that are skipped during a later full layout.
-            if(!partial&&e.parent&&!e.children.length&&!e.body&&!e.row&&!e.bar&&!e.entry&&!e.list&&
-                !e.generate&&!e.paint&&(e.kind==='VisualElement'||e.kind==='Image'||e.kind==='Label')){
-                e.placement={epoch:panel.epoch,parent,pw,ph,ox,oy,alpha,dx,dy,order};
+            if(e.parent){
+                const last=e.placement||(e.placement={});
+                last.epoch=panel.epoch;last.parent=parent;last.pw=pw;last.ph=ph;
+                last.ox=ox;last.oy=oy;last.alpha=alpha;last.dx=dx;last.dy=dy;
+                last.order=order;last.stretch=stretch;last.bound=!!e.row||!!e.parent.placement?.bound;
             }
             if(e.appliedFrame==null)e.appliedFrame=S.time.frameCount;
             const adjust=e.adjust||zeros;
-            const w=e.row?pw-(e.row.view.scrolling?.gutter||0):e.slot?.[2]??constrained(e,0,pw,size(style.width,pw,stretch?pw:(rect[2]||adjust[2]?rect[2]:pw)+adjust[2]));
-            const h=e.row?e.row.height:e.slot?.[3]??constrained(e,1,ph,size(style.height,ph,stretch?ph:(rect[3]||(isText(e)||e.entry?(raw.fontSize||16)*1.6:0))+adjust[3]));
+            const anchors=(style.position??raw.position)===1?raw.anchors:null;
+            const inset=e.row?.view.list.inset||zeros;
+            const w=e.row?Math.max(0,pw-(e.row.view.scrolling?.gutter||0)-inset[0]-inset[1]):e.slot?.[2]??constrained(e,0,pw,size(style.width??anchors?.width,pw,stretch?pw:(rect[2]||adjust[2]?rect[2]:pw)+adjust[2]));
+            const h=e.row?e.row.height:e.slot?.[3]??constrained(e,1,ph,size(style.height??anchors?.height,ph,stretch?ph:(rect[3]||(isText(e)||e.entry?(raw.fontSize||16)*1.6:0))+adjust[3]));
             const trans=style.translate,xform=raw.translate||zeros;
             const tx=trans?size(trans.x,w,0):xform[0],ty=trans?size(trans.y,h,0):xform[1];
-            const x=e.row?tx:size(style.left,pw,style.right!=null?pw-w-size(style.right,pw,0):dx+adjust[0])+tx;
-            const y=e.row?e.row.top+ty:size(style.top,ph,style.bottom!=null?ph-h-size(style.bottom,ph,0):dy+adjust[1])+ty;
+            const right=style.right??anchors?.right,bottom=style.bottom??anchors?.bottom;
+            let x=dx+adjust[0],y=dy+adjust[1]+(e.rowOffset||0);
+            if(e.row){x=inset[0];y=e.row.top}
+            else if(style.left!=null||style.top!=null||right!=null||bottom!=null||anchors){
+                if((style.position??raw.position)===0&&e.parent){
+                    // A relative inset moves an element from its flex slot.
+                    // Insets on an authored rect have already been applied.
+                    const prior=e.slot||e.dynamic?zeros:raw.relativeOffset||zeros;
+                    const sides=contentInsets(e.parent,e.parent.parent?.bounds.width??pw);
+                    const width=Math.max(0,pw-sides[0]-sides[2]),height=Math.max(0,ph-sides[1]-sides[3]);
+                    if(style.left!=null||right!=null)x+=size(style.left,width,-size(right,width,0))-prior[0];
+                    if(style.top!=null||bottom!=null)y+=size(style.top,height,-size(bottom,height,0))-prior[1];
+                }else{
+                    x=size(style.left??anchors?.left,pw,right!=null?pw-w-size(right,pw,0):x);
+                    y=size(style.top??anchors?.top,ph,bottom!=null?ph-h-size(bottom,ph,0):y);
+                }
+            }
+            x+=tx;y+=ty;
             const opacity=alpha*clamp(number(style.opacity??raw.opacity??1));
             e.bounds={x:ox+x,y:oy+y,width:w,height:h};e.local={x:x-tx,y:y-ty,width:w,height:h};
             const ink=hidden?0:opacity;
-            const node=paint(e,parent,w,h,ink,order+=4);
+            order=e.stackOrder??order+4;
+            const node=paint(e,parent,w,h,ink,order);
             node.visible=!hidden;
             if(node.control&&hidden)node.control.interactable=false;
             if(e.bar){scrollers.paint(e,w,h,ink,order+1);order+=4}
             if(painter){
                 const image=style.backgroundImage??e.image;
                 const vector=image?.$type===api+'VectorImage'?image:image?.vectorImage;
-                if(e.generate||e.paint||vector)painter.render(e,w,h,ink,order+1,vector);
+                if(e.generate||e.paint||vector||painter.meshes||node.label?.face||node.label?.letterSpacing)painter.render(e,w,h,ink,order+1,vector);
             }
             node.p=v(x+w*.5-pw*.5,ph*.5-y-h*.5,number(trans?.z??xform[2]));
             const zoom=style.scale??raw.scale??[1,1,1],a=Array.isArray(zoom)?zoom:ar(zoom);
@@ -1542,25 +1866,40 @@ function polyToolkit(M,S){
                 node.p=add(node.p,sub(offset,rotate(node.q,M.mul(node.s,offset))));
             }
             S.enable(node,!hidden||e.children.length>0);
-            if(e.list&&lists.update(e,h)&&styles)for(const item of e.children)styles.tree(item);
-            if(e.list&&e.scrolling)e.scrolling.gutter=scrollers.gutter(e,w,h);
+            // Static list controls and the scrolling rows share a visual
+            // tree, but only rows live beneath the clipped viewport.
+            const innerHeight=e.list?lists.controls.measure(e,w,h,rowHeight):h;
+            if(e.list&&lists.update(e,innerHeight))for(const item of e.children){
+                if(styles)styles.tree(item);
+                reflow(item);
+            }
+            if(e.list&&e.scrolling)e.scrolling.gutter=scrollers.gutter(e,w,innerHeight);
+            if(e.list){
+                const [left=0,right=0]=e.list.inset||zeros;
+                lists.measureRows(e,rowHeight,Math.max(0,w-left-right-(e.scrolling?.gutter||0)));
+            }
             const mode=e.mode??raw.mode??0;
             const row=e.body?mode===1:(style.flexDirection??raw.direction??0)>=2;
             const pad=spacing(e,'padding',w);
-            positionLines(e,row,w,h);
+            if(e.gridFlow)grid.compute(e,w,h,true);
+            else positionLines(e,row,w,h);
             if(e.fieldLabel){
                 const width=e.captionPixels||0;
                 e.fieldLabel.slot=[0,0,width,h];
                 e.fieldBody.slot=[width,0,w-width,h];
             }
+            if(e.list)lists.controls.arrange(e,w,h);
+            if(e.progress||e.progressShell||e.progressOwner)progressLayout(e,w,h);
             let cursor=pad[row?0:1];
             for(const child of e.children){
+                if(child.listPart==='foot'&&e.list?.collapsed)continue;
                 const item=child.raw,r=item.rect||zeros,m=spacing(child,'margin',w);
                 const flow=child.dynamic&&(child.style.position??item.position??0)!==1;
                 const anchor=flow&&item.clone;
                 const x0=child.slot?child.slot[0]:flow?(row?cursor:pad[0])+m[0]:r[0];
                 const y0=child.slot?child.slot[1]:flow?(row?pad[1]:cursor)+m[1]:r[1];
-                place(child,e.body||node,w,h,e.bounds.x,e.bounds.y,opacity,x0,y0);
+                if(child.listPart)place(child,node,w,h,e.bounds.x,e.bounds.y,opacity,x0,y0);
+                else place(child,e.body||node,w,innerHeight,e.bounds.x,e.bounds.y+(e.list?.top||0),opacity,x0,y0);
                 if((child.style.display??item.display)!==1&&(child.style.position??item.position??0)!==1){
                     const base=child.local||zeros;
                     const extent=anchor&&!(row?base.width:base.height)?Math.max(0,...child.children.map(z=>row?z.bounds.width:z.bounds.height)):0;
@@ -1570,13 +1909,13 @@ function polyToolkit(M,S){
             if(e.body){
                 const t=e.body,scroll=node.scroll;
                 scroll.horizontal=mode!==0;scroll.vertical=mode!==1;
-                let cw=w,ch=Math.max(h,e.list?.bodyHeight||0);
-                for(const child of e.children)if(child.node?.active&&child.local){
+                let cw=w,ch=Math.max(innerHeight,e.list?.bodyHeight||0);
+                for(const child of e.children)if(!child.listPart&&child.node?.active&&child.local){
                     cw=Math.max(cw,child.local.x+child.local.width);
                     ch=Math.max(ch,child.local.y+child.local.height);
                 }
                 if(e.scrolling){
-                    scrollers.layout(e,w,h,cw,ch,ink,order+1);
+                    scrollers.layout(e,w,innerHeight,cw,ch,ink,order+1);
                     order+=4;
                     return;
                 }
@@ -1593,10 +1932,8 @@ function polyToolkit(M,S){
         if(lists)lists.tick();
         for(const panel of panels){
             const c=panel.document;
-            if(c.renderer){
-                if(c.root?.released&&connected(c))replaceTree(c,c.asset,true);
-                notifyPanel(c);
-            }
+            if(c.renderer&&c.root?.released&&connected(c))replaceTree(c,c.asset,true);
+            notifyPanel(c);
             const visible=connected(c)&&!!c.root;
             if(visible&&styles)styles.pointers(panel);
             if(visible&&!panel.dirty&&panel.updates?.size)layout(panel,true);
@@ -1617,6 +1954,8 @@ function polyToolkit(M,S){
         if(k==='backgroundColor'||k==='color')return color(...(k==='color'?raw.color||white:raw.background||clear));
         if(k==='textShadow')return shadowValue(raw.textShadow);
         if(k==='unityTextOutlineColor')return color(...(raw.unityTextOutlineColor||clear));
+        if(surfaces&&(k==='boxShadow'||k==='unityFontDefinition'||k==='unityFont'||k==='backgroundImage'))
+            return surfaces.properties(e,k)??(k==='backgroundImage'?background():null);
         if(k==='backgroundImage')return raw.graphic||null;
         if(k==='flexWrap')return raw.wrap??0;
         if(k.startsWith('border')&&k.endsWith('Color'))return color(...(raw[k]||clear));
@@ -1638,21 +1977,89 @@ function polyToolkit(M,S){
         return raw[k]??0;
     }
     const write=transitions.write;
+    // UI Toolkit uses a panel clock in whole milliseconds, independent of
+    // Time.timeScale. A newly attached item starts a fresh delay. Detaching
+    // an element suspends the schedule without changing isActive.
+    const nowMs=()=>Math.trunc(S.realtime()*1000+1e-7);
+    function resetTimer(item){
+        item.start=nowMs();
+        item.generation++;
+        scheduled.add(item);
+    }
+    function activate(item,active){
+        if(active===item.active)return;
+        item.active=active;
+        const e=item.e;
+        if(!active){
+            scheduled.delete(item);
+            e.timers?.delete(item);
+            return;
+        }
+        (e.timers||(e.timers=new Set())).add(item);
+        if(e.panel?.document.connected)resetTimer(item);
+    }
     function schedule(e,fn){
-        const item={e,fn,at:S.time.unscaledTime,active:true};scheduled.add(item);return item;
+        const item={$type:api+'IVisualElementScheduledItem',e,fn,delay:0,interval:0,
+            start:nowMs(),active:false,generation:0,once:true,until:null,end:0};
+        activate(item,true);
+        return item;
+    }
+    function timerState(name,x,a,b){
+        if(name==='get_now')return x.now||0;
+        if(name==='get_start')return x.start||0;
+        if(name==='get_deltaTime')return (x.now||0)-(x.start||0);
+        if(name==='GetHashCode'){
+            let value=540054806;
+            for(const n of [x.start||0,x.now||0,(x.now||0)-(x.start||0)])
+                value=(Math.imul(value,-1521134295)+(n^Math.floor(n/4294967296)))|0;
+            return value;
+        }
+        if(name==='Equals'){b=a?.$box?a.value:a;a=x}
+        const same=b?.$type===api+'TimerState'&&(a.start||0)===(b.start||0)&&(a.now||0)===(b.now||0);
+        return +(name==='op_Inequality'?!same:same);
+    }
+    function timerCall(name,x,a){
+        const value=a?.$i64?S.i64.value(a):a;
+        switch(name){
+            case 'get_element':return x.e;
+            case 'Pause':return activate(x,false);
+            case 'Resume':return activate(x,true);
+            case 'get_isActive':return +x.active;
+            case 'Every':x.interval=value;x.once=false;break;
+            case 'ForDuration':x.end=x.start+value;break;
+            case 'Until':x.until=a;x.once=false;break;
+            case 'StartingIn':x.delay=value;break;
+            case 'ExecuteLater':
+                activate(x,true);
+                x.start=nowMs();x.delay=value;return;
+            default:throw Error('Unknown schedule operation '+name);
+        }
+        return x;
+    }
+    function timers(){
+        if(!scheduled.size)return;
+        // Keep updates transactional. Newly scheduled items (including a
+        // paused item resumed by a peer) first execute on the next pass.
+        const pending=Array.from(scheduled,item=>[item,item.generation]);
+        for(const [item,version] of pending){
+            if(!item.active||item.generation!==version||!scheduled.has(item)||!item.e.panel?.shown)continue;
+            const now=nowMs();
+            let stop=false;
+            if(now-item.delay>=item.start){
+                const start=item.start;
+                S.broadcast(item.fn,[{$type:api+'TimerState',$struct:true,start,now,deltaTime:now-start}]);
+                item.start=now;
+                item.delay=item.interval;
+                stop=item.once||!!(item.until&&S.broadcast(item.until,[]));
+            }
+            if(stop||item.end>0&&now>item.end)activate(item,false);
+        }
     }
     function tick(){
         input.tick();
         if(motion)motion.tick();
-        const now=S.time.unscaledTime;
-        for(const item of Array.from(scheduled)){
-            if(!item.active||item.at>now||!item.e.panel?.shown)continue;
-            if((item.end!=null&&now>=item.end)||(item.until&&S.broadcast(item.until,[]))){item.active=false;scheduled.delete(item);continue}
-            if(item.interval!=null)item.at=now+item.interval;else{item.active=false;scheduled.delete(item)}
-            const stamp=Math.floor(now*1000);
-            S.broadcast(item.fn,[{$type:api+'TimerState',now:stamp,deltaTime:stamp-(item.previous??stamp)}]);
-            item.previous=stamp;
-        }
+        if(clips)clips.tick();
+        timers();
         transitions.tick();
         refresh();
     }
@@ -1780,11 +2187,53 @@ function polyToolkit(M,S){
         }
         if(panel.root)pick(panel.root);if(all)all.reverse();return found;
     }
-    function events(e,event,fn,remove=false,trickle=false,user=false,arg=null,once=false,valueType=null){
+    // Shared callback definitions have identity. Registering one twice is
+    // different from local RegisterCallback, which replaces the user data
+    // of an existing subscription with the same delegate and phase.
+    const definition=api+'EventCallbackDefinition';
+    function eventDefinition(kind,x,name,args,generic,param,valueType,set){
+        const [a,b,c]=args;
+        if(kind==='EventArg')return {$type:api+'EventArg`1'};
+        if(kind==='EventArg`1'){
+            if(name==='Unregister')return +!!a.eventArgs?.delete(x);
+            if(!a.eventArgs)a.eventArgs=new Map();
+            if(a.eventArgs.has(x))throw S.exception('Event argument already registered','System.InvalidOperationException');
+            a.eventArgs.set(x,M.copy(S.get(b)));
+            return;
+        }
+        if(kind==='EventCallback'){
+            const parameter=args.length===3?b:null;
+            const self=param===api+'EventCallback`2'&&!parameter;
+            const flags=parameter?c:b;
+            const token={fn:a,event:key(generic),self,parameter,valueType,flags};
+            return {$type:definition+(self?'`1':''),$struct:true,token};
+        }
+        if(name==='As'||name==='op_Implicit')return {$type:definition+'`1',$struct:true,token:(name==='As'?x:a).token};
+        if(name==='.ctor'){
+            const array=S.get(a);
+            const defs=Array.isArray(array)?array:array.values.slice(array.first,array.first+array.length);
+            return set({$type:api+kind,$struct:true,defs:defs.map(d=>d.token)});
+        }
+        const defs=x.defs||[x.token];
+        if(name==='IsRegistered')return +(defs.length>0&&defs.every(token=>a.handlers[token.event]?.some(h=>h.token===token)));
+        for(const token of defs){
+            const {fn,event,self,parameter,flags}=token;
+            const h=a.handlers[event]||(a.handlers[event]=[]);
+            if(name==='Unregister'){
+                const index=h.findIndex(entry=>entry.token===token);
+                if(index!==-1)h.splice(index,1);
+            }else{
+                h.push({token,fn,trickle:!!(flags&1),includeDisabled:!!(flags&2),once:!!(flags&4),removable:!!(flags&8),
+                    user:self||!!parameter,arg:self?a:null,parameter,valueType:token.valueType});
+            }
+        }
+        interactive(a);
+    }
+    function events(e,event,fn,remove=false,trickle=false,user=false,arg=null,once=false,valueType=null,flags=0){
         const handlers=e.handlers[event]||(e.handlers[event]=[]);
-        const index=handlers.findIndex(entry=>fn.id===entry.fn.id&&fn.receiver===entry.fn.receiver&&entry.trickle===trickle&&entry.valueType===valueType);
+        const index=handlers.findIndex(entry=>!entry.token&&fn.id===entry.fn.id&&fn.receiver===entry.fn.receiver&&entry.trickle===trickle&&entry.valueType===valueType);
         if(remove){if(index!==-1)handlers.splice(index,1)}
-        else if(index<0)handlers.push({fn,trickle,user,arg,once,valueType});
+        else if(index<0)handlers.push({fn,trickle,user,arg,once:once||!!(flags&4),includeDisabled:!!(flags&2),removable:!!(flags&8),valueType});
         else if(user)handlers[index].arg=arg;
         interactive(e);
     }
@@ -1800,7 +2249,7 @@ function polyToolkit(M,S){
                 const c=S.ui.attachControl(n,target);
                 c.target=n.id;c.element=e;
             }
-            if(!e.entry&&!e.list&&!e.row&&!['Button','Toggle','DropdownField','Slider','SliderInt','ScrollView'].includes(e.kind))
+            if(!e.entry&&!e.list&&!e.row&&!['Button','Toggle','DropdownField','EnumField','Slider','SliderInt','MinMaxSlider','ScrollView'].includes(e.kind))
                 S.ui.target(n,!!target&&!e.ignore);
         }
         dirty(e);
@@ -1808,8 +2257,24 @@ function polyToolkit(M,S){
     function call(type,name,target,args,generic,param,eventValue){
         const kind=short(type),x=S.get(target),[a,b,c,d]=args,k=name.slice(4),get=name.startsWith('get_');
         const set=value=>{if(target?.$ref)S.write(target,value);return value};
+        if(name==='SendEvent'&&(kind==='IEventHandler'||kind==='CallbackEventHandler'))return input.send(x,a);
+        if(name==='GetPooled'||name==='.ctor'&&['NavigationMoveEvent','NavigationSubmitEvent','NavigationCancelEvent','ClickEvent','ChangeEvent`1'].includes(kind)){
+            const inherited=['EventBase`1','NavigationEventBase`1','KeyboardEventBase`1'].includes(kind);
+            const created=input.pooled(inherited?short(generic):kind,inherited?eventValue:generic,args);
+            if(name==='.ctor'&&x)return Object.assign(x,created);
+            return created;
+        }
+        if(kind==='EventBase`1'||kind==='NavigationEventBase`1'||kind==='KeyboardEventBase`1'||kind==='NavigationMoveEvent')
+            return input.call(kind,name,x,args,param);
+        if(kind==='UIAnimationClip'&&name==='.ctor')return {$asset:true,$type:type,length:0,tracks:[],name:''};
+        if(grid?.types.has(kind))return grid.call(kind,name,x,a,b,param,set);
+        if(surfaces?.types.has(kind))return surfaces.call(kind,name,x,a,b,param,set);
         if(kind==='UniqueStyleString')return unique(name,x,args,set);
-        if(kind==='FillGradient'||kind==='VectorImage'||kind==='MeshGenerationContext'||kind==='MeshWriteData'||kind==='Painter2D')return painter.call(kind,name,x,args);
+        if(kind==='FillGradient'||kind==='VectorImage'||kind==='MeshGenerationContext'||kind==='MeshWriteData'||
+            kind==='Painter2D'||kind==='Vertex'||kind==='UIMesh'||kind==='TempMeshAllocator'||kind==='MeshModificationContext'||
+            kind==='DrawData'||kind==='DrawDataEnumerable'||kind==='DrawDataEnumerator')return painter.call(kind,name,x,args,set,generic);
+        if(name==='AddMeshModifier'||name==='RemoveMeshModifier'||name==='ClearMeshModifiers')
+            return painter.meshes.register(x,name,args,dirty);
         if(styles&&(name==='get_customStyle'||kind==='ICustomStyle'||kind==='CustomStyleProperty`1'))
             return styles.custom(kind,name,x,args,generic,param,eventValue,set);
         if(kind==='PanelChangedEventBase`1'||kind==='AttachToPanelEvent'||kind==='DetachFromPanelEvent')return x[k]??null;
@@ -1845,6 +2310,7 @@ function polyToolkit(M,S){
         if(kind==='UIDocument'){
             if(name==='set_visualTreeAsset'||name==='set_panelSettings')return renderCall(name,x,a,param);
             if(name==='get_rootVisualElement')return x.root;
+            if(name==='get_runtimePanel')return connected(x)&&x.settings?x.panel:null;
             if(name==='get_panelSettings')return x.settings;
             if(name==='get_visualTreeAsset')return x.asset;
             if(name==='get_sortingOrder')return x.order;
@@ -1907,8 +2373,22 @@ function polyToolkit(M,S){
         }
         if(kind==='IStyle'||kind==='IResolvedStyle'){
             const owner=x.$owner;
+            if(clips&&(k.startsWith('animation')||k==='unityAnimationClip'))
+                return clips.style(owner,k,get,kind==='IResolvedStyle',a);
             if(k==='translate'||k==='scale'||k==='rotate')return motionStyle(owner,k,get,kind==='IResolvedStyle',a);
+            if(grid?.properties.has(k))return grid.style(owner,k,kind==='IResolvedStyle',get,a);
             if(get&&isLength(k))return dimensionStyle(owner,k,kind==='IResolvedStyle');
+            if(get&&surfaces&&['boxShadow','unityFontDefinition','backgroundImage','unityFont','zIndex'].includes(k)){
+                const resolved=kind==='IResolvedStyle';
+                let value=resolved?read(owner,k):Object.prototype.hasOwnProperty.call(owner.style,k)?owner.style[k]:null;
+                if(k==='zIndex'&&resolved&&owner.style.zIndex==null&&owner.raw.zIndex==null)value={keyword:2};
+                const keyword=value==null?1:value.keyword||0;
+                const type={boxShadow:'StyleBoxShadow',unityFontDefinition:'StyleFontDefinition',
+                    backgroundImage:'StyleBackground',unityFont:'StyleFont',zIndex:'StyleInt'}[k];
+                if(keyword)value=type==='StyleInt'?0:surfaces.emptyValue(type).value;
+                if(resolved&&type!=='StyleInt')return copy(value);
+                return {$type:api+type,$struct:true,$style:true,keyword,value:copy(value)};
+            }
             if(get&&k==='textShadow'&&kind==='IStyle'){
                 const value=owner.style.textShadow,inline=Object.prototype.hasOwnProperty.call(owner.style,k);
                 return {$type:api+'StyleTextShadow',$style:true,$struct:true,value:inline&&value?copy(value):plainShadow(),keyword:inline&&value?0:1};
@@ -1960,7 +2440,14 @@ function polyToolkit(M,S){
             x[k]=copy(a);return;
         }
         if(kind==='ITransform')return transform(x.$owner,name,k,a);
+        if(kind==='IRuntimePanel'){
+            if(k==='panelSettings')return x.document.settings;
+            if(get)return x.selectable||null;
+            x.selectable=a;
+            return;
+        }
         if(kind==='IPanel'){
+            if(k==='focusController')return input.controller(x);
             if(name==='Pick')return findAt(x,a);
             if(name==='PickAll'){if(b)b.length=0;return findAt(x,a,b)}
             if(k==='contextType')return 0;
@@ -1975,13 +2462,30 @@ function polyToolkit(M,S){
         if(name==='get_resourcesReleased')return +!!x.released;
         if(name==='ReleaseResources'){
             if(x.released)return;
-            visit(x,e=>{e.released=true;input.detach(e);if(motion)motion.release(e)});
+            visit(x,e=>{e.released=true;if(e.parts)S.panelData.releaseParts(e);input.detach(e);if(motion)motion.release(e)});
             for(const item of scheduled)if(item.e.released)scheduled.delete(item);
             return;
         }
         if(kind==='RuntimePanelUtils'){
-            const xy=name==='ScreenToPanel'?b:S.call('Camera','WorldToScreenPoint',c,[b]);
-            return v2(xy.x*a.width/S.call('Screen','get_width',null,[]),xy.y*a.height/S.call('Screen','get_height',null,[]));
+            const w=S.call('Screen','get_width',null,[]),h=S.call('Screen','get_height',null,[]);
+            const map=(x,y)=>v2(x*a.width/w,y*a.height/h);
+            // ScreenToPanel accepts a top-left origin. WorldToScreenPoint
+            // uses Unity's lower-left origin, including for cameras with a
+            // partial viewport. Flip the projected position exactly once.
+            if(name==='ScreenToPanel')return map(b.x,b.y);
+            const rectangle=name==='CameraTransformWorldToPanelRect',camera=rectangle?d:c;
+            const project=p=>{
+                const pixel=S.call('Camera','WorldToScreenPoint',camera,[p]);
+                return map(pixel.x,h-pixel.y);
+            };
+            const start=project(b);
+            if(!rectangle)return start;
+            // Project both corners. Perspective, camera roll and an
+            // off-axis projection all affect the signed result.
+            const view=S.call('Camera','get_worldToCameraMatrix',camera,[]);
+            const delta=S.values.call('Matrix4x4','MultiplyVector',view,[v(c.x,-c.y,0)]);
+            const end=project(add(b,delta));
+            return {x:start.x,y:start.y,width:end.x-start.x,height:end.y-start.y};
         }
         if(kind==='VisualElementExtensions'||kind==='VisualElementTransformExtensions'){
             if(name==='StretchToParentSize'){write(a,'width',{value:100,unit:1});write(a,'height',{value:100,unit:1});return}
@@ -1994,25 +2498,64 @@ function polyToolkit(M,S){
         }
         if(['PointerManipulator','MouseManipulator','ManipulatorActivationFilter','MouseEventBase`1','IMouseEvent',
             'Clickable','Manipulator','IManipulator','Focusable','FocusController','PointerCaptureHelper','EventBase',
-            'IPointerEvent','PointerEventBase`1','PointerCaptureEventBase`1','FocusEventBase`1','TimerState'].includes(kind)||
+            'IPointerEvent','PointerEventBase`1','PointerCaptureEventBase`1','FocusEventBase`1'].includes(kind)||
             kind==='VisualElement'&&['get_focusController','get_canGrabFocus','Focus'].includes(name))
             return input.call(kind,name,x,args,param);
-        if(kind==='INotifyValueChangedExtensions'){events(a,'Change',b,name.startsWith('Unregister'));return 1}
+        if(kind==='TimerState')return timerState(name,x,a,b);
+        if(kind==='INotifyValueChangedExtensions'){events(a,'Change',b,name.startsWith('Unregister'),false,false,null,false,generic||null);return 1}
         if(kind==='EventCallback`1'||kind==='EventCallback`2'){
             if(name==='.ctor')return {id:b,receiver:a,args:kind.endsWith('2')?2:1};
             return S.broadcast(x,args);
         }
+        if(kind==='EventCallback'||kind.startsWith('EventCallbackDefinition')||kind.startsWith('EventCallbackGroup')||kind==='EventArg'||kind==='EventArg`1')
+            return eventDefinition(kind,x,name,args,generic,param,eventValue,set);
         if(kind==='CallbackEventHandler'){
+            if(name==='UnregisterAllRemovableCallbacks'){
+                for(const event of Object.keys(x.handlers))
+                    x.handlers[event]=x.handlers[event].filter(v=>!v.removable);
+                interactive(x);
+                return;
+            }
             const user=param===api+'EventCallback`2'&&name!=='UnregisterCallback';
-            return events(x,key(generic),a,name==='UnregisterCallback',!!(user?c:b),user,b,name==='RegisterCallbackOnce',eventValue);
+            const flags=user?c:b;
+            return events(x,key(generic),a,name==='UnregisterCallback',!!(flags&1),user,b,name==='RegisterCallbackOnce',eventValue,flags);
         }
         if(kind==='InputEvent')return x[k];
+        if(kind==='BaseField`1+IgnoreValidationScope'&&name==='Dispose'){
+            if(x?.field)x.field.skipValidation=x.previous;
+            return;
+        }
+        if(kind==='BaseField`1'||kind==='AbstractBaseField'){
+            switch(name){
+                case 'add_onValidateValue':if(a)(x.validators||(x.validators=[])).push(a);return;
+                case 'remove_onValidateValue':{
+                    const idx=x.validators?.findIndex(fn=>S.delegateCall('op_Equality',null,[fn,a]))??-1;
+                    if(idx>=0)x.validators.splice(idx,1);
+                    return;
+                }
+                case 'get_rawValue':case 'GetValueBeforeChange':return copy(x.value);
+                case 'set_rawValue':x.value=copy(a);return;
+                case 'EqualsCurrentValue':return +S.boxes.equal(x.value,a);
+                case 'get_isValidationIgnored':return +!!x.skipValidation;
+                case 'ValidatedValue':return validate(x,a);
+                case 'IgnoreValidation':{
+                    const previous=!!x.skipValidation;
+                    x.skipValidation=true;
+                    return {$struct:true,$type:api+'BaseField`1+IgnoreValidationScope',field:x,previous};
+                }
+                case 'UpdateMixedValueContent':throw S.exception('Override UpdateMixedValueContent in a custom field','System.NotImplementedException');
+            }
+        }
+        if(kind==='EnumField'){
+            if(name==='Init')return initMenu(x,a,b);
+            if(name==='get_text')return menuText(x);
+        }
         if(kind==='TextElement'&&name==='set_text'&&!x?.fieldOwner){
             const previousValue=x.text;
             if(previousValue===a)return;
             x.text=a;
             if(S.panelData)S.panelData.changed(x,'text');
-            dirty(x);
+            dirty(x,'text');
             if(x.panel)emit(x,'Change',{previousValue,newValue:a},true);
             return;
         }
@@ -2023,6 +2566,9 @@ function polyToolkit(M,S){
             if(x?.ownerBar&&x.kind==='Slider'&&['get_lowValue','get_highValue','set_lowValue','set_highValue','set_direction'].includes(name))
                 return scrollers.barCall(x.ownerBar,name,a);
         }
+        if(x?.range&&(get||name.startsWith('set_'))&&
+            (['range','inverted','fill','showInputField','lowLimit','highLimit','minValue','maxValue'].includes(k)||
+            !get&&['lowValue','highValue','pageSize','direction'].includes(k)))return ranges.property(x,k,get,a);
         if(lists&&name!=='.ctor'&&lists.handles(kind))return lists.call(x,name,args);
         if(x?.fieldLabel){
             if(name==='get_labelElement')return x.fieldLabel;
@@ -2049,36 +2595,29 @@ function polyToolkit(M,S){
             x.stopped=true;x.immediate=name==='StopImmediatePropagation';return;
         }
         if(kind==='IVisualElementScheduler')return schedule(x,a);
-        if(kind==='IVisualElementScheduledItem'){
-            const now=S.time.unscaledTime;
-            switch(name){
-                case 'Pause':x.active=false;scheduled.delete(x);return;
-                case 'Resume':x.active=true;x.at=now;scheduled.add(x);return;
-                case 'get_isActive':return +x.active;
-                case 'Every':x.interval=a*.001;break;
-                case 'ForDuration':x.end=now+a*.001;break;
-                case 'Until':x.until=a;break;
-                case 'ExecuteLater':case 'StartingIn':x.at=now+a*.001;x.active=true;scheduled.add(x);break;
-            }
-            return x;
-        }
+        if(kind==='IVisualElementScheduledItem')return timerCall(name,x,a);
         if(name==='.ctor'){
             const e=element({type},null,x);
+            if(kind==='BaseField`1'){
+                e.customField=generic;e.value=copy(generic.initial);
+                e.focusable=true;e.ignore=true;
+                if(b)fieldInput(e,b);
+            }
             if(e.bar)scrollers.construct(e,args);
             if(e.entry)fields.construct(e,args);
             if(e.fieldLabel){
                 if(e.entry)setCaption(e,e.label);
                 else if(typeof a==='string'&&(kind!=='DropdownField'||Array.isArray(b)))setCaption(e,a);
             }
+            if(kind==='EnumField'){
+                const value=args.length===2?b:a;
+                if(value!=null)initMenu(e,value,false);
+            }
             if(e.list)lists.construct(e,args);
             if(kind==='ScrollView')e.mode=a??0;
             if(kind==='Button'&&a)e.clickable.clicked=a;
             if(kind==='Label')e.text=a||'';
-            if(kind==='Slider'||kind==='SliderInt'){
-                const i=typeof a==='string'||a===null?1:0;
-                e.low=args[i]??0;e.high=args[i+1]??10;e.value=e.low;
-                e.raw.vertical=args[i+2]===1;e.pageSize=args[i+3]??0;
-            }
+            if(e.range)ranges.construct(e,args);
             if(kind==='DropdownField'){
                 const i=args.findIndex(Array.isArray);
                 if(i!==-1){e.choices=args[i];e.index=typeof args[i+1]==='number'?args[i+1]:e.choices.indexOf(args[i+1]);e.value=e.choices[e.index]||''}
@@ -2088,7 +2627,7 @@ function polyToolkit(M,S){
         switch(name){
             case 'get_generateVisualContent':return x.generate||null;
             case 'set_generateVisualContent':x.generate=a;x.repaint=true;dirty(x);return;
-            case 'MarkDirtyRepaint':x.repaint=true;dirty(x);return;
+            case 'MarkDirtyRepaint':x.repaint=true;dirty(x,'repaint');return;
             case 'get_hierarchy':return x;
             case 'Sort':x.children.sort((l,r)=>S.broadcast(a,[l,r]));dirty(x);return;
             case 'PlaceInFront':case 'PlaceBehind':{
@@ -2184,6 +2723,10 @@ function polyToolkit(M,S){
             case 'set_pageSize':x.pageSize=a;return;
             case 'get_direction':return +!!x.raw.vertical;
             case 'set_direction':x.raw={...x.raw,vertical:a===1};dirty(x);return;
+            case 'get_title':return x.progress?.label.text??x.title??'';
+            case 'set_title':
+                if(x.progress)x.progress.label.text=a??'';
+                x.title=a??'';S.panelData?.changed(x,'title');dirty(x,'text');return;
             case 'get_lowValue':return x.low;
             case 'get_highValue':return x.high;
             case 'set_lowValue':case 'set_highValue':x[k==='lowValue'?'low':'high']=a;change(x,x.value,true);dirty(x);return;
@@ -2213,5 +2756,5 @@ function polyToolkit(M,S){
         }
         throw Error('Missing UI Toolkit binding '+type+'.'+name);
     }
-    return {attach,hydrate,release,notifyPanel,refresh,tick,feedback,pointer,control,call,panels,input,fields,lists,motion,styles,styleKey};
+    return {attach,hydrate,release,notifyPanel,refresh,tick,feedback,pointer,control,call,panels,input,fields,ranges,lists,motion,styles,clips,surfaces,grid,styleKey};
 }

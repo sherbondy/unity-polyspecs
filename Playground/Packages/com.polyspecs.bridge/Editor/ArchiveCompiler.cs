@@ -24,7 +24,7 @@ namespace PolySpecs.Editor
         {
             var t=m.DeclaringType;
             if(t==typeof(Cache))return !m.Name.StartsWith("Cache_",StringComparison.Ordinal);
-            if(t==typeof(Caching))return m.IsPublic&&m.GetMethodBody()!=null&&m.Name is
+            if(t==typeof(Caching))return m.IsPublic&&ManagedBody(m)!=null&&m.Name is
                 "AddCache" or "ClearCache" or "ClearCachedVersion" or "ClearOtherCachedVersions" or
                 "ClearAllCachedVersions" or "GetCachedVersions" or "GetAllCachePaths" or "IsVersionCached" or
                 "MarkAsUsed" or "GetVersionFromCache" or "get_spaceUsed" or "get_spaceAvailable";

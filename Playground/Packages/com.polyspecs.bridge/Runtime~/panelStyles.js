@@ -2,7 +2,7 @@
 // assignments live on the style object, above the computed declarations.
 // UXML inline properties stay on the measured element and block a rule.
 function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
-    const inherited=['color','unityTextAlign','fontSize','unityFontStyleAndWeight','whiteSpace','unityTextOutlineColor','unityTextOutlineWidth','textShadow','cursor','unityFontDefinition','unityTextGenerator'];
+    const inherited=['color','unityTextAlign','fontSize','unityFontStyleAndWeight','whiteSpace','unityTextOutlineColor','unityTextOutlineWidth','textShadow','cursor','unityFont','unityFontDefinition','unityTextGenerator','letterSpacing'];
     const slots=S.ui.slots;
     const sheetType='UIElements.VisualElementStyleSheetSet';
     const resolve=value=>value?.$asset===true?value:S.decode(value);
@@ -120,6 +120,13 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
         if(k==='color'||k.endsWith('Color'))return M.color(...v);
         if(k==='textShadow')return shadowValue(v);
         if(k==='scale')return M.vec(v);
+        if(k==='boxShadow')return S.toolkit.surfaces.shadow(v);
+        if(k==='backgroundImage'&&!v.$type){
+            const g=v.gradient&&S.toolkit.surfaces.gradient(v.gradient);
+            return {$type:'UIElements.Background',$struct:true,gradient:g};
+        }
+        if(k==='unityFont'&&v?.$font!==undefined)return resolve(v);
+        if(k==='unityFontDefinition'&&!v?.$type)return S.toolkit.surfaces.font(resolve(v));
         return v;
     }
     // Custom declarations are kept in Unity's token units. A var() holds
@@ -143,7 +150,14 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
             let out;
             for(let i=0;i<tokens.length;i++){
                 const token=tokens[i];
-                if(token[0]===8){
+                if(token[0]===10&&Array.isArray(token[2])){
+                    const list=read(token[2]);
+                    if(!list)return null;
+                    if(out||list!==token[2]){
+                        if(!out)out=tokens.slice(0,i);
+                        out.push([10,token[1],list]);
+                    }
+                }else if(token[0]===8){
                     const list=variable(token[1])||(token[2]&&read(token[2]));
                     if(!list)return null;
                     if(!out)out=tokens.slice(0,i);
@@ -238,8 +252,26 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
         const list=context.read(values);
         if(!list?.length)return;
         if(key.startsWith('transition'))return transition(key,list,options);
+        if(key.startsWith('animation')||key==='unityAnimationClip')return S.toolkit.clips.sheet(key,list);
         if(key==='flex')return flex(list);
+        if(key.startsWith('grid'))return S.toolkit.grid.parse(key,list);
+        if(key==='boxShadow')return S.toolkit.surfaces.parseShadow(list,scalar);
+        if(key==='zIndex'&&list.length===1){
+            const z=list[0];
+            if(z[0]===2&&Number.isInteger(z[1]))return {zIndex:z[1]};
+            if(z[1]==='auto'||z[1]==='initial')return {zIndex:{keyword:2}};
+            return;
+        }
+        if((key==='unityFontDefinition'||key==='unityFont')&&list.length===1){
+            const row=list[0];
+            if(row[0]!==6&&!['none','initial','unset'].includes(row[1]))return;
+            const a=row[0]===6?imageValue(row,panel):null;
+            if(key==='unityFont')return {unityFont:a};
+            return {unityFontDefinition:a?.$type==='TextCore.Text.FontAsset'?
+                S.toolkit.surfaces.font(null,a):S.toolkit.surfaces.font(a)};
+        }
         if(key==='backgroundImage'&&list.length===1){
+            if(list[0][0]===10)return S.toolkit.surfaces.parse(list[0],scalar);
             const image={$type:'UIElements.Background',$struct:true};
             const row=list[0];
             if(row[0]===6){
@@ -282,6 +314,12 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
             }
             if(sizes.length!==2&&(sizes.length!==3||!left&&!right))return;
             return {textShadow:{offset:sizes.slice(0,2),color:tint,blurRadius:sizes[2]??0}};
+        }
+        if(key==='gap'){
+            if(!list.length||list.length>2)return;
+            const [rowGap,columnGap=rowGap]=list.map(scalar);
+            if(rowGap!==undefined&&columnGap!==undefined)return {rowGap,columnGap};
+            return;
         }
         if(key==='margin'||key==='padding'){
             if(list.length>4)return;
@@ -391,9 +429,14 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
     function apply(e){
         const skin=e.skin;
         for(const k in skin)delete skin[k];
+        // The snapshot has the original class values. Only differing
+        // defaults are recorded, with authored inline declarations intact.
+        const base=e.raw.styleBase;
+        if(base)for(const k of Object.keys(base))skin[k]=value(k,base[k]);
         const inline=e.raw.inline;
-        const locked=k=>inline&&(inline.includes(k)||k.startsWith('margin')&&inline.includes('margin')||
-            k.startsWith('padding')&&inline.includes('padding')||k.startsWith('flex')&&inline.includes('flex')||
+        const locked=k=>inline&&(inline.includes(k)||k.endsWith('Gap')&&inline.includes('gap')||k.startsWith('margin')&&inline.includes('margin')||
+            k.startsWith('padding')&&inline.includes('padding')||
+            k.startsWith('gridRow')&&inline.includes('gridRow')||k.startsWith('gridColumn')&&inline.includes('gridColumn')||k.startsWith('flex')&&inline.includes('flex')||
             k.startsWith('unityTextOutline')&&inline.includes('unityTextOutline')||
             k.startsWith('border')&&['Width','Color','Radius'].some(end=>k.endsWith(end)&&inline.includes('border'+end)));
         const parent=e.parent;

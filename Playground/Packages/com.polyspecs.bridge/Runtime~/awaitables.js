@@ -14,6 +14,7 @@ function polyAwaitables(S){
     const make=generic=>({$type:generic?typed:'Awaitable',done:false,consumed:false});
     const awaiter=source=>({$type:source.$type+'+Awaiter',$struct:true,source});
     function detach(a){
+        if(a.queue instanceof Map)deferred.delete(a);
         a.queue?.delete(a);
         if(a.registration)loop.unreg(a.registration);
         if(a.operation){
@@ -47,6 +48,25 @@ function polyAwaitables(S){
         if(a.error)throw a.error;
         const value=a.output;a.output=null;
         return S.val(value);
+    }
+    // Some hosts have an explicit readiness signal rather than a frame
+    // deadline. Store each observer independently so cancellation or
+    // teardown detaches only that observer, including pre-canceled tokens.
+    const deferred=new Set();
+    function wait(queue,generic,token,read){
+        const a=make(generic);
+        a.queue=queue;queue.set(a,read);deferred.add(a);
+        wire(a,token);
+        return a;
+    }
+    function release(queue){
+        for(const [a,read] of Array.from(queue)){
+            if(a.done)continue;
+            let value,error;
+            try{value=read()}catch(ex){error=ex}
+            try{finish(a,value,error,true)}
+            catch(ex){S.reportCallback(ex,'Awaitable completion')}
+        }
     }
     function wire(a,token){
         if(token?.owner)a.registration=loop.register(token.owner,()=>finish(a,null,cancellation(token),true));
@@ -85,7 +105,7 @@ function polyAwaitables(S){
         }
     }
     function close(){
-        for(const queue of [...Object.values(queues),operations])for(const a of queue)detach(a);
+        for(const queue of [...Object.values(queues),operations,deferred])for(const a of queue)detach(a);
     }
     function call(type,name,target,args){
         const x=S.get(target),[a,b]=args;
@@ -142,5 +162,5 @@ function polyAwaitables(S){
         }
         throw Error('Unknown Unity awaitable operation '+type+'.'+name);
     }
-    return {call,phase,close,make,finish};
+    return {call,phase,close,make,finish,wait,release};
 }

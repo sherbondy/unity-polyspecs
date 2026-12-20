@@ -8,12 +8,132 @@ function polyPanelData(M,S){
     const bindings=new Set(),groups=new Map(),globalConverters=new Map();
     const missing=Symbol('missing'),unset=Symbol('unset');
     const prop=properties+'PropertyPath',bind=api+'BindingId';
-    const uiTypes=new Set(['BindingId','Binding','DataBinding','DataSourceContext','BindingInfo','BindingResult',
+    const uiTypes=new Set(['BindingId','Binding','CustomBinding','DataBinding','DataSourceContext','BindingInfo','BindingResult',
         'ConverterGroup','ConverterGroups','BindablePropertyChangedEventArgs','INotifyBindablePropertyChanged','IDataSourceViewHashProvider']);
+    // Each attached component occupies its own stable managed slot. An
+    // outstanding ref cannot alias a replacement of the same type. Source-
+    // generated factories, validation, requirements, listener registration
+    // and lifecycle dispatchers execute as normal player methods.
+    const partsByType=S.doc.types?.$panelComponents;
+    const pending=new Set();
+    const invalid=msg=>{throw S.exception(msg,'System.InvalidOperationException')};
+    function invokePart(slot,role,...args){
+        const id=slot.hooks[role];
+        if(id!=null)return S.run(id,[slot.ref,...args]);
+    }
+    function mark(slot){
+        if(!slot||slot.dirty)return;
+        slot.dirty=true;
+        if(slot.owner.panel)pending.add(slot);
+    }
+    function updateParts(){
+        if(!pending.size)return;
+        // Snapshot so that a callback can detach its neighbour, replace
+        // itself or mark itself dirty again without losing the next update.
+        for(const slot of Array.from(pending)){
+            const e=slot.owner,doc=e.panel?.document;
+            if(!doc?.$enabled||!S.active(doc.$node)||!pending.delete(slot))continue;
+            slot.dirty=false;
+            const callback=invokePart(slot,'change');
+            if(callback)S.broadcast(callback,[e]);
+        }
+    }
+    function mutable(e){
+        if(e.released||e.releasingParts)invalid('Cannot modify components on a released visual element');
+    }
+    function partSlot(e,type){
+        if(!partsByType||!own(partsByType,type))invalid('Unregistered visual element component '+type);
+        const slot={owner:e,type,hooks:partsByType[type],value:S.zero(type),dirty:false};
+        slot.ref=S.ref(slot,'value');
+        return slot;
+    }
+    function attachPart(slot){
+        const {owner:e,type}=slot;
+        mutable(e);
+        invokePart(slot,'validate',e);
+        if(!e.parts)e.parts=new Map();
+        if(e.parts.has(type)||e.resolving?.has(type))invalid('Component already attached or required recursively: '+type);
+        if(!e.resolving)e.resolving=new Set();
+        e.resolving.add(type);
+        try{invokePart(slot,'requires',e)}finally{e.resolving.delete(type)}
+        mutable(e);
+        e.parts.set(type,slot);
+        invokePart(slot,'register',e);
+        invokePart(slot,'added',e);
+    }
+    function initializePart(slot){
+        const factory=invokePart(slot,'create');
+        if(factory)slot.value=S.broadcast(factory,[]);
+    }
+    function restoreParts(e,raw){
+        if(!raw.components)return;
+        for(const component of raw.components){
+            const slot=partSlot(e,component.type);
+            initializePart(slot);
+            attachPart(slot);
+            for(const [id,saved] of component.set){
+                const v=S.decode(saved);
+                if(typeof id==='number')S.run(id,[slot.ref,v]);
+                else S.set(slot.value,id,v);
+            }
+            if(component.set.length)mark(slot);
+        }
+    }
+    function releaseParts(e){
+        if(!e.parts?.size)return;
+        e.releasingParts=true;
+        try{
+            for(const slot of e.parts.values()){
+                pending.delete(slot);
+                const release=invokePart(slot,'release');
+                if(release)S.broadcast(release,[slot.ref]);
+            }
+        }finally{e.parts.clear();e.releasingParts=false}
+    }
+    function partCall(name,e,args,type){
+        let slot=e.parts?.get(type);
+        if(name==='HasComponent')return +!!slot;
+        if(name==='GetComponentRefOrNullRef')return slot?.ref||null;
+        if(name==='MarkComponentDirty')return mark(slot);
+        if(name==='GetComponent'&&slot)return slot.ref;
+        mutable(e);
+        if(name==='AddComponent'){
+            const fresh=partSlot(e,type);
+            fresh.value=M.copy(S.get(args[0]));
+            return attachPart(fresh);
+        }
+        if(name==='GetOrAddComponent'){
+            if(slot)return slot.ref;
+            const fresh=partSlot(e,type);
+            initializePart(fresh);
+            attachPart(fresh);
+            return partCall('GetComponent',e,args,type);
+        }
+        if(!slot){
+            if(name==='TryRemoveComponent')return 0;
+            invalid('Component is not attached: '+type);
+        }
+        if(name!=='RemoveComponent'&&name!=='TryRemoveComponent')invalid('Unknown component operation '+name);
+        if(slot.removing)invalid('Recursive removal of '+type);
+        slot.removing=true;
+        try{
+            invokePart(slot,'removed',e);
+            invokePart(slot,'unregister',e);
+        }finally{slot.removing=false}
+        pending.delete(slot);
+        e.parts.delete(type);
+        if(name==='TryRemoveComponent')return 1;
+    }
+    function partProperty(e,name){
+        if(e.parts)for(const slot of e.parts.values())if(slot.hooks.name===name){
+            return {type:slot.type,get:()=>slot.value,set:v=>{slot.value=M.copy(v);mark(slot)}};
+        }
+        return null;
+    }
     function handles(type,name){
         if(type.startsWith(properties))return true;
         if(!type.startsWith(api))return false;
-        if(type==='UIElements.VisualElement')return name.includes('Binding')||name.includes('dataSource')||name.includes('DataSource');
+        if(type==='UIElements.VisualElement')return name.includes('Component')||name.includes('Binding')||name.includes('dataSource')||name.includes('DataSource');
         if(type==='UIElements.CallbackEventHandler')return name==='NotifyPropertyChanged';
         return uiTypes.has(type.slice(api.length));
     }
@@ -79,7 +199,127 @@ function polyPanelData(M,S){
         if(type==='Color')return M.color(0,0,0,0);
         return type&&type.startsWith('System.')&&!refType(type)?0:null;
     }
-    function leaf(o,p){
+    // Custom and generated Unity.Properties bags register per player.
+    // An explicit bag replaces discovery for that container, so computed
+    // properties and deliberately hidden fields have their normal meaning.
+    const bags=new Map(),entries=S.doc.types?.$bagEntries||Object.create(null);
+    const bagName=properties+'ContainerPropertyBag`1',bagItem=properties+'Property`2';
+    const items=properties+'PropertyCollection`1',cursor=items+'+Enumerator';
+    function itemSpec(entry){
+        const spec=entry.$member||entries[entry.$type];
+        if(!spec)invalid('Property metadata unavailable for '+entry.$type);
+        return spec;
+    }
+    function itemMethod(entry,name,...args){
+        const spec=itemSpec(entry);
+        if(!spec.member)return S.run(spec[name],[entry,...args]);
+        if(name==='get_Name')return spec.name;
+        if(name==='get_IsReadOnly')return +!!spec.readOnly;
+        const o=S.get(args[0]);
+        const slot=memberSlot(o,spec.name,spec.member);
+        if(name==='GetValue')return slot.get();
+        if(!slot.set)invalid('Read-only property '+spec.name);
+        slot.set(args[1]);
+    }
+    function itemSlot(o,entry,location){
+        const slot={type:itemSpec(entry).value};
+        const ref=location?.$ref?location:S.ref([o],0);
+        slot.get=()=>itemMethod(entry,'GetValue',ref);
+        if(!itemMethod(entry,'get_IsReadOnly'))slot.set=v=>itemMethod(entry,'SetValue',ref,v);
+        return slot;
+    }
+    function reflectedBag(type){
+        if(bags.has(type))return bags.get(type);
+        const record=sources[type];
+        if(!record)return null;
+        const bag={$type:bagName,map:new Map(),container:type};
+        for(const name of Object.keys(record.members)){
+            const member=record.members[name];
+            const readOnly=member.field?!!member.readOnly:member.set==null;
+            const spec={container:type,name,member,readOnly,value:member.type,shape:member.shape};
+            bag.map.set(name,{$type:bagItem,$member:spec,attributes:[]});
+        }
+        bags.set(type,bag);
+        return bag;
+    }
+    function bagCall(type,name,x,args,generic,set){
+        const [a,b,c]=args;
+        if(type===properties+'PropertyBag'){
+            if(name==='Register'){
+                if(!a)throw S.exception('propertyBag','System.ArgumentNullException');
+                if(!a.map)invalid('Expected a container property bag');
+                a.container=generic;
+                bags.set(generic,a);
+                return;
+            }
+            if(name==='Exists')return +bags.has(generic||a);
+            if(name==='TryGetPropertyBagForValue'){
+                const v=S.get(a),bag=v==null?null:reflectedBag(v.$type||generic);
+                S.write(b,bag);
+                return +!!bag;
+            }
+            if(name==='GetPropertyBag')return reflectedBag(generic||a);
+        }
+        if(name==='.ctor'&&(type===bagName||type===properties+'PropertyBag`1')){
+            x.map=new Map();return;
+        }
+        if(name==='AddProperty'){
+            const id=itemMethod(a,'get_Name');
+            if(x.map.has(id))throw S.exception('Duplicate property '+id,'System.ArgumentException');
+            x.map.set(id,a);
+            return;
+        }
+        if(name==='GetProperties')return {$type:items,$struct:true,list:Array.from(x.map.values())};
+        if(name==='TryGetProperty'){
+            const found=x.map.get(b);
+            S.write(c,found||null);return +!!found;
+        }
+        if(type===items){
+            if(name==='get_Empty')return {$type:type,$struct:true,list:[]};
+            if(name==='.ctor')return set({$type:type,$struct:true,list:a});
+            if(name==='GetEnumerator')return {$type:cursor,$struct:true,list:x.list,i:-1};
+        }
+        if(type===cursor){
+            if(name==='Dispose')return;
+            if(name==='MoveNext')return +(++x.i<x.list.length);
+            if(name==='Reset'){x.i=-1;return}
+            if(name==='get_Current')return x.list[x.i]??null;
+        }
+        if(name==='.ctor'&&type===bagItem){x.attributes=[];return}
+        if(name==='AddAttribute'){x.attributes.push(a);return}
+        if(name==='AddAttributes'){
+            if(a)for(const attr of a)x.attributes.push(attr);
+            return;
+        }
+        if(name==='GetAttribute'||name==='HasAttribute'||name==='GetAttributes'){
+            const attrs=generic?x.attributes.filter(attr=>S.matches(attr,generic)):x.attributes.slice();
+            return name==='HasAttribute'?+!!attrs.length:name==='GetAttribute'?attrs[0]??null:attrs;
+        }
+        if(name==='DeclaredValueType')return itemSpec(x).shape[0];
+        if(name==='get_Name'||name==='get_IsReadOnly')return itemMethod(x,name);
+        if(name==='GetValue'){
+            const value=itemMethod(x,name,a);
+            return type===bagItem?value:S.boxes.toObject(value,itemSpec(x).shape);
+        }
+        if(name==='SetValue'){
+            itemMethod(x,name,a,type===bagItem?b:S.boxes.fromObject(b,itemSpec(x).shape));
+            return;
+        }
+        invalid('Unsupported property operation '+type+'.'+name);
+    }
+    function memberSlot(o,k,m){
+        const slot={type:m.type};
+        if(m.field){
+            slot.get=()=>own(o,k)?o[k]:zero(m.type);
+            if(!m.readOnly)slot.set=v=>S.set(o,k,v);
+        }else{
+            const target=o.$struct?S.ref([o],0):o;
+            if(m.get!=null)slot.get=()=>S.run(m.get,[target]);
+            if(m.set!=null)slot.set=v=>S.run(m.set,[target,v]);
+        }
+        return slot;
+    }
+    function leaf(o,p,location){
         if(o==null||o.$dead)return null;
         const k=p.value;
         if(p.kind===1){
@@ -91,21 +331,18 @@ function polyPanelData(M,S){
             const d='System.Collections.Generic.Dictionary`2',entry=o.map.get(S.collections.key(k));
             return !entry?null:{type:valueType(entry.Value),get:()=>entry.Value,set:v=>S.collections.call(d,'set_Item',o,[k,v])};
         }
-        const members=table(o)?.members;
-        if(members&&own(members,k)){
-            const m=members[k],slot={type:m.type};
-            if(m.field){
-                slot.get=()=>own(o,k)?o[k]:zero(m.type);
-                if(!m.readOnly)slot.set=v=>S.set(o,k,v);
-            }else{
-                if(m.get!=null)slot.get=()=>S.run(m.get,[o]);
-                if(m.set!=null)slot.set=v=>S.run(m.set,[o,v]);
-            }
-            return slot;
+        const bag=bags.get(o.$type);
+        if(bag){
+            const entry=bag.map.get(k);
+            if(entry)return itemSlot(o,entry,location);
+        }else{
+            const members=table(o)?.members;
+            if(members&&own(members,k))return memberSlot(o,k,members[k]);
         }
         if(o.children&&o.style?.$owner===o){
+            if(k.startsWith('${component:')&&k.endsWith('}'))return partProperty(o,k.slice(12,-1));
             if(k==='style')return {type:api+'IStyle',get:()=>o.style};
-            const type=k==='value'?({Toggle:bool,SliderInt:int,Slider:float,DropdownField:str,TextField:str,
+            const type=k==='value'?({Toggle:bool,SliderInt:int,Slider:float,MinMaxSlider:'Vector2',DropdownField:str,TextField:str,
                 IntegerField:int,FloatField:float,LongField:'System.Int64',DoubleField:'System.Double',UnsignedIntegerField:'System.UInt32',UnsignedLongField:'System.UInt64',ProgressBar:float})[o.kind]:own(fieldTypes,k)?fieldTypes[k]:null;
             if(!type)return null;
             return {type,get:()=>S.toolkit.call(api+o.kind,'get_'+k,o,[]),set:v=>S.toolkit.call(api+o.kind,'set_'+k,o,[v])};
@@ -119,13 +356,13 @@ function polyPanelData(M,S){
             return {type:float,get:()=>o[k],set:v=>o[k]=v};
         return null;
     }
-    function resolve(root,route){
+    function resolve(root,route,location){
         if(!route.parts.length)return {type:valueType(root),get:()=>root};
         // Write changed nested value types back through property setters.
         const parents=[];
         let o=root;
         for(let i=0;i<route.parts.length;i++){
-            const slot=leaf(o,route.parts[i]);
+            const slot=leaf(o,route.parts[i],i===0?location:null);
             if(!slot)return null;
             if(i===route.parts.length-1){
                 if(parents.length&&slot.set){
@@ -169,8 +406,49 @@ function polyPanelData(M,S){
         }
         return missing;
     }
+    // Unity.Properties resolves a property bag against the actual runtime
+    // container. Retain closed Visit methods at export, never evaluate paths.
+    function visit(name,args,generic,property){
+        const [visitor,container,where]=args;
+        if(!visitor)throw S.exception('visitor','System.ArgumentNullException');
+        const obj=S.get(container),boxed=obj?.$box,root=boxed?obj.value:obj;
+        let ref=boxed?S.ref(obj,'value'):container?.$ref?container:S.ref([M.copy(root)],0);
+        const code=name==='TryAccept'&&args.length>=(property?5:4)?args[args.length-2]:null;
+        const ignore=args[args.length-1]?.ignore||0;
+        function result(status){
+            if(code)S.write(code,status);
+            if(name==='TryAccept')return +!status;
+            if(!status||ignore)return;
+            throw S.exception('Cannot visit property, status '+status,status===4?properties+'InvalidPathException':
+                status===3?properties+'MissingPropertyBagException':'System.ArgumentException');
+        }
+        if(root==null)return result(1);
+        const route=property?path(S.get(where)).parts:null,parents=[];
+        if(route&&!route.length)return result(4);
+        for(let i=0;route&&i<route.length-1;i++){
+            const slot=leaf(S.get(ref),route[i],ref);
+            if(!slot?.get)return result(4);
+            const value=slot.get();
+            if(value==null)return result(4);
+            if(value.$struct&&!slot.set)return result(6);
+            ref=S.ref([value],0);
+            if(value.$struct)parents.push([slot,ref]);
+        }
+        const o=S.get(ref),type=o.$type||generic;
+        if(!o.$type&&typeof o!=='object')return result(2);
+        const bag=reflectedBag(type);
+        if(!bag)return result(3);
+        const item=property?bag.map.get(route[route.length-1].value):bag;
+        if(!item)return result(4);
+        const key=property?type+'|'+itemSpec(item).value:type;
+        const slot=S.doc.types?.$visitors?.[visitor.$type]?.[key];
+        if(!Number.isInteger(slot))invalid('Missing compiled visitor for '+visitor.$type+' ('+key+')');
+        S.run(slot,[S.receiver(visitor),item,ref]);
+        for(let j=parents.length-1;j>=0;j--)parents[j][0].set(S.get(parents[j][1]));
+        return result(0);
+    }
     function property(name,args,generic){
-        const [root,route,value,code]=args,slot=resolve(S.get(root),path(S.get(route)));
+        const [root,route,value,code]=args,slot=resolve(S.get(root),path(S.get(route)),root);
         const type=generic.split('|')[1],read=name.includes('Get'),optional=name.startsWith('Try');
         const src=read?slot?.type:type,dst=read?type:slot?.type;
         const raw=read?slot?.get?slot.get():missing:value;
@@ -213,6 +491,11 @@ function polyPanelData(M,S){
         return {$type:api+'DataSourceContext',dataSource:source??null,dataSourcePath:path([].concat(...pieces))};
     }
     function stop(r){
+        if(r.unsubscribe){
+            const off=r.unsubscribe;
+            r.unsubscribe=null;r.localizedValue=unset;
+            off();
+        }
         const record=table(r.owner);
         if(r.notice&&record?.remove_propertyChanged!=null)S.run(record.remove_propertyChanged,[r.owner,r.notice]);
         r.notice=r.owner=null;
@@ -234,9 +517,11 @@ function polyPanelData(M,S){
         }
     }
     function attach(e){
+        if(e.panel&&e.parts)for(const slot of e.parts.values())if(slot.dirty)pending.add(slot);
         if(e.panel&&e.bindings)for(const r of e.bindings.values())bindings.add(r);
     }
     function detach(e){
+        if(e.parts)for(const slot of e.parts.values())pending.delete(slot);
         if(e.bindings)for(const r of e.bindings.values()){bindings.delete(r);stop(r)}
     }
     function clear(e,id){
@@ -248,8 +533,10 @@ function polyPanelData(M,S){
     function assign(e,id,b){
         clear(e,id);
         if(!b)return;
-        if(!id||b.$type!==api+'DataBinding')fail('expected a target and DataBinding');
+        const localized=b.$type==='Unity.Localization.LocalizedString'&&S.localization;
+        if(!id||b.$type!==api+'DataBinding'&&!localized)fail('expected a target and supported binding');
         const rec={target:e,binding:b,id,field:path(id),owner:unset,epoch:-1,hash:unset};
+        if(localized)rec.localizedValue=unset;
         if(!e.bindings)e.bindings=new Map();
         e.bindings.set(id,rec);
         if(e.panel)bindings.add(rec);
@@ -258,6 +545,7 @@ function polyPanelData(M,S){
         if(raw.sourcePath)e.dataSourcePath=path(raw.sourcePath);
         if(raw.source)e.dataSource=raw.source.$asset===true?raw.source:S.decode(raw.source);
         for(const cfg of raw.bindings||[]){
+            if(cfg.localized){assign(e,cfg.id,S.decode(cfg.localized));continue}
             const b=make();b.bindingMode=cfg.mode;b.updateTrigger=cfg.trigger;
             b.dataSourcePath=path(cfg.sourcePath);
             if(cfg.source)b.dataSource=cfg.source.$asset===true?cfg.source:S.decode(cfg.source);
@@ -278,13 +566,23 @@ function polyPanelData(M,S){
         return result(0);
     }
     function update(){
-        if(!bindings.size)return;
+        if(!bindings.size)return updateParts();
         const active=[];
         // Resolve inherited sources first. Two-way writes must reach the
         // model before sibling labels and charts read it in this panel tick.
         for(const r of bindings){
             const e=r.target,doc=e.panel?.document;
             if(!doc?.$enabled||!S.active(doc.$node))continue;
+            if(r.localizedValue!==undefined){
+                if(!r.unsubscribe)r.unsubscribe=S.localization.subscribe(r.binding,value=>{
+                    r.localizedValue=value;r.notified=true;
+                });
+                if(r.notified&&r.localizedValue!==unset){
+                    r.notified=false;
+                    r.toUI=transfer(r,{type:str,get:()=>r.localizedValue},resolve(e,r.field));
+                }
+                continue;
+            }
             const b=r.binding,ctx=context(e,b),owner=ctx.dataSource;
             if(owner!==r.owner||r.route?.path!==ctx.dataSourcePath.path)listen(r,owner,ctx.dataSourcePath);
             if(owner==null||owner.$dead){r.toUI=result(2,'Awaiting a data source');continue}
@@ -309,6 +607,7 @@ function polyPanelData(M,S){
             }
             r.hash=hash;r.epoch=epoch;b.isDirty=epoch!==b.epoch;
         }
+        updateParts();
     }
     function changeVersion(b){b.isDirty=true;b.epoch++}
     function call(type,name,target,args,generic,param){
@@ -316,9 +615,20 @@ function polyPanelData(M,S){
         const set=value=>{if(target?.$ref)S.write(target,value);return value};
         const kind=type.slice(api.length);
         if(type===prop||type===prop+'Part'||type===bind)return pathCall(type,name,x,args,generic,param,set);
-        if(type===properties+'PropertyContainer')return property(name,args,generic);
+        if(type===properties+'VisitParameters'){
+            if(name==='get_IgnoreExceptions')return x.ignore||0;
+            set({...x,ignore:a});return;
+        }
+        if(type===properties+'PropertyContainer'){
+            if(name==='Accept'||name==='TryAccept')return visit(name,args,generic,param===properties+'IPropertyVisitor');
+            return property(name,args,generic);
+        }
         if(type===properties+'TypeConverter`2')return name==='.ctor'?{id:b,receiver:a,args:1}:S.broadcast(x,args);
+        if(type.startsWith(properties))return bagCall(type,name,x,args,generic,set);
         if(kind==='ConverterGroup'||kind==='ConverterGroups')return converters(type,name,x,args,generic);
+        if(kind==='CustomBinding'&&name==='.ctor'){
+            x.updateTrigger=1;x.epoch=1;x.isDirty=true;return;
+        }
         if(kind==='DataBinding'||kind==='Binding'){
             if(name==='.ctor')return make();
             if(name==='MarkDirty')return changeVersion(x);
@@ -338,6 +648,8 @@ function polyPanelData(M,S){
             if(name!=='GetViewHashCode'){x.changed=S.combine(x.changed,a,name.startsWith('remove'));return}
             fail('missing hash provider');
         }
+        if(name==='NotifyComponentChanged')name='NotifyPropertyChanged';
+        if(kind==='VisualElement'&&name.includes('Component'))return partCall(name,x,args,generic);
         if(name==='NotifyPropertyChanged'){
             changed(x,key(a));
             if(x.changed)S.broadcast(x.changed,[x,{$type:api+'BindablePropertyChangedEventArgs',propertyName:S.get(a)}]);
@@ -371,5 +683,5 @@ function polyPanelData(M,S){
         }
         fail('unsupported '+kind+'.'+name);
     }
-    return {call,handles,restore,changed,attach,detach,update,path};
+    return {call,handles,restore,restoreParts,releaseParts,changed,attach,detach,update,path};
 }

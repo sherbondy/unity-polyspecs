@@ -69,13 +69,27 @@ namespace PolySpecs.Editor
         }
         internal static bool FixedFamily(Type t)=>InlineStorage(t)||t.IsNested&&InlineStorage(t.DeclaringType)||
             TypeKey(t) is "Unity.Collections.FixedStringMethods" or "Unity.Collections.Unicode+Rune";
-        string InlineCall(MethodBase method,string self,string args)
+        string InlineCall(MethodBase method,string self,string args,string[] operands)
         {
             UsesFixedValues=true;
             var t=method.DeclaringType;
             var pars=method.GetParameters().Select(p=>p.ParameterType.IsByRef?p.ParameterType.GetElementType():p.ParameterType).ToArray();
             var result=method is MethodInfo m?m.ReturnType:t;
             if(result.IsByRef)result=result.GetElementType();
+            // Typed fixed storage has one representation across all element
+            // layouts. Avoid argument arrays and late overload selection on
+            // the inner loop while keeping range checks and byte-backed refs.
+            if(InlineStorage(t)&&!method.IsStatic){
+                if(pars.Length==0){
+                    if(method.Name=="get_Length")return "R.get("+self+").values.length";
+                    if(method.Name=="get_IsEmpty")return "+!R.get("+self+").values.length";
+                    if(method.Name=="get_Capacity")return "R.get("+self+").capacity";
+                }
+                if(pars.Length==1&&pars[0]==typeof(int)){
+                    if(method.Name=="ElementAt")return "R.fixedValues.element("+self+","+operands[0]+")";
+                    if(method.Name=="get_Item")return "R.fixedValues.readItem("+self+","+operands[0]+")";
+                }
+            }
             if(method.Name=="AsFixedList"&&InlineStorage(t)&&InlineStorage(result)){
                 EnableAddresses();
                 return "R.fixedValues.asList("+self+","+RawLayout(t)+","+RawLayout(result)+")";

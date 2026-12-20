@@ -41,7 +41,7 @@ namespace PolySpecs.Editor
             var target=method.DeclaringType.GetMethods(BindingFlags.Public|BindingFlags.NonPublic|
                 BindingFlags.Static|BindingFlags.DeclaredOnly).SingleOrDefault(candidate=>
                     candidate.Name==method.Name+"$BurstManaged"&&Matches(candidate)&&Compiled(candidate));
-            if(target?.GetMethodBody()==null)throw new NotSupportedException("Missing managed Burst body for "+method);
+            if(ManagedBody(target)==null)throw new NotSupportedException("Missing managed Burst body for "+method);
             il[il.Count-2].operand=target;
         }
 

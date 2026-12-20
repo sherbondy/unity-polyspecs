@@ -16,7 +16,7 @@ import {blendExplorer} from './animation.mjs';
 import {spriteStudy} from './sprite-study.mjs';
 import {guideGroups,samples} from './content.mjs';
 import {layout,mark,home,esc,pill,icon,figure} from './design.mjs';
-import {manual,markdown,headings,code,bytes,table} from './render.mjs';
+import {manual,markdown,headings,code,bytes,table,exampleNames} from './render.mjs';
 import {clothViewer} from './cloth.mjs';
 import {castViewer,portViewer,rallyViewer} from './physics.mjs';
 import {picker} from './picker.mjs';
@@ -35,6 +35,7 @@ import {gantryViewer} from './gantry.mjs';
 import {planarViewer} from './planar.mjs';
 import {stationViewer} from './xr-examples.mjs';
 import {jobsViewer} from './jobs.mjs';
+import {elementViewer} from './elements.mjs';
 import {gameViewer,scoreCard} from './game-runs.mjs';
 import {playthroughs} from '../tools/playthroughs.mjs';
 import {cameraLab} from './camera-lab.mjs';
@@ -168,6 +169,7 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/renderer-features/')body=body
         .replace('<a href="/renderer-features/#compare-the-colors">recorded comparison</a>','recorded comparison')
         .replace(/(<h2>Compare the colors<\/h2>\s*<p>.*?<\/p>)/s,match=>match+filterViewer(write));
+    if(path==='/elements/')body=body.replace(/(<h2>Inspect the grid<\/h2>\s*<p>.*?<\/p>)/s,match=>match+elementViewer());
     if(path==='/jobs/')body=body.replace(/(<h2>Find the nearest target<\/h2>\s*<p>.*?<\/p>)/s,match=>match+jobsViewer());
     if(path==='/xr-examples/')body=body.replace(/(<h2>Follow the hands<\/h2>\s*<p>.*?<\/p>)/s,match=>match+stationViewer());
     if(path==='/games/')body=body.replace(/(<h2>Compare the runs<\/h2>\s*<p>.*?<\/p>)/s,match=>match+gameViewer())
@@ -226,10 +228,6 @@ catalogPages(page,index,kit);
 const [vTitle,intro,body]=validation();
 page('/validation/',vTitle,intro,'Test results',body);
 copy('Validation/ribbon-flight.json','reports/ribbon-flight-reference.json');
-const exampleNames=JSON.parse(readFileSync('docs/examples.json','utf8'));
-if(!Array.isArray(exampleNames)||new Set(exampleNames).size!==exampleNames.length||
-    !exampleNames.every(name=>typeof name==='string'&&/^[A-Z][A-Za-z0-9]*$/.test(name)))
-    throw Error('Expected unique C# example names');
 for(const example of exampleNames)
     copy('Validation/Runtime/'+example+'.cs','examples/'+example+'.cs.txt');
 copy('Validation/remapping.json','reports/remapping-reference.json');
@@ -275,6 +273,7 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
         'calendar','formatting','regex','softinput','producers','assembly'].map(name=>'simulator/'+name),
     ...['30','50','60','90','api'].map(x=>'simulator/cloth-'+x),
     ...['http-direct','http-adapter','transfer','localfiles','requests'].map(name=>'simulator/transport-'+name),
+    'simulator/accessor',
     'jobs101',...['stream','seek1','seek2','seek3','seek4'].map(name=>'simulator/'+name),
     'stations.lock','warriors.lock',...['xr-selection','warriors','deformation','station01','station02','station03','station04','station08','station09'].map(name=>'simulator/'+name),
     'scene-order',...['hierarchy','duration','relay','sequence','bodies-native','bodies-script'].map(name=>'simulator/'+name),
@@ -480,12 +479,16 @@ await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/w
         ctx.onLoad({filter:/.*/,namespace:'observatory'},args=>{
             const desk=args.path==='ferry-desk',path='Examples/'+args.path+'/';
             const modules=['math','codec','geometry','physics','visual','cameras','bindings','engine','values','collections','typography',
-                'display','panelEvents','toolkit','painter','ui','navigation','clipping','scroll','spatial','interaction','tracking'];
+                'display','panelEvents','panelTransitions','toolkit','painter','ui','navigation','clipping','scroll','spatial','interaction','tracking'];
             const data=read(path+'scene.json'),features=JSON.parse(data);
             for(const [flag,module] of Object.entries({
                 styleSheets:'panelStyles',panelMotion:'panelMotion',panelData:'panelData',
-                scrollers:'panelScrollers',lists:'listViews',editFields:'textFields',keyboard:'textInput'
+                panelGrid:'panelGrid',panelSurfaces:'panelSurfaces',panelClips:'panelClips',
+                panelMeshes:'panelMeshes',localization:'localization',scrollers:'panelScrollers',
+                editFields:'textFields',keyboard:'textInput'
             }))if(features[flag]!=null)modules.push(module);
+            if(features.lists!=null)modules.push('listControls','listViews');
+            if(features.panelRanges!=null||features.scrollers!=null)modules.push('panelRanges');
             const trace='function rehearsal(print){\n'+read('Validation/Interop/'+(desk?'FerryDesk':'SkyDial')+'Trace.js')+'\nreturn polyExtension.beforeTick;\n}';
             const scene=data,program=read(path+'methods.js');
             const runtime=browserRuntime(modules,[scene,program]);

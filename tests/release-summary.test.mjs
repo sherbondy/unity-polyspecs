@@ -2,9 +2,38 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {editorOf} from '../tools/unity-version.mjs';
-import {installedMotion,inventorySummary,checkSummary,releaseSummary,usageSummary,targetSummary} from '../tools/release-summary.mjs';
+import {replayCoverage,boardGuide,installedMotion,inventorySummary,checkSummary,releaseSummary,usageSummary,targetSummary} from '../tools/release-summary.mjs';
 
 const load=p=>JSON.parse(readFileSync(p,'utf8'));
+test('signed call evidence counts distinct names across both routes and validates the denominator',()=>{
+    const sample={survey:{first:[4,2,1,0,0],both:[3,1,1,1,1],silent:[1,0,0,1,0]},programs:{one:{},two:{}}};
+    const parity={scope:{names:3}};
+    const line=replayCoverage(sample,parity);
+    assert.match(line,/2 of 3 survey names \(66\.7%\)/);
+    assert.match(line,/2 signed replays/);
+    assert.throws(()=>replayCoverage(sample,{scope:{names:4}}));
+    sample.survey.silent[4]=2;
+    assert.throws(()=>replayCoverage(sample,parity));
+});
+
+test('Gem Hunter guide follows signed game evidence and rejects stale or missing runs',()=>{
+    const text=readFileSync('Manual/Projects.md','utf8');
+    const board=load('Validation/board.json'),effects=load('Validation/gem-effects.json');
+    const [game,swipe,pace]=['gem-scenes','gem-swipe','gem-pace'].map(k=>load('Validation/simulator/'+k+'.json'));
+    const render=()=>boardGuide(text,board,game,swipe,pace,effects);
+    assert.equal(render(),text);
+    pace.comparison.sections.play.fps=29.9996;
+    assert.match(render(),/averaged just under 30 fps/);
+    const row=board.rows.pop();
+    assert.throws(render);
+    board.rows.push(row);
+    effects.packageSha256=game.packageSha256;
+    assert.throws(render);
+    effects.packageSha256=swipe.packageSha256;
+    effects.runs[2].cycle=effects.runs[0].cycle;
+    assert.throws(render);
+});
+
 test('installed courses report the measured distances and reject missing or incomplete trials',()=>{
     const file=readFileSync('Manual/Physics.md','utf8');
     const rally=load('Validation/installed-rally.json'),port=load('Validation/installed-port.json');

@@ -578,13 +578,14 @@ function polyUI(M,S){
         }
         return best;
     }
-    function drag(c,ray,tip){
+    function drag(c,ray,tip,pointer,down){
         const track=at(c.track)||c.$node;
         const pos=project(track,ray,tip);if(!pos)return;
         const p=local(track,pos.point),axis=c.direction>=2?1:0,r=track.rect;
         let t=clamp(((axis?p.y:p.x)-r[axis])/Math.max(.00001,r[axis+2]));
         if(c.size)t=clamp((t-c.size*.5)/Math.max(.00001,1-c.size));
         if(c.direction&1)t=1-t;
+        if(c.element?.range&&!c.element.ownerBar)return S.toolkit.ranges.drag(c.element,t,pointer,down,r[axis+2]);
         set(c,c.min+t*(c.max-c.min));
     }
     const gameObject=n=>S.component(n,'GameObject');
@@ -900,7 +901,7 @@ function polyUI(M,S){
             p.capture=p.hover;
         }
         if(p.capture&&!usable(p.capture))p.capture=null;
-        if((down||held)&&p.capture&&slider(p.capture))drag(p.capture,ray,near?tip:null);
+        if((down||held)&&p.capture&&slider(p.capture))drag(p.capture,ray,near?tip:null,p,down);
         // The XRI module synthesizes an immediate up after down for eligible
         // click controls. Sliders, scrollbars and drag handlers keep capture.
         const immediate=down&&cfg.clickDown&&p.capture&&
@@ -908,7 +909,7 @@ function polyUI(M,S){
         const release=immediate||up;
         dispatchPointer(p,index,input,candidate,down,release,ray,near||p.scroll?.direct?tip:null);
         if(release){
-            const prev=p.capture;p.capture=null;
+            const prev=p.capture;p.capture=null;p.range=null;
             if(prev&&p.hover===prev&&!p.data?.$preventClick)click(prev);
         }
         if(input.pointerType===1||input.RightHeld||input.RightDown||input.MiddleHeld||input.MiddleDown||p.buttons){

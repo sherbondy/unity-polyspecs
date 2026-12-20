@@ -134,7 +134,10 @@ test('dynamic height measures bound rows, refreshes changed heights and never al
     assert.equal(row(16).bounds.height,20);
     assert.ok(list.children.length<10);
     run('set_itemsSource',[]);tick();
-    assert.equal(list.children.length,0);
+    assert.equal(list.list.visible.size,0);
+    assert.equal(list.children.filter(x=>x.row).length,0);
+    assert.equal(list.children.length,1);
+    assert.equal(list.children[0].text,'List is empty');
     assert.equal(list.body.p.y,0);
 });
 

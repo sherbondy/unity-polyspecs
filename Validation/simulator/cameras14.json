@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cameras14",
-  "packageSha256": "d0af8d38082c3b6d3804139173864c9a564fa1893a08d61248c96107a98d045a",
-  "scriptSha256": "f3d948c6aaf8cc8f2182a2e2b50b881d9b4026fce463d6ea2a6fa3d731ed1be2",
-  "packageBytes": 2192776,
+  "packageSha256": "1250da6852ceaa6ac8229c0d3f993d8cecc5826296bf6641f70379214e24bacb",
+  "scriptSha256": "6b0d458948cbdcf4dcd66115625b64ee16f981b759a1c043647b1b9db0f73e6c",
+  "packageBytes": 2247762,
   "signatureVerified": true,
   "meshCount": 5,
   "triangles": 1882,
@@ -14,7 +14,7 @@
   "nativeBytes": 25064,
   "objects": 38,
   "scripts": 14,
-  "methods": 561,
+  "methods": 560,
   "diagnostics": [
     "PS146",
     "PS422",
@@ -29,19 +29,19 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Portals ready | 38 objects | 4 meshes | 561 methods | NDK | 11 runtime objects",
+    "Portals ready | 38 objects | 4 meshes | 560 methods | NDK | 11 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 49 objects",
     "Course | 60 frames captured"
   ],
   "usage": {
-    "id": "a725501c9d2980b75f5a67ae6003e15908e9ea1d4bf0805cbf4ab1f60a3f3490",
-    "slots": 819,
-    "methods": 561,
-    "bits": "v//9/w///3/////9/P8H/v//8X/e/9/9////f/z/8///Pzz4+PnT/n97/W/I7JE/uP8hAbD/rn8AXhd/AMD/v+ufd/gswPDw9ydgAAYPvN2P/38+GDYdAACAAQCAAAAAAAAAAAAA2Pt/z+4Fv6v2+995/p/47v//7vS3vNAn32EQ9/2Hfmi/kx/7/v8w/Afn/FfgD/g/7TYn+H/+IJTB/0GE/wAAyAMAgDwQAAA=",
-    "siteDeclarations": 819,
-    "reached": 491,
-    "emittedMethods": 561,
+    "id": "8968d62f322ef44763608b53692492388d0aa1a76d854065dbad1dc6084afe68",
+    "slots": 818,
+    "methods": 560,
+    "bits": "v//9/w///3/////9/P8D////+D/v/+/+////P/7/+f//Hx58/Pxp/7+9/jdk9sgf3P+QANh/1z8Ar4s/AOD/3/XPO3wWYHj4+xMwAIMH3u7H/z8fDJsOAADAAABAAAAAAAAAAAAA7P2/Z/eC31X7/e88/0989/9/d/pbXvjJdxjEff+hH9p/sse+/z8M/8E5/xX4A/5Pu80J/p8/CGXwfxDhPwAA8gAAIA8EAAA=",
+    "siteDeclarations": 818,
+    "reached": 490,
+    "emittedMethods": 560,
     "entered": 331,
     "enteredPublicDeclarations": 140
   },
@@ -177,19 +177,19 @@
               "z": -4.768584728240967
             },
             "rotation": {
-              "x": 0.15541276335716248,
-              "y": -0.00045276671880856156,
-              "z": -0.00006814528751419857,
-              "w": 0.9878495335578918
+              "x": 0.1823974847793579,
+              "y": -0.013936816714704037,
+              "z": -0.0017086371080949903,
+              "w": 0.9831246733665466
             }
           }
         ],
         "image": {
           "width": 1024,
           "height": 768,
-          "min": 24.666666666666668,
-          "max": 242,
-          "light": 13127.666666666672,
+          "min": 25,
+          "max": 250,
+          "light": 13377.666666666673,
           "opaque": 144
         }
       },
@@ -217,19 +217,19 @@
               "z": -4.768584728240967
             },
             "rotation": {
-              "x": 0.15198658406734467,
-              "y": -0.00007500362698920071,
-              "z": -0.00001155479003500659,
-              "w": 0.9883825778961182
+              "x": 0.1673789620399475,
+              "y": -0.00962766632437706,
+              "z": -0.0013297975528985262,
+              "w": 0.9858447313308716
             }
           }
         ],
         "image": {
           "width": 1024,
           "height": 768,
-          "min": 24.666666666666668,
-          "max": 237,
-          "light": 13103.000000000005,
+          "min": 25,
+          "max": 251.33333333333334,
+          "light": 13374.33333333333,
           "opaque": 144
         }
       },
@@ -257,10 +257,10 @@
               "z": -4.768584728240967
             },
             "rotation": {
-              "x": 0.1558380424976349,
-              "y": 0.00017860752996057272,
-              "z": 0.00002680334000615403,
-              "w": 0.9877825975418091
+              "x": 0.15736767649650574,
+              "y": -0.008521681651473045,
+              "z": -0.0012652914738282561,
+              "w": 0.9875025153160095
             }
           }
         ],
@@ -268,8 +268,8 @@
           "width": 1024,
           "height": 768,
           "min": 24.666666666666668,
-          "max": 242,
-          "light": 13098.999999999998,
+          "max": 241.66666666666666,
+          "light": 13304.333333333336,
           "opaque": 144
         }
       }
@@ -280,7 +280,7 @@
       "matched": 0,
       "peaks": {
         "metres": 0.00009989738464355469,
-        "degrees": 0.8399028544396858,
+        "degrees": 4.043266473081087,
         "size": 0,
         "fov": 0,
         "clip": 0,

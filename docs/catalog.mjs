@@ -145,7 +145,7 @@ export function catalogPages(page,index,kit){
     const diags='Build diagnostics';
     const diagIntro='Select a code in Unity’s Diagnostics tab to find the affected object. The build report includes the severity and the exact context. Start with the first error, then run Analyze again.';
     page('/diagnostics/',diags,diagIntro,'Shipping',heading(diags,diagIntro)+resultsFilter('Search a code or remedy')+
-        ['Scene setup','Assets and rendering','Scripts and bindings','Build and transport','XR, input and UI'].map((name,i)=>{
+        ['Scene setup','Assets and rendering','Scripts and bindings','Build and transport','XR, input and UI','Localization'].map((name,i)=>{
             const codes=diagnosticIds.filter(code=>Number(code[2])===i);
             return `<section data-group><h2>${name}</h2>${codes.map(k=>{
                 index(k,'Diagnostic · '+name,'/diagnostics/#'+k,fixes[k]);

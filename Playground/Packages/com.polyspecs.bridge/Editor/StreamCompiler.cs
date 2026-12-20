@@ -11,6 +11,48 @@ namespace PolySpecs.Editor
 {
     internal sealed partial class ScriptCompiler
     {
+        // Run Unity's own ZipArchive, entry streams, GZipStream and
+        // DeflateStream. Only the adapter around Mono's zlib handle and
+        // pinned byte buffers needs a host implementation on SPECS.
+        static bool CompressionRecord(Type t)
+        {
+            if(t.Namespace!="System.IO.Compression")return false;
+            if(t.Assembly==typeof(System.IO.Compression.ZipArchive).Assembly)return true;
+            for(;t!=null;t=t.DeclaringType){
+                if(t==typeof(System.IO.Compression.DeflateStream)||t==typeof(System.IO.Compression.GZipStream)||
+                   t.Assembly==typeof(System.IO.Compression.DeflateStream).Assembly&&t.Name=="DeflateStreamNative")
+                    return true;
+            }
+            return false;
+        }
+
+        static bool CompressionBody(MethodBase m)
+        {
+            var t=m.DeclaringType;
+            if(t==typeof(System.IO.Compression.DeflateStream))
+                return m.Name is "ReadInternal" or "WriteInternal" or "BeginRead" or "BeginWrite" or "EndRead" or "EndWrite";
+            return t.FullName=="System.IO.Compression.DeflateStreamNative"&&CompressionRecord(t)&&
+                (m.IsStatic?m.Name=="Create":m.Name is "Dispose" or "Flush");
+        }
+
+        internal Newtonsoft.Json.Linq.JArray CompressionSlots {get;private set;}
+        string CompressionMethod(MethodBase method)
+        {
+            if(!CompressionBody(method))return null;
+            string name=method.Name;
+            if(name.StartsWith("Begin",StringComparison.Ordinal)||name.StartsWith("End",StringComparison.Ordinal))
+                return StreamScheduler(method);
+            if(CompressionSlots==null){
+                int Slot(string n)=>VirtualSlot(typeof(Stream).GetMethod(n,new[]{typeof(byte[]),typeof(int),typeof(int)}));
+                CompressionSlots=new Newtonsoft.Json.Linq.JArray(Slot("Read"),Slot("Write"));
+            }
+            var args=method.GetParameters();
+            int size=name=="Dispose"?1:name=="Flush"?0:3;
+            if(args.Length!=size||name.EndsWith("Internal",StringComparison.Ordinal)&&args[0].ParameterType!=typeof(byte[]))
+                throw new NotSupportedException("Unexpected Unity stream method "+method);
+            return "function(R,a){R.step();return R.compression("+Quote(name)+",a);}";
+        }
+
         internal bool UsesFileStreams {get;private set;}
         static bool FileMethod(MethodBase m)
         {
@@ -19,10 +61,10 @@ namespace PolySpecs.Editor
             return name.StartsWith("Open",StringComparison.Ordinal)||name.StartsWith("Create",StringComparison.Ordinal)||
                 name.Contains("Lines")||name=="AppendText"||name.EndsWith("Async",StringComparison.Ordinal)||
                 name.Contains("Text")&&m.GetParameters().Any(p=>p.ParameterType==typeof(Encoding))||
-                !m.IsPublic&&m.GetMethodBody()!=null;
+                !m.IsPublic&&ManagedBody(m)!=null;
         }
 
-        static bool HostStreamMethod(MethodBase m)=>
+        static bool HostStreamMethod(MethodBase m)=>CompressionBody(m)||
             m.DeclaringType==typeof(FileStream)&&!m.IsStatic||
             m.DeclaringType==typeof(Stream)&&m.Name is "BeginEndReadAsync" or "BeginEndWriteAsync" or
                 "BeginRead" or "EndRead" or "BeginWrite" or "EndWrite";
@@ -83,7 +125,7 @@ namespace PolySpecs.Editor
         // slots still resolve Begin/End and Read/Write on the actual stream.
         string StreamScheduler(MethodBase method)
         {
-            if(method.DeclaringType!=typeof(Stream))return null;
+            if(method.DeclaringType!=typeof(Stream)&&method.DeclaringType!=typeof(System.IO.Compression.DeflateStream))return null;
             var name=method.Name;
             if(name is not ("BeginEndReadAsync" or "BeginEndWriteAsync" or "BeginRead" or "EndRead" or "BeginWrite" or "EndWrite"))
                 return null;

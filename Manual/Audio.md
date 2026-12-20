@@ -70,6 +70,12 @@ Use [AudioClip.Create](https://docs.unity3d.com/6000.7/Documentation/ScriptRefer
 - **Continuous synthesis.** Pass the PCM reader and position callbacks to the streaming overload. Fill the entire buffer, including short final blocks. Callbacks run during bridge processing and can be requested ahead of playback. Avoid blocking operations. Use the position callback to reset synthesis after a seek or loop.
 - **Downloaded audio.** [UnityWebRequestMultimedia](Requests.md) buffers the response before playback. PCM and float WAV can retain the original channels. Other formats depend on the platform decoder. Test the actual files you plan to ship.
 
+## Test a generator
+
+For a procedural instrument, keep control messages small and write frames in batches. [ToneGenerator](../Validation/Runtime/ToneGenerator.cs) implements `IAudioGenerator`. Its controller passes note and reset messages to a voice, which fills each channel of a `ChannelBuffer`.
+
+Use a manual control context to check the format and samples before routing sound. The [AudioMessages comparison](../Validation/Runtime/AccessorTrial.cs) creates a stereo voice at 48 kHz, sends messages and checks blocks of 128 frames. Dispose the context when finished. Keep buffers within their processing callback. The Lens runs managed generators on the script thread. Check audible output, CPU cost and dropouts on the target device.
+
 ## Read the sound
 
 Use a reusable power-of-two float array for `GetSpectrumData`. Echo Keys reads 512 bins with `FFTWindow.Hanning`. With a 48 kHz output each bin covers 46.875 Hz. Read channel 0 and channel 1 separately for stereo. Use `GetOutputData` for waveform samples.

@@ -13,7 +13,7 @@ import {verifyWarriors} from './warrior-measures.mjs';
 import {verifySequence} from './sequence-evidence.mjs';
 import {verifySceneOrder} from './scene-order.mjs';
 import {flightNote} from './flight.mjs';
-import {routeNote,performanceTable} from './route-results.mjs';
+import {routeNote,performanceTable,boardResult} from './route-results.mjs';
 import {editorOf,matchingEditor} from './unity-version.mjs';
 import {fileURLToPath} from 'node:url';
 
@@ -182,6 +182,21 @@ function libraryTables(text){
     return text;
 }
 
+export function replayCoverage(data,parity){
+    const rows=Object.values(data.survey);
+    assert.equal(rows.length,parity.scope.names);
+    const count=f=>rows.filter(f).length;
+    for(const row of rows){
+        assert(row.length===5&&row.every(n=>Number.isSafeInteger(n)&&n>=0));
+        assert(row[2]<=row[1]&&row[1]<=row[0]&&row[4]<=row[3]&&row[3]<=row[0]);
+    }
+    const n=count(row=>row[2]||row[4]);
+    const ratio=(100*n/rows.length).toFixed(1);
+    return '**'+number(n)+' of '+number(rows.length)+' survey names ('+ratio+'%)** appeared in calls observed across '+
+        number(Object.keys(data.programs).length)+' signed replays. '+number(count(r=>r[4]))+' reached compiled C# bodies. '+
+        '[Inspect the evidence](Usage.md#explore-member-names) for individual names. A recorded call alone cannot verify its result.';
+}
+
 export function usageSummary(text,parity){
     const now=parity.releases[parity.version];
     function total(key){
@@ -226,12 +241,72 @@ export function inventorySummary(text,programs,packages){
     return text.replace(matcher,'includes '+probes+' focused engine tests and '+ids.length+' [package replays]');
 }
 
+// The guide, release page and frame-time inspector must describe the same
+// game. The observer changes the binary, so each run has its own identity.
+export function boardGuide(text,board,full,swipe,pace,effects){
+    assert.equal(board.signatureVerified,true);
+    assert.equal(board.sha256,full.packageSha256);
+    assert.equal(board.packageBytes,full.packageBytes);
+    assert.equal(board.methods,full.methods);
+    assert.equal(effects.packageSha256,swipe.packageSha256);
+    for(const p of [full,swipe,pace]){
+        assert.equal(p.unity,board.unity);
+        assert.equal(p.signatureVerified,true);
+        assert.equal(p.methods,board.methods);
+    }
+    assert.equal(new Set([full,swipe,pace].map(p=>p.packageSha256)).size,3);
+    const moves=effects.runs.map(r=>r.legalMoves);
+    assert.equal(moves.length,12);
+    assert.equal(effects.successfulSwipes,moves.length);
+    assert.equal(new Set(effects.runs.map(r=>r.cycle+'-'+r.backend)).size,moves.length);
+    assert(effects.runs.every(r=>Number.isInteger(r.legalMoves)&&r.legalMoves>0&&r.holdFrames>0&&r.refractionFrames>0));
+    const line=(start,value)=>{
+        const lines=text.split('\n').filter(t=>t.startsWith(start));
+        assert.equal(lines.length,1,'Expected one paragraph for '+start);
+        text=text.replace(lines[0],value(lines[0]));
+    };
+    const trial=(start,runs,levels)=>{
+        const rates=[15,30,60,90,120];
+        const losses=[];
+        assert.equal(runs.length,rates.length*levels.length);
+        for(const level of levels){
+            const subset=runs.filter(r=>r.level===level);
+            assert.deepEqual(subset.map(r=>r.hz).sort((a,b)=>a-b),rates);
+            assert(subset.every(r=>r.replay===true&&['won','out of moves'].includes(r.result)));
+            const lost=subset.filter(r=>r.result!=='won').map(r=>r.hz).sort((a,b)=>a-b);
+            if(lost.length)losses.push('Level '+level+' at '+(lost.length===rates.length?'all rates':lost.join(', ')+' Hz'));
+        }
+        line('| '+start+' |',()=>'| '+start+' | '+runs.length+' | '+runs.filter(r=>r.result==='won').length+' | '+
+            (losses.join(' · ')||'None')+' |');
+    };
+    trial('Follow the game’s hints on all three levels',board.rows,[1,2,3]);
+    trial('Favor legal matches near remaining level 2 objectives',board.objective,[2]);
+    line('The [five-scene build]',s=>{
+        assert.match(s,/measures [\d,]+ bytes with \d+ translated methods/);
+        return s.replace(/measures [\d,]+ bytes with \d+ translated methods/,
+            'measures '+number(full.packageBytes)+' bytes with '+full.methods+' translated methods');
+    });
+    const play=pace.comparison.sections.play,all=pace.comparison.summary;
+    const rate=x=>x.fps<30&&x.fps.toFixed(2)==='30.00'?'just under 30':x.fps.toFixed(2);
+    const ms=n=>n.toFixed(2)+' ms';
+    const budget=play.meetsP95?'At least 95% of intervals fit the 33.3 ms budget.':
+        play.missed+' of '+play.count+' intervals exceeded the 33.3 ms budget.';
+    line('**First interaction.**',()=>'**First interaction.** [Inspect the timing](Performance.md#compare-simulator-runs). '+
+        'The Simulator averaged '+rate(play)+' fps from the playable board through the cascade and next legal move search. '+
+        'Frame p95 was '+ms(play.frameMs.p95)+' and the longest interval was '+ms(play.frameMs.peak)+'. '+budget+
+        ' Including startup, the run averaged '+rate(all)+' fps. '+
+        'Start from a cold launch. Press and hold a gem, then swipe it. Look for the hold effect and background distortion. '+
+        'The renderer submitted both effects in [12 recorded swipes](../Validation/gem-effects.json) across Preview and Simulator. '+
+        'The game found '+Math.min(...moves)+' to '+Math.max(...moves)+' legal moves afterwards. Check the final pixels separately.');
+    return text;
+}
+
 export function checkSummary(write=false){
     const file='Manual/Releases.md',manual=readFileSync(file,'utf8');
     const version=read('Playground/Packages/com.polyspecs.bridge/package.json').version;
     const parity=read('Validation/parity.json');
     const target=targetSummary(editorOf(),read('Validation/edit-mode.json'),read('Validation/play-mode.json'),read('Validation/arcade.json'));
-    const expected=releaseSummary(version,parity,read('Validation/unity67-library/results.json'),target+'\n\n'+interactionNote()+'\n\n'+playerNote()+'\n\n'+playthroughNote()+'\n\n'+cameraNote()+'\n\n'+routeNote()+'\n\n'+flightNote());
+    const expected=releaseSummary(version,parity,read('Validation/unity67-library/results.json'),target+'\n\n'+replayCoverage(read('Validation/bindings67.json'),parity)+'\n\n'+interactionNote()+'\n\n'+playerNote()+'\n\n'+playthroughNote()+'\n\n'+cameraNote()+'\n\n'+routeNote()+'\n\n'+flightNote());
     const usagePath='Manual/Usage.md',usage=readFileSync(usagePath,'utf8');
     const survey=inventorySummary(usageSummary(usage,parity),read('Validation/bindings67.json').programs,
         read('Validation/unity67-library/declarations.json').packages);
@@ -239,6 +314,9 @@ export function checkSummary(write=false){
     assert(start>0&&end>start&&start===manual.lastIndexOf(heading+'\n'));
     assert(manual.slice(0,start).includes('PolySpecs '+version+' '),'Check the SDK version in the introduction');
     const current=manual.slice(0,start)+expected+'\n'+manual.slice(end);
+    const projectsPath='Manual/Projects.md',projects=readFileSync(projectsPath,'utf8');
+    const board=boardGuide(projects,read('Validation/board.json'),read('Validation/simulator/gem-scenes.json'),
+        read('Validation/simulator/gem-swipe.json'),boardResult(),read('Validation/gem-effects.json'));
     const perfPath='Manual/Performance.md',guide=readFileSync(perfPath,'utf8');
     const first=guide.indexOf('| Recording | Interaction |'),last=guide.indexOf('\n\n',first);
     assert(first>0&&last>first&&guide.lastIndexOf('| Recording | Interaction |')===first);
@@ -246,6 +324,7 @@ export function checkSummary(write=false){
     const physicsPath='Manual/Physics.md',physics=readFileSync(physicsPath,'utf8');
     const courses=installedMotion(physics,read('Validation/installed-rally.json'),read('Validation/installed-port.json'));
     if(write){
+        if(board!==projects)writeFileSync(projectsPath,board);
         if(courses!==physics)writeFileSync(physicsPath,courses);
         if(current!==manual)writeFileSync(file,current);
         if(survey!==usage)writeFileSync(usagePath,survey);
@@ -256,6 +335,7 @@ export function checkSummary(write=false){
         assert.equal(usage,survey,hint);
         assert.equal(guide,updated,hint);
         assert.equal(physics,courses,hint);
+        assert.equal(projects,board,hint);
     }
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){

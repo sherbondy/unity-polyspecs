@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "5372365ebebe66264ab0905c358bf2746738afdfddf0f304883e4aad3e4a6b5b",
+  "sourcesSha256": "c38b51be841a4ac6010774dee128013e81afa58dbcd344639dbab0f3650c91c5",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 11586,
-      "matchingNameUnused": 9625
+      "matchingName": 11832,
+      "matchingNameUnused": 9871
     },
     "Unity packages": {
       "methods": 35861,
@@ -1663,8 +1663,8 @@
       "observedSceneFields": 2,
       "observedMatchedPlayerFields": 2,
       "observedCombinedFields": 57,
-      "matchingName": 4142,
-      "matchingNameUnused": 2700
+      "matchingName": 4265,
+      "matchingNameUnused": 2814
     },
     "UniTask": {
       "methods": 1835,
@@ -7036,6 +7036,21 @@
         1
       ],
       "members": {
+        "GetConfiguration": [
+          1,
+          0,
+          0
+        ],
+        "GetDSPBufferSize": [
+          1,
+          0,
+          0
+        ],
+        "get_driverCapabilities": [
+          1,
+          0,
+          0
+        ],
         "get_dspTime": [
           1,
           0,
@@ -7045,6 +7060,11 @@
           1,
           1,
           1
+        ],
+        "get_speakerMode": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -50658,6 +50678,100 @@
         ]
       }
     },
+    "System.Collections.Concurrent.ConcurrentDictionary`2": {
+      "totals": [
+        27,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          7,
+          0,
+          0
+        ],
+        "AddOrUpdate": [
+          3,
+          0,
+          0
+        ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "ContainsKey": [
+          1,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "GetOrAdd": [
+          3,
+          0,
+          0
+        ],
+        "ToArray": [
+          1,
+          0,
+          0
+        ],
+        "TryAdd": [
+          1,
+          0,
+          0
+        ],
+        "TryGetValue": [
+          1,
+          0,
+          0
+        ],
+        "TryRemove": [
+          1,
+          0,
+          0
+        ],
+        "TryUpdate": [
+          1,
+          0,
+          0
+        ],
+        "get_Count": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "get_Item": [
+          1,
+          0,
+          0
+        ],
+        "get_Keys": [
+          1,
+          0,
+          0
+        ],
+        "get_Values": [
+          1,
+          0,
+          0
+        ],
+        "set_Item": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "System.Collections.Concurrent.ConcurrentQueue`1": {
       "totals": [
         11,
@@ -50770,6 +50884,45 @@
           0
         ],
         "get_IsEmpty": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "System.Collections.DictionaryEntry": {
+      "totals": [
+        6,
+        3,
+        3
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          1,
+          1
+        ],
+        "Deconstruct": [
+          1,
+          0,
+          0
+        ],
+        "get_Key": [
+          1,
+          1,
+          1
+        ],
+        "get_Value": [
+          1,
+          1,
+          1
+        ],
+        "set_Key": [
+          1,
+          0,
+          0
+        ],
+        "set_Value": [
           1,
           0,
           0
@@ -51916,6 +52069,94 @@
       ],
       "members": {
         "Compare": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    "System.Collections.IDictionary": {
+      "totals": [
+        11,
+        4,
+        4
+      ],
+      "members": {
+        "Add": [
+          1,
+          1,
+          1
+        ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "Contains": [
+          1,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          1,
+          1
+        ],
+        "Remove": [
+          1,
+          1,
+          1
+        ],
+        "get_IsFixedSize": [
+          1,
+          0,
+          0
+        ],
+        "get_IsReadOnly": [
+          1,
+          0,
+          0
+        ],
+        "get_Item": [
+          1,
+          1,
+          1
+        ],
+        "get_Keys": [
+          1,
+          0,
+          0
+        ],
+        "get_Values": [
+          1,
+          0,
+          0
+        ],
+        "set_Item": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "System.Collections.IDictionaryEnumerator": {
+      "totals": [
+        3,
+        2,
+        2
+      ],
+      "members": {
+        "get_Entry": [
+          1,
+          0,
+          0
+        ],
+        "get_Key": [
+          1,
+          1,
+          1
+        ],
+        "get_Value": [
           1,
           1,
           1
@@ -53128,9 +53369,44 @@
           1,
           1
         ],
+        "Equals": [
+          1,
+          0,
+          0
+        ],
+        "GetInvocationList": [
+          1,
+          0,
+          0
+        ],
         "Remove": [
           1,
           1,
+          0
+        ],
+        "RemoveAll": [
+          1,
+          0,
+          0
+        ],
+        "get_Method": [
+          1,
+          0,
+          0
+        ],
+        "get_Target": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
           0
         ]
       }
@@ -54953,6 +55229,142 @@
         ]
       }
     },
+    "System.IConvertible": {
+      "totals": [
+        17,
+        0,
+        0
+      ],
+      "members": {
+        "GetTypeCode": [
+          1,
+          0,
+          0
+        ],
+        "ToBoolean": [
+          1,
+          0,
+          0
+        ],
+        "ToByte": [
+          1,
+          0,
+          0
+        ],
+        "ToChar": [
+          1,
+          0,
+          0
+        ],
+        "ToDateTime": [
+          1,
+          0,
+          0
+        ],
+        "ToDecimal": [
+          1,
+          0,
+          0
+        ],
+        "ToDouble": [
+          1,
+          0,
+          0
+        ],
+        "ToInt16": [
+          1,
+          0,
+          0
+        ],
+        "ToInt32": [
+          1,
+          0,
+          0
+        ],
+        "ToInt64": [
+          1,
+          0,
+          0
+        ],
+        "ToSByte": [
+          1,
+          0,
+          0
+        ],
+        "ToSingle": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "ToType": [
+          1,
+          0,
+          0
+        ],
+        "ToUInt16": [
+          1,
+          0,
+          0
+        ],
+        "ToUInt32": [
+          1,
+          0,
+          0
+        ],
+        "ToUInt64": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "System.ICustomFormatter": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "Format": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "System.IFormatProvider": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "GetFormat": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "System.IFormattable": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "ToString": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "System.IO.Directory": {
       "totals": [
         46,
@@ -56515,9 +56927,19 @@
           0,
           0
         ],
+        "Acosh": [
+          1,
+          0,
+          0
+        ],
         "Asin": [
           1,
           1,
+          0
+        ],
+        "Asinh": [
+          1,
+          0,
           0
         ],
         "Atan": [
@@ -56526,6 +56948,21 @@
           0
         ],
         "Atan2": [
+          1,
+          0,
+          0
+        ],
+        "Atanh": [
+          1,
+          0,
+          0
+        ],
+        "BigMul": [
+          1,
+          0,
+          0
+        ],
+        "Cbrt": [
           1,
           0,
           0
@@ -56545,6 +56982,16 @@
           1,
           1
         ],
+        "Cosh": [
+          1,
+          0,
+          0
+        ],
+        "DivRem": [
+          2,
+          0,
+          0
+        ],
         "Exp": [
           1,
           0,
@@ -56554,6 +57001,11 @@
           2,
           1,
           1
+        ],
+        "IEEERemainder": [
+          1,
+          0,
+          0
         ],
         "Log": [
           2,
@@ -56595,12 +57047,22 @@
           1,
           1
         ],
+        "Sinh": [
+          1,
+          0,
+          0
+        ],
         "Sqrt": [
           1,
           1,
           1
         ],
         "Tan": [
+          1,
+          0,
+          0
+        ],
+        "Tanh": [
           1,
           0,
           0
@@ -56629,7 +57091,17 @@
           0,
           0
         ],
+        "Acosh": [
+          1,
+          0,
+          0
+        ],
         "Asin": [
+          1,
+          0,
+          0
+        ],
+        "Asinh": [
           1,
           0,
           0
@@ -56644,6 +57116,16 @@
           0,
           0
         ],
+        "Atanh": [
+          1,
+          0,
+          0
+        ],
+        "Cbrt": [
+          1,
+          0,
+          0
+        ],
         "Ceiling": [
           1,
           0,
@@ -56654,12 +57136,22 @@
           0,
           0
         ],
+        "Cosh": [
+          1,
+          0,
+          0
+        ],
         "Exp": [
           1,
           0,
           0
         ],
         "Floor": [
+          1,
+          0,
+          0
+        ],
+        "IEEERemainder": [
           1,
           0,
           0
@@ -56704,12 +57196,22 @@
           0,
           0
         ],
+        "Sinh": [
+          1,
+          0,
+          0
+        ],
         "Sqrt": [
           1,
           0,
           0
         ],
         "Tan": [
+          1,
+          0,
+          0
+        ],
+        "Tanh": [
           1,
           0,
           0
@@ -57658,6 +58160,85 @@
       ],
       "members": {
         "get_ReturnType": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "System.Reflection.PropertyInfo": {
+      "totals": [
+        29,
+        0,
+        0
+      ],
+      "members": {
+        "GetAccessors": [
+          2,
+          0,
+          0
+        ],
+        "GetGetMethod": [
+          2,
+          0,
+          0
+        ],
+        "GetSetMethod": [
+          2,
+          0,
+          0
+        ],
+        "GetValue": [
+          3,
+          0,
+          0
+        ],
+        "SetValue": [
+          3,
+          0,
+          0
+        ],
+        "get_Attributes": [
+          1,
+          0,
+          0
+        ],
+        "get_CanRead": [
+          1,
+          0,
+          0
+        ],
+        "get_CanWrite": [
+          1,
+          0,
+          0
+        ],
+        "get_GetMethod": [
+          1,
+          0,
+          0
+        ],
+        "get_IsSpecialName": [
+          1,
+          0,
+          0
+        ],
+        "get_PropertyType": [
+          1,
+          0,
+          0
+        ],
+        "get_SetMethod": [
           1,
           0,
           0
@@ -62409,6 +62990,16 @@
           10,
           2,
           1
+        ],
+        "GetProperties": [
+          2,
+          0,
+          0
+        ],
+        "GetProperty": [
+          7,
+          0,
+          0
         ],
         "GetType": [
           7,
@@ -70866,6 +71457,16 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
         "FromRenderTexture": [
           1,
           0,
@@ -70886,6 +71487,26 @@
           0,
           0
         ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "GetSelectedImage": [
+          1,
+          0,
+          0
+        ],
+        "IsEmpty": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
         "get_renderTexture": [
           1,
           0,
@@ -70902,6 +71523,21 @@
           0
         ],
         "get_vectorImage": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Implicit": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
           1,
           0,
           0
@@ -71008,7 +71644,77 @@
         0
       ],
       "members": {
+        "add_itemsAdded": [
+          1,
+          0,
+          0
+        ],
+        "add_itemsRemoved": [
+          1,
+          0,
+          0
+        ],
+        "get_allowAdd": [
+          1,
+          0,
+          0
+        ],
+        "get_allowRemove": [
+          1,
+          0,
+          0
+        ],
         "get_bindingSourceSelectionMode": [
+          1,
+          0,
+          0
+        ],
+        "get_headerTitle": [
+          1,
+          0,
+          0
+        ],
+        "get_makeFooter": [
+          1,
+          0,
+          0
+        ],
+        "get_makeHeader": [
+          1,
+          0,
+          0
+        ],
+        "get_makeNoneElement": [
+          1,
+          0,
+          0
+        ],
+        "get_onAdd": [
+          1,
+          0,
+          0
+        ],
+        "get_onRemove": [
+          1,
+          0,
+          0
+        ],
+        "get_overridingAddButtonBehavior": [
+          1,
+          0,
+          0
+        ],
+        "get_showAddRemoveFooter": [
+          1,
+          0,
+          0
+        ],
+        "get_showBoundCollectionSize": [
+          1,
+          0,
+          0
+        ],
+        "get_showFoldoutHeader": [
           1,
           0,
           0
@@ -71018,7 +71724,141 @@
           0,
           0
         ],
+        "remove_itemsAdded": [
+          1,
+          0,
+          0
+        ],
+        "remove_itemsRemoved": [
+          1,
+          0,
+          0
+        ],
+        "set_allowAdd": [
+          1,
+          0,
+          0
+        ],
+        "set_allowRemove": [
+          1,
+          0,
+          0
+        ],
         "set_bindingSourceSelectionMode": [
+          1,
+          0,
+          0
+        ],
+        "set_headerTitle": [
+          1,
+          0,
+          0
+        ],
+        "set_makeFooter": [
+          1,
+          0,
+          0
+        ],
+        "set_makeHeader": [
+          1,
+          0,
+          0
+        ],
+        "set_makeNoneElement": [
+          1,
+          0,
+          0
+        ],
+        "set_onAdd": [
+          1,
+          0,
+          0
+        ],
+        "set_onRemove": [
+          1,
+          0,
+          0
+        ],
+        "set_overridingAddButtonBehavior": [
+          1,
+          0,
+          0
+        ],
+        "set_showAddRemoveFooter": [
+          1,
+          0,
+          0
+        ],
+        "set_showBoundCollectionSize": [
+          1,
+          0,
+          0
+        ],
+        "set_showFoldoutHeader": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.BaseListViewController": {
+      "totals": [
+        12,
+        0,
+        0
+      ],
+      "members": {
+        "AddItems": [
+          1,
+          0,
+          0
+        ],
+        "ClearItems": [
+          1,
+          0,
+          0
+        ],
+        "Move": [
+          1,
+          0,
+          0
+        ],
+        "RemoveItem": [
+          1,
+          0,
+          0
+        ],
+        "RemoveItems": [
+          1,
+          0,
+          0
+        ],
+        "add_itemsAdded": [
+          1,
+          0,
+          0
+        ],
+        "add_itemsRemoved": [
+          1,
+          0,
+          0
+        ],
+        "add_itemsSourceSizeChanged": [
+          1,
+          0,
+          0
+        ],
+        "remove_itemsAdded": [
+          1,
+          0,
+          0
+        ],
+        "remove_itemsRemoved": [
+          1,
+          0,
+          0
+        ],
+        "remove_itemsSourceSizeChanged": [
           1,
           0,
           0
@@ -71061,7 +71901,17 @@
           0,
           0
         ],
+        "get_fill": [
+          1,
+          0,
+          0
+        ],
         "get_highValue": [
+          1,
+          0,
+          0
+        ],
+        "get_inverted": [
           1,
           0,
           0
@@ -71076,6 +71926,16 @@
           0,
           0
         ],
+        "get_range": [
+          1,
+          0,
+          0
+        ],
+        "get_showInputField": [
+          1,
+          0,
+          0
+        ],
         "get_value": [
           1,
           0,
@@ -71086,7 +71946,17 @@
           0,
           0
         ],
+        "set_fill": [
+          1,
+          0,
+          0
+        ],
         "set_highValue": [
+          1,
+          0,
+          0
+        ],
+        "set_inverted": [
           1,
           0,
           0
@@ -71097,6 +71967,11 @@
           0
         ],
         "set_pageSize": [
+          1,
+          0,
+          0
+        ],
+        "set_showInputField": [
           1,
           0,
           0
@@ -71186,6 +72061,11 @@
           0
         ],
         "SetSelectionWithoutNotify": [
+          1,
+          0,
+          0
+        ],
+        "add_itemIndexChanged": [
           1,
           0,
           0
@@ -71281,6 +72161,11 @@
           0
         ],
         "get_virtualizationMethod": [
+          1,
+          0,
+          0
+        ],
+        "remove_itemIndexChanged": [
           1,
           0,
           0
@@ -71538,6 +72423,11 @@
           0,
           0
         ],
+        "SendEvent": [
+          1,
+          0,
+          0
+        ],
         "UnregisterCallback": [
           2,
           0,
@@ -71552,12 +72442,36 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "GetPooled": [
+          1,
+          0,
+          0
+        ],
         "get_newValue": [
           1,
           0,
           0
         ],
         "get_previousValue": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.ClickEvent": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
           1,
           0,
           0
@@ -71635,7 +72549,27 @@
           0,
           0
         ],
+        "add_itemIndexChanged": [
+          1,
+          0,
+          0
+        ],
+        "add_itemsSourceChanged": [
+          1,
+          0,
+          0
+        ],
         "get_itemsSource": [
+          1,
+          0,
+          0
+        ],
+        "remove_itemIndexChanged": [
+          1,
+          0,
+          0
+        ],
+        "remove_itemsSourceChanged": [
           1,
           0,
           0
@@ -71962,6 +72896,35 @@
         ]
       }
     },
+    "UIElements.EnumField": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          3,
+          0,
+          0
+        ],
+        "Init": [
+          2,
+          0,
+          0
+        ],
+        "SetValueWithoutNotify": [
+          1,
+          0,
+          0
+        ],
+        "get_text": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "UIElements.EventBase": {
       "totals": [
         18,
@@ -71969,6 +72932,11 @@
         0
       ],
       "members": {
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
         "PreventDefault": [
           1,
           0,
@@ -71984,7 +72952,17 @@
           0,
           0
         ],
+        "get_bubbles": [
+          1,
+          0,
+          0
+        ],
         "get_currentTarget": [
+          1,
+          0,
+          0
+        ],
+        "get_dispatch": [
           1,
           0,
           0
@@ -72004,12 +72982,51 @@
           0,
           0
         ],
+        "get_originalMousePosition": [
+          1,
+          0,
+          0
+        ],
+        "get_propagationPhase": [
+          1,
+          0,
+          0
+        ],
         "get_target": [
           1,
           0,
           0
         ],
         "get_timestamp": [
+          1,
+          0,
+          0
+        ],
+        "get_tricklesDown": [
+          1,
+          0,
+          0
+        ],
+        "set_target": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.EventBase`1": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "GetPooled": [
           1,
           0,
           0
@@ -72725,6 +73742,70 @@
         ]
       }
     },
+    "UIElements.FontDefinition": {
+      "totals": [
+        12,
+        0,
+        0
+      ],
+      "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "FromFont": [
+          1,
+          0,
+          0
+        ],
+        "FromSDFFont": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_font": [
+          1,
+          0,
+          0
+        ],
+        "get_fontAsset": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
+        "set_font": [
+          1,
+          0,
+          0
+        ],
+        "set_fontAsset": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "UIElements.ICustomStyle": {
       "totals": [
         9,
@@ -72747,6 +73828,20 @@
       ],
       "members": {
         "GetViewHashCode": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.IEventHandler": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "SendEvent": [
           1,
           0,
           0
@@ -72935,6 +74030,11 @@
           0
         ],
         "get_contextType": [
+          1,
+          0,
+          0
+        ],
+        "get_focusController": [
           1,
           0,
           0
@@ -73202,6 +74302,11 @@
           0,
           0
         ],
+        "get_letterSpacing": [
+          1,
+          0,
+          0
+        ],
         "get_marginBottom": [
           1,
           0,
@@ -73337,6 +74442,16 @@
           0,
           0
         ],
+        "get_unityFont": [
+          1,
+          0,
+          0
+        ],
+        "get_unityFontDefinition": [
+          1,
+          0,
+          0
+        ],
         "get_unityFontStyleAndWeight": [
           1,
           0,
@@ -73403,6 +74518,30 @@
           0
         ],
         "get_width": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.IRuntimePanel": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "get_panelSettings": [
+          1,
+          0,
+          0
+        ],
+        "get_selectableGameObject": [
+          1,
+          0,
+          0
+        ],
+        "set_selectableGameObject": [
           1,
           0,
           0
@@ -73566,6 +74705,11 @@
           0,
           0
         ],
+        "get_letterSpacing": [
+          1,
+          0,
+          0
+        ],
         "get_marginBottom": [
           1,
           0,
@@ -73707,6 +74851,16 @@
           0
         ],
         "get_unityBackgroundScaleMode": [
+          1,
+          0,
+          0
+        ],
+        "get_unityFont": [
+          1,
+          0,
+          0
+        ],
+        "get_unityFontDefinition": [
           1,
           0,
           0
@@ -73936,6 +75090,11 @@
           0,
           0
         ],
+        "set_letterSpacing": [
+          1,
+          0,
+          0
+        ],
         "set_marginBottom": [
           1,
           0,
@@ -74077,6 +75236,16 @@
           0
         ],
         "set_unityBackgroundScaleMode": [
+          1,
+          0,
+          0
+        ],
+        "set_unityFont": [
+          1,
+          0,
+          0
+        ],
+        "set_unityFontDefinition": [
           1,
           0,
           0
@@ -74466,6 +75635,11 @@
           0,
           0
         ],
+        "get_element": [
+          1,
+          0,
+          0
+        ],
         "get_isActive": [
           1,
           0,
@@ -74599,6 +75773,60 @@
       "members": {
         ".ctor": [
           3,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.KeyboardEventBase`1": {
+      "totals": [
+        10,
+        0,
+        0
+      ],
+      "members": {
+        "GetPooled": [
+          2,
+          0,
+          0
+        ],
+        "get_actionKey": [
+          1,
+          0,
+          0
+        ],
+        "get_altKey": [
+          1,
+          0,
+          0
+        ],
+        "get_character": [
+          1,
+          0,
+          0
+        ],
+        "get_commandKey": [
+          1,
+          0,
+          0
+        ],
+        "get_ctrlKey": [
+          1,
+          0,
+          0
+        ],
+        "get_keyCode": [
+          1,
+          0,
+          0
+        ],
+        "get_modifiers": [
+          1,
+          0,
+          0
+        ],
+        "get_shiftKey": [
+          1,
           0,
           0
         ]
@@ -74885,12 +76113,22 @@
           0,
           0
         ],
+        "AllocateTempMesh": [
+          1,
+          0,
+          0
+        ],
         "DrawMesh": [
           1,
           0,
           0
         ],
         "DrawVectorImage": [
+          1,
+          0,
+          0
+        ],
+        "GetTempMeshAllocator": [
           1,
           0,
           0
@@ -74945,6 +76183,80 @@
           0
         ],
         "get_vertexCount": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.MinMaxSlider": {
+      "totals": [
+        15,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          3,
+          0,
+          0
+        ],
+        "SetValueWithoutNotify": [
+          1,
+          0,
+          0
+        ],
+        "get_highLimit": [
+          1,
+          0,
+          0
+        ],
+        "get_lowLimit": [
+          1,
+          0,
+          0
+        ],
+        "get_maxValue": [
+          1,
+          0,
+          0
+        ],
+        "get_minValue": [
+          1,
+          0,
+          0
+        ],
+        "get_range": [
+          1,
+          0,
+          0
+        ],
+        "get_value": [
+          1,
+          0,
+          0
+        ],
+        "set_highLimit": [
+          1,
+          0,
+          0
+        ],
+        "set_lowLimit": [
+          1,
+          0,
+          0
+        ],
+        "set_maxValue": [
+          1,
+          0,
+          0
+        ],
+        "set_minValue": [
+          1,
+          0,
+          0
+        ],
+        "set_value": [
           1,
           0,
           0
@@ -75033,6 +76345,107 @@
       ],
       "members": {
         "get_activators": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.NavigationCancelEvent": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.NavigationEventBase`1": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        "GetPooled": [
+          1,
+          0,
+          0
+        ],
+        "get_actionKey": [
+          1,
+          0,
+          0
+        ],
+        "get_altKey": [
+          1,
+          0,
+          0
+        ],
+        "get_commandKey": [
+          1,
+          0,
+          0
+        ],
+        "get_ctrlKey": [
+          1,
+          0,
+          0
+        ],
+        "get_modifiers": [
+          1,
+          0,
+          0
+        ],
+        "get_shiftKey": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.NavigationMoveEvent": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "GetPooled": [
+          2,
+          0,
+          0
+        ],
+        "get_direction": [
+          1,
+          0,
+          0
+        ],
+        "get_move": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.NavigationSubmitEvent": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
           1,
           0,
           0
@@ -75512,6 +76925,11 @@
           0,
           0
         ],
+        "CameraTransformWorldToPanelRect": [
+          1,
+          0,
+          0
+        ],
         "ScreenToPanel": [
           1,
           0,
@@ -75856,6 +77274,16 @@
           3,
           0,
           0
+        ],
+        "get_pageSize": [
+          1,
+          0,
+          0
+        ],
+        "set_pageSize": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -75868,6 +77296,21 @@
       "members": {
         ".ctor": [
           5,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
           0,
           0
         ],
@@ -76064,6 +77507,129 @@
       "members": {
         ".ctor": [
           2,
+          0,
+          0
+        ],
+        "get_keyword": [
+          1,
+          0,
+          0
+        ],
+        "get_value": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Implicit": [
+          2,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
+        "set_keyword": [
+          1,
+          0,
+          0
+        ],
+        "set_value": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.StyleFont": {
+      "totals": [
+        14,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_keyword": [
+          1,
+          0,
+          0
+        ],
+        "get_value": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Implicit": [
+          2,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
+        "set_keyword": [
+          1,
+          0,
+          0
+        ],
+        "set_value": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.StyleFontDefinition": {
+      "totals": [
+        15,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          4,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
           0,
           0
         ],
@@ -76698,6 +78264,20 @@
         ]
       }
     },
+    "UIElements.TempMeshAllocator": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "AllocateTempMesh": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "UIElements.TextElement": {
       "totals": [
         18,
@@ -77064,12 +78644,37 @@
         0
       ],
       "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
         "get_deltaTime": [
           1,
           0,
           0
         ],
         "get_now": [
+          1,
+          0,
+          0
+        ],
+        "get_start": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
           1,
           0,
           0
@@ -77280,6 +78885,11 @@
           0
         ],
         "get_rootVisualElement": [
+          1,
+          0,
+          0
+        ],
+        "get_runtimePanel": [
           1,
           0,
           0
@@ -110227,6 +111837,207 @@
         ]
       }
     },
+    "Unity.Properties.ContainerPropertyBag`1": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "GetProperties": [
+          2,
+          0,
+          0
+        ],
+        "TryGetProperty": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Properties.INamedProperties`1": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "TryGetProperty": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Properties.IProperty": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        "DeclaredValueType": [
+          1,
+          0,
+          0
+        ],
+        "GetAttribute": [
+          1,
+          0,
+          0
+        ],
+        "GetAttributes": [
+          2,
+          0,
+          0
+        ],
+        "HasAttribute": [
+          1,
+          0,
+          0
+        ],
+        "get_IsReadOnly": [
+          1,
+          0,
+          0
+        ],
+        "get_Name": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Properties.IPropertyBag`1": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        "GetProperties": [
+          2,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Properties.IProperty`1": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "GetValue": [
+          1,
+          0,
+          0
+        ],
+        "SetValue": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Properties.PropertyBag": {
+      "totals": [
+        23,
+        0,
+        0
+      ],
+      "members": {
+        "Exists": [
+          2,
+          0,
+          0
+        ],
+        "GetPropertyBag": [
+          2,
+          0,
+          0
+        ],
+        "Register": [
+          1,
+          0,
+          0
+        ],
+        "TryGetPropertyBagForValue": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Properties.PropertyBag`1": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        "GetProperties": [
+          2,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Properties.PropertyCollection`1": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "get_Empty": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Properties.PropertyCollection`1+Enumerator": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "MoveNext": [
+          1,
+          0,
+          0
+        ],
+        "Reset": [
+          1,
+          0,
+          0
+        ],
+        "get_Current": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Unity.Properties.PropertyContainer": {
       "totals": [
         33,
@@ -110234,6 +112045,11 @@
         0
       ],
       "members": {
+        "Accept": [
+          3,
+          0,
+          0
+        ],
         "GetValue": [
           4,
           0,
@@ -110241,6 +112057,11 @@
         ],
         "SetValue": [
           4,
+          0,
+          0
+        ],
+        "TryAccept": [
+          3,
           0,
           0
         ],
@@ -110419,6 +112240,55 @@
         ]
       }
     },
+    "Unity.Properties.Property`2": {
+      "totals": [
+        10,
+        0,
+        0
+      ],
+      "members": {
+        "DeclaredValueType": [
+          1,
+          0,
+          0
+        ],
+        "GetAttribute": [
+          1,
+          0,
+          0
+        ],
+        "GetAttributes": [
+          2,
+          0,
+          0
+        ],
+        "GetValue": [
+          1,
+          0,
+          0
+        ],
+        "HasAttribute": [
+          1,
+          0,
+          0
+        ],
+        "SetValue": [
+          1,
+          0,
+          0
+        ],
+        "get_IsReadOnly": [
+          1,
+          0,
+          0
+        ],
+        "get_Name": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Unity.Properties.TypeConverter`2": {
       "totals": [
         4,
@@ -110432,6 +112302,25 @@
           0
         ],
         "Invoke": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Properties.VisitParameters": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "get_IgnoreExceptions": [
+          1,
+          0,
+          0
+        ],
+        "set_IgnoreExceptions": [
           1,
           0,
           0

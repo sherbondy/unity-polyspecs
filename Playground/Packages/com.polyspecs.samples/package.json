@@ -1,11 +1,11 @@
 {
   "name":"com.polyspecs.samples",
-  "version":"0.60.0",
+  "version":"0.61.0",
   "license":"MIT",
   "repository":{"type":"git","url":"https://github.com/sherbondy/unity-polyspecs.git","directory":"Playground/Packages/com.polyspecs.samples"},
   "displayName":"PolySpecs Arcade",
   "description":"Playable example games, scenes and conformance fixtures.",
   "unity":"6000.2",
   "samples":[{"displayName":"Tide Bell","description":"Steer a skiff with either hand or a pointer. Try the practice board, then place and restore the harbor on a tracked table. Install AR Foundation 6.7.1 before import.","path":"Samples~/TideBell"}],
-  "dependencies":{"com.polyspecs.bridge":"0.60.0","com.polyspecs.xr":"0.60.0"}
+  "dependencies":{"com.polyspecs.bridge":"0.61.0","com.polyspecs.xr":"0.61.0"}
 }

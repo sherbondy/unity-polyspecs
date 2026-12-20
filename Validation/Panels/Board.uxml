@@ -1,0 +1,4 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:p="Test.Panel">
+    <ui:Template name="Face" src="Needle.uxml"/>
+    <ui:Instance template="Face" name="child"><AttributeOverrides element-name="needle" seed="15"/></ui:Instance>
+</ui:UXML>

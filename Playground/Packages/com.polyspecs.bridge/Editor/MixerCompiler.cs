@@ -56,6 +56,16 @@ namespace PolySpecs.Editor
             var config=EnableVoices();
             bool read=Standalone&&scripts.ReadsAudioData;
             bool downloaded=Standalone&&scripts.SendsRequests&&scripts.UsesWebAudio;
+            if(Standalone&&scripts.UsesGenerators)config["generators"]=true;
+            if(Standalone){
+                var current=UnityEngine.AudioSettings.GetConfiguration();
+                UnityEngine.AudioSettings.GetDSPBufferSize(out int frames,out int buffers);
+                config["frames"]=frames;
+                config["buffers"]=buffers;
+                config["mode"]=(int)current.speakerMode;
+                config["realVoices"]=current.numRealVoices;
+                config["virtualVoices"]=current.numVirtualVoices;
+            }
             if(read)config["sampleAccess"]=true;
             if(Standalone&&scripts.AnalyzesAudio){
                 config["analysis"]=true;
@@ -74,7 +84,7 @@ namespace PolySpecs.Editor
                     if(node["speakers"] is JArray speakers)count+=speakers.Count;
                 if(count==1)config["primeEffect"]=true;
             }
-            if(Standalone&&(read||scripts.CreatesAudioClips||downloaded&&options.native)){
+            if(Standalone&&(read||scripts.CreatesAudioClips||scripts.UsesGenerators||downloaded&&options.native)){
                 config["sampleData"]=true;
                 if(options.includeAudio){
                     if(!options.native)
@@ -112,6 +122,13 @@ namespace PolySpecs.Editor
                     {"mute",source.mute},{"spatialBlend",source.spatialBlend},
                     {"minDistance",source.minDistance},{"maxDistance",source.maxDistance}
                 };
+#if UNITY_6000_7_OR_NEWER
+                if(Standalone&&source.generator is UnityEngine.ScriptableObject generator&&generator){
+                    scripts.GeneratorSupport();
+                    scripts.Observe(generator.GetType());
+                    config["generator"]=ScriptableReference(generator,path+".generator");
+                }
+#endif
                 if(source.outputAudioMixerGroup)config["outputAudioMixerGroup"]=MixerGroup(source.outputAudioMixerGroup,path);
                 if(options.includeAudio&&(Math.Abs(source.pitch-1)>.0001f||Math.Abs(source.panStereo)>.0001f))CheckSoundEffects(path);
                 entries.Add(config);

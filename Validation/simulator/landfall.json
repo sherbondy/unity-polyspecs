@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.landfall",
-  "packageSha256": "f7ab4cb3312b8266df5f6788aa921c3e1fedfd374a9fc573e7e20663ff4a6189",
-  "scriptSha256": "ff98704c573b9ed9e15b9ad1308b7c74c05e658187cf093b5c1acfef0c47a85a",
-  "packageBytes": 728280,
+  "packageSha256": "cc8d4c734f75e8a7829bb82a5e885cf80295b7bdc639accc1dae0187815d9329",
+  "scriptSha256": "3e2910b071a86c17908d11e46ceef3933770d301522520c13001f7bdfe4db81a",
+  "packageBytes": 739638,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -28,7 +28,7 @@
     "Landfall | 116 checks, 88 measurements PASS"
   ],
   "usage": {
-    "id": "c181c207df9e40bba618e9ed79c3f508902d2d750f56fc2e3d115622b7b48f98",
+    "id": "8f34c920b85bf868ce173374ec8c250d0d9a4811caa6e372b231aa71356e9613",
     "slots": 86,
     "methods": 13,
     "bits": "////////////3///Bw==",

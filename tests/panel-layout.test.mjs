@@ -148,3 +148,36 @@ test('a displayed button follows its new parent and loses focus when inherited v
     assert.equal(button.node.visible,true);
     assert.equal(pick(button.bounds.x+5,button.bounds.y+5),button);
 });
+
+test('A template with an empty measured rect resolves percentage anchors per instance and resizes its picking area',()=>{
+    const pct=value=>({unit:1,value});
+    const anchored=(name,edges)=>({type:api+'Button',name,rect:[0,0,0,0],position:1,
+        anchors:{width:pct(40),height:pct(50),...edges}});
+    const {shelf,set,pick,tick}=panel([
+        anchored('start',{left:pct(10),top:pct(25)}),
+        anchored('end',{right:pct(5),bottom:pct(10)})]);
+    const [a,b]=shelf.children;
+    assert.deepEqual({...a.bounds},{x:32,y:35,width:48,height:30});
+    assert.deepEqual({...b.bounds},{x:86,y:44,width:48,height:30});
+    assert.equal(pick(90,60)?.name,'end');
+    set(shelf,'width',200);set(shelf,'height',100);tick();
+    assert.deepEqual({...a.bounds},{x:40,y:45,width:80,height:50});
+    assert.deepEqual({...b.bounds},{x:130,y:60,width:80,height:50});
+    assert.equal(pick(90,60)?.name,'start');
+    set(b,'width',30);set(a,'left',2);tick();
+    assert.equal(b.bounds.x,180);assert.equal(a.bounds.x,22);
+    assert.equal(pick(190,67)?.name,'end');
+});
+
+test('Relative positioning adjusts the measured flex position just once',()=>{
+    const {shelf,set,tick,pick}=panel([{name:'Over',position:0,rect:[22,26,30,14],relativeOffset:[10,6]}],
+        {padding:[5,0,15,0]});
+    const item=shelf.children[0];
+    set(item,'left',{unit:1,value:10});set(item,'top',{unit:1,value:10});tick();
+    assert.equal(item.bounds.x,42);assert.equal(item.bounds.y,46);
+    set(item,'left',-3);set(item,'top',18);tick();
+    assert.equal(item.bounds.x,29);assert.equal(item.bounds.y,58);
+    assert.equal(pick(39,63)?.name,'Over');
+    set(item,'position',1);tick();
+    assert.equal(item.bounds.x,17);assert.equal(item.bounds.y,38);
+});

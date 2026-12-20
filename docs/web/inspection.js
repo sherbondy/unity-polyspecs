@@ -102,7 +102,36 @@ if(usage)usageExplorer(usage).catch(()=>{
 
 async function usageExplorer(root){
     const pick=key=>root.querySelector('[data-'+key+']');
-    const [corpus,groups,docs]=await Promise.all([read('usage'),read('catalog'),read('unity-links').catch(()=>null)]);
+    const [corpus,groups,docs,evidence]=await Promise.all([
+        read('usage'),read('catalog'),read('unity-links').catch(()=>null),read('bindings67')
+    ]);
+    const replay=pick('replay'),table=new Map(Object.entries(evidence.survey));
+    const observed=row=>!!(row?.[2]||row?.[4]);
+    function matchesReplay(name){
+        const row=table.get(name);
+        switch(replay.value){
+            case 'hit':return observed(row);
+            case 'bound':return !!row?.[2];
+            case 'managed':return !!row?.[4];
+            case 'idle':return !!(row?.[1]||row?.[3])&&!observed(row);
+            case 'none':return !observed(row);
+            default:return true;
+        }
+    }
+    function proofLine(name){
+        const line=node('div',null,'usage-proof');
+        const row=table.get(name);
+        if(!row)line.textContent='Outside the public survey';
+        else if(!row[0])line.textContent='No matching public declaration';
+        else{
+            const [declared,bound,reached,managed,entered]=row;
+            if(bound)line.append(node('span','Binding '+reached+' / '+bound,reached?'ran':null));
+            if(managed)line.append(node('span','C# body '+entered+' / '+managed,entered?'ran':null));
+            if(!bound&&!managed)line.append(node('span','No recorded call'));
+            line.append(node('span',number(declared)+(declared===1?' public overload':' public overloads')));
+        }
+        return line;
+    }
     const sections=new Set(groups.map(([kind])=>namespace(kind)));
     const area=pick('namespace'),browse=pick('browse');
     const list=new Map();
@@ -138,16 +167,17 @@ async function usageExplorer(root){
         const sites=rows=>number(rows.reduce((n,row)=>n+row[2],0));
         const whole=source.value===''||data.samples.length===1;
         pick('note').textContent=(whole?'Listed names account for '+sites(matched)+' of '+sites(candidates)+' static uses. ':'')+
-            'Name counts reflect the selected source and namespace. They do not verify overloads or behavior.';
+            number(candidates.filter(([name])=>observed(table.get(name))).length)+' of '+number(candidates.length)+
+            ' names observed in signed replays. A call can run and still give the wrong result.';
         browse.hidden=!sections.has(section);
         if(browse.hidden)browse.removeAttribute('href');
         else {
             browse.href=namespacePath(section);
             browse.textContent='Browse '+section+' ↗';
         }
-        const results=candidates.filter(([name])=>(scope.value==='any'||list.has(name)===(scope.value==='listed'))&&names.get(name).search.includes(q));
+        const results=candidates.filter(([name])=>(scope.value==='any'||list.has(name)===(scope.value==='listed'))&&matchesReplay(name)&&names.get(name).search.includes(q));
         const start=page*size,stop=Math.min(results.length,start+size);
-        pick('range').textContent=results.length===1?'1 matching member':results.length?`Showing ${number(start+1)}–${number(stop)} of ${number(results.length)} matches`:'No matching names. Try part of a type name or select All names.';
+        pick('range').textContent=results.length===1?'1 matching member':results.length?`Showing ${number(start+1)}–${number(stop)} of ${number(results.length)} matches`:'No matching names. Try a shorter search or clear the filters.';
         pick('page').textContent=results.length?`${page+1} / ${Math.ceil(results.length/size)}`:'';
         back.disabled=page===0;next.disabled=stop>=results.length;
         const fragment=document.createDocumentFragment();
@@ -178,7 +208,7 @@ async function usageExplorer(root){
                 if(data===corpus)info.href=`https://github.com/${sample.project}/tree/${sample.sha}`;
                 more.append(info);
             }
-            card.append(title,links,more);
+            card.append(title,links,proofLine(name),more);
             fragment.append(card);
         }
         pick('results').replaceChildren(fragment);
@@ -222,10 +252,13 @@ async function usageExplorer(root){
         file.value='';
     };
     pick('default').onclick=()=>{token++;file.value='';set(corpus);pick('file-message').textContent='Public report restored.'};
-    source.onchange=chooseSource;area.onchange=scope.onchange=reset;query.oninput=reset;
+    source.onchange=chooseSource;area.onchange=scope.onchange=replay.onchange=reset;query.oninput=reset;
     back.onclick=()=>{page--;draw()};next.onclick=()=>{page++;draw()};
     set(corpus);
-    const requested=new URLSearchParams(location.search).get('namespace');
+    const params=new URLSearchParams(location.search),requested=params.get('namespace');
+    if(Array.from(replay.options).some(o=>o.value===params.get('replay')))replay.value=params.get('replay');
+    if(params.has('member'))query.value=params.get('member').slice(0,450);
+    if(replay.value!=='any'||query.value)reset();
     if(requested&&Array.from(area.options).some(o=>o.value===requested)){
         area.value=requested;
         reset();

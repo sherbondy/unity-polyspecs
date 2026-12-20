@@ -269,5 +269,6 @@ PS427:'Assign the poke collider and threshold data on the XR Poke Filter.',
 PS428:'Use SPECS hand poses to drive objects outside the main camera. Check tracked pose drivers independently.',
 PS429:'Assign a renderer and XR Hand Tracking Events to the hand mesh controller.',
 PS430:'Give each starting member one group. Assign a unique exported interactor or nested group.',
+PS581:'Use a local string table with a project locale and a referenced or Resources provider. Check the named selector, variant, variable or custom formatter. Initialize deferred tables before lookup.',
 PS431:'Assign a Sphere Interaction Caster for near selection and a Curve Interaction Caster for far selection.'
 };

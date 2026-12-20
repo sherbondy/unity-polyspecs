@@ -44,8 +44,12 @@
 .control-row{grid-template-columns:.9fr 1.52fr .83fr 1.08fr}
 .inspect [data-raw] p{margin:.7rem 0}
 .action-row{display:block;font:450 .79rem/1.45 var(--mono)}
-.inspect.usage-view .inspect-head{grid-template-columns:minmax(0,1fr) minmax(8.25rem,.55fr)}
+.inspect.usage-view .inspect-head{grid-template-columns:minmax(0,1fr) minmax(10.45rem,.62fr)}
 .inspect.usage-view .inspect-head label{min-width:0}
+.usage-search,.usage-proof{grid-column:1/-1}
+.usage-proof{display:flex;gap:.15rem 1rem;flex-wrap:wrap;margin-top:.25rem;font:470 .79rem/1.6 var(--font);color:var(--dim);font-variant-numeric:tabular-nums}
+.usage-proof .ran{color:var(--mint)}
+.usage-item:focus-within{background:var(--paper)}
 .usage-note{padding:.7rem var(--inset);border-bottom:1px solid var(--bound)}
 .inspect .usage-note p,.inspect .usage-note a{font-size:.8rem;line-height:1.52;margin:0}
 .inspect .usage-note p{color:var(--dim)}

@@ -650,6 +650,17 @@ node tools/accept.mjs "$BUILD/Project" "$LABEL" "$REQUIRED" "$WAIT_FOR" 105000
 node --test tests/scene-evidence.test.mjs
 ```
 
+## UI Toolkit and managed code
+
+[AccessorTrial](Runtime/AccessorTrial.cs) compares a Unity 6.7 macOS player with a signed Lens in 79 phases. [Inspect the grid](../Manual/Elements.md#inspect-the-grid) to compare two layouts. The [report](simulator/accessor.json) includes the ordered measurements, input file digests, per-phase counts and method usage. Values must be finite and equal, including every recorded UTF-16 code unit. The results describe scripted state and geometry. They do not measure visual equivalence, generated sound quality or the timing of real hand input.
+
+1. Use a private, empty Unity 6000.7.1f1 project in `.work/Unity67/Accessors`. Install the bridge, the default runtime theme at `Assets/UI Toolkit/UnityThemes/UnityDefaultRuntimeTheme.tss`, and the Unity Pipeline package. Use the standalone macOS target.
+2. Copy [Dial.cs](Panels/Dial.cs), [Counter.cs](Panels/Counter.cs) and the five UXML and USS files alongside them into `Assets/AccessorCases`. Keep their relative names. Copy [ToneGenerator](Runtime/ToneGenerator.cs), [BranchTrial](Runtime/BranchTrial.cs), [AccessorTrial](Runtime/AccessorTrial.cs) and [AccessorCapture](Runtime/AccessorCapture.cs) into the same folder.
+3. Place [AccessorTrace.js](Interop/AccessorTrace.js) under `Inputs` and [AccessorExport.cs](Editor/AccessorExport.cs) under `AgentScripts`. Run the export through Unity Pipeline in a clean batch Editor. Keep the temporary test paths free. The export makes an offline locale set and UI panel, builds the signed project and writes a separate macOS reference player.
+4. Run the player in batch mode with Metal. Compare its phase boundaries and values against the Lens Studio run. Wait for `Accessor | 1245 checks, 4188 measurements PASS`. [The verifier](../tools/accessor-measures.mjs) rejects a changed input, missing phase, truncated stream or any differing measurement. Keep the generated players, logs and scene assets private.
+
+The [compression tests](../tests/compression.test.mjs) also exercise independent encoders, invalid input and output limits. The [property tests](../tests/property-binding.test.mjs) check method and property lookup. The [control tests](../tests/panel-ranges.test.mjs) exercise direct and ray selection separately from the exported client.
+
 ## Jobs101 and collection storage
 
 Start with the [Jobs101 guide](../Manual/Jobs.md). Use a **new** project at `.work/Unity67/Streams` with Unity 6000.7.1f1, Collections 6.7.0, Mathematics 1.4.0, Burst 2.0.0 and the bridge. Set **Product Name** to **PolySpecsStreams** and enable **Allow ‘unsafe’ Code**. Use the macOS player, a clean batch Editor, a single clean scene and signing. Store private builds outside version control.

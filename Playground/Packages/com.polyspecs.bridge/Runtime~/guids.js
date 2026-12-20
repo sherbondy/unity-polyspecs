@@ -126,5 +126,21 @@ function polyGuids(S){
         if(target?.$ref)S.write(target,item);
         return item;
     }
-    return {call,value,parse,format,fill,entropy};
+    // UnityEngine.GUID serializes the low nibble of each word first.
+    // Keep the four managed fields as-is so Unity owns comparison and hash.
+    const reverse=s=>s.split('').reverse().join('');
+    function unity(text){
+        const o={$type:'GUID',$struct:true};
+        const valid=typeof text==='string'&&/^[0-9a-f]{32}$/i.test(text);
+        for(let i=0;i<4;i++)o['m_Value'+i]=valid?parseInt(reverse(text.slice(i*8,i*8+8)),16):0;
+        return o;
+    }
+    function unityText(input){
+        const x=S.get(input);
+        return [0,1,2,3].map(i=>reverse(hex(x['m_Value'+i],8))).join('');
+    }
+    function createUnity(){
+        return unity(call('NewGuid',null,[]).id.replace(/-/g,''));
+    }
+    return {call,value,parse,format,fill,entropy,unity,unityText,createUnity};
 }

@@ -77,6 +77,16 @@ namespace PolySpecs.Editor
         {
             var index=Array.FindIndex(parameters,p=>ClosedFamily(p.ParameterType,typeof(IEqualityComparer<>))||
                 ClosedFamily(p.ParameterType,typeof(IComparer<>)));
+            if(ClosedFamily(owner,typeof(System.Collections.Concurrent.ConcurrentDictionary<,>))){
+                var slots=owner.GetGenericArguments();
+                ComparisonSlots(slots[0],false,index>=0);
+                ComparisonSlots(slots[1],false,false);
+                bool factory=name is "AddOrUpdate" or "GetOrAdd"&&
+                    method.MetadataToken!=0&&owner.GetGenericTypeDefinition().GetMethods().Any(p=>p.MetadataToken==method.MetadataToken&&
+                        p.GetParameters()[1].ParameterType.IsGenericType);
+                string shapes=name==".ctor"?","+new Newtonsoft.Json.Linq.JArray(ValueShape(slots[0]),ValueShape(slots[1])).ToString(Newtonsoft.Json.Formatting.None):"";
+                return ",["+Quote(RuntimeKey(slots[0]))+","+index+","+Quote(RuntimeKey(slots[1]))+","+(factory?"true":"false")+shapes+"]";
+            }
             var order=name=="Sort"||name=="BinarySearch"||name=="OrderBy"||name=="OrderByDescending"||name=="ThenBy"||name=="ThenByDescending";
             if(index<0&&!order&&!(name==".ctor"&&(ClosedFamily(owner,typeof(Dictionary<,>))||ClosedFamily(owner,typeof(HashSet<>))))&&
                 name!="Contains"&&name!="ContainsValue"&&name!="Remove"&&name!="IndexOf"&&name!="LastIndexOf"&&name!="SequenceEqual"&&
@@ -88,6 +98,9 @@ namespace PolySpecs.Editor
             var entry=index<0?types[key]:parameters[index].ParameterType.GetGenericArguments()[0];
             ComparisonSlots(entry,order,index>=0);
             string value="";
+            if(name==".ctor"&&ClosedFamily(owner,typeof(Dictionary<,>))){
+                value=",null,false,"+new Newtonsoft.Json.Linq.JArray(ValueShape(types[0]),ValueShape(types[1])).ToString(Newtonsoft.Json.Formatting.None);
+            }
             if(ClosedFamily(owner,typeof(ICollection<>))&&ClosedFamily(entry,typeof(KeyValuePair<,>))){
                 // ICollection<KeyValuePair<K,V>> can wrap either a list of
                 // pairs or a dictionary. The latter compares V separately.

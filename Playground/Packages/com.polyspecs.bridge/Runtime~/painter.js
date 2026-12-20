@@ -2,6 +2,7 @@
 function polyPainter(M,S,unit){
     const {v2,color,copy,clamp}=M;
     const fail=message=>{throw S.exception('UI Toolkit drawing: '+message)};
+    const meshes=S.doc.panelMeshes?polyPanelMeshes(M,S,fail):null;
     const tau=2*Math.PI,epsilon=1e-5;
     const black=()=>color(0,0,0,1);
     const point=(x,y)=>({x,y});
@@ -28,8 +29,8 @@ function polyPainter(M,S,unit){
     function batch(ctx,texture){
         const id=texture?.id;
         let b=ctx.current;
-        if(!b||b.texture!==id){
-            if(ctx.batches.length>=64)fail('more than 64 texture changes in one element');
+        if(!b||b.texture!==id||b.mesh||ctx.modifiers){
+            if(ctx.batches.length>=(ctx.modifiers||b?.mesh?4096:64))fail('draw command budget exceeded');
             ctx.batches.push(b=ctx.current={texture:id,stride:12,indices:[],vertices:[]});
         }
         return b;
@@ -670,13 +671,14 @@ function polyPainter(M,S,unit){
         image.height=count?bottom-top:0;
         return 1;
     }
-    function drawVector(ctx,image,offset,angle,scale){
+    function drawVector(ctx,image,offset,angle,scale,userData=0){
         if(!image||image.$dead||!image.draws)return;
         const r=radians(angle),cos=Math.cos(r),sin=Math.sin(r);
         if(!Number.isFinite(cos+sin+offset.x+offset.y+scale.x+scale.y))fail('invalid image transform');
         for(const item of image.draws){
             const b=batch(ctx,{id:item.texture}),v=item.vertices,base=b.vertices.length/12,idx=item.indices;
             room(b,v.length/12,idx.length);
+            if(ctx.modifiers)b.userData=userData;
             for(let i=0;i<v.length;i+=12){
                 const x=v[i]*scale.x,y=v[i+1]*scale.y;
                 b.vertices.push(offset.x+cos*x-sin*y-ctx.w/2,ctx.h/2-offset.y-sin*x-cos*y,
@@ -685,7 +687,11 @@ function polyPainter(M,S,unit){
             for(let i=0;i<idx.length;i+=3)face(b,base+idx[i],base+idx[i+1],base+idx[i+2]);
         }
     }
-    function call(kind,name,x,args){
+    function call(kind,name,x,args,set,generic){
+        if(meshes&&(kind==='DrawData'||kind==='MeshModificationContext'||kind==='DrawDataEnumerator'||
+            kind==='DrawDataEnumerable'||kind==='UIMesh'||kind==='TempMeshAllocator'||kind==='Vertex'||
+            kind==='MeshGenerationContext'&&(name==='AllocateTempMesh'||name==='GetTempMeshAllocator')))
+            return meshes.call(kind,name,x,args,set);
         if(kind==='FillGradient')return gradientCall(name,x,args);
         if(kind==='VectorImage'){
             if(name==='.ctor')return S.createAsset('UIElements.VectorImage');
@@ -703,8 +709,19 @@ function polyPainter(M,S,unit){
             if(name==='get_visualElement')return x.element;
             if(name==='get_painter2D')return x.painter;
             if(name==='Allocate')return allocate(x,a,b,c);
-            if(name==='DrawVectorImage')return drawVector(x,a,b,c,d);
+            if(name==='DrawVectorImage')return drawVector(x,a,b,c,d,e);
             if(name==='DrawMesh'){
+                const input=S.get(a),complete=input?.$type==='UIElements.UIMesh';
+                if(meshes&&(complete||ctx.modifiers)){
+                    const mesh=complete?copy(input):{vertices:a,indices:b};
+                    if(!mesh.vertices?.size||!mesh.indices?.size)return;
+                    const texture=complete?b:c;
+                    x.current=null;
+                    const batchData=batch(x,texture);
+                    batchData.mesh=mesh;batchData.userData=generic==='System.Int32'?args[args.length-1]:0;
+                    ctx.native=true;
+                    return;
+                }
                 const vertices=stream(a),indices=stream(b);
                 const h=allocate(x,vertices.length,indices.length,c);
                 write(h,vertices,true);write(h,indices,false);return;
@@ -791,28 +808,54 @@ function polyPainter(M,S,unit){
             p.clips.pop();
         }
     }
-    function generate(e,w,h,image){
+    function generate(e,w,h,image,modifiers,alpha){
         const ctx=create(e,w,h);
+        e.node.ui.inkText=false;
+        if(meshes){
+            ctx.modifiers=modifiers;
+            ctx.mask=meshes.signature(e);
+            e.node.ui.inkParts=e.node.ui.inkText=false;
+        }
         try{
             if(image)imageLayers(e,ctx,image);
             if(e.generate&&w>0&&h>0)S.broadcast(e.generate,[ctx]);
             for(const a of ctx.writes)if(a.v!==a.vertexCount||a.i!==a.indexCount)
                 fail('incomplete mesh allocation');
-            for(const b of ctx.batches)if(!b.vertices.every(Number.isFinite))fail('non-finite vertex');
-            return ctx.batches.filter(b=>b.indices.length);
+            const batches=modifiers||ctx.native?meshes.generate(ctx,alpha):ctx.batches;
+            const {label,ui}=e.node;
+            if(!modifiers&&label?.text&&(label.face||label.letterSpacing)&&S.worldText){
+                const c=label.color,ink=M.color(c.r,c.g,c.b,alpha?c.a/alpha:c.a);
+                const caption=S.worldText.caption(label,ui.alignment,w,h,ink);
+                if(caption){
+                    ui.inkText=true;
+                    if(caption.indices.length)batches.unshift(caption);
+                }
+            }
+            for(const b of batches)if(!b.vertices.every(Number.isFinite))fail('non-finite vertex');
+            return batches.filter(b=>b.indices.length);
         }finally{
             ctx.active=false;
+            if(meshes)meshes.release(ctx);
             ctx.writes.length=0;ctx.batches.length=0;
             ctx.current=ctx.element=null;ctx.painter.paths=[];ctx.painter.path=null;ctx.painter.clips.length=0;
         }
     }
     function render(e,w,h,alpha,order,vector){
+        const modifiers=meshes?.find(e);
+        const {label,ui}=e.node;
+        const glyph=label&&(label.face||label.letterSpacing);
+        if(!modifiers&&!e.paint&&!vector&&!e.generate&&!glyph)return;
+        const key=glyph&&!modifiers?[label.text,label.size,label.face,label.weight,label.italic,label.letterSpacing,
+            ui.alignment,label.color.r,label.color.g,label.color.b,alpha?label.color.a/alpha:0]:
+            meshes?.appearance(e,modifiers,alpha);
         const cache=e.paint||(e.paint={nodes:[]}),nodes=cache.nodes;
         const image=vector&&!vector.$dead?vector:null,tint=image&&(e.style.unityBackgroundImageTintColor||e.tint);
-        if(e.repaint||cache.w!==w||cache.h!==h||cache.generate!==e.generate||
+        if(e.repaint||cache.w!==w||cache.h!==h||cache.generate!==e.generate||(meshes?meshes.changed(cache.key,key):
+            key!==cache.key&&(!cache.key||!key||key.length!==cache.key.length||key.some((z,i)=>z!==cache.key[i])))||
             cache.draws!==image?.draws||cache.tint!==tint||cache.mode!==e.scaleMode||cache.uv!==e.uv){
             e.repaint=false;
-            const batches=generate(e,w,h,image);
+            const batches=generate(e,w,h,image,modifiers,alpha);
+            cache.key=key;
             cache.draws=image?.draws;cache.tint=tint;cache.mode=e.scaleMode;cache.uv=e.uv;
             cache.w=w;cache.h=h;cache.generate=e.generate;
             while(nodes.length>batches.length)S.dispose(nodes.pop());
@@ -836,5 +879,5 @@ function polyPainter(M,S,unit){
             n.parts[0].color.a=alpha;
         }
     }
-    return {call,render};
+    return {call,render,meshes};
 }

@@ -1,7 +1,7 @@
 {
   "unity": "6000.7.1f1",
-  "release": "0.60.0",
-  "bindings": "9a0993125a9ddfe9820cc69ad9444509954c4e793c713939d5311157675f2b5f",
+  "release": "0.61.0",
+  "bindings": "fbf3555ff76f9cce20c9151c409c142cfa52997f305f54544836dfa706a4584e",
   "mode": "Standalone",
   "urp": "17.7.0",
   "scope": "Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.",
@@ -278,14 +278,14 @@
       "objects": 74,
       "methods": 137,
       "errors": 0,
-      "warnings": 13,
+      "warnings": 12,
       "diagnostics": {
         "PS002": 1,
         "PS146": 1,
         "PS147": 1,
         "PS155": 6,
         "PS170": 1,
-        "PS195": 2,
+        "PS195": 1,
         "PS228": 1
       },
       "failures": {}

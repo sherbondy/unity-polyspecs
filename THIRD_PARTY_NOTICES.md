@@ -2,6 +2,10 @@
 
 The [MIT license](LICENSE) covers the PolySpecs code and original samples. It does not license Unity, Lens Studio, SPECS OS, third-party tools, trademarks or upstream examples.
 
+## Stream compression
+
+Builds that use managed DEFLATE or gzip streams include the low-level routines from [pako 3.0.3](https://github.com/nodeca/pako/tree/d0101a9cf08e5260d962e47d1a095f530231e61d). The [build script](tools/compression-prepare.mjs) verifies and wraps the source for Lens Studio. The [MIT and zlib notices](Playground/Packages/com.polyspecs.bridge/Tools~/pako-LICENSE.txt) accompany the SDK and travel with those builds.
+
 ## 3D physics
 
 The optional native physics module uses the CPU components of [NVIDIA PhysX 4.1.2](https://github.com/NVIDIAGameWorks/PhysX/tree/a2c0428acab643e60618c681b501e86f7fd558cc). The [BSD 3-Clause notice](Playground/Packages/com.polyspecs.bridge/Tools~/physx-LICENSE.txt) accompanies the binaries. The build script selects the constant-index NEON implementation for Clang and compiles the BVH34 mesh queries on ARM with [sse2neon 1.9.1](https://github.com/DLTcollab/sse2neon/tree/92f6de174717aef09033ad21568d5bb9e5470404). The package includes its [MIT notice](Playground/Packages/com.polyspecs.bridge/Tools~/sse2neon-LICENSE.txt). GPU and debugger support are disabled.

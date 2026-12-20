@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
 using UnityEditor;
 using UnityEditor.Build.Player;
 
@@ -13,6 +14,86 @@ namespace PolySpecs.Editor
     // source file or define UNITY_EDITOR in a translated player method.
     internal sealed partial class ScriptCompiler
     {
+        // Values shared with EnvironmentProfile. Only immutable player facts
+        // may control reachability. Time, focus, settings and input are dynamic.
+        internal int? FixedPlatform {get;set;}
+        internal bool DevelopmentPlayer {get;set;}
+
+        int? FeatureValue(MethodBase call)
+        {
+            if(!call.IsStatic)return null;
+            if(PlatformFlag(call) is bool flag)return flag?1:0;
+            if(FixedPlatform==null||call.GetParameters().Length!=0)return null;
+            if(call.DeclaringType==typeof(UnityEngine.Application)){
+                switch(call.Name){
+                    case "get_isEditor":case "get_isBatchMode":return 0;
+                    case "get_isPlaying":case "get_isMobilePlatform":return 1;
+                    case "get_platform":return FixedPlatform;
+                }
+            }
+            if(call.DeclaringType==typeof(UnityEngine.Debug)&&call.Name=="get_isDebugBuild"||
+                call.DeclaringType==typeof(UnityEngine.Profiling.Profiler)&&call.Name=="get_supported")
+                return DevelopmentPlayer?1:0;
+            return null;
+        }
+
+        static int? SmallConstant(Instruction ins)
+        {
+            if(ins.code=="ldc.i4"&&ins.operand is int n)return n;
+            if(ins.code=="ldc.i4.m1")return -1;
+            if(ins.code.Length==8&&ins.code.StartsWith("ldc.i4.",StringComparison.Ordinal)&&
+               ins.code[7]>='0'&&ins.code[7]<='8')return ins.code[7]-'0';
+            return null;
+        }
+
+        // Preserve CLI offsets and exception boundaries. Never erase a
+        // conditional that can also be entered with an unrelated stack.
+        void SelectBackend(List<Instruction> il,MethodBody body)
+        {
+            var probes=new Dictionary<int,int>();
+            for(int i=0;i<il.Count;i++){
+                if(il[i].code=="call"&&il[i].operand is MethodBase m&&FeatureValue(m) is int v)
+                    probes.Add(i,v);
+            }
+            if(probes.Count==0)return;
+            var targets=new HashSet<int>();
+            foreach(var x in il){
+                if(x.opcode.FlowControl is FlowControl.Branch or FlowControl.Cond_Branch){
+                    if(x.operand is int loc)targets.Add(loc);
+                    else if(x.operand is int[] offsets)targets.UnionWith(offsets);
+                }
+            }
+            foreach(var c in body.ExceptionHandlingClauses){
+                targets.Add(c.TryOffset);targets.Add(c.TryOffset+c.TryLength);
+                targets.Add(c.HandlerOffset);targets.Add(c.HandlerOffset+c.HandlerLength);
+                if(c.Flags==ExceptionHandlingClauseOptions.Filter)targets.Add(c.FilterOffset);
+            }
+            static void Erase(Instruction p){p.code="nop";p.opcode=OpCodes.Nop;p.operand=null;}
+            foreach(var probe in probes){
+                int begin=probe.Key,i=begin+1,v=probe.Value;
+                if(i>=il.Count)continue;
+                bool? take=null;
+                if(il[i].code is "brtrue" or "brfalse")take=(v!=0)==(il[i].code=="brtrue");
+                else{
+                    int? other=SmallConstant(il[i]);
+                    if(other!=null)i++;
+                    else if(begin>0&&(other=SmallConstant(il[begin-1]))!=null)begin--;
+                    if(other==null||i>=il.Count)continue;
+                    bool equal=v==other;
+                    if(il[i].code is "beq" or "bne.un")take=equal==(il[i].code=="beq");
+                    else if(il[i].code=="ceq"&&++i<il.Count&&il[i].code is "brtrue" or "brfalse")
+                        take=equal==(il[i].code=="brtrue");
+                }
+                if(!take.HasValue)continue;
+                bool external=false;
+                for(int k=begin+1;k<=i;k++)external|=targets.Contains(il[k].offset);
+                if(external)continue;
+                for(int k=begin;k<i;k++)Erase(il[k]);
+                if(take.Value){il[i].code="br";il[i].opcode=OpCodes.Br;}
+                else Erase(il[i]);
+            }
+        }
+
         readonly Dictionary<Assembly,Assembly> playerCopies = new Dictionary<Assembly,Assembly>();
         readonly Dictionary<MethodBase,MethodBase> playerMethods = new Dictionary<MethodBase,MethodBase>();
         readonly HashSet<string> sourceNames = new HashSet<string>(StringComparer.Ordinal);
@@ -179,6 +260,9 @@ namespace PolySpecs.Editor
             // must follow player defines too, without reclassifying component
             // types that already have an engine implementation.
             IncludeModule(typeof(UnityEngine.UI.Graphic).Assembly,false);
+            foreach(var assembly in LoadedAssemblies())
+                if(assembly.GetName().Name=="Unity.RenderPipelines.Core.Runtime"&&PlayerSource(assembly))
+                    IncludeModule(assembly,false);
         }
 
         void IncludeModule(Assembly source,bool gameCode=true)

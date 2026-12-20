@@ -88,6 +88,6 @@ static class Round
 
 The reference is a Unity 6.7 macOS player. Each run spans 180 updates and uses Unity’s original seed of 123. Nine snapshots contain all 56 actor poses. For the three job variants the recorder also captures all 56 inputs at those frames and every selected point on all 180 frames. The verifier checks for an actual nearest target at every snapshot. The maximum permitted position difference from Unity is 1 mm.
 
-In Lens Studio all 10,800 selected points matched the Unity player exactly. The verifier compared 14,328 vectors in total. The four runs averaged 28.64 to 28.78 fps. Use these [raw measurements](../Validation/simulator/seek4.json) to check the sorted search on your machine. Each scene ran on its own.
+In Lens Studio all 10,800 selected points matched the Unity player exactly. The verifier compared 14,328 vectors in total. The four runs averaged 28.71 to 28.75 fps. Use these [raw measurements](../Validation/simulator/seek4.json) to check the sorted search on your machine. Each scene ran on its own.
 
 The [storage trial](../Validation/Runtime/StreamTrial.cs) also exercises a custom job producer from Unity’s Boids sample. Only that job and the four search scenes enter the comparison. The full Entities package, native Burst execution, parallel worker scheduling and the original population sizes remain outside these results. [Reproduce the comparisons](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#jobs101-and-collection-storage).

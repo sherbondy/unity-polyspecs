@@ -25,8 +25,8 @@ namespace PolySpecs.Editor
         // font alone does not replace an existing sharedMaterial in Unity.
         bool CollectWorldText(JArray nodes)
         {
-            bool world=scripts.UsesWorldText;
-            worldStyles=scripts.RestylesText||scripts.LiteralStyles;
+            bool world=scripts.UsesWorldText||worldFaces.Count>0;
+            worldStyles|=scripts.RestylesText||scripts.LiteralStyles;
             worldSizes.UnionWith(scripts.LiteralSizes);
             for(int i=0;i<nodes.Count;i++){
                 if(nodes[i]["kind"]?.Value<string>()!="TextMesh"||!objects[i]||

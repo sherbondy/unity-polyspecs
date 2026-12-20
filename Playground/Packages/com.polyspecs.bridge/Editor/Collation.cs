@@ -4,7 +4,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Reflection.Emit;
 using Newtonsoft.Json.Linq;
 using static PolySpecs.Editor.Format;
 
@@ -24,38 +23,6 @@ namespace PolySpecs.Editor
             if(m.DeclaringType==typeof(CompareInfo)&&m.Name=="get_UseManagedCollation")return true;
             if(m.DeclaringType.FullName=="System.Globalization.GlobalizationMode"&&m.Name=="get_Invariant")return false;
             return null;
-        }
-
-        // Preserve IL offsets and exception boundaries. Only fold a
-        // parameterless feature query immediately consumed by a branch.
-        // Branches entering directly at the conditional still need its
-        // stack operand, so leave that case intact.
-        static void SelectBackend(List<Instruction> il,MethodBody body)
-        {
-            if(!il.Any(i=>i.code=="call"&&i.operand is MethodBase m&&PlatformFlag(m).HasValue))return;
-            var targets=new HashSet<int>();
-            foreach(var x in il){
-                if(x.opcode.FlowControl is FlowControl.Branch or FlowControl.Cond_Branch){
-                    if(x.operand is int loc)targets.Add(loc);
-                    else if(x.operand is int[] offsets)targets.UnionWith(offsets);
-                }
-            }
-            foreach(var c in body.ExceptionHandlingClauses){
-                targets.Add(c.TryOffset);targets.Add(c.HandlerOffset);
-                if(c.Flags==ExceptionHandlingClauseOptions.Filter)targets.Add(c.FilterOffset);
-            }
-            for(int i=1;i<il.Count;i++){
-                var branch=il[i];
-                var probe=il[i-1];
-                if(branch.code!="brtrue"&&branch.code!="brfalse"||targets.Contains(branch.offset)||
-                    probe.code!="call"||!(probe.operand is MethodBase m)||!(PlatformFlag(m) is bool flag))continue;
-                probe.code="nop";probe.opcode=OpCodes.Nop;probe.operand=null;
-                if(flag==(branch.code=="brtrue")){
-                    branch.code="br";branch.opcode=OpCodes.Br;
-                }else{
-                    branch.code="nop";branch.opcode=OpCodes.Nop;branch.operand=null;
-                }
-            }
         }
 
         string UnicodeResources(string name)
@@ -106,7 +73,7 @@ namespace PolySpecs.Editor
             if(name is "get_OrdinalIgnoreCase" or "FromComparison")UsesManagedText=upper=true;
             if(name is "Compare" or "Equals" or "GetHashCode"){
                 var p=method.GetParameters();
-                if(p.Length>0&&p[0].ParameterType==typeof(object)&&method.GetMethodBody()!=null)
+                if(p.Length>0&&p[0].ParameterType==typeof(object)&&ManagedBody(method)!=null)
                     return "R.run("+Id(method)+",["+self+","+string.Join(",",args)+"])";
                 return null;
             }

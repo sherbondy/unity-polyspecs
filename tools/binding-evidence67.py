@@ -36,7 +36,7 @@ STATIONS = tuple('station' + n for n in ('01', '02', '03', '04', '08', '09'))
 CLIENTS = {'SampleLab': PLAYGROUND + SAMPLE, 'Catalog': CATALOG, 'Levels': LEVELS,
            'Events': EVENTS, 'Films': FILMS, 'ContactGame': CONTACT, 'Rigs': RIGS,
            'Playroom': GAMES + ('sequence',), 'Paddle': PADDLE, 'Warriors': ('warriors', 'deformation'),
-           'Stations': ('xr-selection',) + STATIONS, 'Streams': STREAMS}
+           'Stations': ('xr-selection',) + STATIONS, 'Streams': STREAMS, 'Accessors': ('accessor',)}
 PROBES = tuple(name for labels in CLIENTS.values() for name in labels)
 check(len(PROBES) == len(set(PROBES)), 'Duplicate simulator client')
 PROFILES = {name: profile for profile, labels in CLIENTS.items() for name in labels}
@@ -81,6 +81,8 @@ def report_for_input(testing, name):
     build = Path(directory.read_text().strip())
     report = build / 'report.json'
     expected = folder / "Tests" if name.startswith("ui-") else folder
+    if name == 'accessor':
+        check(re.fullmatch(r'AccessorCase-[a-f0-9]{32}', build.name), 'Unexpected control suite')
     if name in STREAMS:
         if name == 'stream':
             check(re.fullmatch(r'StreamCase-[a-f0-9]{32}', build.name), 'Unexpected stream run')
@@ -100,12 +102,47 @@ def report_for_input(testing, name):
     return read(report)
 
 
+def survey_counts(public, paths):
+    """Match the pinned survey after matching exact public declarations.
+
+    A name can be present through both a managed body and a native binding
+    across different clients. Count distinct overloads, never call frequency.
+    A managed call site alone cannot demonstrate entry into the C# method.
+    """
+    names = read(ROOT / 'Validation/usage.json')['members']
+    counts = {name: [0, 0, 0, 0, 0] for name, *_ in names}
+    for signature, (_, kind) in public.items():
+        if kind != 'M':
+            continue
+        owner, symbol = signature.split('::', 1)
+        member = symbol.split('(')[0].split('#')[0]
+        name = owner.removeprefix('UnityEngine.') + '.' + member
+        row = counts.get(name)
+        if row is None:
+            continue
+        row[0] += 1
+        for i, methods in enumerate(paths, 1):
+            row[i] += signature in methods
+    return dict(sorted(counts.items()))
+
+
+def verify_survey(rows):
+    names = read(ROOT / 'Validation/usage.json')['members']
+    check(set(rows) == {name for name, *_ in names}, 'Mismatched sample survey')
+    for key, counts in rows.items():
+        check(isinstance(counts, list) and len(counts) == 5
+              and all(type(x) is int and x >= 0 for x in counts)
+              and counts[2] <= counts[1] <= counts[0] and counts[4] <= counts[3] <= counts[0],
+              'Invalid survey method counts ' + key)
+
+
 def collect(root, testing):
     roots = {name: testing / name for name in CLIENTS}
     roots['CompatLab'] = root / '.work/CompatLab'
     public, _, inputs, excluded = audit['inventory'](roots, projects=roots)
     compiled, observed, programs = set(), set(), {}
     is_declared = audit['DECLARATIONS']
+    bound, called, managed, executed = set(), set(), set(), set()
     for name, proof in records():
         report = (report_for_input(testing, name) if name in PROBES
                   else libraries['private_report'](root, name))
@@ -118,13 +155,20 @@ def collect(root, testing):
         check('blocked' not in refs.values(), 'Blocked member ' + name)
         present = {key for key, value in refs.items() if value in is_declared}
         reached = present & (direct | entered)
+        external = {k for k in present if refs[k] == 'binding'}
+        bodies = {k for k in present if refs[k] == 'managed'}
+        bound.update(external)
+        called.update(external & direct)
+        managed.update(bodies)
+        executed.update(bodies & entered)
         compiled.update(present)
         observed.update(reached)
         programs[name] = {'packageSha256': proof['packageSha256'], 'compiledSha256': digest(present),
                           'observedSha256': digest(reached), 'usageSha256': audit['snapshot_hash'](name)
                           if name in PROBES else libraries['hash_file'](ROOT / 'Validation/unity67-library/simulator' / (name + '.json'))}
     data = audit['binding_usage'](public, audit['names'](), compiled, observed)
-    return dict(schema=1, inputsSha256=provenance(), inputs=inputs, ambiguous=excluded,
+    survey = survey_counts(public, (bound, called, managed, executed))
+    return dict(schema=1, survey=survey, surveySha256=signature(survey), inputsSha256=provenance(), inputs=inputs, ambiguous=excluded,
                 programs=programs, bindingUsage=data, usageSha256=signature(data))
 
 
@@ -152,6 +196,8 @@ def verify(data):
         else:
             check(row['usageSha256'] == libraries['hash_file'](ROOT / 'Validation/unity67-library/simulator' / (name + '.json'))
                   and all(row[k] == v for k, v in original['packages'][name].items()), 'Check package replay ' + name)
+    check(signature(data['survey']) == data['surveySha256'], 'Check sample survey counts')
+    verify_survey(data['survey'])
     usage = data['bindingUsage']
     check(signature(usage) == data['usageSha256'], 'Check method counts')
     audit['verify_method_counts'](usage)

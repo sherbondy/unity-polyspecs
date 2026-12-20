@@ -1,6 +1,6 @@
 // UI Toolkit editable fields share the game's uGUI keyboard. A field owns
 // the committed value and a separate string while the user is editing.
-function polyTextFields(M,S,input,dirty,enabled,unit){
+function polyTextFields(M,S,input,dirty,enabled,unit,validate){
     const {copy,clamp,color,v,ar}=M;
     const api='UIElements.',keyboard=S.ui.text;
     const formats={IntegerField:'#######0',UnsignedIntegerField:'#######0',LongField:'#######0',
@@ -112,6 +112,7 @@ function polyTextFields(M,S,input,dirty,enabled,unit){
     function set(e,value,send=true){
         const previous=e.value,oldText=e.text,d=e.entry;
         if(send&&same(e,previous,value)&&!e.mixed)return;
+        if(e.validators)value=validate(e,value);
         if(e.mixed){e.mixed=false;e.classes.delete('unity-base-field__label--mixed-value')}
         e.value=value;
         const text=asText(e,value);
@@ -136,14 +137,14 @@ function polyTextFields(M,S,input,dirty,enabled,unit){
         let next=message.value.replace(/\0/g,'');
         if(!d.multiline||d.number||d.isPasswordField)next=next.replace(/[\r\n]/g,'');
         e.text=limit(e,next);
-        const value=d.isDelayed?was:parse(e,e.text);
+        const value=d.isDelayed?was:validate(e,parse(e,e.text));
         e.value=value;
         range(e,message.end??e.text.length,message.start??e.text.length,e.text!==message.value);
         inputEvent(e,old,next);
         if(same(e,value,e.value))notify(e,was,value);
     }
     function commit(e){
-        const old=e.value,value=parse(e,e.text,true);
+        const old=e.value,value=validate(e,parse(e,e.text,true));
         e.value=value;
         if(e.entry.number)e.text=limit(e,asText(e,value));
         synchronize(e,false);
@@ -284,5 +285,5 @@ function polyTextFields(M,S,input,dirty,enabled,unit){
             n.parts[0].color=colorize(base);
         }
     }
-    return {handles,setup,construct,set,options,call,draw,paint,enter,connect,leave,finish,ended,typed,redraw:dirty};
+    return {handles,displayNumber,setup,construct,set,options,call,draw,paint,enter,connect,leave,finish,ended,typed,redraw:dirty};
 }

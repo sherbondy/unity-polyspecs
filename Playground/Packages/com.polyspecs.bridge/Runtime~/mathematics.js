@@ -235,5 +235,5 @@ function polyNumerics(M,S){
         polyNumericHashes(S.doc.numericHashes,{at,asWord,build,layout}):null;
     const random=typeof polyMathRandom==='function'&&S.doc.mathRandom?
         polyMathRandom(M,S,{build,typed,lane}):null;
-    return {call,zero,clamp};
+    return {call,zero,clamp,scalar};
 }

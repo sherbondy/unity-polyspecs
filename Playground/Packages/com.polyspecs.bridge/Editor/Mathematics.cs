@@ -33,7 +33,7 @@ namespace PolySpecs.Editor
             static bool wide(Type t)=>t==typeof(long)||t==typeof(ulong);
             var args=info.GetParameters();
             return (wide(info.ReturnType)||args.Any(p=>wide(p.ParameterType)))&&
-                info.ReturnType.IsPrimitive&&args.All(p=>p.ParameterType.IsPrimitive)&&info.GetMethodBody()!=null;
+                info.ReturnType.IsPrimitive&&args.All(p=>p.ParameterType.IsPrimitive)&&ManagedBody(info)!=null;
         }
 
         static bool NumericParameter(Type type)
@@ -81,7 +81,14 @@ namespace PolySpecs.Editor
                 pars.All(p=>p.ParameterType==typeof(float))){
                 if(args.Length==1&&name is "sqrt" or "abs" or "sin" or "cos" or "floor" or "ceil")
                     return "Math."+name+"("+args[0]+")";
-                if(name=="clamp"&&args.Length==3)return "R.numerics.clamp("+string.Join(",",args)+")";
+                // Share Unity's scalar NaN, signed-zero and rounding rules
+                // with vector lanes. The call site rounds Single results.
+                if((args.Length==1&&name is "acos" or "asin" or "atan" or "cosh" or "exp" or "exp2" or
+                    "exp10" or "frac" or "log" or "log10" or "log2" or "rcp" or "round" or "rsqrt" or
+                    "sign" or "sinh" or "tan" or "tanh" or "trunc" or "degrees" or "radians" or "saturate")||
+                   (args.Length==2&&name is "atan2" or "fmod" or "min" or "max" or "pow" or "step")||
+                   (args.Length==3&&name is "clamp" or "smoothstep"))
+                    return "R.numerics.scalar."+name+"("+string.Join(",",args)+")";
             }
 
             int width=FloatWidth(info.ReturnType);

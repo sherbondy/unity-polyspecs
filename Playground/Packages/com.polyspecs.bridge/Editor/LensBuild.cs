@@ -764,14 +764,23 @@ namespace PolySpecs.Editor
                 if(scene.data["styleSheets"]!=null)js.AppendLine(Source("panelStyles.js"));
                 if(scene.data["panelMotion"]!=null)js.AppendLine(Source("panelMotion.js"));
                 if(scene.data["scrollers"]!=null)js.AppendLine(Source("panelScrollers.js"));
-                if(scene.data["lists"]!=null)js.AppendLine(Source("listViews.js"));
+                if(scene.data["lists"]!=null){
+                    js.AppendLine(Source("listControls.js"));
+                    js.AppendLine(Source("listViews.js"));
+                }
                 if(scene.data["editFields"]!=null)js.AppendLine(Source("textFields.js"));
                 js.AppendLine(Source("panelEvents.js"));
+                if(scene.data["panelGrid"]!=null)js.AppendLine(Source("panelGrid.js"));
+                if(scene.data["panelSurfaces"]!=null)js.AppendLine(Source("panelSurfaces.js"));
+                if(scene.data["panelClips"]!=null)js.AppendLine(Source("panelClips.js"));
                 js.AppendLine(Source("panelTransitions.js"));
+                if(scene.data["panelRanges"]!=null||scene.data["scrollers"]!=null)js.AppendLine(Source("panelRanges.js"));
                 js.AppendLine(Source("toolkit.js"));
             }
             if(scene?.data["painter"]!=null)js.AppendLine(Source("painter.js"));
+            if(scene?.data["panelMeshes"]!=null)js.AppendLine(Source("panelMeshes.js"));
             if(scene?.data["panelData"]!=null)js.AppendLine(Source("panelData.js"));
+            if(scene?.data["localization"]!=null)js.AppendLine(Source("localization.js"));
             if(scene?.data["collections"]!=null)js.AppendLine(Source("collections.js"));
             if(scene?.data["buffers"]!=null)js.AppendLine(Source("buffers.js"));
             if(scene?.data["tables"]!=null)js.AppendLine(Source("nativeTables.js"));
@@ -809,6 +818,7 @@ namespace PolySpecs.Editor
             if(scene?.data["bundles"]!=null)js.AppendLine(Source("unityArchive.js"));
             if(scene?.data["hashes"]!=null)js.AppendLine(Source("hashes.js"));
             if(scene?.data["fileStreams"]!=null)js.AppendLine(Source("fileStreams.js"));
+            if(scene?.data["compression"]!=null)js.AppendLine(Source("compressionCore.js")).AppendLine(Source("compression.js"));
             if(scene?.data["textConversion"]!=null)js.AppendLine(Source("textConversion.js"));
             if(scene?.data["managedResources"]!=null)js.AppendLine(Source("managedResources.js"));
             if(scene?.data["memoryViews"]!=null)js.AppendLine(Source("memoryViews.js"));
@@ -919,6 +929,7 @@ namespace PolySpecs.Editor
             if(scene?.data["graphPasses"]!=null)js.AppendLine(Source("renderGraph.js"));
             bool effects=scene?.data["voices"]?["effects"]!=null;
             bool streams=StreamAudio(scene);
+            if(scene?.data["voices"]?["generators"]!=null)js.AppendLine(Source("generators.js"));
             if(scene?.data["voices"]!=null)js.AppendLine(Source("sounds.js"));
             if(scene?.data["voices"]?["sampleData"]!=null)js.AppendLine(Source("pcm.js"));
             if(scene?.data["voices"]?["analysis"]!=null)js.AppendLine(Source("audioAnalysis.js"));
@@ -1039,6 +1050,7 @@ namespace PolySpecs.Editor
             }
             bool bakeNav=scene?.data["navMesh"]?["builder"]!=null;
             bool faces=scene?.data["fontEngine"]?["native"]!=null;
+            if(scene?.data["compression"]!=null)IncludeNotice("pako","Deflate and gzip");
             if(scene?.data["imageNative"]!=null)IncludeNotice("images","Image codecs");
             if(scene?.data["archive"]!=null){
                 IncludeNotice("lz4","LZ4");

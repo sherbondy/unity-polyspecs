@@ -63,6 +63,10 @@ public sealed class PassengerCard : MonoBehaviour
 
 See [TextField in Unity](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/UIElements.TextField.html) and [PolySpecs field bindings](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-textfield). For Canvas projects use [uGUI and TMP input](Text.md).
 
+## Set an interval
+
+Use `MinMaxSlider` for a single interval. Set `lowLimit` and `highLimit` to the bounds of the whole range. The change event carries a `Vector2` with the two selected ends. Drag a handle to change one end, or drag the middle to slide both together. To redraw from a saved value, call `SetValueWithoutNotify`. Test with a narrow interval near each edge, where the two handles can overlap.
+
 ## Reuse rows
 
 Give a [ListView](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/UIElements.ListView.html) a fixed row height, a factory and a bind callback. Each time a row becomes visible, replace all of its data. Keep selection on the list. A pooled row can represent a different sailing after a drag.
@@ -82,7 +86,9 @@ Use `RefreshItem(i)` after editing one entry and `RefreshItems()` after changing
 
 The [sample script](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.samples/Runtime/FerryDesk.cs) uses `view.verticalScroller.ScrollPageDown(5)` for **Later**. The large buttons and the small arrows share the same scroll position. Inspect [ScrollView](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/UIElements.ScrollView.html) and the [standalone list calls](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-listview).
 
-Use fixed heights for predictable paging. Dynamic heights use estimates until a row has been bound. Keep the visible pool, including spare rows, within 256 elements. Check nested scrolling, custom row controls and drag behavior in Simulator. Reordering, built-in headers and footers, and horizontal ListView scrolling need separate handling.
+Use fixed heights for predictable paging. Dynamic heights use estimates until a row has been bound. Keep the visible pool, including spare rows, within 256 elements. Check nested scrolling, custom row controls and drag behavior in Simulator. Test drag reordering and horizontal scrolling separately.
+
+To let players add and remove rows, assign a mutable `List<T>` and set `showAddRemoveFooter` to true. Use `showFoldoutHeader` with `headerTitle` for a collapsible section. For an empty state, supply `makeNoneElement`. A resized array replaces the list’s `itemsSource`. Read it again before saving. A resized `List<T>` keeps its identity. Avoid editing the source again during an `itemsRemoved` callback. The original entries are still present while that callback runs.
 
 ## Change styles at runtime
 

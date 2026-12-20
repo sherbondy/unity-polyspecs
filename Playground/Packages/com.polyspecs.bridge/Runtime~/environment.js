@@ -23,6 +23,12 @@ function polyEnvironment(M,S){
             S.broadcast(events.logMessageReceivedThreaded,args);
         }finally{notifying=false}
     }
+    // One code-loaded scope per standalone world. Run exit listeners
+    // once after application events, including generated pool cleanups.
+    const cleanup=[];
+    function register(owner,slot,transition){
+        if(transition&2)cleanup.push({owner,slot});
+    }
     function close(request=false,exit=0){
         if(quitting||asking)return;
         asking=true;
@@ -34,6 +40,10 @@ function polyEnvironment(M,S){
             quitting=true;
             S.broadcast(events.quitting,[]);
             for(const n of S.nodes)if(!n.dead&&!n.prefab)S.hook(n,'OnApplicationQuit');
+            for(const {owner,slot} of cleanup.splice(0)){
+                try{S.run(S.method(slot,owner),[owner])}
+                catch(error){log('Cleanup failed '+error,2)}
+            }
             if(request)S.adapter.send?.('polyspecs.quit',String(exit));
         }finally{asking=false}
     }
@@ -318,7 +328,7 @@ function polyEnvironment(M,S){
         // The optional overlay and raw stream use the same end-of-update boundary.
         if(S.adapter.frameWindow?.update(origin+end))flushIntervals();
     }
-    return {application,device,quality,scale,profile,meters,frames,begin,log,close,flushIntervals,finish:timing?finish:null,
+    return {register,application,device,quality,scale,profile,meters,frames,begin,log,close,flushIntervals,finish:timing?finish:null,
         shadowRange(directional){
             const pipeline=active(),level=levels[index];
             if(!level)return;

@@ -536,6 +536,7 @@ namespace PolySpecs.Editor
                     if(channel.type==typeof(Animator)&&!clip.legacy&&string.IsNullOrEmpty(channel.path)&&
                         !string.IsNullOrEmpty(p)&&!MuscleChannel(p)&&!GenericRoot(channel))
                         key="param:"+p;
+                    if(channel.type.FullName=="UnityEngine.UIElements.PanelRenderer")key=scene.PanelKey(p);
                     if(channel.type==typeof(RectTransform))key=RectKey(p);
                     if(typeof(Transform).IsAssignableFrom(channel.type))
                     {

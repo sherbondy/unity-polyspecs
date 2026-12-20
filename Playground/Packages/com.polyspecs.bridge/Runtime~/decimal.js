@@ -237,6 +237,8 @@ function polyDecimal(S){
                 if(cmp(l,r)<0)return a;
                 return raw(quotient(l,r)[1],s,a.neg);
             }
+            case 'Abs':return raw(a.d,a.s,false);
+            case 'Sign':return a.d==='0'?0:a.neg?-1:1;
             case 'Floor':return round(a,0,a.neg?3:2);
             case 'Ceiling':return round(a,0,a.neg?2:3);
             case 'Truncate':return round(a,0,2);

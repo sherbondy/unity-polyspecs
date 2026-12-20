@@ -96,7 +96,7 @@ namespace PolySpecs.Editor
             method.DeclaringType.Name=="NativeReference`1"&&CollectionsModule(method.DeclaringType)&&
             method.Name is "Equals" or "GetHashCode" or "op_Equality" or "op_Inequality";
         static bool EngineBody(MethodBase method)=>
-            WideMath(method)||
+            WideMath(method)||LocalizedBody(method)||
             NativeReferenceValue(method)||
             // Let the installed package decide whether an implicit conversion
             // takes a defensive struct copy before constructing a span.
@@ -114,10 +114,69 @@ namespace PolySpecs.Editor
         static bool IntegerTimeRecord(Type t)=>t.Assembly==typeof(Time).Assembly&&
             t.Namespace=="Unity.IntegerTime"&&!t.IsArray&&!t.IsByRef&&!t.IsPointer&&!t.IsEnum;
         static bool IntegerTimeCall(MethodBase m)=>m.IsStatic&&IntegerTimeRecord(m.DeclaringType)&&
-            m.Name.EndsWith("_Injected",StringComparison.Ordinal)&&m.GetMethodBody()==null;
+            m.Name.EndsWith("_Injected",StringComparison.Ordinal)&&ManagedBody(m)==null;
+        readonly HashSet<MethodInfo> functionPointers=new HashSet<MethodInfo>();
+        bool delegateMetadata;
+        // Retain only taken function addresses and the concrete targets of
+        // virtual method groups. Keep them out of general string-based lookup.
+        void FinishFunctionPointers()
+        {
+            if(!delegateMetadata)return;
+            types["$reflection"]??=new JObject();
+            var entries=new JObject();
+            var targets=new SortedSet<int>();
+            foreach(var m in functionPointers){
+                if(ids.TryGetValue(m,out int id))targets.Add(id);
+                if(slots.TryGetValue(m,out int slot))
+                    foreach(var item in ((JObject)types["$dispatch"][slot]).Properties())targets.Add((int)item.Value);
+            }
+            foreach(int id in targets){
+                if(methods[id] is not MethodInfo m)continue;
+                var descriptor=new JObject{
+                    {"name",m.Name},{"id",id},{"token",m.MetadataToken},{"owner",TypeKey(m.DeclaringType)},
+                    {"flags",(m.IsPublic?16:32)|(m.IsStatic?8:4)},
+                    {"returns",RuntimeKey(m.ReturnType)},{"args",new JArray(m.GetParameters().Select(p=>RuntimeKey(p.ParameterType)))}
+                };
+                if(!m.ReturnType.IsByRef&&!m.ReturnType.IsPointer&&!m.ReturnType.IsByRefLike&&
+                   !m.GetParameters().Any(p=>p.ParameterType.IsPointer||p.ParameterType.IsByRefLike||
+                        p.ParameterType.IsByRef&&(p.ParameterType.GetElementType().IsPointer||p.ParameterType.GetElementType().IsByRefLike))){
+                    if(m.ReturnType!=typeof(void))descriptor["result"]=ValueShape(m.ReturnType);
+                    descriptor["params"]=new JArray(m.GetParameters().Select(p=>{
+                        var shape=ValueShape(p.ParameterType);
+                        if(p.ParameterType.IsByRef)shape.Add(p.IsOut?2:1);
+                        return shape;
+                    }));
+                }
+                entries[id.ToString(System.Globalization.CultureInfo.InvariantCulture)]=descriptor;
+            }
+            types["$delegateMethods"]=entries;
+        }
+        static bool EngineGuid(Type t)=>t.FullName=="UnityEngine.GUID"&&t.Assembly==typeof(Time).Assembly;
+        static bool NativeGuid(MethodBase m)=>m.IsStatic&&EngineGuid(m.DeclaringType)&&
+            m.Name is "HexToGUIDInternal" or "GUIDToHexInternal" or "GenerateGUIDInternal";
+        static bool ManagedStrings(Type t)
+        {
+            if(t==null||t.IsGenericParameter||t.IsArray||t.IsPointer||t.IsByRef||t.IsEnum||
+                typeof(Delegate).IsAssignableFrom(t)||typeof(UnityEngine.Object).IsAssignableFrom(t))return false;
+            var module=t.Assembly.GetName().Name;
+            if(module=="UnityEngine.SmartStringsModule")return true;
+            if(module!="UnityEngine.LocalizationRuntimeModule")return false;
+            if(t.IsNested)return ManagedStrings(t.DeclaringType);
+            if(t.IsInterface)return t.Name is "IPostProcessValueLocale" or "IResourceEntry" or "IStringEntry" or "IAssetEntry" or
+                "IVariantStringEntry" or "IVariantAssetEntry";
+            if(t.Name is "AwaitableUtility" or "VariantStringEntry" or "VariantResolver" or "Variant`1" or "VariantAssetEntry" or "AssetEntry" or "AssetEntryBase`1")return true;
+            return t.Name is "ChainedVariableGroup" or "ResourceEntryBase" or "MetadataCollection" or "LocaleIdentifier" or "Locale" or "TableReference" or "TableEntryReference" or "LocalVariablesGroup" or "NamedVariable"
+                or "LocalizedReference" or "LocalizedString" or "LocalizedEntry`1" or "StringEntry" or "Scope";
+        }
         bool ManagedRecord(Type type)
         {
-            if(IntegerTimeRecord(type)||CollectionImplementation(type))return true;
+            if(type.FullName is "UnityEngine.UIElements.AnimationIterationCount" or "UnityEngine.UIElements.StyleUIAnimationClip")return true;
+            if(AudioRecord(type)||IntegerTimeRecord(type)||CollectionImplementation(type)||EngineGuid(type)||ManagedStrings(type))return true;
+            if(type.FullName=="UnityEngine.DelegateAutoCleanup"&&ModuleName(type.Assembly)=="Unity.Scripting")return true;
+            if(type.Assembly==typeof(Time).Assembly&&type.IsGenericType&&
+                (type.GetGenericTypeDefinition().FullName=="UnityEngine.Pool.GenericPool`1"||
+                type.DeclaringType?.FullName=="UnityEngine.Pool.GenericPool`1"))return true;
+            if(type.FullName=="UnityEngine.Rendering.DocumentationInfo"&&ModuleName(type.Assembly)=="Unity.RenderPipelines.Core.Runtime")return true;
             if(ARManaged(type)||StandardInteraction(type)||type==CardinalUtilityType)return true;
             // A late-bound player image may refer to the package types
             // already classified by the project's input configuration.
@@ -150,7 +209,7 @@ namespace PolySpecs.Editor
                 type.Assembly==typeof(Stream).Assembly&&(type.DeclaringType==typeof(TextWriter)||type.DeclaringType==typeof(TextReader)||
                     type.DeclaringType==typeof(StreamReader)||type.DeclaringType==typeof(StreamWriter)||type.DeclaringType==typeof(File)||
                     type.FullName=="System.IO.ReadLinesIterator"))return true;
-            if(type==typeof(Stream)||type==typeof(MemoryStream)||type==typeof(BufferedStream)||
+            if(CompressionRecord(type)||type==typeof(EventArgs)||type==typeof(Stream)||type==typeof(MemoryStream)||type==typeof(BufferedStream)||
                 type==typeof(BinaryReader)||type==typeof(BinaryWriter)||
                 type.Assembly==typeof(object).Assembly&&(type.FullName is "System.ThrowHelper" or "System.IO.StreamHelpers" or
                     "System.Text.StringBuilderCache" or "System.IO.Error" or "System.IO.__Error" or "System.BitConverterLE" or "Mono.Security.BitConverterLE"||
@@ -279,6 +338,8 @@ namespace PolySpecs.Editor
                 {
                     NoteCall(method,"seen");
                     var owner=method.DeclaringType;
+                    if(owner==typeof(Type)&&(method.Name=="GetProperty"||method.Name=="GetProperties"))
+                        PropertyQuery(il,step,method);
                     if (owner==typeof(Type) && (method.Name=="GetMethod" || method.Name=="GetType" || method.Name=="get_Assembly") ||
                         owner==typeof(Assembly) || owner==typeof(AppDomain) ||
                         owner?.FullName=="UnityEngine.Assemblies.CurrentAssemblies" && method.Name=="GetLoadedAssemblies")
@@ -301,6 +362,20 @@ namespace PolySpecs.Editor
 
         // Preserve the same five startup phases for libraries reached from
         // game code. Keep these callbacks distinct from C# static constructors.
+        // Mono can fault inside RuntimeMethodInfo.GetMethodBody for synthetic
+        // array accessors. An array belongs to its element's assembly but its
+        // Get, Set and Address methods have no MethodDef in that assembly.
+        // Filter runtime implementations before touching the native reader.
+        internal static MethodBody ManagedBody(MethodBase method)
+        {
+            if(method==null||method.IsAbstract||method.DeclaringType?.IsArray==true||
+                (method.Attributes&MethodAttributes.PinvokeImpl)!=0)return null;
+            const MethodImplAttributes mask=MethodImplAttributes.CodeTypeMask|
+                MethodImplAttributes.Unmanaged|MethodImplAttributes.InternalCall;
+            return (method.GetMethodImplementationFlags()&mask)==MethodImplAttributes.IL?
+                method.GetMethodBody():null;
+        }
+
         void LinkManagedCode()
         {
             var modules = methods.Select(m=>Player(m.DeclaringType.Assembly)).Where(scripts.Contains)
@@ -368,6 +443,12 @@ namespace PolySpecs.Editor
             foreach (var asm in initializedModules)
                 foreach(var type in asm.GetTypes())
                     if (type.IsDefined(typeof(UnityEngine.Scripting.PreserveAttribute),false)) wanted.Add(type);
+            if(reflectProperties){
+                wanted.UnionWith(sceneTypes.Concat(receivers).Concat(runtimeSources.Where(t=>scripts.Contains(t.Assembly))).Select(PlayerType));
+                foreach(var t in wanted.ToArray())
+                    for(var parent=t.BaseType;parent!=null&&scripts.Contains(parent.Assembly);parent=parent.BaseType)
+                        wanted.Add(parent);
+            }
             foreach (var type in wanted.OrderBy(TypeKey,StringComparer.Ordinal))
             {
                 if(type.ContainsGenericParameters&&!type.IsGenericTypeDefinition || type.IsPointer || type.IsByRef)continue;
@@ -380,18 +461,18 @@ namespace PolySpecs.Editor
                         {"assembly",ModuleName(type.Assembly)}, {"methods",new JArray()} };
                     if(type.IsVisible)types["$reflection"][key]["visible"]=true;
                 }
-                if(type.ContainsGenericParameters||!scripts.Contains(type.Assembly))continue;
+                if(type.IsArray||type.ContainsGenericParameters||!scripts.Contains(type.Assembly))continue;
                 foreach (var m in type.GetMethods(Instance|BindingFlags.Static|BindingFlags.DeclaredOnly).OrderBy(m=>m.MetadataToken))
                 {
-                    if (m.IsAbstract || m.ContainsGenericParameters || m.GetMethodBody()==null ||
-                        !reflectionQueries.Contains(m.Name) && !m.IsDefined(typeof(UnityEngine.Scripting.PreserveAttribute),false) ||
-                        !reflected.Add(m)) continue;
+                    if (m.IsAbstract || m.ContainsGenericParameters ||
+                        !reflectionQueries.Contains(m.Name) && !PropertyAccessor(m) && !m.IsDefined(typeof(UnityEngine.Scripting.PreserveAttribute),false) ||
+                        !reflected.Add(m)||ManagedBody(m)==null) continue;
                     if(m.ReturnType.IsByRef||m.ReturnType.IsPointer||m.ReturnType.IsByRefLike||
                         m.GetParameters().Any(p=>p.ParameterType.IsPointer||p.ParameterType.IsByRefLike||
                             p.ParameterType.IsByRef&&(p.ParameterType.GetElementType().IsPointer||p.ParameterType.GetElementType().IsByRefLike)))continue;
                     EnsureInitializer(type);
                     if(!m.IsStatic)Observe(type);
-                    ((JArray)types["$reflection"][key]["methods"]).Add(new JObject{
+                    var descriptor=new JObject{
                         {"name",m.Name},{"id",Id(m)},{"token",m.MetadataToken},{"flags",(m.IsPublic?16:32)|(m.IsStatic?8:4)},
                         {"returns",RuntimeKey(m.ReturnType)},{"args",new JArray(m.GetParameters().Select(p=>RuntimeKey(p.ParameterType)))},
                         {"result",m.ReturnType==typeof(void)?null:ValueShape(m.ReturnType)},
@@ -400,7 +481,12 @@ namespace PolySpecs.Editor
                             if(p.ParameterType.IsByRef)shape.Add(p.IsOut?2:1);
                             return shape;
                         }))}
-                    });
+                    };
+                    if(reflectProperties&&m.IsVirtual){
+                        var slot=m.GetBaseDefinition();
+                        descriptor["dispatch"]=Descriptor(slot.DeclaringType)+"#"+slot.MetadataToken;
+                    }
+                    ((JArray)types["$reflection"][key]["methods"]).Add(descriptor);
                 }
             }
         }

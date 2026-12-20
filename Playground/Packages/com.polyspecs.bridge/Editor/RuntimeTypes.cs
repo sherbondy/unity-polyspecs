@@ -180,7 +180,7 @@ namespace PolySpecs.Editor
             // letter handling and caret rules. A custom delegate takes priority.
             var method=typeof(UnityEngine.UI.InputField).GetMethod("Validate",BindingFlags.NonPublic|BindingFlags.Instance,
                 null,new[]{typeof(string),typeof(int),typeof(char)},null);
-            if(method?.GetMethodBody()==null)
+            if(ManagedBody(method)==null)
                 throw new NotSupportedException("InputField.Validate is unavailable in this uGUI version.");
             var body=PlayerMethod(method);
             NoteCall(body,"managed");

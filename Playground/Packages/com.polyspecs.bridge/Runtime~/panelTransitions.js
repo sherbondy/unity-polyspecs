@@ -49,7 +49,7 @@ function polyPanelTransitions(M,S,read,dirty,emit,degrees){
         .flatMap(kind=>['EaseIn','EaseOut','EaseInOut'].map(prefix=>prefix+kind))];
     const css=k=>(k.startsWith('unity')?'-':'')+k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
     const scalar=new Set(['opacity','flexGrow','flexShrink','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth']);
-    const lengths=/^(?:width|height|(?:min|max)(?:Width|Height)|left|top|right|bottom|fontSize|flexBasis|border(?:Top|Bottom)(?:Left|Right)Radius|(?:padding|margin)(?:Top|Left|Right|Bottom))$/;
+    const lengths=/^(?:width|height|(?:min|max)(?:Width|Height)|left|top|right|bottom|fontSize|rowGap|columnGap|flexBasis|border(?:Top|Bottom)(?:Left|Right)Radius|(?:padding|margin)(?:Top|Left|Right|Bottom))$/;
     const listKeys={transitionDuration:'times',transitionDelay:'delays',transitionTimingFunction:'easing',transitionProperty:'keys'};
     const list=k=>Object.prototype.hasOwnProperty.call(listKeys,k);
     const entry=(xs,i,fallback)=>xs?.length?xs[i%xs.length]:fallback;

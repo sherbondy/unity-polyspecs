@@ -162,7 +162,7 @@ function polyPanelScrollers(M,S,element,draw,dirty,enabled,emit,input){
     }
     const breadth=(w,h)=>Math.max(0,Math.min(24,w*.2,h*.2));
     function gutter(e,w,h){
-        return visible(e.scrolling,1,e.list.bodyHeight-h)?breadth(w,h):0;
+        return !e.scrolling.overlays?.[1]&&visible(e.scrolling,1,e.list.bodyHeight-h)?breadth(w,h):0;
     }
     function config(e){
         const s=e.scrolling,c=e.node?.scroll;
@@ -177,17 +177,26 @@ function polyPanelScrollers(M,S,element,draw,dirty,enabled,emit,input){
         const s=e.scrolling,c=e.node.scroll,{view,viewport,bars}=s;
         config(e);
         const rail=breadth(w,h);
+        const overlay=s.overlays||[],show=[];
         let width=w,height=h;
         // A visible bar can cause overflow on the perpendicular axis.
         for(let i=0;i<2;i++){
-            width=w-(visible(s,1,c.vertical?ch-height:0)?rail:0);
-            height=h-(visible(s,0,c.horizontal?cw-width:0)?rail:0);
+            show[1]=visible(s,1,c.vertical?ch-height:0);
+            width=w-(show[1]&&!overlay[1]?rail:0);
+            show[0]=visible(s,0,c.horizontal?cw-width:0);
+            height=h-(show[0]&&!overlay[0]?rail:0);
         }
         if(!c.horizontal)cw=width;
         if(!c.vertical)ch=height;
-        if(view!==e){view.node=e.node;view.bounds=e.bounds;view.local={x:0,y:0,width:w,height:h}}
+        const top=e.list?.top||0,shift=(e.bounds.height-h)*.5-top;
+        if(view!==e){
+            view.node=e.node;view.bounds={...e.bounds,y:e.bounds.y+top,height:h};
+            view.local={x:0,y:top,width:w,height:h};
+        }
         viewport.local={x:0,y:0,width,height};
-        viewport.bounds={...e.bounds,width,height};
+        viewport.bounds={...view.bounds,width,height};
+        viewport.node.p=v(0,shift);
+        S.enable(viewport.node,h>0);
         viewport.node.rect=[-w*.5,h*.5-height,width,height];
         e.body.rect=[-w*.5,h*.5-ch,cw,ch];
         const p=e.pendingScroll||(!e.scrolled&&e.raw.scrollOffset?M.vec(e.raw.scrollOffset):offset(e));
@@ -200,7 +209,7 @@ function polyPanelScrollers(M,S,element,draw,dirty,enabled,emit,input){
             const z=bars[axis],b=z.bar;
             z.low=0;z.high=axis?dy:dx;z.enabled=z.high>0;
             b.scale=axis?height/(ch||1):width/(cw||1);
-            const hidden=axis?width===w:height===h;
+            const hidden=h<=0||!show[axis];
             z.raw.display=+hidden;
             set(z,s.last[axis],true,true);
             if(hidden){
@@ -208,8 +217,15 @@ function polyPanelScrollers(M,S,element,draw,dirty,enabled,emit,input){
                 z.bounds=z.local={x:0,y:0,width:0,height:0};
                 continue;
             }
-            const bw=axis?rail:width,bh=axis?height:rail;
-            box(z,view,axis?width:0,axis?0:height,bw,bh,order,color(.1,.17,.24,alpha));
+            const layout=overlay[axis];
+            const resolve=(length,span)=>length?.unit===1?length.value*span/100:length||0;
+            const distance=axis?height:width,across=axis?w:h;
+            const thickness=Math.max(0,resolve(layout?.breadth,across))||rail;
+            const start=resolve(layout?.start,distance),end=resolve(layout?.end,distance),offset=resolve(layout?.offset,across);
+            const bw=axis?thickness:Math.max(0,width-start-end);
+            const bh=axis?Math.max(0,height-start-end):thickness;
+            box(z,view,axis?w-bw-offset:start,axis?start:h-bh-offset,bw,bh,order,color(.1,.17,.24,alpha));
+            if(shift)z.node.p.y+=shift;
             paint(z,bw,bh,alpha,order+1);
         }
     }

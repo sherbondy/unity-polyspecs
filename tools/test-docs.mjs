@@ -228,10 +228,39 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/jobs/#find-the-nearest-target');
+        assert.equal(await feature.getAttribute('href'),'/elements/#inspect-the-grid');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
+        {
+            const grid=one('[data-card-lab]'),part=name=>grid.locator('[data-card-'+name+']');
+            await part('map').locator('g').first().waitFor();
+            assert.equal(page.url(),origin+'/elements/#inspect-the-grid');
+            assert.equal(await part('player').textContent(),'238 × 45 at 0, 52');
+            assert.equal(await part('map').locator('g').count(),5);
+            await snap('elements',grid);
+            const recorded=await grid.evaluate(el=>JSON.parse(el.dataset.cardLab));
+            for(let pass=0;pass<2;pass++){
+                await part('view').nth(pass).click();
+                for(let index=0;index<5;index++){
+                    await part('key').nth(index).click();
+                    const [x,y,w,h]=recorded[0][pass].cards[index];
+                    const expected=w+' × '+h+' at '+x+', '+y;
+                    assert.equal(await part('name').textContent(),'Card '+'ABCDE'[index]);
+                    assert.equal(await part('player').textContent(),expected);
+                    assert.equal(await part('lens').textContent(),expected);
+                    assert.equal(await part('diff').textContent(),'0 pt');
+                    const box=part('map').locator('g[data-chosen=true] rect');
+                    assert.deepEqual(await box.evaluate(el=>['x','y','width','height'].map(k=>Number(el.getAttribute(k)))),[x,y,w,h]);
+                }
+            }
+            await part('map').locator('g').nth(1).click();
+            assert.equal(await part('lens').textContent(),'264 × 45 at 0, 52');
+            await part('key').nth(2).focus();
+            await page.keyboard.press('Enter');
+            assert.equal(await part('lens').textContent(),'90 × 97 at 270, 52');
+        }
+        await go('/jobs/#find-the-nearest-target');
         {
             const lab=one('[data-seek-lab]'),pick=name=>lab.locator('[data-seek-'+name+']');
             await pick('map').locator('.seek-dot').first().waitFor();
@@ -989,6 +1018,19 @@ async function render(browser,width,height){
     await pick('member').fill('Random.NextFloat');
     const row=usage.locator('.usage-item').first();
     assert.match(await row.locator('.usage-links a').last().getAttribute('href'),/Mathematics.Random.NextFloat/);
+    await pick('namespace').selectOption('');
+    await pick('member').fill('TMPro.TMP_Text.set_text');
+    await pick('replay').selectOption('managed');
+    assert.equal(await row.locator('code').innerText(),'TMPro.TMP_Text.set_text');
+    assert.match(await row.locator('.usage-proof').innerText(),/C# body 1 \/ 1/);
+    await pick('replay').selectOption('none');
+    assert.equal(await usage.locator('.usage-item').count(),0);
+    await pick('member').fill('GameObject.SetActive');
+    await pick('replay').selectOption('bound');
+    assert.match(await row.locator('.usage-proof').innerText(),/Binding 1 \/ 1/);
+    await pick('replay').selectOption('idle');
+    assert.equal(await usage.locator('.usage-item').count(),0);
+    await pick('replay').selectOption('any');
     await pick('presence').selectOption('missing');
     await pick('namespace').selectOption('UnityEngine');
     // Select an actual gap from this release's inventory. Promoting a

@@ -758,6 +758,7 @@ function polyBindings(M,S) {
         else if(x.$type==='UI.Image'||x.$type==='UI.RawImage'||x.$type==='UI.Text'||(n.label&&x.$type===n.kind)){x.$enabled=!!a;n.visible=!!a}
         else if(x.$enabled!==!!a){
             x.$enabled=!!a;
+            if(n.document===x)S.toolkit.notifyPanel(x);
             if(x.$type==='Rendering.Volume')S.post.activate(x,active(n));
             if(x.$type==='UI.CanvasScaler')S.canvasSpace.scaleActive(n,active(n));
             if(x.$type==='UI.Mask'||x.$type==='UI.RectMask2D'){
@@ -841,6 +842,34 @@ function polyBindings(M,S) {
     }
     function call(type,name,target,args,generic,param,second) {
         const x=S.get(target),n=x&&x.$node,[a,b,c]=args;
+        if(type==='System.IFormatProvider'){
+            if(!x)S.nullCall();
+            if(x.$type==='System.Globalization.CultureInfo'||x.$type==='System.Globalization.NumberFormatInfo'||
+                x.$type==='System.Globalization.DateTimeFormatInfo')return call(x.$type,name,x,args);
+            throw S.exception('Missing IFormatProvider implementation','System.InvalidCastException');
+        }
+        if(type==='System.ICustomFormatter'){
+            if(x==null)S.nullCall();
+            throw S.exception('Missing ICustomFormatter implementation','System.InvalidCastException');
+        }
+        if(type==='System.IFormattable'){
+            if(x==null)S.nullCall();
+            const k=S.boxes.name(x),raw=x.$box?x.value:x;
+            if(S.numbers.has(k))return S.numbers.format(k,raw,a,b);
+            if(k==='System.DateTime'||k==='System.DateTimeOffset')return S.civil.format(raw,a,b);
+            if(x.$box)return S.boxes.label(x,a,format);
+            return call(k,'ToString',x,args);
+        }
+        if(type==='System.IConvertible'){
+            if(x==null)S.nullCall();
+            return S.numbers.convert(name==='ToType'?'ChangeType':name,[x,...args],'System.Object',
+                name==='ToType'?'System.Object|System.Type|System.IFormatProvider':'System.Object|System.IFormatProvider');
+        }
+        if(type==='System.Delegate'&&name==='get_Method'){
+            if(!x)S.nullCall();
+            if(!S.typeInfo)S.typeInfo=polyTypeInfo(S);
+            return S.delegateMethod(x);
+        }
         if(type==='TransformHandle'||type.startsWith('TransformHandle+'))return S.hierarchy.handleCall(type,name,target,args,second);
         if(type==='System.IDisposable'&&name==='Dispose'&&S.actions?.disposable(x))return S.actions.release(x);
         if(S.actions?.events&&x&&type.startsWith('System.Collections.')){
@@ -920,7 +949,8 @@ function polyBindings(M,S) {
             return S.textOps(type,name,x,args,param,second);
         }
         if(doc.types?.$members&&(type==='System.Activator'||type==='System.Attribute'||type==='System.Reflection.CustomAttributeExtensions'||
-            type==='System.Reflection.FieldInfo'||type==='System.Type'&&['GetFields','GetField'].includes(name)||
+            type==='System.Reflection.FieldInfo'||type==='System.Reflection.PropertyInfo'||
+            type==='System.Type'&&['GetFields','GetField','GetProperties','GetProperty'].includes(name)||
             (type==='System.Type'||type.startsWith('System.Reflection.'))&&
                 ['GetCustomAttributes','IsDefined','get_ReflectedType','get_MetadataToken','get_MemberType'].includes(name)||
             type==='System.Reflection.MemberInfo'&&name==='get_DeclaringType'&&typeof x==='string')){
@@ -1126,6 +1156,7 @@ function polyBindings(M,S) {
             if(name==='ToString')return S.i64.string(x,u,a);
 
         }
+        if(S.localization&&type.startsWith('Unity.Localization.'))return S.localization.call(type,name,target,args,generic);
         if(S.panelData&&S.panelData.handles(type,name))return S.panelData.call(type,name,target,args,generic,param);
         if(type.startsWith('UIElements.'))return S.toolkit.call(type,name,target,args,generic,param,second);
         if(type.startsWith('Pool.'))return S.collections.pool(type,name,x,args,generic);
@@ -1571,7 +1602,7 @@ function polyBindings(M,S) {
             return S.locomotion.call(type,name,x,args);
         if(S.interaction&&(type.startsWith('XR.Interaction.Toolkit.')||type.startsWith('PolySpecs.XR.')))
             return S.interaction.call(type,name,x,args,generic);
-        if(type==='System.Delegate')return S.combine(a,b,name==='Remove');
+        if(type==='System.Delegate')return S.delegateCall(name,x,args);
         if(type.startsWith('Video.VideoPlayer+')&&type.endsWith('EventHandler')||type==='System.EventHandler`1'||type.startsWith('System.Action')||type.startsWith('Events.UnityAction')||type.startsWith('System.Func`')||
             type==='System.Predicate`1'||type==='System.Comparison`1'||type==='System.Converter`2'){
             if(name==='.ctor')return {id:b,receiver:a,args:type.startsWith('System.Func')?+type.split('`')[1]-1:
@@ -1616,6 +1647,8 @@ function polyBindings(M,S) {
         if(type==='Profiling.Profiler'||type==='Unity.Profiling.ProfilerMarker'||type==='Unity.Profiling.ProfilerMarker+AutoScope'||
             type==='Profiling.CustomSampler'||type==='Profiling.Sampler'||type==='Profiling.Recorder'||type.startsWith('Unity.Profiling.'))
             return S.host.profile(type,name,target,args);
+        if(S.generators&&type.startsWith('Audio.')&&!type.startsWith('Audio.AudioMixer'))
+            return S.generators.call(type,name,target,args,generic);
         if(name==='.ctor'){
             let value;
             switch(type){
@@ -1698,6 +1731,7 @@ function polyBindings(M,S) {
             if(name==='get_captureDeltaTimeRational')return S.integerTime.capture();
             if(name==='set_captureDeltaTimeRational')return S.integerTime.set(a);
             const asDouble=name.endsWith('AsDouble');if(asDouble)name=name.slice(0,-8);
+            if(name==='get_realtimeSinceStartup')return asDouble?S.realtime():Math.fround(S.realtime());
             if(name==='get_renderedFrameCount')return time.frameCount;
             if(name==='get_unscaledTime'&&time.inFixedTimeStep)
                 return asDouble?time.fixedUnscaledTime:Math.fround(time.fixedUnscaledTime);
@@ -2659,12 +2693,80 @@ function polyBindings(M,S) {
         if(target?.$ref&&(name==='Normalize'||name.startsWith('Set')||name==='set_eulerAngles'))S.write(target,value);
         return value;
     }
+    // System.Math overloads have distinct integer widths, rounding modes,
+    // decimal scale and exception contracts. Mathf retains its Unity rules.
+    function systemMath(type,name,args,param,sig){
+        const [a,b,c]=args,integer=param==='System.Int64'||param==='System.UInt64',decimal=param==='System.Decimal';
+        const overflow=()=>{throw S.exception('Integer overflow','System.OverflowException')};
+        const single=type==='System.MathF',cast=single?Math.fround:n=>n;
+        if(decimal&&['Floor','Ceiling','Truncate','Round','Abs','Sign'].includes(name))
+            return S.decimal.call(name,null,args,null,param,sig);
+        if(name==='BigMul')return S.i64.op('mul',a,b);
+        if(name==='DivRem'){
+            if(integer){
+                const q=S.i64.op('div',a,b);
+                S.write(c,S.i64.op('sub',a,S.i64.op('mul',q,b)));return q;
+            }
+            if(!b)throw S.exception('Division by zero','System.DivideByZeroException');
+            if(a===-2147483648&&b===-1)overflow();
+            S.write(c,(a%b)|0);return Math.trunc(a/b)|0;
+        }
+        if(name==='Abs'){
+            if(integer){
+                if(S.i64.compare(a,0)>=0)return a;
+                const r=S.i64.neg(a);
+                if(S.i64.compare(r,0)<0)overflow();
+                return r;
+            }
+            if(param==='System.Int32'&&a===-2147483648||param==='System.Int16'&&a===-32768||
+                param==='System.SByte'&&a===-128)overflow();
+            return Math.abs(a);
+        }
+        if(name==='Sign'){
+            if(integer)return S.i64.compare(a,0);
+            if(Number.isNaN(a))throw S.exception('NaN has no sign','System.ArithmeticException');
+            return Math.sign(a)|0;
+        }
+        if(name==='Min'||name==='Max'||name==='Clamp'){
+            const compare=integer?(l,r)=>S.i64.compare(l,r,param==='System.UInt64'):
+                decimal?S.decimal.compare:(l,r)=>l-r;
+            if(name==='Clamp'){
+                if(compare(b,c)>0)throw S.exception('Minimum exceeds maximum','System.ArgumentException');
+                return compare(a,b)<0?b:compare(a,c)>0?c:a;
+            }
+            if(Number.isNaN(a))return a;
+            if(name==='Min')return compare(a,b)<0?a:b;
+            return (decimal?compare(a,b)>=0:compare(a,b)>0)?a:b;
+        }
+        if(name==='Round'){
+            const hasMode=sig?.endsWith('System.MidpointRounding');
+            const mode=hasMode?args[args.length-1]:0,digits=args.length===(hasMode?2:1)?0:b;
+            if(digits<0||digits>(single?6:15))throw S.exception('Invalid rounding precision','System.ArgumentOutOfRangeException');
+            if(mode!==0&&mode!==1)throw S.exception('Invalid midpoint mode','System.ArgumentException');
+            const v=cast(a);
+            if(!(Math.abs(v)<(single?1e8:1e16)))return v;
+            const f=10**digits,scaled=cast(v*f);
+            return cast((mode===1?Math.sign(scaled)*Math.round(Math.abs(scaled)):M.round(scaled))/f);
+        }
+        if(name==='IEEERemainder'){
+            const r=cast(a%b);
+            if(!r||!Number.isFinite(r)||!Number.isFinite(b))return r;
+            const alt=cast(r-Math.sign(a)*Math.abs(b));
+            if(Math.abs(alt)===Math.abs(r)){
+                const q=cast(a/b);
+                return Math.abs(M.round(q))>Math.abs(q)?alt:r;
+            }
+            return Math.abs(alt)<Math.abs(r)?alt:r;
+        }
+        if(name==='Log'&&b!==undefined){
+            if(b===1||a!==1&&(b===0||b===Infinity))return NaN;
+            return cast(cast(Math.log(a))/cast(Math.log(b)));
+        }
+        return M.scalar(name,args);
+    }
     function scalarMath(type,name,args){
         const a=args[0],b=args[1];
         if(name==='PerlinNoise1D'||name==='PerlinNoise')return perlin(a,b??0);
-        if(name==='Sign'&&type!=='Mathf')return Math.sign(a);
-        if(name==='Clamp'&&type!=='Mathf'&&b>args[2])
-            throw S.exception('Minimum exceeds maximum','System.ArgumentException');
         // A Single call parameter is rounded before the callee sees
         // the value, including halfway results of a multiplication.
         if((name==='Round'||name==='RoundToInt')&&type!=='System.Math'&&args.length===1)
@@ -2696,7 +2798,9 @@ function polyBindings(M,S) {
             if(name!=='.ctor'&&name!=='ToString')return quaternion(name,target,args);
         }else if(type==='Vector3'||type==='Vector2'){
             if(name!=='.ctor'&&name!=='ToString'&&name!=='SmoothDamp')return vectors(type,name,target,args);
-        }else if(type==='Mathf'||type==='System.Math'||type==='System.MathF'){
+        }else if(type==='System.Math'||type==='System.MathF'){
+            return systemMath(type,name,args,param,second);
+        }else if(type==='Mathf'){
             if(name!=='SmoothDamp'&&name!=='SmoothDampAngle')return scalarMath(type,name,args);
         }
         if(type==='System.String'){

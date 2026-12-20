@@ -510,6 +510,106 @@ function polyCollections(M,S) {
         }
         return 0;
     }
+    // IDictionary exposes boxed DictionaryEntry rather than the generic
+    // KeyValuePair. Preserve that distinction through IEnumerator.Current.
+    const entryType='System.Collections.DictionaryEntry';
+    // Keep the private layout so the same value passes through the Mono
+    // property bodies when a managed framework assembly reaches them.
+    const makeEntry=(_key,_value)=>({$type:entryType,$struct:true,_key,_value});
+    function classic(x,name,args){
+        const [key,value]=args,[keyShape,valueShape]=x.$shapes||[];
+        const unpack=(v,shape)=>shape?S.boxes.fromObject(v,shape):v;
+        const pack=(v,shape)=>S.boxes.toObject(v,shape);
+        const convert=(a,b)=>makeEntry(pack(a,keyShape),pack(b,valueShape));
+        switch(name){
+            case 'GetEnumerator':{
+                const values=mapItems(x).map(p=>convert(p.Key,p.Value));
+                return {$enumerator:true,$type:'System.Collections.IDictionaryEnumerator',dictionary:true,
+                    values,shape:[entryType,1],index:-1,version:x.$concurrent?0:x.$version||0,
+                    source:x.$concurrent?null:x,objects:true,strict:true};
+            }
+            case 'get_Keys':case 'get_Values':{
+                const keys=name==='get_Keys',view={$view:keys?'Key':'Value',source:x,$shape:keys?keyShape:valueShape};
+                return x.$concurrent?readOnly(mapItems(x,view.$view).map(v=>pack(v,view.$shape))):view;
+            }
+            case 'Clear':return clearMap(x);
+            case 'get_IsFixedSize':case 'get_IsReadOnly':return 0;
+        }
+        if(key==null)throw S.exception('key','System.ArgumentNullException');
+        const writing=name==='Add'||name==='set_Item';
+        let a,b;
+        try{
+            a=unpack(key,keyShape);
+            if(writing){
+                if(value==null&&valueShape?.[1]===1)throw S.exception('value','System.ArgumentNullException');
+                b=unpack(value,valueShape);
+            }
+        }catch(err){
+            if(err.$type!=='System.InvalidCastException')throw err;
+            if(writing)throw S.exception('Incompatible dictionary element','System.ArgumentException');
+            return name==='get_Item'?null:0;
+        }
+        const id=token(x,a,writing),entry=x.map.get(id);
+        if(name==='get_Item')return entry?pack(entry.Value,valueShape):null;
+        if(name==='Contains')return +!!entry;
+        if(name==='Remove'){
+            if(entry)erase(x,id);
+            return;
+        }
+        if(entry&&name==='Add')throw S.exception('Duplicate key','System.ArgumentException');
+        writeEntry(x,id,pair(entry?entry.Key:a,b),!!entry);modified(x);
+    }
+    // ConcurrentDictionary on the Lens event loop. No workers can race
+    // here, but C# factories may re-enter, add a key or replace a value.
+    // Re-read the map after callbacks and preserve the first stored key.
+    function mapOperation(name,x,args,missing,comparison){
+        const [a,b,c,d]=args,[keyType,comparer,valueType,factory]=comparison;
+        function fail(message,kind='ArgumentNullException'){throw S.exception(message,'System.'+kind)}
+        if(name==='.ctor'){
+            const initial=comparer>=0?args.slice(0,comparer):args;
+            if(initial.length>1&&initial[0]<1)fail('concurrencyLevel','ArgumentOutOfRangeException');
+            if(comparer>=0&&args[comparer]==null)fail('comparer');
+            const source=initial[initial.length-1];
+            if(initial.length&&source==null)fail('collection');
+            const map=create('Dictionary',source,false,keyType,args[comparer]);
+            map.$concurrent=true;map.$shapes=comparison[4];
+            return map;
+        }
+        if(name==='get_IsEmpty')return +(x.map.size===0);
+        if(name==='get_Keys'||name==='get_Values')
+            return readOnly(mapItems(x,name==='get_Keys'?'Key':'Value').map(copy));
+        if(name==='TryRemove'){
+            if(a==null)fail('key');
+            const id=token(x,a),entry=x.map.get(id);
+            if(entry)erase(x,id);
+            S.write(b,entry?entry.Value:missing);
+            return +!!entry;
+        }
+        if(a==null)fail('key');
+        const same=(l,r)=>S.comparisons.equal(valueType,null,l,r);
+        if(name==='TryUpdate'){
+            const id=token(x,a),entry=x.map.get(id);
+            if(!entry||!same(entry.Value,c))return 0;
+            writeEntry(x,id,pair(entry.Key,b),true);modified(x);return 1;
+        }
+        if(factory&&!b)fail('valueFactory');
+        const add=name==='GetOrAdd';
+        if(!add&&!c)fail('updateValueFactory');
+        const extra=add?args.slice(2):args.slice(3);
+        for(;;){
+            const old=entryFor(x,a);
+            if(old&&add)return copy(old.Value);
+            const value=old?S.broadcast(c,[copy(a),copy(old.Value),...extra.map(copy)]):
+                factory?S.broadcast(b,[copy(a),...extra.map(copy)]):b;
+            const now=entryFor(x,a);
+            if(now!==old){
+                if(!now||!old||!same(now.Value,old.Value))continue;
+            }
+            writeEntry(x,token(x,a,true),pair(now?now.Key:a,value),!!now);
+            modified(x);
+            return copy(value);
+        }
+    }
     function call(type,name,target,args,defaultValue,param,comparison){
         const keyType=comparison?.[0],cmpIndex=comparison?.[1]??-1,cmp=cmpIndex>=0?args[cmpIndex]:null;
         const same=keyType?(l,r)=>S.comparisons.equal(keyType,cmp,l,r):equal;
@@ -519,6 +619,22 @@ function polyCollections(M,S) {
         const receiver=x?.$box?x.value:x;
         if(receiver?.$hierarchy)return S.hierarchy.iter(receiver,name);
         if(receiver?.$enumerator)x=receiver;
+        if(type==='System.Collections.IDictionary')return classic(x,name,args);
+        if(type==='System.Collections.IDictionaryEnumerator'){
+            const entry=S.currentItem(x,true).value;
+            return name==='get_Entry'?entry:name==='get_Key'?entry._key:entry._value;
+        }
+        if(type===entryType){
+            if(name==='.ctor'){
+                const item=makeEntry(a,b);
+                if(target?.$ref)S.write(target,item);
+                return item;
+            }
+            if(name==='Deconstruct'){S.write(a,x._key);S.write(b,x._value);return}
+            const k=name.endsWith('Key')?'_key':'_value';
+            if(name.startsWith('set_')){x[k]=a;return}
+            return x[k]??null;
+        }
         if(receiver?.$type==='System.ArraySegment`1'||receiver?.$type==='System.ArraySegment`1+Enumerator')
             return S.spans(receiver.$type,name,receiver,args,keyType);
         if(name==='AsReadOnly'||name==='.ctor'&&type==='System.Collections.ObjectModel.ReadOnlyCollection`1')
@@ -531,6 +647,11 @@ function polyCollections(M,S) {
             (['Add','Clear','Insert','Remove','RemoveAt'].includes(name)||name==='set_Item'&&!array))
             throw S.exception('This collection does not support the requested change','System.NotSupportedException');
         if(x?.$readOnly)x=x.source;
+        if(concurrent&&kind==='Dictionary'&&
+            (name==='.ctor'||name==='TryUpdate'||name==='TryRemove'||name==='AddOrUpdate'||name==='GetOrAdd'||
+                name==='get_IsEmpty'||name==='get_Keys'||name==='get_Values'))
+            return mapOperation(name,x,args,defaultValue,comparison);
+        if(x?.$concurrent&&(name==='get_Keys'||name==='get_Values'))return mapOperation(name,x,args,defaultValue,[]);
         if(concurrent&&name==='get_IsEmpty')return +(countEnds(x)===0);
         if(concurrent&&name==='GetEnumerator')return {$enumerator:true,values:items(x).map(copy),index:-1,version:0};
         if(type==='System.Linq.Enumerable')return query(name,args,defaultValue,keyType,cmpIndex,cmp);
@@ -542,7 +663,9 @@ function polyCollections(M,S) {
         }
         if(name==='.ctor'){
             if(args.length&&cmpIndex!==0&&a==null)throw S.exception('Collection must not be null','System.ArgumentNullException');
-            return create(kind,cmpIndex===0?null:a,false,keyType,cmp);
+            const collection=create(kind,cmpIndex===0?null:a,false,keyType,cmp);
+            if(comparison?.[4])collection.$shapes=comparison[4];
+            return collection;
         }
         // A concrete List<T>.Enumerator (and its peers) is a mutable
         // value type. Copies have independent indices. An interface
@@ -553,7 +676,7 @@ function polyCollections(M,S) {
             // set by Dispose. Arrays share the strict Current contract only.
             const finishOnDispose=typeof x?.stack==='boolean';
             return {$enumerator:true,$struct:defaultValue?.valueType??(type.startsWith(prefix)&&!kind.startsWith('I')),
-                shape:defaultValue?.shape,initial:defaultValue?.initial,finishOnDispose,
+                shape:defaultValue?.shape||x.$shape,initial:defaultValue?.initial,finishOnDispose,
                 strict:finishOnDispose||array||type==='System.Array',
                 values:items(x),source:x.source||x,index:-1,
                 objects:type==='System.Array'||type==='System.Collections.IEnumerable',version:(x.source||x).$version||0};

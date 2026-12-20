@@ -31,6 +31,21 @@ function polyScene(doc,program,adapter={},native=null) {
             time[k]=t[k];
         }
     }
+    // A frame's unscaled time is sampled once, whereas real time can
+    // advance during game callbacks, loading and suspended rendering.
+    // Never derive gameplay deltas from a profiling timer during replay.
+    const clock=adapter.liveClock&&adapter.nanos;
+    let clockStart=null,clockOffset=0,lastClock=time.realtimeSinceStartup;
+    function realtime(){
+        if(!clock)return time.realtimeSinceStartup;
+        const stamp=clock();
+        if(Number.isFinite(stamp)){
+            if(clockStart==null||stamp<clockStart){clockStart=stamp;clockOffset=lastClock}
+            lastClock=Math.max(lastClock,clockOffset+(stamp-clockStart)*1e-9);
+        }else lastClock=Math.max(lastClock,time.realtimeSinceStartup);
+        return lastClock;
+    }
+    if(clock)realtime();
     const maxNodes=32768;
     if(doc.nodes.length>65536)throw Error('Scene catalog exceeds 65,536 serialized objects');
     // Check a group before publishing any part of it to hierarchy callbacks.
@@ -39,7 +54,7 @@ function polyScene(doc,program,adapter={},native=null) {
             throw Error('Scene instance exceeds the loaded object limit ('+(resident+incoming)+' > '+maxNodes+')');
     }
     const toSingle=Math.fround;
-    const S={nodes,map,requireCapacity,world,move,turn,active,hook,invoke,component,input,time,native,doc,adapter,
+    const S={nodes,map,requireCapacity,world,move,turn,active,hook,invoke,component,input,time,realtime,native,doc,adapter,
         v,v2,q,color,vectorValue,vectorField,setVector,setMember,
         rotationProduct:M.rotationProduct,rotationBetween:M.rotationBetween,
         rotation:M.rotation,vectorOps:M.vectorOps,writeAxes,writePosition,writeRotation,writePose,
@@ -310,14 +325,65 @@ function polyScene(doc,program,adapter={},native=null) {
     // Store method indices and receiver references, never source strings. Snapshot
     // each invocation list so that listeners can edit subscriptions during calls.
     function methods(fn){return fn?fn.chain||[fn]:[]}
-    function same(a,b){return a.id===b.id&&a.receiver===b.receiver}
-    function combine(left,right,subtract=false){
+    // The comparison is ordered and includes both target and method.
+    // Native callback closures do not have a compiled method ID.
+    function same(a,b){
+        if(a===b)return true;
+        if(!a||!b||a.receiver!==b.receiver||a.$type&&b.$type&&a.$type!==b.$type)return false;
+        if(a.$nativeDelegate||b.$nativeDelegate)return a.$nativeDelegate===b.$nativeDelegate;
+        if(a.$panelNotice||b.$panelNotice)return a.$panelNotice===b.$panelNotice;
+        if(a.builtin||b.builtin)return a.builtin?.[0]===b.builtin?.[0]&&a.builtin?.[1]===b.builtin?.[1];
+        return a.id!=null&&a.id===b.id;
+    }
+    function equalDelegates(left,right){
+        if(left===right)return true;
+        if(!left||!right||!!left.chain!==!!right.chain)return false;
+        const a=methods(left),b=methods(right);
+        return a.length===b.length&&a.every((value,i)=>same(value,b[i]));
+    }
+    function combine(left,right,subtract=false,repeat=false){
+        if(!right)return left??null;
+        if(!left)return subtract?null:right;
         const a=methods(left).slice(),b=methods(right);
+        const type=left.$type??a[0]?.$type,other=right.$type??b[0]?.$type;
+        if(type&&other&&type!==other)throw S.exception('Mismatched delegate types','System.ArgumentException');
+        if(subtract&&left===right)return null;
+        if(subtract&&right.chain&&!left.chain)return b.some(item=>same(item,left))?null:left;
         if(!subtract)a.push(...b);
-        else if(b.length)for(let i=a.length-b.length;i>=0;i--){
-            if(b.every((item,j)=>same(item,a[i+j]))){a.splice(i,b.length);break}
+        else if(b.length){
+            let found=false;
+            for(let i=a.length-b.length;i>=0;i--){
+                if(!b.every((item,j)=>same(item,a[i+j])))continue;
+                if(left.chain&&a.length===1&&!right.chain)
+                    throw S.exception('No further single delegate can be removed','System.InvalidOperationException');
+                found=true;a.splice(i,b.length);
+                if(!repeat)break;
+                // Removing a sequence can bring an earlier prefix and a
+                // later suffix together into another matching sequence.
+                i=Math.min(i,a.length-b.length+1);
+            }
+            if(!found)return left;
         }
-        return a.length>1?{chain:a}:a[0]||null;
+        // Removing a whole invocation list preserves the multicast
+        // representation in Unity Mono, even for one remaining listener.
+        return a.length>1||subtract&&right.chain?{chain:a,$type:type}:a[0]||null;
+    }
+    function delegateCall(name,fn,args){
+        const [a,b]=args;
+        switch(name){
+            case 'Combine':
+                if(args.length===1)return (a||[]).reduce((f,g)=>combine(f,g),null);
+                return combine(a,b);
+            case 'Remove':case 'RemoveAll':return combine(a,b,true,name==='RemoveAll');
+            case 'op_Equality':case 'op_Inequality':return +(equalDelegates(a,b)===(name==='op_Equality'));
+        }
+        if(!fn)S.nullCall();
+        if(name==='Equals')return +equalDelegates(fn,a);
+        if(name==='GetInvocationList')return methods(fn).slice();
+        // Unity's Mono player reads m_target on the delegate itself.
+        // A multicast wrapper only has the invocation list.
+        if(name==='get_Target')return fn.receiver??null;
+        throw S.exception('Unsupported delegate method '+name,'System.NotSupportedException');
     }
     function broadcast(fn,args){
         let result;
@@ -362,7 +428,7 @@ function polyScene(doc,program,adapter={},native=null) {
                 if(!list[i].persistent&&(name==='RemoveAllListeners'||same(list[i],args[0])))list.splice(i,1);
         }else throw exception('Unsupported UnityEvent operation '+name,'System.NotSupportedException');
     }
-    Object.assign(S,{combine,broadcast,signal,listen});
+    Object.assign(S,{combine,delegateCall,broadcast,signal,listen});
     S.overridden=(slot,receiver)=>Number.isInteger(hooks.$dispatch?.[slot]?.[get(receiver)?.$type]);
     function method(slot,receiver){
         const obj=get(receiver);
@@ -471,6 +537,10 @@ function polyScene(doc,program,adapter={},native=null) {
             type.startsWith('Unity.Collections.LowLevel.Unsafe.Unsafe')))return {$type:type,$struct:true,$buffer:true,block:null,start:0,size:0};
         if(type==='XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportRequest')return {$struct:true,$type:type,destinationPosition:v(),destinationRotation:q(0,0,0,0),matchOrientation:0,requestTime:0};
         if(type==='Animations.ConstraintSource')return {$struct:true,$type:type,weight:0,sourceTransform:null};
+        if(type.startsWith('UIElements.')&&S.toolkit?.grid?.types.has(type.slice(11)))
+            return S.toolkit.grid.emptyValue(type.slice(11));
+        if(type.startsWith('UIElements.')&&S.toolkit?.surfaces?.types.has(type.slice(11)))
+            return S.toolkit.surfaces.emptyValue(type.slice(11));
         if(type==='UIElements.TextShadow')return {$type:type,$struct:true,offset:v2(),blurRadius:0,color:color(0,0,0,0)};
         if(type==='UIElements.StyleTextShadow')return {$type:type,$struct:true,$style:true,value:zero('UIElements.TextShadow'),keyword:0};
         if(type==='UIElements.AuthoringIdPath')return {$type:type,$struct:true,ids:[]};
@@ -618,6 +688,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(x?.$gpuBuffer)return S.compute.storage.release(x);
         if(x?.$type==='Rendering.VolumeStack')return S.post.dispose(x);
         if(x?.$type==='Rendering.ProfilingScope'||x?.$graphBuilder||x?.$feature)return S.features.dispose(x);
+        if(x?.$event&&x.$type?.startsWith('UIElements.'))return S.toolkit.call('UIElements.EventBase','Dispose',x,[]);
         if(x?.$type==='UIElements.Painter2D'||x?.$type?.startsWith('UIElements.VisualElementReference')||
             x?.$type?.startsWith('UIElements.VisualElementAssetReferenceTable'))return S.toolkit.call(x.$type,'Dispose',x,[]);
         if(x?.$type==='UI.VertexHelper')return S.graphicMeshes.call('Dispose',x,[]);
@@ -666,7 +737,7 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         return key;
     }
-    Object.assign(S,{exception,catchable,catches,enumName,step,run,method,matches,make,zero,truth,divide,checked32,initializeArray,get,set,ref,write,field,member,structField,array,at,element,put,as,val:copy,call:polyBindings(M,S)});
+    Object.assign(S,{exception,catchable,catches,enumName,step,run,method,matches,make,zero,truth,divide,checked32,initializeArray,get,set,ref,write,field,member,structField,own,array,at,element,put,as,val:copy,call:polyBindings(M,S)});
     if(doc.integerTime)S.integerTime=polyIntegerTime(S);
     if(doc.valueContracts)S.boxes=polyValueContracts(M,S);
     if(doc.comparisons)S.comparisons=polyComparisons(M,S);
@@ -720,6 +791,7 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.types?.$shared)S.shared=polySharedStorage(S);
     if(doc.volumes)S.volumes=polyVolumes(S);
     if(doc.fileStreams)S.fileStreams=polyFileStreams(S);
+    if(doc.compression)S.compression=polyCompression(S);
     if(doc.textConversion)S.textConversion=polyTextConversion(S);
     if(doc.managedResources)S.managedResources=polyManagedResources(S);
     if(doc.memoryViews)S.memoryViews=polyMemoryViews(S);
@@ -776,9 +848,11 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.workQueue)S.workQueue=polyWorkQueue(S);
     if(doc.tasks)S.tasks=polyTasks(S);
     if(doc.awaitables)S.awaits=polyAwaitables(S);
+    if(doc.localization)S.localization=polyLocalization(S);
     if(doc.ar)S.ar=polyARTracking(M,S);
     if(doc.readback)S.readbacks=polyReadback(M,S);
     if(doc.spawn)S.spawn=polySpawn(M,S);
+    if(doc.voices?.generators)S.generators=polyGenerators(M,S,doc.voices);
     if(doc.voices)S.sounds=polySounds(M,S,mixers);
     S.assets=assets;
     // Every source-to-clone association exists before copying fields. This
@@ -947,10 +1021,12 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         if(value.$textAsset!==undefined)return S.files.files[value.$textAsset];
         if(value.$address!==undefined)return S.addresses.reference(value);
+        if(value.$localized)return S.localization.localized(value.$localized,v=>decode(v,remap,refs));
         if(value.$runtimeDefault)return zero(value.$runtimeDefault);
         if(value.$dimensions)return S.rectArrays.decode(value,remap);
         if(value.$navAsset!==undefined&&S.nav)return S.nav.asset(value.$navAsset);
         if(value.$movie!==undefined&&S.video)return S.video.clips.get(value.$movie);
+        if(value.$uiClip!==undefined)return S.toolkit.clips.asset(value.$uiClip);
         if(value.$clip!==undefined&&S.clipPlayer)return S.clipPlayer.asset(value);
         if(value.$controller!==undefined&&S.clipPlayer)return S.clipPlayer.control(value);
         if(value.$avatar!==undefined)return S.muscles.avatars[value.$avatar];
@@ -2047,7 +2123,7 @@ function polyScene(doc,program,adapter={},native=null) {
     function activateVisuals(n){
         const on=active(n);
         indexVisibility(n,on);
-        if(n.document?.renderer)S.toolkit.notifyPanel(n.document);
+        if(n.document)S.toolkit.notifyPanel(n.document);
         if(n.reflection)S.probes.activate(n,on);
         if(n.volumes)for(const c of n.volumes)S.post.activate(c,on);
         if(on&&n.tilemap&&!n.tilemap.populated)S.tiles.populate(n.tilemap);

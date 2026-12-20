@@ -12,6 +12,19 @@ function polyTypeInfo(S){
             return token;
         }));
     }
+    const addresses=new Map();
+    S.delegateMethod=fn=>{
+        const last=fn.chain?fn.chain[fn.chain.length-1]:fn;
+        if(addresses.has(last.id))return addresses.get(last.id);
+        const description=S.doc.types.$delegateMethods?.[last.id];
+        if(!description)fail('Delegate method was not retained','System.MissingMethodException');
+        const entry=methods.get(description.owner)?.find(t=>t.id===last.id)||
+            {$type:'System.Reflection.MethodInfo',...description};
+        if(entry.params)callable.add(entry);
+        addresses.set(last.id,entry);
+        return entry;
+    };
+    S.retainedAccessor=(type,token)=>methods.get(type)?.find(m=>m.token===token);
     const tables=S.doc.types.$assemblyTypes||{};
     const table=name=>Object.prototype.hasOwnProperty.call(tables,name)?tables[name]:null;
     for(const name of Object.keys(tables))if(!assemblies.has(name))
@@ -287,7 +300,17 @@ function polyTypeInfo(S){
                 if(shape[2])inputs[i]=S.ref([inputs[i]],0);
             }
             try{
-                const result=S.run(x.id,instance?[S.receiver(a),...inputs]:inputs);
+                // Reflected accessors use the most derived override, including
+                // when the PropertyInfo came from a base class declaration.
+                let method=x;
+                if(instance&&x.dispatch){
+                    for(let key=S.boxes.name(a);key&&key!==x.owner;key=descriptor(key)?.base){
+                        const member=methods.get(key)?.find(m=>m.dispatch===x.dispatch);
+                        if(member){method=member;break}
+                    }
+                }
+                const receiver=a?.$box?S.ref(a,'value'):S.receiver(a);
+                const result=S.run(method.id,instance?[receiver,...inputs]:inputs);
                 if(!x.params)return result;
                 for(let i=0;i<x.params.length;i++){
                     const shape=x.params[i];

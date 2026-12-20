@@ -85,12 +85,17 @@ namespace PolySpecs.Editor
         internal bool ReadsAudioData {get;private set;}
         internal bool UsesWebAudio {get;private set;}
         internal bool UsesPanelMotion {get;private set;}
+        internal bool UsesPanelClips {get;private set;}
+        internal bool UsesPanelGrid {get;private set;}
+        internal bool UsesPanelRanges {get;private set;}
+        internal bool UsesPanelSurfaces {get;private set;}
         internal bool UsesStyleNames {get;private set;}
         internal bool UsesCloth {get;private set;}
         internal bool UsesPreferences {get;private set;}
         internal bool UsesStyleSheets {get;private set;}
         internal bool ReadsStyleSheets {get;private set;}
         internal bool UsesPainter {get;private set;}
+        internal bool UsesPanelMeshes {get;private set;}
         internal bool UsesCollections {get;private set;}
         internal bool UsesColliderMeshes {get;private set;}
         internal bool UsesIMGUI {get;private set;}
@@ -364,7 +369,7 @@ namespace PolySpecs.Editor
             if(ctor==null||ctor.DeclaringType.IsValueType)return false;
             var parent=ctor.DeclaringType.BaseType;
             if(parent!=typeof(object)&&parent!=typeof(MonoBehaviour)&&parent!=typeof(ScriptableObject))return true;
-            var body=ctor.GetMethodBody();
+            var body=ManagedBody(ctor);
             if(body==null)return true;
             var code=Read(ctor,body).Where(i=>i.code!="nop").ToArray();
             return !(code.Length==3&&code[0].code=="ldarg.0"&&code[1].code=="call"&&
@@ -572,7 +577,7 @@ namespace PolySpecs.Editor
                     LinkComponentFactories();
                     LinkMissingOverrides();
                     LinkMemberFacts();
-                    if(i==methods.Count)break;
+                    if(i==methods.Count){FinishFunctionPointers();break;}
                 }
                 var method=methods[i];
                 // Keep each executable literal below the Lens array
@@ -583,7 +588,7 @@ namespace PolySpecs.Editor
                 emittingCaller=method.IsStatic?null:method.DeclaringType;
                 try {
                     bool forward=method is MethodInfo m&&forwarded.Contains(m);
-                    output.Append(forward?Forward((MethodInfo)method):FileBody(method)??StreamScheduler(method)??CompileMethod(method,output.Length));
+                    output.Append(forward?Forward((MethodInfo)method):FileBody(method)??CompressionMethod(method)??StreamScheduler(method)??CompileMethod(method,output.Length));
                     NoteDeclaration(method,forward||HostStreamMethod(method)?"binding":"managed");
                 }
                 catch(Exception ex)
@@ -774,7 +779,7 @@ namespace PolySpecs.Editor
         }
         string CompileMethod(MethodBase method,int methodStart)
         {
-            var body=method.GetMethodBody()??throw new NotSupportedException("No managed method body");
+            var body=ManagedBody(method)??throw new NotSupportedException("No managed method body");
             var il=Read(method,body);
             SelectManagedBurst(method,il);
             SelectBackend(il,body);
@@ -782,7 +787,6 @@ namespace PolySpecs.Editor
                 il.Any(i=>i.code=="localloc"||i.code=="initblk"||i.code=="cpblk"||
                     i.operand is MethodBase call&&AddressMethod(call)&&!EntropyCall(call)||
                     i.operand is FieldInfo location&&(location.Attributes&FieldAttributes.HasFieldRVA)!=0&&i.code=="ldsflda");
-            DiscoverCalls(il);
             bool spatialRead=!memory&&!il.Any(i=>i.code.StartsWith("stind",StringComparison.Ordinal)||
                 i.code is "stobj" or "cpobj" or "calli" or "ldftn" or "ldvirtftn"||
                 i.code=="stfld"&&i.operand is FieldInfo field&&!Compiles(field.DeclaringType));
@@ -799,6 +803,9 @@ namespace PolySpecs.Editor
             int Handler(int offset,params ExceptionHandlingClauseOptions[] kinds)=>catches.Where(c=>kinds.Contains(c.Flags)&&
                 offset>=c.HandlerOffset&&offset<c.HandlerOffset+c.HandlerLength).OrderBy(c=>c.HandlerLength).First().HandlerOffset;
             TraceTypes(il,method,body);
+            // Discover calls and reflection roots only in reachable code.
+            // Retain exception handlers reached by the CLI stack trace.
+            DiscoverCalls(il.Any(i=>i.height<0)?il.Where(i=>i.height>=0).ToList():il);
             memory|=method is MethodInfo memoryResult&&memoryResult.ReturnType.IsByRef||
                 il.Any(i=>i.code=="unaligned."||i.input==NumberKind.Address&&
                     (Binary.ContainsKey(i.code)||i.code=="conv.u"||i.code=="conv.i"));
@@ -1090,6 +1097,7 @@ namespace PolySpecs.Editor
                     case "unaligned.":break;
                     case "ldftn":case "ldvirtftn":
                         var function=(MethodInfo)v;
+                        functionPointers.Add((MethodInfo)PlayerMethod(function));
                         var receiverPointer=op=="ldvirtftn"?Pop():"null";
                         Push(Target(function,receiverPointer,op=="ldvirtftn"));break;
                     case "ldstr":{
@@ -1285,6 +1293,12 @@ namespace PolySpecs.Editor
                             };
                             Push(op=="ldsflda"?"R.ref(["+handle+"],0)":handle);break;
                         }
+                        if(field.IsStatic&&field.DeclaringType.Assembly==typeof(Array).Assembly&&field.DeclaringType.IsGenericType&&
+                            field.DeclaringType.GetGenericTypeDefinition().FullName=="System.EmptyArray`1"&&field.Name=="Value"&&op=="ldsfld"){
+                            var item=field.DeclaringType.GetGenericArguments()[0];
+                            Push(TypeTag(item.MakeArrayType(),"R.call(\"System.Array\",\"Empty\",null,[],"+Quote(TypeKey(item))+")"));
+                            break;
+                        }
                         if(field.IsStatic&&field.DeclaringType==typeof(string)&&field.Name=="Empty"&&(op=="ldsfld"||op=="ldsflda")){
                             Push(op=="ldsflda"?"R.ref(["+Quote("")+"],0)":Quote(""));break;
                         }
@@ -1346,7 +1360,14 @@ namespace PolySpecs.Editor
                                 Push(access);
                                 break;
                             }
-                            var reference="R.ref("+receiver+","+Quote(key)+","+Default(field.FieldType)+")";
+                            // ldflda must initialize a missing field exactly once. Building
+                            // its zero value eagerly on each access can allocate an entire
+                            // aggregate per iteration (e.g. fixed lists of records).
+                            // Evaluate the receiver once, including packed pointer views.
+                            string fallback=Default(field.FieldType);
+                            var reference=field.FieldType.IsValueType&&NeedsCopy(field.FieldType)?
+                                "R.ref(x="+receiver+","+Quote(key)+",x!=null&&R.own(x,"+Quote(key)+")?void 0:"+fallback+")":
+                                "R.ref("+receiver+","+Quote(key)+","+fallback+")";
                             Push(memory?MarkReference(reference,field.FieldType):reference);
                         }
                         else {
@@ -1494,7 +1515,7 @@ namespace PolySpecs.Editor
                             report.Error("PS210",method+" IL_"+i.offset.ToString("x4"),TypeKey(method.DeclaringType)+": "+ex.Message);
                             call="void 0";
                         }
-                        NoteCall(callee,!IntegerTimeCall(callee)&&(Compiles(callee.DeclaringType)||FileMethod(callee)||EngineBody(callee)||WebBody(callee)||ArchiveBody(callee)||FileInfoBody(callee))&&!VolumeHost(callee)&&!HostStreamMethod(callee)&&
+                        NoteCall(callee,!NativeGuid(callee)&&!IntegerTimeCall(callee)&&(Compiles(callee.DeclaringType)||FileMethod(callee)||EngineBody(callee)||WebBody(callee)||ArchiveBody(callee)||FileInfoBody(callee))&&!VolumeHost(callee)&&!HostStreamMethod(callee)&&
                             !(callee is MethodInfo import&&NativeImport(import))?"managed":"binding");
                         translating=null;
                         if(spatialRead&&!StableSpatialCall(callee,call))spatialRead=false;
@@ -1626,6 +1647,26 @@ namespace PolySpecs.Editor
             var t=m.DeclaringType;
             var type=TypeKey(t);
             var name=m.Name;
+            if(t==typeof(Delegate)&&name=="get_Method")delegateMetadata=UsesValueContracts=true;
+            if(t==typeof(IFormattable)||t==typeof(IConvertible)||t==typeof(IFormatProvider)||t==typeof(ICustomFormatter)){
+                UsesNumbers=UsesCivilTime=UsesInt64=UsesScheduling=dateProviders=needsDatePatterns=UsesValueContracts=UsesManagedText=true;
+                UsesDecimal=true;
+            }
+            if(type.StartsWith("Unity.Localization.",StringComparison.Ordinal))RequireLocalization(t);
+            if(type=="Unity.Scripting.LifecycleManagement.CodeGen.ClassAutoCleanup"&&name==".ctor"&&
+                ModuleName(t.Assembly)=="Unity.Scripting"&&!ctor){
+                UsesHost=true;
+                var cleanup=t.GetMethod("Cleanup",Instance);
+                return "R.host.register("+self+","+VirtualSlot(cleanup)+","+(args.Length==1?"3":args[1])+")";
+            }
+            if(NativeGuid(m)){
+                UsesGuid=true;
+                return name switch{
+                    "GUIDToHexInternal"=>"R.guids.unityText("+args[0]+")",
+                    "HexToGUIDInternal"=>"R.guids.unity("+args[0]+")",
+                    _=>"R.guids.createUnity()"
+                };
+            }
             if(IntegerTimeCall(m)){
                 UsesIntegerTime=UsesInt64=true;
                 string op=name.Substring(0,name.Length-"_Injected".Length);
@@ -1640,7 +1681,8 @@ namespace PolySpecs.Editor
                 UsesGuid=true;
                 return "R.guids.fill("+string.Join(",",args)+")";
             }
-            if(t.Assembly==typeof(object).Assembly&&(t.FullName=="SR"||t.FullName=="System.SR")&&name=="Format"){
+            if((t.Assembly==typeof(object).Assembly||t.Assembly==typeof(System.IO.Compression.ZipArchive).Assembly)&&
+                (t.FullName=="SR"||t.FullName=="System.SR")&&name=="Format"){
                 UsesManagedText=true;
                 return "R.call(\"System.String\",\"Format\",null,"+arguments+")";
             }
@@ -1705,6 +1747,9 @@ namespace PolySpecs.Editor
             if(t==typeof(Application)&&name=="get_exitCancellationToken")UsesScheduling=true;
             var playableType=PlayableCall(m,type,name);
             PanelDataCall(type,name);
+            if(type=="UIElements.VisualElement"&&m.IsGenericMethod&&name.Contains("Component"))
+                RequirePanelComponent(m.GetGenericArguments()[0]);
+            if(type=="UIElements.VisualElement"&&name=="NotifyComponentChanged")RequirePanelData();
             HostCall(type,name);
             if(t==typeof(UnityEngine.Random))UsesSceneRandom=true;
             if(type=="MeshCollider"&&name!="get_convex"){
@@ -1945,6 +1990,21 @@ namespace PolySpecs.Editor
                 type=="Physics"&&(name.EndsWith("_clothGravity",StringComparison.Ordinal)||name.Contains("_interCollision")))
                 UsesCloth=true;
             if(type.StartsWith("UIElements.",StringComparison.Ordinal))UsesToolkit=true;
+            if(type=="UIElements.EnumField")UsesValueContracts=panelEnums=true;
+            if(type is "UIElements.GridLine" or "UIElements.GridTrackSize" or "UIElements.StyleGridLine" ||
+                (type is "UIElements.IStyle" or "UIElements.IResolvedStyle")&&
+                (name.StartsWith("get_grid",StringComparison.Ordinal)||name.StartsWith("set_grid",StringComparison.Ordinal)||
+                 name is "set_display" or "get_justifyItems" or "get_justifySelf" or "set_justifyItems" or "set_justifySelf"))
+                UsesPanelGrid=true;
+            if(type is "UIElements.BackgroundGradient" or "UIElements.BackgroundGradientStop" or
+                "UIElements.BoxShadow" or "UIElements.StyleBoxShadow" or
+                "UIElements.StyleFontDefinition" or "UIElements.FontDefinition" or "UIElements.Background" or
+                "UIElements.StyleBackground" or "UIElements.StyleFont" ||
+                (type is "UIElements.IStyle" or "UIElements.IResolvedStyle")&&
+                name is ("get_boxShadow" or "set_boxShadow" or "get_unityFontDefinition" or "set_unityFontDefinition" or
+                    "get_zIndex" or "set_zIndex" or "get_unityFont" or "set_unityFont" or
+                    "get_letterSpacing" or "set_letterSpacing"))
+                UsesPanelSurfaces=true;
             if(type=="UIElements.TextElement"&&name=="SetTextUtf8")UsesTextConversion=UsesValueContracts=UsesSpans=true;
             if(type=="UIElements.TextElement"&&name=="SetText"){
                 var sourceType=m.GetParameters()[0].ParameterType;
@@ -1958,11 +2018,17 @@ namespace PolySpecs.Editor
                 UsesStyleNames=true;
             if(type is "UIElements.VisualElementStyleSheetSet" or "UIElements.ICustomStyle" or "UIElements.CustomStyleProperty`1" or "UIElements.CustomStyleResolvedEvent"||
                 type=="UIElements.VisualElement"&&name is "get_styleSheets" or "get_customStyle"||
-                type=="UIElements.CallbackEventHandler"&&m.IsGenericMethod&&TypeKey(m.GetGenericArguments()[0])=="UIElements.CustomStyleResolvedEvent")
+                (type=="UIElements.CallbackEventHandler"||type=="UIElements.EventCallback")&&m.IsGenericMethod&&TypeKey(m.GetGenericArguments()[0])=="UIElements.CustomStyleResolvedEvent")
                 ReadsStyleSheets=UsesStyleSheets=true;
             if(type=="UIElements.VisualElement"&&name.Contains("ClassList"))UsesStyleSheets=true;
             if(type.StartsWith("UIElements.Experimental.",StringComparison.Ordinal)||type=="UIElements.IExperimentalFeatures"||
                 (type=="UIElements.VisualElement"||type=="UIElements.TextElement")&&name=="get_experimental")UsesPanelMotion=true;
+            if(AudioProcessorAPI(type)||type=="AudioSource"&&name.Contains("generator",StringComparison.Ordinal)){
+                GeneratorSupport();
+                if(type=="Audio.ControlContext"&&name is "Destroy" or "Update"&&
+                    TypeKey(m.GetParameters()[0].ParameterType)!="Audio.GeneratorInstance")
+                    throw new NotSupportedException("Only generator processors can be processed here.");
+            }
             if(type is "AudioSource" or "AudioClip" or "AudioSettings" or "AudioListener" or "Audio.AudioMixerGroup" or "Audio.AudioMixer")UsesVoices=true;
             if(type=="AudioClip"){
                 if(!generatedClip&&(name is "GetData" or "SetData"))ReadsAudioData=true;
@@ -1972,9 +2038,16 @@ namespace PolySpecs.Editor
                 UsesVoiceEffects=AnalyzesAudio=true;
             if(type=="AudioSource"&&name=="PlayOneShot")PlaysOneShots=true;
             if(type=="AudioSource"&&(name=="set_pitch"||name=="set_panStereo"))UsesVoiceEffects=true;
+            if(type is "UIElements.Slider" or "UIElements.SliderInt" or "UIElements.BaseSlider`1" or "UIElements.MinMaxSlider"){
+                UsesPanelRanges=true;
+                if(name=="set_showInputField")UsesTextFields=true;
+            }
             if(type is "UIElements.ScrollView" or "UIElements.Scroller")UsesScrollers=true;
             if(type is "UIElements.ListView" or "UIElements.BaseListView" or "UIElements.BaseVerticalCollectionView" or
-                "UIElements.CollectionViewController")UsesLists=true;
+                "UIElements.CollectionViewController" or "UIElements.BaseListViewController" or "UIElements.ListViewController"){
+                UsesLists=true;
+                if(name is "set_showFoldoutHeader" or "set_showBoundCollectionSize")UsesTextFields=true;
+            }
             if(type is "UIElements.TextInputBaseField`1" or "UIElements.TextField" or "UIElements.TextValueField`1" or
                 "UIElements.IntegerField" or "UIElements.UnsignedIntegerField" or "UIElements.LongField" or
                 "UIElements.UnsignedLongField" or "UIElements.FloatField" or "UIElements.DoubleField"){
@@ -1988,6 +2061,13 @@ namespace PolySpecs.Editor
             if(type=="UIElements.Painter2D"||type=="UIElements.VectorImage"||type=="UIElements.MeshGenerationContext"||type=="UIElements.MeshWriteData"||
                 type=="UIElements.VisualElement"&&(name=="get_generateVisualContent"||name=="set_generateVisualContent"))
                 UsesPainter=true;
+            if(type is "UIElements.MeshModificationContext" or "UIElements.DrawData" or "UIElements.DrawDataEnumerable"
+                or "UIElements.DrawDataEnumerator" or "UIElements.UIMesh" or "UIElements.TempMeshAllocator" or "UIElements.Vertex"||
+                type=="UIElements.VisualElement"&&name is "AddMeshModifier" or "RemoveMeshModifier" or "ClearMeshModifiers"||
+                type=="UIElements.MeshGenerationContext"&&name is "AllocateTempMesh" or "GetTempMeshAllocator" or "DrawMesh"){
+                UsesPanelMeshes=UsesPainter=UsesToolkit=UsesBuffers=true;
+                if(name=="AddMeshModifier")UsesWorldText=UsesTypography=true;
+            }
             if(type=="UIElements.FillGradient"||type=="UIElements.Painter2D"&&name.EndsWith("Gradient",StringComparison.Ordinal))UsesCurves=UsesPainter=true;
             bool collection=type.StartsWith("System.Collections.",StringComparison.Ordinal)||type=="System.Linq.Enumerable";
             if(collection||type.StartsWith("Pool.",StringComparison.Ordinal))UsesCollections=true;
@@ -2000,6 +2080,9 @@ namespace PolySpecs.Editor
                 UsesLines=true;
             if(type=="GameObject"&&name=="AddComponent"&&m.IsGenericMethod&&TypeKey(m.GetGenericArguments()[0]).StartsWith("XR.Hands.",StringComparison.Ordinal))
                 UsesHands=true;
+            if((type=="UIElements.IStyle"||type=="UIElements.IResolvedStyle")&&
+                (name.Contains("_animation")||name.Contains("_unityAnimationClip"))||type=="UIElements.UIAnimationClip")
+                UsesPanelClips=true;
             if(type=="Animator"&&HumanMethods.Contains(name))UsesHumanMotion=true;
             if(type=="Animator"&&IkMethods.Contains(name))UsesHumanMotion=UsesHumanoidIK=true;
             if(type=="Animator"&&name=="SetLookAtWeight")UsesGaze=true;
@@ -2188,7 +2271,8 @@ namespace PolySpecs.Editor
                 // A standard framework exception can use the common constructor
                 // path even if it has no additional exposed properties.
                 if(name==".ctor"&&typeof(Exception).IsAssignableFrom(t)&&type.EndsWith("Exception",StringComparison.Ordinal)&&
-                   (t.Assembly==typeof(Exception).Assembly&&type.StartsWith("System.",StringComparison.Ordinal)||
+                   ((t.Assembly==typeof(Exception).Assembly||t.Assembly==typeof(System.IO.InvalidDataException).Assembly)&&
+                    type.StartsWith("System.",StringComparison.Ordinal)||
                     t.Assembly==typeof(UnityException).Assembly&&t.Namespace=="UnityEngine")){
                     var signature=m.GetParameters().Select(p=>p.ParameterType).ToArray();
                     if(signature.Length==0||signature.SequenceEqual(new[]{typeof(string)})||
@@ -2214,6 +2298,10 @@ namespace PolySpecs.Editor
                 throw new NotSupportedException("No standalone binding for "+type+"."+name+". Use Play to Lens or a supported equivalent.");
             }
             var pars=m.GetParameters();
+            if(t==typeof(Math)){
+                if(pars.Any(p=>p.ParameterType==typeof(decimal)))UsesDecimal=UsesInt64=true;
+                if(name=="BigMul"||pars.Any(p=>p.ParameterType==typeof(long)||p.ParameterType==typeof(ulong)))UsesInt64=true;
+            }
             if(MemoryCall(m,t,type,name,ctor,pars,self,arguments) is string memoryCode)return memoryCode;
             // Fold Unity's named palette in the editor. Each property must
             // produce a fresh value type, even for repeated reads in a frame.
@@ -2276,7 +2364,7 @@ namespace PolySpecs.Editor
             if(t.Namespace is "Unity.Jobs" or "UnityEngine.Jobs" or "UnityEngine.ParticleSystemJobs")return JobCall(m,self,arguments);
             if(NativeTextType(t))return NativeTextCall(m,self,arguments);
             if(BitStorageType(t))return BitStorageCall(m,self,arguments);
-            if(t.Namespace=="Unity.Collections"&&FixedFamily(t))return InlineCall(m,self,arguments);
+            if(t.Namespace=="Unity.Collections"&&FixedFamily(t))return InlineCall(m,self,arguments,args);
             if(t.Namespace=="Unity.Collections"||CollectionOperation(t)||TableType(t)||StreamType(t)||UnsafeContainer(t)||DataStreamType(t)){
                 // A C# in/ref/out argument may be a dereferenced T*, not a
                 // managed reference. Adapt it at the call boundary using
@@ -2388,7 +2476,6 @@ namespace PolySpecs.Editor
                 !(type=="InputSystem.InputBindingCompositeContext"&&m.IsGenericMethod)&&
                 !(type=="InputSystem.InputBindingComposite`1"&&pars.Length==1&&pars[0].ParameterType.IsByRef))
                 throw new NotSupportedException("Use ReadValue<T>() without an unsafe buffer.");
-            if(type=="System.Delegate"&&pars.Length!=2)throw new NotSupportedException("Use two single delegates for Combine or Remove.");
             if(type=="ParticleSystem+ShapeModule"&&(name.EndsWith("_shapeType",StringComparison.Ordinal)||
                 name.IndexOf("mesh",StringComparison.OrdinalIgnoreCase)>=0||name.IndexOf("sprite",StringComparison.OrdinalIgnoreCase)>=0||
                 name.Contains("texture")||name.Contains("normalOffset"))){
@@ -2457,7 +2544,7 @@ namespace PolySpecs.Editor
                     SceneType(requested);
             }
             string generic=m.IsGenericMethod?TypeKey(m.GetGenericArguments()[0]):"";
-            string typeArgument=Quote(generic);
+            string typeArgument=AudioProcessorAPI(type)?AudioPlan(m):Quote(generic);
             if(t.Namespace=="System.Linq.Expressions"&&name=="Lambda")
                 typeArgument=LambdaSignature(m);
             if(m.IsGenericMethod&&type=="InputSystem.InputActionRebindingExtensions"&&name is "ApplyParameterOverride" or "GetParameterValue")
@@ -2477,6 +2564,8 @@ namespace PolySpecs.Editor
             if(type=="AddressableAssets.AssetReferenceT`1"||type=="ResourceManagement.AsyncOperations.AsyncOperationHandle`1")
                 typeArgument=Quote(TypeKey(t.GetGenericArguments()[0]));
             if(playableType!=null)typeArgument=Quote(playableType);
+            if(type=="UIElements.MeshGenerationContext"&&name=="DrawMesh")
+                typeArgument=Quote(TypeKey(pars[pars.Length-1].ParameterType));
             if((type=="UIElements.BindingId"||type=="RenderingLayerMask")&&name=="op_Implicit")typeArgument=Quote(TypeKey(((MethodInfo)m).ReturnType));
             if((type=="Unity.Properties.PropertyContainer"||type=="UIElements.ConverterGroup"||type=="UIElements.ConverterGroups")&&m.IsGenericMethod)
                 typeArgument=Quote(string.Join("|",m.GetGenericArguments().Select(TypeKey)));
@@ -2495,7 +2584,7 @@ namespace PolySpecs.Editor
             if(collection){
                 var elements=m.IsGenericMethod?m.GetGenericArguments():t.GetGenericArguments();
                 var entry=elements.Length>0?elements[0]:typeof(object);
-                if((name=="TryGetValue"||name=="Remove")&&elements.Length>1)entry=elements[1];
+                if((name=="TryGetValue"||name=="TryRemove"||name=="Remove")&&elements.Length>1)entry=elements[1];
                 typeArgument=name.StartsWith("Try",StringComparison.Ordinal)||name.EndsWith("OrDefault",StringComparison.Ordinal)||
                     name=="Find"||name=="FindLast"||name=="Remove"&&pars.Length>1?Default(entry):"null";
                 if(name=="GetEnumerator"&&m is MethodInfo cursor&&t.Namespace=="System.Collections.Generic"){
@@ -2535,7 +2624,7 @@ namespace PolySpecs.Editor
                 throw new NotSupportedException("Use a retained method with a receiver and a managed argument array.");
             if((t==typeof(string)||t==typeof(StringBuilder))&&pars.Any(p=>p.ParameterType.IsPointer))
                 throw new NotSupportedException("Use a managed string, character or character array.");
-            if((web||ARNamespace(t)||t.Namespace=="System.Text.RegularExpressions"||DateApi(t)||NumericType(t)||ConvertValue(t,name)||t==typeof(TimeSpan)||t==typeof(decimal)||t==typeof(string)||t==typeof(StringBuilder)||t==typeof(char)||type.StartsWith("System.Threading.",StringComparison.Ordinal))&&pars.Length>0)second=","+Quote(string.Join("|",pars.Select(p=>TypeKey(p.ParameterType))));
+            if((web||t==typeof(Math)||t==typeof(System.MathF)||ARNamespace(t)||t.Namespace=="System.Text.RegularExpressions"||DateApi(t)||NumericType(t)||ConvertValue(t,name)||t==typeof(TimeSpan)||t==typeof(decimal)||t==typeof(string)||t==typeof(StringBuilder)||t==typeof(char)||type.StartsWith("System.Threading.",StringComparison.Ordinal))&&pars.Length>0)second=","+Quote(string.Join("|",pars.Select(p=>TypeKey(p.ParameterType))));
             if(type=="System.Threading.AsyncLocal`1"&&name==".ctor")second=","+Default(t.GetGenericArguments()[0]);
             // callvirt should reach an authored uGUI event override. An
             // explicit base.OnSubmit/OnSelect is a direct call and must stop
@@ -2767,7 +2856,16 @@ namespace PolySpecs.Editor
                 typeArgument=Quote(kind);
                 if(name=="GetHashCode")UsesValueContracts=true;
             }
-            if(type=="UIElements.CallbackEventHandler"&&m.IsGenericMethod){
+            if(type=="UIElements.BaseField`1"&&name==".ctor")
+                typeArgument=FieldContract(t);
+            if(type=="UIElements.ChangeEvent`1"||type=="UIElements.EventBase`1"||
+                type=="UIElements.NavigationEventBase`1"||type=="UIElements.KeyboardEventBase`1"){
+                var eventType=t.GetGenericArguments()[0];
+                typeArgument=Quote(TypeKey(eventType));
+                if(eventType.IsGenericType&&TypeKey(eventType)=="UIElements.ChangeEvent`1")
+                    second=","+Quote(TypeKey(eventType.GetGenericArguments()[0]));
+            }
+            if((type=="UIElements.CallbackEventHandler"||type=="UIElements.EventCallback")&&m.IsGenericMethod){
                 var eventType=m.GetGenericArguments()[0];
                 if(eventType.IsGenericType&&TypeKey(eventType)=="UIElements.ChangeEvent`1")
                     second=","+Quote(TypeKey(eventType.GetGenericArguments()[0]));

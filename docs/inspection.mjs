@@ -49,7 +49,15 @@ export function usageView(write){
             <option value="listed">Listed</option>
           </select></label>
           <label>Namespace<select data-namespace><option value="">All namespaces</option></select></label>
-          <label>Type or member<input type="search" autocomplete="off" placeholder="Try Transform" data-member></label>
+          <label>Signed replay<select data-replay>
+            <option value="any">All evidence</option>
+            <option value="hit">Observed</option>
+            <option value="bound">Binding reached</option>
+            <option value="managed">C# body entered</option>
+            <option value="idle">Compiled only</option>
+            <option value="none">No observation</option>
+          </select></label>
+          <label class="usage-search">Type or member<input type="search" autocomplete="off" placeholder="Try Transform" data-member></label>
         </div>
         <div class="usage-stats">
           <div><span>Script files</span><output data-scripts>—</output></div>
@@ -65,7 +73,7 @@ export function usageView(write){
           <span data-page></span>
           <button type="button" data-next>Next</button>
         </div>
-        <p class="usage-key">Counts beside each name cover the <strong>entire report</strong>. The source selector narrows the list to names that appear in that project.</p>
+        <p class="usage-key">Fractions count overloads observed out of those compiled in the signed test set. Source counts cover the full report. Selecting a source filters names only.</p>
         <details><summary>Open a local report</summary>
           <p>Choose the JSON from <code>tools/usage.py</code>. The viewer reads it in your browser. Your file stays on this device.</p>
           <input aria-label="Local usage report" type="file" accept=".json,application/json" data-file>

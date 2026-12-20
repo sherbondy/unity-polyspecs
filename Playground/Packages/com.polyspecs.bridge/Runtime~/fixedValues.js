@@ -201,15 +201,25 @@ function polyFixedValues(M,S){
     }
     // A ref returned by a stream, span or unsafe operation can point
     // directly into a packed record. Mutations must reach those bytes.
+    function readItem(ref,i){
+        const data=S.get(ref).values;
+        bounds(data,i);
+        return copy(data[i]);
+    }
+    function element(ref,i){
+        const data=S.get(ref).values;
+        bounds(data,i);
+        if(ref?.$pointer&&ref.shape?.[4]){
+            const [start,,layout]=ref.shape[4],p=S.pointers;
+            return p.reference(p.add(ref.$pointer,start+i*p.width(layout)),layout);
+        }
+        return S.ref(data,i);
+    }
     function call(type,name,target,args,sig,initial){
         const extension=type===ns+'FixedStringMethods',ref=extension?args[0]:target;
         const layout=ref?.shape?.[4];
         if(ref?.$pointer&&layout){
-            if(name==='ElementAt'){
-                bounds(S.get(ref).values,S.get(args[0]));
-                const [start,,element]=layout,p=S.pointers;
-                return p.reference(p.add(ref.$pointer,start+S.get(args[0])*p.width(element)),element);
-            }
+            if(name==='ElementAt')return element(ref,S.get(args[0]));
             if(/^(?:set_|TryResize|Clear|Add|Insert|Remove|Append|CopyFrom|Write)/.test(name)){
                 const v=S.get(ref);
                 try{return invoke(type,name,extension?target:v,extension?[v,...args.slice(1)]:args,sig,initial)}
@@ -270,7 +280,7 @@ function polyFixedValues(M,S){
             case 'Clear':data.length=0;return;
             case 'get_Item':bounds(data,a);return copy(data[a]);
             case 'set_Item':bounds(data,a);data[a]=x.text?b&255:copy(b);return;
-            case 'ElementAt':bounds(data,a);return S.ref(data,a);
+            case 'ElementAt':return element(target,a);
             case 'Add':case 'AddNoResize':case 'AddReplicate':{
                 const n=name==='AddReplicate'?b:1;
                 if(n<0)fail('negative repeat count');
@@ -320,5 +330,5 @@ function polyFixedValues(M,S){
         }
         fail('unsupported inline value operation '+name);
     }
-    return {call,zero,compare,address,asList,records,decode,read,code,bytesOf,rune:scalar};
+    return {call,zero,element,readItem,compare,address,asList,records,decode,read,code,bytesOf,rune:scalar};
 }

@@ -53,7 +53,12 @@ namespace PolySpecs.Editor
                 report.apiUsageSlots=new List<string>();
                 report.apiUsageAssemblies=new SortedDictionary<string,List<int>>(StringComparer.Ordinal);
             }
-            scripts=new ScriptCompiler(report,opts.mode==BuildMode.Standalone?opts.managedPackages:null){IncludeGizmos=opts.drawGizmos};
+            scripts=new ScriptCompiler(report,opts.mode==BuildMode.Standalone?opts.managedPackages:null){
+                IncludeGizmos=opts.drawGizmos,
+                DevelopmentPlayer=opts.profileFrames,
+                FixedPlatform=live?(int?)null:(int)(opts.playerProfile==PlayerProfile.Mobile?
+                    RuntimePlatform.Android:RuntimePlatform.EmbeddedLinuxArm64)
+            };
             if(!live)scripts.BundleManifestPath=opts.assetBundleManifestPath;
             inputs=new ActionCatalog(report);
             if(Standalone)inputs.RetainInteractions=scripts.RequireInteractionContext;
@@ -364,9 +369,15 @@ namespace PolySpecs.Editor
                 if(scripts.UsesVoices)EnableVoices();
                 if(scripts.UsesVoiceEffects&&options.includeAudio)CheckSoundEffects("AudioSource");
                 if(scripts.UsesPanelMotion)data["panelMotion"]=true;
+                if(scripts.UsesPanelClips)PanelClips();
+                if(scripts.UsesPanelGrid)data["panelGrid"]=true;
+                if(scripts.UsesPanelRanges)data["panelRanges"]=true;
+                if(scripts.UsesPanelSurfaces)data["panelSurfaces"]=true;
                 if(scripts.UsesStyleNames)Toolkit()["propertyIds"]=PanelPropertyIds();
                 if(scripts.UsesPainter)data["painter"]=true;
+                if(scripts.UsesPanelMeshes)data["panelMeshes"]=true;
                 if(scripts.UsesPanelData)data["panelData"]=true;
+                if(scripts.Localization!=null)data["localization"]=scripts.Localization;
                 if(scripts.UsesImageNative){
                     if(!options.native)report.Error("PS466","Image conversion","Enable the native backend for LoadImage, image encoding, texture atlases and compression.");
                     data["imageNative"]=true;
@@ -431,6 +442,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesScheduling)data["scheduling"]=true;
                 if(scripts.UsesWorkQueue)data["workQueue"]=true;
                 if(scripts.UsesExceptionFilters)data["exceptionFilters"]=true;
+                if(scripts.CompressionSlots!=null)data["compression"]=scripts.CompressionSlots;
                 if(scripts.UsesFileStreams)data["fileStreams"]=true;
                 if(scripts.UsesTextConversion)data["textConversion"]=true;
                 if(scripts.UsesLatin1)data["latin1BestFit"]=ScriptCompiler.Latin1BestFit();
@@ -1557,6 +1569,9 @@ namespace PolySpecs.Editor
         {
             if(!o)return JValue.CreateNull();
             if(o is SceneAsset sceneAsset)return new JObject{{"$type","UnityEditor.SceneAsset"},{"name",sceneAsset.name},{"path",AssetDatabase.GetAssetPath(sceneAsset)}};
+#if UNITY_6000_7_OR_NEWER
+            if(Standalone&&o is UnityEngine.UIElements.UIAnimationClip uiClip)return UIClipReference(uiClip,path);
+#endif
             if(o is AnimationClip clip)return PlayableClipReference(clip);
             if(Standalone&&o is UnityEngine.AI.NavMeshData nav)return NavAsset(nav);
             if(Standalone&&o is AvatarMask mask)return AvatarReference(mask);
@@ -1630,6 +1645,7 @@ namespace PolySpecs.Editor
         {
             if(value==null)return graph?.NullField(property)??JValue.CreateNull();
 #if UNITY_6000_7_OR_NEWER
+            if(Standalone&&value is Unity.Localization.LocalizedString textRef)return scripts.LocalizedValue(textRef,v=>Value(v,path,depth+1));
             if(Standalone&&value is UnityEngine.UIElements.VisualElementReference elementRef){
                 Toolkit()["authoring"]=true;
                 var t=elementRef.GetType();

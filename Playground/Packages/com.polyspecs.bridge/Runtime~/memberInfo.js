@@ -35,6 +35,68 @@ function polyMemberInfo(S){
         }
         return matches[0]??null;
     }
+    const propertyType='System.Reflection.PropertyInfo';
+    const properties=new Set(),byType=new Map();
+    function propertyList(owner,args,single){
+        if(owner==null)S.nullCall();
+        const [key,value,signature]=args;
+        const name=single?key:undefined;
+        if(single&&typeof key!=='string')missing();
+        const flags=single?(typeof value==='number'?value:28):key??28;
+        const result=single&&typeof value==='string'?value:null;
+        const indices=single?(Array.isArray(value)?value:signature):null;
+        if(single&&(value===null||signature===null||indices?.some(i=>i==null)))missing();
+        if(!byType.has(owner)){
+            const list=(row(owner)?.properties||[]).map(entry=>{
+                const p={...entry,$type:propertyType,reflected:owner};
+                properties.add(p);
+                return p;
+            });
+            byType.set(owner,list);
+        }
+        const matches=byType.get(owner).filter(p=>{
+            if((p.flags&flags)!==p.flags||p.owner!==owner&&((flags&2)||p.flags&8&&!(flags&64)))return false;
+            if(result&&result!==p.propertyType)return false;
+            if(indices&&(p.index.length!==indices.length||indices.some((x,i)=>p.index[i]!==x)))return false;
+            return name===undefined||((flags&1)?name.toUpperCase()===p.name.toUpperCase():name===p.name);
+        });
+        if(!single)return array(matches,propertyType);
+        if(matches.length>1)ambiguous();
+        return matches[0]??null;
+    }
+    function property(name,p,args){
+        const [a,b,c]=args;
+        if(name==='op_Equality'||name==='op_Inequality')return +((a===b)===(name==='op_Equality'));
+        if(p==null)S.nullCall();
+        if(!properties.has(p))fail('Reflection.TargetException','Invalid property descriptor');
+        function method(slot,privateAccess){
+            if(!slot||!slot.public&&!privateAccess)return null;
+            if(!S.typeInfo)S.typeInfo=polyTypeInfo(S);
+            return S.retainedAccessor(p.owner,slot.token)??unavailable(p.name);
+        }
+        function invoke(slot,indices,value){
+            if(!slot)fail('ArgumentException','Missing property accessor '+p.name);
+            const m=method(slot,true);
+            const list=indices==null?[]:indices.slice();
+            if(value)list.push(b);
+            return S.typeInfo('System.Reflection.MethodBase','Invoke',m,[a,list]);
+        }
+        switch(name){
+            case 'get_PropertyType':return p.propertyType;
+            case 'get_Attributes':return p.attributes;
+            case 'get_IsSpecialName':return +!!(p.attributes&512);
+            case 'get_CanRead':return +!!p.get;
+            case 'get_CanWrite':return +!!p.set;
+            case 'get_GetMethod':return method(p.get,true);
+            case 'get_SetMethod':return method(p.set,true);
+            case 'GetGetMethod':return method(p.get,a);
+            case 'GetSetMethod':return method(p.set,a);
+            case 'GetAccessors':return array([method(p.get,a),method(p.set,a)].filter(Boolean),'System.Reflection.MethodInfo');
+            case 'GetValue':return invoke(p.get,b,false);
+            case 'SetValue':return invoke(p.set,c,true);
+        }
+        unavailable(name);
+    }
     function constant(data){
         if(Array.isArray(data))return data.map(constant);
         if(data?.bits)return S.i64.make(data.bits[0],data.bits[1]);
@@ -191,6 +253,8 @@ function polyMemberInfo(S){
     return function(type,name,x,args,generic){
         const [a,b]=args;
         if(type==='System.Activator')return construct(a,b);
+        if(type===propertyType)return property(name,x,args);
+        if(name==='GetProperty'||name==='GetProperties')return propertyList(x,args,name==='GetProperty');
         if(name==='GetFields')return lookup(x,undefined,a);
         if(name==='GetField')return lookup(x,a,b);
         if(name==='GetCustomAttributes'||name==='GetCustomAttribute'||name==='IsDefined')
@@ -198,7 +262,7 @@ function polyMemberInfo(S){
         if(name==='get_MetadataToken')return (typeof x==='string'?row(x):x)?.token??unavailable(name);
         if(name==='get_ReflectedType')return typeof x==='string'?row(x)?.owner??null:x.reflected||x.owner;
         if(name==='get_DeclaringType')return typeof x==='string'?row(x)?.owner??null:x.owner;
-        if(name==='get_MemberType')return typeof x==='string'?(row(x)?.owner?128:32):fields.has(x)?4:8;
+        if(name==='get_MemberType')return typeof x==='string'?(row(x)?.owner?128:32):fields.has(x)?4:properties.has(x)?16:8;
         return field(name,x,args);
     };
 }

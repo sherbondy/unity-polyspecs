@@ -6,8 +6,9 @@ Use the public survey or [scan a project](#scan-a-local-project) to find API cal
 
 1. Choose a project or open your own report. Try **Unity-Spatial-Samples-ForProjectSwan** for the [PICO mesh example](Objects.md#check-a-real-script).
 2. Select a namespace and search for a type or member. For example, search for `Transform.position` to find both accessors.
-3. Choose **Listed** to open the PolySpecs binding. **Unity docs** opens Unity’s member page. **Unity type** opens the owning type. **Unity source** takes you to the declaration in Unity’s C# reference when the scripting index omits it.
-4. For an unlisted call, run **Analyze** on the actual scene. A script can contain calls that never run in this build.
+3. Use **Signed replay** to see which overloads ran in the Unity 6.7 test set. **Binding reached** counts calls into the bridge. **C# body entered** counts compiled method bodies that began executing. **Compiled only** finds names included in a build without either observation. **No observation** also includes names absent from the builds.
+4. Choose **Listed** to open the PolySpecs binding. **Unity docs** opens Unity’s member page. **Unity type** opens the owning type. **Unity source** takes you to the declaration in Unity’s C# reference when the scripting index omits it.
+5. For an unlisted call, run **Analyze** on the actual scene. A script can contain calls that never run in this build.
 
 Select **Usage** in a namespace such as [UnityEngine.UI](https://polyspecs.dev/bindings/unityengine-ui/) to return here with that namespace selected.
 
@@ -22,7 +23,17 @@ The public [survey](../Validation/usage.json) contains 4,222 C# files in 41 pinn
 | Listed | The declaring type and method name appear in the [standalone binding list](https://polyspecs.dev/bindings/). Overloads are grouped. Test arguments, return values, callbacks and performance separately. |
 | Unlisted | No exact name match. An editor-only path, translation rule, alias or unused script can make the result irrelevant to the game. Check **Analyze** in the real scene. |
 
-The bindings list matches **3,264 of 3,536** distinct names and **56,230 of 57,125** recorded uses. A name can cover several overloads with different behavior. An unlisted method can also run as compiled C# from a package. For example, the [Focus test](Packages.md#what-ran-in-the-simulator) compiles `TMPro.TMP_Text.set_text(System.String)`. Check the local build report for the overload your project uses. Check the [feature limits](Compatibility.md) and test the call with real inputs.
+The bindings list matches **3,287 of 3,536** distinct names and **56,283 of 57,125** recorded uses. A name can cover several overloads with different behavior. An unlisted method can also run as compiled C# from a package. For example, the [Focus test](Packages.md#what-ran-in-the-simulator) compiles `TMPro.TMP_Text.set_text(System.String)`. Check the local build report for the overload your project uses. Check the [feature limits](Compatibility.md) and test the call with real inputs.
+
+## Follow a compiled call
+
+Try [TMP text assignment](https://polyspecs.dev/usage/?replay=managed&member=TMPro.TMP_Text.set_text#explore-member-names). A call can be unlisted and still run as compiled C#. **C# body 1 / 1** means one distinct overload was emitted and entered in the test set. It says nothing about how often it ran. A name can use both paths across projects.
+
+For a local scan, the same counts describe the public replays. To verify your own build, [record a frame](#record-calls-in-a-running-lens). To query the public data offline, run
+
+```sh
+python3 tools/usage.py --read Validation/usage.json --evidence --presence all --match TMP_Text
+```
 
 ## Read runtime evidence
 
@@ -36,7 +47,7 @@ Open a namespace such as [UnityEngine.Networking](https://polyspecs.dev/bindings
 
 The type summary includes all its public method declarations, even those reached through managed code or missing from the binding list. It excludes fields, inherited declarations and members that Unity marks obsolete with a compile error. Deprecated members that still compile can appear. **No matching public declaration** means the installed player profile did not supply an exact match. An alias or an inherited member can still work. Check the owning type, the selected player target and the build report.
 
-Choose a **Test set** to see which methods ran under that Unity version. The default [Unity 6.7 LTS inventory](../Validation/bindings67.json) includes 92 focused engine tests and 194 [package replays](Packages.md#check-dependency-coverage). The [Unity 6.2 set](../Validation/api-surface.json) has a different mix of tests. A change in the counts alone cannot establish a regression or a fix.
+Choose a **Test set** to see which methods ran under that Unity version. The default [Unity 6.7 LTS inventory](../Validation/bindings67.json) includes 93 focused engine tests and 194 [package replays](Packages.md#check-dependency-coverage). The [Unity 6.2 set](../Validation/api-surface.json) has a different mix of tests. A change in the counts alone cannot establish a regression or a fix.
 
 For example, open [UnityWebRequest](https://polyspecs.dev/bindings/unityengine-networking/?evidence=1#type-networking-unitywebrequest), find **method** and check the read and write counts. A call with an invalid argument can reach a method, throw the expected exception and tell you nothing about a valid upload. Compare [observed HTTP outcomes](Requests.md#read-the-coverage-report) and verify the actual operation.
 

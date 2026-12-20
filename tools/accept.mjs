@@ -37,7 +37,7 @@ const typescript=hasTS?tool('RecompileTypeScriptTool'):{status:'succeeded'};
 if(typescript.status!=='succeeded')throw Error('Compilation failed: '+JSON.stringify(typescript.errors));
 const observing=process.argv.slice(7).includes('--observe-running');
 const groupGame=label==='sequence';
-const pairedSamples=/^(?:stream|seek[1-4])$/.test(label)||['hierarchy','duration','deformation','warriors','xr-selection'].includes(label)||/^station0[1-489]$/.test(label);
+const pairedSamples=label==='accessor'||/^(?:stream|seek[1-4])$/.test(label)||['hierarchy','duration','deformation','warriors','xr-selection'].includes(label)||/^station0[1-489]$/.test(label);
 const viewSeries=label==='relay';
 const physicsBodies=/^bodies-(native|script)$/.test(label);
 const playthrough=/^(stars|barrage|pitch|descent|merchant|labyrinth|matchroom)$/.test(label);
@@ -81,7 +81,7 @@ try{
     const lines=prints.filter(p=>p.includes('[PolySpecs]')).map(p=>p.slice(p.indexOf('[PolySpecs]')+11).trim());
     // Pixel and pose transfers contain large private samples. Keep failure
     // diagnostics useful without printing the transfer payloads.
-    const diagnostic=lines.filter(v=>!/(?:^(?:Warriors|Deformation|Selection|Stream|Seek) data |^Station (?:intervals|input) |^Sequence (?:data|intervals) |^Hierarchy data |^Frame data |^View data |^Body data |^Pose data |^Surface data |^Surface checkpoint |^Ink |^Window \d|^Grade \d|^Motion row |^Renderer pixels |[A-Za-z0-9+/]{96})/.test(v)).slice(-12);
+    const diagnostic=lines.filter(v=>!/(?:^(?:Warriors|Deformation|Selection|Stream|Seek|Accessor) data |^Station (?:intervals|input) |^Sequence (?:data|intervals) |^Hierarchy data |^Frame data |^View data |^Body data |^Pose data |^Surface data |^Surface checkpoint |^Ink |^Window \d|^Grade \d|^Motion row |^Renderer pixels |[A-Za-z0-9+/]{96})/.test(v)).slice(-12);
     if(errors.length||result.status!=='success'||result.errorsCapped||!groupGame&&!pairedSamples&&!viewSeries&&!physicsBodies&&!playthrough&&!textTrial&&!harbor&&!surface&&!cueSheet&&!spritePress&&!source&&!cloth&&!timing&&!boardTiming&&!wellTiming&&!rallyTiming&&!measurePhysics&&!effectorSteps&&!hingeFrames&&!shortcut&&!poseChain&&result.printsCapped)throw Error(JSON.stringify({
         status:result.status,errorsCapped:result.errorsCapped,printsCapped:result.printsCapped,
         events:lines.length,diagnostic,errors:errors.slice(0,6)
@@ -682,7 +682,10 @@ try{
     }
     if(pairedSamples){
         assert(!result.rotated&&result.untilTextSeen,'Incomplete Simulator run');
-        if(label==='stream'||/^seek[1-4]$/.test(label)){
+        if(label==='accessor'){
+            const {captureAccessor}=await import('./accessor-measures.mjs');
+            captureAccessor(lines,proof,folder);
+        }else if(label==='stream'||/^seek[1-4]$/.test(label)){
             const {captureJobs}=await import('./jobs-measures.mjs');
             captureJobs(lines,proof,folder);
         }else if(label.startsWith('station')){

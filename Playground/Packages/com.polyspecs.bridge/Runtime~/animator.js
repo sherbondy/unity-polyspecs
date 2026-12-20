@@ -97,6 +97,7 @@ function polyAnimation(M,S){
     // must not restore X when UI layout or a script changes it mid-blend.
     function propertyChannel(n,key){
         const [kind,a,b,d]=key.split(':');
+        if(kind==='panel')return S.toolkit?.clips?.channel(n,key.slice(6));
         if(kind==='block')return value=>S.visual.animation(n,a,b,d,value);
         if(kind==='rect')return value=>{
             if(!S.layout||!n.ui||!n.rect)return 0;
@@ -318,7 +319,7 @@ function polyAnimation(M,S){
                     // The child script may still be waiting for deserialization
                     // while the parent Animator binds the clip.
                     if(!prop)prop=c.props[id]={id,n,channel,key:track.key,
-                        discrete:/^field:[bi]:/.test(track.key),
+                        discrete:/^field:[bi]:/.test(track.key)||track.key.startsWith('panel:')&&track.key.endsWith('.unit'),
                         get rest(){return this.baseline??(this.baseline=channel())},
                         set rest(value){this.baseline=value}};
                     groups[id]={prop,tracks:[track]};

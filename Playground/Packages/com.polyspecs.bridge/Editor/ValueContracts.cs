@@ -137,6 +137,15 @@ namespace PolySpecs.Editor
         {
             ArrayLayouts();
             if(!UsesValueContracts)return;
+            // IList exposes objects to ListView. Keep the closed element
+            // type for selection, controller resizing and boxed defaults.
+            if(UsesLists){
+                foreach(var list in runtimeSources.Where(t=>t.IsGenericType&&!t.ContainsGenericParameters&&
+                    t.GetGenericTypeDefinition()==typeof(List<>)).OrderBy(RuntimeKey,StringComparer.Ordinal).ToArray()){
+                    types["$elements"]??=new JObject();
+                    types["$elements"][RuntimeKey(list)]=ValueShape(list.GetGenericArguments()[0]);
+                }
+            }
             var links=new JObject();
             var names=new JObject();
             var delegates=runtimeTargets.Where(t=>typeof(Delegate).IsAssignableFrom(t)).Select(RuntimeKey).Distinct().OrderBy(x=>x,StringComparer.Ordinal).ToArray();
@@ -148,6 +157,7 @@ namespace PolySpecs.Editor
                     .Select(RuntimeKey).Distinct().OrderBy(x=>x,StringComparer.Ordinal).ToArray();
                 if(targets.Length>0)links[id]=new JArray(targets);
             }
+            PanelEnumTables();
             if(links.Count!=0)types["$assign"]=links;
             if(names.Count!=0)types["$aliases"]=names;
         }
