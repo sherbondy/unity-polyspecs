@@ -1,0 +1,39 @@
+.camera-lab .ar-head{font-size:17px;line-height:1.4}
+.camera-lab .cl-badge{font-size:12px;letter-spacing:0;color:var(--ok)}
+.cl-boards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.cl-grid-title{font-weight:620;margin-bottom:5px;color:var(--dim)}
+.cl-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;overflow:hidden;border-radius:8px;background:#111622}
+.cl-grid span{display:grid;place-items:center;aspect-ratio:1;color:#111622;font:650 clamp(9px,2.5cqi,13px)/1 var(--font)}
+.cl-grid [data-color=R]{background:#ff9a87}
+.cl-grid [data-color=G]{background:#68e1bd}
+.cl-grid [data-color=B]{background:#99b7ff}
+.cl-grid [data-color=Y]{background:var(--beam)}
+.cl-layouts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+[data-layout-detail],.cl-summary,.cl-view>span{display:block;margin-top:10px;color:var(--dim)}
+[data-layout-detail]{min-height:3em}
+.cl-scene{border-top:1px solid #465166;padding-top:18px;margin-top:16px}
+.cl-scene label{display:flex;gap:14px;align-items:center;margin:16px 0 10px;font-weight:600}
+.cl-scene select{width:100%;min-width:0;background:#252e42;color:white;border-radius:8px;padding:10px 8px;font:inherit;border:1px solid #697894}
+.cl-scene .ar-row button{flex:1}
+.cl-view{background:#0a0f1bbb;border:1px solid #39445b;padding:14px;border-radius:10px;margin:12px 0;overflow-wrap:anywhere}
+.cl-view>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
+.camera-lab .cl-view b{color:white;font-weight:600}
+.camera-lab .cl-view strong{font:600 13px/1.5 var(--font);color:#ffb48d}
+.camera-lab .cl-view strong[data-match=true]{color:var(--ok)}
+.cl-view>span{margin-top:2px;font-size:13px}
+.camera-lab .cl-view dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0 0;gap:10px}
+.camera-lab .cl-view dt{font-size:12px;color:var(--dim)}
+.camera-lab .cl-view dd{font:550 14px/1.38 var(--font);margin:1px 0 0}
+.camera-lab a[data-camera-data]{color:var(--beam);font-size:14px;text-underline-offset:.22em}
+.cl-pace{font-variant-numeric:tabular-nums}
+.cl-pace td{white-space:nowrap}
+@container (max-width:430px){
+    .cl-layouts{grid-template-columns:1fr 1fr}
+    .cl-boards{gap:9px}
+    .camera-lab .cl-view dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .cl-view{padding:10px}
+    .cl-grid{gap:1px}
+    .cl-scene label{display:grid;grid-template-columns:100%;gap:5px}
+    .cl-scene .ar-row{gap:4px}
+    .cl-scene .ar-row button{padding-inline:3px}
+}

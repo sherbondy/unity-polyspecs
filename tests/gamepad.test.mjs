@@ -186,3 +186,32 @@ test('Driving arbitrates gamepad, touch HUD and hand actuation independently',()
     grip(0,0,false);
     for(const i of [0,1,2])assert.equal(value(i),0);
 });
+
+test('A pointer action coexists with keyboard, mouse and gamepad bindings without synthetic double presses',()=>{
+    const bindings=[['<Mouse>/leftButton','<Gamepad>/rightTrigger'],['<Keyboard>/space','<Gamepad>/buttonSouth'],
+        ['<Mouse>/rightButton'],['<Keyboard>/enter'],['<Gamepad>/buttonSouth']];
+    const input=bindings.map((paths,index)=>({type:'action',name:'Key'+index,kind:0,bindings:paths.map(path=>({path}))}));
+    const s=polyScene({v:1,xr:{hands:true},camera:1,aspect:16/9,display:true,hasDisplay:true,
+        panelInput:{mode:'Adaptive'},input,nodes:[{id:1,camera:true,projection:{ortho:true,size:5},enableActions:input.map((a,i)=>i)}]},[]);
+    const step=()=>s.tick(1/60),screen=polyScreenMapping(s.doc.aspect);
+    const values=()=>input.map((_,i)=>s.actions.at(i).value);
+    const send=(slot,held,k)=>{
+        const b=s.panel.buttons.find(b=>b.key===k);
+        if(k)assert(b,k+' is reachable');
+        s.spatial.update({slot,x:b ? b.x/screen.width+.5 : .7,y:b ? b.y/screen.height : .55,held});
+        step();
+    };
+    step();
+    assert.deepEqual(Array.from(s.panel.buttons,b=>b.key),['space','mouse1','return','pad/buttonsouth']);
+    send(2,true);assert.deepEqual(values(),[1,0,0,0,0]);
+    send(1,true,'space');assert.deepEqual(values(),[1,1,0,0,0]);
+    send(2,false);assert.deepEqual(values(),[0,1,0,0,0]);
+    s.spatial.update({slot:1,cancel:true});step();assert.deepEqual(values(),[0,0,0,0,0]);
+    send(1,true,'mouse1');assert.deepEqual(values(),[0,0,1,0,0]);
+    send(1,false);send(2,true,'return');assert.deepEqual(values(),[0,0,0,1,0]);
+    send(2,false);send(1,true,'pad/buttonsouth');assert.deepEqual(values(),[0,1,0,0,1]);
+    send(1,false);assert.deepEqual(values(),[0,0,0,0,0]);
+    s.call('InputSystem.InputAction','Disable',s.actions.at(0),[]);step();
+    assert(!s.panel.pointer);
+    send(2,true);assert.equal(values()[1],1);send(2,false);assert.equal(values()[1],0);
+});

@@ -1,0 +1,289 @@
+{
+  "label": "cameras06",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.cameras06",
+  "packageSha256": "a8b60d976a27f9aa1214e3ff20c4c5187a1c4bf5c8f85c008702ba6da083ba15",
+  "scriptSha256": "d290bc0f32a93ab9d8f2a3b0da5e9378ec5508af6a59dc0f8176e7cbd268efe0",
+  "packageBytes": 3490859,
+  "signatureVerified": true,
+  "meshCount": 4,
+  "triangles": 1870,
+  "textures": 33,
+  "nativeBytes": 2202632,
+  "objects": 60,
+  "scripts": 16,
+  "methods": 984,
+  "diagnostics": [
+    "PS146",
+    "PS422",
+    "PS180",
+    "PS340",
+    "PS329",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "EarlyLookAtCustomBlend ready | 60 objects | 3 meshes | 984 methods | NDK | PhysX 4.1.2 | 13 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 73 objects",
+    "Course | 60 frames captured"
+  ],
+  "usage": {
+    "id": "8a85eb15ee5ec0ae90b4314571382d6293a6b93744345eeb6c60c6a5755b5524",
+    "slots": 1197,
+    "methods": 984,
+    "bits": "//+Hv/99sb+////7///v5/8f+P//Z/5/9P93/v////H5/w8+fn/s/59er4/8wf0PCYD0+v8Ar4t/AMC/x/1/78hngfdLgAEPTH/8/4EBHQAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgvR3/e7u/q5L0+58f/3f/7/Evfl7ok+8wiPv2Dv2d+LGn3/+Pc37/gP/rLPj/D5CP/wP/AwAAAAAAPAAAAAAAAAAAAAAAkAcAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "siteDeclarations": 1197,
+    "reached": 445,
+    "emittedMethods": 984,
+    "entered": 293,
+    "enteredPublicDeclarations": 118
+  },
+  "comparison": {
+    "sources": {
+      "camera-projects.json": "ca28f311a1d5b2fa17ffac4e0a80bd89d7ba313b7d51ac95b5b981f3c32d2aff",
+      "Editor/CameraTrials.cs": "40f9f70f41fb00e889d63c5ac82816c732447bf992d6934768f7257f92e75503",
+      "Interop/CourseTrace.js": "54998d7a49b5308d6bc259f093ec17f758c15caa2e9a4448ca54a9d4e42c3829",
+      "PlayMode/CourseChecks.cs": "7981384e5ec8ba1b5aad33d8aa555bec6526601e901c81ba88faaf24ad2855da",
+      "PlayMode/PolySpecs.CrewTests.asmdef": "91efa3b8bec5fd6828c57c4d49e3a9f327ca97cda7134e869f597a34f3c8b8b9"
+    },
+    "scene": "Assets/Samples/Cinemachine/6.7.0/3D Samples/EarlyLookAtCustomBlend.unity",
+    "reference": [
+      {
+        "frame": 2,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": -1,
+            "active": "CinemachineCamera Green",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 73.97209167480469,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.3333333730697632,
+            "position": {
+              "x": 30,
+              "y": 1.0000998973846436,
+              "z": -3
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ]
+      },
+      {
+        "frame": 30,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": -1,
+            "active": "CinemachineCamera Green",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 73.97209167480469,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.3333333730697632,
+            "position": {
+              "x": 30,
+              "y": 1.0000998973846436,
+              "z": -3
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ]
+      },
+      {
+        "frame": 60,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": -1,
+            "active": "CinemachineCamera Green",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 73.97209167480469,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.3333333730697632,
+            "position": {
+              "x": 30,
+              "y": 1.0000998973846436,
+              "z": -3
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ]
+      }
+    ],
+    "simulator": [
+      {
+        "frame": 2,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": -1,
+            "active": "CinemachineCamera Green",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 73.97209167480469,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 30,
+              "y": 1,
+              "z": -3
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 37,
+          "max": 251.33333333333334,
+          "light": 17001.666666666668,
+          "opaque": 144
+        }
+      },
+      {
+        "frame": 30,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": -1,
+            "active": "CinemachineCamera Green",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 73.97209167480469,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 30,
+              "y": 1,
+              "z": -3
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 37,
+          "max": 251.33333333333334,
+          "light": 17224.333333333332,
+          "opaque": 144
+        }
+      },
+      {
+        "frame": 60,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": -1,
+            "active": "CinemachineCamera Green",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 73.97209167480469,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 30,
+              "y": 1,
+              "z": -3
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 37,
+          "max": 251.33333333333334,
+          "light": 17393.33333333333,
+          "opaque": 144
+        }
+      }
+    ],
+    "results": {
+      "views": 3,
+      "selection": 3,
+      "matched": 3,
+      "peaks": {
+        "metres": 0.00009989738464355469,
+        "degrees": 0,
+        "size": 0,
+        "fov": 0,
+        "clip": 0,
+        "aspect": 3.069763110374879e-9,
+        "viewport": 0
+      }
+    }
+  }
+}

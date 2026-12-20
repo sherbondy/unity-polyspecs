@@ -153,6 +153,7 @@ PS334:'Test text edits and selection with the floating system keyboard. The OS c
 PS335:'Keep each type passed to AddComponent(Type) reachable through a scene reference or typeof expression. Runtime choices are limited to the concrete player types in the build.',
 PS336:'Text copied to the Lens clipboard is private to the current instance. It cannot be pasted into another application.',
 PS370:'Add a color marker to the UI or use haptics. The Lens gamepad session has no light bar control.',
+PS371:'Enable native libraries and choose Adaptive or PhysX under 3D physics. WheelCollider uses the PhysX vehicle library.',
 PS369:'Output and spectrum samples come from the 48 kHz queues before spatial effects. Check the final mix and latency on glasses.',
 PS368:'Enable Include native module for output and spectrum samples.',
 PS367:'Check the named clip, import settings and sample count. Use Decompress On Load to read or edit samples.',

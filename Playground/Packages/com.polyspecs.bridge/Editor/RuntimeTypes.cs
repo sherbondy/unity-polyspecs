@@ -16,13 +16,13 @@ namespace PolySpecs.Editor
     {
         static readonly HashSet<string> CreatableComponents=new HashSet<string>(StringComparer.Ordinal){
             "Rendering.Volume","ReflectionProbe",UniversalPrefix+"UniversalAdditionalCameraData",UniversalPrefix+"PixelPerfectCamera",
-            "AI.NavMeshAgent","AI.NavMeshObstacle","Rigidbody","Rigidbody2D","CharacterController","MeshCollider","Terrain","TerrainCollider","BoxCollider","SphereCollider","CapsuleCollider",
+            "AI.NavMeshAgent","AI.NavMeshObstacle","Rigidbody","Rigidbody2D","CharacterController","MeshCollider","Terrain","TerrainCollider","BoxCollider","SphereCollider","CapsuleCollider","WheelCollider",
             "BoxCollider2D","CircleCollider2D","CapsuleCollider2D","PolygonCollider2D","EdgeCollider2D","CustomCollider2D",
             "UI.HorizontalLayoutGroup","UI.VerticalLayoutGroup","UI.GridLayoutGroup","UI.ContentSizeFitter","UI.AspectRatioFitter",
             "UI.Text","UI.Toggle","UI.ToggleGroup","UI.Selectable","UI.Slider","UI.Scrollbar","UI.ScrollRect","UI.InputField","UI.Dropdown",
             "UI.LayoutElement","UI.CanvasScaler","CanvasGroup","UI.Image","UI.RawImage","UI.Button","UI.RectMask2D","UI.Mask","UI.GraphicRaycaster",
             "XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster",
-            "EventSystems.EventSystem","EventSystems.PhysicsRaycaster","EventSystems.Physics2DRaycaster","RectTransform","Renderer","CanvasRenderer","Canvas","MeshFilter","MeshRenderer","TextMesh","Light","Camera","AudioSource","Video.VideoPlayer","LODGroup","Animator","Animation","InputSystem.PlayerInput","InputSystem.UI.InputSystemUIInputModule","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
+            "EventSystems.EventSystem","EventSystems.PhysicsRaycaster","EventSystems.Physics2DRaycaster","RectTransform","Renderer","CanvasRenderer","Canvas","MeshFilter","MeshRenderer","TextMesh","Light","Camera","AudioSource","Video.VideoPlayer","LODGroup","Animator","Animation","InputSystem.PlayerInput","InputSystem.PlayerInputManager","InputSystem.UI.InputSystemUIInputModule","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
             "PlatformEffector2D","ConstantForce2D","FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
             "DistanceJoint2D","FixedJoint2D","FrictionJoint2D","HingeJoint2D","RelativeJoint2D","SliderJoint2D",
             "SpringJoint2D","TargetJoint2D","WheelJoint2D","ParticleSystem","LineRenderer","TrailRenderer",
@@ -250,6 +250,7 @@ namespace PolySpecs.Editor
                 if(key=="LODGroup")UsesHost=UsesQuality=UsesLOD=true;
                 if(key=="Animator")UsesAnimator=true;
                 if(key=="Animation")RequireLegacyAnimation();
+                if(key=="InputSystem.PlayerInputManager")RequirePlayerManager();
                 if(key=="InputSystem.PlayerInput")UsesInput=UsesInputUsers=UsesBindingDetails=UsesCollections=true;
                 if(key=="AI.NavMeshAgent"||key=="AI.NavMeshObstacle")RequireNavMesh();
                 if(key=="CustomCollider2D")UsesShapes2D=true;

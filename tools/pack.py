@@ -54,6 +54,8 @@ REQUIRED = {
               "Native~/navigation/bake.hpp", "Native~/navigation/binding.cpp", "Native~/navigation/node.cpp",
               "Native~/navigation/CMakeLists.txt", "Native~/navigation/tests.cpp", "Tools~/recast-LICENSE.txt",
               "Native~/prebuilt/libpolyspecsnav.so", "Native~/prebuilt/libpolyspecsnav.dylib",
+              "Native~/vehicle.inl", "Runtime~/wheels.js", "Runtime~/playerManager.js",
+              "Native~/prebuilt/vehicles/libpolyspecs.so", "Native~/prebuilt/vehicles/libpolyspecs.dylib",
               "Native~/prebuilt/physx/libpolyspecs.so", "Native~/prebuilt/physx/libpolyspecs.dylib",
               "Native~/world.cpp", "Native~/world.hpp", "Native~/joint.inl", "Native~/build-physics.py",
               "Native~/physx-sdk/CMakeLists.txt", "Native~/world-tests.cpp", "Native~/node-driver.cpp",

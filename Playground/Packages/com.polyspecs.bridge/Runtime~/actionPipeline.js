@@ -58,8 +58,9 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
         }
         return value;
     }
-    function expand(path){
-        const resolved=resolvePaths?.(path);
+    function expand(path,action){
+        const devices=action?.map?S.actions?.bindings?.devices(action.map):null;
+        const resolved=resolvePaths?.(path,devices);
         if(resolved)return resolved;
         if(!/^<touchscreen>\/touch\*(?:\/|$)/i.test(path))return [path];
         return Array.from({length:10},(_,i)=>path.replace('*',String(i)));
@@ -99,12 +100,12 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
                     if(!part.path||!accepts(part))continue;
                     const pipe=prepare(part.processors);
                     if(parameters)parameters.remember(a,part,pipe);
-                    for(const path of expand(part.path))entry.parts.push({key:part.part.toLowerCase(),c:control(path,a),pipe});
+                    for(const path of expand(part.path,a))entry.parts.push({key:part.part.toLowerCase(),c:control(path,a),pipe});
                 }
                 if(!entry.composite)continue;
                 if(entry.composite.custom?.h)composites.setup(entry,a,process);
             }else if(b.path&&accepts(b)){
-                for(const path of expand(b.path))result.push({...entry,c:control(path,a)});
+                for(const path of expand(b.path,a))result.push({...entry,c:control(path,a)});
                 continue;
             }
             else continue;

@@ -131,6 +131,14 @@ namespace PolySpecs.Editor
                 }
                 records.Add(record);
             }
+            // URP writes the global batching switch when it renders. In
+            // batch builds that frame may never run. Prefer the active
+            // serialized level, then the project's default pipeline.
+            int current=QualitySettings.GetQualityLevel();
+            int chosen=current>=0&&current<records.Count?(int)records[current]["pipeline"]:-1;
+            if(chosen<0)chosen=(int)document["defaultPipeline"];
+            if(chosen>=0&&pipelines[chosen]["useSRPBatcher"] is JValue configured)
+                document["batch"]=configured.Value<bool>();
             document["levels"]=records;document["pipelines"]=pipelines;
             return document;
         }

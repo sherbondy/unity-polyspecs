@@ -1,0 +1,69 @@
+{
+  "label": "windows",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.windows",
+  "packageSha256": "d93f31901e95d39e8cfc78fbba368f05aed15c1489a0aa37f69b882fd572c6d8",
+  "scriptSha256": "7c89b1399f032e1e51ace404103a04f84a0bae26bb798f1e47b487650f7f8cf5",
+  "packageBytes": 716950,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 12,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 9,
+  "scripts": 1,
+  "methods": 3,
+  "diagnostics": [
+    "PS180",
+    "PS329"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "ready | 9 objects | 1 meshes | 3 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 9 objects",
+    "Windows | 256 pixels, horizontal, vertical, quadrants, inset, depth and camera handoff PASS"
+  ],
+  "usage": {
+    "id": "f81402485ba2fc2e7b3310220c85d9656960a11bcd7130c6f6380a588004a5c2",
+    "slots": 7,
+    "methods": 3,
+    "bits": "/wM=",
+    "siteDeclarations": 7,
+    "reached": 7,
+    "emittedMethods": 3,
+    "entered": 3,
+    "enteredPublicDeclarations": 1
+  },
+  "comparison": {
+    "sources": {
+      "Editor/WindowTrials.cs": "d03e04b299cd13adee89348912099f2d91aacbe7ae51678c8acd2af2cf9d97aa",
+      "Runtime/WindowTrial.cs": "8cdc1e8f1543c78814e05f533407c404aeeab28c6b1a79b2bd3367f6bfdb1818",
+      "Interop/WindowTrace.js": "91a11ee0aa9d276f5e231bd2a581e559b73ebb7c2e7993d253595b5db82808cc",
+      "Runtime/PolySpecs.AxleLab.asmdef": "b2264c3334d533d623c2954436bc4dd6ca238328f4c45ba10979a5a40a6b5cb0"
+    },
+    "reference": [
+      "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+      "RRRRGGGGRRRRGGGGRRRRGGGGRRRRGGGG",
+      "RRRRRRRRRRRRRRRRGGGGGGGGGGGGGGGG",
+      "RRRRGGGGRRRRGGGGBBBBYYYYBBBBYYYY",
+      "RRRRGGGGRRBBBBGGRRBBBBGGRRRRGGGG",
+      "RRRRGGGGRRRRGGGGRRRRGGGGRRRRGGGG",
+      "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+      "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+    ],
+    "simulator": [
+      "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+      "RRRRGGGGRRRRGGGGRRRRGGGGRRRRGGGG",
+      "RRRRRRRRRRRRRRRRGGGGGGGGGGGGGGGG",
+      "RRRRGGGGRRRRGGGGBBBBYYYYBBBBYYYY",
+      "RRRRGGGGRRBBBBGGRRBBBBGGRRRRGGGG",
+      "RRRRGGGGRRRRGGGGRRRRGGGGRRRRGGGG",
+      "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+      "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+    ]
+  }
+}

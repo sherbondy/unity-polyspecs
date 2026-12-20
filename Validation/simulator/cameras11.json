@@ -1,0 +1,290 @@
+{
+  "label": "cameras11",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.cameras11",
+  "packageSha256": "66d53fc5503b702a2ee18f002ae00fc9593535bd9a195d4a7b579c63471061ab",
+  "scriptSha256": "a3482d3533de9cfb723b5143403335b996f757d303a6367b690353bc8f39be88",
+  "packageBytes": 3547840,
+  "signatureVerified": true,
+  "meshCount": 5,
+  "triangles": 1950,
+  "textures": 33,
+  "nativeBytes": 2202632,
+  "objects": 63,
+  "scripts": 16,
+  "methods": 981,
+  "diagnostics": [
+    "PS146",
+    "PS422",
+    "PS105",
+    "PS180",
+    "PS340",
+    "PS329",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Lock-on Target ready | 63 objects | 4 meshes | 981 methods | NDK | PhysX 4.1.2 | 11 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 74 objects",
+    "Course | 60 frames captured"
+  ],
+  "usage": {
+    "id": "1ef241b892b2c03e2688a015d093d9c36aa164297d3cabe085e77729483774f8",
+    "slots": 1205,
+    "methods": 981,
+    "bits": "v//9/w///3/////9/v////zA///3n/f/d/+L////f/z/z////0PHz5/2//Z6AeD+CADc/5AAWL//DfS6+AcA/P//f+/IZ4H/+xNgwAP9hx//f+EP4A4AAAAAAAAAAAAAAAAAgAEAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYO///QBpN7+L9vvz/PH/d7//13D/fCFPvsMg7vvzUJ7Jj339b/7GOf9/wP/XmeH/f/4AzPv/H+AB/AcAAADyAAAAAAAAAAAAkAcAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+    "siteDeclarations": 1205,
+    "reached": 493,
+    "emittedMethods": 981,
+    "entered": 321,
+    "enteredPublicDeclarations": 132
+  },
+  "comparison": {
+    "sources": {
+      "camera-projects.json": "ca28f311a1d5b2fa17ffac4e0a80bd89d7ba313b7d51ac95b5b981f3c32d2aff",
+      "Editor/CameraTrials.cs": "40f9f70f41fb00e889d63c5ac82816c732447bf992d6934768f7257f92e75503",
+      "Interop/CourseTrace.js": "54998d7a49b5308d6bc259f093ec17f758c15caa2e9a4448ca54a9d4e42c3829",
+      "PlayMode/CourseChecks.cs": "7981384e5ec8ba1b5aad33d8aa555bec6526601e901c81ba88faaf24ad2855da",
+      "PlayMode/PolySpecs.CrewTests.asmdef": "91efa3b8bec5fd6828c57c4d49e3a9f327ca97cda7134e869f597a34f3c8b8b9"
+    },
+    "scene": "Assets/Samples/Cinemachine/6.7.0/3D Samples/Lock-on Target.unity",
+    "reference": [
+      {
+        "frame": 2,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Follow with Lock On Boss",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.3333333730697632,
+            "position": {
+              "x": 0,
+              "y": 2.7500996589660645,
+              "z": -29
+            },
+            "rotation": {
+              "x": 0.05055437237024307,
+              "y": -2.999584935992061e-8,
+              "z": 1.5183627688486467e-9,
+              "w": 0.9987213611602783
+            }
+          }
+        ]
+      },
+      {
+        "frame": 30,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Follow with Lock On Boss",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.3333333730697632,
+            "position": {
+              "x": 0,
+              "y": 2.7500996589660645,
+              "z": -29
+            },
+            "rotation": {
+              "x": 0.05055452510714531,
+              "y": -1.0010943896077151e-7,
+              "z": 5.067464670105437e-9,
+              "w": 0.9987213611602783
+            }
+          }
+        ]
+      },
+      {
+        "frame": 60,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Follow with Lock On Boss",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.3333333730697632,
+            "position": {
+              "x": 0,
+              "y": 2.7500996589660645,
+              "z": -29
+            },
+            "rotation": {
+              "x": 0.05055452510714531,
+              "y": -1.0216292167797292e-7,
+              "z": 5.171410411008992e-9,
+              "w": 0.9987213611602783
+            }
+          }
+        ]
+      }
+    ],
+    "simulator": [
+      {
+        "frame": 2,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Follow with Lock On Boss",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 2.75,
+              "z": -29
+            },
+            "rotation": {
+              "x": 0.05055439472198486,
+              "y": -4.225706362603887e-8,
+              "z": 2.1390154092415514e-9,
+              "w": 0.9987213611602783
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 31.333333333333332,
+          "max": 248,
+          "light": 21144.99999999999,
+          "opaque": 144
+        }
+      },
+      {
+        "frame": 30,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Follow with Lock On Boss",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 2.75,
+              "z": -29
+            },
+            "rotation": {
+              "x": 0.05055439472198486,
+              "y": -1.630677815001036e-7,
+              "z": 8.254347427794073e-9,
+              "w": 0.9987213611602783
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 32,
+          "max": 248,
+          "light": 20719.666666666657,
+          "opaque": 144
+        }
+      },
+      {
+        "frame": 60,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Follow with Lock On Boss",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 2.75,
+              "z": -29
+            },
+            "rotation": {
+              "x": 0.05055439472198486,
+              "y": -2.305828985527114e-7,
+              "z": 1.1671903443755127e-8,
+              "w": 0.9987213611602783
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 32,
+          "max": 248,
+          "light": 20739.666666666657,
+          "opaque": 144
+        }
+      }
+    ],
+    "results": {
+      "views": 3,
+      "selection": 3,
+      "matched": 3,
+      "peaks": {
+        "metres": 0.00009965896606445312,
+        "degrees": 0.000021052056881276857,
+        "size": 0,
+        "fov": 0,
+        "clip": 0,
+        "aspect": 3.069763110374879e-9,
+        "viewport": 0
+      }
+    }
+  }
+}

@@ -25,10 +25,13 @@ LEVELS = ('landfall', 'lookout', 'lifeline')
 EVENTS = ('recorder', 'playback')
 FILMS = ('reel', 'projector')
 CONTACT = ('digitizer', 'contact')
-PROBES = PLAYGROUND + SAMPLE + CATALOG + LEVELS + EVENTS + FILMS + CONTACT
+RIGS = ('windows', 'sky', 'axle', 'drive', 'crew', 'magnets') + tuple(f'cameras{i:02d}' for i in range(20))
+PROBES = PLAYGROUND + SAMPLE + CATALOG + LEVELS + EVENTS + FILMS + CONTACT + RIGS
 
 
 def source_project(name):
+    if name in RIGS:
+        return 'Rigs'
     if name in CONTACT:
         return 'ContactGame'
     if name in FILMS:
@@ -78,7 +81,8 @@ def report_for_input(testing, name):
 def collect(root, testing):
     roots = {'SampleLab': testing / 'SampleLab', 'Catalog': testing / 'Catalog',
              'Levels': testing / 'Levels', 'Events': testing / 'Events', 'Films': testing / 'Films',
-             'ContactGame': testing / 'ContactGame', 'CompatLab': root / '.work/CompatLab'}
+             'ContactGame': testing / 'ContactGame', 'Rigs': testing / 'Rigs',
+             'CompatLab': root / '.work/CompatLab'}
     public, _, inputs, excluded = audit['inventory'](roots, projects=roots)
     compiled, observed, programs = set(), set(), {}
     is_declared = audit['DECLARATIONS']
@@ -110,7 +114,7 @@ def signature(data):
 
 def verify(data):
     check(data['schema'] == 1 and data['inputsSha256'] == provenance(), 'Regenerate Unity 6.7 evidence')
-    check(data['ambiguous'] == 0 and set(data['inputs']) == {'SampleLab', 'Catalog', 'Levels', 'Events', 'Films', 'ContactGame', 'CompatLab'}, 'Check assemblies')
+    check(data['ambiguous'] == 0 and set(data['inputs']) == {'SampleLab', 'Catalog', 'Levels', 'Events', 'Films', 'ContactGame', 'Rigs', 'CompatLab'}, 'Check assemblies')
     for player in data['inputs'].values():
         check(player['target'] == 'StandaloneOSX' and player['unity'] == '6000.7.1f1'
               and player['assemblies'] >= player['compiled'] > 0, 'Inconsistent profiles')

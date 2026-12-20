@@ -155,6 +155,11 @@ function polyHarmonics(M,S){
             if(k==='ambientProbe')return M.copy(current.light);
             return M.copy(current[k]);
         }
+        if(k==='skybox'){
+            if(!('bakedSkybox' in current))current.bakedSkybox=setting('get_skybox');
+            current.skybox=a;
+            return;
+        }
         if(k==='ambientProbe')current.coefficients=M.copy(a);
         else if(k==='reflectionBounces')current[k]=Math.min(5,Math.max(1,a));
         else if(k==='defaultReflectionResolution'){
@@ -165,5 +170,9 @@ function polyHarmonics(M,S){
         if(k.startsWith('ambient')||k==='reflectionIntensity')update();
     }
     use(null);
-    return {empty,equal,hash,call,setting,use,get sky(){return sky},get explicitSun(){return sun()}};
+    return {empty,equal,hash,call,setting,use,get sky(){return sky},get explicitSun(){return sun()},
+        get skyFaces(){
+            if(!current?.skyFaces)return null;
+            return !('bakedSkybox' in current)||current.skybox&&current.skybox===current.bakedSkybox?current.skyFaces:null;
+        }};
 }

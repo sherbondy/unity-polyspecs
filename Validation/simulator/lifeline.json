@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.lifeline",
-  "packageSha256": "535c314619ba588584e45d21fe61f38368878a7522f7149e522da609892e8e48",
-  "scriptSha256": "f0be5ce0af9a066ab4ae0ab141433f4ea75dffe5be5f89db67939c7e01cf134b",
-  "packageBytes": 609593,
+  "packageSha256": "a912d45d8b18c219e06e6015d7586495d2e298de861891a71ce0a4d2f50cd2f0",
+  "scriptSha256": "208b1731549e91734a56b7dbdfed8631c79db88e966dd53c28c1c0f5a34231b9",
+  "packageBytes": 614023,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -24,7 +24,7 @@
     "Lifeline | 18 checks, 26 measurements PASS"
   ],
   "usage": {
-    "id": "ef1ee5c255968e195827b61bb8e75bd0e2125a58edb70c4e052ca642b94e971b",
+    "id": "0c16505bf1dcc0536f26a6c4162a684589dc8af99757ba49c4c4a1fbc1e4ef10",
     "slots": 41,
     "methods": 70,
     "bits": "////Z/v/97/3//227X8=",

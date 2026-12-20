@@ -1,5 +1,10 @@
 #include "world.hpp"
 #include <PxPhysicsAPI.h>
+#ifdef POLYSPECS_VEHICLES
+#include <vehicle/PxVehicleNoDrive.h>
+#include <vehicle/PxVehicleUpdate.h>
+#include <vehicle/PxVehicleTireFriction.h>
+#endif
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -102,7 +107,15 @@ struct Service {
         // Match the BVH34 sweep and seam rules on both SPECS and Simulator.
         params.midphaseDesc.setToDefault(PxMeshMidPhase::eBVH34);
         cooking.reset(checked(PxCreateCooking(PX_PHYSICS_VERSION,*foundation,params)));
+#ifdef POLYSPECS_VEHICLES
+        require(PxInitVehicleSDK(*physics),Allocation);
+        PxVehicleSetBasisVectors(PxVec3(0,1,0),PxVec3(0,0,1));
+        PxVehicleSetUpdateMode(PxVehicleUpdateMode::eVELOCITY_CHANGE);
+#endif
     }
+#ifdef POLYSPECS_VEHICLES
+    ~Service(){ PxCloseVehicleSDK(); }
+#endif
 };
 // A module may run several preview scenes at once. PhysX needs one
 // foundation per linked image. Serialize the last release with a new open.
@@ -211,17 +224,17 @@ struct Filter {
     struct Rule {PxU32 include,exclude;int priority;};
     std::unordered_set<std::uint64_t> ignored;
     std::unordered_map<PxU32,Rule> rules;
-    bool accepts(const PxFilterData& a,const PxFilterData& b) const {
+    bool accepts(const PxFilterData& a,const PxFilterData& b,const Rule* first=nullptr) const {
         if(!ignored.empty() && ignored.count(pairId(a.word3,b.word3)))return false;
         const bool allowed=(a.word0&b.word1)&&(b.word0&a.word1);
-        if(rules.empty())return allowed;
-        auto vote=[this](PxU32 id,PxU32 layer){
+        if(!first&&rules.empty())return allowed;
+        auto vote=[this](PxU32 id,PxU32 layer,const Rule* local=nullptr){
             auto it=rules.find(id);
-            if(it==rules.end())return std::pair<int,int>{0,0};
-            const auto& r=it->second;
+            if(!local&&it==rules.end())return std::pair<int,int>{0,0};
+            const auto& r=local?*local:it->second;
             return std::pair<int,int>{(r.exclude&layer)?-1:(r.include&layer)?1:0,r.priority};
         };
-        const auto [x,p]=vote(a.word3,b.word0);
+        const auto [x,p]=vote(a.word3,b.word0,first);
         const auto [y,q]=vote(b.word3,a.word0);
         if(x==0&&y==0)return allowed;
         if(x==0||y==0||x==y)return x+y>0;
@@ -294,6 +307,9 @@ struct Collider {
     Handle<PxShape> sample;
 };
 #include "joint.inl"
+#ifdef POLYSPECS_VEHICLES
+#include "vehicle.inl"
+#endif
 constexpr size_t maxActors=16384,maxShapes=65536,maxJoints=2048;
 }
 
@@ -543,6 +559,9 @@ struct World::State {
     std::unordered_map<PxU32,Actor> actors;
     std::unordered_map<PxU32,Collider> colliders;
     std::unordered_map<PxU32,Connection> joints;
+#ifdef POLYSPECS_VEHICLES
+    Vehicles vehicles;
+#endif
     size_t dynamics=0;
     bool improvedFriction=false;
     std::uint64_t batch=0;
@@ -643,6 +662,9 @@ struct World::State {
         require((a.body!=nullptr)==dynamic);
         if(auto* body=a.body){
             const bool kinematic=kind==2;
+#ifdef POLYSPECS_VEHICLES
+            if(kinematic)vehicles.active.erase(id);
+#endif
             if(!kinematic&&a.kinematic){
                 for(auto& [_,c]:colliders)
                     if(c.parent==id)require(!concave(c.sample->getGeometryType()),BadShape);
@@ -690,6 +712,9 @@ struct World::State {
         colliders.erase(i);
     }
     void removeActor(PxU32 id) {
+#ifdef POLYSPECS_VEHICLES
+        vehicles.active.erase(id);
+#endif
         auto it=actors.find(id);
         if(it==actors.end())return;
         for(auto i=joints.begin();i!=joints.end();){
@@ -726,6 +751,9 @@ struct World::State {
         Handle<PxShape> shape(checked(service->physics->createShape(g.geometry.any(),*mat,true,mode|PxShapeFlag::eSCENE_QUERY_SHAPE)));
         shape->userData=handle(id);
         shape->setSimulationFilterData(PxFilterData(1u<<layer,mask,ccd,id));
+#ifdef POLYSPECS_VEHICLES
+        shape->setQueryFilterData(PxFilterData(1u<<layer,mask,trigger?0:parent,id));
+#endif
         shape->setContactOffset(offset);
         shape->setLocalPose(g.pose);
         removeShape(id);
@@ -789,6 +817,9 @@ struct World::State {
         r.end();
         listener.clear();
         if(dt>0){
+#ifdef POLYSPECS_VEHICLES
+            vehicles.step(dt,gravity);
+#endif
             scene->simulate(dt);
             PxU32 error=0;
             require(scene->fetchResults(true,&error)&&!error,Simulation);
@@ -909,6 +940,17 @@ struct World::State {
             case 30:joint(r);break;
             case 31:{auto id=r.id();r.end();joints.erase(id);break;}
             case 32:jointResults(r,w);break;
+#ifdef POLYSPECS_VEHICLES
+            case 40:{
+                require(scene!=nullptr);
+                auto id=r.id();
+                vehicles.configure(r,w,*service->physics,*scene,filters,get(id),id);
+                break;
+            }
+            case 41:{auto id=r.id();r.end();vehicles.active.erase(id);break;}
+            case 42:vehicles.find(r.id()).control(r);break;
+            case 43:{auto id=r.id();r.end();vehicles.find(id).sample(w);break;}
+#endif
             default:throw Unsupported;
         }
     }

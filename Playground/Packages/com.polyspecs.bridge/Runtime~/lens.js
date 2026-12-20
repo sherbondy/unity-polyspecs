@@ -1542,20 +1542,16 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         if(!world||layoutOnly||world.loadingScene)return;
         if(display?.active()){
             data=display.pointer(data);
-            // The hand captured by the virtual stick feeds the same
-            // spatial cancel/ownership path without a scene physics query.
-            if(!bridge&&world.spatial&&world.panel?.enabled&&
-                (world.panel.steering(data.slot)||data.slot===1&&world.panel.movement)){
+            // Share the display-space path with the standalone runner.
+            // Panel captures are resolved before any scene physics query.
+            if(!bridge&&world.spatial){
                 world.spatial.update(data);
                 return;
             }
             if(!data.cancel){
-                const view=world.map[world.doc.camera]?.components.Camera;
-                if(!view)data.cancel=true;
-                else{
-                    const r=world.call('Camera','ViewportPointToRay',view,[v(data.x,data.y,0)]);
-                    data.ray=ar(r.origin).concat(ar(r.direction));
-                }
+                const r=world.cameras.screenRay(data.x,data.y);
+                if(!r)data.cancel=true;
+                else data.ray=ar(r.origin).concat(ar(r.direction));
             }
         }
         if(!data.cancel&&data.ray&&!data.point){

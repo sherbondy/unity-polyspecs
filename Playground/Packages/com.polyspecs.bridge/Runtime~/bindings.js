@@ -752,7 +752,7 @@ function polyBindings(M,S) {
             if(x===n.terrain)S.terrain.show(x);
             if(x.$type==='U2D.Animation.SpriteSkin')S.visual.bindSprite(n);
             if(!a&&S.interaction)S.interaction.deactivate(n,x);
-            if((x===n.player||n.onScreen?.includes(x)||x===n.uiModule)&&S.actions)S.actions.activate(n);
+            if((x===n.player||x===n.playerManager||n.onScreen?.includes(x)||x===n.uiModule)&&S.actions)S.actions.activate(n);
             S.activate(n,null,x);
         }
     }
@@ -1900,6 +1900,10 @@ function polyBindings(M,S) {
             x[field]=a;return;
         }
         if(type.endsWith('Effector2D')||type==='ConstantForce2D')return S.physics.planar.fields.call(x,name,a);
+        if(type==='WheelHit'||type==='WheelFrictionCurve'){
+            if(name.startsWith('set_')){x[name.slice(4)]=copy(a);return}
+            return copy(x[name.slice(4)]);
+        }
         if(type.endsWith('Joint')&&x?.$joint3D)return S.physics.joints3D.call(x,name,a);
         if(type.endsWith('Joint2D'))return S.physics.planar.joints.call(x,name,a);
         if((type==='Rigidbody'||type==='Rigidbody2D')&&doc.physicsVersion>=67&&!active(n)){
@@ -2274,8 +2278,9 @@ function polyBindings(M,S) {
                 case 'set_center':case 'set_offset':raw.center=v3(a);if(raw.autoTiling)S.slices?.retile(n,raw);if(raw.merged||raw.bodyPaths)S.composites?.changed(raw);return;
                 case 'get_size':return vecOut(raw.size);
                 case 'set_size':raw.size=v3(a);if(raw.autoTiling)S.slices?.retile(n,raw);if(raw.merged)S.composites?.changed(raw);return;
-                case 'get_radius':return raw.size[lateral]*.5;
+                case 'get_radius':return x.$wheel?raw.radius:raw.size[lateral]*.5;
                 case 'set_radius':
+                    if(x.$wheel)return S.physics.wheels.call(x,name,a);
                     for(const k of ['x','y','z'])if(k!==long||raw.sphere)raw.size[k]=a*2;
                     if(raw.merged)S.composites?.changed(raw);
                     return;
@@ -2289,7 +2294,9 @@ function polyBindings(M,S) {
                     else if(raw.merged)S.composites?.changed(raw);
                     return;
                 }
-                default:if(raw.paths&&type!=='Component'&&type!=='Object'&&type!=='Behaviour')return polyPathMember(S,raw,name,a,b,second);
+                default:
+                    if(type==='WheelCollider')return S.physics.wheels.call(x,name,a,b,c);
+                    if(raw.paths&&type!=='Component'&&type!=='Object'&&type!=='Behaviour')return polyPathMember(S,raw,name,a,b,second);
             }
         }
         if(!n&&type!=='Material'&&name.startsWith('get_'))return copy(x[name.slice(4)]);
@@ -2404,6 +2411,13 @@ function polyBindings(M,S) {
                 if(generic==='TrailRenderer')return S.trails.create(n);
                 if(generic==='Light')return S.addLight(n);
                 if(generic==='AI.NavMeshAgent'||generic==='AI.NavMeshObstacle')return S.nav.create(n,generic);
+                if(generic==='InputSystem.PlayerInputManager'){
+                    const manager=S.actions.players.manager;
+                    const component=manager.attach(n);
+                    manager.hydrate(n);
+                    S.actions.activate(n);
+                    return component;
+                }
                 if(generic==='InputSystem.PlayerInput')return S.actions.addPlayer(n);
                 if(generic==='Animator'||generic==='Animation')return S.animation.addAnimator(n,generic==='Animation');
                 if(generic==='XR.Interaction.Toolkit.Locomotion.Comfort.TunnelingVignetteController')return S.comfort.add(n);

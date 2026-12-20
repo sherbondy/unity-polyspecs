@@ -14,6 +14,7 @@ import './atlas.js';
 import './port.js';
 import './cloth.js';
 import './rally.js';
+import './camera-lab.js';
 const $=(s,root=document)=>root.querySelector(s);
 const $$=(s,root=document)=>Array.from(root.querySelectorAll(s));
 const show=d=>{if(!d.open)d.showModal()};

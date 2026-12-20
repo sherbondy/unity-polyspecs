@@ -28,7 +28,7 @@ namespace PolySpecs.Editor
             {54,typeof(Rigidbody)},{59,typeof(HingeJoint)},{64,typeof(MeshCollider)},
             {65,typeof(BoxCollider)},{135,typeof(SphereCollider)},{136,typeof(CapsuleCollider)},
             {138,typeof(FixedJoint)},{143,typeof(CharacterController)},{144,typeof(CharacterJoint)},
-            {145,typeof(SpringJoint)},{153,typeof(ConfigurableJoint)},{154,typeof(TerrainCollider)}
+            {145,typeof(SpringJoint)},{146,typeof(WheelCollider)},{153,typeof(ConfigurableJoint)},{154,typeof(TerrainCollider)}
         };
         // Read the same class IDs in text scenes and binary player levels.
         // A component outside these families is never a 3D registration.

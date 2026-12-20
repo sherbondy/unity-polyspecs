@@ -238,6 +238,10 @@ namespace PolySpecs.Editor
                 case JointLimits item1:
                     item=new JObject{{"min",item1.min},{"max",item1.max},{"bounciness",item1.bounciness},{"bounceMinVelocity",item1.bounceMinVelocity},{"contactDistance",item1.contactDistance}};
                     break;
+                case WheelFrictionCurve tire:
+                    item=new JObject{{"extremumSlip",tire.extremumSlip},{"extremumValue",tire.extremumValue},
+                        {"asymptoteSlip",tire.asymptoteSlip},{"asymptoteValue",tire.asymptoteValue},{"stiffness",tire.stiffness}};
+                    break;
                 case JointSpring item2:
                     item=new JObject{{"spring",item2.spring},{"damper",item2.damper},{"targetPosition",item2.targetPosition}};
                     break;

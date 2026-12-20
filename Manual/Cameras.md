@@ -2,6 +2,8 @@
 
 Show another view of the game inside a monitor, mirror or photo album. Keep the camera that draws the game screen separate from the one that supplies its image. Both cameras see Unity objects. These APIs cannot capture the wearer’s surroundings.
 
+For two views on the same game screen, see [split screens and camera depth](Multiplayer.md#compare-camera-views). For a separate feed, follow the texture example below.
+
 ## Play Field Notes
 
 Choose a bird with a click, tap or Enter. When **Shutter** lights up, take a portrait. Watch the live camera return to the forest while the picture stays still. Capture all three birds, then choose **Again**.

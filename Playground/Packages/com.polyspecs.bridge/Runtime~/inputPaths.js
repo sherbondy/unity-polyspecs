@@ -479,18 +479,21 @@ function polyInputPaths(M,S,h){
         return typeof path==='string'&&(path.includes('*')||path.includes('#(')||
             path.includes('/<')||path.includes('/{')||/^<[^>]+>\{(?!LeftHand\}|RightHand\})/i.test(path));
     }
-    function expand(path){
+    function expand(path,allowed){
         // Ordinary hand, panel and unpaired keyboard paths retain their
         // existing projections. Wildcard expressions resolve when an
         // action is enabled and when its device or usage set changes.
         if(!variable(path)&&!h.multiple?.(path))return null;
         const keys=[];
+        // A layout can match several devices. Apply the collection's device
+        // list before turning control paths into independent bindings.
         for(const d of h.devices()){
+            if(allowed&&!allowed.includes(d))continue;
             for(const hit of find(d,path,0,false,true)){
                 if(!hit.$device)keys.push(hit.path);
             }
         }
-        if(!keys.length&&/^\*\/\{(Submit|Cancel)\}$/i.test(path))return null;
+        if(!allowed&&!keys.length&&/^\*\/\{(Submit|Cancel)\}$/i.test(path))return null;
         return keys;
     }
     function depends(path,device,usageOnly){
@@ -512,5 +515,5 @@ function polyInputPaths(M,S,h){
         }
         return root.leaves;
     }
-    return {call,pass,bindingPath,expand,depends,block,owner,children,leaves,roots:d=>tree(d).children,instance,valueType:c=>description(c)?.row[11]};
+    return {call,pass,bindingPath,expand,depends,block,owner,children,leaves,isButton:c=>!!(description(c)?.row[9]&8),roots:d=>tree(d).children,instance,valueType:c=>description(c)?.row[11]};
 }

@@ -500,24 +500,24 @@ namespace PolySpecs.Editor
                 hooks[key]=Id(method);
             }
         }
-        internal bool SupportsListener(MethodInfo m)
+        // A persistent listener is a serialized method group. Bind it to
+        // the same forwarder used by a C# delegate. This preserves the
+        // overload, pulls in required modules and applies TranslateCall's
+        // diagnostics to the actual signature, even with no ordinary caller.
+        internal bool TryRegisterListener(MethodInfo method,out int index)
         {
-            // A persistent listener is an instance method with zero or one
-            // argument. Use the same binding allowlist as direct C# calls.
-            var type=TypeKey(m.DeclaringType);
-            if(m.IsStatic||m.ReturnType!=typeof(void)||m.IsGenericMethod||
-                !bindings.TryGetValue(type,out var members)||!members.Split(' ').Contains(m.Name))return false;
-            var p=m.GetParameters();
-            if(p.Length>1||p.Any(a=>a.ParameterType.IsByRef))return false;
-            if(type=="AudioSource"&&m.Name=="Play"&&p.Length!=0)return false;
-            if(type=="Animator"&&m.Name=="Play"&&p.Length==0)return false;
-            return type=="GameObject"&&m.Name=="SetActive"||
-                (type=="Transform"||type=="RectTransform")||
-                type=="Behaviour"&&m.Name=="set_enabled"||
-                type=="Renderer"||type=="ParticleSystem"||type=="Collider"||type=="Collider2D"||type=="AudioSource"||
-                type=="TextMesh"||type=="Animator"||type.StartsWith("UI.",StringComparison.Ordinal)||
-                type=="XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationAnchor"&&m.Name=="RequestTeleport"||
-                type.StartsWith("XR.Interaction.Toolkit.Interactors.",StringComparison.Ordinal);
+            index=-1;
+            if(!method.IsPublic||method.ReturnType!=typeof(void)||method.IsGenericMethod||
+                method.ContainsGenericParameters||method.IsAbstract)return false;
+            var player=(MethodInfo)PlayerMethod(method);
+            var parameters=player.GetParameters();
+            if(parameters.Length>4||parameters.Any(p=>p.ParameterType.IsByRef||
+                p.ParameterType.IsByRefLike||p.ParameterType.IsPointer))return false;
+            if(!bindings.TryGetValue(TypeKey(player.DeclaringType),out var members)||
+                !members.Split(' ').Contains(player.Name))return false;
+            forwarded.Add(player);
+            index=Id(player);
+            return true;
         }
         internal bool IsGameMethod(MethodInfo method)=>scripts.Contains(method.DeclaringType.Assembly);
         internal int RegisterCallback(MethodInfo m)
@@ -2030,6 +2030,8 @@ namespace PolySpecs.Editor
                 type=="InputSystem.InputActionSetupExtensions"||
                 type.StartsWith("InputSystem.InputActionSetupExtensions+",StringComparison.Ordinal))
                 UsesActionSetup=true;
+            if(type.StartsWith("InputSystem.PlayerInputManager",StringComparison.Ordinal))RequirePlayerManager();
+            if(type=="InputSystem.Users.InputUser"&&name.Contains("UnpairedDevice"))RequireUnpairedEvents();
             if(type.StartsWith("InputSystem.PlayerInput",StringComparison.Ordinal))
                 UsesPlayers=UsesInputUsers=UsesBindingDetails=UsesCollections=true;
             if(type=="InputSystem.InputSystem"&&name=="get_actions")UsesProjectActions=true;

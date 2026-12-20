@@ -97,3 +97,54 @@ test('Flex distributes remaining width after max and min freezes for growth and 
     assert.deepEqual(widths(),[12,24,12]);
     assert.equal(resolved(fields[1],'minWidth').value,24);
 });
+
+test('an initially hidden menu inherits visibility, keeps geometry and overrides only explicit descendants',()=>{
+    const {shelf,call,pick,tick,resolved,set}=panel([
+        {name:'Close',type:'UIElements.Button',rect:[0,0,35,24],focusable:true},
+        {name:'Always',type:'UIElements.Button',rect:[42,0,32,24],visibility:0},
+        {name:'Never',type:'UIElements.Button',rect:[85,0,32,24],visibility:1}
+    ],{visibility:1});
+    const [close,always,never]=shelf.children;
+    const shown=e=>call('VisualElement','get_visible',e);
+    const show=(e,on)=>call('VisualElement','set_visible',e,on);
+    assert.equal(shown(close),0);
+    assert.equal(close.bounds.width,35);
+    assert.equal(close.node.visible,false);
+    assert.equal(pick(25,24).name,'Surface');
+    assert.equal(pick(64,24),always);
+    assert.equal(pick(105,24).name,'Surface');
+    assert.equal(resolved(close,'visibility'),1);
+    show(shelf,true);
+    assert.equal(shown(close),1);
+    tick();
+    assert.equal(pick(25,24),close);
+    assert.equal(close.node.visible,true);
+    assert.equal(shown(never),0);
+    assert.equal(pick(105,24),shelf);
+    show(close,true);
+    show(shelf,false);
+    tick();assert.equal(pick(25,24),close);
+    set(shelf,'display',1);
+    tick();assert.equal(pick(25,24).name,'Surface');
+    set(shelf,'display',0);
+    tick();assert.equal(pick(25,24),close);
+});
+
+test('a displayed button follows its new parent and loses focus when inherited visibility changes',()=>{
+    const {shelf,panel:root,call,pick,tick}=panel([
+        {name:'Mode',type:'UIElements.Button',rect:[5,5,45,24],tabIndex:0,focusable:true}
+    ]);
+    const button=shelf.children[0];
+    const show=(e,on)=>call('VisualElement','set_visible',e,on);
+    call('VisualElement','Focus',button);
+    assert.equal(button.panel.focus?.focusedElement,button);
+    show(shelf,false);tick();
+    assert.equal(button.panel.focus?.focusedElement,null);
+    call('VisualElement','Focus',button);
+    assert.equal(button.panel.focus?.focusedElement,null);
+    call('VisualElement','Add',root,button);
+    tick();
+    assert.equal(call('VisualElement','get_visible',button),1);
+    assert.equal(button.node.visible,true);
+    assert.equal(pick(button.bounds.x+5,button.bounds.y+5),button);
+});

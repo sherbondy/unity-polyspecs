@@ -3,12 +3,12 @@ import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-test('the Unity 6.7 method inventory uses signed replays from all seven profiles, independently of the 6.2 profile',()=>{
+test('the Unity 6.7 method inventory uses signed replays from all eight profiles, independently of the 6.2 profile',()=>{
     execFileSync('python3',['-B','tools/binding-evidence67.py']);
     const raw=readFileSync('Validation/bindings67.json','utf8');
     assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
     const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
-    assert.equal(Object.keys(latest.programs).length,232);
+    assert.equal(Object.keys(latest.programs).length,258);
     assert.equal(latest.inputs.SampleLab.unity,'6000.7.1f1');
     assert.equal(latest.inputs.Catalog.unity,'6000.7.1f1');
     const addresses=latest.bindingUsage['AddressableAssets.Addressables'];
@@ -18,6 +18,9 @@ test('the Unity 6.7 method inventory uses signed replays from all seven profiles
     assert.equal(latest.inputs.Events.unity,'6000.7.1f1');
     assert.equal(latest.inputs.Films.unity,'6000.7.1f1');
     assert.equal(latest.inputs.ContactGame.unity,'6000.7.1f1');
+    assert.equal(latest.inputs.Rigs.unity,'6000.7.1f1');
+    for(const member of ['GetGroundHit','GetWorldPose','set_motorTorque','set_brakeTorque','set_steerAngle'])
+        assert.ok(latest.bindingUsage.WheelCollider.members[member][2]>0,member);
     for(const member of ['get_current','get_tip','get_eraser','get_secondBarrelButton'])
         assert.ok(latest.bindingUsage['InputSystem.Pen'].members[member][2]>0,member);
     for(const member of ['get_primaryTouch','get_touches'])
@@ -39,7 +42,7 @@ test('the Unity 6.7 method inventory uses signed replays from all seven profiles
     assert.deepEqual(previous.bindingUsage[name].totals,[85,85,85]);
     assert.deepEqual(latest.bindingUsage['InputSystem.UI.ExtendedPointerEventData'].members.get_uiToolkitPointerId,[1,1,1]);
     assert(latest.bindingUsage.Vector3.totals[2]<latest.bindingUsage.Vector3.totals[0]);
-    for(const label of ['pointerowners','protocol','shelf','stockroom','landfall','lookout','lifeline','playback','recorder','reel','projector','contact','digitizer','transport-requests','ui-selection','cockpit','interactionqueue']){
+    for(const label of ['pointerowners','protocol','shelf','stockroom','landfall','lookout','lifeline','playback','recorder','reel','projector','contact','digitizer','windows','sky','axle','crew','drive','magnets','cameras00','cameras19','transport-requests','ui-selection','cockpit','interactionqueue']){
         const proof=JSON.parse(readFileSync('Validation/simulator/'+label+'.json'));
         assert.equal(latest.programs[label].packageSha256,proof.packageSha256);
     }

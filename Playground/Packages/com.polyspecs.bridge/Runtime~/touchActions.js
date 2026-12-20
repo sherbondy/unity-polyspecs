@@ -12,7 +12,8 @@ function polyTouchActions(M,S,pipeline,phases,control,read,magnitude){
         if(!match)return;
         const field=match[2]?.toLowerCase();
         const entries=[];
-        for(const path of pipeline.expand(b.path)){
+        if(S.actions?.bindings&&!S.actions.bindings.accepts(action,b))return;
+        for(const path of pipeline.expand(b.path,action)){
             const c=control(path,action);
             entries.push({c,index:Number(c.name[5]),interactions:[],value:field?read(c,action):null});
         }

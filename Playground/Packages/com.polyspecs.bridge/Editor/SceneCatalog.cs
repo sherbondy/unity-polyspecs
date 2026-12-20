@@ -97,6 +97,19 @@ namespace PolySpecs.Editor
                 .OrderByDescending(c=>!c.targetTexture).ThenByDescending(c=>c.CompareTag("MainCamera")).ThenByDescending(c=>c.depth);
             sceneCameras[scene]=cameras.FirstOrDefault();
         }
+        // A camera filling half the height reports twice the display
+        // aspect. Only the projection uses that ratio, never the panel,
+        // screen layout or input. Preserve an explicitly authored lens.
+        float ProjectionAspect(Camera camera,PolyVolume spatial)
+        {
+            if(spatial||camera.targetTexture||!options.gameView&&!camera.orthographic&&
+               !(camera.TryGetComponent<PolyScreen>(out var panel)&&panel.isActiveAndEnabled))return camera.aspect;
+            var rect=camera.rect;
+            if(rect.width<=0||rect.height<=0)return camera.aspect;
+            if(camera.pixelRect.height>0&&Mathf.Abs(camera.aspect-camera.pixelRect.width/camera.pixelRect.height)>.0001f)
+                return camera.aspect;
+            return ScreenAspect(camera,spatial)*rect.width/rect.height;
+        }
         float ScreenAspect(Camera source,PolyVolume spatial=null)
         {
             float fallback=source?source.aspect:1.5f;
@@ -109,7 +122,11 @@ namespace PolySpecs.Editor
             // Batch Editor cameras inherit a placeholder Game view. Preserve an
             // explicit camera ratio, otherwise use the project's player shape.
             var view=Screen.width/(float)Mathf.Max(1,Screen.height);
-            if(source&&Mathf.Abs(fallback-view)>.001f)return fallback;
+            if(source){
+                var rect=source.rect;
+                if(rect.width!=1||rect.height!=1)fallback=view;
+                else if(Mathf.Abs(fallback-view)>.001f)return fallback;
+            }
             if(!source&&!options.gameView&&!sceneCameras.Values.Any(cam=>cam&&cam.orthographic))return fallback;
             int w=PlayerSettings.defaultScreenWidth,h=PlayerSettings.defaultScreenHeight;
             return w>0&&h>0?Mathf.Clamp(w/(float)h,.1f,10f):fallback;

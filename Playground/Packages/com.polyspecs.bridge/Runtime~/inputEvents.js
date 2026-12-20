@@ -261,6 +261,11 @@ function polyInputEvents(M,S,h){
         try{
             notify('onEvent',pointer(e),d);
             if(!present(d))return false;
+            if(h.users?.waiting()&&state.payload(e)){
+                const ptr=pointer(e);
+                h.users.activity(d,ptr,()=>inEvent(controlsInEvent(ptr,2,d,.0001)));
+                if(!present(d))return false;
+            }
             if(e.type===P.code('TEXT')){
                 if(d.layout==='Keyboard'&&e.payload.length===4){
                     const ch=new DataView(e.payload.buffer,e.payload.byteOffset).getUint32(0,true);
@@ -545,7 +550,7 @@ function polyInputEvents(M,S,h){
                 });
                 continue;
             }
-            if(!listeners.onEvent&&!listeners.onChange&&!d.state&&!monitors.length)continue;
+            if(!listeners.onEvent&&!listeners.onChange&&!d.state&&!monitors.length&&!h.users?.waiting())continue;
             const packet=hardwarePacket(d);
             if(!packet)continue;
             const previous=hardwareSamples.get(d),next=packet.payload;

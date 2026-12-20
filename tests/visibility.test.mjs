@@ -345,3 +345,25 @@ test('Panel distance, renderer lists and command-only views exclude only fully h
     s.doc.captureLayer=0;prepare();
     assert(!n[3].culled&&!n[4].culled);
 });
+
+test('URP batching follows the configured level before rendering and after an asset change',()=>{
+    const pipeline='Rendering.Universal.UniversalRenderPipelineAsset';
+    const quality={names:['Portable','Main'],index:1,defaultPipeline:1,batch:false,
+        levels:[{pipeline:0},{pipeline:-1}],pipelines:[
+            {name:'Portable',type:pipeline,useSRPBatcher:false},
+            {name:'Standard',type:pipeline,useSRPBatcher:true}]};
+    const s=polyScene({v:1,origin:[0,0,0],rotation:[0,0,0,1],scale:100,nodes:[],host:{quality}},[]);
+    const graphics=(key,...args)=>s.call('Rendering.GraphicsSettings',key,null,args);
+    const current=()=>graphics('get_useScriptableRenderPipelineBatching');
+    const level=i=>s.call('QualitySettings','SetQualityLevel',null,[i]);
+    const standard=graphics('get_currentRenderPipeline');
+    assert.equal(current(),1);
+    level(0);assert.equal(current(),0);
+    s.call(pipeline,'set_useSRPBatcher',standard,[0]);
+    level(1);assert.equal(current(),0);
+    s.call(pipeline,'set_useSRPBatcher',standard,[1]);
+    assert.equal(current(),1);
+    graphics('set_useScriptableRenderPipelineBatching',0);
+    assert.equal(current(),0);
+    level(0);level(1);assert.equal(current(),1);
+});

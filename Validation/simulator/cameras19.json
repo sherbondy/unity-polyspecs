@@ -1,0 +1,289 @@
+{
+  "label": "cameras19",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.cameras19",
+  "packageSha256": "4babf90ac660e0b404ee4849641c4df48f07a025670ad6642012b321c3c2a635",
+  "scriptSha256": "ad4aabd66214a03c10a01ae7fd5976c4a45d83941f554e55e1616eda431473e2",
+  "packageBytes": 3554734,
+  "signatureVerified": true,
+  "meshCount": 5,
+  "triangles": 1950,
+  "textures": 33,
+  "nativeBytes": 2202632,
+  "objects": 42,
+  "scripts": 16,
+  "methods": 960,
+  "diagnostics": [
+    "PS146",
+    "PS422",
+    "PS180",
+    "PS340",
+    "PS329",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Split Screen Multiplayer ready | 42 objects | 3 meshes | 960 methods | NDK | PhysX 4.1.2 | 11 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 53 objects",
+    "Course | 60 frames captured"
+  ],
+  "usage": {
+    "id": "ef935cf78de11c25065b4be3a0fcf112b86fc0ae805671376cf89b146bdbc7ac",
+    "slots": 1157,
+    "methods": 960,
+    "bits": "v//9/w//A///v/2A7z//puTQ/s//////8f8/////HX8bLPj4+dPeSw7AAMCDP7j/IQBIgP8D9Lr4BwB8fv/LOzL835/ggT80P/7/wh+AOwAAAAAAAAAAAAAAAAAABgAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYN7tRiKc31WfP/6HRPju/9w/ZYAX+uQ7DOK+hwb8Tn7sCQD/D875/wH/03n4/+cPYP7x/wAP4D8AAACABwAAAAAAAAAAgDwAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+    "siteDeclarations": 1157,
+    "reached": 408,
+    "emittedMethods": 960,
+    "entered": 272,
+    "enteredPublicDeclarations": 117
+  },
+  "comparison": {
+    "sources": {
+      "camera-projects.json": "ca28f311a1d5b2fa17ffac4e0a80bd89d7ba313b7d51ac95b5b981f3c32d2aff",
+      "Editor/CameraTrials.cs": "40f9f70f41fb00e889d63c5ac82816c732447bf992d6934768f7257f92e75503",
+      "Interop/CourseTrace.js": "54998d7a49b5308d6bc259f093ec17f758c15caa2e9a4448ca54a9d4e42c3829",
+      "PlayMode/CourseChecks.cs": "7981384e5ec8ba1b5aad33d8aa555bec6526601e901c81ba88faaf24ad2855da",
+      "PlayMode/PolySpecs.CrewTests.asmdef": "91efa3b8bec5fd6828c57c4d49e3a9f327ca97cda7134e869f597a34f3c8b8b9"
+    },
+    "scene": "Assets/Samples/Cinemachine/6.7.0/Input System Samples/Split Screen Multiplayer/Split Screen Multiplayer.unity",
+    "reference": [
+      {
+        "frame": 2,
+        "views": [
+          {
+            "name": "Lobby main camera",
+            "channels": 1,
+            "active": "Lobby camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60.000003814697266,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.3333333730697632,
+            "position": {
+              "x": 4.883657455444336,
+              "y": 2.25,
+              "z": -3.9983081817626953
+            },
+            "rotation": {
+              "x": 0.25337451696395874,
+              "y": 0.014069193042814732,
+              "z": -0.003685440169647336,
+              "w": 0.9672589898109436
+            }
+          }
+        ]
+      },
+      {
+        "frame": 30,
+        "views": [
+          {
+            "name": "Lobby main camera",
+            "channels": 1,
+            "active": "Lobby camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60.000003814697266,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.3333333730697632,
+            "position": {
+              "x": 4.236760139465332,
+              "y": 2.25,
+              "z": -3.926509380340576
+            },
+            "rotation": {
+              "x": 0.25223466753959656,
+              "y": 0.09271746873855591,
+              "z": -0.02428743802011013,
+              "w": 0.9629077315330505
+            }
+          }
+        ]
+      },
+      {
+        "frame": 60,
+        "views": [
+          {
+            "name": "Lobby main camera",
+            "channels": 1,
+            "active": "Lobby camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60.000003814697266,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.3333333730697632,
+            "position": {
+              "x": 3.5665245056152344,
+              "y": 2.25,
+              "z": -3.7343220710754395
+            },
+            "rotation": {
+              "x": 0.2491580992937088,
+              "y": 0.17628759145736694,
+              "z": -0.046178728342056274,
+              "w": 0.9511626958847046
+            }
+          }
+        ]
+      }
+    ],
+    "simulator": [
+      {
+        "frame": 2,
+        "views": [
+          {
+            "name": "Lobby main camera",
+            "channels": 1,
+            "active": "Lobby camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60.000003814697266,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 4.883657455444336,
+              "y": 2.25,
+              "z": -3.9983081817626953
+            },
+            "rotation": {
+              "x": 0.25337451696395874,
+              "y": 0.014069193042814732,
+              "z": -0.003685440169647336,
+              "w": 0.9672589898109436
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 24,
+          "max": 226.33333333333334,
+          "light": 11309.666666666664,
+          "opaque": 144
+        }
+      },
+      {
+        "frame": 30,
+        "views": [
+          {
+            "name": "Lobby main camera",
+            "channels": 1,
+            "active": "Lobby camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60.000003814697266,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 4.236760139465332,
+              "y": 2.25,
+              "z": -3.926509380340576
+            },
+            "rotation": {
+              "x": 0.25223466753959656,
+              "y": 0.09271746873855591,
+              "z": -0.02428743802011013,
+              "w": 0.9629077315330505
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 23.666666666666668,
+          "max": 226.66666666666666,
+          "light": 10690.66666666666,
+          "opaque": 144
+        }
+      },
+      {
+        "frame": 60,
+        "views": [
+          {
+            "name": "Lobby main camera",
+            "channels": 1,
+            "active": "Lobby camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60.000003814697266,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 3.5665245056152344,
+              "y": 2.25,
+              "z": -3.7343220710754395
+            },
+            "rotation": {
+              "x": 0.2491580992937088,
+              "y": 0.17628759145736694,
+              "z": -0.046178728342056274,
+              "w": 0.9511626958847046
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 23.666666666666668,
+          "max": 229.33333333333334,
+          "light": 10517.999999999995,
+          "opaque": 144
+        }
+      }
+    ],
+    "results": {
+      "views": 3,
+      "selection": 3,
+      "matched": 3,
+      "peaks": {
+        "metres": 0,
+        "degrees": 0,
+        "size": 0,
+        "fov": 0,
+        "clip": 0,
+        "aspect": 3.069763110374879e-9,
+        "viewport": 0
+      }
+    }
+  }
+}

@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "a0f33bd2612bed9fe3fb9ab01569e12489236a5a33f3cd4eddc9ff0ae0c0f877",
+  "sourcesSha256": "c475d31bd941633883f7a2c91f2cb0f2bb55a489d7023941f8f07727b679aa5d",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 11387,
-      "matchingNameUnused": 9427
+      "matchingName": 11449,
+      "matchingNameUnused": 9489
     },
     "Unity packages": {
       "methods": 35861,
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 13806,
-      "matchingNameUnused": 13419
+      "matchingName": 13843,
+      "matchingNameUnused": 13456
     },
     ".NET": {
       "methods": 24194,
@@ -24140,6 +24140,183 @@
         ]
       }
     },
+    "InputSystem.PlayerInputManager": {
+      "totals": [
+        30,
+        0,
+        0
+      ],
+      "members": {
+        "DisableJoining": [
+          1,
+          0,
+          0
+        ],
+        "EnableJoining": [
+          1,
+          0,
+          0
+        ],
+        "JoinPlayer": [
+          2,
+          0,
+          0
+        ],
+        "JoinPlayerFromAction": [
+          1,
+          0,
+          0
+        ],
+        "JoinPlayerFromActionIfNotAlreadyJoined": [
+          1,
+          0,
+          0
+        ],
+        "add_onPlayerJoined": [
+          1,
+          0,
+          0
+        ],
+        "add_onPlayerLeft": [
+          1,
+          0,
+          0
+        ],
+        "get_fixedNumberOfSplitScreens": [
+          1,
+          0,
+          0
+        ],
+        "get_instance": [
+          1,
+          0,
+          0
+        ],
+        "get_joinAction": [
+          1,
+          0,
+          0
+        ],
+        "get_joinBehavior": [
+          1,
+          0,
+          0
+        ],
+        "get_joiningEnabled": [
+          1,
+          0,
+          0
+        ],
+        "get_maintainAspectRatioInSplitScreen": [
+          1,
+          0,
+          0
+        ],
+        "get_maxPlayerCount": [
+          1,
+          0,
+          0
+        ],
+        "get_notificationBehavior": [
+          1,
+          0,
+          0
+        ],
+        "get_playerCount": [
+          1,
+          0,
+          0
+        ],
+        "get_playerJoinedEvent": [
+          1,
+          0,
+          0
+        ],
+        "get_playerLeftEvent": [
+          1,
+          0,
+          0
+        ],
+        "get_playerPrefab": [
+          1,
+          0,
+          0
+        ],
+        "get_splitScreen": [
+          1,
+          0,
+          0
+        ],
+        "get_splitScreenArea": [
+          1,
+          0,
+          0
+        ],
+        "remove_onPlayerJoined": [
+          1,
+          0,
+          0
+        ],
+        "remove_onPlayerLeft": [
+          1,
+          0,
+          0
+        ],
+        "set_joinAction": [
+          1,
+          0,
+          0
+        ],
+        "set_joinBehavior": [
+          1,
+          0,
+          0
+        ],
+        "set_notificationBehavior": [
+          1,
+          0,
+          0
+        ],
+        "set_playerPrefab": [
+          1,
+          0,
+          0
+        ],
+        "set_splitScreen": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.PlayerInputManager+PlayerJoinedEvent": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.PlayerInputManager+PlayerLeftEvent": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "InputSystem.Pointer": {
       "totals": [
         9,
@@ -24637,6 +24814,16 @@
           0,
           0
         ],
+        "add_onPrefilterUnpairedDeviceActivity": [
+          1,
+          0,
+          0
+        ],
+        "add_onUnpairedDeviceUsed": [
+          1,
+          0,
+          0
+        ],
         "get_actions": [
           1,
           0,
@@ -24668,6 +24855,11 @@
           0
         ],
         "get_index": [
+          1,
+          0,
+          0
+        ],
+        "get_listenForUnpairedDeviceActivity": [
           1,
           0,
           0
@@ -24713,6 +24905,21 @@
           0
         ],
         "remove_onChange": [
+          1,
+          0,
+          0
+        ],
+        "remove_onPrefilterUnpairedDeviceActivity": [
+          1,
+          0,
+          0
+        ],
+        "remove_onUnpairedDeviceUsed": [
+          1,
+          0,
+          0
+        ],
+        "set_listenForUnpairedDeviceActivity": [
           1,
           0,
           0
@@ -108417,6 +108624,343 @@
       "members": {
         ".ctor": [
           2,
+          0,
+          0
+        ]
+      }
+    },
+    "WheelCollider": {
+      "totals": [
+        37,
+        0,
+        0
+      ],
+      "members": {
+        "ConfigureVehicleSubsteps": [
+          1,
+          0,
+          0
+        ],
+        "GetGroundHit": [
+          1,
+          0,
+          0
+        ],
+        "GetWorldPose": [
+          1,
+          0,
+          0
+        ],
+        "ResetSprungMasses": [
+          1,
+          0,
+          0
+        ],
+        "get_brakeTorque": [
+          1,
+          0,
+          0
+        ],
+        "get_center": [
+          1,
+          0,
+          0
+        ],
+        "get_forceAppPointDistance": [
+          1,
+          0,
+          0
+        ],
+        "get_forwardFriction": [
+          1,
+          0,
+          0
+        ],
+        "get_isGrounded": [
+          1,
+          0,
+          0
+        ],
+        "get_mass": [
+          1,
+          0,
+          0
+        ],
+        "get_motorTorque": [
+          1,
+          0,
+          0
+        ],
+        "get_radius": [
+          1,
+          0,
+          0
+        ],
+        "get_rotationSpeed": [
+          1,
+          0,
+          0
+        ],
+        "get_rpm": [
+          1,
+          0,
+          0
+        ],
+        "get_sidewaysFriction": [
+          1,
+          0,
+          0
+        ],
+        "get_sprungMass": [
+          1,
+          0,
+          0
+        ],
+        "get_steerAngle": [
+          1,
+          0,
+          0
+        ],
+        "get_suspensionDistance": [
+          1,
+          0,
+          0
+        ],
+        "get_suspensionExpansionLimited": [
+          1,
+          0,
+          0
+        ],
+        "get_suspensionSpring": [
+          1,
+          0,
+          0
+        ],
+        "get_wheelDampingRate": [
+          1,
+          0,
+          0
+        ],
+        "set_brakeTorque": [
+          1,
+          0,
+          0
+        ],
+        "set_center": [
+          1,
+          0,
+          0
+        ],
+        "set_forceAppPointDistance": [
+          1,
+          0,
+          0
+        ],
+        "set_forwardFriction": [
+          1,
+          0,
+          0
+        ],
+        "set_mass": [
+          1,
+          0,
+          0
+        ],
+        "set_motorTorque": [
+          1,
+          0,
+          0
+        ],
+        "set_radius": [
+          1,
+          0,
+          0
+        ],
+        "set_rotationSpeed": [
+          1,
+          0,
+          0
+        ],
+        "set_sidewaysFriction": [
+          1,
+          0,
+          0
+        ],
+        "set_sprungMass": [
+          1,
+          0,
+          0
+        ],
+        "set_steerAngle": [
+          1,
+          0,
+          0
+        ],
+        "set_suspensionDistance": [
+          1,
+          0,
+          0
+        ],
+        "set_suspensionExpansionLimited": [
+          1,
+          0,
+          0
+        ],
+        "set_suspensionSpring": [
+          1,
+          0,
+          0
+        ],
+        "set_wheelDampingRate": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "WheelFrictionCurve": {
+      "totals": [
+        10,
+        0,
+        0
+      ],
+      "members": {
+        "get_asymptoteSlip": [
+          1,
+          0,
+          0
+        ],
+        "get_asymptoteValue": [
+          1,
+          0,
+          0
+        ],
+        "get_extremumSlip": [
+          1,
+          0,
+          0
+        ],
+        "get_extremumValue": [
+          1,
+          0,
+          0
+        ],
+        "get_stiffness": [
+          1,
+          0,
+          0
+        ],
+        "set_asymptoteSlip": [
+          1,
+          0,
+          0
+        ],
+        "set_asymptoteValue": [
+          1,
+          0,
+          0
+        ],
+        "set_extremumSlip": [
+          1,
+          0,
+          0
+        ],
+        "set_extremumValue": [
+          1,
+          0,
+          0
+        ],
+        "set_stiffness": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "WheelHit": {
+      "totals": [
+        16,
+        0,
+        0
+      ],
+      "members": {
+        "get_collider": [
+          1,
+          0,
+          0
+        ],
+        "get_force": [
+          1,
+          0,
+          0
+        ],
+        "get_forwardDir": [
+          1,
+          0,
+          0
+        ],
+        "get_forwardSlip": [
+          1,
+          0,
+          0
+        ],
+        "get_normal": [
+          1,
+          0,
+          0
+        ],
+        "get_point": [
+          1,
+          0,
+          0
+        ],
+        "get_sidewaysDir": [
+          1,
+          0,
+          0
+        ],
+        "get_sidewaysSlip": [
+          1,
+          0,
+          0
+        ],
+        "set_collider": [
+          1,
+          0,
+          0
+        ],
+        "set_force": [
+          1,
+          0,
+          0
+        ],
+        "set_forwardDir": [
+          1,
+          0,
+          0
+        ],
+        "set_forwardSlip": [
+          1,
+          0,
+          0
+        ],
+        "set_normal": [
+          1,
+          0,
+          0
+        ],
+        "set_point": [
+          1,
+          0,
+          0
+        ],
+        "set_sidewaysDir": [
+          1,
+          0,
+          0
+        ],
+        "set_sidewaysSlip": [
+          1,
           0,
           0
         ]

@@ -522,6 +522,7 @@ function polyPhysics(M,S) {
     }
     const spatialSettings={invokeCollisionCallbacks:true,reuseCollisionCallbacks:true,flags:0,contactOffset:.01,iterations:6,velocityIterations:1,sleepThreshold:.005,
         simulationMode:0,maxAngularVelocity:7,depenetration:10,bounceThreshold:2,autoSyncTransforms:!!S.doc.sync3D,...S.doc.world3D};
+    const wheels=S.doc.wheels?polyWheels(M,S):null;
     const joints3D=S.doc.joints3D?polyJoints3D(M,S):null;
     // Spatial and planar worlds are independently selected. Scene handles
     // are monotonic, and key zero means the common automatic simulation.
@@ -546,7 +547,7 @@ function polyPhysics(M,S) {
         let world=spatialWorlds.get(key);
         if(!world){
             world=polyWorld3D(M,S,{...scope(key),owner,allowed,notify,assign,pose,
-                settings:spatialSettings,joints3D:joints3D?.solver(),meshHit:G.surfaces?.meshHit});
+                settings:spatialSettings,wheels:wheels?.solver(),joints3D:joints3D?.solver(),meshHit:G.surfaces?.meshHit});
             spatialWorlds.set(key,world);
         }
         return world;
@@ -1051,6 +1052,6 @@ function polyPhysics(M,S) {
         const local=planarSolver(queryKey);
         return [...local.world.pairs(),...Object.values(local.passive)].filter(p=>domain(p.a.n,true)===queryKey&&domain(p.b.n,true)===queryKey);
     }
-    return {indexed,subset,layerPair,moved,domain,query,spatial,substeps,release,close,retire,prune,clearQueries,endRead,interpolate,pose,assign,sync,prime,publish,moments,angular,constrain,world3D,joints3D,destroy,track,present,smooth,prepare,local,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,deactivate2D,retireActor,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,planar,owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
+    return {indexed,subset,layerPair,moved,domain,query,spatial,substeps,release,close,retire,prune,clearQueries,endRead,interpolate,pose,assign,sync,prime,publish,moments,angular,constrain,world3D,wheels,joints3D,destroy,track,present,smooth,prepare,local,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,deactivate2D,retireActor,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,planar,owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
         clearance:G.clearance,capsule:G.build};
 }

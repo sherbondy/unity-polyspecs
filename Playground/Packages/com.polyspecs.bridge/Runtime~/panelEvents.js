@@ -1,7 +1,7 @@
 // UI Toolkit events share hit testing with uGUI. Event coordinates remain
 // in each document's top-left pixel space, including when a captured hand
 // crosses a panel boundary or the document is rotated in the room.
-function polyPanelEvents(M,S,enabled,dirty,coords,interactive){
+function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
     const {v,v2,copy}=M,api='UIElements.';
     const captures=new Map(),held=new Map(),repeat=new Map();
     const names={OnPointerEnter:'PointerEnter',OnPointerExit:'PointerLeave',
@@ -11,7 +11,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive){
     const pointerId=data=>data.$panelId??(data.pointerId?22+data.pointerId:0);
     const now=()=>Math.floor(S.time.unscaledTime*1000);
     const clickables=e=>e.clickable?[e.clickable,...e.manipulators||[]]:e.manipulators||[];
-    const canFocus=e=>!!e?.focusable&&enabled(e)&&e.tabIndex>=0&&e.style?.display!==1&&e.style?.visibility!==1;
+    const canFocus=e=>!!e?.focusable&&enabled(e)&&e.tabIndex>=0&&displayed(e);
     const controller=panel=>panel&&(panel.focus||(panel.focus={$type:api+'FocusController',focusedElement:null}));
     const valueTypes={TextElement:'System.String',Button:'System.String',Label:'System.String',Toggle:'System.Boolean',Slider:'System.Single',SliderInt:'System.Int32',DropdownField:'System.String',
         TextField:'System.String',IntegerField:'System.Int32',UnsignedIntegerField:'System.UInt32',LongField:'System.Int64',

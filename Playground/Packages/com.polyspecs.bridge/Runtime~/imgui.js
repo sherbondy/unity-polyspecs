@@ -110,12 +110,12 @@ function polyIMGUI(M,S){
         const doc=S.doc,cam=S.map[doc.camera],pose=cam?S.world(cam):null;
         const origin=pose?.p||v(...(doc.origin||[])),orientation=pose?.q||q(...(doc.rotation||[]));
         const distance=doc.display?(cam?.projection?.near||.3)+.17:Math.max(.01,60/(doc.scale||100));
-        const unit=doc.display?(cam?.projection?.size||doc.ortho)*2/height:
-            Math.min(distance*.5/width,distance*.62/height);
+        const frame=doc.display?S.cameras.screenPlane(cam,distance):null;
+        const unit=frame?frame.height/height:Math.min(distance*.5/width,distance*.62/height);
         if(!root||root.dead)root=S.makeNode({generated:true,name:'Immediate controls',ui:{canvas:true},
-            spatialCanvas:true,panelProxy:true});
-        root.p=add(origin,rotate(orientation,v(0,0,distance)));
-        root.s=v(unit,unit,unit);root.q=copy(orientation);
+            spatialCanvas:true,panelProxy:true,overlaySurface:true});
+        root.p=frame?.p||add(origin,rotate(orientation,v(0,0,distance)));
+        root.s=v(unit,unit,unit);root.q=frame?.q||copy(orientation);
     }
     function measure(name,content,style,options){
         const parent=stack[stack.length-1],hint=size(style,content);

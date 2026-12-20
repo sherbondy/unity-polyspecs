@@ -522,6 +522,7 @@ function polyUI(M,S){
         const origin=tip||ray.origin,direction=ray?.direction;
         for(const n of rayTargets){
             if(!n.ui.ray||!n.visible||n.ui.cull||!(mask&(1<<n.layer)))continue;
+            if(ray?.overlayOnly!=null&&ray.overlayOnly!==S.cameras.isOverlay(n))continue;
             const w=S.world(n),plane=hitPlane(n,w);
             if(plane.empty)continue;
             const k=plane.normal;
@@ -785,6 +786,23 @@ function polyUI(M,S){
         state.held=held;
         dispatchPointer(state,index,input,hit,down,up,ray,null,button);
     }
+    // Reserve synthetic keyboard/gamepad fallbacks on press. A Toggle
+    // should still receive the pointer event, without translating that
+    // same press to e.g. Space. Explicit Input System bindings stay live.
+    function panelPress(x,y,ray){
+        if(!S.doc.display||!rayTargets.size||!ray)return false;
+        if(S.cameras.separateOverlay()){
+            const hud=S.cameras.screenRay(x,y,true);
+            if(hud){
+                hud.overlayOnly=true;
+                const target=hit(hud,null,12,-5);
+                if(target)return !!target.control;
+            }
+            if(ray.overlayOnly)return false;
+            ray={...ray,overlayOnly:false};
+        }
+        return !!hit(ray,null,12,-5)?.control;
+    }
     function sample(index,input){
         const p=slots[index];
         if(!input||!input.Tracked||input.Canceled){cancel(p);return}
@@ -814,7 +832,18 @@ function polyUI(M,S){
         if(a&&S.rig&&(a.rayOrigin||a.assisted))ray=S.rig.slotFor(a)?.Ray||ray;
         const cfg=a?a.config:{},mask=cfg.mask??-5;
         let candidate=near||null;
-        if(!near&&cfg.mode!==1&&cfg.mode!==3){
+        if(!near&&cfg.mode!==1&&cfg.mode!==3&&input.Viewport&&S.cameras.separateOverlay()){
+            // A HUD spans the display once. Its plane is expressed in the
+            // primary camera's coordinates, even over a different viewport.
+            const hud=S.cameras.screenRay(input.Viewport.x,input.Viewport.y,true);
+            if(hud){
+                hud.overlayOnly=true;
+                candidate=hit(hud,null,cfg.distance||12,mask);
+                if(candidate||p.capture&&S.cameras.isOverlay(p.capture.$node))ray=hud;
+                else if(!ray.overlayOnly)ray={...ray,overlayOnly:false};
+            }
+        }
+        if(!candidate&&!ray?.overlayOnly&&cfg.mode!==1&&cfg.mode!==3){
             const curve=cfg.lineType&&S.rig?S.rig.paths.path(a,ray):null;
             const boxes=curve?S.physics.all():null;
             const chords=curve?curve.segments:[{...ray,length:cfg.distance||12,index:1,start:0}];
@@ -923,7 +952,8 @@ function polyUI(M,S){
                     if(input&&p.data&&p.data.touchId!==input.touchId)cancel(p);
                     sample(slot,navigation.modules.routed(module,input));
                 }else{
-                    const ray=S.call('Camera','ViewportPointToRay',S.component(cam,'Camera'),[v(x,y,0)]);
+                    const ray=S.doc.display?S.cameras.screenRay(x,y):S.call('Camera','ViewportPointToRay',S.component(cam,'Camera'),[v(x,y,0)]);
+                    if(!ray){cancel(p);touchPositions.delete(slot);return}
                     sample(slot,{Tracked:true,Held:held,Down:held&&!p.held,Ray:ray,Viewport:v2(x,y),screenDirect:true,touchIndex:t.index,Strength:t.pressure});
                 }
             }
@@ -966,8 +996,8 @@ function polyUI(M,S){
             const cam=at(S.doc.camera);
             if(cam||lastRay){
                 const pos=S.input.point;
-                const ray=lastRay||S.call('Camera','ViewportPointToRay',S.component(cam,'Camera'),[v(pos.x,pos.y,0)]);
-                sample(0,{Tracked:true,Held:S.input.held,Down:S.input.down,Ray:ray});
+                const ray=lastRay||(S.doc.display?S.cameras.screenRay(pos.x,pos.y):S.call('Camera','ViewportPointToRay',S.component(cam,'Camera'),[v(pos.x,pos.y,0)]));
+                sample(0,ray?{Tracked:true,Held:S.input.held,Down:S.input.down,Ray:ray,Viewport:pos}:null);
             }
         }
         touches();
@@ -1314,5 +1344,5 @@ function polyUI(M,S){
         }
         throw Error('Unsupported Canvas API '+type+'.'+name);
     }
-    return {text,contact,attach,attachControl,controlType,createControl,hydrate,snapshot,tick,refresh,visibility,pictures,masks,clipping,transition,target,call,dispose,slots,hit,trackedResults,navigation,raycasters,reset:()=>{touchQueue.length=0;touchPositions.clear();slots.forEach(cancel);if(text)text.reset();S.softInput?.reset()},close:()=>{if(text)text.reset(true);S.softInput?.reset()},ray:data=>{lastRay=data}};
+    return {panelPress,text,contact,attach,attachControl,controlType,createControl,hydrate,snapshot,tick,refresh,visibility,pictures,masks,clipping,transition,target,call,dispose,slots,hit,trackedResults,navigation,raycasters,reset:()=>{touchQueue.length=0;touchPositions.clear();slots.forEach(cancel);if(text)text.reset();S.softInput?.reset()},close:()=>{if(text)text.reset(true);S.softInput?.reset()},ray:data=>{lastRay=data}};
 }

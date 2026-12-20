@@ -140,7 +140,7 @@ Review [the results](unity67-library/results.json) before retiring any private b
 
 ### Verify binding evidence in Unity 6.7
 
-The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 38 [engine tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground`, `SampleLab`, `Catalog`, `Levels`, `Events`, `Films` and `ContactGame`. Run [ApiInventory](Editor/ApiInventory.cs) in `SampleLab`, `Catalog`, `Levels`, `Events`, `Films` and `ContactGame` with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in all seven inventory projects, including `CompatLab`.
+The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 64 [engine tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground`, `SampleLab`, `Catalog`, `Levels`, `Events`, `Films`, `ContactGame` and `Rigs`. Run [ApiInventory](Editor/ApiInventory.cs) in `SampleLab`, `Catalog`, `Levels`, `Events`, `Films`, `ContactGame` and `Rigs` with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in all eight inventory projects, including `CompatLab`.
 
 ```sh
 python3 -B tools/binding-evidence67.py --record LAB UNITY67
@@ -407,6 +407,8 @@ node --test tests/movies.test.mjs tests/video.test.mjs tests/reel.test.mjs tests
 
 ## Reproduce the touch and pen checks
 
+Tapping uses the sample’s real-time beat. The Unity fixture schedules a 50 ms press through the Input System, checks the target and collider are still live at release and requires the original script to award points. The other levels use a fixed game clock.
+
 Start with [Unity’s Touch Samples](../Manual/Touch.md#run-the-unity-touch-samples). Name the Unity project directory `ContactGame`, set Product Name to **TouchSamples** and use the macOS player target. Keep the original input files listed in [touch-samples.json](touch-samples.json) in this private project. Use the released bridge, Input System 6.7.0 and the Test Framework.
 
 1. Copy [DigitizerTrial](Runtime/DigitizerTrial.cs) and [its assembly](Runtime/PolySpecs.DigitizerLab.asmdef) into `Assets/DigitizerLab`. Copy the [Contact](PlayMode/ContactChecks.cs) and [Digitizer](PlayMode/DigitizerChecks.cs) checks with their corresponding `.asmdef` files into `Assets/ContactTests` and `Assets/DigitizerTests`.
@@ -631,6 +633,18 @@ Open `$BUILD/Project/PolySpecs.esproj` in Lens Studio. Run the following for eac
 node tools/accept.mjs "$BUILD/Project" "$LABEL" "$REQUIRED" "$WAIT_FOR" 105000
 node --test tests/scene-evidence.test.mjs
 ```
+
+## Compare Cinemachine, players and vehicles
+
+Use a separate URP project at `.work/Unity67/Rigs` with product name **Rigs**, the standalone macOS target and the [recorded versions](camera-projects.json). Import **Shared Assets**, **2D Samples**, **3D Samples** and **Input System Samples** through Cinemachine's Package Manager page. Keep the sample scripts, controls, scenes and packages intact. Keep imported assets and generated builds private.
+
+1. Install the bridge archive and Test Framework. Save an empty scene at `Assets/Stage.unity` and create `Builds` in the project root.
+2. Place the [Axle](Runtime/AxleTrial.cs), [Window](Runtime/WindowTrial.cs), [Sky](Runtime/SkyTrial.cs) scripts and [the runtime assembly definition](Runtime/PolySpecs.AxleLab.asmdef) in `Assets/AxleLab`. Copy [AxleChecks](PlayMode/AxleChecks.cs) and [its test assembly](PlayMode/PolySpecs.AxleTests.asmdef) to `Assets/AxleTests`. Copy [CrewChecks](PlayMode/CrewChecks.cs), [CourseChecks](PlayMode/CourseChecks.cs) and [their test assembly](PlayMode/PolySpecs.CrewTests.asmdef) to `Assets/CrewTests`.
+3. Copy the [Axle](Interop/AxleTrace.js), [Crew](Interop/CrewTrace.js), [Course](Interop/CourseTrace.js), [Drive](Interop/DriveTrace.js), [Magnet](Interop/MagnetTrace.js), [Sky](Interop/SkyTrace.js), [Window](Interop/WindowTrace.js) observers to `Inputs` with their original names. Run the three test classes separately in batch Play Mode. Save their NUnit results in the repository as `.work/nunit31/axle.xml`, `crew.xml` and `course.xml`.
+4. Open the clean stage in batch mode. Evaluate [Axle](Editor/AxleTrials.cs), [Window](Editor/WindowTrials.cs), [Sky](Editor/SkyTrials.cs), [Camera](Editor/CameraTrials.cs) as Editor scripts. The last script compiles 20 neutral camera builds and three input replays. The verifier checks 121 input file hashes and the installed Unity package versions.
+5. Open one exported project at a time in Lens Studio. Use the matching label and end marker from [the verifier](../tools/rig-evidence.mjs) with `node tools/accept.mjs "$BUILD/Project" "$LABEL" "$END" "$END" 69000`. For `cameras00` through `cameras19`, use `Course | 60 frames captured`. The other labels are `windows`, `sky`, `axle`, `crew`, `drive` and `magnets`. Run timing checks alone. Recheck the published results offline with `node --test tests/rig-evidence.test.mjs`.
+
+[Read the limits](../Manual/Multiplayer.md#read-the-camera-comparison) before comparing runs. A scene can finish with a different camera pose. The viewer shows those differences even if the program ran without errors. The separate gameplay runs check actions, player ownership and camera targets. Only the viewport and sky tests compare rendered samples against Unity.
 
 ## Reproduce camera checks
 
@@ -1250,6 +1264,8 @@ The comparison reads the private Unity observations and replays the signed expor
 ## Repeat the control and frame tests
 
 Open a private, clean Unity 6000.7.1f1 URP project at `.work/SampleLab` with the same SDK packages, XRI 3.7.0 and XR Hands 1.10.0. Save one scene. Use a test checkout for generated assets. Keep the original component files and generated Lens projects local.
+
+Start from a desktop URP template with the Mobile and PC quality levels. The profile check renders a 64 × 64 camera target to initialize the selected pipeline. Keep the two nested profiler scopes enabled in `ProfileProbe.cs`. Capture the generated `scene.json`, `methods.js` and `reference.json` together in `Validation/Fixtures/profile` before running the profile acceptance check.
 
 1. From the repository root run `python3 tools/performance-lab.py --local-only`. After Unity imports the files, run the Editor scripts `ProfileTrials.cs`, `DetailTrials.cs`, `SketchTrials.cs` and `MatrixBoardTrials.cs` in the staged AgentScripts directory. Each writes a private build path to a separate `Builds/latest-*.txt` file. The LOD trial uses `detail`. The older `levels` fixture covers scene changes.
 2. For unchanged script comparisons, check out the pinned projects in [the upstream list](projects.lock.json). Use [the control list](controls.lock.json), [socket list](sockets.lock.json) and [quality list](performance.lock.json) to verify the paths. Run `python3 tools/performance-lab.py` and `python3 tools/xri-examples-lab.py`. Both accept `--check` to verify the staged bytes.

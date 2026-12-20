@@ -51,6 +51,78 @@ Vec sphere(float id,float owner,float r,float trigger=0) {
     return {12,id,owner,trigger, 0,65535,65535,0,0,0,0,0,0,.01f,.6f,.6f,0,0,0,
         2,0,0,0,0,0,0,1,r,0,0,0};
 }
+#ifdef POLYSPECS_VEHICLES
+void vehicles(){
+    Driver d;
+    CHECK(d.run({10,0,-9.81f,0,2,0,0})==0);
+    auto box=[](float id,float owner,float x,float y,float z,float trigger=0){
+        return Vec{12,id,owner,trigger,0,65535,65535,0,0,0,0,0,0,.01f,.6f,.6f,0,0,0,
+            1,0,0,0,0,0,0,1,x,y,z,0};
+    };
+    CHECK(d.run(actor(1,0,-.5f))==0&&d.run(box(1,1,200,.5f,200))==0);
+    CHECK(d.run(actor(2,1,.55f,1200))==0&&d.run(box(2,2,.8f,.15f,1.5f))==0);
+    // A trigger just above the road and the chassis must be ignored.
+    CHECK(d.run(actor(3,0,.04f))==0&&d.run(box(3,3,100,.01f,100,1))==0);
+    Vec rig={40,2,5,5,2,0,4};
+    for(int i=0;i<4;i++)rig.insert(rig.end(),{
+        float(10+i),i%2?.8f:-.8f,0,i<2?1.25f:-1.25f,0,0,0,1,0,65535,65535,0,0,0,0,0,
+        20,.35f,.25f,.3f,35000,4500,.5f,0,0,.4f,1,.8f,.5f,1,.2f,1,.5f,.75f,1});
+    auto drive=[&](float torque,float brake,float steering){
+        Vec p={42,2,4};
+        for(int i=0;i<4;i++)p.insert(p.end(),{float(10+i),torque,brake,i<2?steering:0,0,0});
+        CHECK(d.run(p)==0);
+    };
+    auto step=[&](int count){
+        for(int i=0;i<count;i++)CHECK(d.run({20,.02f,0,-9.81f,0,0})==28);
+    };
+    auto read=[&](){CHECK(d.run({43,2})==80);};
+    CHECK(d.run(rig)==4);
+    for(int i=0;i<4;i++)CHECK(d.out[i]==300);
+    CHECK(d.run({42,2,1})<0&&d.run({42,2,4,10,500,0,0,0,0,11})<0);
+    for(auto index:{1,3,6,7,24,35}){
+        auto bad=rig;
+        bad[index]=-1;
+        CHECK(d.run(bad)<0);
+    }
+    auto duplicate=rig;
+    duplicate[7+(rig.size()-7)/4]=10;
+    CHECK(d.run(duplicate)<0);
+    d.out.resize(2);
+    CHECK(d.run(rig)==-2&&d.run({43,2})==-2);
+    d.out.resize(256);
+    step(80);
+    CHECK(std::abs(d.out[4])<1e-4f&&d.out[5]>.44f&&d.out[5]<.59f&&std::abs(d.out[6])<1e-4f);
+    read();
+    for(int i=0;i<80;i+=20){
+        CHECK(d.out[i+4]==1&&d.out[i+3]>0&&d.out[i+3]<.3f&&d.out[i+9]>.99f);
+        CHECK(d.out[i+13]>.99f&&d.out[i+14]>.99f&&d.out[i+17]>0);
+    }
+    drive(400,0,0);step(100);
+    CHECK(d.out[6]>4&&d.out[13]>5);
+    read();
+    const float speed=d.out[1],angle=d.out[2];
+    CHECK(speed>0);
+    CHECK(d.run(rig)==4);
+    read();
+    CHECK(d.out[1]==speed&&d.out[2]==angle);
+    drive(120,0,.175f);step(40);
+    CHECK(d.out[4]>.5f&&d.out[11]>1);
+    drive(0,1500,0);step(100);
+    CHECK(std::abs(d.out[13])<.5f);
+    CHECK(d.run({15,10,1,1})==0);
+    drive(-120,0,0);step(1);read();
+    CHECK(!d.out[4]&&d.out[24]==1);
+    CHECK(d.run({15,10,1,0})==0);
+    step(1);read();CHECK(d.out[4]==1);
+    CHECK(d.run({13,1})==0);
+    step(3);read();CHECK(!d.out[4]&&d.out[3]==.3f&&d.out[17]==0);
+    CHECK(d.run({41,2})==0&&d.run({43,2})==-4);
+    CHECK(d.run(rig)==4);
+    CHECK(d.run(actor(2,2,0))==0&&d.run({43,2})==-4&&d.run(rig)==-3);
+    CHECK(d.run(actor(2,1,0))==0&&d.run(rig)==4&&d.run({14,2})==0&&d.run({43,2})==-4);
+    CHECK(d.run({99})==0);
+}
+#endif
 void largeIsland(){
     Driver d;
     CHECK(d.run({10,0,-9.81f,0,2,0,0})==0);
@@ -280,6 +352,9 @@ void sweeps(){
 }
 int main() {
     kinematicMass();largeIsland();editedSurfaces();terrain();constrainedContact();settings();
+#ifdef POLYSPECS_VEHICLES
+    vehicles();
+#endif
     queries();sweeps();dynamics();joints();queries();
     return 0;
 }

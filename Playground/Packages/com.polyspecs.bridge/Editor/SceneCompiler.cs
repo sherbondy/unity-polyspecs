@@ -605,6 +605,7 @@ namespace PolySpecs.Editor
                     }
                     data["keyLayout"]=labels;
                 }
+                if(scripts.UsesPlayerManager)data["playerManager"]=true;
                 if(playerMaps.Count!=0||scripts.UsesPlayers||scripts.Creates("InputSystem.PlayerInput"))data["players"]=true;
                 CompileUIActions();
                 if(scripts.UsesProjectActions||inputs.data.Count!=0){
@@ -1215,7 +1216,7 @@ namespace PolySpecs.Editor
             }
             if(go.TryGetComponent<Camera>(out var cam)){
                 n["camera"]=true;
-                var settings=new JObject{{"size",cam.orthographicSize},{"ortho",cam.orthographic},{"aspect",ScreenAspect(cam,volume)},
+                var settings=new JObject{{"size",cam.orthographicSize},{"ortho",cam.orthographic},{"aspect",ProjectionAspect(cam,volume)},
                     {"fov",cam.fieldOfView},{"physical",cam.usePhysicalProperties},{"near",cam.nearClipPlane},{"far",cam.farClipPlane},{"mask",cam.cullingMask},
                     {"clear",V(cam.backgroundColor)},{"color",cam.clearFlags==CameraClearFlags.SolidColor},{"enabled",cam.enabled}};
                 if(cam.targetTexture){
@@ -1288,6 +1289,10 @@ namespace PolySpecs.Editor
                     continue;
                 }
                 if(c is UnityEngine.InputSystem.UI.InputSystemUIInputModule&&n["moduleInput"]!=null)continue;
+                if(c is UnityEngine.InputSystem.PlayerInputManager manager){
+                    if(Standalone)CaptureManager(manager,n,path);
+                    continue;
+                }
                 if(c is UnityEngine.InputSystem.PlayerInput player){
                     if(Standalone)CapturePlayer(player,n,path);
                     continue;
@@ -1408,6 +1413,7 @@ namespace PolySpecs.Editor
                 Vector3 center,size;bool sphere=false;
                 if(c is BoxCollider box){center=box.center;size=box.size;}
                 else if(c is SphereCollider ball){center=ball.center;size=Vector3.one*ball.radius*2;sphere=true;}
+                else if(c is WheelCollider wheel){center=wheel.center;size=Vector3.zero;}
                 else if(c is CapsuleCollider cap){center=cap.center;size=Vector3.one*cap.radius*2;size[cap.direction]=cap.height;}
                 else if(c is CharacterController motor){center=motor.center;size=new Vector3(motor.radius*2,motor.height,motor.radius*2);}
                 else if(c is MeshCollider mc){
@@ -1422,6 +1428,20 @@ namespace PolySpecs.Editor
                 shape["kind"]=c.GetType().Name;
                 if(Standalone)scenePhysics.Add((c,go.scene,shape));
                 SurfaceSettings(shape,c);
+                if(c is WheelCollider tire){
+                    if(Standalone)data["wheels"]=true;
+                    // Suspension queries supply contacts. There is no solid
+                    // wheel shape in the rigidbody's mass or overlap tests.
+                    shape["empty"]=true;
+                    shape["radius"]=tire.radius;
+                    shape["mass"]=tire.mass;
+                    shape["wheelDampingRate"]=tire.wheelDampingRate;
+                    shape["suspensionDistance"]=tire.suspensionDistance;
+                    shape["suspensionSpring"]=JointValue(tire.suspensionSpring);
+                    shape["forceAppPointDistance"]=tire.forceAppPointDistance;
+                    shape["forwardFriction"]=JointValue(tire.forwardFriction);
+                    shape["sidewaysFriction"]=JointValue(tire.sidewaysFriction);
+                }
                 if(c is MeshCollider surface){
                     if(surface.sharedMesh)MeshSurface(shape,surface,path);
                     else{shape["empty"]=true;shape["convex"]=surface.convex;}
@@ -1562,7 +1582,7 @@ namespace PolySpecs.Editor
             if(o is Collider||o is Collider2D)
             {
                 var colliders=go.GetComponents<Collider>().Where(c=>c is BoxCollider||c is SphereCollider||
-                        c is CapsuleCollider||c is CharacterController||c is MeshCollider||c is TerrainCollider).Cast<Object>()
+                        c is CapsuleCollider||c is WheelCollider||c is CharacterController||c is MeshCollider||c is TerrainCollider).Cast<Object>()
                     .Concat(go.GetComponents<Collider2D>().Where(SupportedShape)).ToList();
                 int index=colliders.IndexOf(o);
                 if(index<0)throw new NotSupportedException("Unsupported collider reference "+o.name);
@@ -1635,7 +1655,7 @@ namespace PolySpecs.Editor
                 scripts.RequireNavMesh();
                 return new JObject{{"$runtimeDefault",TypeKey(value.GetType())}};
             }
-            if(value is RaycastHit||value is RaycastHit2D||value is FrameTiming)
+            if(value is RaycastHit||value is RaycastHit2D||value is WheelHit||value is FrameTiming)
                 return new JObject{{"$runtimeDefault",TypeKey(value.GetType())}};
             // Native handles are process-local. Recreate them in Awake or Start.
             if(ScriptCompiler.IsGraphValue(value.GetType()))

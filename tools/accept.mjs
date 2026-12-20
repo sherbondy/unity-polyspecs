@@ -34,6 +34,7 @@ const hasTS=readdirSync(join(folder,'Assets'),{recursive:true}).some(p=>p.endsWi
 const typescript=hasTS?tool('RecompileTypeScriptTool'):{status:'succeeded'};
 if(typescript.status!=='succeeded')throw Error('Compilation failed: '+JSON.stringify(typescript.errors));
 const observing=process.argv.slice(7).includes('--observe-running');
+const cameraTest=/^(?:cameras[01]\d|axle|crew|drive|magnets|sky|windows)$/.test(label);
 const regatta=label==='regatta'&&report.packageId==='dev.polyspecs.tests.regatta';
 const ascent=label==='ascent'&&report.packageId==='dev.polyspecs.tests.ascent';
 try{
@@ -42,7 +43,7 @@ try{
     const result=regatta||ascent?await (await import('./game-window.mjs')).followGame(logs,
         ascent?'three switches, Level2 movement PASS':'4 new boats, throttle PASS',windowMs,ascent?'Ascent':'Race',observing?folder:null):
         logs({mode:'refresh',maxWindowMs:windowMs,untilText:waitFor||'60 frames |',
-            ...(/^surface-/.test(label)||label==='rebinding-shot'||label==='ribbon-flight'||label==='parameters'||label==='remapping'||label==='badge'||label==='composition'||label==='keylayout'||label==='tide-bell'||label==='tide-import'||label==='hingeframes'||label.startsWith('pace-')?{quietWindowMs:-1}:{})});
+            ...(cameraTest||/^surface-/.test(label)||label==='rebinding-shot'||label==='ribbon-flight'||label==='parameters'||label==='remapping'||label==='badge'||label==='composition'||label==='keylayout'||label==='tide-bell'||label==='tide-import'||label==='hingeframes'||label.startsWith('pace-')?{quietWindowMs:-1}:{})});
     const warnings=result.errors.filter(e=>e.startsWith('W '));
     const errors=result.errors.filter(e=>!e.startsWith('W '));
     const source=/^(?:source|render)-[a-z0-9]+$/.test(label)&&report.packageId==='dev.polyspecs.tests.'+label.replace('-','');
@@ -87,8 +88,25 @@ try{
         objects:report.objects,scripts:report.scripts,methods:report.methods,
         diagnostics:report.issues.map(d=>d.code),warningCount:warnings.length,errors:errors.length,
         // Keep machine paths, connection details and user print messages out of reports.
-        checkpoints:lines.filter(l=>/ready \||^60 frames \|| PASS$|^Unwind \| \d+ markers sampled$|^Project .*s sampled$|^Package .* measurements sampled$|^RootStep \| 150 frames sampled$|^(?:Crosswind|Vista) \| 4 color targets sampled$/.test(l)&&!l.includes('://')&&!l.includes('/Users/'))};
+        checkpoints:lines.filter(l=>/ready \||^60 frames \||^Course \| 60 frames captured$| PASS$|^Unwind \| \d+ markers sampled$|^Project .*s sampled$|^Package .* measurements sampled$|^RootStep \| 150 frames sampled$|^(?:Crosswind|Vista) \| 4 color targets sampled$/.test(l)&&!l.includes('://')&&!l.includes('/Users/'))};
     if(observing)proof.observer='Reattached to the same running Simulator using the complete Studio log and overlapping MCP windows';
+    if(label==='profile'){
+        assert.equal(report.packageId,'dev.polyspecs.tests.profile');
+        const ref=readFileSync(join(parent,'reference.json'),'utf8');
+        const values=JSON.parse(ref);
+        assert.equal(values.length,61);
+        assert(values.every(Number.isFinite));
+        const source=readFileSync(join(folder,'Assets','Bridge.js'),'utf8');
+        assert(source.includes('const profileReference='+ref+';'));
+        assert(source.includes(readFileSync('Validation/Interop/ProfileTrace.js','utf8').trim()));
+        const result='Profile | 61 Unity settings, 28 checks, timed scopes, focus and quit veto PASS';
+        assert.equal(lines.filter(line=>line===result).length,1);
+        const sources=['Runtime/ProfileProbe.cs','Editor/ProfileTrials.cs','Interop/ProfileTrace.js'];
+        const fixture=['scene.json','methods.js','reference.json'];
+        for(const file of fixture)assert(readFileSync(join(parent,file)).equals(readFileSync(join('Validation/Fixtures/profile',file))),file);
+        proof.comparison={name:'Graphics profile',sources:Object.fromEntries(sources.map(k=>[k,hash(readFileSync('Validation/'+k))])),
+            fixture:Object.fromEntries(fixture.map(f=>[f,hash(readFileSync(join(parent,f)))])),count:values.length,checks:28};
+    }
     if(label==='basin'){
         assert.equal(report.packageId,'dev.polyspecs.tests.basin');
         const hit=lines.filter(l=>l.startsWith('Basins | '));
@@ -435,6 +453,10 @@ try{
     if(label==='lookout'){
         const {captureLookout}=await import('./lookout-evidence.mjs');
         captureLookout(lines,proof,folder);
+    }
+    if(cameraTest){
+        const {captureCamera}=await import('./rig-evidence.mjs');
+        captureCamera(lines,proof,folder);
     }
     if(label==='contact'||label==='digitizer'){
         const {captureContact,captureDigitizer}=await import('./touch-samples.mjs');

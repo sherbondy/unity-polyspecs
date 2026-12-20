@@ -136,13 +136,23 @@ function polySpatial(M,S){
         p.Viewport=v2(x,y);p.Strength=clamp(data.strength===undefined?+data.held:data.strength);
         const ray=data.ray;
         if(ray)p.Ray={origin:v(ray[0],ray[1],ray[2]),direction:unit(v(ray[3],ray[4],ray[5]))};
-        else if(S.doc.camera)p.Ray=S.call('Camera','ViewportPointToRay',S.component(S.map[S.doc.camera],'Camera'),[v(x,y,0)]);
-        const collision=data.point?null:S.physics.raycast(p.Ray);
+        else if(S.doc.camera){
+            if(S.doc.display){
+                const r=S.cameras.screenRay(x,y);
+                if(!r){update({slot:source,cancel:true});return}
+                p.Ray=r;
+            }else p.Ray=S.call('Camera','ViewportPointToRay',S.component(S.map[S.doc.camera],'Camera'),[v(x,y,0)]);
+        }
+        const collision=data.point||p.Ray.eventMask===0?null:
+            S.physics.raycast(p.Ray,p.Ray.maxDistance,p.Ray.eventMask);
         const id=data.id||collision&&collision.transform.$node.id||0;
         p.Point=data.point?vec(data.point):collision?collision.point:add(p.Ray.origin,scale(p.Ray.direction,2));
         p.Rotation=data.rotation?M.qnorm(vec(data.rotation)):M.look(p.Ray.direction);
         p.Target=S.component(S.map[id],'GameObject');
-        if(data.held&&!p.Held){p.Down=1;p.Captured=p.Target}
+        if(data.held&&!p.Held){
+            p.Down=1;p.Captured=p.Target;
+            p.panelPress=!!(S.panel&&S.actions&&S.ui?.panelPress(x,y,p.Ray));
+        }
         if(!data.held&&p.Held)p.Up=1;
         p.Held=+!!data.held;
         if(source){
@@ -196,7 +206,7 @@ function polySpatial(M,S){
     function finish(){
         for(const p of slots){
             p.Down=p.Up=p.Canceled=0;
-            if(!p.Held)p.Captured=null;
+            if(!p.Held){p.Captured=null;p.panelPress=false}
         }
     }
     function curl(side,digit){

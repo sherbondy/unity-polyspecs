@@ -489,6 +489,33 @@ namespace PolySpecs.Editor
                 .Replace("  IsSubGraph3: true","  IsSubGraph3: true"+flags);
             WriteCodeSurface(assets,"highlight",30,source);
         }
+        // Resolve the Unity environment at the pixel's world direction. A
+        // square 90-degree projection matches the orthographic sky pass.
+        static void SkySurface(string assets,string presets)
+        {
+            PanelSurface(assets,presets,"skyLayer",9530,(texture,emit)=>{
+                emit("vec2 p = (system.getSurfaceUVCoord0()*2.0-1.0)*skyProjectionInput.xy;");
+                emit("vec3 v = vec3(p,1.0);");
+                emit("vec3 q = skyRotationInput.xyz;");
+                emit("vec3 d = v + 2.0*cross(q,cross(q,v)+skyRotationInput.w*v);");
+                emit("vec3 a = abs(d);");
+                emit("vec2 tile = vec2(0.0);");
+                emit("vec2 face = vec2(0.0);");
+                emit("if(a.x>=a.y && a.x>=a.z){");
+                emit("  tile = vec2(d.x<0.0?1.0:0.0,0.0);");
+                emit("  face = vec2(d.x<0.0?d.z:-d.z,d.y)/a.x;");
+                emit("}else if(a.y>=a.z){");
+                emit("  tile = d.y<0.0?vec2(0.0,1.0):vec2(2.0,0.0);");
+                emit("  face = vec2(d.x,d.y<0.0?d.z:-d.z)/a.y;");
+                emit("}else{");
+                emit("  tile = vec2(d.z<0.0?2.0:1.0,1.0);");
+                emit("  face = vec2(d.z<0.0?-d.x:d.x,d.y)/a.z;");
+                emit("}");
+                emit("vec2 coord = (tile+0.5+0.5*face*skyProjectionInput.z)/vec2(3.0,2.0);");
+                emit("result = vec4(baseTexture.sample(coord).rgb,1.0)*colorInput1;");
+            },parameters:new[]{"skyProjection","skyRotation"});
+        }
+
         static void StencilSurface(string assets,string presets)
         {
             var source=File.ReadAllText(Path.Combine(presets,"CodeNodeMaterial","Resources","codeNode.graphShader")).Replace("\r\n","\n");
@@ -615,6 +642,10 @@ namespace PolySpecs.Editor
                 GraphicSurface(assets,presets,false,spriteColors,QualitySettings.activeColorSpace==ColorSpace.Linear);
                 js.AppendLine("// @input Asset.Material spriteColor");
             }
+            if(scene?.data["skyLayer"]!=null){
+                SkySurface(assets,presets);
+                js.AppendLine("// @input Asset.Material skyLayer");
+            }
             if(scene?.assets.distanceFields==true){
                 DistanceSurface(assets,presets);
                 js.AppendLine("// @input Asset.Material distanceField");
@@ -709,6 +740,7 @@ namespace PolySpecs.Editor
             if(scene?.data["materialOps"]!=null)js.AppendLine(Source("materialOps.js"));
             if(scene?.data["queries2D"]!=null)js.AppendLine(Source("queries2D.js"));
             if(scene?.data["joints3D"]!=null)js.AppendLine(Source("joints3D.js"));
+            if(scene?.data["wheels"]!=null)js.AppendLine(Source("wheels.js"));
             if(scene?.data["world3D"]!=null)js.AppendLine(Source("world3D.js"));
             if(scene?.data["world2D"]!=null){
                 js.AppendLine(Source("boxCore.js"));
@@ -955,6 +987,7 @@ namespace PolySpecs.Editor
             if(scene?.data["inputLayouts"]!=null)js.AppendLine(Source("inputLayouts.js"));
             if(scene?.data["inputPaths"]!=null)js.AppendLine(Source("inputPaths.js"));
             if(scene?.data["actionParameters"]!=null)js.AppendLine(Source("actionParameters.js"));
+            if(scene?.data["playerManager"]!=null)js.AppendLine(Source("playerManager.js"));
             if(scene?.data["players"]!=null)js.AppendLine(Source("players.js"));
             if(scene?.data["inputUsers"]!=null)js.AppendLine(Source("inputUsers.js"));
             if(scene?.data["inputProcessors"]!=null)js.AppendLine(Source("inputProcessors.js"));
@@ -1032,7 +1065,7 @@ namespace PolySpecs.Editor
                 Directory.CreateDirectory(dir);
                 foreach(string file in new[]{"libpolyspecs.so","libpolyspecs.dylib"})
                 {
-                    var src=Path.Combine(source,"Native~","prebuilt",scene?.data["world3D"]!=null?"physx":"",file);
+                    var src=Path.Combine(source,"Native~","prebuilt",scene?.data["world3D"]!=null?scene.data["wheels"]!=null?"vehicles":"physx":"",file);
                     if(!File.Exists(src)&&file.EndsWith("dylib",StringComparison.Ordinal)&&Application.platform!=RuntimePlatform.OSXEditor)continue;
                     File.Copy(src,Path.Combine(dir,file));
                 }

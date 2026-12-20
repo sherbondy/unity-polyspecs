@@ -310,13 +310,13 @@ function polyWorld3D(M,S,api) {
         for(const [key,pair] of pairs)if(pair.a.b.n.dead||pair.b.b.n.dead)pairs.delete(key);
         const removed=new Set();
         for(const [node,actor] of actors)if(node.dead){
-            send([14,actor.id]);index.delete(actor.id);actors.delete(node);removed.add(actor.id);
+            api.wheels?.remove(actor.id);send([14,actor.id]);index.delete(actor.id);actors.delete(node);removed.add(actor.id);
         }
         if(removed.size)for(const item of shapes.values())if(removed.has(item.props?.[0]))item.props=null;
         for(const key of pending)if(releaseMesh(key))pending.delete(key);
     }
     function detach(item) {
-        send([14,item.id]);actors.delete(item.n);index.delete(item.id);
+        api.wheels?.remove(item.id);send([14,item.id]);actors.delete(item.n);index.delete(item.id);
         for(const entry of shapes.values())if(entry.props?.[0]===item.id)entry.props=null;
     }
     // Reproduce component registration, independently of the hierarchy used
@@ -343,6 +343,7 @@ function polyWorld3D(M,S,api) {
             send([13,item.id]);shapes.delete(c);byId.delete(item.id);
         }
         for(const a of actors.values())if(a.stamp!==stamp)detach(a);
+        if(api.wheels)api.wheels.synchronize(send,actors,idFor,api.owns,same);
         if(api.joints3D)api.joints3D.synchronize(send,actors);
         for(const key of pending)if(releaseMesh(key))pending.delete(key);
     }
@@ -516,6 +517,7 @@ function polyWorld3D(M,S,api) {
                 unpublished=false;
                 receive(buffer,true);
                 api.remember(false);
+                if(api.wheels)api.wheels.results(send,byId,idFor);
                 if(api.joints3D)api.joints3D.results(send);
                 flush(buffer[1],buffer[2]);
             }
@@ -541,6 +543,7 @@ function polyWorld3D(M,S,api) {
         send([15,idFor(a),idFor(b),+value]);
     }
     function close() {
+        api.wheels?.close();
         send([99]);pending.clear();dynamic.clear();available.length=0;nextMesh=1;modelIds.clear();faceIds.clear();actors.clear();index.clear();shapes.clear();byId.clear();pairs.clear();
         started=prepared=unpublished=false;
     }

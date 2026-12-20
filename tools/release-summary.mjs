@@ -4,6 +4,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {libraryPacing} from './library-pace.mjs';
 import {libraryPairs} from './library-pairs.mjs';
+import {cameraNote} from './rig-evidence.mjs';
 import {flightNote} from './flight.mjs';
 import {routeNote,performanceTable} from './route-results.mjs';
 import {editorOf,matchingEditor} from './unity-version.mjs';
@@ -162,14 +163,25 @@ export function installedMotion(text,rally,port){
         'The crate landed within 1 mm of Unity on '+port.loaded.within1mm+' drops in the loaded course and '+port.instantiated.within1mm+' in its clone.');
 }
 
+export function inventorySummary(text,programs,packages){
+    const ids=Object.keys(packages);
+    for(const k of ids)assert.equal(programs[k]?.packageSha256,packages[k].packageSha256,'Inventory changed for '+k);
+    const probes=Object.keys(programs).length-ids.length;
+    assert(probes>0&&ids.length);
+    const matcher=/includes \d+ focused engine tests and \d+ \[package replays\]/g;
+    assert.equal((text.match(matcher)??[]).length,1,'Missing or ambiguous inventory statement');
+    return text.replace(matcher,'includes '+probes+' focused engine tests and '+ids.length+' [package replays]');
+}
+
 export function checkSummary(write=false){
     const file='Manual/Releases.md',manual=readFileSync(file,'utf8');
     const version=read('Playground/Packages/com.polyspecs.bridge/package.json').version;
     const parity=read('Validation/parity.json');
     const target=targetSummary(editorOf(),read('Validation/edit-mode.json'),read('Validation/play-mode.json'),read('Validation/arcade.json'));
-    const expected=releaseSummary(version,parity,read('Validation/unity67-library/results.json'),target+'\n\n'+routeNote()+'\n\n'+flightNote());
+    const expected=releaseSummary(version,parity,read('Validation/unity67-library/results.json'),target+'\n\n'+cameraNote()+'\n\n'+routeNote()+'\n\n'+flightNote());
     const usagePath='Manual/Usage.md',usage=readFileSync(usagePath,'utf8');
-    const survey=usageSummary(usage,parity);
+    const survey=inventorySummary(usageSummary(usage,parity),read('Validation/bindings67.json').programs,
+        read('Validation/unity67-library/declarations.json').packages);
     const start=manual.indexOf(heading+'\n'),end=manual.indexOf(next+'\n');
     assert(start>0&&end>start&&start===manual.lastIndexOf(heading+'\n'));
     assert(manual.slice(0,start).includes('PolySpecs '+version+' '),'Check the SDK version in the introduction');

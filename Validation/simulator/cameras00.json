@@ -1,0 +1,288 @@
+{
+  "label": "cameras00",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.cameras00",
+  "packageSha256": "e7ffa0158bb21ff53f954eb411b7eb3dbb6b27b9ae7313fbd732ed95493f13a0",
+  "scriptSha256": "66902c5e9dbc22e2ae6e9b441f003cdc0783c3004393f137b20fcda9f99a285f",
+  "packageBytes": 1896069,
+  "signatureVerified": true,
+  "meshCount": 3,
+  "triangles": 78,
+  "textures": 30,
+  "nativeBytes": 25064,
+  "objects": 17,
+  "scripts": 15,
+  "methods": 670,
+  "diagnostics": [
+    "PS146",
+    "PS180",
+    "PS340",
+    "PS329",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "2D Fighters ready | 17 objects | 2 meshes | 670 methods | NDK | 11 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 28 objects",
+    "Course | 60 frames captured"
+  ],
+  "usage": {
+    "id": "8c69fd12b3dc532f5ecab07ccd339548c2ab395b2bfe24ec315cca72cb741eaf",
+    "slots": 870,
+    "methods": 670,
+    "bits": "v//9/w//8r7/B/7/3//f/D8Mdrv4//////+P///5/1UAHz9/OiAE3f+///89cLD/kABIAP/7/w/AHsA/AOAl6Lr+L/efCJIL+PP98fN/wP9C4EoMj33/H+D38wXA/1sAgG4AAAIAAAAAAAAAwN7z//d2+x9+R1X2//zx/3eOfwC86P/cP/t7IfDJdxjEfQj8/0P/5+THHgDAnx/wPzhwYEAU/w7/PzgLgJRh6P/8CvTHfwH49w78OP8BPAAAIA8AAQ==",
+    "siteDeclarations": 870,
+    "reached": 502,
+    "emittedMethods": 670,
+    "entered": 376,
+    "enteredPublicDeclarations": 164
+  },
+  "comparison": {
+    "sources": {
+      "camera-projects.json": "ca28f311a1d5b2fa17ffac4e0a80bd89d7ba313b7d51ac95b5b981f3c32d2aff",
+      "Editor/CameraTrials.cs": "40f9f70f41fb00e889d63c5ac82816c732447bf992d6934768f7257f92e75503",
+      "Interop/CourseTrace.js": "54998d7a49b5308d6bc259f093ec17f758c15caa2e9a4448ca54a9d4e42c3829",
+      "PlayMode/CourseChecks.cs": "7981384e5ec8ba1b5aad33d8aa555bec6526601e901c81ba88faaf24ad2855da",
+      "PlayMode/PolySpecs.CrewTests.asmdef": "91efa3b8bec5fd6828c57c4d49e3a9f327ca97cda7134e869f597a34f3c8b8b9"
+    },
+    "scene": "Assets/Samples/Cinemachine/6.7.0/2D Samples/2D Fighters.unity",
+    "reference": [
+      {
+        "frame": 2,
+        "views": [
+          {
+            "name": "MainCamera",
+            "channels": 1,
+            "active": "CM TargetGroupCamera",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 14.452059745788574,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.3333333730697632,
+            "position": {
+              "x": 4.642547130584717,
+              "y": 7.144342422485352,
+              "z": -8.000170707702637
+            },
+            "rotation": {
+              "x": 2.802596928649634e-45,
+              "y": -1.401298464324817e-45,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ]
+      },
+      {
+        "frame": 30,
+        "views": [
+          {
+            "name": "MainCamera",
+            "channels": 1,
+            "active": "CM TargetGroupCamera",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 11.130451202392578,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.3333333730697632,
+            "position": {
+              "x": 4.450427055358887,
+              "y": 8.098282814025879,
+              "z": -8.019804954528809
+            },
+            "rotation": {
+              "x": 2.802596928649634e-45,
+              "y": -1.401298464324817e-45,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ]
+      },
+      {
+        "frame": 60,
+        "views": [
+          {
+            "name": "MainCamera",
+            "channels": 1,
+            "active": "CM TargetGroupCamera",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 11.117029190063477,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.3333333730697632,
+            "position": {
+              "x": 3.7278263568878174,
+              "y": 8.013579368591309,
+              "z": -8.030974388122559
+            },
+            "rotation": {
+              "x": 2.802596928649634e-45,
+              "y": -1.401298464324817e-45,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ]
+      }
+    ],
+    "simulator": [
+      {
+        "frame": 2,
+        "views": [
+          {
+            "name": "MainCamera",
+            "channels": 1,
+            "active": "CM TargetGroupCamera",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 14.542352676391602,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 4.649872303009033,
+              "y": 7.114384651184082,
+              "z": -8.00005054473877
+            },
+            "rotation": {
+              "x": 2.802596928649634e-45,
+              "y": -1.401298464324817e-45,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 99,
+          "max": 208.66666666666666,
+          "light": 15003.333333333332,
+          "opaque": 144
+        }
+      },
+      {
+        "frame": 30,
+        "views": [
+          {
+            "name": "MainCamera",
+            "channels": 1,
+            "active": "CM TargetGroupCamera",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 11.168673515319824,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 4.451527118682861,
+              "y": 8.09217643737793,
+              "z": -8.019753456115723
+            },
+            "rotation": {
+              "x": 2.802596928649634e-45,
+              "y": -1.401298464324817e-45,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 99,
+          "max": 208.66666666666666,
+          "light": 15508.999999999998,
+          "opaque": 144
+        }
+      },
+      {
+        "frame": 60,
+        "views": [
+          {
+            "name": "MainCamera",
+            "channels": 1,
+            "active": "CM TargetGroupCamera",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 11.13224983215332,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 3.7274112701416016,
+              "y": 8.013952255249023,
+              "z": -8.030954360961914
+            },
+            "rotation": {
+              "x": 2.802596928649634e-45,
+              "y": -1.401298464324817e-45,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 69.33333333333333,
+          "max": 208.66666666666666,
+          "light": 15369,
+          "opaque": 144
+        }
+      }
+    ],
+    "results": {
+      "views": 3,
+      "selection": 3,
+      "matched": 0,
+      "peaks": {
+        "metres": 0.030840568274968914,
+        "degrees": 0,
+        "size": 0.09029293060302734,
+        "fov": 0,
+        "clip": 0,
+        "aspect": 3.069763110374879e-9,
+        "viewport": 0
+      }
+    }
+  }
+}

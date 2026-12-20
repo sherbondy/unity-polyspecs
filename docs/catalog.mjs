@@ -255,6 +255,9 @@ export function validation(){
             ['Beacon Atlas','Three stations and Replay','Typed codes in the Lens Studio keyboard simulation with two previews connected to Unity. A separate standalone run verified one typed station.']
         ]],
         ['Input, UI and text',[
+            ['<a href="/multiplayer/#compare-camera-views">Cinemachine</a>','20 scenes','<a href="/reports/windows.json">256 viewport samples</a> and <a href="/reports/sky.json">250 sky samples</a>'],
+            ['<a href="/multiplayer/#set-up-a-vehicle">WheelCollider</a>','97 checks','<a href="/reports/axle.json">882 readings</a> and <a href="/reports/drive.json">two independent cars</a>'],
+            ['<a href="/multiplayer/#join-a-local-game">PlayerInputManager</a>','84 checks','<a href="/reports/crew.json">106 readings</a> with three logical players'],
             ['<a href="/touch/#run-the-unity-touch-samples">Unity Touch Samples</a>','31 checks','<a href="/reports/contact.json">39 readings</a>'],
             ['<a href="/input-recording/#record-a-touchscreen-or-pen">Pen and touch packets</a>','162 checks','<a href="/reports/digitizer.json">347 readings</a>'],
 

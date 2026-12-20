@@ -266,9 +266,14 @@
   },
   "0.54.0": {
     "title": "Video playback, fitted screens and audio tracks",
-    "source": "95ef27ec474fb250614e35730084311c97323cc9"
+    "source": "95ef27ec474fb250614e35730084311c97323cc9",
+    "archive": "d9ba57e3f787c4b79ffc2434da1477236fdde5e7"
   },
   "0.55.0": {
-    "title": "Touch controls, stylus input and device checks"
+    "title": "Touch controls, stylus input and device checks",
+    "source": "d9ba57e3f787c4b79ffc2434da1477236fdde5e7"
+  },
+  "0.56.0": {
+    "title": "Vehicle physics, shared input and split cameras"
   }
 }

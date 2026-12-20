@@ -56,7 +56,7 @@ function polyActions(M,S){
     const composites=S.doc.inputComposites?polyInputComposites(M,S,processors,read,magnitude,sources.available,settings):null;
     const interactions=S.doc.inputInteractions?polyInputInteractions(M,S,processors):null;
     const parameters=S.doc.actionParameters?polyActionParameters(S,inputValues,processors,composites,interactions):null;
-    const pipeline=polyActionPipeline(M,S,settings,control,read,magnitude,sources.available,processors,parameters,p=>paths?.expand(p),composites,interactions,
+    const pipeline=polyActionPipeline(M,S,settings,control,read,magnitude,sources.available,processors,parameters,(p,devices)=>paths?.expand(p,devices),composites,interactions,
         (a,b)=>phases.equal(a,b),()=>sources.hasMouse());
     let lastPoint=null,delta=v2(),handsAvailable=false,deviceChange=null;
     let width=S.doc.viewportWidth||1280;
@@ -233,7 +233,8 @@ function polyActions(M,S){
     function profile(){
         if(profileCache)return profileCache;
         let movement=false;
-        const keys=new Set();
+        const keys=new Set(),secondary=new Set();
+        let pointer=false;
         for(const action of actions){
             if(!action.enabled||/^(ui|menu|navigation|system)$/i.test(action.map?.name||''))continue;
             const paths=action.bindings.filter(b=>b.path&&(!bindings||bindings.accepts(action,b))).map(b=>control(b.path));
@@ -241,11 +242,22 @@ function polyActions(M,S){
                 paths.some(c=>c.device==='keyboard'&&S.panel.direction(c.name))&&
                 (action.bindings.some(b=>/^2dvector|^1daxis/i.test(b.composite||''))||/move|walk|steer|locomot|horizontal|vertical/i.test(action.name)))
                 movement=true;
-            if(paths.some(c=>['press','primarytouch/press','space','enter','buttonsouth','leftbutton','righttrigger'].includes(c.name)))continue;
+            // A map with an actual pointer button needs an independent
+            // control for e.g. Jump. Sharing the generic pinch with every
+            // keyboard and gamepad fallback can brake one player while
+            // accelerating another. Preserve intentionally shared bindings.
+            if(paths.some(c=>c.device==='mouse'&&c.name==='leftbutton'||c.device==='pointer'&&
+                (c.name==='press'||c.name==='click')||c.device==='touchscreen'&&c.name==='primarytouch/press')){
+                pointer=true;continue;
+            }
+            const button=paths.find(c=>c.device==='keyboard'&&(c.name==='space'||c.name==='enter'))||
+                paths.find(c=>c.device==='mouse'&&['rightbutton','middlebutton','backbutton','forwardbutton'].includes(c.name))||
+                paths.find(c=>c.device==='gamepad'&&!c.requiredLayout&&['buttonsouth','righttrigger'].includes(c.name));
+            if(button){secondary.add(S.panel.keyFor(button));continue}
             const extra=paths.find(c=>c.device==='keyboard'&&/^[a-z0-9]$/.test(c.name)&&!S.panel.direction(c.name));
             if(extra)keys.add(extra.name);
         }
-        return profileCache={movement,keys:Array.from(keys).sort().join('').slice(0,6)};
+        return profileCache={movement,pointer,keys:[...(pointer?secondary:[]),...Array.from(keys).sort()].slice(0,6)};
     }
     // One pinch can be exposed as both a hand control and the compatibility
     // pointer. Only collapse the projected press for another enabled binding
@@ -360,12 +372,13 @@ function polyActions(M,S){
             if(a.enabled){touchActions.add(a);pipeline.arm(a)}
         }};
     const bindings=S.doc.bindingDetails?polyActionBindings(M,S,hooks):null;
-    const users=S.doc.inputUsers?polyInputUsers(M,S,{...hooks,device,call},bindings):null;
+    const users=S.doc.inputUsers?polyInputUsers(M,S,{...hooks,device,call,manager:players?.manager},bindings):null;
     const setup=S.doc.setupActions?polyActionSetup(S,hooks,bindings):null;
     const actionJson=S.doc.actionJson!=null?polyActionJson(S,hooks,bindings,setup,processors):null;
     if(parameters)parameters.attach(bindings,pipeline);
     const rebinding=S.doc.rebind?polyRebinding(M,S,hooks,bindings):null;
     if(S.doc.inputEvents)events=polyInputEvents(M,S,{
+        users,
         control,device,notify:deviceEvent,step,settings,clock:()=>S.time.unscaledTime,frame,paths,allocate:()=>++allocated,
         contacts,hardware,raw:c=>sources.stick(c)?.raw??sources.raw(c,delta,magnitude),
         dirty(d){
@@ -436,7 +449,7 @@ function polyActions(M,S){
         x.enabled=on;x.skipped=null;
         if(on){
             x.phase=1;x.pressed=false;x.plan=null;
-            for(const b of x.bindings)if(b.path)for(const path of pipeline.expand(b.path))control(path,x);
+            for(const b of x.bindings)if(b.path)for(const path of pipeline.expand(b.path,x))control(path,x);
             touchActions.add(x);
             pipeline.arm(x);
         }else{
@@ -456,6 +469,7 @@ function polyActions(M,S){
     }
     function attach(n,raw){
         if(raw.onScreen)onScreen.attach(n,raw.onScreen);
+        if(raw.playerManager)players.manager.attach(n,raw.playerManager);
         if(raw.player){
             const p=n.player=S.attach(n,'InputSystem.PlayerInput');
             p.$enabled=raw.player.enabled;p.asset=raw.player.asset==null?null:at(raw.player.asset);
@@ -476,6 +490,7 @@ function polyActions(M,S){
         if(n.uiModule)S.ui.navigation.modules.active(n);
         if(n.onScreen)onScreen.activate(n);
         const on=S.active(n);
+        if(n.playerManager)players.manager.active(n.playerManager,!!(on&&n.playerManager.$enabled));
         if(n.player&&players)players.active(n.player,!!(on&&n.player.$enabled));
         else if(n.player)enable(n.player.current,on&&n.player.$enabled);
         for(const id of n.raw.enableActions||[])enable(at(id),on);
@@ -963,6 +978,8 @@ function polyActions(M,S){
             if(name==='get_isPressed')return +(magnitude(x.context.value)>=settings.defaultButtonPressPoint);
             if(name==='Get')return typed(x.context.value,generic);
         }
+        if(type==='InputSystem.PlayerInputManager')return players.manager.call(x,name,args);
+        if(type.startsWith('InputSystem.PlayerInputManager+'))return players.eventCall(type,name,x,args);
         if(type.startsWith('InputSystem.PlayerInput+'))return players.eventCall(type,name,x,args);
         if(type==='InputSystem.PlayerInput'){
             if(users&&(!x||name==='get_user'||name==='get_playerIndex'||name==='get_hasMissingRequiredDevices'||
@@ -1078,7 +1095,7 @@ function polyActions(M,S){
             case 'get_processors':return x.processors||null;
             case 'get_interactions':return x.interaction||null;
             case 'get_expectedControlType':return x.expected||null;
-            case 'get_controls':return Array.from(new Set(x.bindings.filter(b=>b.path&&(!bindings||bindings.accepts(x,b))).flatMap(b=>pipeline.expand(b.path).map(p=>control(p,x))))).filter(sources.available);
+            case 'get_controls':return Array.from(new Set(x.bindings.filter(b=>b.path&&(!bindings||bindings.accepts(x,b))).flatMap(b=>pipeline.expand(b.path,x).map(p=>control(p,x))))).filter(sources.available);
             case 'GetTimeoutCompletionPercentage':return x.driving?.managed?interactions.progress(x):x.timeout?clamp((clock()-x.timeout.start)/x.timeout.duration):+(x.phase===3);
             case 'get_activeControl':return x.activeControl;
             case 'get_inProgress':case 'IsInProgress':return +(x.phase===2||x.phase===3);

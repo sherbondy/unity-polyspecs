@@ -196,6 +196,25 @@ function polyCameras(M,S){
         const det=a*d-b*c;
         return det?v((d*u-b*w)/det,(a*w-c*u)/det,-z):v();
     }
+    // Orthographic size is zero in the scene header for a perspective
+    // game. Intersect the actual projection at the UI plane instead of
+    // treating that header field as a pixel scale. Screen overlays keep
+    // the full display coordinates when a camera occupies a subrectangle.
+    function screenPlane(n,z,whole=true){
+        const l=n?.projection,doc=S.doc;
+        if(!l){
+            const h=2*(doc.ortho||z*Math.tan((doc.fov||60)*rad*.5));
+            const orientation=vec(doc.rotation);
+            return {p:add(vec(doc.origin),rotate(orientation,v(0,0,z))),q:orientation,width:h*doc.aspect,height:h};
+        }
+        const pose=motion(n),rect=whole&&l.rect;
+        const [x,y,w,h]=rect&&rect[2]>0&&rect[3]>0?rect:defaultRect;
+        const a=(1-2*x)/w-1,b=(1-2*y)/h-1;
+        const c=clipXY(l,a,b,z);
+        const right=clipXY(l,a+1/w,b,z),top=clipXY(l,a,b+1/h,z);
+        return {p:add(pose.p,rotate(pose.q,v(c.x,c.y,z))),q:copy(pose.q),
+            width:2*Math.abs(right.x-c.x),height:2*Math.abs(top.y-c.y)};
+    }
     function matchesBasis(l,w){
         const k=l.rayBasis;
         if(!k||l.ortho||l.physical||l.customProjection||l.customView)return false;
@@ -254,6 +273,89 @@ function polyCameras(M,S){
     function invalidate(){instances=null}
     function all(){return instances||(instances=S.nodes.filter(n=>n.projection&&!n.dead))}
     const enabled=()=>all().filter(available).sort((a,b)=>(a.projection.depth||0)-(b.projection.depth||0));
+    function screenCamera(n){
+        const l=n?.projection,r=l?.rect;
+        return !!l&&!l.target&&!l.targetDisplay&&n.universal?.renderType!==1&&available(n)&&
+            (!r||r[2]>0&&r[3]>0&&r[0]+r[2]>0&&r[1]+r[3]>0&&r[0]<1&&r[1]<1);
+    }
+    const windowed=l=>!!l.rect&&l.rect.some((v,i)=>v!==defaultRect[i]);
+    function displays(){
+        return all().filter(screenCamera).sort((a,b)=>(a.projection.depth||0)-(b.projection.depth||0));
+    }
+    const inside=(x,start,size)=>x>=start&&(x<start+size||x===1&&start+size>=1);
+    function cameraAt(x,y){
+        let best=null;
+        for(const n of all()){
+            if(!screenCamera(n))continue;
+            const l=n.projection,r=l.rect;
+            // Half-open boundaries choose one window at a shared edge.
+            if(r&&(!inside(x,r[0],r[2])||!inside(y,r[1],r[3])))continue;
+            if(!best||(l.depth||0)>=(best.projection.depth||0))best=n;
+        }
+        return best;
+    }
+    function screenRay(x,y,primaryOnly=false){
+        const primary=S.map[S.doc.camera];
+        const target=primaryOnly?primary:cameraAt(x,y);
+        const n=target||(separateOverlay()?primary:null);
+        if(!n?.projection)return null;
+        const l=n.projection,[a,b,w,h]=l.rect||defaultRect;
+        if(!(w>0&&h>0))return null;
+        const ray=coordinates(n,'ViewportPointToRay',v((x-a)/w,(y-b)/h,0));
+        if(!target)ray.overlayOnly=true;
+        ray.eventMask=target?(l.mask??-1)&(l.eventMask??-1):0;
+        const view=l.customView;
+        const forward=view?v(-view.m20,-view.m21,-view.m22):rotate(S.world(n).q,v(0,0,1));
+        const cosine=Math.abs(dot(ray.direction,forward));
+        ray.maxDistance=cosine?(l.far-l.near)/cosine:Infinity;
+        return ray;
+    }
+    function isOverlay(n){
+        for(let p=n;p;p=S.map[p.parent]){
+            if(p.raw.overlaySurface)return true;
+            if(p.raw.screenCanvas)return !p.ui?.screenCamera;
+        }
+        return false;
+    }
+    function separateOverlay(){
+        if(!S.doc.display||!hasOverlay())return false;
+        let views=0;
+        for(const n of all())if(screenCamera(n)&&(windowed(n.projection)||++views>1))return true;
+        return false;
+    }
+    function hasOverlay(){
+        if(S.imgui)return true;
+        if(S.toolkit)for(const p of S.toolkit.panels)if(!p.document.space&&p.shown)return true;
+        for(const n of S.screens)if(!n.ui?.screenCamera&&S.active(n))return true;
+        return false;
+    }
+    // Change clip-space coordinates to undo the viewport transform for a
+    // full-screen HUD. No rescaling of the authored camera or its matrices.
+    function hud(n){
+        const l=n.projection;
+        let p=l.customProjection;
+        if(windowed(l)){
+            p=projection(l);
+            const [x,y,w,h]=l.rect;
+            for(let j=0;j<4;j++){
+                p['m0'+j]=w*p['m0'+j]+(2*x+w-1)*p['m3'+j];
+                p['m1'+j]=h*p['m1'+j]+(2*y+h-1)*p['m3'+j];
+            }
+        }
+        return {n,pose:motion(n),featureCopy:true,info:{...l,rect:null,target:null,post:null,clearFlags:3,
+            featureCopy:true,hud:true,mask:-1,customProjection:p,layerCullDistances:null,customCull:null}};
+    }
+    function screenViews(){
+        const bases=displays(),list=[];
+        const multi=bases.length>1||bases.some(n=>windowed(n.projection));
+        for(const n of bases){
+            const l=n.projection,layers=overlays(n,l);
+            list.push({n,info:l,window:windowed(l)?l.rect:null,layers,base:true});
+        }
+        const primary=S.map[S.doc.camera];
+        if(multi&&bases.length&&hasOverlay())list.push(hud(bases.includes(primary)?primary:bases[0]));
+        return list;
+    }
     function main(){
         const primary=S.map[S.doc.camera];
         if(available(primary)&&primary.tag==='MainCamera')return primary.components.Camera;
@@ -688,5 +790,5 @@ function polyCameras(M,S){
         if(name.startsWith('get_'))return x[name.slice(4)]||0;
         x[name.slice(4)]=args[0];
     }
-    return {grid,attachGrid,gridCall,call,init,all,adjust,invalidate,enabled,xr,scaleCall,scales,obscurance,prepareViews,extension,additional,automatic,hydrate,snapshot,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels};
+    return {grid,attachGrid,gridCall,call,init,all,adjust,invalidate,enabled,xr,scaleCall,scales,obscurance,prepareViews,extension,additional,automatic,hydrate,snapshot,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels,screenPlane,screenCamera,cameraAt,screenRay,screenViews,isOverlay,separateOverlay};
 }

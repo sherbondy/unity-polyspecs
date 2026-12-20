@@ -57,9 +57,6 @@ namespace PolySpecs.Measurements
         }
         void Touch(int id, Phase phase, Vector2 position)
         {
-            // TapTarget compares event timestamps to realtimeSinceStartup.
-            // Sync the isolated input clock to the real instant of delivery.
-            if(id==35)currentTime=Time.realtimeSinceStartupAsDouble;
             InputSystem.QueueStateEvent(panel, new TouchState {
                 touchId=id, position=position, phase=phase,
                 pressure = phase==Phase.Ended ? 0 : 1
@@ -183,17 +180,34 @@ namespace PolySpecs.Measurements
             for(int i=0;i<300 && !target;i++){yield return null;target=All("TapTarget").FirstOrDefault();}
             Assert.NotNull(target);
             float hit=Field<float>(target,"hitTime");
-            var point=ScreenPoint(target);
             var deadline=Time.realtimeSinceStartup+8f;
             Assert.That(hit,Is.LessThan(deadline),"Wait for a finite rhythm beat");
-            while(Time.realtimeSinceStartup<hit-.045f)yield return null;
             var scoring=One("ScoringController");
+            var pointer=One("PointerInputManager");
+            // TapTarget uses real time. Drive the real scene up to its beat
+            // and timestamp both input events at the source, independently
+            // of the number of updates that the Editor took to deliver them.
+            // Match the three 60 Hz input ticks between down and up on Lens.
+            double press=hit-3.0/60;
+            while(Time.realtimeSinceStartupAsDouble<press) yield return null;
+            Assert.IsTrue(target,"Target expired before press");
+            var point=ScreenPoint(target);
             var start=Field<float>(scoring,"score");
+            currentTime=press;
             Touch(35,Phase.Began,point);
-            yield return null;
+            Assert.IsTrue(Field<bool>(pointer,"m_Dragging"),"Expected a touch press");
+            do { yield return null; } while(Time.realtimeSinceStartupAsDouble<hit);
+            Assert.IsTrue(target,"Target expired before release");
+            float delay=Time.realtimeSinceStartup-hit;
+            Assert.Less(delay, Field<float>(target,"hitTimeThreshold"),"Late delivery");
+            var contact=Physics2D.OverlapPoint(target.transform.position,
+                Field<int>(One("TappingController"),"castLayerMask"));
+            Assert.IsTrue(contact && contact.gameObject==target.gameObject,
+                "A different collider covers this target");
+            currentTime=hit;
             Touch(35,Phase.Ended,point);
             yield return null;
-            Verify(Field<float>(scoring,"score")>start,"On-time score");
+            Verify(Field<float>(scoring,"score")>start,"On-time score, release delay "+delay);
             Verify(!Field<bool>(One("PointerInputManager"),"m_Dragging"),"Tap released");
         }
 
@@ -235,6 +249,7 @@ namespace PolySpecs.Measurements
                     {
                         // Start a new session before switching from simulated
                         // frame time to the sample's realtime input clock.
+                        Time.captureDeltaTime=0;
                         InputSystem.RemoveDevice(panel);
                         currentTime=Time.realtimeSinceStartupAsDouble;
                         panel=InputSystem.AddDevice<Touchscreen>();

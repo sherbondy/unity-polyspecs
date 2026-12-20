@@ -1,4 +1,6 @@
 import test from 'node:test';
+import {createHash} from 'node:crypto';
+import {requireComparison} from '../tools/simulator-receipt.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
@@ -9,6 +11,26 @@ const reference=slug=>JSON.parse(readFileSync('Validation/Fixtures/'+slug+'/refe
 const {v,q}=polyMath();
 const host=(name,storage=new Map(),adapter={})=>play(path(name),storage,adapter);
 const near=(a,b)=>assert.ok(Math.abs(a-b)<.00002,a+' vs '+b);
+
+test('Signed profile uses the Unity 6.7 active URP level and the exact host fixture',()=>{
+    const record=JSON.parse(readFileSync('Validation/simulator/profile.json','utf8'));
+    requireComparison(record,'profile','profile');
+    const q=JSON.parse(readFileSync('Validation/Fixtures/profile/scene.json','utf8')).host;
+    assert.match(record.unity,/^6000\.7\./);
+    assert.equal(q.unityVersion,record.unity);
+    const level=q.quality.levels[q.quality.index],asset=q.quality.pipelines[level.pipeline]??q.quality.pipelines[q.quality.defaultPipeline];
+    assert.equal(typeof asset.useSRPBatcher,'boolean');
+    assert.equal(q.quality.batch,asset.useSRPBatcher);
+    const expected=reference('profile');
+    assert.equal(expected[7],+asset.useSRPBatcher);
+    assert.equal(record.comparison.count,expected.length);
+    assert.equal(record.comparison.checks,28);
+    const hash=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
+    for(const k of ['Runtime/ProfileProbe.cs','Editor/ProfileTrials.cs','Interop/ProfileTrace.js'])
+        assert.equal(record.comparison.sources[k],hash('Validation/'+k));
+    for(const k of ['scene.json','methods.js','reference.json'])
+        assert.equal(record.comparison.fixture[k],hash('Validation/Fixtures/profile/'+k));
+});
 
 test('Unity quality levels, URP assets, log recursion and measured frames survive variable tick rates',()=>{
     const expected=reference('profile');

@@ -21,6 +21,21 @@ try{
     var cam=new GameObject("Camera").AddComponent<Camera>();
     cam.tag="MainCamera";
     var probe=new GameObject("Probe").AddComponent<ProfileProbe>();
+    // A fresh batch Editor may not have rendered a single frame. Read the
+    // active pipeline's settings after Unity actually initialized the asset.
+    var rt=RenderTexture.GetTemporary(64,64,24);
+    bool initial=UnityEngine.Rendering.GraphicsSettings.useScriptableRenderPipelineBatching;
+    try{
+        cam.targetTexture=rt;
+        cam.Render();
+    }finally{
+        cam.targetTexture=null;
+        RenderTexture.active=before;
+        RenderTexture.ReleaseTemporary(rt);
+    }
+    var active=UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
+    if(!active||active.useSRPBatcher!=UnityEngine.Rendering.GraphicsSettings.useScriptableRenderPipelineBatching)
+        throw new InvalidOperationException("Could not establish the active URP settings after camera rendering.");
     probe.Measure();
     var json=JsonConvert.SerializeObject(probe.results);
     var count=probe.results.Count;
@@ -32,7 +47,7 @@ try{
     if(!report.accepted||!report.signatureVerified)return new{dir,report.Failed,report.issues};
     File.WriteAllText(dir+"/reference.json",json);
     File.WriteAllText("Builds/latest-profile.txt",dir);
-    return new{dir,report.accepted,report.packageBytes,report.methods,report.issues,count};
+    return new{dir,report.accepted,report.packageBytes,report.methods,report.issues,count,initial,batch=active.useSRPBatcher};
 }finally{
     SceneManager.SetActiveScene(previous);
     EditorSceneManager.CloseScene(scene,true);

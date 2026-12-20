@@ -1,3 +1,6 @@
+// Keep the two conditional Profiler calls in this measurement assembly
+// even when Unity compiles the non-development player.
+#define ENABLE_PROFILER
 using System;
 using System.Collections.Generic;
 using System.IO;

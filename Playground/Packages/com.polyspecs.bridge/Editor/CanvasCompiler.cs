@@ -144,8 +144,8 @@ namespace PolySpecs.Editor
                 if(constant!=null)record["constant"]=constant;
                 if(scripts.IsGameMethod(action))
                     record["method"]=scripts.RegisterCallback(action);
-                else if(scripts.SupportsListener(action))
-                    record["builtin"]=new JArray(TypeKey(action.DeclaringType),name);
+                else if(scripts.TryRegisterListener(action,out int listener))
+                    record["method"]=listener;
                 else if(target is MonoBehaviour receiver&&((type.Namespace?.StartsWith("UnityEngine.",StringComparison.Ordinal)!=true&&type.Namespace!="UnityEngine")||
                     AssetDatabase.GetAssetPath(MonoScript.FromMonoBehaviour(receiver)).StartsWith("Assets/",StringComparison.Ordinal)))
                     record["method"]=scripts.RegisterCallback(action);

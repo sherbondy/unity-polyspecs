@@ -1,0 +1,289 @@
+{
+  "label": "cameras01",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.cameras01",
+  "packageSha256": "57f7893b0ca8ccc86e6b4dd2aeaed81c216069bbbe478276c976be8a454acc46",
+  "scriptSha256": "5e5d8a95ad91038d0b1d49c912965faa0d66cdfbe6d97cb05f22add76f02fc11",
+  "packageBytes": 2553471,
+  "signatureVerified": true,
+  "meshCount": 8,
+  "triangles": 1881,
+  "textures": 37,
+  "nativeBytes": 25064,
+  "objects": 83,
+  "scripts": 23,
+  "methods": 824,
+  "diagnostics": [
+    "PS146",
+    "PS422",
+    "PS180",
+    "PS340",
+    "PS329",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "2D Platformer ready | 83 objects | 3 meshes | 824 methods | NDK | 12 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 95 objects",
+    "Course | 60 frames captured"
+  ],
+  "usage": {
+    "id": "ac365fed9427b9db73175975c0d5e5a3abc225c78e327513db1ab7f4c706246a",
+    "slots": 907,
+    "methods": 824,
+    "bits": "v//9Yv9eg/r/D9f/7+///w/+P/8P/P//+//3n5//4v/////H+X+Hj58/t95vAPD/+3jkD/Y/BAD02v8JpAXBPwDgdyH7/yiB5Fn4H/C/Cxjs/wP+H4APD/D/B0AEctbrAAAMAAAAAAAAAAAAAAAAAADY9v7eT4D87e5I/K76OZ8//vf3e/6/5o9n/gs68z0M4j/PD31+yY99+gX473/GAX/w/8PR/vwKF/wCwP//A/z//x//+F80/zf/fwbO3/x/zv9+U//8//eHtAX/AQAADwAAgDwAAAgAAA==",
+    "siteDeclarations": 907,
+    "reached": 501,
+    "emittedMethods": 824,
+    "entered": 502,
+    "enteredPublicDeclarations": 126
+  },
+  "comparison": {
+    "sources": {
+      "camera-projects.json": "ca28f311a1d5b2fa17ffac4e0a80bd89d7ba313b7d51ac95b5b981f3c32d2aff",
+      "Editor/CameraTrials.cs": "40f9f70f41fb00e889d63c5ac82816c732447bf992d6934768f7257f92e75503",
+      "Interop/CourseTrace.js": "54998d7a49b5308d6bc259f093ec17f758c15caa2e9a4448ca54a9d4e42c3829",
+      "PlayMode/CourseChecks.cs": "7981384e5ec8ba1b5aad33d8aa555bec6526601e901c81ba88faaf24ad2855da",
+      "PlayMode/PolySpecs.CrewTests.asmdef": "91efa3b8bec5fd6828c57c4d49e3a9f327ca97cda7134e869f597a34f3c8b8b9"
+    },
+    "scene": "Assets/Samples/Cinemachine/6.7.0/2D Samples/2D Platformer/2D Platformer.unity",
+    "reference": [
+      {
+        "frame": 2,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Platformer Camera 2D",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 2,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.3333333730697632,
+            "position": {
+              "x": -3.233335256576538,
+              "y": 5.624109745025635,
+              "z": -10
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ]
+      },
+      {
+        "frame": 30,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Platformer Camera 2D",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 2,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.3333333730697632,
+            "position": {
+              "x": -3.233335256576538,
+              "y": 5.624109745025635,
+              "z": -10
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ]
+      },
+      {
+        "frame": 60,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Platformer Camera 2D",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 2,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.3333333730697632,
+            "position": {
+              "x": -3.233335256576538,
+              "y": 5.624109745025635,
+              "z": -10
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ]
+      }
+    ],
+    "simulator": [
+      {
+        "frame": 2,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Platformer Camera 2D",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 2,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": -3.233335256576538,
+              "y": 5.624109745025635,
+              "z": -10
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 0,
+          "max": 156.33333333333334,
+          "light": 5182.666666666649,
+          "opaque": 144
+        }
+      },
+      {
+        "frame": 30,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Platformer Camera 2D",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 2,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": -3.233335256576538,
+              "y": 5.624109745025635,
+              "z": -10
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 0,
+          "max": 171.33333333333334,
+          "light": 5350.333333333315,
+          "opaque": 144
+        }
+      },
+      {
+        "frame": 60,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Platformer Camera 2D",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 2,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": -3.233335256576538,
+              "y": 5.624109745025635,
+              "z": -10
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 0,
+          "max": 156.33333333333334,
+          "light": 5173.999999999982,
+          "opaque": 144
+        }
+      }
+    ],
+    "results": {
+      "views": 3,
+      "selection": 3,
+      "matched": 3,
+      "peaks": {
+        "metres": 0,
+        "degrees": 0,
+        "size": 0,
+        "fov": 0,
+        "clip": 0,
+        "aspect": 3.069763110374879e-9,
+        "viewport": 0
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {editorOf} from '../tools/unity-version.mjs';
-import {installedMotion,checkSummary,releaseSummary,usageSummary,targetSummary} from '../tools/release-summary.mjs';
+import {installedMotion,inventorySummary,checkSummary,releaseSummary,usageSummary,targetSummary} from '../tools/release-summary.mjs';
 
 const load=p=>JSON.parse(readFileSync(p,'utf8'));
 test('installed courses report the measured distances and reject missing or incomplete trials',()=>{
@@ -22,6 +22,17 @@ test('installed courses report the measured distances and reject missing or inco
         assert.throws(summary);
         record[key]=saved;
     }
+});
+
+test('the manual counts each signed replay once and checks the matching package identity',()=>{
+    const manual=readFileSync('Manual/Usage.md','utf8');
+    const programs=load('Validation/bindings67.json').programs;
+    const packages=load('Validation/unity67-library/declarations.json').packages;
+    assert.equal(inventorySummary(manual,programs,packages),manual);
+    assert.throws(()=>inventorySummary(manual+manual,programs,packages));
+    assert.throws(()=>inventorySummary(manual,{},packages));
+    packages[Object.keys(packages)[0]].packageSha256='stale';
+    assert.throws(()=>inventorySummary(manual,programs,packages));
 });
 
 test('usage counts follow the matching release and reject impossible or ambiguous evidence',()=>{

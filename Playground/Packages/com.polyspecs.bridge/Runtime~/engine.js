@@ -221,7 +221,14 @@ function polyScene(doc,program,adapter={},native=null) {
     S.initialize=initialize;
     // Calling an interface implementation on a box mutates that box.
     // A normal unbox.any reads a separate copy.
-    S.receiver=x=>get(x)?.$box?ref(get(x),'value'):x;
+    // A constrained interface call starts with a managed reference even
+    // for T : class. A class implementation receives the object itself,
+    // while a value implementation needs the original mutable storage.
+    S.receiver=x=>{
+        const value=get(x);
+        if(value?.$box)return ref(value,'value');
+        return x?.$ref&&value?.$type&&!value.$struct?value:x;
+    };
     // Suspension is private to a scene transition. A call from a delegate,
     // a host binding or ordinary gameplay still completes on the same stack.
     const loadSteps=doc.loadSteps?.length?new Set(doc.loadSteps):null;
@@ -396,6 +403,8 @@ function polyScene(doc,program,adapter={},native=null) {
             type==='PhysicsScene2D'||type==='PhysicsShape2D'||type==='ContactFilter2D'||type.startsWith('Rigidbody2D+Slide')||type==='ColliderDistance2D')return {$type:type,$struct:true};
         if(type==='JointMotor')return {$type:type,$struct:true,targetVelocity:0,force:0,freeSpin:0};
         if(type==='JointLimits')return {$type:type,$struct:true,min:0,max:0,bounciness:0,bounceMinVelocity:0,contactDistance:0};
+        if(type==='WheelFrictionCurve')return {$type:type,$struct:true,extremumSlip:0,extremumValue:0,asymptoteSlip:0,asymptoteValue:0,stiffness:0};
+        if(type==='WheelHit')return {$type:type,$struct:true,collider:null,point:v(),normal:v(),forwardDir:v(),sidewaysDir:v(),force:0,forwardSlip:0,sidewaysSlip:0};
         if(type==='JointSpring')return {$type:type,$struct:true,spring:0,damper:0,targetPosition:0};
         if(type==='SoftJointLimit')return {$type:type,$struct:true,limit:0,bounciness:0,contactDistance:0};
         if(type==='SoftJointLimitSpring')return {$type:type,$struct:true,spring:0,damper:0};
@@ -1315,6 +1324,7 @@ function polyScene(doc,program,adapter={},native=null) {
             raw.sphere?'SphereCollider':raw.capsule!==undefined?'CapsuleCollider':'BoxCollider');
         const c=value.component=Object.create(null);
         c.$node=n;c.$type=value.kind;c.shape=value;c.$enabled=!!value.enabled;
+        if(c.$type==='WheelCollider')physics.wheels.attach(value);
         if(c.$type==='CharacterController'){
             n.character=c;
             c.velocity=v();c.collisionFlags=0;c.fall=0;
@@ -1487,6 +1497,7 @@ function polyScene(doc,program,adapter={},native=null) {
             afterFields(script);
         });
         if(n.player&&S.actions?.players)S.actions.players.hydrate(n,remap);
+        if(n.playerManager)S.actions.players.manager.hydrate(n,remap);
         if(n.cameraRig)S.cinema.hydrate(n,remap);
         if(n.universal)S.cameras.hydrate(n,remap);
         if(n.raw.postVolumes&&S.post)S.post.hydrate(n,remap);
@@ -2240,7 +2251,7 @@ function polyScene(doc,program,adapter={},native=null) {
     // Ignore disabled cameras, prefabs and render-to-texture passes.
     function gameCamera(){
         let chosen=map[doc.camera];
-        const ready=t=>!!t?.projection&&t.components.Camera?.$enabled&&!t.projection.target&&active(t);
+        const ready=S.cameras.screenCamera;
         if(!ready(chosen)){
             chosen=null;
             for(const t of visible)if(ready(t)){
@@ -2268,15 +2279,14 @@ function polyScene(doc,program,adapter={},native=null) {
             const [width,height]=n.raw.screenCanvas;
             if(!(width>0&&height>0))continue;
             const camera=n.ui?.screenCamera&&map[n.ui.eventCamera];
-            const view=camera?.projection||c,origin=camera?.projection?world(camera):w;
+            const source=camera?.projection?camera:node;
             // Screen Space - Camera has a real transform on the camera
             // plane. The physical position of the game panel is independent.
             if(!camera&&!doc.display&&!n.ui?.dynamicScreen)continue;
             const depth=camera?(n.ui.distance??100):doc.display?Math.max(.1,c.near+.4):1.6;
-            const size=!view.ortho?depth*Math.tan((view.fov||60)*Math.PI/360):view.size;
-            const unit=!camera&&!doc.display?1/width:Math.min(size*2/height,view.aspect*size*2/width);
-            move(n,add(origin.p,rotate(origin.q,v(0,0,depth))));
-            turn(n,origin.q);n.s=v(unit,unit,unit);
+            const frame=S.cameras.screenPlane(source,depth,!camera);
+            const unit=!camera&&!doc.display?1/width:Math.min(frame.height/height,frame.width/width);
+            move(n,frame.p);turn(n,frame.q);n.s=v(unit,unit,unit);
         }
     }
     function tick(dt) {

@@ -4,13 +4,13 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.contact",
-  "packageSha256": "372db79c004fde8c13752071f088d131cd0f34454102d66e3b2b79a654602f35",
-  "scriptSha256": "174e18e32fda8b75b7d52290f1427e294605ee2f267e02c37622e9f2d337c07d",
-  "packageBytes": 3486238,
+  "packageSha256": "be9b71dff43e79257a5ef763433144899b0dfec08c00713ffabdb3c43a91819f",
+  "scriptSha256": "4a02abd8e9315d8ea64d7282b0b1cb6b37946b750d04b2f37821394a72aa4e9a",
+  "packageBytes": 3630813,
   "signatureVerified": true,
   "meshCount": 24,
   "triangles": 1220,
-  "textures": 9,
+  "textures": 10,
   "nativeBytes": 2202632,
   "objects": 123,
   "scripts": 76,
@@ -47,7 +47,7 @@
     "Contact | 31 checks, 39 measurements PASS"
   ],
   "usage": {
-    "id": "7e1c14e30e004745012f87af1f43169f5dd24fcdd931ffee941e7b0fa412bb7e",
+    "id": "9a98be71fe0a907afc0d4d07435b9db42864c0820075fa3888a0de7129092a1f",
     "slots": 1155,
     "methods": 1018,
     "bits": "//////l/7v/////B//////////f///9///z//38AAP6////3n//////+//P///99/viDHf/P////fxAA/P//d3j8/Oned/8AAADg/99zBwDwPzi4/wAA9P8HAABAwLwPAAD4BwD8bwIAYHoMBJEBACAAlAEAAAAAAAAAIACAAQEAAAAAAGD/3wAAAgAAAAAA+P/1//////////v/8P/87+/+/5////9/vvjR/////wAAAMDfd/vv/t3t4fj/wXsAAH+hT77DIO576P8AAAD4BAAAAPDv5Meu/6cAAAAwAIDvAwDeEQAAAAAA/ICD4JwDAACAAACgAAYAAAAAICAAAAAAAAAAAAAAAAAA4H/28hA=",
@@ -66,38 +66,38 @@
     {
       "scene": "Menu",
       "intervals": 60,
-      "ms": 2021.082,
-      "p95": 36.158
+      "ms": 2042.35,
+      "p95": 36.862
     },
     {
       "scene": "Drawing",
       "intervals": 72,
-      "ms": 2378.721,
-      "p95": 37.48
+      "ms": 2396.035,
+      "p95": 36.201
     },
     {
       "scene": "Rolling",
       "intervals": 120,
-      "ms": 3992.103,
-      "p95": 36.017
+      "ms": 4011.644,
+      "p95": 35.516
     },
     {
       "scene": "Swiping",
-      "intervals": 106,
-      "ms": 3526.407,
-      "p95": 36.227
+      "intervals": 103,
+      "ms": 3457.707,
+      "p95": 36.088
     },
     {
       "scene": "Tapping",
       "intervals": 128,
-      "ms": 4282.861,
-      "p95": 36.681
+      "ms": 4277.09,
+      "p95": 36.806
     }
   ],
   "comparison": {
     "sources": {
       "Editor/ContactTrials.cs": "83129901a3afcfa14354a78c9849dfb915757bde1d2bbd4b62ed777c3fdc94ac",
-      "PlayMode/ContactChecks.cs": "559b46de1f71cc562c414dba10cc1cfb5cf8d819b122558f05dbc32778b7f888",
+      "PlayMode/ContactChecks.cs": "6c0297b8f00e6993d48fee3cbcba72c7fa05298cbd346c60b498a51d19426756",
       "Interop/ContactTrace.js": "7abf3f5a87a010de28864804525edd79bff1ed59df4fc22f69ae56adabb6f77f",
       "PlayMode/PolySpecs.ContactTests.asmdef": "90fc1a6c6a765cc64158acd83a6d11065af0772ec065e36adf4e9a6f36ff02a8"
     },

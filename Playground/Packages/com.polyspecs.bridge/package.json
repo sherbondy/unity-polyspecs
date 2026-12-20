@@ -1,6 +1,6 @@
 {
   "name":"com.polyspecs.bridge",
-  "version":"0.55.0",
+  "version":"0.56.0",
   "license":"MIT",
   "repository":{"type":"git","url":"https://github.com/sherbondy/unity-polyspecs.git","directory":"Playground/Packages/com.polyspecs.bridge"},
   "displayName":"PolySpecs Bridge",
@@ -12,6 +12,7 @@
     "com.unity.ugui":"2.0.0",
     "com.unity.modules.ai": "1.0.0",
     "com.unity.modules.physics":"1.0.0",
+    "com.unity.modules.vehicles":"1.0.0",
     "com.unity.modules.cloth":"1.0.0",
     "com.unity.modules.terrain":"1.0.0",
     "com.unity.modules.terrainphysics":"1.0.0",

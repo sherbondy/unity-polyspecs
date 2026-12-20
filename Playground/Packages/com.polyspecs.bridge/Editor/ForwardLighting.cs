@@ -6,6 +6,65 @@ using UnityEngine.Rendering;
 
 namespace PolySpecs.Editor
 {
+    internal sealed partial class AssetCompiler
+    {
+        // Render the actual material in the source project's pipeline. The
+        // camera has no scene geometry, audio, post effects or script callbacks.
+        // A one-pixel gutter on every face lets the sampler cross a cube seam.
+        internal JObject BakeSky(UnityEngine.SceneManagement.Scene scene,Material material)
+        {
+            if(!material||SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null)return null;
+            int span=Math.Min(258,limit/3),edge=span-2;
+            var previous=RenderTexture.active;
+            var target=RenderTexture.GetTemporary(span,span,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);
+            GameObject game=null;
+            Texture2D sheet=null;
+            try{
+                sheet=new Texture2D(3*span,2*span,TextureFormat.RGB24,false);
+                game=UnityEditor.EditorUtility.CreateGameObjectWithHideFlags("PolySpecs environment",HideFlags.HideAndDontSave,
+                    typeof(Camera),typeof(Skybox));
+                var view=game.GetComponent<Camera>();
+                view.enabled=false;
+                view.scene=scene;
+                view.clearFlags=CameraClearFlags.Skybox;
+                view.cullingMask=0;
+                view.depthTextureMode=DepthTextureMode.None;
+                view.allowHDR=false;view.allowMSAA=false;
+                view.targetTexture=target;
+                view.aspect=1;
+                view.fieldOfView=2*Mathf.Rad2Deg*Mathf.Atan(span/(float)edge);
+                game.GetComponent<Skybox>().material=material;
+                var dirs=new[]{Vector3.right,Vector3.left,Vector3.up,Vector3.down,Vector3.forward,Vector3.back};
+                for(int face=0;face<dirs.Length;face++){
+                    var up=face==2?Vector3.back:face==3?Vector3.forward:Vector3.up;
+                    view.transform.rotation=Quaternion.LookRotation(dirs[face],up);
+                    view.Render();
+                    RenderTexture.active=target;
+                    sheet.ReadPixels(new Rect(0,0,span,span),face%3*span,face/3*span,false);
+                }
+                view.targetTexture=null;
+                sheet.Apply(false);
+                var bytes=sheet.EncodeToPNG();
+                string key=Format.Hash(bytes).Substring(0,24);
+                if(textures[key]==null){
+                    textures[key]=Convert.ToBase64String(bytes);
+                    report.assets["texture/Sky/"+key.Substring(0,8)]=bytes.Length;
+                    report.textures++;
+                }
+                if(textureInfo[key]==null)textureInfo[key]=new JObject{
+                    {"name",material.name},{"width",sheet.width},{"height",sheet.height},
+                    {"sourceWidth",sheet.width},{"sourceHeight",sheet.height},
+                    {"wrap",(int)TextureWrapMode.Clamp},{"filter",(int)FilterMode.Bilinear}};
+                return new JObject{{"texture",key},{"span",span}};
+            }finally{
+                RenderTexture.active=previous;
+                if(game)UnityEngine.Object.DestroyImmediate(game);
+                if(sheet)UnityEngine.Object.DestroyImmediate(sheet);
+                RenderTexture.ReleaseTemporary(target);
+            }
+        }
+    }
+
     internal sealed partial class SceneCompiler
     {
         // Evaluate the public SH basis rather than depending on the layout
@@ -77,6 +136,17 @@ namespace PolySpecs.Editor
                     {"defaultReflectionResolution",RenderSettings.defaultReflectionResolution},
                     {"defaultReflectionMode",(int)RenderSettings.defaultReflectionMode},
                     {"fog",FogSettings()}};
+                if(Standalone&&data["hasDisplay"]!=null&&RenderSettings.skybox&&
+                   scene.GetRootGameObjects().SelectMany(o=>o.GetComponentsInChildren<Camera>(true)).Any(c=>
+                      !c.targetTexture&&c.targetDisplay==0&&(c.clearFlags==CameraClearFlags.Skybox||program.Contains("set_clearFlags")))){
+                    try{
+                        var sky=assets.BakeSky(scene,RenderSettings.skybox);
+                        if(sky!=null){value["skyFaces"]=sky;data["skyLayer"]=true;}
+                        else report.Warn("PS441",scene.name,"Bake the sky with a graphics device. This game screen uses the camera background color.");
+                    }catch(Exception exception){
+                        report.Warn("PS441",scene.name,"Using camera background color. Sky capture failed. "+exception.Message);
+                    }
+                }
                 if(scripts.ReadsSkybox&&RenderSettings.skybox)
                     value["skybox"]=Reference(RenderSettings.skybox,scene.name+"/RenderSettings.skybox");
                 return value;
@@ -91,7 +161,7 @@ namespace PolySpecs.Editor
 
         void CaptureLighting()
         {
-            if(!live&&!scripts.UsesAmbient&&!(Bundled&&(assets.forward||scripts.UsesFog||previewScenes.Count>0)))return;
+            if(!live&&!scripts.UsesAmbient&&!(Standalone&&data["hasDisplay"]!=null)&&!(Bundled&&(assets.forward||scripts.UsesFog||previewScenes.Count>0)))return;
             var active=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
             var first=EnvironmentLights(active,false);
             data["illumination"]=first;
@@ -107,7 +177,7 @@ namespace PolySpecs.Editor
             }
             if(fog)data["fog"]=first["fog"];
             if(scripts.ReadsSkybox||scripts.UsesReflectionOptions)
-                report.Warn("PS441","RenderSettings","The Lens keeps the skybox material and reflection settings. The forward pass uses the exported ambient probe and reflection intensity. It does not render a sky background, bake a cubemap or trace indirect bounces.");
+                report.Warn("PS441","RenderSettings","The game screen uses the baked environment. Changing its material properties or sun at runtime does not rebake the sky or trace indirect light.");
         }
 
         void ForwardLighting(JArray nodes)

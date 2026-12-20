@@ -116,7 +116,7 @@ Rays, shape casts and overlaps share a search structure. The [query trial](../Va
 ### Boundaries of the 3D bridge
 
 - The native solver handles dynamic and kinematic bodies, compound shapes, continuous collision detection, collision and trigger callbacks, and selected drives, limits and break events for FixedJoint, HingeJoint, SpringJoint, CharacterJoint and ConfigurableJoint. Hinge limit contact distance is retained for readback. Test bounce and restitution close to a limit.
-- [Cloth](Cloth.md) uses a separate native solver with its own list of spheres and capsules. Reduced-coordinate articulations and WheelCollider are unsupported. CharacterController still uses the portable mover. The query layer can use portable triangle tests for round shapes against concave surfaces.
+- [Cloth](Cloth.md) uses a separate native solver with its own list of spheres and capsules. For WheelCollider, see [vehicle setup](Multiplayer.md#set-up-a-vehicle). Reduced-coordinate articulations are unsupported. CharacterController still uses the portable mover. The query layer can use portable triangle tests for round shapes against concave surfaces.
 - Each native world has fixed limits of 16,384 actors, 65,536 shapes, 2,048 joint slots and 2,048 cooked meshes. Mesh storage and packet sizes also have limits. Profile dense compound bodies. Rebuild a small representative subset before importing an entire environment.
 
 ## Choose a 2D solver
@@ -171,7 +171,7 @@ The [replay recording](../Validation/rally-motion.json) comes from the translate
 
 If you rebuild the sample with **Tools / PolySpecs / Samples**, record Unity again on that saved scene. Recreating a hierarchy can give the physics objects different local file IDs and change the order in which Unity resolves contacts. In one test, two independently generated copies disagreed on the braking zone at one step in Unity itself.
 
-The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. The largest tire position gap was 0.003 mm for the loaded course and 2.721 mm for its clone. The [crane comparison](../Validation/installed-port.json) matched the guide color, first contact step and score for all 240 drops in each setup. The crate landed within 1 mm of Unity on 239 drops in the loaded course and 229 in its clone.
+The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. The largest tire position gap was 0.006 mm for the loaded course and 2.721 mm for its clone. The [crane comparison](../Validation/installed-port.json) matched the guide color, first contact step and score for all 240 drops in each setup. The crate landed within 1 mm of Unity on 239 drops in the loaded course and 229 in its clone.
 
 ### Wire a wheel motor
 

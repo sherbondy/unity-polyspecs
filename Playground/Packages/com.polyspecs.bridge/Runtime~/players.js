@@ -4,6 +4,7 @@ function polyPlayers(M,S,h){
     function makeEvent(type,id=null,name=null,handlers=[]){
         return {$type:type,actionId:id,actionName:name,key:'Invoke',signals:{Invoke:handlers}};
     }
+    const manager=S.doc.playerManager?polyPlayerManager(S,h,makeEvent):null;
     function setEvents(p,events){
         p.events=new Map();
         p.actionEvents=events.slice();
@@ -66,6 +67,7 @@ function polyPlayers(M,S,h){
         // the devices, current map and notification mode are all visible.
         p.connected=true;
         changed(p,'controlsChanged');
+        if(p.connected)manager?.notify(p,true);
     }
     function changed(p,key){
         if(p.notifications===3){
@@ -159,5 +161,5 @@ function polyPlayers(M,S,h){
         }
         throw S.exception('Unsupported PlayerInput operation '+name);
     }
-    return {active,hydrate,dispatch,changed,eventCall,call,link};
+    return {active,hydrate,dispatch,changed,eventCall,call,link,manager};
 }

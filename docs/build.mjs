@@ -33,6 +33,8 @@ import {ribbonViewer} from './ribbon-flight.mjs';
 import {atlasViewer} from './atlas.mjs';
 import {gantryViewer} from './gantry.mjs';
 import {planarViewer} from './planar.mjs';
+import {cameraLab} from './camera-lab.mjs';
+import {checks as cameraChecks} from '../tools/rig-evidence.mjs';
 import {touchCadence} from './touch-cadence.mjs';
 
 import {movieViewer} from './movies.mjs';
@@ -162,6 +164,7 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/renderer-features/')body=body
         .replace('<a href="/renderer-features/#compare-the-colors">recorded comparison</a>','recorded comparison')
         .replace(/(<h2>Compare the colors<\/h2>\s*<p>.*?<\/p>)/s,match=>match+filterViewer(write));
+    if(path==='/multiplayer/')body=body.replace(/(<h2>Compare camera views<\/h2>\s*<p>.*?<\/p>)/s,match=>match+cameraLab());
     if(path==='/cameras/')body=body.replace(/(<h2>Play Field Notes<\/h2>\s*<p>.*?<\/p>)/s,match=>match+fieldNotes())
         .replace(/(<h2>Track markers in a camera<\/h2>\s*<p>.*?<\/p>)/s,match=>match+lookoutViewer());
     if(path==='/navigation/')body=body.replace(/(<h2>Play Glowbrook<\/h2>\s*<p>.*?<\/p>)/s,match=>match+brook());
@@ -263,6 +266,7 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
         'calendar','formatting','regex','softinput','producers','assembly'].map(name=>'simulator/'+name),
     ...['30','50','60','90','api'].map(x=>'simulator/cloth-'+x),
     ...['http-direct','http-adapter','transfer','localfiles','requests'].map(name=>'simulator/transport-'+name),
+    'camera-projects',...cameraChecks.map(name=>'simulator/'+name),
     'simulator/landfall','simulator/lookout','simulator/lifeline',
     'simulator/recorder','simulator/playback','simulator/reel','simulator/projector',
     'simulator/contact','simulator/digitizer','touch-samples',

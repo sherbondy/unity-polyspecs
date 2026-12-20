@@ -138,6 +138,26 @@ namespace PolySpecs.Editor
             return new JArray("event",TypeKey(type),signature);
         }
 
+        bool SupportsArchiveListener(MethodInfo m)
+        {
+            // The receiver and method can come from external bundle data
+            // after compilation. Keep that allowlist separate from the C#
+            // calls linked for authored scenes at build time.
+            var type=TypeKey(m.DeclaringType);
+            if(m.IsStatic||m.ReturnType!=typeof(void)||m.IsGenericMethod||
+                !bindings.TryGetValue(type,out var members)||!members.Split(' ').Contains(m.Name))return false;
+            var p=m.GetParameters();
+            if(p.Length>1||p.Any(a=>a.ParameterType.IsByRef))return false;
+            if(type=="AudioSource"&&m.Name=="Play"&&p.Length!=0)return false;
+            if(type=="Animator"&&m.Name=="Play"&&p.Length==0)return false;
+            return type=="GameObject"&&m.Name=="SetActive"||
+                (type=="Transform"||type=="RectTransform")||
+                type=="Behaviour"&&m.Name=="set_enabled"||
+                type=="Renderer"||type=="ParticleSystem"||type=="Collider"||type=="Collider2D"||type=="AudioSource"||
+                type=="TextMesh"||type=="Animator"||type.StartsWith("UI.",StringComparison.Ordinal)||
+                type=="XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationAnchor"&&m.Name=="RequestTeleport"||
+                type.StartsWith("XR.Interaction.Toolkit.Interactors.",StringComparison.Ordinal);
+        }
         void LinkBundleListeners()
         {
             if(bundleEvents.Count==0)return;
@@ -157,7 +177,7 @@ namespace PolySpecs.Editor
                     if(method.ReturnType!=typeof(void)||method.ContainsGenericParameters||
                         method.IsSpecialName&&!method.Name.StartsWith("set_",StringComparison.Ordinal))continue;
                     var game=IsGameMethod(method);
-                    if(!game&&!SupportsListener(method))continue;
+                    if(!game&&!SupportsArchiveListener(method))continue;
                     var p=method.GetParameters();
                     if(p.Length>4||p.Any(a=>a.ParameterType.IsByRef||a.ParameterType.IsPointer))continue;
                     var signature=string.Join(",",p.Select(a=>TypeKey(a.ParameterType)));

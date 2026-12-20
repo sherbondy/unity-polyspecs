@@ -133,6 +133,7 @@ namespace PolySpecs.Editor
 
         void SelectSolver3D()
         {
+            bool wheels=data["wheels"]!=null||scripts.Creates("WheelCollider")||program.Contains("\"WheelCollider\"");
             bool spatialScene=scripts.UsesSpatialScene||program.Contains("\"PhysicsScene\"")||program.Contains("\"PhysicsSceneExtensions\"");
             // A project can move static colliders and read them before
             // and after SyncTransforms without containing any Rigidbody.
@@ -145,15 +146,17 @@ namespace PolySpecs.Editor
                  program.Contains("\"SpringJoint\"")||program.Contains("\"ConfigurableJoint\"")||program.Contains("\"CharacterJoint\""));
             if(!options.native||options.physics3D==PhysicsBackend3D.Compact)
             {
+                if(wheels)report.Error("PS371","WheelCollider","Enable native libraries and select Adaptive or PhysX under 3D physics.");
                 if(spatialScene)report.Error("PS349","Physics","PhysicsScene requires native libraries and Adaptive or PhysX under 3D physics.");
                 if(joints)report.Error("PS316","Build","3D joints require native libraries and Adaptive or PhysX under 3D physics.");
                 return;
             }
+            if(wheels)data["wheels"]=true;
             if(joints)data["joints3D"]=true;
-            if(options.physics3D!=PhysicsBackend3D.PhysX&&!joints&&!movable3D&&!precise)return;
+            if(options.physics3D!=PhysicsBackend3D.PhysX&&!wheels&&!joints&&!movable3D&&!precise)return;
             report.physX=true;
             data["world3D"]=new JObject{
-                {"required",spatialScene||joints||options.physics3D==PhysicsBackend3D.PhysX},
+                {"required",spatialScene||joints||wheels||options.physics3D==PhysicsBackend3D.PhysX},
                 {"autoSyncTransforms",LegacySceneSettings.AutoSync3D},{"simulationMode",(int)Physics.simulationMode},{"contactOffset",Physics.defaultContactOffset},
                 {"sleepThreshold",Physics.sleepThreshold},{"iterations",Physics.defaultSolverIterations},
                 {"velocityIterations",Physics.defaultSolverVelocityIterations},{"bounceThreshold",Physics.bounceThreshold},

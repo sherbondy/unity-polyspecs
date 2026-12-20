@@ -272,7 +272,13 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/touch/#run-the-unity-touch-samples" aria-label="Run Unity’s five Touch Samples scenes with hand rays"'));
+    assert(get('/index.html').includes('href="/multiplayer/" aria-label="Drive two cars and compare split screens"'));
+    const lab=get('/multiplayer/index.html');
+    assert(lab.includes('data-camera-lab')&&lab.includes('data-camera-data'));
+    assert.equal(lab.match(/data-moment="/g).length,3);
+    assert.equal(lab.match(/data-layout="/g).length,8);
+    assert(lab.includes('256 / 256 pixels agree')&&lab.includes('SplitScreenCar'));
+    assert(lab.includes('/reports/axle.json')&&lab.includes('/reports/magnets.json'));
     const bundles=get('/asset-bundles/index.html');
     assert(bundles.includes('data-gantry')&&bundles.includes('data-g-step=\"5\"'));
     const physics=get('/physics/index.html');

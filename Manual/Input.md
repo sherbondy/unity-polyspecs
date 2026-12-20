@@ -92,6 +92,8 @@ public sealed class Steering : MonoBehaviour
 
 [Save binding overrides](Rebinding.md) separately. `InputActionAsset.ToJson()` describes the original bindings. `InputActionMap.FromJson` also accepts flat action lists with names such as `Cockpit/Drive`. In a project using schema 1, loading a versionless asset upgrades processor parameters. A custom C# processor must be registered before the asset loads for Unity to resolve an enum field.
 
+For a game with two players, see [PlayerInputManager](Multiplayer.md#join-a-local-game) and [two independent cars](Multiplayer.md#drive-two-cars).
+
 ## Steer and press at the same time
 
 Use [on-screen controls](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/on-screen-controls.html) to exercise the same gamepad actions on a touch surface.

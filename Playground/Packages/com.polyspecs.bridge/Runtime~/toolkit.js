@@ -31,7 +31,20 @@ function polyToolkit(M,S){
             panel.updates.add(e);
         }else panel.dirty=true;
     }
-    const input=polyPanelEvents(M,S,enabled,dirty,coords,interactive);
+    // Resolve inheritance at the current parent, including after reparenting.
+    // An explicit Visible may override a Hidden ancestor, never display:none.
+    function visibility(e){
+        for(let p=e;p;p=p.parent){
+            const value=p.style?.visibility??p.raw?.visibility;
+            if(value!=null)return value;
+        }
+        return 0;
+    }
+    function displayed(e){
+        for(let p=e;p;p=p.parent)if((p.style?.display??p.raw?.display)===1)return false;
+        return visibility(e)===0;
+    }
+    const input=polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed);
     const {emit,pointer}=input;
     const transitions=polyPanelTransitions(M,S,read,dirty,emit,angle=>degrees(angle));
     const styles=S.doc.styleSheets?polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue):null;
@@ -1433,6 +1446,13 @@ function polyToolkit(M,S){
             if(align===3)delta[cross]-=delta[cross+2];
         }
     }
+    function alignPanel(panel){
+        const c=panel.document,camera=S.map[S.doc.camera];
+        const frame=S.cameras.screenPlane(camera,(camera?.projection?.near??.3)+.25);
+        const sx=frame.width/panel.width,sy=frame.height/panel.height;
+        const px=c.settings?.matchScreen?Math.pow(sx,1-c.settings.match)*Math.pow(sy,c.settings.match):Math.min(sx,sy);
+        panel.draw.p=frame.p;panel.draw.q=frame.q;panel.draw.s=v(px,px,px);
+    }
     function layout(panel,partial=false){
         const {width,height,document:c}=panel;
         let order;
@@ -1452,12 +1472,11 @@ function polyToolkit(M,S){
         }
         panel.updates=null;
         panel.epoch={};
-        const doc=S.doc,z=doc.display?(S.map[doc.camera]?.projection?.near||.3)+.25:55/doc.scale;
-        const sx=doc.ortho*2*doc.aspect/width,sy=doc.ortho*2/height;
-        const px=c.space?1/c.space.pixels:doc.display?(c.settings?.matchScreen?Math.pow(sx,1-c.settings.match)*Math.pow(sy,c.settings.match):Math.min(sx,sy)):Math.min(z*.50/width,z*.62/height);
+        const doc=S.doc,z=55/doc.scale;
+        const px=c.space?1/c.space.pixels:doc.display?1:Math.min(z*.50/width,z*.62/height);
         if(!panel.draw){
             const orientation=vec(doc.rotation),origin=vec(doc.origin);
-            panel.draw=S.makeNode({generated:true,panelProxy:true,parent:c.space?c.$node.id:0,layer:c.$node.layer,name:c.$node.name+' / Panel',p:ar(add(origin,rotate(orientation,v(0,0,z)))),
+            panel.draw=S.makeNode({generated:true,panelProxy:true,overlaySurface:!c.space,parent:c.space?c.$node.id:0,layer:c.$node.layer,name:c.$node.name+' / Panel',p:ar(add(origin,rotate(orientation,v(0,0,z)))),
                 q:ar(orientation),s:[px,px,px],ui:{canvas:true},spatialCanvas:true});
         }
         const position=vec(doc.origin),orientation=vec(doc.rotation);
@@ -1473,7 +1492,8 @@ function polyToolkit(M,S){
                 panel.collider.shape.center=copy(panel.draw.p);
                 panel.collider.shape.size=v(width*px,height*px,Math.max(.0001,px*.1));
             }
-        }else{
+        }else if(doc.display)alignPanel(panel);
+        else{
             panel.draw.p=add(position,rotate(orientation,v(0,0,z)));
             panel.draw.q=orientation;
         }
@@ -1483,8 +1503,9 @@ function polyToolkit(M,S){
         order=(doc.display?10000000:10000)+Math.round(c.order)*1024;
         function place(e,parent,pw,ph,ox,oy,alpha,dx,dy,stretch=false){
             const raw=e.raw,style=e.style,rect=raw.rect||zeros;
-            const hidden=(style.display??raw.display)===1||(style.visibility??raw.visibility)===1;
-            if(hidden){if(e.node){S.enable(e.node,false);visit(e,input.detach)}return}
+            if((style.display??raw.display)===1){if(e.node){S.enable(e.node,false);visit(e,input.detach)}return}
+            const hidden=visibility(e)===1;
+            if(hidden)input.detach(e);
             // The epoch also invalidates hidden descendants and recycled
             // list rows that are skipped during a later full layout.
             if(!partial&&e.parent&&!e.children.length&&!e.body&&!e.row&&!e.bar&&!e.entry&&!e.list&&
@@ -1501,12 +1522,15 @@ function polyToolkit(M,S){
             const y=e.row?e.row.top+ty:size(style.top,ph,style.bottom!=null?ph-h-size(style.bottom,ph,0):dy+adjust[1])+ty;
             const opacity=alpha*clamp(number(style.opacity??raw.opacity??1));
             e.bounds={x:ox+x,y:oy+y,width:w,height:h};e.local={x:x-tx,y:y-ty,width:w,height:h};
-            const node=paint(e,parent,w,h,opacity,order+=4);
-            if(e.bar){scrollers.paint(e,w,h,opacity,order+1);order+=4}
+            const ink=hidden?0:opacity;
+            const node=paint(e,parent,w,h,ink,order+=4);
+            node.visible=!hidden;
+            if(node.control&&hidden)node.control.interactable=false;
+            if(e.bar){scrollers.paint(e,w,h,ink,order+1);order+=4}
             if(painter){
                 const image=style.backgroundImage??e.image;
                 const vector=image?.$type===api+'VectorImage'?image:image?.vectorImage;
-                if(e.generate||e.paint||vector)painter.render(e,w,h,opacity,order+1,vector);
+                if(e.generate||e.paint||vector)painter.render(e,w,h,ink,order+1,vector);
             }
             node.p=v(x+w*.5-pw*.5,ph*.5-y-h*.5,number(trans?.z??xform[2]));
             const zoom=style.scale??raw.scale??[1,1,1],a=Array.isArray(zoom)?zoom:ar(zoom);
@@ -1517,7 +1541,7 @@ function polyToolkit(M,S){
                 const origin=resolvedOrigin(e),offset=v(origin.x-w/2,h/2-origin.y,origin.z);
                 node.p=add(node.p,sub(offset,rotate(node.q,M.mul(node.s,offset))));
             }
-            S.enable(node,true);
+            S.enable(node,!hidden||e.children.length>0);
             if(e.list&&lists.update(e,h)&&styles)for(const item of e.children)styles.tree(item);
             if(e.list&&e.scrolling)e.scrolling.gutter=scrollers.gutter(e,w,h);
             const mode=e.mode??raw.mode??0;
@@ -1552,7 +1576,7 @@ function polyToolkit(M,S){
                     ch=Math.max(ch,child.local.y+child.local.height);
                 }
                 if(e.scrolling){
-                    scrollers.layout(e,w,h,cw,ch,opacity,order+1);
+                    scrollers.layout(e,w,h,cw,ch,ink,order+1);
                     order+=4;
                     return;
                 }
@@ -1577,14 +1601,7 @@ function polyToolkit(M,S){
             if(visible&&styles)styles.pointers(panel);
             if(visible&&!panel.dirty&&panel.updates?.size)layout(panel,true);
             if(visible&&panel.dirty)layout(panel);
-            else if(visible&&!c.space&&S.doc.display&&panel.draw){
-                const camera=S.map[S.doc.camera];
-                if(camera){
-                    const w=S.world(camera);
-                    panel.draw.p=add(w.p,rotate(w.q,v(0,0,camera.projection.near+.25)));
-                    panel.draw.q=copy(w.q);
-                }
-            }
+            else if(visible&&!c.space&&S.doc.display&&panel.draw)alignPanel(panel);
             if(panel.draw&&panel.shown!==visible){
                 S.enable(panel.draw,visible);
                 if(!visible)visit(panel.root,input.detach);
@@ -1608,6 +1625,7 @@ function polyToolkit(M,S){
         if(k==='rotate')return raw.rotation==null?motionDefault('Rotate'):rotation(raw.rotation);
         if(k==='translate')return translation(...(raw.translate||zeros));
         if(k==='scale')return transform(e,'get_scale','scale');
+        if(k==='visibility')return visibility(e);
         if(k==='opacity')return raw.opacity??1;
         if(k==='fontSize')return raw.fontSize||16;
         if(k==='unityTextAlign')return raw.align??4;
@@ -1751,7 +1769,7 @@ function polyToolkit(M,S){
             if(!e.node||!S.active(e.node)||!e.node.s.x||!e.node.s.y)return;
             const p=coords(e,pos,-1);
             const hit=p.x>=0&&p.x<e.bounds.width&&p.y>=0&&p.y<e.bounds.height;
-            if(hit&&!e.ignore){found=e;if(all)all.push(e)}
+            if(hit&&e.node.visible&&!e.ignore){found=e;if(all)all.push(e)}
             if(e.body&&!hit)return;
             const mask=e.node.ui?.mask;
             if(mask?.component.$enabled){

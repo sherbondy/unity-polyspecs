@@ -34,6 +34,10 @@ namespace PolySpecs.Editor
 
         void RegisterInputMessages(MonoBehaviour receiver)
         {
+            if(receiver.GetComponentInParent<PlayerInputManager>(true)){
+                scripts.PlayerReceiver(receiver.GetType(),"OnPlayerJoined",typeof(PlayerInput));
+                scripts.PlayerReceiver(receiver.GetType(),"OnPlayerLeft",typeof(PlayerInput));
+            }
             foreach(var source in receiver.GetComponentsInParent<PlayerInput>(true)){
                 // Notification mode may change after Awake. Root only the
                 // specific messages from the authored asset and player events.
@@ -42,6 +46,25 @@ namespace PolySpecs.Editor
                 if(source.actions)foreach(var message in PlayerNames(source.actions).Properties())
                     scripts.PlayerReceiver(receiver.GetType(),(string)message.Value);
             }
+        }
+
+        void CaptureManager(PlayerInputManager manager,JObject node,string path)
+        {
+            scripts.RequirePlayerManager();
+            var area=manager.splitScreenArea;
+            var record=new JObject{
+                {"enabled",manager.enabled},{"joining",manager.joiningEnabled},{"behavior",(int)manager.joinBehavior},
+                {"mode",(int)manager.notificationBehavior},{"limit",manager.maxPlayerCount},
+                {"split",manager.splitScreen},{"maintain",manager.maintainAspectRatioInSplitScreen},
+                {"screens",manager.fixedNumberOfSplitScreens},{"area",new JArray(area.x,area.y,area.width,area.height)}
+            };
+            if(manager.playerPrefab)record["prefab"]=Reference(manager.playerPrefab,path);
+            if(manager.joinAction.action!=null)record["action"]=inputs.Reference(manager.joinAction,path);
+            if(manager.playerJoinedEvent.GetPersistentEventCount()!=0)
+                record["joined"]=Callbacks(path+".playerJoinedEvent",manager.playerJoinedEvent,manager,"m_PlayerJoinedEvent");
+            if(manager.playerLeftEvent.GetPersistentEventCount()!=0)
+                record["left"]=Callbacks(path+".playerLeftEvent",manager.playerLeftEvent,manager,"m_PlayerLeftEvent");
+            node["playerManager"]=record;
         }
 
         void CapturePlayer(PlayerInput player,JObject node,string path)
@@ -80,6 +103,20 @@ namespace PolySpecs.Editor
 
     internal sealed partial class ScriptCompiler
     {
+        internal bool UsesPlayerManager {get;private set;}
+
+        void RequireUnpairedEvents()
+        {
+            UsesInput=UsesInputUsers=UsesBindingDetails=UsesInputEvents=UsesKeyIndex=UsesInputPaths=true;
+            UsesInputLayouts=UsesInt64=UsesValueContracts=UsesCollections=true;
+        }
+
+        internal void RequirePlayerManager()
+        {
+            RequireUnpairedEvents();
+            UsesPlayers=UsesPlayerManager=copies=true;
+        }
+
         internal void PlayerReceiver(Type type,string name,Type argument=null)
         {
             if(types[TypeKey(type)] is not JObject hooks||hooks["$input"]?[name]!=null)return;

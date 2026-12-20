@@ -182,7 +182,8 @@ function polyModuleInput(M,S,slots){
         }
         if(!Number.isFinite(x)||!Number.isFinite(y))return null;
         const point=M.v2(x,y);
-        const ray=S.call('Camera','ViewportPointToRay',S.component(cam,'Camera'),[M.v(x,y,0)]);
+        const ray=S.doc.display?S.cameras.screenRay(x,y):S.call('Camera','ViewportPointToRay',S.component(cam,'Camera'),[M.v(x,y,0)]);
+        if(!ray)return null;
         const mouse=actions().call('InputSystem.InputControl','get_device',ctrl,[]);
         const result={Ray:ray,Tracked:true,Viewport:point,cursorPosition:position,
             pointerType:1,mouse,control:ctrl,pointerId:mouse.deviceId};
@@ -208,7 +209,8 @@ function polyModuleInput(M,S,slots){
         const width=S.screen.width,height=Math.round(width/(S.doc.aspect||1.5));
         const p=actions().project(point,M.v2(t.x*width,t.y*height));
         const pos=M.v2(p.x/width,p.y/height);
-        const ray=S.call('Camera','ViewportPointToRay',S.component(cam,'Camera'),[M.v(pos.x,pos.y,0)]);
+        const ray=S.doc.display?S.cameras.screenRay(pos.x,pos.y):S.call('Camera','ViewportPointToRay',S.component(cam,'Camera'),[M.v(pos.x,pos.y,0)]);
+        if(!ray)return null;
         const device=actions().call('InputSystem.InputControl','get_device',point.c,[]);
         const press=match(click,'press');
         const held=!!(t.held&&press&&actions().project(press,1)>0);

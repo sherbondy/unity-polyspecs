@@ -1,26 +1,41 @@
 {
   "label": "profile",
   "runner": "Lens Studio Simulator",
-  "unity": "6000.2.6f2",
+  "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.profile",
-  "packageSha256": "14b6a619e51fd84ba93c2d227a507cb7a4a95c25f49384e0b0cfef4b6ef94c24",
-  "scriptSha256": "335e632de0b829eaa70b73b0d273d924a871f624316bdab0cee43d53c5b3d25d",
-  "packageBytes": 395443,
+  "packageSha256": "3f341937a0af3d9461f6bbf85ae7de89dcdfcf3d59725be712360b04b15fbfb6",
+  "scriptSha256": "fb64bb07149bfd19a85b9430b8e0f0fec96bb2d8775231b8fda812cd499288cc",
+  "packageBytes": 723386,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
   "textures": 0,
-  "nativeBytes": 21792,
+  "nativeBytes": 25064,
   "objects": 2,
   "scripts": 1,
-  "methods": 15,
+  "methods": 20,
   "diagnostics": [],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 2 objects | 0 meshes | 15 methods | NDK",
+    "ready | 2 objects | 0 meshes | 20 methods | NDK",
     "60 frames | 2 objects",
     "Profile | 61 Unity settings, 28 checks, timed scopes, focus and quit veto PASS"
-  ]
+  ],
+  "comparison": {
+    "name": "Graphics profile",
+    "sources": {
+      "Runtime/ProfileProbe.cs": "1b953ff0e39b0fdb50e1a652abb5d2af76abfc8b8ea66b3d6472ef1ae9d5289c",
+      "Editor/ProfileTrials.cs": "5a37470d9d5ca52d57ed1bb8446e99f8c8642243dbd4911b99966379562aafde",
+      "Interop/ProfileTrace.js": "ae0699e646a0c061fb3073b7b9e518af3b69fe66c1af7bd41a706c07f8472f52"
+    },
+    "fixture": {
+      "scene.json": "f6786f0b02dc1497211045f6595a311b14c89186b2529948ce366bfe7c9fe695",
+      "methods.js": "499c3c5d4618820dac4fe8df99d981e378ac034344afa282143c3287275a6457",
+      "reference.json": "4e4ba850a13c6e55a2e13d12d4e9368f8aee50310c3e632f9a0c3d4df041acd7"
+    },
+    "count": 61,
+    "checks": 28
+  }
 }

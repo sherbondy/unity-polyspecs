@@ -188,6 +188,31 @@ function polyInputUsers(M,S,h,B){
     const of=x=>find(x)||fail('Invalid input user.');
     const all=()=>h.call('InputSystem.InputSystem','get_devices',null,[]);
     const unpaired=()=>all().filter(d=>!records.some(r=>r.devices.includes(d)));
+    // Observe the decoded packet before InputState merges it. Stop at the
+    // first callback that pairs this device. A single gamepad packet can
+    // contain several simultaneous button presses.
+    let listen=0,unpairedListeners=null,prefilters=null;
+    const handlers=x=>x?x.chain||[x]:[];
+    const waiting=()=>listen>0&&!!unpairedListeners;
+    function watch(callback,enable){
+        listen+=enable?1:-1;
+        unpairedListeners=S.combine(unpairedListeners,callback,!enable);
+    }
+    function activity(device,ptr,controls){
+        if(!waiting()||device.disabled||!unpaired().includes(device))return;
+        if(prefilters&&!handlers(prefilters).some(fn=>S.broadcast(fn,[device,ptr])))return;
+        for(const control of controls()){
+            for(const fn of handlers(unpairedListeners)){
+                const args=fn.$managerButton?[control,ptr,device,h.paths.isButton(control)]:[control,ptr];
+                S.broadcast(fn,args);
+                if(!unpaired().includes(device))return;
+            }
+        }
+    }
+    function usable(asset,d){
+        const options=B.schemes(asset);
+        return options.length?!!schemes.best(unpaired(),options,d):B.usable(asset,d);
+    }
     function signal(u,reason,device=null){
         if(!records.includes(u))return;
         if(changed)S.broadcast(changed,[handle(u),reason,device]);
@@ -296,6 +321,16 @@ function polyInputUsers(M,S,h,B){
                 return !u?'<Invalid> (id: '+(x?.id||0)+')':'User #'+records.indexOf(u)+' (id: '+u.id+', devices: '+
                     u.devices.map(deviceName).join(',')+', actions: '+(u.asset?u.asset.name+' (UnityEngine.'+u.asset.$type+')':'')+')';
             }
+            case 'get_listenForUnpairedDeviceActivity':return listen;
+            case 'set_listenForUnpairedDeviceActivity':
+                if(a<0)fail('Negative listener count.','System.ArgumentOutOfRangeException');
+                listen=a;return;
+            case 'add_onUnpairedDeviceUsed':case 'remove_onUnpairedDeviceUsed':
+                if(!a)nil('an activity listener');
+                unpairedListeners=S.combine(unpairedListeners,a,name.startsWith('remove_'));return;
+            case 'add_onPrefilterUnpairedDeviceActivity':case 'remove_onPrefilterUnpairedDeviceActivity':
+                if(!a)nil('a device prefilter');
+                prefilters=S.combine(prefilters,a,name.startsWith('remove_'));return;
             case 'add_onChange':case 'remove_onChange':changed=S.combine(changed,a,name.startsWith('remove_'));return;
             case 'CreateUserWithoutPairedDevices':return handle(create());
             case 'PerformPairingWithDevice':{
@@ -417,8 +452,9 @@ function polyInputUsers(M,S,h,B){
         p.user=handle(null);p.currentControlScheme=null;
     }
     function disconnect(p){
-        disassociate(p);
         const i=players.indexOf(p);if(i>=0)players.splice(i,1);
+        if(i>=0)h.manager?.notify(p,false);
+        disassociate(p);
         p.playerIndex=-1;
     }
     function replace(p,asset){
@@ -451,7 +487,7 @@ function polyInputUsers(M,S,h,B){
             }
         }
     }
-    function spawn(args){
+    function spawn(args,requireDevices=false){
         const [prefab,index,scheme,screen,pairing]=args;
         if(!prefab?.$node)nil('player prefab');
         const devices=Array.isArray(pairing)?pairing:pairing?[pairing]:[];
@@ -467,6 +503,10 @@ function polyInputUsers(M,S,h,B){
         });
         if(!created){S.dispose(root);return null}
         S.enable(root,true);
+        if(requireDevices&&(!find(created.user)||player(created,'get_hasMissingRequiredDevices',[]))){
+            S.dispose(root);
+            return null;
+        }
         return created;
     }
     function switchScheme(u,next,list){
@@ -487,7 +527,7 @@ function polyInputUsers(M,S,h,B){
     function player(p,name,args,generic){
         const a=args[0];
         if(name==='get_all')return players.slice();
-        if(name==='get_isSinglePlayer')return +(players.length<=1);
+        if(name==='get_isSinglePlayer')return +(players.length<=1&&!h.manager?.joining());
         if(name==='Instantiate')return spawn(args);
         if(name==='GetPlayerByIndex')return players.find(v=>v.playerIndex===a)||null;
         if(name==='FindFirstPairedToDevice'){
@@ -566,7 +606,7 @@ function polyInputUsers(M,S,h,B){
         }
         connected=next;
         const p=players[0];
-        if(players.length===1&&p.asset?.schemes?.length&&!p.neverAuto){
+        if(players.length===1&&!h.manager?.joining()&&p.asset?.schemes?.length&&!p.neverAuto){
             const active=new Set();
             for(const input of h.sources.candidates()){
                 if(input.value<.15)continue;
@@ -580,11 +620,11 @@ function polyInputUsers(M,S,h,B){
         }
     }
     function used(device){
-        if(players.length!==1||players[0].neverAuto)return;
+        if(players.length!==1||h.manager?.joining()||players[0].neverAuto)return;
         const u=find(players[0].user);
         if(!u||!u.asset?.schemes?.length||u.devices.includes(device))return;
         const choice=schemes.best(unpaired().concat(u.devices),B.schemes(u.asset),device);
         if(choice)player(u.player,'SwitchCurrentControlScheme',[choice.scheme.name,choice.result.devices]);
     }
-    return {call,connect,disconnect,player,controlsChanged,tick,used};
+    return {call,connect,disconnect,player,controlsChanged,tick,used,watch,waiting,activity,usable,duplicate,spawn};
 }

@@ -1,0 +1,290 @@
+{
+  "label": "cameras05",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.cameras05",
+  "packageSha256": "b48123c34019439c2c819deca30597d3b9e02ed8bff762a6d023a7d2669bbd49",
+  "scriptSha256": "cd299d7a278622bbf1fb4fff2e991822aaef29394800c6082e0fd1f430724001",
+  "packageBytes": 3377084,
+  "signatureVerified": true,
+  "meshCount": 6,
+  "triangles": 1962,
+  "textures": 33,
+  "nativeBytes": 2202632,
+  "objects": 68,
+  "scripts": 17,
+  "methods": 610,
+  "diagnostics": [
+    "PS146",
+    "PS422",
+    "PS105",
+    "PS180",
+    "PS340",
+    "PS329",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Cutscene ready | 68 objects | 5 meshes | 610 methods | NDK | PhysX 4.1.2 | 11 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 79 objects",
+    "Course | 60 frames captured"
+  ],
+  "usage": {
+    "id": "ebb54ab262670e177672b3530eaf13db70bc8dbf4711539e5a172ac2b2dca7e4",
+    "slots": 918,
+    "methods": 610,
+    "bits": "v//9/0/////////9/P9/AH7g////23/e/9/9CwD4////x////P//7/EPHz9/2v9v718Ad48c3P+QANh//g/Q6+IfAPD/9/+8I58F//Dv34ABeMA/nB//f/H88ReA/aWRcAAAHQAAgAEAgAAAAAAAAAAAwN7/e4DV7tX8rtrvD3j++P/ud///9wDcP8sLffIdBnHfP+Gh/05+7Pv//D845/8H/p/Ojf7/52+A4j/+P8B/AEwE+A8AgDwAAMgDAQA=",
+    "siteDeclarations": 918,
+    "reached": 547,
+    "emittedMethods": 610,
+    "entered": 361,
+    "enteredPublicDeclarations": 149
+  },
+  "comparison": {
+    "sources": {
+      "camera-projects.json": "ca28f311a1d5b2fa17ffac4e0a80bd89d7ba313b7d51ac95b5b981f3c32d2aff",
+      "Editor/CameraTrials.cs": "40f9f70f41fb00e889d63c5ac82816c732447bf992d6934768f7257f92e75503",
+      "Interop/CourseTrace.js": "54998d7a49b5308d6bc259f093ec17f758c15caa2e9a4448ca54a9d4e42c3829",
+      "PlayMode/CourseChecks.cs": "7981384e5ec8ba1b5aad33d8aa555bec6526601e901c81ba88faaf24ad2855da",
+      "PlayMode/PolySpecs.CrewTests.asmdef": "91efa3b8bec5fd6828c57c4d49e3a9f327ca97cda7134e869f597a34f3c8b8b9"
+    },
+    "scene": "Assets/Samples/Cinemachine/6.7.0/3D Samples/Cutscene.unity",
+    "reference": [
+      {
+        "frame": 2,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "FreeLook Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.3333333730697632,
+            "position": {
+              "x": -5.07160925469724e-19,
+              "y": 0.6488039493560791,
+              "z": -3.284090995788574
+            },
+            "rotation": {
+              "x": -0.05193169042468071,
+              "y": -0.004081504885107279,
+              "z": 0.00022310578788165003,
+              "w": 0.9986422657966614
+            }
+          }
+        ]
+      },
+      {
+        "frame": 30,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "FreeLook Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.3333333730697632,
+            "position": {
+              "x": -5.07160925469724e-19,
+              "y": 0.6488039493560791,
+              "z": -3.284090995788574
+            },
+            "rotation": {
+              "x": -0.04782875254750252,
+              "y": 0.0019618209917098284,
+              "z": -0.0001153241828433238,
+              "w": 0.9988536238670349
+            }
+          }
+        ]
+      },
+      {
+        "frame": 60,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "FreeLook Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.3333333730697632,
+            "position": {
+              "x": -5.07160925469724e-19,
+              "y": 0.6488039493560791,
+              "z": -3.284090995788574
+            },
+            "rotation": {
+              "x": -0.043438613414764404,
+              "y": 0.0027894398663192987,
+              "z": -0.00017627935449127108,
+              "w": 0.9990522265434265
+            }
+          }
+        ]
+      }
+    ],
+    "simulator": [
+      {
+        "frame": 2,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "FreeLook Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 0.6487040519714355,
+              "z": -3.284090995788574
+            },
+            "rotation": {
+              "x": -0.07600296288728714,
+              "y": -0.002362685976549983,
+              "z": 0.00007205410656752065,
+              "w": 0.997104823589325
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 55.666666666666664,
+          "max": 248.66666666666666,
+          "light": 19050.66666666665,
+          "opaque": 144
+        }
+      },
+      {
+        "frame": 30,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "FreeLook Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 0.6487040519714355,
+              "z": -3.284090995788574
+            },
+            "rotation": {
+              "x": -0.06835060566663742,
+              "y": -0.0023620633874088526,
+              "z": 0.00009017928823595867,
+              "w": 0.9976586103439331
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 54,
+          "max": 251.66666666666666,
+          "light": 19184.333333333325,
+          "opaque": 144
+        }
+      },
+      {
+        "frame": 60,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "FreeLook Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 0.6487040519714355,
+              "z": -3.284090995788574
+            },
+            "rotation": {
+              "x": -0.06210479512810707,
+              "y": -0.0017367571126669645,
+              "z": 0.00007719561835983768,
+              "w": 0.9980681538581848
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 52,
+          "max": 213,
+          "light": 16964.333333333343,
+          "opaque": 144
+        }
+      }
+    ],
+    "results": {
+      "views": 3,
+      "selection": 3,
+      "matched": 0,
+      "peaks": {
+        "metres": 0.00009989738464355469,
+        "degrees": 2.7711156328077804,
+        "size": 0,
+        "fov": 0,
+        "clip": 0,
+        "aspect": 3.069763110374879e-9,
+        "viewport": 0
+      }
+    }
+  }
+}

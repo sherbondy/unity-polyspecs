@@ -1,0 +1,12 @@
+{
+  "name": "PolySpecs.CrewTests",
+  "references": [
+    "Unity.InputSystem",
+    "Unity.InputSystem.TestFramework",
+    "Unity.Cinemachine"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

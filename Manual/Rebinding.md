@@ -159,7 +159,7 @@ public static class Lobby
 
 Check `player.devices`, `player.currentControlScheme` and `player.hasMissingRequiredDevices` after joining. To change the active map, call `SwitchCurrentActionMap`. Listen for device loss and recovery before offering a reconnect prompt. For direct pairing, see Unity’s [InputUser API](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/api/UnityEngine.InputSystem.Users.InputUser.html).
 
-The [pairing test](../Validation/simulator/pairing.json) covers prefab joins, four notification modes, device changes, replacing an action asset at runtime and registered C# processors. Its two players use distinct logical devices. The host exposes one gamepad, one keyboard and one mouse. It cannot distinguish two physical gamepads through the same input channel. Attach the [UI input module](InputMenus.md#connect-the-actions) to a single active EventSystem. Use Play to Lens for automatic joins through `PlayerInputManager`, simultaneous per-player EventSystems or devices that need a custom driver.
+The [pairing test](../Validation/simulator/pairing.json) covers prefab joins, four notification modes, device changes, replacing an action asset at runtime and registered C# processors. Its two players use distinct logical devices. [PlayerInputManager](Multiplayer.md#join-a-local-game) supports automatic and manual joins, separate logical controllers and split camera layouts. The experimental Bluetooth path supplies one physical gamepad. Attach the [UI input module](InputMenus.md#connect-the-actions) to a single active EventSystem. Use Play to Lens for simultaneous per-player EventSystems or devices that need a custom driver.
 
 ## Test coverage and limits
 

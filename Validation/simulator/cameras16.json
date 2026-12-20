@@ -1,0 +1,451 @@
+{
+  "label": "cameras16",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.cameras16",
+  "packageSha256": "159d3480718a067b8a842d57e2d7e6562a5d31e7329781e30a3b15de15020efc",
+  "scriptSha256": "25ae02de37561856b2a236d00c5b6301ff733639f1b9753af5f8ec95405fcf15",
+  "packageBytes": 3610946,
+  "signatureVerified": true,
+  "meshCount": 5,
+  "triangles": 1178,
+  "textures": 32,
+  "nativeBytes": 2543608,
+  "objects": 56,
+  "scripts": 13,
+  "methods": 952,
+  "diagnostics": [
+    "PS146",
+    "PS422",
+    "PS180",
+    "PS340",
+    "PS329",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "SplitScreenCar ready | 56 objects | 4 meshes | 952 methods | NDK | PhysX 4.1.2 | 11 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 67 objects",
+    "Course | 60 frames captured"
+  ],
+  "usage": {
+    "id": "48a2d4bb0f11ae684426ba924a90764c239fcb5a9c03899b0a7a3e5fd0b409bd",
+    "slots": 1157,
+    "methods": 952,
+    "bits": "v//9/w//A////////p//////j///5///mw4+fv70Xl3vI39w/0MFAL3+P4Dt+4t/AMC/H/f/rv/IZ4HvlwMM8v/T+/H/lzmgAwAAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYO92v/O76vPH/3/3f+6feqFPvsMg7nuo9zv5safv/8c5f/+A/9vZ4P8/gn/8H/wfAAAAAACQBwAAAAAAAAAAAAAAkAcAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "siteDeclarations": 1157,
+    "reached": 412,
+    "emittedMethods": 952,
+    "entered": 274,
+    "enteredPublicDeclarations": 115
+  },
+  "comparison": {
+    "sources": {
+      "camera-projects.json": "ca28f311a1d5b2fa17ffac4e0a80bd89d7ba313b7d51ac95b5b981f3c32d2aff",
+      "Editor/CameraTrials.cs": "40f9f70f41fb00e889d63c5ac82816c732447bf992d6934768f7257f92e75503",
+      "Interop/CourseTrace.js": "54998d7a49b5308d6bc259f093ec17f758c15caa2e9a4448ca54a9d4e42c3829",
+      "PlayMode/CourseChecks.cs": "7981384e5ec8ba1b5aad33d8aa555bec6526601e901c81ba88faaf24ad2855da",
+      "PlayMode/PolySpecs.CrewTests.asmdef": "91efa3b8bec5fd6828c57c4d49e3a9f327ca97cda7134e869f597a34f3c8b8b9"
+    },
+    "scene": "Assets/Samples/Cinemachine/6.7.0/3D Samples/SplitScreenCar.unity",
+    "reference": [
+      {
+        "frame": 2,
+        "views": [
+          {
+            "name": "MainCameraPlayer1",
+            "channels": 2,
+            "active": "Cm Camera Player 1",
+            "ortho": false,
+            "viewport": [
+              0,
+              0.5,
+              1,
+              0.5
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 2.6666667461395264,
+            "position": {
+              "x": 4.868328094482422,
+              "y": 2.1482183933258057,
+              "z": 14.07775592803955
+            },
+            "rotation": {
+              "x": -0.036138929426670074,
+              "y": 0.9148890972137451,
+              "z": -0.08408872038125992,
+              "w": -0.3931933641433716
+            }
+          },
+          {
+            "name": "MainCameraPlayer2",
+            "channels": 4,
+            "active": "Cm Camera Player 2",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              0.5
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 2.6666667461395264,
+            "position": {
+              "x": 1.1219744682312012,
+              "y": 2.147273302078247,
+              "z": 12.31577205657959
+            },
+            "rotation": {
+              "x": 0.04899013414978981,
+              "y": -0.8407385349273682,
+              "z": 0.07717881351709366,
+              "w": 0.5336685180664062
+            }
+          }
+        ]
+      },
+      {
+        "frame": 30,
+        "views": [
+          {
+            "name": "MainCameraPlayer1",
+            "channels": 2,
+            "active": "Cm Camera Player 1",
+            "ortho": false,
+            "viewport": [
+              0,
+              0.5,
+              1,
+              0.5
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 2.6666667461395264,
+            "position": {
+              "x": 4.868178367614746,
+              "y": 2.0584964752197266,
+              "z": 14.077619552612305
+            },
+            "rotation": {
+              "x": -0.035233501344919205,
+              "y": 0.9151082038879395,
+              "z": -0.08199869841337204,
+              "w": -0.39320704340934753
+            }
+          },
+          {
+            "name": "MainCameraPlayer2",
+            "channels": 4,
+            "active": "Cm Camera Player 2",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              0.5
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 2.6666667461395264,
+            "position": {
+              "x": 1.121842861175537,
+              "y": 2.058481216430664,
+              "z": 12.315725326538086
+            },
+            "rotation": {
+              "x": 0.04782372713088989,
+              "y": -0.8409535884857178,
+              "z": 0.07535663992166519,
+              "w": 0.5336959958076477
+            }
+          }
+        ]
+      },
+      {
+        "frame": 60,
+        "views": [
+          {
+            "name": "MainCameraPlayer1",
+            "channels": 2,
+            "active": "Cm Camera Player 1",
+            "ortho": false,
+            "viewport": [
+              0,
+              0.5,
+              1,
+              0.5
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 2.6666667461395264,
+            "position": {
+              "x": 4.868353843688965,
+              "y": 2.06146240234375,
+              "z": 14.07779312133789
+            },
+            "rotation": {
+              "x": -0.036100585013628006,
+              "y": 0.9149028062820435,
+              "z": -0.08400284498929977,
+              "w": -0.3931834101676941
+            }
+          },
+          {
+            "name": "MainCameraPlayer2",
+            "channels": 4,
+            "active": "Cm Camera Player 2",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              0.5
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 2.6666667461395264,
+            "position": {
+              "x": 1.122030258178711,
+              "y": 2.061469316482544,
+              "z": 12.315826416015625
+            },
+            "rotation": {
+              "x": 0.048989422619342804,
+              "y": -0.8407514095306396,
+              "z": 0.0771818682551384,
+              "w": 0.533647894859314
+            }
+          }
+        ]
+      }
+    ],
+    "simulator": [
+      {
+        "frame": 2,
+        "views": [
+          {
+            "name": "MainCameraPlayer1",
+            "channels": 2,
+            "active": "Cm Camera Player 1",
+            "ortho": false,
+            "viewport": [
+              0,
+              0.5,
+              1,
+              0.5
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 2.66666675,
+            "position": {
+              "x": 4.8683295249938965,
+              "y": 2.1484556198120117,
+              "z": 14.077753067016602
+            },
+            "rotation": {
+              "x": -0.03612242639064789,
+              "y": 0.9148929119110107,
+              "z": -0.08405045419931412,
+              "w": -0.3931942880153656
+            }
+          },
+          {
+            "name": "MainCameraPlayer2",
+            "channels": 4,
+            "active": "Cm Camera Player 2",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              0.5
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 2.66666675,
+            "position": {
+              "x": 1.1219701766967773,
+              "y": 2.1484556198120117,
+              "z": 12.315768241882324
+            },
+            "rotation": {
+              "x": 0.04902735352516174,
+              "y": -0.840732991695404,
+              "z": 0.07723738998174667,
+              "w": 0.5336654186248779
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 32.666666666666664,
+          "max": 250.66666666666666,
+          "light": 16933.666666666664,
+          "opaque": 144
+        }
+      },
+      {
+        "frame": 30,
+        "views": [
+          {
+            "name": "MainCameraPlayer1",
+            "channels": 2,
+            "active": "Cm Camera Player 1",
+            "ortho": false,
+            "viewport": [
+              0,
+              0.5,
+              1,
+              0.5
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 2.66666675,
+            "position": {
+              "x": 4.8681817054748535,
+              "y": 2.058814525604248,
+              "z": 14.077615737915039
+            },
+            "rotation": {
+              "x": -0.03518173098564148,
+              "y": 0.9151169657707214,
+              "z": -0.0818769559264183,
+              "w": -0.39321672916412354
+            }
+          },
+          {
+            "name": "MainCameraPlayer2",
+            "channels": 4,
+            "active": "Cm Camera Player 2",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              0.5
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 2.66666675,
+            "position": {
+              "x": 1.1218523979187012,
+              "y": 2.058814525604248,
+              "z": 12.315728187561035
+            },
+            "rotation": {
+              "x": 0.047754619270563126,
+              "y": -0.8409598469734192,
+              "z": 0.07524661719799042,
+              "w": 0.5337079167366028
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 32.666666666666664,
+          "max": 250.66666666666666,
+          "light": 16892.333333333332,
+          "opaque": 144
+        }
+      },
+      {
+        "frame": 60,
+        "views": [
+          {
+            "name": "MainCameraPlayer1",
+            "channels": 2,
+            "active": "Cm Camera Player 1",
+            "ortho": false,
+            "viewport": [
+              0,
+              0.5,
+              1,
+              0.5
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 2.66666675,
+            "position": {
+              "x": 4.868343830108643,
+              "y": 2.060706615447998,
+              "z": 14.077775955200195
+            },
+            "rotation": {
+              "x": -0.0362047515809536,
+              "y": 0.9148705005645752,
+              "z": -0.08423903584480286,
+              "w": -0.39319851994514465
+            }
+          },
+          {
+            "name": "MainCameraPlayer2",
+            "channels": 4,
+            "active": "Cm Camera Player 2",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              0.5
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 2.66666675,
+            "position": {
+              "x": 1.121981143951416,
+              "y": 2.060708522796631,
+              "z": 12.315793991088867
+            },
+            "rotation": {
+              "x": 0.049138471484184265,
+              "y": -0.840709388256073,
+              "z": 0.07740996778011322,
+              "w": 0.5336673259735107
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 32.333333333333336,
+          "max": 250.66666666666666,
+          "light": 16926.666666666664,
+          "opaque": 144
+        }
+      }
+    ],
+    "results": {
+      "views": 6,
+      "selection": 6,
+      "matched": 6,
+      "peaks": {
+        "metres": 0.0011823316762894047,
+        "degrees": 0.03167131450425802,
+        "size": 0,
+        "fov": 0,
+        "clip": 0,
+        "aspect": 3.860473718475532e-9,
+        "viewport": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "PolySpecs.AxleTests",
+  "references": [
+    "PolySpecs.AxleLab"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

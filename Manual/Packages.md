@@ -12,7 +12,7 @@ Start with your existing Unity project. Keep the package source, assembly defini
 
 ## Choose additional source packages
 
-Use this setting when a script calls a Unity package whose player C# you want to compile. Third-party player assemblies are discovered automatically. For example, a camera rig can use code from both Cinemachine and Splines.
+Use this setting when a script calls a Unity package whose player C# you want to compile. Third-party player assemblies are discovered automatically. For example, [SplitScreenCar](Multiplayer.md) uses the Cinemachine and Splines packages.
 
 1. Confirm that the packages are installed in Unity. Copy the IDs from `Packages/manifest.json` or the Package Manager.
 2. Open **Tools / PolySpecs / Build and Preview**. Select **Standalone game**. Enter one ID per line under **Additional source packages**.

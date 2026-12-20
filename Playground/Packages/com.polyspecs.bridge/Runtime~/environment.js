@@ -89,6 +89,12 @@ function polyEnvironment(M,S){
     let fallback=pipelines[q?.defaultPipeline]||null,batch=q?.batch??false,index=q?.index||0,queued=q?.maxQueuedFrames||0;
     const levels=(q?.levels||[]).map(row=>({...row,renderPipeline:pipelines[row.pipeline]||null}));
     const active=()=>levels[index]?.renderPipeline||fallback;
+    // A newly active URP asset owns the SRP batcher setting. Keep the
+    // explicit graphics switch for renderers without such an option.
+    function activate(){
+        batch=active()?.useSRPBatcher??q?.batch??false;
+    }
+    activate();
     const flagOrValue=value=>typeof value==='boolean'?+value:value??0;
     function quality(type,name,x,args){
         const [a]=args;
@@ -99,7 +105,7 @@ function polyEnvironment(M,S){
                 if(!write)return +batch;
                 batch=!!a;return;
             }
-            if(write){fallback=a;return}
+            if(write){fallback=a;if(!levels[index]?.renderPipeline)activate();return}
             return fallback;
         }
         if(type==='Rendering.Universal.UniversalRenderPipeline')return active();
@@ -113,6 +119,7 @@ function polyEnvironment(M,S){
                 if(a<1||a>4)throw S.exception('Use one to four shadow cascades');
                 x[key]=a;
             }else x[key]=typeof x[key]==='boolean'?!!a:a;
+            if(key==='useSRPBatcher'&&x===active())activate();
             return;
         }
         if(name.startsWith('add_')||name.startsWith('remove_'))return event(name,a);
@@ -129,12 +136,12 @@ function polyEnvironment(M,S){
             case 'SetQualityLevel':case 'IncreaseLevel':case 'DecreaseLevel':{
                 const previous=index;
                 index=M.clamp(name==='SetQualityLevel'?a:index+(name==='IncreaseLevel'?1:-1),0,levels.length-1);
-                if(previous!==index)S.broadcast(events.activeQualityLevelChanged,[previous,index]);
+                if(previous!==index){activate();S.broadcast(events.activeQualityLevelChanged,[previous,index])}
                 return;
             }
         }
         if(key==='renderPipeline'){
-            if(write){level.renderPipeline=a;return}
+            if(write){level.renderPipeline=a;activate();return}
             return level.renderPipeline;
         }
         if(!write)return flagOrValue(level[key]);

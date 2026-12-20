@@ -463,6 +463,8 @@ namespace PolySpecs.Editor
                 int count=0;
                 var warnings=new HashSet<string>();
                 float Finite(float value,float fallback=0)=>float.IsFinite(value)?value:fallback;
+                var visibility=new List<(UIE.VisualElement element,JObject node,int depth,
+                    UIE.Visibility value,UIE.StyleEnum<UIE.Visibility> original)>();
                 JObject Element(UIE.VisualElement element,int depth)
                 {
                     if(++count>4096||depth>64)throw new NotSupportedException("Split the panel into at most 4,096 elements and 64 nesting levels.");
@@ -506,6 +508,7 @@ namespace PolySpecs.Editor
                     Ink("borderBottomColor",s.borderBottomColor);
                     Ink("borderLeftColor",s.borderLeftColor);
                     CapturePanelBindings(element,node,path,warnings);
+                    visibility.Add((element,node,depth,s.visibility,element.style.visibility));
                     if(s.visibility==UIE.Visibility.Hidden)node["visibility"]=1;
                     if(s.opacity<1)node["opacity"]=s.opacity;
                     if(s.transitionDuration!=null&&(s.transitionDuration.Any(d=>d.value>0)||s.transitionDelay.Any(d=>d.value>0))){
@@ -660,6 +663,29 @@ namespace PolySpecs.Editor
                     return node;
                 }
                 var result=Element(root,0);
+                // Visibility is inherited. Baking the resolved hidden value on
+                // every child makes the children stay hidden after a menu opens.
+                // Probe the detached measurement tree one depth parity at a time.
+                // This also distinguishes an explicit visible child of a visible
+                // parent, without relying on private USS selector information.
+                for(int parity=0;parity<2;parity++){
+                    var parents=visibility.Where(x=>(x.depth&1)==parity && x.node["children"]!=null).ToArray();
+                    if(parents.Length==0)continue;
+                    try{
+                        foreach(var item in parents)
+                            item.element.style.visibility=item.value==UIE.Visibility.Hidden?UIE.Visibility.Visible:UIE.Visibility.Hidden;
+                        Measure();
+                        foreach(var child in visibility){
+                            if(child.depth==0||(child.depth&1)==parity)continue;
+                            if(child.element.resolvedStyle.visibility!=child.value)child.node.Remove("visibility");
+                            else child.node["visibility"]=(int)child.value;
+                        }
+                    }
+                    finally{
+                        foreach(var item in parents)item.element.style.visibility=item.original;
+                        Measure();
+                    }
+                }
                 if(warnings.Count>0)report.Warn("PS147",path,(source?source.name:"Runtime panel")+" requires visual review for "+string.Join(", ",warnings.OrderBy(v=>v))+".");
                 return new JObject{{"width",Finite(root.layout.width,size.x)},{"height",Finite(root.layout.height,size.y)},{"root",result}};
             }finally{

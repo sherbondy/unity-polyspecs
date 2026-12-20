@@ -142,17 +142,18 @@ def main():
         if target == 'host':
             subprocess.run(['ctest', '--test-dir', out, '--output-on-failure'], check=True)
             continue
-        file = out/('libpolyspecs.so' if target == 'Clang' else 'libpolyspecs.dylib')
-        payload = file.read_bytes()
-        prefixes = (bytes(Path.home().parent) + b'/', bytes(SRC), bytes(root), bytes(work))
-        if any(p in payload for p in prefixes if len(p) > 2):
-            raise ValueError('Local build paths remain in '+file.name)
-        print(file.name, len(payload), hashlib.sha256(payload).hexdigest())
-        files.append(file)
+        for variant, directory in [('physx', out), ('vehicles', out/'vehicles')]:
+            file = directory/('libpolyspecs.so' if target == 'Clang' else 'libpolyspecs.dylib')
+            payload = file.read_bytes()
+            prefixes = (bytes(Path.home().parent) + b'/', bytes(SRC), bytes(root), bytes(work))
+            if any(p in payload for p in prefixes if len(p) > 2):
+                raise ValueError('Local build paths remain in '+file.name)
+            print(variant, file.name, len(payload), hashlib.sha256(payload).hexdigest())
+            files.append((variant, file))
     if args.install:
-        dest = SRC/'prebuilt/physx'
-        dest.mkdir(parents=True, exist_ok=True)
-        for file in files:
+        for variant, file in files:
+            dest = SRC/'prebuilt'/variant
+            dest.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(file, dest/file.name)
 
 

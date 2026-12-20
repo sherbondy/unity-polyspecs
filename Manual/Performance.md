@@ -112,7 +112,7 @@ Choose a recording and a stage. The blue bars show complete frame intervals. The
 | [Dusk Rally with native Box2D](../Validation/simulator/rally-native.json) | Drive and park | 30.05 fps | 35.55 ms | 2.71 ms | Average only |
 | [Dusk Rally with script Box2D](../Validation/simulator/rally-script.json) | Drive and park | 29.79 fps | 36.80 ms | 5.67 ms | Neither |
 | [Gem Hunter Match](../Validation/simulator/gem-pace.json) | Play the first move | 29.97 fps | 35.92 ms | 9.98 ms | Neither |
-| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.02 fps | 36.16 ms | 2.09 ms | Average only |
+| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.02 fps | 35.69 ms | 2.13 ms | Average only |
 | [Rebinding UI](../Validation/simulator/remapping.json) | Remap, reset and play | 30.03 fps | 36.08 ms | 6.53 ms | Average only |
 | [Input parameters](../Validation/simulator/parameters.json) | Check 70 values | 29.99 fps | 34.98 ms | 0.28 ms | Neither |
 | [IME Input](../Validation/simulator/composition.json) | Compose and commit | 29.92 fps | 36.64 ms | 0.86 ms | Neither |
@@ -274,7 +274,7 @@ The [drawing bindings](https://polyspecs.dev/bindings/unityengine/#type-gizmos) 
 
 ## Understand the host
 
-The [host trial](../Validation/simulator/profile.json) compares 61 Unity settings, then checks timing, logging, focus, callback ordering and quit vetoes. The standalone host gives scripts a compatibility profile.
+The [host trial](../Validation/simulator/profile.json) renders one frame in Unity 6.7 before reading 61 settings, then checks timing, logging, focus, callback ordering and quit vetoes. For a URP project, check **SRP Batcher** on the pipeline asset for the active quality level. Unity applies that option when it initializes the pipeline. The standalone host gives scripts a compatibility profile.
 
 - [Application.platform](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Application-platform.html) reports `EmbeddedLinuxArm64` as a compatibility value. A Lens has no Unity SPECS player target. Use [SystemInfo](https://polyspecs.dev/bindings/unityengine/#type-systeminfo) to branch on exposed capabilities. Hardware-specific counters and identifiers can be unavailable.
 - `Application.temporaryCachePath` maps to a session-local cache. [Persistent storage](Interop.md) is separate. A build cannot address arbitrary paths on the glasses.
