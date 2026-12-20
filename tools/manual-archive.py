@@ -16,7 +16,8 @@ _names = json.loads((ROOT / 'docs/examples.json').read_bytes())
 if (not isinstance(_names, list) or not all(isinstance(n, str) and re.fullmatch(r'[A-Z][A-Za-z0-9]*', n)
                                            for n in _names) or len(set(_names)) != len(_names)):
     raise ValueError('Expected unique C# example names')
-EXAMPLES = {f'examples/{n}.cs.txt': ROOT / 'Validation/Runtime' / f'{n}.cs' for n in _names}
+TEXT_FILES = {f'examples/{n}.cs.txt': ROOT / 'Validation/Runtime' / f'{n}.cs' for n in _names}
+TEXT_FILES['reports/sensor-timing.ndjson.txt'] = ROOT / 'Validation/Fixtures/sensor-timing.ndjson'
 
 
 def require(ok, message):
@@ -60,7 +61,7 @@ def contents():
         require(file.is_file(), 'Unexpected file ' + name)
         if name == 'downloads/index.html' or not name.startswith('downloads/'):
             require(file.suffix in {'.css', '.html', '.jpg', '.js', '.json', '.png', '.svg', '.woff2'} or
-                    name in EXAMPLES or
+                    name in TEXT_FILES or
                     (re.fullmatch(r'reports/cloth/sheet-[0-5]\.bin', name) and file.stat().st_size == 110 * 143 * 18),
                     'Unknown manual file ' + name)
             yield name, file.read_bytes()
@@ -68,8 +69,8 @@ def contents():
 
 def prepare():
     files = dict(contents())
-    for name, source in EXAMPLES.items():
-        require(files.get(name) == source.read_bytes(), 'Missing or outdated example ' + name)
+    for name, source in TEXT_FILES.items():
+        require(files.get(name) == source.read_bytes(), 'Missing or outdated text file ' + name)
     downloads = DIST / 'downloads'
     kit = json.loads((downloads / 'packages.json').read_bytes())
     version = kit['version']

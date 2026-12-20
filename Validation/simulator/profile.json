@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.profile",
-  "packageSha256": "3f341937a0af3d9461f6bbf85ae7de89dcdfcf3d59725be712360b04b15fbfb6",
-  "scriptSha256": "fb64bb07149bfd19a85b9430b8e0f0fec96bb2d8775231b8fda812cd499288cc",
-  "packageBytes": 723386,
+  "packageSha256": "1d714aa99136850a640c858b994fd9bcc0c23a588a74cdb4a7da25d793a59166",
+  "scriptSha256": "c6ece3d168d433f73fefbfe7066c80882bec0856debb6aa626fc9aca9b4e45ee",
+  "packageBytes": 724081,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -26,13 +26,13 @@
   "comparison": {
     "name": "Graphics profile",
     "sources": {
-      "Runtime/ProfileProbe.cs": "1b953ff0e39b0fdb50e1a652abb5d2af76abfc8b8ea66b3d6472ef1ae9d5289c",
+      "Runtime/ProfileProbe.cs": "0c7538dd6849afd30c6efeb8886beabbb932feb9a46a64d967e71146de524f8a",
       "Editor/ProfileTrials.cs": "5a37470d9d5ca52d57ed1bb8446e99f8c8642243dbd4911b99966379562aafde",
       "Interop/ProfileTrace.js": "ae0699e646a0c061fb3073b7b9e518af3b69fe66c1af7bd41a706c07f8472f52"
     },
     "fixture": {
       "scene.json": "f6786f0b02dc1497211045f6595a311b14c89186b2529948ce366bfe7c9fe695",
-      "methods.js": "499c3c5d4618820dac4fe8df99d981e378ac034344afa282143c3287275a6457",
+      "methods.js": "f5b939f7f54060a685c21bc5eb063cb667f2d646fb5106470e629f07feb45417",
       "reference.json": "4e4ba850a13c6e55a2e13d12d4e9368f8aee50310c3e632f9a0c3d4df041acd7"
     },
     "count": 61,

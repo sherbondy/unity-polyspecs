@@ -4,7 +4,7 @@ import {polyScene} from '../tools/runtime.mjs';
 
 const sys='InputSystem.InputSystem',screen='InputSystem.Touchscreen',low='InputSystem.LowLevel.';
 const touch=low+'TouchState',trace=low+'InputEventTrace',et='InputSystem.EnhancedTouch.';
-function lab(){
+function lab(paths=[]){
     const row=(parent,name,layout,type,at,bits,format,button=false)=>
         [parent,name,layout,name,null,[],[],type,4,button?8:0,'Default','System.Single',[at,0,bits,format]];
     const tree=[row(-1,'Touchscreen','Touchscreen',screen,0,4928,'TSCR')];
@@ -16,9 +16,11 @@ function lab(){
         tree.push(row(ix,'delta','Delta','InputSystem.Controls.DeltaControl',at+12,64,'VEC2'));
         tree.push(row(ix,'startTime','Double','InputSystem.Controls.DoubleControl',at+40,64,'DBL '));
         tree.push(row(ix,'phase','TouchPhase','InputSystem.Controls.TouchPhaseControl',at+32,8,'BYTE'));
+        tree.push(row(ix,'tap','Button','InputSystem.Controls.ButtonControl',at+35,1,'BIT ',true));
         tree.push(row(ix,'press','TouchPress','InputSystem.Controls.TouchPressControl',at+32,8,'BYTE',true));
     }
-    const s=polyScene({v:1,nodes:[],aspect:2,touches:true,input:[],inputPaths:{Touchscreen:tree,$items:{}},
+    const input=paths.map(path=>({type:'action',kind:1,bindings:[{path}]}));
+    const s=polyScene({v:1,nodes:[{id:1,enableActions:input.map((_,i)=>i)}],aspect:2,touches:true,input,inputPaths:{Touchscreen:tree,$items:{}},
         inputLayouts:[['Touchscreen','Pointer'],['Pointer',''],['TouchPress','Button'],['Button','Axis']],
         inputEvents:{platform:11},int64:true,bindingDetails:true,types:{},buffers:true},[],{});
     const call=(kind,m,x,...args)=>s.actions.call(kind,m,x,args);
@@ -36,6 +38,53 @@ function lab(){
     const step=()=>system('Update');
     return {s,system,add,event,read,step,call};
 }
+
+test('one screen tap performs once even when several state changes share the same input update',()=>{
+    const {s,call,step}=lab(['<Touchscreen>/primaryTouch/tap','<Touchscreen>/touch0/tap','<Touchscreen>/primaryTouch/press']);
+    const counts=[0,0,0],ends=[0,0,0];
+    for(let i=0;i<3;i++){
+        const action=s.actions.at(i);
+        call(action.$type,'add_performed',action,{$nativeDelegate:()=>counts[i]++});
+        call(action.$type,'add_canceled',action,{$nativeDelegate:()=>ends[i]++});
+    }
+    s.tick(.02);
+    const sample=(id,on)=>s.contacts.sample(id,.25,.25,on,+on);
+    sample(2,true);s.tick(.02);
+    assert.deepEqual(counts,[0,0,1]);
+    sample(2,false);sample(1,true);sample(1,false);s.tick(.02);
+    assert.deepEqual(counts,[2,2,2]);
+    assert.deepEqual(ends,[2,2,2]);
+    for(let i=0;i<3;i++){
+        const action=s.actions.at(i);
+        assert.equal(call(action.$type,'WasPressedThisFrame',action),1);
+        assert.equal(call(action.$type,'WasReleasedThisFrame',action),1);
+        assert.equal(action.pressed,false);
+    }
+    step();
+    assert.deepEqual(counts,[2,2,2]);
+    sample(2,true);s.tick(.02);
+    s.contacts.end(2);s.tick(.02);
+    assert.deepEqual(counts,[2,2,3]);
+    assert.deepEqual(ends,[2,2,3]);
+});
+
+test('an instantaneous compatibility click survives a queue drain once per bound action',()=>{
+    const {s,call,step,event,add}=lab(['<Mouse>/leftButton','<Mouse>/leftButton']);
+    const counts=[0,0],d=add();
+    for(let i=0;i<2;i++){
+        const action=s.actions.at(i);
+        call(action.$type,'add_performed',action,{$nativeDelegate:()=>counts[i]++});
+    }
+    s.tick(.02);
+    for(let n=1;n<3;n++){
+        s.pointer(.25,.25,true);s.pointer(.25,.25,false);
+        event(d,n,1,100,100);event(d,n,3,100,100);
+        s.tick(.02);
+        assert.deepEqual(counts,[n,n]);
+        step();assert.deepEqual(counts,[n,n]);
+        s.tick(.02);
+    }
+});
 
 test('TOUC packets allocate per-screen slots and preserve pressure, radius, time and display index',()=>{
     const {add,event,read,step,call,system}=lab(),d=add(),other=add();

@@ -4,6 +4,8 @@ using System.Linq;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using UnityEditor.SceneManagement;
+using UnityEngine.SceneManagement;
 using static PolySpecs.Editor.Format;
 
 namespace PolySpecs.Editor
@@ -134,6 +136,43 @@ namespace PolySpecs.Editor
             return collider.shapeCount>0?collider.GetShapes(group):0;
         }
 
+        // An asset or inactive collider often has paths but no live fixtures.
+        // Ask Unity to decompose all contours together, including holes. Only
+        // copy geometry. Instantiating the prefab could run user editor code.
+        internal static int PreviewPolygon(PolygonCollider2D source,PhysicsShapeGroup2D group,
+            out Matrix4x4 worldToLocal)
+        {
+            group.Clear();
+            worldToLocal=Matrix4x4.identity;
+            if(source.pathCount==0||source.GetTotalPointCount()<3)return 0;
+            var scale=source.transform.lossyScale;
+            if(!float.IsFinite(scale.x)||!float.IsFinite(scale.y)||
+               Mathf.Abs(scale.x)<1e-6f||Mathf.Abs(scale.y)<1e-6f)return 0;
+            var preview=EditorSceneManager.NewPreviewScene();
+            GameObject root=null;
+            try
+            {
+                root=new GameObject("PolySpecs polygon geometry"){hideFlags=HideFlags.HideAndDontSave};
+                SceneManager.MoveGameObjectToScene(root,preview);
+                root.SetActive(false);
+                root.transform.localScale=new Vector3(scale.x,scale.y,1);
+                root.AddComponent<Rigidbody2D>().bodyType=RigidbodyType2D.Static;
+                var copy=root.AddComponent<PolygonCollider2D>();
+                copy.useDelaunayMesh=source.useDelaunayMesh;
+                copy.offset=source.offset;
+                copy.pathCount=source.pathCount;
+                for(int i=0;i<copy.pathCount;i++)copy.SetPath(i,source.GetPath(i));
+                root.SetActive(true);
+                worldToLocal=copy.transform.worldToLocalMatrix;
+                return ReadColliderShapes(copy,group);
+            }
+            finally
+            {
+                if(root&&root.scene!=preview)UnityEngine.Object.DestroyImmediate(root);
+                if(preview.IsValid())EditorSceneManager.ClosePreviewScene(preview);
+            }
+        }
+
         // GetShapes supplies the actual convex decomposition and outline
         // chains used by Unity. Preserve the independent authored paths for
         // GetPath and camera boundaries. Keep one collider identity for all
@@ -231,6 +270,14 @@ namespace PolySpecs.Editor
             if(c.compositeOperation!=Collider2D.CompositeOperation.None&&c.composite)return;
             var group=new PhysicsShapeGroup2D();
             int count=ReadColliderShapes(c,group);
+            var inverse=c.transform.worldToLocalMatrix;
+            if(count==0&&c is PolygonCollider2D offline&&
+                (!c.gameObject.scene.IsValid()||!c.enabled||!c.gameObject.activeInHierarchy||
+                 c.attachedRigidbody&&!c.attachedRigidbody.simulated)){
+                count=PreviewPolygon(offline,group,out inverse);
+                if(count==0&&offline.GetTotalPointCount()>=3)
+                    report.Warn("PS128",path,"Unity could not bake the inactive polygon. Only simple runtime contours are supported.");
+            }
             if(count==0){
                 if(paths.Count==0){
                     output["empty"]=true;
@@ -244,7 +291,7 @@ namespace PolySpecs.Editor
                 report.Error("PS129",path,"Split this 2D collider into fewer than 262,144 path vertices per component.");
                 return;
             }
-            var transform=c.transform.worldToLocalMatrix*group.localToWorldMatrix;
+            var transform=inverse*group.localToWorldMatrix;
             if(output["bodyPaths"]!=null)
                 transform=Matrix4x4.TRS(c.transform.position,c.transform.rotation,Vector3.one).inverse*group.localToWorldMatrix;
             var vertices=new List<Vector2>();

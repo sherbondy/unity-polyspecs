@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "c475d31bd941633883f7a2c91f2cb0f2bb55a489d7023941f8f07727b679aa5d",
+  "sourcesSha256": "2b40fe6703b45cdfc0cd8f10b0a320ea765987f6316b49d1c4b70fbafc518437",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 13843,
-      "matchingNameUnused": 13456
+      "matchingName": 13851,
+      "matchingNameUnused": 13464
     },
     ".NET": {
       "methods": 24194,
@@ -21578,6 +21578,16 @@
           0,
           0
         ],
+        "get_maxEventBytesPerUpdate": [
+          1,
+          0,
+          0
+        ],
+        "get_maxQueuedEventsPerUpdate": [
+          1,
+          0,
+          0
+        ],
         "get_multiTapDelayTime": [
           1,
           0,
@@ -21589,6 +21599,11 @@
           0
         ],
         "get_tapRadius": [
+          1,
+          0,
+          0
+        ],
+        "get_updateMode": [
           1,
           0,
           0
@@ -21628,6 +21643,16 @@
           0,
           0
         ],
+        "set_maxEventBytesPerUpdate": [
+          1,
+          0,
+          0
+        ],
+        "set_maxQueuedEventsPerUpdate": [
+          1,
+          0,
+          0
+        ],
         "set_multiTapDelayTime": [
           1,
           0,
@@ -21639,6 +21664,11 @@
           0
         ],
         "set_tapRadius": [
+          1,
+          0,
+          0
+        ],
+        "set_updateMode": [
           1,
           0,
           0
@@ -21832,6 +21862,11 @@
           0,
           0
         ],
+        "add_onSettingsChange": [
+          1,
+          0,
+          0
+        ],
         "get_actions": [
           1,
           0,
@@ -21873,6 +21908,11 @@
           0
         ],
         "remove_onDeviceChange": [
+          1,
+          0,
+          0
+        ],
+        "remove_onSettingsChange": [
           1,
           0,
           0

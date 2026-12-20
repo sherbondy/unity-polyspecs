@@ -1631,6 +1631,8 @@ function polyBindings(M,S) {
         if(type==='Time'){
             const asDouble=name.endsWith('AsDouble');if(asDouble)name=name.slice(0,-8);
             if(name==='get_renderedFrameCount')return time.frameCount;
+            if(name==='get_unscaledTime'&&time.inFixedTimeStep)
+                return asDouble?time.fixedUnscaledTime:Math.fround(time.fixedUnscaledTime);
             if(name==='get_captureFramerate')return time.captureDeltaTime?Math.round(1/time.captureDeltaTime):0;
             if(name==='set_captureDeltaTime'||name==='set_captureFramerate'){
                 // A captured 1/hz is a rational clock in Unity. Retain
@@ -1643,7 +1645,6 @@ function polyBindings(M,S) {
                 if(!Number.isFinite(a)||a<=0)throw Error('Time interval must be positive');
                 time[name.slice(4)]=Math.max(a,name==='set_maximumDeltaTime'?time.fixedDeltaTime:.001);return;
             }
-            if(name==='get_fixedUnscaledDeltaTime')return Math.fround(time.fixedDeltaTime/Math.max(.0000001,time.timeScale));
             if(name==='set_fixedDeltaTime'){
                 if(!Number.isFinite(a)||a<=0)throw Error('fixedDeltaTime must be positive');
                 time.fixedDeltaTime=a;time.maximumDeltaTime=Math.max(time.maximumDeltaTime,a);return;
@@ -1761,9 +1762,8 @@ function polyBindings(M,S) {
             if(name==='get_mousePosition')return v(input.point.x*width,input.point.y*Math.round(width/(doc.aspect||1.5)));
             if(S.panel&&doc.display){
                 if(name==='GetAxis'||name==='GetAxisRaw')return a==='Horizontal'?S.panel.axis.x:a==='Vertical'?S.panel.axis.y:0;
-                if(name.startsWith('GetKey')&&a!==32&&a!==13&&a!=='space'&&a!=='return')return S.panel.legacy(a,name);
+                if(name.startsWith('GetKey'))return S.panel.legacy(a,name);
                 if(name==='get_anyKeyDown')return +(input.down||S.panel.anyDown());
-                if(name.startsWith('GetKey'))return +(name.endsWith('Down')?input.down:name.endsWith('Up')?input.up:input.held);
             }
             if(name==='GetAxis'||name==='GetAxisRaw')return a==='Horizontal'?input.point.x*2-1:a==='Vertical'?input.point.y*2-1:0;
             if(name.includes('Mouse')&&a!==0||name.startsWith('GetKey')&&a!==32&&a!==13)return 0;

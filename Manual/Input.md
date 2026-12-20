@@ -96,6 +96,8 @@ For a game with two players, see [PlayerInputManager](Multiplayer.md#join-a-loca
 
 ## Steer and press at the same time
 
+For WASD and arrow keys on separate sticks, [try a two-handed game](Games.md). Use the [input timing guide](Games.md#choose-when-to-read-input) for actions read in FixedUpdate or after a manual update.
+
 Use [on-screen controls](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/manual/on-screen-controls.html) to exercise the same gamepad actions on a touch surface.
 
 1. Add a Canvas with a **Graphic Raycaster**, an EventSystem and an **Input System UI Input Module**. On a world-space Canvas, assign the event camera. Give each control a raycastable Image.
@@ -146,6 +148,7 @@ void Update()
 - For digital movement, check positive, negative and alternate bindings. Smoothed keys use sensitivity, gravity and snap. Raw keys skip smoothing. Duplicate rows for one name use the largest magnitude.
 - The left-hand stick drives the first two joystick axes and directional keys. A configured analog movement axis takes priority over simulated arrow keys. Mouse axes use changes in pointer position or wheel input.
 - Keep capitalization exact. **PS457** identifies a missing list or invalid source. **PS458** flags a literal name that is absent. Reading an unknown name at runtime can throw `UnityException`.
+- In Dual Stick, axes 0 and 1 use the WASD stick and axes 3 and 4 use the arrow stick. These are zero-based axis indexes. Test opposing directions on both sticks in the same frame.
 - Test press, hold and release on separate frames, then call `Input.ResetInputAxes()` and verify the next frame. [HandPad](../Validation/simulator/handpad.json) covers named axes, key edges, joystick buttons and reset in the Simulator.
 
 For a custom joystick layout, pass a complete snapshot to the Lens API. The joystick number starts at 1. Button indices and array positions start at 0.

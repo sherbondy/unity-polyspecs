@@ -307,7 +307,23 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.OfflinePolygonRetainsUnityCellsAndHoleWithoutActivatingSource(0,1.5f,False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.OfflinePolygonRetainsUnityCellsAndHoleWithoutActivatingSource(1,-2.0f,True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.OfflinePolygonRetainsUnityCellsAndHoleWithoutActivatingSource(2,0.7f,False)",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.PageBoundariesRetainTheOrderedByteStreamAndShareIdenticalBlobs",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExportChecks.PlayerCompilerReportKeepsBoundedProjectLocationsOnly",
       "result": "Passed"
     },
     {
@@ -624,6 +640,10 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.UnreadablePlayerTableStaysVisibleToStrictBuildsAndTextureRetries",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PreparedPlayerChecks.CaptureIncludesConditionalProfilerCallsInPlayerSourceOnly",
       "result": "Passed"
     },
     {

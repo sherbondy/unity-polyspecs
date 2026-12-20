@@ -52,7 +52,7 @@ function polyScreenMapping(aspect,distance=112,span=0,poke=true){
     function mapped(data,pad){
         const hit=pointer(data,!!pad);
         if(!hit||!pad)return hit;
-        return hit.x>=0&&hit.x<=1&&hit.y>=0&&hit.y<=1||pad.buttonAt(hit.x,hit.y)||pad.steering(data.slot||0)?hit:null;
+        return hit.x>=0&&hit.x<=1&&hit.y>=0&&hit.y<=1||pad.buttonAt(hit.x,hit.y)||pad.captured(data.slot||0)?hit:null;
     }
     return {width,height,distance,map,pointer,mapped};
 }
@@ -62,10 +62,16 @@ function polyScreenMapping(aspect,distance=112,span=0,poke=true){
 // normal action maps, keyboard composites and the legacy Input API.
 function polyScreenPad(M,S){
     const cfg=S.doc.panelInput,states=[{},{},{}],keys=Object.create(null);
-    const pad={axis:M.v2(),buttons:[],enabled:false,stick:null,states};
+    // Capture belongs to a stick, not a hand. A hand can cross the other
+    // or leave the panel without swapping targets or synthesizing a tap.
+    const sticks=[0,1].map(index=>({index,axis:M.v2(),anchor:null,owner:-1}));
+    const pad={buttons:[],enabled:false,states,sticks,
+        get axis(){return sticks[0].axis},
+        get stick(){return sticks[0].anchor},
+        get rightAxis(){return sticks[1].axis}};
     const frame=()=>S.time.frameCount;
     const movement=new Set(['w','a','s','d','leftarrow','rightarrow','uparrow','downarrow']);
-    let layout='',screen=null,owner=-1;
+    let layout='',screen=null;
     function buttonAt(x,y){
         if(!screen||y>0)return null;
         const px=(x-.5)*screen.width,py=y*screen.height;
@@ -74,7 +80,10 @@ function polyScreenPad(M,S){
     }
     function release(slot){
         const st=states[slot];
-        if(owner===slot){owner=-1;pad.stick=null;pad.axis=M.v2()}
+        if(st.lane){
+            st.lane.owner=-1;st.lane.anchor=null;st.lane.axis=M.v2();
+            st.lane=null;
+        }
         if(st.button)st.button.owners&=~(1<<slot);
         st.held=false;st.button=st.hover=null;st.consumed=false;
     }
@@ -86,7 +95,7 @@ function polyScreenPad(M,S){
         if(!pad.enabled||!S.doc.display)return false;
         if(data.cancel||!Number.isFinite(data.x+data.y)){release(slot);return false}
         const {x,y,held}=data,hit=buttonAt(x,y);
-        const isLeft=slot===1&&pad.movement;
+        const isLeft=slot===1&&pad.movement&&!pad.dual;
         const inside=x>=0&&x<=1&&y>=0&&y<=1;
         if(!held){
             const consumed=st.consumed||!!hit||isLeft||!inside;
@@ -96,23 +105,24 @@ function polyScreenPad(M,S){
         if(!st.held){
             st.held=true;
             st.consumed=!!hit||isLeft||!inside;
-            if((isLeft&&inside||hit?.stick)&&owner<0){
-                owner=slot;
-                pad.stick={x:(x-.5)*screen.width,y:(y-.5)*screen.height,r:Math.min(4.5,screen.width*.18)};
+            const lane=hit?.stick?sticks[hit.index]:isLeft&&inside?sticks[0]:null;
+            if(lane&&lane.owner<0){
+                st.lane=lane;lane.owner=slot;
+                lane.anchor={x:(x-.5)*screen.width,y:(y-.5)*screen.height,r:Math.min(4.5,screen.width*.18)};
             }else if(hit&&!hit.stick){
                 st.button=hit;hit.owners|=1<<slot;
             }
         }
         st.hover=hit;
-        if(owner===slot){
-            const anchor=pad.stick,dx=(x-.5)*screen.width-anchor.x,dy=(y-.5)*screen.height-anchor.y;
+        if(st.lane){
+            const anchor=st.lane.anchor,dx=(x-.5)*screen.width-anchor.x,dy=(y-.5)*screen.height-anchor.y;
             const d=Math.hypot(dx,dy),amount=M.clamp((d/anchor.r-.13)/.87);
             if(pad.driving){
                 // Steering must remain independent of the throttle. A
                 // radial clamp reduces steering lock at full acceleration.
                 const lane=x=>Math.sign(x)*M.clamp((Math.abs(x)/anchor.r-.13)/.87);
-                pad.axis=M.v2(lane(dx),lane(dy));
-            }else pad.axis=d>0?M.v2(amount*dx/d,amount*dy/d):M.v2();
+                st.lane.axis=M.v2(lane(dx),lane(dy));
+            }else st.lane.axis=d>0?M.v2(amount*dx/d,amount*dy/d):M.v2();
         }
         return st.consumed;
     }
@@ -149,37 +159,108 @@ function polyScreenPad(M,S){
             leftalt:'alt',rightalt:'alt',escape:'esc'})[key]||key;
         const button=pad.buttons.find(b=>b.key===key)||pad.buttons.find(b=>b.key===mapped);
         if(button?.owners)return 1;
+        const axis=pad.dual&&key.endsWith('arrow')?pad.rightAxis:pad.axis;
         switch(key){
-            case 'w':case 'uparrow':case 'leftstick/up':case 'dpad/up':return Math.max(0,pad.axis.y);
-            case 's':case 'downarrow':case 'leftstick/down':case 'dpad/down':return Math.max(0,-pad.axis.y);
-            case 'a':case 'leftarrow':case 'leftstick/left':case 'dpad/left':return Math.max(0,-pad.axis.x);
-            case 'd':case 'rightarrow':case 'leftstick/right':case 'dpad/right':return Math.max(0,pad.axis.x);
+            case 'w':case 'uparrow':case 'leftstick/up':case 'dpad/up':return Math.max(0,axis.y);
+            case 's':case 'downarrow':case 'leftstick/down':case 'dpad/down':return Math.max(0,-axis.y);
+            case 'a':case 'leftarrow':case 'leftstick/left':case 'dpad/left':return Math.max(0,-axis.x);
+            case 'd':case 'rightarrow':case 'leftstick/right':case 'dpad/right':return Math.max(0,axis.x);
         }
         return 0;
     }
-    const codes={9:'tab',27:'esc',273:'uparrow',274:'downarrow',275:'rightarrow',276:'leftarrow',
+    const codes={9:'tab',13:'return',27:'esc',32:'space',273:'uparrow',274:'downarrow',275:'rightarrow',276:'leftarrow',
         303:'shift',304:'shift',305:'ctrl',306:'ctrl',307:'alt',308:'alt'};
     for(let i=1;i<=15;i++)codes[281+i]='f'+i;
     function keyName(code){
-        if(typeof code==='string')return code.toLowerCase().replace(' ','').replace('escape','esc');
+        if(typeof code==='string'){
+            const key=code.toLowerCase().replace(/ +/g,'');
+            if(key==='left'||key==='right'||key==='up'||key==='down')return key+'arrow';
+            return keyboard[key]||key;
+        }
         return codes[code]||(code>=48&&code<=57||code>=97&&code<=122?String.fromCharCode(code):'');
     }
     function legacy(code,method){
-        const key=keys[keyName(code)];
+        const name=keyName(code),key=keys[name];
+        // Use the game pointer as Submit only when the layout has no
+        // dedicated button. Keep the release edge if a map just hid it.
+        if((name==='space'||name==='return')&&!pad.buttons.some(b=>b.key===name)&&key?.up!==frame())
+            return +(method.endsWith('Down')?S.input.down:method.endsWith('Up')?S.input.up:S.input.held);
         return +!!(key&&(method.endsWith('Down')?key.down===frame():method.endsWith('Up')?key.up===frame():key.held));
+    }
+    // A direct Keyboard.current[key] poll has no action map to inspect.
+    // Learn from explicit player reads only. Never infer bindings from
+    // enumerating devices, controls or internal action evaluations.
+    // Separate the two layouts only when distinct consumers poll the
+    // same axis. One action bound to either key set remains a single stick.
+    function groups(keys){
+        const pair=(a,b)=>keys.has(a)&&keys.has(b);
+        const wasd=+pair('a','d')|(+pair('s','w')<<1);
+        const arrows=+pair('leftarrow','rightarrow')|(+pair('downarrow','uparrow')<<1);
+        return (wasd&~arrows)|((arrows&~wasd)<<2);
+    }
+    function split(mask){return !!(mask&(mask>>2))}
+    const readers=new Map();
+    let learned=false,polledMove=false,polledGroups=0,polledExtras=[];
+    function observe(c){
+        if(!S.doc.display||S.doc.pointerOnly||cfg.mode==='PointerOnly'||
+           !c||c.device!=='keyboard'||c.sourceDevice||c.physical)return;
+        const key=keyFor(c);
+        if(!key||key==='anykey'||key.startsWith('imeselected'))return;
+        const source=S.inputReader||null;
+        let seen=readers.get(source);
+        if(!seen)readers.set(source,seen=new Set());
+        if(seen.size>16||seen.has(key))return;
+        seen.add(key);learned=true;
+    }
+    function forget(source){if(readers.delete(source))learned=true}
+    // A scene replacement invalidates every UI target. Preserve an
+    // already-captured movement axis for the new scene's first Update so
+    // its scripts can poll their keys. Never carry a submit button or tap.
+    let changed=false,area='';
+    function transition(slot,held){
+        changed=true;
+        const st=states[slot];
+        if(st.lane)return;
+        st.suppress=!!(st.suppress||st.held||held);
+        release(slot);
     }
     function rebuild(){
         const on=S.doc.display&&!S.doc.pointerOnly&&cfg.mode!=='PointerOnly';
+        const nextArea=[S.doc.aspect,S.doc.screenDistance,S.doc.screenWidth,cfg.mode].join('/');
+        if(changed){
+            changed=false;
+            if(on&&nextArea===area&&sticks.some(lane=>lane.anchor))return;
+        }
+        if(learned){
+            learned=false;polledGroups=0;
+            const polled=new Set();
+            for(const seen of readers.values()){
+                // A broad keyboard scan is usually a binding picker.
+                if(seen.size>16)continue;
+                for(const key of seen)polled.add(key);
+                polledGroups|=groups(seen);
+            }
+            polledMove=!!polledGroups||polled.has('a')&&polled.has('d')||polled.has('s')&&polled.has('w')||
+                polled.has('leftarrow')&&polled.has('rightarrow')||polled.has('uparrow')&&polled.has('downarrow');
+            polledExtras=Array.from(polled).filter(k=>!(polledMove&&movement.has(k)));
+            if(polledExtras.length>6)polledExtras=[];
+        }
         const profile=on&&S.actions?.profile(),legacy=on&&S.legacy?.profile;
         pad.driving=!!(on&&cfg.mode==='Driving');
-        const stick=!!(on&&(pad.driving||cfg.mode==='Movement'||cfg.axes||profile?.movement||legacy?.movement));
+        pad.dual=!!(on&&(cfg.mode==='DualStick'||cfg.mode==='Adaptive'&&split(polledGroups|profile?.groups)));
+        const stick=!!(on&&(pad.dual||pad.driving||polledMove||cfg.mode==='Movement'||cfg.axes||profile?.movement||legacy?.movement));
         const automatic=legacy?[...legacy.keys,...(profile?.keys||'')]:profile?.keys;
         pad.pointer=!!profile?.pointer;
-        const extras=on?(cfg.keys?.length?cfg.keys:(automatic||[])):[];
-        const id=[S.doc.aspect,S.doc.camera,S.doc.screenDistance,S.doc.screenWidth,stick,pad.driving,extras].join('/');
+        let extras=on?(cfg.keys?.length?cfg.keys:(automatic||[])):[];
+        if(on&&polledExtras.length&&!cfg.keys?.length)
+            extras=[...extras,...polledExtras.filter(k=>!stick||!movement.has(k))];
+        const id=[nextArea,stick,pad.driving,pad.dual,extras].join('/');
         if(id===layout)return;
-        layout=id;
+        const compatible=stick&&area===nextArea&&pad.movement&&
+            pad.buttons.some(b=>b.stick&&b.index===1)===pad.dual;
+        layout=id;area=nextArea;
         for(let slot=0;slot<3;slot++){
+            if(compatible&&states[slot].lane)continue;
             if(states[slot].held&&states[slot].consumed)states[slot].suppress=true;
             release(slot);
         }
@@ -187,16 +268,20 @@ function polyScreenPad(M,S){
         if(!pad.enabled)return;
         screen=polyScreenMapping(S.doc.aspect,S.doc.screenDistance,S.doc.screenWidth);
         const row=(stick?['']:[]).concat([...new Set(extras)].slice(0,6));
+        if(pad.dual)row.push('');
         const width=Math.min(56,Math.max(22,screen.width));
         const step=Math.min(7.2,width/row.length);
         for(let i=0;i<row.length;i++){
             const key=row[i];
-            const x=!key?-width/2+step*.5:width/2-step*(row.length-i-.5);
+            const right=i===row.length-1&&!key&&pad.dual;
+            const x=right?width/2-step*.5:!key?-width/2+step*.5:
+                pad.dual?step*(i+.5-row.length*.5):width/2-step*(row.length-i-.5);
             const caption=(!cfg.keys?.length&&legacy?.labels[key])||({'pad/buttonsouth':'A','pad/righttrigger':'RT'})[key]||key;
             const label=caption.replace(/^joystick([0-9]*)button([0-9]+)$/i,(_,pad,b)=>'J'+pad+' B'+b)
                 .replace(/^mouse([0-6])$/i,'M$1').replace(/^keypad/i,'Num ').replace(/^(left|right)(shift|ctrl|alt|command)$/i,
                     (_,side,name)=>side[0]+' '+name);
-            pad.buttons.push({key,label,x,y:-4,stick:!key,r:Math.min(2.7,step*.41),owners:0});
+            pad.buttons.push({key,label:!key&&pad.dual?(right?'Arrows':'WASD'):label,x,y:-4,stick:!key,
+                index:+right,r:Math.min(2.7,step*.41),owners:0});
         }
     }
     function tick(){
@@ -217,8 +302,11 @@ function polyScreenPad(M,S){
             if(key.down===frame()||key.up===frame())push(aliases[name]||name,key.down===frame(),flags);
         }
     }
-    return Object.assign(pad,{route,buttonAt,keyFor,assigned,absolute,legacy,tick,keyEvents,modifiers,
-        steering:i=>owner===i,
+    return Object.assign(pad,{route,buttonAt,keyFor,assigned,absolute,legacy,tick,groups,observe,forget,transition,keyEvents,modifiers,
+        // The button owns the whole pinch even if it leaves the rail.
+        // Losing that capture on a miss can turn re-entry into a fresh tap.
+        captured:i=>!!(states[i]?.consumed||states[i]?.suppress),
+        steering:i=>!!states[i]?.lane,
         hover:b=>states.some(st=>st.hover===b),
         direction:key=>movement.has(key)||key.startsWith('leftstick/')||key.startsWith('dpad/'),
         anyHeld:()=>Object.keys(keys).some(k=>keys[k].held),
@@ -540,7 +628,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
     // The rail lives below the game viewport. It cannot obscure an authored
     // HUD or pass a stick pinch through to a button behind it.
     const badges=[];
-    let pad=null,guide=null;
+    let pad=null;
     const guides=[];
     function disc(name,order,color,round=true){
         const item=surface(name,null,new vec4(...color),round);
@@ -571,7 +659,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
                 if(item.visible)item.rim.obj.enabled=item.core.obj.enabled=item.caption.enabled=false;
                 item.visible=false;continue;
             }
-            const pressed=b.stick?!!pad.stick:!!b.owners;
+            const pressed=b.stick?!!pad.sticks[b.index].anchor:!!b.owners;
             const target=pressed?1:pad.hover(b)?.55:0;
             const dt=state.time.unscaledDeltaTime;
             if(item.visible&&item.data===b&&target===item.amount)continue;
@@ -583,42 +671,49 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             place(item.rim,b.x,y,w,.1);place(item.core,b.x,y,w-.34,.15);
             item.core.pass.baseColor=new vec4(.035+.14*a,.11+.32*a,.16+.21*a,.88+.12*a);
             item.rim.pass.baseColor=new vec4(.25+.75*a,.94-.15*a,.78-.52*a,1);
-            item.label.text=b.key?(b.label||b.key).toUpperCase():pad.driving?'DRIVE':'MOVE';
+            item.label.text=(b.label||b.key||(pad.driving?'Drive':'Move')).toUpperCase();
             const t=item.caption.getTransform(),k=w*Math.min(.54,.99/((b.label||b.key).length||(pad.driving?5:4)));
             t.setLocalPosition(new vec3(b.x,y,-board.distance+.24));t.setLocalScale(new vec3(k,k,1));
         }
         // The square pad shows that full throttle and full steering
         // are simultaneous. The horizontal line is the zero travel point.
         const driving=!!pad?.driving;
-        if(guide&&(!pad?.stick||guide.driving!==driving)){
-            for(const item of guide.parts)item.obj.enabled=false;
-            guide=null;
-        }
-        if(!pad?.stick)return;
-        if(!guide){
-            guide=guides[+driving];
-            if(!guide){
-                const parts=[
-                    disc('Movement range',100009,[.29,1,.83,.58],!driving),
-                    disc('Movement pad',100010,[.02,.08,.11,.73],!driving),
-                    disc('Movement vector',100012,[1,.8,.22,1])];
-                if(driving)parts.push(disc('Neutral',100011,[.68,.92,1,.78],false));
-                guide=guides[+driving]={parts,driving};
+        for(let i=0;i<guides.length;i++){
+            const guide=guides[i];
+            if(guide?.shown&&(!pad?.sticks[guide.index].anchor||guide.driving!==driving)){
+                for(const item of guide.parts)item.obj.enabled=false;
+                guide.shown=false;
             }
-            for(const item of guide.parts)item.obj.enabled=true;
         }
-        const {x,y,r}=pad.stick,[border,base,dot,line]=guide.parts;
+        if(pad)for(const lane of pad.sticks)if(lane.anchor)showStick(lane,driving);
+    }
+    function showStick({index,axis,anchor},driving){
+        const key=driving?2:index;
+        let guide=guides[key];
+        if(!guide){
+            const parts=[
+                disc('Movement range',100009,index?[1,.68,.23,.7]:[.29,1,.83,.58],!driving),
+                disc('Movement pad',100010,[.02,.08,.11,.73],!driving),
+                disc('Movement vector',100012,index?[.4,1,.91,1]:[1,.8,.22,1])];
+            if(driving)parts.push(disc('Neutral',100011,[.68,.92,1,.78],false));
+            guide=guides[key]={parts,driving,index};
+        }
+        if(!guide.shown){
+            for(const item of guide.parts)item.obj.enabled=true;
+            guide.shown=true;
+        }
+        const {x,y,r}=anchor,[border,base,dot,line]=guide.parts;
         place(border,x,y,r*2+.4,.36);place(base,x,y,r*2,.39);
         if(line){
             line.t.setLocalPosition(new vec3(x,y,-board.distance+.41));
             line.t.setLocalScale(new vec3(2*r,.1,1));
-            const band=Math.sign(pad.axis.y);
+            const band=Math.sign(axis.y);
             if(dot.band!==band){
                 dot.band=band;
                 dot.pass.baseColor=band>0?new vec4(.19,1,.72,1):band<0?new vec4(1,.45,.19,1):new vec4(1,.96,.76,1);
             }
         }
-        place(dot,x+pad.axis.x*r,y+pad.axis.y*r,1.85,.46);
+        place(dot,x+axis.x*r,y+axis.y*r,1.85,.46);
     }
     // Six offscreen cameras can target separate faces. Assemble a single
     // sampling texture on the GPU after those draws. Never read the cube

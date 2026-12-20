@@ -413,8 +413,14 @@ function polyWorld2D(M,S,api){
     function events(dt){
         const current=new Map();
         for(let c=world.GetContactList();c;c=c.GetNext()){
-            if(!c.IsTouching()||!c.IsEnabled())continue;
-            const fa=c.GetFixtureA(),fb=c.GetFixtureB(),left=pair(fa),right=pair(fb);
+            if(!c.IsEnabled())continue;
+            const fa=c.GetFixtureA(),fb=c.GetFixtureB(),sensor=fa.IsSensor()||fb.IsSensor();
+            // Unity evaluates triggers at the integrated pose. Box2D's
+            // touching flag still describes the beginning of this step.
+            // Reuse its filtered broad phase, including newly adjacent pairs.
+            if(sensor?!B.b2TestOverlap(fa.GetShape(),c.GetChildIndexA(),fb.GetShape(),c.GetChildIndexB(),
+                fa.GetBody().GetTransform(),fb.GetBody().GetTransform()):!c.IsTouching())continue;
+            const left=pair(fa),right=pair(fb);
             const swapped=left.n.instance>right.n.instance;
             const a=swapped?right:left,b=swapped?left:right;
             const key=a.n.instance+'_'+a.source.index+'_'+b.n.instance+'_'+b.source.index;
@@ -425,7 +431,7 @@ function polyWorld2D(M,S,api){
                 pairInfo={a,b,normal:v(),point:v(),relative:swapped?neg(vel):v(vel.x,vel.y),contacts:[]};
                 current.set(key,pairInfo);
             }
-            if(fa.IsSensor()||fb.IsSensor())continue;
+            if(sensor)continue;
             const manifold=c.GetManifold(),ws=new B.b2WorldManifold();
             c.GetWorldManifold(ws);
             const normal=swapped?v(ws.normal.x,ws.normal.y):neg(ws.normal);

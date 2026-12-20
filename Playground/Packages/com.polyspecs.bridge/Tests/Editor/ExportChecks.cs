@@ -374,6 +374,82 @@ namespace PolySpecs.Checks.Editor
         }
 
         [Test]
+        public void PlayerCompilerReportKeepsBoundedProjectLocationsOnly()
+        {
+            var errors=new PolySpecs.Editor.ScriptCompiler.PlayerDiagnostics();
+            const string source="Assets/Player UI/Modes.cs(50,13): error CS0103: The name 'Menu' does not exist";
+            errors.Receive(source,"",LogType.Warning);
+            errors.Receive("Assets/../Local.cs(1,2): error CS4100: skip","",LogType.Error);
+            errors.Receive("Compiler exception","/ExampleProject/"+source,LogType.Exception);
+            Assert.IsEmpty(errors.Summary());
+            errors.Receive("/ExampleProject/"+source+"\n"+source+"\n"+@"C:\Local\Packages\tools\Code.cs(17,1): error CS0246: Details",
+                "private stack",LogType.Error);
+            Assert.AreEqual("CS0103 Assets/Player UI/Modes.cs(50,13), CS0246 Packages/tools/Code.cs(17,1)",errors.Summary());
+            for(int i=0;i<80;i++)errors.Receive("Assets/V"+i+".cs(1,1): error CS1000","",LogType.Error);
+            Assert.IsTrue(errors.Summary().EndsWith("CS1000 Assets/V2.cs(1,1)",StringComparison.Ordinal));
+        }
+
+        [TestCase(0,1.5f,false)]
+        [TestCase(1,-2f,true)]
+        [TestCase(2,.7f,false)]
+        public void OfflinePolygonRetainsUnityCellsAndHoleWithoutActivatingSource(int reason,float scale,bool delaunay)
+        {
+            var source=new GameObject("Hidden polygon",typeof(Rigidbody2D),typeof(PolygonCollider2D));
+            try{
+                var rb=source.GetComponent<Rigidbody2D>();
+                rb.bodyType=RigidbodyType2D.Static;
+                source.transform.localScale=new Vector3(scale,1.35f,1);
+                source.transform.SetPositionAndRotation(new Vector3(-7,.5f,0),Quaternion.Euler(0,0,15));
+                var collider=source.GetComponent<PolygonCollider2D>();
+                collider.useDelaunayMesh=delaunay;
+                collider.offset=new Vector2(.27f,-.36f);
+                collider.pathCount=2;
+                var outer=new[]{new Vector2(-2,-2),new Vector2(-2,2),new Vector2(2,2),new Vector2(2,-2)};
+                var inner=new[]{new Vector2(-1,-1),new Vector2(1,-1),new Vector2(1,1),new Vector2(-1,1)};
+                collider.SetPath(0,outer);
+                collider.SetPath(1,inner);
+                if(reason==0)collider.enabled=false;
+                if(reason==1)source.SetActive(false);
+                if(reason==2)rb.simulated=false;
+                var count=EditorSceneManager.previewSceneCount;
+                var group=new PhysicsShapeGroup2D();
+                group.AddCircle(Vector2.zero,1);
+                int pieces=SceneCompiler.PreviewPolygon(collider,group,out var inverse);
+                Assert.AreEqual(count,EditorSceneManager.previewSceneCount);
+                Assert.AreEqual(reason!=0,collider.enabled);
+                Assert.AreEqual(reason!=1,source.activeSelf);
+                Assert.AreEqual(reason!=2,rb.simulated);
+                CollectionAssert.AreEqual(outer,collider.GetPath(0));
+                CollectionAssert.AreEqual(inner,collider.GetPath(1));
+                Assert.GreaterOrEqual(pieces,4);
+                var transform=inverse*group.localToWorldMatrix;
+                var vertices=new System.Collections.Generic.List<Vector2>();
+                float area=0;
+                for(int i=0;i<pieces;i++){
+                    Assert.AreEqual(PhysicsShapeType2D.Polygon,group.GetShape(i).shapeType);
+                    group.GetShapeVertices(i,vertices);
+                    float cross=0;
+                    for(int j=0;j<vertices.Count;j++){
+                        var a=(Vector2)transform.MultiplyPoint3x4(vertices[j])-collider.offset;
+                        var b=(Vector2)transform.MultiplyPoint3x4(vertices[(j+1)%vertices.Count])-collider.offset;
+                        cross+=a.x*b.y-a.y*b.x;
+                        Assert.IsTrue(inner.Concat(outer).Any(p=>(p-a).sqrMagnitude<1e-8f),a.ToString());
+                    }
+                    area+=Mathf.Abs(cross)*.5f;
+                }
+                Assert.That(area,Is.EqualTo(12f).Within(.0001f));
+                collider.enabled=rb.simulated=true;
+                source.SetActive(true);
+                Physics2D.SyncTransforms();
+                Assert.AreEqual(pieces,SceneCompiler.ReadColliderShapes(collider,group));
+                source.SetActive(false);
+                source.transform.localScale=new Vector3(0,1,1);
+                Assert.AreEqual(0,SceneCompiler.PreviewPolygon(collider,group,out _));
+                Assert.AreEqual(0,group.shapeCount);
+            }finally{UnityEngine.Object.DestroyImmediate(source);}
+        }
+
+        [Test]
         public void EmptyCollisionGeometryClearsPreviousShapeData()
         {
             var root=new GameObject("Empty composite",typeof(Rigidbody2D),typeof(CompositeCollider2D));

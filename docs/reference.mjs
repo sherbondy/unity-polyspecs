@@ -18,6 +18,7 @@ for(const folder of folders)for(const area of ['Runtime','Editor'])scan(join(fol
 
 const clean=s=>s.replace(/\/\/\/\s*/g,' ').replace(/<see cref="([^"]+)"\s*\/>/g,'$1').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
 const notes={
+    Phrasebook:'Practice composing and editing accented words. Use a uGUI InputField or a UI Toolkit TextField to enter café, change it to cafés, then replace the selection with niño.',
     Breakwater:'Move three banks with a rectangular height brush, measure clearance and deliver cargo across a channel.',
     BreakwaterKey:'A spring key that tracks hover and pressure independently of the XRI groups that keep focus after a press.',
     Updraft:'Set two instruments on a balloon station and deliver to three outposts. The balloon changes mesh detail as it travels.',
@@ -76,7 +77,8 @@ const extra={
     'BuildOptions.screenDistance':'Panel depth in metres. Set 0 for 1.12 m or choose 0.25 to 5 m. For a touchable panel try 0.5 m.',
     'BuildOptions.screenWidth':'Panel width in metres. Zero inherits the camera setting. Set both widths to zero for automatic sizing, or override with 0.1 to 3 m.',
     'BuildOptions.screenPoke':'Allow the measured index tip to press or drag on an orthographic panel. Defaults to true. XRI Canvas interaction has separate settings.',
-    'BuildOptions.screenControls':'Adaptive follows input mappings. PointerOnly gives both hands a pointer. Movement keeps the left hand available for directional input.',
+    'BuildOptions.screenControls':'Adaptive infers one or two sticks from movement bindings. PointerOnly keeps both hands free to point. Movement reserves the left hand. Driving adds steering and triggers. DualStick separates WASD and the arrow keys.',
+    'ScreenControls.DualStick':'Pinch either stick to capture it. The two axes feed the left and right sticks of one gamepad, plus WASD and arrow keys. Open a hand to release its grip.',
     'BuildOptions.screenKeys':'Space-separated action buttons, such as Q E F5 F9. The panel can show six distinct keys. PointerOnly hides them.',
     'BuildOptions.displayAspect':'Screen width divided by height. Choose 0 for automatic or 0.1 through 10. A portrait example is 9f/16f.',
     'VfxBaker.BakeBuildScenes':'Start an asynchronous bake of the active scene and enabled build scenes.',

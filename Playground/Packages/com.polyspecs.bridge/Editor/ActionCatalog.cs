@@ -45,7 +45,9 @@ namespace PolySpecs.Editor
         internal static JObject Settings()
         {
             var s=InputSystem.settings;
-            var settings=new JObject{{"defaultDeadzoneMin",s.defaultDeadzoneMin},{"defaultDeadzoneMax",s.defaultDeadzoneMax},
+            var settings=new JObject{{"updateMode",(int)s.updateMode},
+                {"maxEventBytesPerUpdate",s.maxEventBytesPerUpdate},{"maxQueuedEventsPerUpdate",s.maxQueuedEventsPerUpdate},
+                {"defaultDeadzoneMin",s.defaultDeadzoneMin},{"defaultDeadzoneMax",s.defaultDeadzoneMax},
                 {"defaultButtonPressPoint",s.defaultButtonPressPoint},{"buttonReleaseThreshold",s.buttonReleaseThreshold},
                 {"defaultHoldTime",s.defaultHoldTime},{"defaultTapTime",s.defaultTapTime},{"defaultSlowTapTime",s.defaultSlowTapTime},
                 {"multiTapDelayTime",s.multiTapDelayTime},{"tapRadius",s.tapRadius},{"shortcutKeysConsumeInput",s.shortcutKeysConsumeInput}};

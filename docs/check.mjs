@@ -272,7 +272,14 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/multiplayer/" aria-label="Drive two cars and compare split screens"'));
+    assert(get('/index.html').includes('href="/games/" aria-label="Try two-handed games and compare playthroughs"'));
+    const games=get('/games/index.html');
+    assert(games.includes('data-game-lab')&&games.includes('data-game-json'));
+    assert(games.includes('Ticks to first point')&&games.includes('Foosball'));
+    for(const id of ['stars','barrage','pitch','merchant','descent','labyrinth','matchroom']){
+        assert(games.includes('/reports/'+id+'.json'));
+        assert.deepEqual(json('/reports/'+id+'.json'),JSON.parse(readFileSync('Validation/simulator/'+id+'.json')));
+    }
     const lab=get('/multiplayer/index.html');
     assert(lab.includes('data-camera-lab')&&lab.includes('data-camera-data'));
     assert.equal(lab.match(/data-moment="/g).length,3);

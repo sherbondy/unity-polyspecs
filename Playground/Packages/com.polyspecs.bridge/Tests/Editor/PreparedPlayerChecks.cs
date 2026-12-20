@@ -42,6 +42,14 @@ namespace PolySpecs.Checks.Editor
             Assert.IsNull(state.MissingScene);
         }
 
+        [Test] public void CaptureIncludesConditionalProfilerCallsInPlayerSourceOnly()
+        {
+            CollectionAssert.AreEquivalent(new[]{"POLYSPECS","POLYSPECS_STANDALONE","ENABLE_PROFILER"},
+                PolySpecs.Editor.ScriptCompiler.PlayerDefines(true));
+            CollectionAssert.AreEquivalent(new[]{"POLYSPECS","POLYSPECS_STANDALONE"},
+                PolySpecs.Editor.ScriptCompiler.PlayerDefines(false));
+        }
+
         [Test] public void RejectAClosedPlayerAndLeaveTheCallersOptionsAlone()
         {
             var paths=Array.Empty<string>();
@@ -78,6 +86,9 @@ namespace PolySpecs.Checks.Editor
                     Assert.IsNull(options.preparedAssets);
                 }
                 Rejected("scenes");
+                options.profileFrames=true;
+                Rejected("Scripting symbols");
+                options.profileFrames=false;
                 File.WriteAllText(file,"B");
                 Rejected("contents");
                 File.Delete(file);

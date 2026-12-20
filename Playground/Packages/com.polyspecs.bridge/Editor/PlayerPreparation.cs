@@ -78,7 +78,7 @@ namespace PolySpecs.Editor
                 var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                     target=target,scenes=paths,locationPathName=Path.Combine(dir,filename),
                     assetBundleManifestPath=options.assetBundleManifestPath,
-                    extraScriptingDefines=ScriptCompiler.PlayerDefines(),
+                    extraScriptingDefines=ScriptCompiler.PlayerDefines(options.profileFrames),
                     // On an incremental hit Unity reuses the player scene but skips its
                     // processors. Their changes to shared assets would then be absent
                     // from the Editor snapshot even though the player contains them.

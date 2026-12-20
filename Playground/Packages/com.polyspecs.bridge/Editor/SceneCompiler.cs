@@ -290,6 +290,12 @@ namespace PolySpecs.Editor
                 scripts.IncludeSpriteObjects=()=>{assets.SpriteObjects(ScriptableReference);CapturePending();};
                 scripts.SliceSceneLoads=Standalone&&Bundled;
                 program=scripts.Compile();
+                // A fixed or manually processed action must retain short presses
+                // across render frames, including when it never calls QueueEvent.
+                if((scripts.UsesInput||scripts.UsesBindingDetails||inputs.data.Count!=0||data["moduleInput"]!=null||
+                    data["readers"]!=null||data["onScreen"]!=null)&&
+                    UnityEngine.InputSystem.InputSystem.settings.updateMode!=UnityEngine.InputSystem.InputSettings.UpdateMode.ProcessEventsInDynamicUpdate)
+                    scripts.RequireEventQueue();
                 if(scripts.loadSteps.Count!=0)data["loadSteps"]=scripts.loadSteps;
                 if(report.apiUsageSlots!=null){
                     // Tie the map to this exact emitted program and slot order.

@@ -1,10 +1,10 @@
 # Current release
 
-PolySpecs 0.56.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
+PolySpecs 0.57.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
 
-[Drive two cars](Multiplayer.md#drive-two-cars) with independent steering and braking on one game screen. Use [PlayerInputManager](Multiplayer.md#join-a-local-game) to pair local players with action maps and cameras. [Compare the viewports](Multiplayer.md#compare-camera-views) when you add a camera, change its depth or switch projection.
+[Try a two-handed game](Games.md). Pinch one stick for each player in Football, steer through a level change in Maze or pause and restart a match in PaddleGameSO. The examples use separately downloaded Unity projects. [Compare recorded inputs and paths](Games.md#compare-the-runs) before testing on glasses.
 
-[WheelCollider](Multiplayer.md#set-up-a-vehicle) adds suspension, drive torque and ground contacts. Builds with wheels select a native PhysX vehicle library. Check stopping distance and tire grip in your own game. For a physical test, try both hands at once and [record frame times](Performance.md#time-ten-minutes-on-glasses).
+For your own game, choose **Adaptive** to detect movement controls or **Dual Stick** to reserve both sticks. [Set the input update mode](Games.md#choose-when-to-read-input) to match your scripts. [Test trigger timing](Physics.md#check-a-2d-pickup) when a fast object crosses a pickup, and check polygon colliders on inactive objects and spawned prefabs.
 
 ## Compatibility at a glance
 
@@ -12,11 +12,13 @@ PolySpecs 0.56.0 includes the Unity bridge, XR integration and 22 editable sampl
 
 Top priorities include [2D physics](Physics.md#read-the-comparisons) · [Happy Harvest](Projects.md#happy-harvest) · [On-device frame times](Device.md#record-useful-evidence).
 
-Unity 6000.7.1f1 passed 221 [Edit Mode](../Validation/edit-mode.json) and 74 [Play Mode](../Validation/play-mode.json) checks. The 22 signed [Arcade builds](../Validation/arcade.json) range from 0.96 to 2.25 MB. The benchmark also includes results from earlier Unity versions.
+Unity 6000.7.1f1 passed 226 [Edit Mode](../Validation/edit-mode.json) and 74 [Play Mode](../Validation/play-mode.json) checks. The 22 signed [Arcade builds](../Validation/arcade.json) range from 0.96 to 2.25 MB. The benchmark also includes results from earlier Unity versions.
+
+In [Unity Playground](Games.md#compare-the-runs), all 6 games matched the recorded outcomes. Motion stayed within limits at 68 of 73 checkpoints and throughout 5 games. In [PaddleGameSO](Games.md#try-paddlegameso), 2 of 3 modes matched the recorded scores. No mode matched both scores and goal timing. The 7 signed runs averaged 29.26 to 29.83 fps in the Simulator.
 
 All 20 [Cinemachine scenes](Multiplayer.md#compare-camera-views) ran for 60 frames. Camera selection matched Unity in 69 of 69 sampled views. 46 views met all pose, lens and viewport limits. 13 of 20 scenes met them at every checkpoint. These comparisons do not measure full game completion or image fidelity.
 
-In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.05 fps with native Box2D and 29.79 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 29.97 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged 30.02 fps with a frame p95 of 35.69 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
+In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.05 fps with native Box2D and 29.79 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 29.97 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged 30.06 fps with a frame p95 of 34.85 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
 
 The [Updraft flight](Performance.md#inspect-a-flight) completed three deliveries in the Simulator. It missed the 30 fps average target at **29.01 fps** over 261 intervals. Frame p95 was 37.20 ms, above the 33.3 ms budget. Device performance remains a separate check.
 
@@ -59,6 +61,7 @@ Open `http://127.0.0.1:8000/` in your browser. Use **Search** to find a type, or
 
 ## Explore this release
 
+- [Drive two cars](Multiplayer.md#drive-two-cars) with independent steering and braking. Pair devices with PlayerInputManager and compare split-screen cameras.
 - [Compare 2D motion](Physics.md#inspect-the-2d-measurements) with the Unity desktop player and Editor. Enable [Unity build callbacks](Build.md#use-unity-build-callbacks) to capture body, collider and joint registration order.
 - [Play Lightwell](Lightwell.md). Solve three circuits with a ray or fingertip, then edit a puzzle in Unity.
 - [Search a grid](Compute.md#work-with-a-grid) with integer coordinates, collections and nested loops. [Inspect the first move](Performance.md#compare-simulator-runs) in Unity’s Gem Hunter Match, through the next legal move search.

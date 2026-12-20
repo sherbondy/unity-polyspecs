@@ -140,7 +140,7 @@ Review [the results](unity67-library/results.json) before retiring any private b
 
 ### Verify binding evidence in Unity 6.7
 
-The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 64 [engine tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground`, `SampleLab`, `Catalog`, `Levels`, `Events`, `Films`, `ContactGame` and `Rigs`. Run [ApiInventory](Editor/ApiInventory.cs) in `SampleLab`, `Catalog`, `Levels`, `Events`, `Films`, `ContactGame` and `Rigs` with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in all eight inventory projects, including `CompatLab`.
+The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 71 [engine and gameplay tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground`, `SampleLab`, `Catalog`, `Levels`, `Events`, `Films`, `ContactGame`, `Rigs`, `Playroom` and `Paddle`. Run [ApiInventory](Editor/ApiInventory.cs) in `SampleLab`, `Catalog`, `Levels`, `Events`, `Films`, `ContactGame`, `Rigs`, `Playroom` and `Paddle` with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in all ten inventory projects, including `CompatLab`.
 
 ```sh
 python3 -B tools/binding-evidence67.py --record LAB UNITY67
@@ -633,6 +633,18 @@ Open `$BUILD/Project/PolySpecs.esproj` in Lens Studio. Run the following for eac
 node tools/accept.mjs "$BUILD/Project" "$LABEL" "$REQUIRED" "$WAIT_FOR" 105000
 node --test tests/scene-evidence.test.mjs
 ```
+
+## Two-handed games
+
+Follow [Games](../Manual/Games.md) for the controls and project settings. The [manifest](playthrough.lock.json) pins the upstream revisions, the tested script, assembly, scene, prefab and action files, and the original hashes for migrated files. Import both projects under `.work/Unity67` and keep copyrighted assets and generated Lenses there. Use the installed SDK for both the interactive and recorded exports.
+
+1. In `Playroom`, install the Input System test framework and add [the test assembly](PlayMode/PolySpecs.RouteTests.asmdef), [RouteChecks](PlayMode/RouteChecks.cs), [SensorChecks](PlayMode/SensorChecks.cs) and [InputClockChecks](PlayMode/InputClockChecks.cs). Copy the [route list](Fixtures/playthrough.json) to `Inputs/Playthrough.json`. Keep MazeLevel0 and MazeLevel1 in that order at the start of the build list. Run the Play Mode tests and retain all six reference files from the same test run. The tests supply keyboard states, read scores and sample object positions. They leave all game scripts and scenes unchanged.
+2. In `Paddle`, build a standalone macOS player with [MatchCapture](Runtime/MatchCapture.cs) in a runtime assembly that references the game. Launch the local player with `-batchmode -polyMatchCapture`. Use its recorded rows in order, including the goal, restart and menu transitions. Remove the capture component and its source before building the Lens. The player submits menu choices by UI Toolkit events and operates the paddles from a virtual keyboard. The Simulator uses hand rays to click the UI and drag the two controls.
+3. For a signed comparison, enable API recording with `apiUsageFrame = -1` for manual emission and include [RouteTrace](Interop/RouteTrace.js) or [MatchTrace](Interop/MatchTrace.js) as a preview extension. For a Playground scene, precede RouteTrace with `const polyRoute=` followed by the game entry, extended with the rate, seed and reference clock, serialized as compact JSON and terminated by a semicolon. Keep [all reference observations](Fixtures/playthroughs) separate from the exported game. The Playground replay receives the initial times and input plan. A threshold in a step can stop the input when the target score is reached.
+4. Build into `Builds/Pilot-<32 hex digits>/<two digit index>`. The package ID is `dev.polyspecs.tests.` followed by the label in the input file, or `matchroom` for the PaddleGameSO comparison. Set each `Builds/latest-<label>.txt` to its absolute build directory. In Lens Studio, run [accept](../tools/accept.mjs) through the corresponding `Route | <label> controls complete` or `Match | three modes complete` marker. Use a separate build without the extension and with API recording disabled on glasses.
+5. [The comparison](../tools/playthroughs.mjs) checks all outcomes, object identity by name, active state, recorded intervals, source hashes and managed API use. Its motion comparison retains position and angle differences even when scores match. Time measured at the entry to each Simulator callback includes scene loads after the first five ticks. Wall time is independent of the fixed 30 Hz simulation input. Run `node --test tests/playthroughs.test.mjs` from the repository root.
+
+[Sensor timing](Fixtures/sensor-timing.ndjson) uses 54 cases and ten physics steps per case. Verify the crossing step and callbacks with both solvers. [Clock observations](Fixtures/unscaled.json) include paused, half-speed, normal and double-speed frames. The test supplies elapsed render intervals and checks Unity’s reported scaled and unscaled time at both update stages.
 
 ## Compare Cinemachine, players and vehicles
 

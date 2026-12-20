@@ -31,7 +31,7 @@ function polyTouches(M,S,settings,screen,control,parent=null){
     const main={...base(),pressure:1},all=[main,...byFinger];
     const live=t=>t.phase===Began||t.phase===Moved||t.phase===Stationary;
     const down=t=>t.phase===Began;
-    const current=()=>S.time.frameCount;
+    const current=()=>S.actions?.frame()??S.time.frameCount;
     const elapsed=()=>S.time.unscaledTime;
     const update=()=>S.actions?.events?.updateCount??current();
     const diff=(a,b)=>v2(a.x-b.x,a.y-b.y);

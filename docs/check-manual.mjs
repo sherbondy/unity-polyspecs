@@ -52,7 +52,7 @@ export function checkManual(routes,files,links){
         }else if(/^[a-z]+:/i.test(href))continue;
         const [p,id]=ref.split('#');
         const path=!p?source:normalize(join(isRepo?'':dirname(source),decodeURIComponent(p)));
-        if(source.startsWith('Manual/')&&p.startsWith('../Validation/')&&path.endsWith('.json')){
+        if(source.startsWith('Manual/')&&p.startsWith('../Validation/')&&(path.endsWith('.json')||path.endsWith('.ndjson'))){
             const to=route(p);
             assert(to.startsWith('/reports/')&&files.has(to),href);
             assert(readFileSync(path).equals(readFileSync(join('docs/dist',to))),'Evidence differs from repository '+path);

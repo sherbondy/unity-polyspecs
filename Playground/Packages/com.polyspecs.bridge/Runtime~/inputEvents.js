@@ -36,7 +36,7 @@ function polyInputEvents(M,S,h){
         if(layout==='Pointer')return devices().filter(isPointer).pop()||null;
         return devices().filter(d=>d.layout===layout).pop()||null;
     };
-    let processing=false,sequence=0,stepCount=0,dispatchTime=null,suppressedDevice=null;
+    let processing=false,sequence=0,stepCount=0,updateType=0,dispatchTime=null,suppressedDevice=null;
     function listen(key,callback,on){
         if(callback==null)fail('Missing input listener','ArgumentNullException');
         const native=typeof callback==='function';
@@ -101,7 +101,7 @@ function polyInputEvents(M,S,h){
         if(d.device==='touchscreen'){cancelContacts(d);h.notify(d,hard?9:8);return}
         const buffer=new Uint8Array(state.describe(d).stateSizeInBytes);
         if(!hard&&(d.device==='mouse'||d.device==='pen')&&d.state)buffer.set(d.state.subarray(0,8));
-        d.state=buffer;
+        d.state=buffer;d.processedSticks=0;
         h.dirty(d);h.step();h.notify(d,hard?9:8);
     }
     function enable(d,enabled,keep=false){
@@ -116,7 +116,7 @@ function polyInputEvents(M,S,h){
         if(!d)return;
         c.eventDriven=!!d.state;
         if(d.state&&(!d.disabled||d.keepEvents)){
-            const value=state.sample(c,d.state);
+            const value=state.sample(c,d.state,0,d.processedSticks);
             if(value)return value;
         }
         if(d.$local||d.disabled||removed.has(d)){
@@ -124,9 +124,29 @@ function polyInputEvents(M,S,h){
             return {raw,value:raw};
         }
     }
+    // The Input System applies two independent limits. Only events
+    // appended while dispatching an update count towards the callback
+    // limit. The byte limit is checked after each consumed state event.
+    let appended=null,pendingBytes=0;
+    function error(message){S.call('Debug','LogError',null,[message])}
     function queue(e){
         if(!e||!e.valid)fail('Expected a valid input event');
         if(!Number.isFinite(e.time))fail('Expected a finite event time');
+        if(appended){
+            if(appended.count>=appended.limit){
+                if(!appended.reported){
+                    appended.reported=true;
+                    error('InputSettings.maxQueuedEventsPerUpdate exceeded during input callbacks.');
+                }
+                return;
+            }
+            appended.count++;
+        }
+        // Manual mode can leave the queue idle indefinitely. Never let
+        // an undrained producer consume the Lens process's entire heap.
+        if(localQueues.length>=32768||pendingBytes+P.size(e)>8*1024*1024)
+            fail('Pending input storage is full. Drain the queue with InputSystem.Update().','InvalidOperationException');
+        pendingBytes+=P.size(e);
         localQueues.push({...e,id:++sequence,handled:false,payload:e.payload.slice(),next:null,owner:null});
     }
     function submit(d,packet,time){
@@ -165,7 +185,7 @@ function polyInputEvents(M,S,h){
         try{
             const changed=h.contacts(d).ingest(x,e.time,stepCount,e.panelContact);
             if(changed){
-                makeCurrent(d);d.lastInputStep=stepCount;d.lastInputTime=e.time;
+                makeCurrent(d);d.lastInputStep=stepCount;d.lastInputTime=Math.max(d.lastInputTime??-Infinity,e.time);
             }
             return changed;
         }finally{contactSource=old;suppressedDevice=prev}
@@ -231,9 +251,16 @@ function polyInputEvents(M,S,h){
             d.state.set(data,p.offset);
             for(const [pos,sum] of sums)write.setFloat32(pos,sum,true);
         }else d.state.set(data,p.offset);
+        // An extension or a hand pad may already have processed an axis.
+        // Preserve that decision at capture time. A queued raw delta
+        // replaces the processing policy only for the affected stick.
+        if(d.device==='gamepad'){
+            const changed=(p.offset<12&&end>4?1:0)|(p.offset<20&&end>12?2:0);
+            d.processedSticks=(d.processedSticks&~changed)|(e.processedSticks&changed);
+        }
         const slots=touch?restoreContacts(d,p,e.time):null;
         if(accumulate){
-            d.lastInputStep=stepCount;d.lastInputTime=e.time;
+            d.lastInputStep=stepCount;d.lastInputTime=Math.max(d.lastInputTime??-Infinity,e.time);
             makeCurrent(d);
         }
         h.dirty(d);
@@ -291,13 +318,15 @@ function polyInputEvents(M,S,h){
             if(e.type===P.code('DCFG')){h.notify(d,7);return false}
             if(e.type===P.code('DREM')){remove(d);return false}
             if(e.type===P.code('DRST')){reset(d,binary.resetFlag(e.time));return true}
-            if(e.time<d.lastInputTime&&d.device!=='touchscreen')return false;
+            if(e.time<d.lastInputTime&&!(d.device==='touchscreen'&&state.payload(e)?.format===contactFormat)&&
+                !(d.device==='keyboard'&&S.doc.inputEvents.platform===11))return false;
             return apply(d,e);
         }finally{e.valid=false;dispatchTime=null}
     }
     function update(auto=false){
         if(processing)fail('An input update is already running','InvalidOperationException');
         processing=true;stepCount++;
+        updateType=h.settings.updateMode===3?16:h.settings.updateMode;
         try{
             for(const d of devices())if(d.device==='touchscreen'&&h.contacts){
                 h.contacts(d).begin(i=>contactChange(d,i));
@@ -306,16 +335,33 @@ function polyInputEvents(M,S,h){
             }
             notify('onBeforeUpdate');
             if(auto)sampleHardware();
-            let steps=0,used=0,bytes=0;
+            // Fixed updates consume a strict prefix by timestamp, with FIFO
+            // order for all eligible input. Future events stay queued even
+            // when a callback adds more notifications to the current step.
+            const boundary=updateType===2?S.time.fixedUnscaledTime:Infinity;
+            let steps=0,used=0,kept=0,bytes=0;
+            appended={count:0,limit:h.settings.maxQueuedEventsPerUpdate};
             try{
                 while(used<localQueues.length){
                     const e=localQueues[used++];
-                    bytes+=P.size(e);
-                    if(bytes>5*1024*1024)fail('Input event queue exceeded the update budget','InvalidOperationException');
+                    if(e.time>=boundary){localQueues[kept++]=e;continue}
+                    pendingBytes-=P.size(e);
                     S.step();
-                    if(dispatch(e))steps++;
+                    if(dispatch(e)){
+                        steps++;
+                        if(e.type===P.code('STAT')||e.type===P.code('DLTA'))bytes+=P.size(e);
+                    }
+                    const limit=h.settings.maxEventBytesPerUpdate;
+                    if(limit>0&&bytes>=limit){
+                        localQueues.length=pendingBytes=kept=used=0;
+                        error('InputSettings.maxEventBytesPerUpdate reached. Discarding remaining input events.');
+                        break;
+                    }
                 }
-            }finally{localQueues.splice(0,used)}
+            }finally{
+                appended=null;
+                if(used>kept)localQueues.splice(kept,used-kept);
+            }
             if(!steps)h.step();
             tickTimers();
             notify('onAfterUpdate');
@@ -457,11 +503,11 @@ function polyInputEvents(M,S,h){
             if(presses&&buttons&&!(attr&8))continue;
             const control=paths.instance(node);
             if(threshold||first){
-                const value=state.sample(control,bytes,offset)?.value;
+                const value=state.sample(control,bytes,offset,p.event.processedSticks)?.value;
                 const strength=typeof value==='number'?Math.abs(value):value?Math.hypot(value.x,value.y,value.z||0,value.w||0):-1;
                 if(strength>=0&&strength<threshold)continue;
                 if(first){
-                    const prior=current?state.sample(control,current)?.value:h.raw(control);
+                    const prior=current?state.sample(control,current,0,d.processedSticks)?.value:h.raw(control);
                     if(state.same(value,prior))continue;
                     return control;
                 }
@@ -524,6 +570,7 @@ function polyInputEvents(M,S,h){
         if(d.device==='touchscreen')return state.statePacket(state.describe(d).stateFormat,screenState(d));
         if(tracked.includes(d.layout))return trackedPacket(d);
         const read=name=>h.raw(h.control(d.path+'/'+name,null,true));
+        let processed=0;
         const x=state.zero(ns+d.layout+'State');
         if(!x)return;
         if(d.layout==='Keyboard'){
@@ -532,33 +579,86 @@ function polyInputEvents(M,S,h){
             const gamepad=d.layout==='Gamepad';
             const list=gamepad?padButtons:mouseButtons;
             for(let i=0;i<list.length;i++)if(read(list[i])>0)x.buttons|=1<<i;
-            for(const key of gamepad?['leftStick','rightStick','leftTrigger','rightTrigger']:['position','delta','scroll'])
-                x[key]=read(key);
+            if(gamepad)for(const key of ['leftStick','rightStick']){
+                const stick=h.stick(h.control(d.path+'/'+key,null,true));
+                if(stick?.processed)processed|=key==='leftStick'?1:2;
+                x[key]=stick?.raw??read(key);
+            }
+            for(const key of gamepad?['leftTrigger','rightTrigger']:['position','delta','scroll'])x[key]=read(key);
         }
-        return state.full(x);
+        const packet=state.full(x);
+        packet.processedSticks=processed;
+        return packet;
+    }
+    const deferred=()=>h.settings.updateMode!==1||!!listeners.onBeforeUpdate;
+    function capture(){
+        // Fixed updates can run less often than samples from the Lens and
+        // manual mode may skip an arbitrary number of render frames.
+        sampleHardware();
+    }
+    function suspend(){
+        hardwareSamples.clear();
+        for(const d of h.hardware())if(d.device!=='touchscreen'&&d.state){
+            d.state.fill(0);h.dirty(d);
+        }
+        // A hand or panel press seen just before tracking stopped must not
+        // fire after resume. Leave programmatic and replay devices intact.
+        discardHardware();
+    }
+    function discardHardware(device){
+        let kept=0;
+        for(const event of localQueues){
+            if(event.hardware&&(!device||device.deviceId===event.deviceId))pendingBytes-=P.size(event);
+            else localQueues[kept++]=event;
+        }
+        localQueues.length=kept;
     }
     function sampleHardware(){
         // Only pay to encode a physical sample when an input client needs
         // events or a replay has taken control of this device.
         const primary=h.hardware();
-        for(const d of hardwareSamples.keys())if(!primary.includes(d))hardwareSamples.delete(d);
+        for(const d of hardwareSamples.keys())if(!primary.includes(d)){
+            // A cached logical device can come back with the same identity
+            // and all-zero controls. Its previous state must not reappear.
+            hardwareSamples.delete(d);
+            discardHardware(d);
+            d.state=null;d.processedSticks=0;d.lastInputTime=undefined;
+            h.dirty(d);
+        }
         for(const d of primary){
             if(d.disabled&&!d.keepEvents||removed.has(d)||!families.includes(d.layout))continue;
             if(d.device==='touchscreen'){
                 if(h.contacts)h.contacts(d).drain((x,panelContact)=>{
-                    queue({...state.full(x),deviceId:d.deviceId,valid:true,time:now(),panelContact});
+                    queue({...state.full(x),deviceId:d.deviceId,valid:true,time:now(),panelContact,hardware:true});
                 });
                 continue;
             }
-            if(!listeners.onEvent&&!listeners.onChange&&!d.state&&!monitors.length&&!h.users?.waiting())continue;
+            const staged=deferred()&&!!paths.block(d);
+            if(!staged&&!listeners.onEvent&&!listeners.onChange&&!d.state&&!monitors.length&&!h.users?.waiting())continue;
             const packet=hardwarePacket(d);
             if(!packet)continue;
+            // Before the first event, a cold read must return the previous
+            // control state, even when the adapter already has a fresh pose.
+            if(staged&&!d.state){
+                d.state=new Uint8Array(state.describe(d).stateSizeInBytes);
+                h.dirty(d);
+            }
             const previous=hardwareSamples.get(d),next=packet.payload;
-            const repeatedDelta=d.device==='mouse'&&next.subarray(12,28).some(b=>b);
-            if(!repeatedDelta&&previous&&previous.length===next.length&&previous.every((b,i)=>b===next[i]))continue;
-            hardwareSamples.set(d,next);
+            if(d.device==='mouse'){
+                // MouseState starts after the four-byte format. A frame's
+                // scroll is one pulse even across multiple fixed/manual
+                // steps. Pointer delta already measures each sampling gap.
+                const wheel=S.screen.mouse?.scroll,view=new DataView(next.buffer,next.byteOffset,next.length);
+                const fresh=d.sampleFrame!==S.time.frameCount;
+                view.setFloat32(20,fresh?wheel?.x||0:0,true);
+                view.setFloat32(24,fresh?wheel?.y||0:0,true);
+                d.sampleFrame=S.time.frameCount;
+            }
+            if(previous&&previous.processedSticks===packet.processedSticks&&previous.payload.length===next.length&&
+                previous.payload.every((b,i)=>d.device==='mouse'&&i>=12&&i<28?!next[i]:b===next[i]))continue;
+            hardwareSamples.set(d,packet);
             if(!previous&&!next.subarray(4).some(b=>b))continue;
-            submit(d,packet);
+            submit(d,{...packet,hardware:true});
         }
     }
     function stream(source){
@@ -596,7 +696,7 @@ function polyInputEvents(M,S,h){
     const traces=polyInputTraces(S,P,{
         now,listen:(fn,on)=>listen('onEvent',fn,on),before:(fn,on)=>listen('onBeforeUpdate',fn,on),
         describe:state.describe,queue,create:layout=>create(layout),remove,four:state.four,
-        platform:()=>S.doc.inputEvents.platform,fixed:()=>false,read:readTrace,write
+        platform:()=>S.doc.inputEvents.platform,fixed:()=>h.settings.updateMode===2,read:readTrace,write
     });
     const disposable=x=>!!x&&(x.$inputSubscription||x.$inputControls||x.$type===trace||x.$type===trace+'+ReplayController'||!!x.$inputTrace);
     const iter=(name,x)=>x.$inputControls?controlIter(name,x):traces.iter(name,x);
@@ -671,7 +771,7 @@ function polyInputEvents(M,S,h){
         const [a,b]=args;
         switch(name){
             case 'get_currentTime':return now();
-            case 'get_currentUpdateType':return 1;
+            case 'get_currentUpdateType':return updateType;
             case 'get_updateCount':return stepCount;
             case 'add_onChange':case 'remove_onChange':listen('onChange',a,name[0]==='a');return;
             case 'IsIntegerFormat':return +['BIT ','SBIT','INT ','UINT','SHRT','USHT','BYTE','LNG ','ULNG'].includes(P.text(a.code));
@@ -721,7 +821,7 @@ function polyInputEvents(M,S,h){
             case 'add_onBeforeUpdate':case 'remove_onBeforeUpdate':
             case 'add_onAfterUpdate':case 'remove_onAfterUpdate':
                 listen(name.slice(name.indexOf('_')+1),a,name[0]==='a');return;
-            case 'Update':return update();
+            case 'Update':return h.tick();
         }
         return pass;
     }
@@ -780,5 +880,5 @@ function polyInputEvents(M,S,h){
         return pass;
     }
     const suppressed=c=>!!suppressedDevice&&!!c&&(c.sourceDevice||paths.owner(c))===suppressedDevice;
-    return {suppressed,get updateCount(){return stepCount},get dispatchTime(){return dispatchTime},call,pass,zero:type=>state.zero(type)||binary.zero(type),iter,dispose,disposable,named,multiple,devices,read,update};
+    return {capture,suspend,get deferred(){return deferred()},suppressed,get processing(){return processing},get updateCount(){return stepCount},get dispatchTime(){return dispatchTime},call,pass,zero:type=>state.zero(type)||binary.zero(type),iter,dispose,disposable,named,multiple,devices,read,update};
 }

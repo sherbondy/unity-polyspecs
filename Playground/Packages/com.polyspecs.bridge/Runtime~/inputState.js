@@ -216,7 +216,7 @@ function polyInputState(M,S,P,h){
         if(format==='BYTE'||format==='SBYT'){bytes[pos]=value;return}
         fault('Cannot write '+format+' to a control','NotSupportedException');
     }
-    function sample(control,bytes,offset=0){
+    function sample(control,bytes,offset=0,processed=0){
         const block=h.block(control);
         if(!block)return null;
         const [start,shift,size,format]=block,pos=start-offset;
@@ -258,6 +258,7 @@ function polyInputState(M,S,P,h){
             if(part==='right'||part==='up')raw=Math.max(0,raw);
         }
         if(control.device!=='gamepad'||!/^((left|right)stick)(\/|$)/.test(name))return {raw,value:raw};
+        if(processed&(name.startsWith('leftstick')?1:2))return {raw,value:raw};
         const lo=h.settings.defaultDeadzoneMin,hi=h.settings.defaultDeadzoneMax;
         const magnitude=typeof raw==='number'?Math.abs(raw):Math.hypot(raw.x,raw.y);
         const fraction=magnitude<=lo?0:(magnitude>=hi?1:(magnitude-lo)/(hi-lo))/magnitude;
@@ -291,7 +292,7 @@ function polyInputState(M,S,P,h){
     function fromEvent(c,e,raw){
         const p=payload(e);
         if(!accepts(c,p))return;
-        const result=sample(c,p.bytes,p.offset);
+        const result=sample(c,p.bytes,p.offset,e.processedSticks);
         if(result)return raw?result.raw:result.value;
     }
     function toEvent(c,e,value){

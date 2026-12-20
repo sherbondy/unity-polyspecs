@@ -670,11 +670,18 @@ struct World::Impl {
         reactions();
         int pairs=0;
         for(auto* c=world.GetContactList();c;c=c->GetNext()){
-            if(!c->IsEnabled()||!c->IsTouching())continue;
+            if(!c->IsEnabled())continue;
             auto* a=c->GetFixtureA();auto* b=c->GetFixtureB();
+            const bool sensor=a->IsSensor()||b->IsSensor();
+            // Trigger callbacks and queries use the end of the simulation
+            // interval. Keep the solver's own manifolds for solid contacts.
+            if(sensor){
+                if(!b2TestOverlap(a->GetShape(),c->GetChildIndexA(),b->GetShape(),c->GetChildIndexB(),
+                                  a->GetBody()->GetTransform(),b->GetBody()->GetTransform()))continue;
+            }else if(!c->IsTouching())continue;
             const auto it=contacts.reports.find(c);
             const Snapshot* data=it!=contacts.reports.end()?&it->second:nullptr;
-            const int n=(a->IsSensor()||b->IsSensor())?0:c->GetManifold()->pointCount;
+            const int n=sensor?0:c->GetManifold()->pointCount;
             b2WorldManifold m{};
             m.normal.SetZero();
             if(n)c->GetWorldManifold(&m);

@@ -86,7 +86,7 @@ namespace PolySpecs.Editor
                 report.Warn("PS319","Experimental HTTP","Unencrypted HTTP is for private development only. Switch to HTTPS and disable Experimental HTTP before distribution.");
             var compiler=new SceneCompiler(options,report);
             if(options.mode==BuildMode.Standalone){
-                try { compiler.scripts.PreparePlayerCode(options.scriptTarget); }
+                try { compiler.scripts.PreparePlayerCode(options.scriptTarget,options.profileFrames); }
                 catch(Exception e) {
                     var reason=e is System.Reflection.TargetInvocationException?e.GetBaseException().Message:e.Message;
                     report.Error("PS323","Player scripts","Could not prepare the selected player assemblies. "+reason);

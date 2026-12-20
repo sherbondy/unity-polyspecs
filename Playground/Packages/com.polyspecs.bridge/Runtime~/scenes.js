@@ -180,7 +180,7 @@ function polyScenes(M,S){
             if(!op.additive){
                 S.ui?.reset();
                 S.input.held=S.input.down=S.input.up=false;S.input.target=0;
-                if(S.spatial)for(const slot of S.spatial.slots)S.spatial.update({slot:slot.Source,cancel:true});
+                if(S.spatial)for(const slot of S.spatial.slots)S.spatial.update({slot:slot.Source,cancel:true},true);
                 for(const scene of loaded.slice())unload(scene);
                 S.prune();
             }

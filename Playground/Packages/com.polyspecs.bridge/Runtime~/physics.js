@@ -540,7 +540,14 @@ function polyPhysics(M,S) {
     }
     function scope(key){
         return {owns:(n,two)=>domain(n,two)===key,
-            all:(two,mask,reuse)=>all(two,mask,key,reuse),remember:(two,bodies)=>remember(two,key,bodies)};
+            all:(two,mask,reuse)=>all(two,mask,key,reuse),remember:(two,bodies)=>{
+                remember(two,key,bodies);
+                // Keep the published body pose as the interpolation endpoint.
+                // A contact callback can teleport this body or its parent
+                // before the solver returns. sample() rejects that stale pose.
+                for(const [n,state] of smooth)if(state.before&&!n.dead&&n.body&&
+                    !!n.body.d2===two&&domain(n,two)===key)state.after=S.world(n);
+            }};
     }
     function spatialSolver(key){
         if(!S.doc.world3D||!S.native?.openPhysics3D)return null;
@@ -696,7 +703,7 @@ function polyPhysics(M,S) {
             snapshot.after=null;
         }
         fixedSimulation(dt);
-        for(const [n,snapshot] of smooth)if(snapshot.before&&!n.dead&&!domain(n,!!n.body?.d2))snapshot.after=S.world(n);
+        for(const [n,snapshot] of smooth)if(snapshot.before&&!snapshot.after&&!n.dead&&!domain(n,!!n.body?.d2))snapshot.after=S.world(n);
     }
     function fixedSimulation(dt){
         const current=Object.create(null);
@@ -720,7 +727,8 @@ function polyPhysics(M,S) {
                 if(stages&1&&options&1)sync(false,true,key);
                 solver.step(dt,stages,options);
                 if(key&&(stages&4))for(const [n,snapshot] of smooth)if(!n.body?.d2&&domain(n,false)===key&&snapshot.before&&!n.dead){
-                    snapshot.after=S.world(n);snapshot.time=S.time.time;snapshot.delta=solver.delta();
+                    if(!snapshot.after)snapshot.after=S.world(n);
+                    snapshot.time=S.time.time;snapshot.delta=solver.delta();
                 }
                 return;
             }

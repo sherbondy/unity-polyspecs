@@ -189,9 +189,15 @@ namespace PolySpecs.Editor
 
         static bool EventStream(Type t)=>t==typeof(IObservable<UnityEngine.InputSystem.LowLevel.InputEventPtr>);
 
+        internal void RequireEventQueue()
+        {
+            UsesInputEvents=UsesKeyIndex=UsesInputPaths=UsesInputLayouts=UsesInt64=UsesValueContracts=UsesCollections=true;
+        }
+
         void InputEventCall(MethodBase method,string type,string member)
         {
-            if(!(type.StartsWith("InputSystem.LowLevel.InputEventTrace",StringComparison.Ordinal)||
+            if(!(type=="InputSystem.InputSettings"&&member=="set_updateMode"||
+                type.StartsWith("InputSystem.LowLevel.InputEventTrace",StringComparison.Ordinal)||
                 EventStream(method.DeclaringType)||
                 type.StartsWith("InputSystem.InputControlExtensions+InputEventControl",StringComparison.Ordinal)||
                 type=="InputSystem.InputSystem"&&member=="get_onAnyButtonPress"||
@@ -216,7 +222,7 @@ namespace PolySpecs.Editor
                 type=="InputSystem.InputDevice"&&member is "get_enabled" or "get_lastUpdateTime" or "get_wasUpdatedThisFrame" or "MakeCurrent"))
                 return;
 
-            UsesInputEvents=UsesKeyIndex=UsesInputPaths=UsesInputLayouts=UsesInt64=UsesValueContracts=UsesCollections=true;
+            RequireEventQueue();
             EventPayload(method,type,member);
             if(member=="Subscribe"&&(type=="InputSystem.LowLevel.InputEventListener"||EventStream(method.DeclaringType)))
                 EventObserverSlot??=VirtualSlot(typeof(IObserver<UnityEngine.InputSystem.LowLevel.InputEventPtr>).GetMethod("OnNext"));
@@ -2580,7 +2586,7 @@ namespace PolySpecs.Editor
             if((t==typeof(Vector2)||t==typeof(Vector3)||t==typeof(Vector4))&&
                 FlatFloatCall(m,args) is string vectorCall)return vectorCall;
             if(t==typeof(Time)&&name is "get_deltaTime" or "get_fixedDeltaTime" or "get_time" or
-                "get_frameCount" or "get_timeScale" or "get_unscaledTime" or "get_unscaledDeltaTime")
+                "get_frameCount" or "get_timeScale" or "get_unscaledDeltaTime")
                 return "R.time."+name.Substring(4);
             if(t==typeof(Rigidbody)&&name is "get_mass" or "GetPointVelocity" or "GetRelativePointVelocity" or
                 "AddForceAtPosition" or "AddForce" or "AddTorque")

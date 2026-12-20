@@ -1,8 +1,9 @@
 import test from 'node:test';
+import {readFileSync as readClock} from 'node:fs';
 import assert from 'node:assert/strict';
 import {polyScene} from '../tools/runtime.mjs';
 const key='InputSystem.Keyboard',low='InputSystem.LowLevel.',sys='InputSystem.InputSystem',inp='InputSystem.InputControl',tt=low+'InputEventTrace';
-function lab(payloads=null,methods=[]){
+function lab(payloads=null,methods=[],inputSettings){
     function row(kind,name,bits,type,cls){
         return [kind,name,type,name,null,[],[],cls,4,kind>=0?8:0,'Default','System.Single',bits];
     }
@@ -14,8 +15,8 @@ function lab(payloads=null,methods=[]){
         row(0,'space',[0,1,1,'BIT '],'Key',kc)
     ],$items:{}};
     const s=polyScene({v:1,inputLayouts:[['Keyboard',''],['Key','Button'],['Button','Axis']],inputPaths,
-        input:[{type:'action',name:'run',kind:1,bindings:[{path:'<Keyboard>{Player}/a'}]}],nodes:[],
-        types:{$dispatch:[{Watcher:0},{Watcher:1},{Watcher:2}]},buffers:true,inputEvents:{payloads,platform:11,observer:0,monitors:[1,2]},int64:true,keyNames:{1:'Space',15:'A',16:'B'},valueContracts:true,bindingDetails:true},[
+        input:[{type:'action',name:'run',kind:1,bindings:[{path:'<Keyboard>{Player}/a'}]}],inputSettings,dt:.02,nodes:inputSettings?[{id:1,scripts:[{type:'Clock',enabled:true,fields:{}}]}]:[],
+        types:{Clock:{FixedUpdate:3,Update:4},$dispatch:[{Watcher:0},{Watcher:1},{Watcher:2}]},buffers:true,inputEvents:{payloads,platform:11,observer:0,monitors:[1,2]},int64:true,keyNames:{1:'Space',15:'A',16:'B'},valueContracts:true,bindingDetails:true},[
         (s,[w,e])=>w.event(e),(s,[w,...args])=>w.change(...args),(s,[w,...args])=>w.timer(...args),...methods
     ],{});
     const call=(type,name,x,...args)=>s.actions.call(type,name,x,args);
@@ -305,4 +306,342 @@ test("Tracked hand snapshots, pose deltas, remapped action, tracking loss and in
         system('RemoveDevice',local);
 
     }
+});
+
+function cadence(updateMode){
+    const observations=[];
+    function record(phase){
+        observations.push([phase,state('currentUpdateType'),state('updateCount'),down(d,'a'),
+            button('WasPressedThisFrame'),button('WasPressedThisDynamicUpdate')]);
+    }
+    const labState=lab(null,[()=>record('fixed'),()=>record('update')],{updateMode});
+    const {s,call,keys,system,queue,sample,down}=labState;
+    const settings=system('get_settings'),d=keys();
+    system('SetDeviceUsage',d,'Player');
+    const action=s.actions.at(0);
+    const button=name=>call('InputSystem.InputAction',name,action);
+    const state=k=>call(low+'InputState','get_'+k,null);
+    const mode=(...args)=>call('InputSystem.InputSettings',args.length?'set_updateMode':'get_updateMode',settings,...args);
+    const at=(time,...keys)=>system('QueueStateEvent',d,sample(...keys),time);
+    for(const p of ['Before','After'])system('add_on'+p+'Update',{$nativeDelegate:()=>record(p.toLowerCase())});
+    button('Enable');
+    return {...labState,d,at,mode,observations,button,state};
+}
+test('Dynamic input belongs after catch-up physics, before Update, including a paused game',()=>{
+    const {s,d,queue,observations:log,mode,button}=cadence(1);
+    assert.equal(mode(),1);
+    queue(d,15);
+    s.tick(.05);
+    assert.deepEqual(log,[
+        ['fixed',0,0,0,0,0],['fixed',0,0,0,0,0],['fixed',0,0,0,0,0],
+        ['before',1,1,0,0,0],['after',1,1,1,1,1],['update',1,1,1,1,1]]);
+    queue(d);log.length=0;
+    s.tick(.015);
+    assert.deepEqual(log,[['fixed',1,1,1,1,0],['before',1,2,1,0,0],['after',1,2,0,0,0],['update',1,2,0,0,0]]);
+    assert.equal(button('WasReleasedThisDynamicUpdate'),1);
+    assert.equal(button('WasCompletedThisDynamicUpdate'),1);
+    s.time.timeScale=0;queue(d,15);log.length=0;
+    s.tick(.05);
+    assert.deepEqual(log,[['before',1,3,0,0,0],['after',1,3,1,1,1],['update',1,3,1,1,1]]);
+});
+test('Fixed processing retains future events, honors exact boundaries and separates action step and render latches',()=>{
+    const {s,d,at,mode,observations:log,button,down}=cadence(2);
+    assert.equal(mode(),2);
+    at(.019,15);at(.04);at(.061,15);
+    s.tick(.05);
+    assert.deepEqual(log,[
+        ['before',2,1,0,0,0],['after',2,1,0,0,0],['fixed',2,1,0,0,0],
+        ['before',2,2,0,0,0],['after',2,2,1,1,1],['fixed',2,2,1,1,1],
+        ['before',2,3,1,0,1],['after',2,3,1,0,1],['fixed',2,3,1,0,1],['update',2,3,1,0,1]]);
+    assert.equal(button('WasPerformedThisDynamicUpdate'),1);
+    assert.equal(button('get_triggered'),0);
+    log.length=0;s.tick(.004);
+    assert.deepEqual(log,[['update',2,3,1,0,0]]);
+    log.length=0;s.tick(.01);
+    assert.equal(down(d,'a'),0);
+    assert.equal(button('WasReleasedThisFrame'),1);
+    assert.equal(button('WasCompletedThisDynamicUpdate'),1);
+    s.time.timeScale=0;
+    log.length=0;s.tick(.1);
+    assert.deepEqual(log,[['update',2,4,0,0,0]]);
+    mode(1);
+    s.tick(.1);
+    assert.equal(mode(),1);
+    assert.equal(down(d,'a'),1);
+    assert.equal(button('WasPressedThisFrame'),1);
+});
+test('Manual processing drains input only on Update(), including multiple calls, and can switch cadence',()=>{
+    const {s,d,queue,mode,step,observations:log,button,state}=cadence(3);
+    queue(d,15);
+    s.tick(.05);
+    assert.deepEqual(log.map(v=>v[0]),['fixed','fixed','fixed','update']);
+    assert.equal(state('updateCount'),0);log.length=0;
+    step();
+    assert.deepEqual(log,[['before',16,1,0,0,0],['after',16,1,1,1,0]]);
+    assert.equal(button('WasPerformedThisFrame'),1);
+    assert.equal(button('WasPerformedThisDynamicUpdate'),0);
+    step();
+    assert.equal(button('WasPressedThisFrame'),0);
+    s.tick(.1);
+    assert.equal(button('WasPerformedThisDynamicUpdate'),1);
+    queue(d);
+    s.tick(.1);
+    assert.equal(button('WasPerformedThisDynamicUpdate'),0);
+    assert.equal(state('updateCount'),2);
+    assert.throws(()=>mode(0));
+    mode(2);s.tick(.1);
+    assert.equal(state('currentUpdateType'),2);
+    assert.equal(button('WasReleasedThisDynamicUpdate'),1);
+    assert.equal(button('WasReleasedThisFrame'),0);
+});
+
+function physicalKeyboard(mode){
+    const phases=[];
+    const capture=phase=>phases.push([phase,down(keyboard,'a'),change('wasPressedThisFrame'),change('wasReleasedThisFrame')]);
+    const {s,call,system,ctl,down,step}=lab(null,[()=>capture('fixed'),()=>capture('update')],{updateMode:mode});
+    s.actions.setKeys([]);
+    const keyboard=call(key,'get_current',null);
+    const change=k=>call('InputSystem.Controls.ButtonControl','get_'+k,ctl(keyboard,'a'));
+    system('add_onBeforeUpdate',{$nativeDelegate:()=>capture('before')});
+    system('add_onAfterUpdate',{$nativeDelegate:()=>capture('after')});
+    return {s,step,phases,capture,keyboard,system,call,down};
+}
+test('A raw key pressed and released between two fixed updates preserves both edges in the same step',()=>{
+    const {s,phases}=physicalKeyboard(2);
+    s.tick(.021);phases.length=0;
+    s.actions.setKeys(['a']);s.tick(.004);
+    s.actions.setKeys([]);s.tick(.006);
+    s.tick(.010);
+    assert.deepEqual(phases,[
+        ['update',0,0,0],['update',0,0,0],
+        ['before',0,0,0],['after',0,1,1],['fixed',0,1,1],['update',0,1,1]]);
+    phases.length=0;s.tick(.02);
+    assert.deepEqual(phases.map(p=>p.slice(1)),Array(4).fill([0,0,0]));
+});
+test('Polling through manual mode keeps live hardware pending until the next InputSystem.Update',()=>{
+    const {s,step,phases,capture,keyboard,down}=physicalKeyboard(3);
+    s.actions.setKeys(['a']);s.tick(.031);
+    assert.equal(down(keyboard,'a'),0);
+    s.actions.setKeys([]);s.tick(.011);phases.length=0;
+    step();capture('result');
+    assert.deepEqual(phases,[['before',0,0,0],['after',0,1,1],['result',0,1,1]]);
+    phases.length=0;
+    s.actions.setKeys(['a']);step();step();
+    assert.deepEqual(phases,[['before',0,0,0],['after',1,1,0],['before',1,0,0],['after',1,0,0]]);
+});
+test('A newly read physical key has the previous state inside the dynamic before-update callback',()=>{
+    const {s,phases}=physicalKeyboard(1);
+    s.actions.setKeys(['a']);s.tick(.033);
+    assert.deepEqual(phases,[['fixed',0,0,0],['fixed',0,0,0],['before',0,0,0],['after',1,1,0],['update',1,1,0]]);
+});
+
+test('InputSettings reports real changes and applies the byte budget only to consumed state events',()=>{
+    const {s,call,keys,queue,step,down,system}=lab();
+    const d=keys(),log=[],changes=[];
+    s.adapter.log=text=>log.push(text);
+    const settings=system('get_settings');
+    const budget=(...args)=>call('InputSystem.InputSettings',(args.length?'set_':'get_')+'maxEventBytesPerUpdate',settings,...args);
+    const changed={$nativeDelegate:()=>changes.push(budget())};
+    system('add_onSettingsChange',changed);
+    assert.equal(budget(),5242880);
+    budget(40);budget(40);
+    assert.deepEqual(changes,[40]);
+    system('QueueTextEvent',d,65,-1);queue(d,15);queue(d);
+    step();
+    assert.equal(down(d,'a'),1);
+    assert.equal(log.length,1);
+    assert.match(log[0],/maxEventBytesPerUpdate/);
+    step();assert.equal(down(d,'a'),1);
+    system('remove_onSettingsChange',changed);
+    budget(0);queue(d);queue(d,15);queue(d);step();
+    assert.equal(down(d,'a'),0);
+    assert.deepEqual(changes,[40]);
+    assert.equal(log.length,1);
+});
+test('Callback budget prevents runaway appends without limiting events already waiting for the update',()=>{
+    const {s,system,call,keys,queue,step,down}=lab(),d=keys();
+    const log=[];
+    s.adapter.log=text=>log.push(text);
+    const settings=system('get_settings');
+    const limit=(...args)=>call('InputSystem.InputSettings',(args.length?'set_':'get_')+'maxQueuedEventsPerUpdate',settings,...args);
+    assert.equal(limit(),1000);limit(1);
+    let count=0;
+    const append={$nativeDelegate:()=>{if(++count<8)queue(d,16)}};
+    system('set_onEvent',call(low+'InputEventListener','op_Addition',null,system('get_onEvent'),append));
+    queue(d);queue(d,15);queue(d);step();
+    assert.equal(count,4);assert.equal(down(d,'b'),1);
+    assert.equal(log.length,1);
+    assert.match(log[0],/maxQueuedEventsPerUpdate/);
+    system('set_onEvent',call(low+'InputEventListener','op_Subtraction',null,system('get_onEvent'),append));
+    queue(d);step();
+    assert.equal(down(d,'b'),0);
+});
+test('Only the mobile keyboard profile accepts a late release and preserves the newest timestamp',()=>{
+    for(const platform of [11,38]){
+        const {s,system,call,keys,step,down,sample}=lab(),d=keys();
+        s.doc.inputEvents.platform=platform;
+        system('QueueStateEvent',d,sample(15),1.2);
+        system('QueueStateEvent',d,sample(),1.1);
+        step();
+        assert.equal(down(d,'a'),+(platform!==11));
+        assert.equal(call('InputSystem.InputDevice','get_lastUpdateTime',d),1.2);
+    }
+});
+test('Suspension drops an unprocessed hardware press and keeps programmatic devices independent',()=>{
+    const {s,step,phases,system,down,keyboard,call}=physicalKeyboard(3);
+    const d=s.actions.call(sys,'AddDevice',null,[null],key);
+    const a=call(low+'KeyboardState','.ctor',null,[15]);
+    system('QueueStateEvent',d,a);
+    s.actions.setKeys(['a']);s.tick(.013);
+    s.pause(true);s.pause(false);s.actions.setKeys([]);
+    phases.length=0;step();
+    assert.equal(down(d,'a'),1);
+    assert.equal(down(keyboard,'a'),0);
+    assert.deepEqual(phases,[['before',0,0,0],['after',0,0,0]]);
+});
+
+test('Fixed unscaled time follows the remaining accumulator through pause, rate changes and clamping',()=>{
+    const readings=[];
+    const {s}=lab(null,[r=>{
+        const read=prop=>r.call('Time','get_'+prop,null,[]);
+        const stamp=read('fixedUnscaledTimeAsDouble');
+        assert.equal(read('unscaledTimeAsDouble'),stamp);
+        assert.equal(read('unscaledTime'),Math.fround(stamp));
+        readings.push(stamp);
+    },()=>{}],{updateMode:2});
+    s.tick(.035);
+    s.time.timeScale=0;s.tick(1);
+    s.time.timeScale=.5;s.tick(.03);
+    s.time.timeScale=2;s.tick(.035);
+    assert.equal(readings.length,7);
+    for(const [i,expected] of [0,.02,1.045,1.07,1.08,1.09,1.10].entries())
+        assert(Math.abs(readings[i]-expected)<1e-8,readings+' / '+i);
+    s.time.maximumDeltaTime=.04;s.tick(2);
+    assert(Math.abs(readings.at(-1)-3.10)<1e-8);
+});
+test('Queued input while timeScale is zero reaches the first eligible fixed update after resume',()=>{
+    const {s,d,queue,observations}=cadence(2);
+    s.tick(.02);s.time.timeScale=0;s.tick(.5);queue(d,15);s.tick(.5);
+    observations.length=0;
+    s.time.timeScale=1;s.tick(.02);
+    assert.deepEqual(observations.map(x=>[x[0],x[3]]),[['before',0],['after',1],['fixed',1],['update',1]]);
+});
+
+test('Captured Unity 6.7 unscaled and simulation clocks agree on every fixed and render callback',()=>{
+    // Start at the first rendered observation. The only subsequent inputs
+    // are the scale sequence and actual elapsed render intervals.
+    const fixture=JSON.parse(readClock('Validation/Fixtures/unscaled.json','utf8'));
+    assert.equal(fixture.unity,'6000.7.1f1');
+    assert.deepEqual([...new Set(fixture.frames.map(f=>f.scale))],[1,0,.5,2]);
+    const [initial,...frames]=fixture.frames;
+    let fixed=[],update;
+    const sample=r=>['timeAsDouble','unscaledTimeAsDouble','deltaTime','unscaledDeltaTime',
+        'fixedTime','fixedUnscaledTimeAsDouble','fixedUnscaledDeltaTime'].map(name=>r.call('Time','get_'+name,null,[]));
+    const s=polyScene({v:1,dt:fixture.fixedDeltaTime,maxDt:.333,types:{Clock:{FixedUpdate:0,Update:1}},
+        nodes:[{id:1,scripts:[{type:'Clock',enabled:true,fields:{}}]}]},[
+        r=>fixed.push(sample(r)),r=>{update=sample(r)}
+    ],{});
+    s.time.time=initial.update[0];
+    s.time.unscaledTime=initial.update[1];
+    s.time.fixedTime=initial.update[4];
+    s.time.fixedUnscaledTime=initial.update[5];
+    s.time.fixedUnscaledDeltaTime=initial.update[6];
+    s.call('Time','set_captureFramerate',null,[fixture.captureFramerate]);
+    for(const [i,frame] of frames.entries()){
+        fixed=[];update=null;
+        s.time.timeScale=frame.scale;
+        s.tick(frame.update[3]);
+        assert.equal(fixed.length,frame.fixed.length,'step count at '+i);
+        const match=(values,ref)=>ref.forEach((n,j)=>assert(Math.abs(values[j]-n)<1e-6,
+            'frame '+i+' reading '+j+' got '+values[j]+' expected '+n));
+        for(const [j,ref] of frame.fixed.entries())match(fixed[j],ref);
+        match(update,frame.update);
+    }
+});
+
+test('The trace file header identifies the input mode in use when writing',()=>{
+    const {s,system,call,code,keys,queue,step}=lab();
+    const d=keys(),settings=system('get_settings');
+    let data;
+    s.storage={file:(name,[path,bytes])=>{
+        assert.equal(name,'WriteAllBytes');
+        assert.equal(path,'capture.inputtrace');
+        data=new DataView(Uint8Array.from(bytes).buffer);
+    }};
+    const trace=code('.ctor',null,d,1024,false,-1,-1);
+    code('Enable',trace);queue(d,15);step();code('Disable',trace);
+    for(const mode of [2,1,3]){
+        call('InputSystem.InputSettings','set_updateMode',settings,mode);
+        code('WriteTo',trace,'capture.inputtrace');
+        assert.equal(data.getInt32(8,true),+(mode===2));
+        assert.equal(data.getInt32(12,true),11);
+        assert.equal(data.getInt32(16,true),1);
+    }
+    code('Dispose',trace);
+});
+
+function eventDevices(mode){
+    const vector=(index,name,kind,byte)=>[index,name,kind,name,null,[],[],'InputSystem.Controls.'+kind+'Control',
+        8,0,'Default','Vector2',[byte,0,64,'VEC2']];
+    const root=(type,size,code)=>[-1,type,type,type,null,[],[],'InputSystem.'+type,size,0,'Default','System.Byte[]',[0,0,size*8,code]];
+    const inputPaths={Gamepad:[root('Gamepad',28,'GPAD'),vector(0,'leftStick','Stick',4),vector(0,'rightStick','Stick',12)],
+        Mouse:[root('Mouse',30,'MOUS'),vector(0,'position','Vector2',0),vector(0,'delta','Vector2',8),
+            vector(0,'scroll','Vector2',16)],$items:{}};
+    const s=polyScene({v:1,input:[],inputPaths,inputLayouts:[['Gamepad',''],['Mouse','Pointer'],['Pointer',''],
+        ['Stick','Vector2'],['Vector2','']],inputSettings:{updateMode:mode},inputEvents:{platform:11},
+        dt:.02,buffers:true,bindingDetails:true,nodes:[]},[],{});
+    const call=(type,name,x,...args)=>s.actions.call(type,name,x,args);
+    const get=(kind,k)=>call('InputSystem.'+kind,'get_'+k,call('InputSystem.'+kind,'get_current',null));
+    const read=(c,raw=false)=>call(inp,raw?'ReadUnprocessedValue':'ReadValue',c);
+    const step=()=>call(sys,'Update',null);
+    return {s,call,get,read,step};
+}
+
+test('Manual updates keep processed host sticks and raw controller sticks independent across packet boundaries',()=>{
+    const {s,step,get,read}=eventDevices(3);
+    const send=rawSticks=>s.actions.setGamepad({leftStick:[.45,0],rightStick:[0,-.35],rawSticks});
+    send(false);
+    const left=get('Gamepad','leftStick'),right=get('Gamepad','rightStick');
+    s.tick(.02);step();
+    const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' vs '+b);
+    close(read(left).x,.45);close(read(right).y,-.35);
+    send(true);s.tick(.02);step();
+    close(read(left).x,(.45-.125)/.8);
+    close(read(right).y,-(.35-.125)/.8);
+    close(read(left,true).x,.45);
+    send(false);s.tick(.01);step();
+    close(read(left).x,.45);
+    s.actions.setGamepad(null);s.tick(.02);step();
+    assert.equal(read(left).x,0);
+    s.actions.setGamepad({leftStick:[0,0]});step();
+    assert.equal(read(left).x,0);
+});
+
+test('A pointer move and scroll sampled in one frame contribute to one manual update',()=>{
+    const {s,step,get,read}=eventDevices(3);
+    s.actions.setMouse({scroll:[0,0]});
+    const delta=get('Mouse','delta'),scroll=get('Mouse','scroll');
+    s.pointer(.25,.25,false);s.tick(.02);step();
+    s.actions.setMouse({scroll:[0,3]});
+    s.pointer(.5,.25,false);s.tick(.02);step();
+    assert.equal(read(delta).x,s.screen.width*.25);
+    assert.equal(read(scroll).y,3);
+    step();
+    assert.equal(read(delta).x,0);
+    assert.equal(read(scroll).y,0);
+    s.tick(.02);step();
+    assert.equal(read(scroll).y,0);
+    s.actions.setMouse({scroll:[0,3]});
+    s.tick(.02);step();
+    assert.equal(read(scroll).y,3);
+});
+
+test('Reconnecting a physical keyboard in manual mode clears a key that was down when unplugged',()=>{
+    const {s,step,keyboard,down,call}=physicalKeyboard(3);
+    s.actions.setKeys(['a']);s.tick(.02);step();
+    assert.equal(down(keyboard,'a'),1);
+    s.actions.setKeys(null);s.tick(.02);step();
+    assert.equal(call(key,'get_current',null),null);
+    s.actions.setKeys([]);s.tick(.02);step();
+    assert.equal(down(call(key,'get_current',null),'a'),0);
 });

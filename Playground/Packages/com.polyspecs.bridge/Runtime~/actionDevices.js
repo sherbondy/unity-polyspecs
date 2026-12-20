@@ -207,7 +207,7 @@ function polyActionDevices(M,S,settings,onScreen){
         }
         if(c.physical){
             if(onScreen?.has(c.device))return true;
-            if(c.device==='gamepad')return !!pad||!!S.panel?.driving;
+            if(c.device==='gamepad')return !!pad||!!S.panel?.driving||!!S.panel?.dual;
             if(c.device==='keyboard')return !!keys;
             if(c.device==='mouse'||c.device==='pointer')return !!mouse;
         }
@@ -249,6 +249,10 @@ function polyActionDevices(M,S,settings,onScreen){
         // Movement already passed through the hand pad dead zone.
         if(c.device==='gamepad'&&S.panel?.driving&&key==='leftstick'&&
            (!raw||Math.abs(S.panel.axis.x)>len(raw))){raw=v2(S.panel.axis.x,0);process=false}
+        if(c.device==='gamepad'&&S.panel?.dual){
+            const axis=key==='rightstick'?S.panel.rightAxis:S.panel.axis;
+            if(!raw||len(axis)>len(raw)){raw=axis;process=false}
+        }
         if(!raw)return null;
         const lo=settings.defaultDeadzoneMin,hi=settings.defaultDeadzoneMax;
         const filtered=x=>!process?x:x<=lo?0:x>=hi?1:(x-lo)/(hi-lo);
@@ -257,7 +261,7 @@ function polyActionDevices(M,S,settings,onScreen){
             return {raw:x,value:Math.sign(x)*filtered(Math.abs(x))};
         }
         const d=len(raw),factor=d>0?filtered(d)/d:0;
-        return {raw,value:v2(raw.x*factor,raw.y*factor)};
+        return {raw,value:v2(raw.x*factor,raw.y*factor),processed:!process};
     }
     function raw(c,delta,magnitude){
         const k=posePath(c.device,c.name.replace(/^primarytouch\//,'')),at=k.lastIndexOf('/');
@@ -277,6 +281,8 @@ function polyActionDevices(M,S,settings,onScreen){
         // Driving is an explicit virtual controller. A touch HUD can
         // publish the same controls at rest, so arbitrate by actuation
         // before suppressing the implicit pointer-to-keyboard fallback.
+        if(c.device==='gamepad'&&S.panel?.dual&&(k==='leftstick'||k==='rightstick'))
+            return stick(c).raw;
         if(c.device==='gamepad'&&S.panel?.driving){
             const axis=S.panel.axis;
             let value=k==='leftstick'?v2(axis.x,0):
@@ -336,7 +342,9 @@ function polyActionDevices(M,S,settings,onScreen){
         if(c.device==='keyboard'&&(k==='imeselected'||k==='imeselectedobsoletekey'))
             return +(!!S.softInput?.imeSelected()||!!keys?.has('imeselected'));
         if(c.device==='keyboard'&&keys){
-            if(k==='anykey')return +(keys.size>0);
+            // An idle external keyboard must not swallow captured pad input.
+            if(S.panel?.dual&&S.panel.direction(k))return keys.has(k)?1:S.panel.absolute(k);
+            if(k==='anykey')return +(keys.size>0||S.panel?.dual&&S.panel.anyHeld());
             if(k==='shift'||k==='ctrl'||k==='alt'||k==='meta')return +(keys.has(k)||keys.has('left'+k)||keys.has('right'+k));
             return +keys.has(k);
         }
@@ -353,7 +361,7 @@ function polyActionDevices(M,S,settings,onScreen){
         if(S.panel&&S.doc.display&&['keyboard','gamepad','joystick'].includes(c.device)){
             if(k==='leftstick'||k==='dpad'||k==='stick')return copy(S.panel.axis);
             if(S.panel.direction(k)||c.device==='keyboard'&&!['space','enter','anykey'].includes(k))return S.panel.absolute(k);
-            if(k==='anykey'&&S.panel.buttons.some(b=>b.owners))return 1;
+            if(k==='anykey'&&(S.panel.buttons.some(b=>b.owners)||S.panel.dual&&S.panel.anyHeld()))return 1;
         }
         if(k==='leftstick'||k==='dpad'||k==='stick')return v2(p.x*2-1,p.y*2-1);
         if(['click','submit','tip','press','trigger','leftbutton','space','enter','anykey','buttonsouth','righttrigger','righttriggerbutton'].includes(k))
@@ -443,5 +451,5 @@ function polyActionDevices(M,S,settings,onScreen){
         }
         return result;
     }
-    return {gamepadLayout:()=>pad?.layout,trackedLayout:layout=>handLayouts.has(layout),raw,stick,available,tick,suspend,candidates,describe,hasGamepad:()=>!!pad||!!S.panel?.driving||!!onScreen?.has('gamepad'),hasKeys:()=>!!keys||!!onScreen?.has('keyboard'),hasMouse:()=>!!mouse||!!onScreen?.has('mouse'),setController,setGamepad,setKeys,setMouse,setGaze,gaze:()=>gaze};
+    return {gamepadLayout:()=>pad?.layout,trackedLayout:layout=>handLayouts.has(layout),raw,stick,available,tick,suspend,candidates,describe,hasGamepad:()=>!!pad||!!S.panel?.driving||!!S.panel?.dual||!!onScreen?.has('gamepad'),hasKeys:()=>!!keys||!!onScreen?.has('keyboard'),hasMouse:()=>!!mouse||!!onScreen?.has('mouse'),setController,setGamepad,setKeys,setMouse,setGaze,gaze:()=>gaze};
 }

@@ -65,7 +65,8 @@ test('Unity quality levels, URP assets, log recursion and measured frames surviv
         near(p.frames[0].cpuFrameTime,1000/rate);
         near(p.frames[0].cpuMainThreadFrameTime,2.5);
         near(s.time.realtimeSinceStartup,3);
-        assert.notEqual(s.time.unscaledTime,3);
+        near(s.time.unscaledTime,3);
+        assert.notEqual(s.time.time,s.time.unscaledTime);
         assert.equal(s.call('Application','get_internetReachability',null,[]),0);
         s.adapter.online=()=>true;
         assert.equal(s.call('Application','get_internetReachability',null,[]),2);

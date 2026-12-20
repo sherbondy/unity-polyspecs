@@ -102,7 +102,7 @@ function polyModuleInput(M,S,slots){
     function device(a){
         return a.activeControl?actions().call('InputSystem.InputControl','get_device',a.activeControl,[]):null;
     }
-    const performed=a=>a?.enabled&&a.performedFrame===S.time.frameCount;
+    const performed=a=>a?.enabled&&a.performedDynamic===S.time.frameCount;
     function process(m,used){
         const sys=m.eventSystem;
         if(sys.currentInputModule!==m||!sys.sendNavigationEvents||!m.listening)return;
@@ -133,7 +133,7 @@ function polyModuleInput(M,S,slots){
     function routeButtons(m){
         for(const [key,name] of buttons){
             const a=action(m,name);
-            const down=a?.pressFrame===S.time.frameCount;
+            const down=a?.pressDynamic===S.time.frameCount;
             if(!a?.enabled||!actions().unpositioned(a)||!a.pressed&&!down){
                 if(m.buttonOwners)m.buttonOwners[key]=null;
                 continue;

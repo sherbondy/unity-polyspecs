@@ -114,10 +114,11 @@ function polySpatial(M,S){
     function relativePose(raw,w,inverse=inv(w.q)){
         return {position:div(rotate(inverse,sub(raw.position,w.p)),w.s),rotation:product(inverse,raw.rotation)};
     }
-    function update(data){
+    function update(data,replacing=false){
         const source=data.slot||0,p=slots[source];
         if(!p)return;
-        if(S.panel?.route(source,data))data={cancel:true};
+        if(replacing===true)S.panel?.transition(source,p.Held);
+        else if(S.panel?.route(source,data))data={cancel:true};
         p.screenDirect=!!data.screenDirect;
         if(data.cancel){
             if(S.contacts)S.contacts.end(source);

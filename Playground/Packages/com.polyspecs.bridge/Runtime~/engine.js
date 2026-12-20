@@ -8,7 +8,7 @@ function polyScene(doc,program,adapter={},native=null) {
     const {vec,ar,v,v2,q,color,add,sub,mul,div,scale,rotate,product,inv,copy,qnorm,axes,euler,angles}=M;
     const map=Object.create(null),nodes=[],hooks=doc.types||{},input={point:v2(.5,.5),held:false,down:false,up:false};
     const time={deltaTime:0,fixedDeltaTime:doc.dt||.02,maximumDeltaTime:doc.maxDt||.1,
-        maximumParticleDeltaTime:doc.particleStep||.1,unscaledDeltaTime:0,time:0,unscaledTime:0,frameCount:0,timeScale:1,realtimeSinceStartup:0,fixedTime:0,fixedUnscaledTime:0,captureDeltaTime:0,smoothDeltaTime:0};
+        maximumParticleDeltaTime:doc.particleStep||.1,unscaledDeltaTime:0,time:0,unscaledTime:0,frameCount:0,timeScale:1,realtimeSinceStartup:0,fixedTime:0,fixedUnscaledTime:0,fixedUnscaledDeltaTime:doc.dt||.02,captureDeltaTime:0,smoothDeltaTime:0};
     const maxNodes=32768;
     if(doc.nodes.length>65536)throw Error('Scene catalog exceeds 65,536 serialized objects');
     // Check a group before publishing any part of it to hierarchy callbacks.
@@ -1766,10 +1766,17 @@ function polyScene(doc,program,adapter={},native=null) {
         // call still clears the snapshot through run()'s mutation barrier.
         const ownBatch=!S.spatialRead&&spatialReads?.has(method)&&physics.world3D&&physical.size>=128;
         if(ownBatch)S.spatialRead=true;
+        // Preserve the actual polling component across nested callbacks.
+        // A keyboard layout can be shared by one player or split across two.
+        const priorReader=S.inputReader;
+        if(S.panel)S.inputReader=script;
         let result;
         try{result=run(method,[script].concat(args))}
         catch(error){if(S.spatialRead)physics.endRead();reportCallback(error,name);return}
-        finally{if(ownBatch){S.spatialRead=false;physics.endRead()}}
+        finally{
+            if(S.panel)S.inputReader=priorReader;
+            if(ownBatch){S.spatialRead=false;physics.endRead()}
+        }
         if(name==='Start'&&isRoutine(result))coroutine(script,result);
         return result;
     }
@@ -1924,6 +1931,7 @@ function polyScene(doc,program,adapter={},native=null) {
         const n=s.$node;
         if(n.target===s||n.pointer===s)S.interaction.deactivate(n,s);
         if(s.$running){s.$running=false;invoke(s,'OnDisable')}
+        S.panel?.forget(s);
     }
     function disableTree(n){
         n.retiring=true;
@@ -2320,8 +2328,8 @@ function polyScene(doc,program,adapter={},native=null) {
         finishTick(dt,realDelta);
     }
     function resumeLoad(elapsed){
-        // One Unity frame, one work budget, one input sample. Only the
-        // real-time clock counts the Lens intervals spent constructing it.
+        // One game step, one work budget and one input sample. Wall
+        // clocks include the Lens intervals spent constructing the scene.
         const task=pendingLoad;
         task.realDelta+=elapsed;
         countdown=64;
@@ -2336,11 +2344,29 @@ function polyScene(doc,program,adapter={},native=null) {
         if(task.interrupted){pause(true,true);pause(false,true)}
         finishTick(task.dt,task.realDelta);
     }
+    function deliverInput(){
+        if(S.interaction)S.interaction.buttons();
+        if(S.rig)S.rig.assist();
+        if(S.toolkit)S.toolkit.tick();
+        if(S.ui)S.ui.tick();
+        if(S.interaction)S.interaction.tick();
+        if(S.affordances)S.affordances.tick();
+        if(S.locomotion)S.locomotion.tick();
+        if(input.down) {
+            for(const n of nodes)hook(n,'OnLensTap',[input.point]);
+            const hit=map[input.target];
+            if(hit&&active(hit)){
+                hook(hit,'OnMouseDown');
+                if(hit.button)for(const action of hit.click)if(action.target)run(action.method,[action.target]);
+            }
+        }
+        if(input.up&&map[input.target])hook(map[input.target],'OnMouseUp');
+    }
     function finishTick(dt,realDelta){
         if(S.spawn)S.spawn.tick();
-        // Capture drives game and unscaled time. Real time still advances by
-        // the interval received from Lens, even when the game clock is stopped.
-        time.unscaledDeltaTime=dt;time.unscaledTime+=dt;time.realtimeSinceStartup+=realDelta;
+        // A recording rate drives scaled game time. Unscaled clocks still
+        // measure elapsed time, including through a pause or scene load.
+        time.unscaledDeltaTime=realDelta;time.unscaledTime+=realDelta;time.realtimeSinceStartup+=realDelta;
         time.deltaTime=Math.min(time.maximumDeltaTime,time.timeScale*dt);time.time+=time.deltaTime;
         if(S.host)time.smoothDeltaTime=time.frameCount<=1||time.deltaTime===0?time.deltaTime:
             time.smoothDeltaTime+.2*(time.deltaTime-time.smoothDeltaTime);
@@ -2350,7 +2376,7 @@ function polyScene(doc,program,adapter={},native=null) {
             S.scheduling.phase('Initialization');
         }
         if(S.screen.mouse)S.screen.beginFrame();
-        if(S.contacts&&!S.actions?.events)S.contacts.tick();
+        if(S.contacts&&!S.actions)S.contacts.tick();
         if(S.legacy){
             S.panel?.tick();
             S.legacy.tick();
@@ -2374,23 +2400,11 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.imgui)S.imgui.beginFrame();
         if(S.movement)S.movement.inputs();
         if(S.interaction)S.interaction.inputs();
-        if(S.actions)S.actions.tick();
-        if(S.interaction)S.interaction.buttons();
-        if(S.rig)S.rig.assist();
-        if(S.toolkit)S.toolkit.tick();
-        if(S.ui)S.ui.tick();
-        if(S.interaction)S.interaction.tick();
-        if(S.affordances)S.affordances.tick();
-        if(S.locomotion)S.locomotion.tick();
-        if(input.down) {
-            for(const n of nodes)hook(n,'OnLensTap',[input.point]);
-            const hit=map[input.target];
-            if(hit&&active(hit)){
-                hook(hit,'OnMouseDown');
-                if(hit.button)for(const action of hit.click)if(action.target)run(action.method,[action.target]);
-            }
-        }
-        if(input.up&&map[input.target])hook(map[input.target],'OnMouseUp');
+        // Raw Lens input is already available before simulation. For an
+        // Input System project, gather samples now and deliver interactions
+        // once its queued and projected controls have been updated.
+        if(S.actions)S.actions.capture();
+        else deliverInput();
         for(const task of tasks.filter(t=>!t.invoke&&t.at<=time.time)){
             if(task.canceled)continue;
             if(task.repeat>0)task.at=Math.max(time.time,task.at+task.repeat);
@@ -2401,6 +2415,7 @@ function polyScene(doc,program,adapter={},native=null) {
         const maxSteps=Math.min(64,Math.max(1,Math.floor(time.maximumDeltaTime/time.fixedDeltaTime+1e-6)));
         accumulator=Math.min(accumulator+time.deltaTime,time.fixedDeltaTime*maxSteps);
         const frame=time.deltaTime,now=time.time,unscaled=time.unscaledDeltaTime;
+        const fixedScale=Math.max(1e-7,time.timeScale);
         // Unity runs the first physics phase at fixed time zero. FixedUpdate
         // and contact callbacks observe the fixed clock even on catch-up ticks.
         let catchup=0,fabricTime=0;
@@ -2409,11 +2424,17 @@ function polyScene(doc,program,adapter={},native=null) {
             if(initialFixed)initialFixed=false;
             else {
                 time.fixedTime+=time.fixedDeltaTime;accumulator-=time.fixedDeltaTime;
-                time.fixedUnscaledTime+=time.fixedDeltaTime/Math.max(1e-7,time.timeScale);
             }
+            // Project each fixed boundary back from the current unscaled
+            // render time. Summing fixedDeltaTime / timeScale cannot recover
+            // elapsed time across a pause or an interval longer than the cap.
+            const boundary=time.unscaledTime-Math.max(0,accumulator)/fixedScale;
+            time.fixedUnscaledDeltaTime=boundary-time.fixedUnscaledTime;
+            time.fixedUnscaledTime=boundary;
             time.inFixedTimeStep=1;time.deltaTime=time.fixedDeltaTime;time.time=time.fixedTime;
-            time.unscaledDeltaTime=time.fixedDeltaTime/Math.max(1e-7,time.timeScale);
+            time.unscaledDeltaTime=time.fixedUnscaledDeltaTime;
             const fixed=()=>{
+                if(S.actions?.settings.updateMode===2)S.actions.tick();
                 if(physics.planar?.fields)physics.planar.fields.fixed();
                 phase('FixedUpdate');
                 if(S.animation)S.animation.tick(true);
@@ -2428,6 +2449,10 @@ function polyScene(doc,program,adapter={},native=null) {
         time.inFixedTimeStep=0;time.deltaTime=frame;time.time=now;time.unscaledDeltaTime=unscaled;
         if(physics.spatialSettings.simulationMode===1)physics.simulate3D(frame);
         if(physics.planar&&physics.simulation.simulationMode===1)physics.simulate(frame);
+        // Dynamic input arrives after the catch-up steps. Run the UI and
+        // interaction consumers once, even if the game clock is paused.
+        if(S.actions?.settings.updateMode===1)S.actions.tick();
+        if(S.actions)deliverInput();
         if(S.nav)S.nav.tick(frame);
         const update=()=>{
             if(physics.smooth.size){

@@ -18,6 +18,7 @@ namespace PolySpecs.Editor
     {
         readonly BuildTarget target;
         readonly ScriptTarget scripts;
+        readonly bool profileFrames;
         readonly string manifest;
         readonly string manifestHash;
         readonly string[] defines;
@@ -38,6 +39,7 @@ namespace PolySpecs.Editor
         {
             target=EditorUserBuildSettings.activeBuildTarget;
             scripts=options.scriptTarget;
+            profileFrames=options.profileFrames;
             manifest=options.assetBundleManifestPath??"";
             manifestHash=Fingerprint(manifest);
             defines=ActiveDefines();
@@ -66,7 +68,7 @@ namespace PolySpecs.Editor
             if(target!=EditorUserBuildSettings.activeBuildTarget||scripts!=options.scriptTarget||
                 manifest!=(options.assetBundleManifestPath??""))
                 return Reject("The desktop target, script target or build manifest changed. Prepare a new player.");
-            if(!defines.SequenceEqual(ActiveDefines()))return Reject("Scripting symbols changed. Prepare the player again.");
+            if(profileFrames!=options.profileFrames||!defines.SequenceEqual(ActiveDefines()))return Reject("Scripting symbols changed. Prepare the player again.");
             try{
                 if(manifestHash!=Fingerprint(manifest))return Reject("The bundle manifest contents changed. Prepare the player again.");
             }catch(Exception error)when(error is IOException||error is UnauthorizedAccessException){

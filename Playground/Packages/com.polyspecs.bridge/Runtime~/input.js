@@ -7,7 +7,8 @@ function polyActions(M,S){
     let paths=null,events=null;
     const tracked=[false,false,false];
     let allocated=0;
-    const settings=Object.assign({$type:'InputSystem.InputSettings',flags:Object.create(null),
+    const settings=Object.assign({$type:'InputSystem.InputSettings',flags:Object.create(null),updateMode:1,
+        maxEventBytesPerUpdate:5*1024*1024,maxQueuedEventsPerUpdate:1000,
         defaultDeadzoneMin:.125,defaultDeadzoneMax:.925,defaultButtonPressPoint:.5,buttonReleaseThreshold:.75,
         defaultHoldTime:.4,defaultTapTime:.2,defaultSlowTapTime:.5,multiTapDelayTime:.75,tapRadius:5,shortcutKeysConsumeInput:false,shortcutKeysUseActionPriority:false},S.doc.inputSettings);
     const onScreen=S.doc.onScreen?polyOnScreen(M,S,control):null;
@@ -61,10 +62,13 @@ function polyActions(M,S){
     let lastPoint=null,delta=v2(),handsAvailable=false,deviceChange=null;
     let width=S.doc.viewportWidth||1280;
     let height=width/(S.doc.aspect||1.5);
-    const frame=()=>events?events.updateCount:S.time.frameCount;
+    // An input step can occur zero, one or many times during a rendered frame.
+    let steps=0,previousSample=-1,firstSample=false;
+    const frame=()=>events?events.updateCount:steps;
+    const dynamicFrame=()=>S.time.frameCount-(settings.updateMode===3?1:0);
     let lastChange=-1;
     const clock=()=>events?.dispatchTime??S.time.unscaledTime;
-    let actionChange=null;
+    let actionChange=null,settingsChange=null;
     function notify(a,change){
         if(actionChange)S.broadcast(actionChange,[a,change]);
         if(change===8&&(a.resolved||enabled(a)))users?.controlsChanged(a);
@@ -232,7 +236,7 @@ function polyActions(M,S){
     let profileCache=null;
     function profile(){
         if(profileCache)return profileCache;
-        let movement=false;
+        let movement=false,groups=0;
         const keys=new Set(),secondary=new Set();
         let pointer=false;
         for(const action of actions){
@@ -241,7 +245,10 @@ function polyActions(M,S){
             if(paths.some(c=>c.device==='gamepad'&&(c.name==='leftstick'||c.name==='dpad'||c.name.startsWith('leftstick/')))||
                 paths.some(c=>c.device==='keyboard'&&S.panel.direction(c.name))&&
                 (action.bindings.some(b=>/^2dvector|^1daxis/i.test(b.composite||''))||/move|walk|steer|locomot|horizontal|vertical/i.test(action.name)))
+            {
                 movement=true;
+                groups|=S.panel.groups(new Set(paths.filter(c=>c.device==='keyboard').map(c=>c.name)));
+            }
             // A map with an actual pointer button needs an independent
             // control for e.g. Jump. Sharing the generic pinch with every
             // keyboard and gamepad fallback can brake one player while
@@ -257,7 +264,7 @@ function polyActions(M,S){
             const extra=paths.find(c=>c.device==='keyboard'&&/^[a-z0-9]$/.test(c.name)&&!S.panel.direction(c.name));
             if(extra)keys.add(extra.name);
         }
-        return profileCache={movement,pointer,keys:[...(pointer?secondary:[]),...Array.from(keys).sort()].slice(0,6)};
+        return profileCache={movement,groups,pointer,keys:[...(pointer?secondary:[]),...Array.from(keys).sort()].slice(0,6)};
     }
     // One pinch can be exposed as both a hand control and the compatibility
     // pointer. Only collapse the projected press for another enabled binding
@@ -320,11 +327,17 @@ function polyActions(M,S){
                 c[on?'down':'up']=frame();
                 if(composites)c.pressTime=on?clock():-1;
             }
-            if(touch)panel.stamp(c);
+            if(touch){
+                // The event queue steps each tap and its release separately.
+                // Replaying the combined edge flags here would repeat the tap
+                // for each subsequent event in this input update.
+                c.eventDriven=!!events;
+                panel.stamp(c);
+            }
             else if(!consumed&&!c.sourceDevice&&!c.physical&&!S.panel?.assigned(c)&&!(c.device==='gamepad'&&sources.hasGamepad()||c.device==='keyboard'&&sources.hasKeys())&&
                 ['press','leftbutton','primarytouch/press','space','enter','anykey','buttonsouth'].includes(c.name)){
-                if(S.input.down)c.down=frame();
-                if(S.input.up)c.up=frame();
+                if(firstSample&&S.input.down)c.down=frame();
+                if(firstSample&&S.input.up)c.up=frame();
             }
             if(!phases.equal(c.value,value)){c.before=c.value;c.changed=lastChange=frame()}
             c.value=value;
@@ -379,8 +392,8 @@ function polyActions(M,S){
     const rebinding=S.doc.rebind?polyRebinding(M,S,hooks,bindings):null;
     if(S.doc.inputEvents)events=polyInputEvents(M,S,{
         users,
-        control,device,notify:deviceEvent,step,settings,clock:()=>S.time.unscaledTime,frame,paths,allocate:()=>++allocated,
-        contacts,hardware,raw:c=>sources.stick(c)?.raw??sources.raw(c,delta,magnitude),
+        control,device,notify:deviceEvent,step,tick,settings,clock:()=>S.time.unscaledTime,frame,paths,allocate:()=>++allocated,
+        contacts,hardware,stick:sources.stick,raw:c=>sources.stick(c)?.raw??sources.raw(c,delta,magnitude),
         dirty(d){
             for(const c of Object.values(controls)){
                 if(c.sourceDevice?c.sourceDevice===d:!d.$local&&c.device===d.device)c.stamp=-1;
@@ -559,13 +572,29 @@ function polyActions(M,S){
             }
         }
     }
-    function tick(){
+    function capture(){
+        if(events?.deferred){
+            samplePointer();
+            events.capture();
+        }
+    }
+    function samplePointer(){
         const pos=S.input.point;
         if(width!==S.screen.width){width=S.screen.width;lastPoint=null}
         const nextHeight=width/(S.doc.aspect||1.5);
         if(nextHeight!==height){lastPoint=null;height=nextHeight}
         delta=lastPoint?v2((pos.x-lastPoint.x)*width,(pos.y-lastPoint.y)*height):v2();
         lastPoint=copy(pos);
+    }
+    function tick(){
+        if(events?.processing)throw S.exception('An input update is already running','System.InvalidOperationException');
+        firstSample=previousSample!==S.time.frameCount;
+        previousSample=S.time.frameCount;
+        if(!events){
+            steps++;
+            if(S.contacts)S.contacts.tick();
+        }
+        samplePointer();
         if(S.spatial){
             tracked[1]=S.spatial.tracked(1);tracked[2]=S.spatial.tracked(2);
             if(!handsAvailable&&(tracked[1]||tracked[2])){
@@ -748,6 +777,9 @@ function polyActions(M,S){
             if(name==='IsFirstLayoutBasedOnSecond'||name==='GetNameOfBaseLayout'||name==='ListLayouts'||name==='ListLayoutsBasedOn')
                 return layouts.call(name,args);
             if(name==='get_actions')return project;
+            if(name==='add_onSettingsChange'||name==='remove_onSettingsChange'){
+                settingsChange=S.combine(settingsChange,a,name.startsWith('remove_'));return;
+            }
             if(name==='add_onActionChange'||name==='remove_onActionChange'){
                 actionChange=S.combine(actionChange,a,name.startsWith('remove_'));return;
             }
@@ -841,6 +873,7 @@ function polyActions(M,S){
         if(type==='InputSystem.Gamepad'&&name==='get_all')return sources.hasGamepad()?[device('Gamepad')]:[];
         if(type==='InputSystem.InputControlExtensions'){
             if(!a)throw S.exception('A control is required.','System.ArgumentNullException');
+            S.panel?.observe(a);
             const value=read(a);
             if(name==='ReadValueAsObject')return S.boxes.wrap(inputKind(a,value),value);
             const size=magnitude(value);
@@ -904,12 +937,20 @@ function polyActions(M,S){
         if(type==='InputSystem.InputSettings'){
             if(name.startsWith('get_'))return typeof settings[k]==='boolean'?+settings[k]:settings[k];
             if(name.startsWith('set_')){
+                const old=settings[k];
+                if(k==='updateMode'&&a!==1&&a!==2&&a!==3)
+                    throw S.exception('Unknown input update mode','System.ArgumentOutOfRangeException');
                 if(k==='shortcutKeysConsumeInput'||k==='shortcutKeysUseActionPriority')settings[k]=!!a;
                 else if(Number.isFinite(a))settings[k]=k==='defaultButtonPressPoint'?Math.max(.0001,a):a;
+                if(settings[k]!==old&&settingsChange)S.broadcast(settingsChange,[]);
                 return;
             }
             const flag=String(a).toUpperCase();
-            if(name==='SetInternalFeatureFlag'){settings.flags[flag]=!!b;return}
+            if(name==='SetInternalFeatureFlag'){
+                settings.flags[flag]=!!b;
+                if(settingsChange)S.broadcast(settingsChange,[]);
+                return;
+            }
             if(name==='IsFeatureEnabled')return +!!settings.flags[flag];
         }
         if(type==='InputSystem.XR.XRController'&&(name==='get_leftHand'||name==='get_rightHand')){
@@ -1018,6 +1059,10 @@ function polyActions(M,S){
             return path.includes('/')?control(path):device(x.deviceLayout||x.device,x.side);
         }
         if(x&&x.path){
+            if(x.device==='keyboard'&&!x.$device&&
+               (name==='ReadValue'||name==='get_value'||name==='ReadValueAsObject'||name==='ReadUnprocessedValue'||
+                name==='get_isPressed'||name==='get_wasPressedThisFrame'||name==='get_wasReleasedThisFrame'))
+                S.panel?.observe(x);
             if(name==='ReadUnprocessedValue'){read(x);return copy(x.unprocessed)}
             if(name==='EvaluateMagnitude'||name==='get_magnitude'){
                 const supported=['AxisControl','Vector2Control','Vector3Control'].some(base=>
@@ -1051,6 +1096,7 @@ function polyActions(M,S){
         if(name==='Reset'){
             phases.cancel(x);
             x.pressFrame=x.releaseFrame=x.performedFrame=x.completedFrame=-1;
+            x.pressDynamic=x.releaseDynamic=x.performedDynamic=x.completedDynamic=-2;
             x.skipped=null;
             if(x.enabled)pipeline.arm(x,true);
             return;
@@ -1100,10 +1146,14 @@ function polyActions(M,S){
             case 'get_activeControl':return x.activeControl;
             case 'get_inProgress':case 'IsInProgress':return +(x.phase===2||x.phase===3);
             case 'IsPressed':return +x.pressed;
-            case 'WasPressedThisDynamicUpdate':case 'WasPressedThisFrame':return +(!x.eventSuppressed&&x.pressFrame===frame());
-            case 'WasReleasedThisDynamicUpdate':case 'WasReleasedThisFrame':return +(!x.eventSuppressed&&x.releaseFrame===frame());
-            case 'WasCompletedThisDynamicUpdate':case 'WasCompletedThisFrame':return +(!x.eventSuppressed&&x.completedFrame===frame());
-            case 'WasPerformedThisDynamicUpdate':case 'WasPerformedThisFrame':case 'get_triggered':return +(!x.eventSuppressed&&x.performedFrame===frame());
+            case 'WasPressedThisDynamicUpdate':return +(!x.eventSuppressed&&x.pressDynamic===dynamicFrame());
+            case 'WasPressedThisFrame':return +(!x.eventSuppressed&&x.pressFrame===frame());
+            case 'WasReleasedThisDynamicUpdate':return +(!x.eventSuppressed&&x.releaseDynamic===dynamicFrame());
+            case 'WasReleasedThisFrame':return +(!x.eventSuppressed&&x.releaseFrame===frame());
+            case 'WasCompletedThisDynamicUpdate':return +(!x.eventSuppressed&&x.completedDynamic===dynamicFrame());
+            case 'WasCompletedThisFrame':return +(!x.eventSuppressed&&x.completedFrame===frame());
+            case 'WasPerformedThisDynamicUpdate':return +(!x.eventSuppressed&&x.performedDynamic===dynamicFrame());
+            case 'WasPerformedThisFrame':case 'get_triggered':return +(!x.eventSuppressed&&x.performedFrame===frame());
             case 'get_activeValueType':return activeKind(x,x.activeControl,x.value);
             case 'ReadValueAsObject':return boxedValue(x,x.phase,x.value,x.activeControl);
             case 'ReadValue':return typed(x.value,generic);
@@ -1115,12 +1165,12 @@ function polyActions(M,S){
         if(motorLow||motorHigh){motorLow=motorHigh=0;motors()}
         padPaused=false;
         if(onScreen)onScreen.suspend();
-        sources.suspend();lastPoint=null;
+        events?.suspend();sources.suspend();lastPoint=null;
         for(const c of Object.values(controls)){c.stamp=null;c.pressed=false;c.up=c.down=-1}
         for(const a of actions.slice())if(a.enabled)phases.cancel(a);
     }
     if(project)enable(project,true);
-    return {events,disposable,release,trackedValue,cursorButton,unpositioned,settings,entries:a=>a.plan||(a.plan=pipeline.compile(a)),project:pipeline.project,
-        tick,at,addPlayer,matches,layouts,padLayout,onScreen,bindings,players,setup,dispose,activate:active,attach,call,profile,suspend,contactChange:touchActions.changed,gaze:sources.gaze,setController:sources.setController,
+    return {events,frame,disposable,release,trackedValue,cursorButton,unpositioned,settings,entries:a=>a.plan||(a.plan=pipeline.compile(a)),project:pipeline.project,
+        capture,tick,at,addPlayer,matches,layouts,padLayout,onScreen,bindings,players,setup,dispose,activate:active,attach,call,profile,suspend,contactChange:touchActions.changed,gaze:sources.gaze,setController:sources.setController,
         setGamepad:sources.setGamepad,setKeys:sources.setKeys,setMouse:sources.setMouse,setGaze:sources.setGaze};
 }

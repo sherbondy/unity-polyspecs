@@ -45,6 +45,8 @@ For a 2D game, [compare movement against Unity](Manual/Physics.md#inspect-the-2d
 
 For projectiles and streamers, [inspect Ribbon Flight](Manual/RibbonFlight.md). Replay a saved particle trail, join a line of particles and read the mesh data in C#.
 
+[Play a two-handed game](Manual/Games.md) with independent controls. Check each goal in Football and PaddleGameSO, follow a level change in Maze or compare the recorded positions with Unity.
+
 [Drive two cars](Manual/Multiplayer.md) with hand rays or [build a local lobby](Manual/Multiplayer.md#join-a-local-game) with PlayerInputManager. Compare the camera selection, split layouts, wheel contacts and braking with Unity before testing on glasses.
 
 For touch input, [run Unity’s Touch Samples](Manual/Touch.md#run-the-unity-touch-samples). Draw, jump, swipe and tap with two hand rays. [Record and replay input](Manual/InputRecording.md#record-a-touchscreen-or-pen) to check contact phases and pen pressure.

@@ -1,0 +1,431 @@
+{
+  "rate": 30,
+  "seed": 5264215,
+  "games": [
+    {
+      "label": "stars",
+      "scene": "Adventure",
+      "watch": [
+        "Player"
+      ],
+      "steps": [
+        {
+          "frames": 5,
+          "keys": ".",
+          "until": 0
+        },
+        {
+          "frames": 34,
+          "keys": "s",
+          "until": 0
+        },
+        {
+          "frames": 27,
+          "keys": "d",
+          "until": 0
+        },
+        {
+          "frames": 76,
+          "keys": "a",
+          "until": 0
+        },
+        {
+          "frames": 110,
+          "keys": "w",
+          "until": 0
+        },
+        {
+          "frames": 25,
+          "keys": "a",
+          "until": 0
+        },
+        {
+          "frames": 63,
+          "keys": "d",
+          "until": 0
+        },
+        {
+          "frames": 45,
+          "keys": "s",
+          "until": 0
+        },
+        {
+          "frames": 4,
+          "keys": "",
+          "until": 0
+        }
+      ]
+    },
+    {
+      "label": "barrage",
+      "scene": "Defender",
+      "watch": [
+        "Cannon",
+        "Shooter"
+      ],
+      "steps": [
+        {
+          "frames": 5,
+          "keys": ".",
+          "until": 0
+        },
+        {
+          "frames": 6,
+          "keys": "d!",
+          "until": 0
+        },
+        {
+          "frames": 76,
+          "keys": "!",
+          "until": 0
+        },
+        {
+          "frames": 104,
+          "keys": "!",
+          "until": 0
+        },
+        {
+          "frames": 92,
+          "keys": "!",
+          "until": 0
+        },
+        {
+          "frames": 4,
+          "keys": "",
+          "until": 0
+        }
+      ]
+    },
+    {
+      "label": "pitch",
+      "scene": "Football",
+      "watch": [
+        "Player1",
+        "Player2",
+        "Ball"
+      ],
+      "steps": [
+        {
+          "frames": 5,
+          "keys": "..",
+          "until": 0
+        },
+        {
+          "frames": 3,
+          "keys": "sS",
+          "until": 0
+        },
+        {
+          "frames": 20,
+          "keys": "d.",
+          "until": 0
+        },
+        {
+          "frames": 32,
+          "keys": "d.",
+          "until": 1
+        },
+        {
+          "frames": 12,
+          "keys": "..",
+          "until": 0
+        },
+        {
+          "frames": 3,
+          "keys": "sS",
+          "until": 0
+        },
+        {
+          "frames": 20,
+          "keys": "d.",
+          "until": 0
+        },
+        {
+          "frames": 32,
+          "keys": "d.",
+          "until": 2
+        },
+        {
+          "frames": 12,
+          "keys": "..",
+          "until": 0
+        },
+        {
+          "frames": 3,
+          "keys": "sS",
+          "until": 0
+        },
+        {
+          "frames": 20,
+          "keys": "d.",
+          "until": 0
+        },
+        {
+          "frames": 32,
+          "keys": "d.",
+          "until": 3
+        },
+        {
+          "frames": 12,
+          "keys": "..",
+          "until": 0
+        },
+        {
+          "frames": 4,
+          "keys": "",
+          "until": 0
+        }
+      ]
+    },
+    {
+      "label": "descent",
+      "scene": "Lander",
+      "watch": [
+        "Spaceship"
+      ],
+      "steps": [
+        {
+          "frames": 5,
+          "keys": ".",
+          "until": 0
+        },
+        {
+          "frames": 5,
+          "keys": "!",
+          "until": 0
+        },
+        {
+          "frames": 7,
+          "keys": "d!",
+          "until": 0
+        },
+        {
+          "frames": 96,
+          "keys": "!",
+          "until": 0
+        },
+        {
+          "frames": 96,
+          "keys": "!",
+          "until": 0
+        },
+        {
+          "frames": 11,
+          "keys": "a!",
+          "until": 0
+        },
+        {
+          "frames": 6,
+          "keys": "!",
+          "until": 0
+        },
+        {
+          "frames": 4,
+          "keys": "d!",
+          "until": 0
+        },
+        {
+          "frames": 68,
+          "keys": "",
+          "until": 0
+        },
+        {
+          "frames": 4,
+          "keys": "",
+          "until": 0
+        }
+      ]
+    },
+    {
+      "label": "merchant",
+      "scene": "Roguelike",
+      "watch": [
+        "Adventurer",
+        "Door",
+        "Treasure"
+      ],
+      "steps": [
+        {
+          "frames": 5,
+          "keys": ".",
+          "until": 0
+        },
+        {
+          "frames": 39,
+          "keys": "s",
+          "until": 0
+        },
+        {
+          "frames": 14,
+          "keys": "a",
+          "until": 0
+        },
+        {
+          "frames": 49,
+          "keys": "d",
+          "until": 0
+        },
+        {
+          "frames": 10,
+          "keys": "w",
+          "until": 0
+        },
+        {
+          "frames": 20,
+          "keys": "a",
+          "until": 0
+        },
+        {
+          "frames": 17,
+          "keys": "w",
+          "until": 0
+        },
+        {
+          "frames": 5,
+          "keys": "a",
+          "until": 0
+        },
+        {
+          "frames": 19,
+          "keys": "w",
+          "until": 0
+        },
+        {
+          "frames": 15,
+          "keys": "d",
+          "until": 0
+        },
+        {
+          "frames": 44,
+          "keys": "w",
+          "until": 0
+        },
+        {
+          "frames": 19,
+          "keys": "d",
+          "until": 0
+        },
+        {
+          "frames": 18,
+          "keys": "d",
+          "until": 0
+        },
+        {
+          "frames": 4,
+          "keys": "",
+          "until": 0
+        }
+      ]
+    },
+    {
+      "label": "labyrinth",
+      "scene": "MazeLevel0",
+      "watch": [
+        "Alien",
+        "EndofLevel"
+      ],
+      "steps": [
+        {
+          "frames": 5,
+          "keys": ".",
+          "until": 0
+        },
+        {
+          "frames": 39,
+          "keys": "w",
+          "until": 0
+        },
+        {
+          "frames": 24,
+          "keys": "d",
+          "until": 0
+        },
+        {
+          "frames": 6,
+          "keys": "s",
+          "until": 0
+        },
+        {
+          "frames": 26,
+          "keys": "d",
+          "until": 0
+        },
+        {
+          "frames": 15,
+          "keys": "w",
+          "until": 0
+        },
+        {
+          "frames": 20,
+          "keys": "d",
+          "until": 0
+        },
+        {
+          "frames": 6,
+          "keys": "s",
+          "until": 0
+        },
+        {
+          "frames": 25,
+          "keys": "d",
+          "until": 0
+        },
+        {
+          "frames": 15,
+          "keys": "w",
+          "until": 0
+        },
+        {
+          "frames": 27,
+          "keys": "d",
+          "until": 0
+        },
+        {
+          "frames": 5,
+          "keys": "",
+          "until": 0
+        },
+        {
+          "frames": 5,
+          "keys": ".",
+          "until": 0
+        },
+        {
+          "frames": 19,
+          "keys": "a",
+          "until": 0
+        },
+        {
+          "frames": 39,
+          "keys": "w",
+          "until": 0
+        },
+        {
+          "frames": 71,
+          "keys": "d",
+          "until": 0
+        },
+        {
+          "frames": 43,
+          "keys": "s",
+          "until": 0
+        },
+        {
+          "frames": 28,
+          "keys": "a",
+          "until": 0
+        },
+        {
+          "frames": 21,
+          "keys": "w",
+          "until": 0
+        },
+        {
+          "frames": 4,
+          "keys": "",
+          "until": 0
+        }
+      ]
+    }
+  ]
+}

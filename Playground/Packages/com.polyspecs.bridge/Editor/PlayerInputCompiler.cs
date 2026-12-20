@@ -107,8 +107,8 @@ namespace PolySpecs.Editor
 
         void RequireUnpairedEvents()
         {
-            UsesInput=UsesInputUsers=UsesBindingDetails=UsesInputEvents=UsesKeyIndex=UsesInputPaths=true;
-            UsesInputLayouts=UsesInt64=UsesValueContracts=UsesCollections=true;
+            UsesInput=UsesInputUsers=UsesBindingDetails=true;
+            RequireEventQueue();
         }
 
         internal void RequirePlayerManager()

@@ -2,6 +2,8 @@
 
 Drive two cars on one screen, then try a lobby that adds a camera as each player joins. Both use the game's own C# controls. A split screen divides the Unity game surface. It leaves the wearer's view of the room alone.
 
+For two sticks on the same panel, see [two-handed games](Games.md).
+
 ## Drive two cars
 
 1. Start with a Unity 6.7 LTS URP project. In **Window / Package Manager**, install **Cinemachine** and open its **Samples** tab. Import **3D Samples** and open **SplitScreenCar**. The [capture manifest](../Validation/camera-projects.json) lists the tested versions and scene hashes.

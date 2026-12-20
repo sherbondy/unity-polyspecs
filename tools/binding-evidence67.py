@@ -26,23 +26,20 @@ EVENTS = ('recorder', 'playback')
 FILMS = ('reel', 'projector')
 CONTACT = ('digitizer', 'contact')
 RIGS = ('windows', 'sky', 'axle', 'drive', 'crew', 'magnets') + tuple(f'cameras{i:02d}' for i in range(20))
-PROBES = PLAYGROUND + SAMPLE + CATALOG + LEVELS + EVENTS + FILMS + CONTACT + RIGS
+# Each project owns its compilation. A label occurs once across all
+# profiles. Source assembly inventories may share declarations.
+GAMES = ('stars', 'barrage', 'pitch', 'descent', 'labyrinth', 'merchant')
+PADDLE = ('matchroom',)
+CLIENTS = {'SampleLab': PLAYGROUND + SAMPLE, 'Catalog': CATALOG, 'Levels': LEVELS,
+           'Events': EVENTS, 'Films': FILMS, 'ContactGame': CONTACT, 'Rigs': RIGS,
+           'Playroom': GAMES, 'Paddle': PADDLE}
+PROBES = tuple(name for labels in CLIENTS.values() for name in labels)
+check(len(PROBES) == len(set(PROBES)), 'Duplicate simulator client')
+PROFILES = {name: profile for profile, labels in CLIENTS.items() for name in labels}
 
 
 def source_project(name):
-    if name in RIGS:
-        return 'Rigs'
-    if name in CONTACT:
-        return 'ContactGame'
-    if name in FILMS:
-        return 'Films'
-    if name in EVENTS:
-        return 'Events'
-    if name in LEVELS:
-        return 'Levels'
-    if name in CATALOG:
-        return 'Catalog'
-    return 'SampleLab' if name in PROBES else 'CompatLab'
+    return PROFILES.get(name, 'CompatLab')
 
 
 def identifier(name):
@@ -74,15 +71,17 @@ def report_for_input(testing, name):
     build = Path(directory.read_text().strip())
     report = build / 'report.json'
     expected = folder / "Tests" if name.startswith("ui-") else folder
+    if name in GAMES or name in PADDLE:
+        check(re.fullmatch(r'Pilot-[a-f0-9]{32}', build.parent.name) and build.parent.parent == folder
+              and re.fullmatch(r'[0-9]{2}', build.name), 'Unexpected game run ' + name)
+        expected = build.parent
     check(build.parent == expected and report.resolve() == report, 'Unexpected export directory ' + name)
     return read(report)
 
 
 def collect(root, testing):
-    roots = {'SampleLab': testing / 'SampleLab', 'Catalog': testing / 'Catalog',
-             'Levels': testing / 'Levels', 'Events': testing / 'Events', 'Films': testing / 'Films',
-             'ContactGame': testing / 'ContactGame', 'Rigs': testing / 'Rigs',
-             'CompatLab': root / '.work/CompatLab'}
+    roots = {name: testing / name for name in CLIENTS}
+    roots['CompatLab'] = root / '.work/CompatLab'
     public, _, inputs, excluded = audit['inventory'](roots, projects=roots)
     compiled, observed, programs = set(), set(), {}
     is_declared = audit['DECLARATIONS']
@@ -114,7 +113,7 @@ def signature(data):
 
 def verify(data):
     check(data['schema'] == 1 and data['inputsSha256'] == provenance(), 'Regenerate Unity 6.7 evidence')
-    check(data['ambiguous'] == 0 and set(data['inputs']) == {'SampleLab', 'Catalog', 'Levels', 'Events', 'Films', 'ContactGame', 'Rigs', 'CompatLab'}, 'Check assemblies')
+    check(data['ambiguous'] == 0 and set(data['inputs']) == set(CLIENTS) | {'CompatLab'}, 'Check assemblies')
     for player in data['inputs'].values():
         check(player['target'] == 'StandaloneOSX' and player['unity'] == '6000.7.1f1'
               and player['assemblies'] >= player['compiled'] > 0, 'Inconsistent profiles')

@@ -122,8 +122,12 @@ function polyLegacyInput(M,S){
     function position(row){
         const {joy,axis}=row;
         let value=0;
-        if((!joy||joy===1)&&S.doc.display&&S.panel?.movement&&axis<2)
-            value=axis===0?S.panel.axis.x:-S.panel.axis.y;
+        if((!joy||joy===1)&&S.doc.display&&S.panel?.movement){
+            if(axis<2)value=axis===0?S.panel.axis.x:-S.panel.axis.y;
+            // Same axis order as setGamepad above, including inverted Y.
+            if(S.panel.dual&&(axis===3||axis===4))
+                value=axis===3?S.panel.rightAxis.x:-S.panel.rightAxis.y;
+        }
         for(const [id,device] of devices)if(!joy||joy===id)value=prefer(value,device.axes[axis]||0);
         return Math.abs(value)<row.dead?0:value;
     }
@@ -136,7 +140,8 @@ function polyLegacyInput(M,S){
                 for(const k of keys){
                     // A stick driving a joystick axis must not also turn
                     // into a full keyboard deflection on that same axis.
-                    if(analog&&stickKeys.has(k)&&!keyboard.has(k)&&S.doc.display&&S.panel?.movement)continue;
+                    if(analog&&stickKeys.has(k)&&!keyboard.has(k)&&S.doc.display&&S.panel?.movement&&
+                       !(S.panel.dual&&k.length>1))continue;
                     if(down.has(k))pressed=true;
                     if(up.has(k))released=true;
                     if(held.has(k))result=1;
@@ -185,8 +190,8 @@ function polyLegacyInput(M,S){
         for(const device of devices.values())for(const k of device.buttons)include(next,k);
         if(S.panel?.enabled&&S.doc.display){
             for(const b of S.panel.buttons)if(b.key&&b.owners)include(next,keyName(b.key));
-            if(S.panel.movement)for(const [k,d] of stickKeys)
-                if(S.panel.absolute('leftstick/'+d)>=(held.has(k)?.35:.5))next.add(k);
+            if(S.panel.movement)for(const k of stickKeys.keys())
+                if(S.panel.absolute(k.length===1?k:k+'arrow')>=(held.has(k)?.35:.5))next.add(k);
         }
         if(simple&&!S.panel?.buttons.some(b=>b.key===direct[0])){
             if(next.has('mouse0'))next.add(direct[0]);

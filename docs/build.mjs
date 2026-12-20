@@ -33,6 +33,8 @@ import {ribbonViewer} from './ribbon-flight.mjs';
 import {atlasViewer} from './atlas.mjs';
 import {gantryViewer} from './gantry.mjs';
 import {planarViewer} from './planar.mjs';
+import {gameViewer,scoreCard} from './game-runs.mjs';
+import {playthroughs} from '../tools/playthroughs.mjs';
 import {cameraLab} from './camera-lab.mjs';
 import {checks as cameraChecks} from '../tools/rig-evidence.mjs';
 import {touchCadence} from './touch-cadence.mjs';
@@ -164,6 +166,8 @@ for(const [name,path] of Object.entries(manual)){
     if(path==='/renderer-features/')body=body
         .replace('<a href="/renderer-features/#compare-the-colors">recorded comparison</a>','recorded comparison')
         .replace(/(<h2>Compare the colors<\/h2>\s*<p>.*?<\/p>)/s,match=>match+filterViewer(write));
+    if(path==='/games/')body=body.replace(/(<h2>Compare the runs<\/h2>\s*<p>.*?<\/p>)/s,match=>match+gameViewer())
+        .replace('<h2>Choose when to read input</h2>',scoreCard()+'<h2>Choose when to read input</h2>');
     if(path==='/multiplayer/')body=body.replace(/(<h2>Compare camera views<\/h2>\s*<p>.*?<\/p>)/s,match=>match+cameraLab());
     if(path==='/cameras/')body=body.replace(/(<h2>Play Field Notes<\/h2>\s*<p>.*?<\/p>)/s,match=>match+fieldNotes())
         .replace(/(<h2>Track markers in a camera<\/h2>\s*<p>.*?<\/p>)/s,match=>match+lookoutViewer());
@@ -227,6 +231,7 @@ for(const example of exampleNames)
 copy('Validation/remapping.json','reports/remapping-reference.json');
 copy('Validation/parameters.json','reports/parameters-reference.json');
 copy('Validation/composition.json','reports/composition-reference.json');
+copy('Validation/Fixtures/sensor-timing.ndjson','reports/sensor-timing.ndjson.txt');
 copy('docs/unity-links.json','reports/unity-links.json');
 const deviceMD=read('Validation/device.md').replace('simulator/world-hands.json','/reports/world-hands.json')
     .replace('simulator/xr-hand-mesh-only.json','/reports/xr-hand-mesh-only.json')
@@ -266,6 +271,7 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
         'calendar','formatting','regex','softinput','producers','assembly'].map(name=>'simulator/'+name),
     ...['30','50','60','90','api'].map(x=>'simulator/cloth-'+x),
     ...['http-direct','http-adapter','transfer','localfiles','requests'].map(name=>'simulator/transport-'+name),
+    'playthrough.lock',...playthroughs.map(name=>'simulator/'+name),
     'camera-projects',...cameraChecks.map(name=>'simulator/'+name),
     'simulator/landfall','simulator/lookout','simulator/lifeline',
     'simulator/recorder','simulator/playback','simulator/reel','simulator/projector',

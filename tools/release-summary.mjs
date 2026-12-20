@@ -4,6 +4,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {libraryPacing} from './library-pace.mjs';
 import {libraryPairs} from './library-pairs.mjs';
+import {playthroughNote} from './playthroughs.mjs';
 import {cameraNote} from './rig-evidence.mjs';
 import {flightNote} from './flight.mjs';
 import {routeNote,performanceTable} from './route-results.mjs';
@@ -178,7 +179,7 @@ export function checkSummary(write=false){
     const version=read('Playground/Packages/com.polyspecs.bridge/package.json').version;
     const parity=read('Validation/parity.json');
     const target=targetSummary(editorOf(),read('Validation/edit-mode.json'),read('Validation/play-mode.json'),read('Validation/arcade.json'));
-    const expected=releaseSummary(version,parity,read('Validation/unity67-library/results.json'),target+'\n\n'+cameraNote()+'\n\n'+routeNote()+'\n\n'+flightNote());
+    const expected=releaseSummary(version,parity,read('Validation/unity67-library/results.json'),target+'\n\n'+playthroughNote()+'\n\n'+cameraNote()+'\n\n'+routeNote()+'\n\n'+flightNote());
     const usagePath='Manual/Usage.md',usage=readFileSync(usagePath,'utf8');
     const survey=inventorySummary(usageSummary(usage,parity),read('Validation/bindings67.json').programs,
         read('Validation/unity67-library/declarations.json').packages);

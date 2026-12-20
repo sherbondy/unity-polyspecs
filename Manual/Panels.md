@@ -53,11 +53,14 @@ This works in panel coordinates before the game camera transforms the input. A m
 | Setting | Left hand | Right hand |
 | --- | --- | --- |
 | Pointer Only | Point, pinch and drag | Point, pinch and drag |
-| Adaptive | Movement when a move binding is active, otherwise point | Point and interact |
+| Adaptive | Detect one stick or a split layout from the active bindings | Use the second stick if shown, or point and interact |
+| Dual Stick | Pinch either stick to take it | Pinch the free stick or point at the game |
 | Movement | Hold a pinch and move relative to its start | Point and interact |
 | Driving | Steer and operate two triggers | Point and interact |
 
 **Walking and aiming**. Pinch anywhere inside the game with the left hand and move away from the initial contact. The virtual stick drives mapped axes, directional keys and supported move actions. Release to stop. Keep the left pinch held while aiming and selecting with the right hand. In Preview, the **MOVE** control below the panel can capture a pointer for movement.
+
+**Two-handed games** use the WASD and arrow sticks independently. Pinch the control itself, then drag. The stick stays with that hand until release. [Play Football](Games.md) to test simultaneous movement and [try Maze](Games.md#try-unity-playground) for input held across a level change.
 
 **Driving** maps a left pinch to a virtual gamepad. Move horizontally for `<Gamepad>/leftStick/x`, up for `rightTrigger` and down for `leftTrigger`. Each direction has its own dead zone. Full steering remains available at full throttle. Release to recenter. If an on-screen control or physical pad also drives one of these controls, the larger actuation wins. Try [Boat Attack](Projects.md#boat-attack) or a game with the same Input System bindings.
 
@@ -65,7 +68,7 @@ This works in panel coordinates before the game camera transforms the input. A m
 
 **Keyboard actions**. Leave **Screen keys** empty for detection or enter up to six keys, such as `Q E F5 F9`. Letters, digits, F1 through F12, Esc, Tab, Shift, Ctrl and Alt are available. Pinching a key below the panel holds it until release. The grip stays with that key when it crosses another control. Pointer Only hides the extra controls.
 
-**Input System devices**. A standalone panel supplies `Mouse.current` for pointing and clicking. Adaptive and Movement also supply `Keyboard.current` for directions and screen keys. These virtual devices stay available while the game loads a scene or hides a control. In Pointer Only, check for a keyboard before reading a shortcut. For example, use `Keyboard.current?.f5Key.wasPressedThisFrame == true` to trigger a save.
+**Input System devices**. A standalone panel supplies `Mouse.current` for pointing and clicking. Adaptive, Movement, Driving and Dual Stick also supply `Keyboard.current` for directions and screen keys. These virtual devices stay available while the game loads a scene or hides a control. In Pointer Only, check for a keyboard before reading a shortcut. For example, use `Keyboard.current?.f5Key.wasPressedThisFrame == true` to trigger a save.
 
 **Pointer input**. Try the existing mouse, touch or Input System path first. Verify the position, press, drag and release at the start of a scene and after returning to the menu. Check [Unity bindings](https://polyspecs.dev/bindings/) before relying on a custom processor, hardware-specific device or additional touch slots.
 

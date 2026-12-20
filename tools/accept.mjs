@@ -34,6 +34,8 @@ const hasTS=readdirSync(join(folder,'Assets'),{recursive:true}).some(p=>p.endsWi
 const typescript=hasTS?tool('RecompileTypeScriptTool'):{status:'succeeded'};
 if(typescript.status!=='succeeded')throw Error('Compilation failed: '+JSON.stringify(typescript.errors));
 const observing=process.argv.slice(7).includes('--observe-running');
+const playthrough=/^(stars|barrage|pitch|descent|merchant|labyrinth|matchroom)$/.test(label);
+if(playthrough)assert.equal(report.packageId,'dev.polyspecs.tests.'+label);
 const cameraTest=/^(?:cameras[01]\d|axle|crew|drive|magnets|sky|windows)$/.test(label);
 const regatta=label==='regatta'&&report.packageId==='dev.polyspecs.tests.regatta';
 const ascent=label==='ascent'&&report.packageId==='dev.polyspecs.tests.ascent';
@@ -43,7 +45,7 @@ try{
     const result=regatta||ascent?await (await import('./game-window.mjs')).followGame(logs,
         ascent?'three switches, Level2 movement PASS':'4 new boats, throttle PASS',windowMs,ascent?'Ascent':'Race',observing?folder:null):
         logs({mode:'refresh',maxWindowMs:windowMs,untilText:waitFor||'60 frames |',
-            ...(cameraTest||/^surface-/.test(label)||label==='rebinding-shot'||label==='ribbon-flight'||label==='parameters'||label==='remapping'||label==='badge'||label==='composition'||label==='keylayout'||label==='tide-bell'||label==='tide-import'||label==='hingeframes'||label.startsWith('pace-')?{quietWindowMs:-1}:{})});
+            ...(playthrough||cameraTest||/^surface-/.test(label)||label==='rebinding-shot'||label==='ribbon-flight'||label==='parameters'||label==='remapping'||label==='badge'||label==='composition'||label==='keylayout'||label==='tide-bell'||label==='tide-import'||label==='hingeframes'||label.startsWith('pace-')?{quietWindowMs:-1}:{})});
     const warnings=result.errors.filter(e=>e.startsWith('W '));
     const errors=result.errors.filter(e=>!e.startsWith('W '));
     const source=/^(?:source|render)-[a-z0-9]+$/.test(label)&&report.packageId==='dev.polyspecs.tests.'+label.replace('-','');
@@ -69,12 +71,12 @@ try{
     const spritePress=label==='sprite-layers'||label==='sprite-default';
     const harbor=label==='tide-bell'||label==='tide-import';
     const textTrial=label==='rebinding-shot'||label==='ribbon-flight'||label==='parameters'||label==='remapping'||label==='badge'||label==='composition'||label==='keylayout';
-    const prints=textTrial||harbor||surface||cueSheet||spritePress||source||cloth||timing||boardTiming||wellTiming||measurePhysics||rallyTiming||effectorSteps||hingeFrames||shortcut||poseChain?projectPrints(result,waitFor):result.prints;
+    const prints=playthrough||textTrial||harbor||surface||cueSheet||spritePress||source||cloth||timing||boardTiming||wellTiming||measurePhysics||rallyTiming||effectorSteps||hingeFrames||shortcut||poseChain?projectPrints(result,waitFor):result.prints;
     const lines=prints.filter(p=>p.includes('[PolySpecs]')).map(p=>p.slice(p.indexOf('[PolySpecs]')+11).trim());
     // Pixel and pose transfers contain large private samples. Keep failure
     // diagnostics useful without printing the transfer payloads.
     const diagnostic=lines.filter(v=>!/(?:^Pose data |^Surface data |^Surface checkpoint |^Ink |^Window \d|^Grade \d|^Motion row |^Renderer pixels |[A-Za-z0-9+/]{96})/.test(v)).slice(-12);
-    if(errors.length||result.status!=='success'||result.errorsCapped||!textTrial&&!harbor&&!surface&&!cueSheet&&!spritePress&&!source&&!cloth&&!timing&&!boardTiming&&!wellTiming&&!rallyTiming&&!measurePhysics&&!effectorSteps&&!hingeFrames&&!shortcut&&!poseChain&&result.printsCapped)throw Error(JSON.stringify({
+    if(errors.length||result.status!=='success'||result.errorsCapped||!playthrough&&!textTrial&&!harbor&&!surface&&!cueSheet&&!spritePress&&!source&&!cloth&&!timing&&!boardTiming&&!wellTiming&&!rallyTiming&&!measurePhysics&&!effectorSteps&&!hingeFrames&&!shortcut&&!poseChain&&result.printsCapped)throw Error(JSON.stringify({
         status:result.status,errorsCapped:result.errorsCapped,printsCapped:result.printsCapped,
         events:lines.length,diagnostic,errors:errors.slice(0,6)
     }));
@@ -453,6 +455,11 @@ try{
     if(label==='lookout'){
         const {captureLookout}=await import('./lookout-evidence.mjs');
         captureLookout(lines,proof,folder);
+    }
+    if(playthrough){
+        assert(!result.rotated&&result.untilTextSeen,'Incomplete playthrough');
+        const {captureRun}=await import('./playthroughs.mjs');
+        captureRun(lines,proof,folder);
     }
     if(cameraTest){
         const {captureCamera}=await import('./rig-evidence.mjs');

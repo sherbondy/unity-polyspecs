@@ -1,5 +1,17 @@
 // Context that cannot be inferred from C# signatures or Inspector tooltips.
 const notes=Object.create(null);
+describe('Phrasebook',{
+    Drafts:'Counts nonempty IME composition events since reset. A keyboard can commit a complete word without reporting a draft.',
+    Edits:'Counts value changes reported by the field. A reset clears the text silently and sets the counter to zero.',
+    Stage:'Number of prompts completed. At three, the next press resets the exercise.',
+    Submit:'Check the word once composition finishes. Accepts accented letters and their equivalent combining sequences. Call again after the last prompt to reset.',
+    entry:'Assign the uGUI InputField for a canvas. Leave this empty to use the panel.',
+    goal:'Canvas label that shows the word to enter or edit.',
+    hint:'Canvas label for composition state and feedback on the last attempt.',
+    next:'Text on the canvas button. Changes from Check to Reset after the third prompt.',
+    panel:'UI Toolkit document containing Phrase, Prompt, Feedback and Send. Used when entry is empty.',
+    send:'Canvas button that calls Submit. The sample connects its click listener on enable.'
+});
 function describe(type,members){
     for(const [name,description] of Object.entries(members)){
         const key=type+'.'+name;

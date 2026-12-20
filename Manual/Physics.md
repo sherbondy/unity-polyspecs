@@ -136,6 +136,14 @@ Open **Tools / PolySpecs / Build and Preview**, choose a standalone build, then 
 
 Pass `-polyPhysics2D Adaptive` on the [command line](Build.md) or set `BuildOptions.physics2D` to `PhysicsBackend2D.Adaptive`. The 3D solver is separate. Play to Lens runs gameplay in Unity, so always test physics again in a standalone build.
 
+### Check a 2D pickup
+
+Put a `Rigidbody2D` on the player, enable **Is Trigger** on the pickup and collect it in `OnTriggerEnter2D`. Check the body’s position at the end of each physics step. An item can already overlap the player at that point even though it was clear at the start of the step.
+
+In the [Unity 6.7 recording](../Validation/Fixtures/sensor-timing.ndjson), a 0.5-unit box moves right from x = −1.45 at 15 units per second. It crosses a one-unit box at the origin. With a 20 ms step it enters on step 3, stays on steps 4 through 7 and exits on step 8. Both 2D solvers matched Unity’s touch state and Enter, Stay and Exit callbacks over 540 steps covering boxes, circles and polygons.
+
+If a player crosses a thin item entirely between steps, check a cast along the path. If a callback teleports the player, check the new pose immediately and watch for Exit on the next step. For a level-wide test, [collect the stars in Adventure](Games.md#try-unity-playground).
+
 ### Test native 2D physics
 
 1. Enable **Include native module** and choose **Accelerated** for **2D physics**, or pass `-polyPhysics2D Accelerated`. A build without native modules reports PS462.
@@ -171,7 +179,7 @@ The [replay recording](../Validation/rally-motion.json) comes from the translate
 
 If you rebuild the sample with **Tools / PolySpecs / Samples**, record Unity again on that saved scene. Recreating a hierarchy can give the physics objects different local file IDs and change the order in which Unity resolves contacts. In one test, two independently generated copies disagreed on the braking zone at one step in Unity itself.
 
-The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. The largest tire position gap was 0.006 mm for the loaded course and 2.721 mm for its clone. The [crane comparison](../Validation/installed-port.json) matched the guide color, first contact step and score for all 240 drops in each setup. The crate landed within 1 mm of Unity on 239 drops in the loaded course and 229 in its clone.
+The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. The largest tire position gap was 0.003 mm for the loaded course and 2.721 mm for its clone. The [crane comparison](../Validation/installed-port.json) matched the guide color, first contact step and score for all 240 drops in each setup. The crate landed within 1 mm of Unity on 239 drops in the loaded course and 229 in its clone.
 
 ### Wire a wheel motor
 
@@ -197,7 +205,7 @@ With this layout, −440 degrees per second drives forward. A speed of zero brak
 - `Physics2D.GetRayIntersection` intersects the XY plane of each candidate at its own Z. A tilted camera can hit a deeper collider at a different XY point. Check layer masks, the near plane and whether the ray starts inside the shape. The [depth probe](../Validation/simulator/planes.json) exercises single, buffered and array results. A 2D raycast projects directly in XY.
 - `Collider2D.includeLayers` and `excludeLayers`, layer override priority, contact capture and callback layers have different jobs. A body can respond physically while reporting no callback. `Physics2D.IgnoreCollision` controls a specific pair. The [impact probe](../Validation/simulator/impact.json) checks point velocities and accumulated impulses on discrete and continuous contacts.
 - For moving wheels, keep neighbouring road segments in one edge collider. When splitting the road, supply the adjacent endpoints so the contact normal at the seam has a neighbouring segment. The [suspension test](../Validation/simulator/road.json) also exercises the hinge anchor switch and round-ended capsules.
-- `Physics2D.defaultPhysicsScene` and `Physics2D.Simulate` step the same portable 2D world. Use script simulation mode when your game owns the clock. The [step probe](../Validation/simulator/substep.json) covers substeps, motion limits and sleeping. No independent local physics scenes or Unity job scheduling run in the Lens. Split very large manual steps. The runtime bounds a call to 512 substeps.
+- `Physics2D.defaultPhysicsScene` and `Physics2D.Simulate` step the same portable 2D world. Use script simulation mode when your game owns the clock. The [step probe](../Validation/simulator/substep.json) covers substeps, motion limits and sleeping. For a separate world, call `Simulate` on the scene’s own `PhysicsScene2D`. Physics steps in a Lens run without the Unity job scheduler. Split very large manual steps. The runtime bounds a call to 512 substeps.
 - `GetShapeHash` is useful as a change detector within one runtime. Its numeric value can differ from Unity’s. Mesh, composite and effectors can still produce different contact order, especially when several fixtures overlap.
 
 ## Compare a cast

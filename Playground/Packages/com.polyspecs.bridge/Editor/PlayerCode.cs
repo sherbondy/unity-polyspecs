@@ -48,12 +48,67 @@ namespace PolySpecs.Editor
 
         // Keep callback and export builds aligned. Leave Editor assemblies
         // and the project's PlayerSettings untouched.
-        internal static string[] PlayerDefines()=>new[]{"POLYSPECS","POLYSPECS_STANDALONE"};
+        internal static string[] PlayerDefines(bool profileFrames)=>profileFrames
+            ?new[]{"POLYSPECS","POLYSPECS_STANDALONE","ENABLE_PROFILER"}
+            :new[]{"POLYSPECS","POLYSPECS_STANDALONE"};
+
+        // A player compile can fail even in a clean Editor project. Unity
+        // reports some C# errors only to the console. Collect bounded source
+        // locations during this compile and never persist the full log.
+        internal sealed class PlayerDiagnostics
+        {
+            static readonly System.Text.RegularExpressions.Regex Location=new System.Text.RegularExpressions.Regex(
+                @"(?:^|[/\\\s])((?:Assets|Packages|Library[/\\]PackageCache)[/\\][^\n\r<>:*?""|]{1,384}?\.cs)\((\d{1,9}),(\d{1,9})\)\s*:\s*error (CS\d{4,6})\b",
+                System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+            readonly List<string> errors=new List<string>();
+            internal void Receive(string message,string stack,UnityEngine.LogType level)
+            {
+                if(string.IsNullOrEmpty(message)||level!=UnityEngine.LogType.Error&&level!=UnityEngine.LogType.Exception)return;
+                lock(errors){
+                    if(errors.Count>=5)return;
+                    var value=message.Length>32768?message.Substring(0,32768):message;
+                    foreach(System.Text.RegularExpressions.Match m in Location.Matches(value)){
+                        var g=m.Groups;
+                        var path=g[1].Value.Replace('\\','/');
+                        if(path.Contains("/../")||path.Contains("\t"))continue;
+                        var entry=g[4].Value+" "+path+"("+g[2].Value+","+g[3].Value+")";
+                        if(!errors.Contains(entry))errors.Add(entry);
+                        if(errors.Count>=5)break;
+                    }
+                }
+            }
+            internal string Summary()
+            {
+                lock(errors)return string.Join(", ",errors);
+            }
+        }
+
+        static void CompilePlayer(BuildTarget target,BuildTargetGroup group,string[] defines,string dir)
+        {
+            var diagnostics=new PlayerDiagnostics();
+            UnityEngine.Application.logMessageReceivedThreaded+=diagnostics.Receive;
+            try{
+                var result=PlayerBuildInterface.CompilePlayerScripts(new ScriptCompilationSettings {
+                    target=target,group=group,options=ScriptCompilationOptions.None,extraScriptingDefines=defines
+                },dir);
+                if(result.assemblies!=null&&result.assemblies.Count!=0)return;
+                throw new InvalidOperationException("Unity did not produce player assemblies for "+target+". Inspect the player compiler errors.");
+            }
+            catch(Exception error){
+                var summary=diagnostics.Summary();
+                if(summary.Length==0)throw;
+                throw new InvalidOperationException("Unity failed to compile for "+target+". "+summary+
+                    ". Check the Unity Console for details and keep Editor-only APIs out of player assemblies.",error);
+            }
+            finally{
+                UnityEngine.Application.logMessageReceivedThreaded-=diagnostics.Receive;
+            }
+        }
 
         // Unity unloads this static cache on script reload. Switching build
         // targets, changing defines or replacing script assemblies invalidates
         // the key. Unity owns the incremental compiler cache under Library.
-        internal void PreparePlayerCode(ScriptTarget choice)
+        internal void PreparePlayerCode(ScriptTarget choice,bool profileFrames)
         {
             var sources = scripts.Where(a=>sourceNames.Contains(a.GetName().Name)).OrderBy(a=>a.FullName,StringComparer.Ordinal).ToArray();
             var target=ManagedTarget(choice,EditorUserBuildSettings.activeBuildTarget);
@@ -61,7 +116,7 @@ namespace PolySpecs.Editor
             if(playerModules.Count==0)return;
             var group = BuildPipeline.GetBuildTargetGroup(target);
             var named = UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(group);
-            var defines=PlayerDefines();
+            var defines=PlayerDefines(profileFrames);
             var key=target+":"+string.Join(";",defines)+":"+PlayerSettings.GetScriptingDefineSymbols(named)+":"+
                 string.Join(";",playerModules.OrderBy(n=>n,StringComparer.Ordinal)) + ":" +
                 string.Join(";",sources.Select(a=>a.GetName().Name+"="+a.ManifestModule.ModuleVersionId.ToString("N")));
@@ -71,11 +126,7 @@ namespace PolySpecs.Editor
                 Directory.CreateDirectory(dir);
                 try
                 {
-                    var result = PlayerBuildInterface.CompilePlayerScripts(new ScriptCompilationSettings {
-                        target=target, group=group, options=ScriptCompilationOptions.None, extraScriptingDefines=defines
-                    },dir);
-                    if (result.assemblies==null || result.assemblies.Count==0)
-                        throw new InvalidOperationException("Unity did not produce player assemblies for "+target+". Inspect the player compiler errors.");
+                    CompilePlayer(target,group,defines,dir);
                     // Some package assemblies first become reachable while
                     // capturing a scene, nested prefab or ScriptableObject.
                     // Retain the current player bytes in memory for those

@@ -23,12 +23,12 @@ function polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players,inter
     }
     function fire(a,phase,time=clock()){
         if(phase===3){
-            a.performedFrame=frame();
+            a.performedFrame=frame();a.performedDynamic=S.time.frameCount;
             // Snapshot the event before a callback disables or resets
             // its own action and releases the driving binding.
             if(a.monitor){a.monitor.entry=a.driving}
         }
-        if(a.enabled&&a.phase===3&&phase!==3)a.completedFrame=frame();
+        if(a.enabled&&a.phase===3&&phase!==3){a.completedFrame=frame();a.completedDynamic=S.time.frameCount}
         a.phase=phase;
         a.eventSuppressed=!!S.actions?.events?.suppressed(a.activeControl);
         if(a.eventSuppressed)return a.enabled;
@@ -89,6 +89,7 @@ function polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players,inter
         if(next!==a.pressed){
             a.pressed=next;
             a[next?'pressFrame':'releaseFrame']=frame();
+            a[next?'pressDynamic':'releaseDynamic']=S.time.frameCount;
         }
     }
     function button(a,size,p,point){
@@ -233,7 +234,11 @@ function polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players,inter
         const s=pipeline.sample(a),c=s.used;
         // Queued events have already run one phase step per state. The
         // synthetic pulse is only for a host snapshot with both edge flags.
-        if(c&&!c.sourceDevice&&!c.eventDriven&&!s.strength&&c.down===frame()&&c.up===frame()&&!s.entry.composite){
+        // Other devices can step this action again within the same update.
+        // The host supplied only one pulse, shared by all listening actions.
+        if(c&&!c.sourceDevice&&!c.eventDriven&&!s.strength&&c.down===frame()&&c.up===frame()&&
+            !s.entry.composite&&a.pulseStep!==frame()){
+            a.pulseStep=frame();
             advance(a,{...s,strength:1,raw:1,value:1});
             if(!a.enabled)return;
         }

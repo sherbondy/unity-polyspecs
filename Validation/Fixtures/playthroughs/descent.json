@@ -1,0 +1,189 @@
+{
+  "file": "Assets/UnityTechnologies/Playground/Examples/Lander/Lander.unity",
+  "clock": [
+    28.15257774234694,
+    28.15
+  ],
+  "rows": [
+    {
+      "scene": "Lander",
+      "frame": 5,
+      "step": 0,
+      "score": 0,
+      "other": 0,
+      "win": 0,
+      "loss": 0,
+      "coins": 0,
+      "items": 0,
+      "bullets": 0,
+      "poses": [
+        1.0,
+        -5.96999979019165,
+        -1.3029999732971191,
+        9.83684032007659e-08
+      ]
+    },
+    {
+      "scene": "Lander",
+      "frame": 10,
+      "step": 1,
+      "score": 0,
+      "other": 0,
+      "win": 0,
+      "loss": 0,
+      "coins": 0,
+      "items": 0,
+      "bullets": 0,
+      "poses": [
+        1.0,
+        -5.96999979019165,
+        -1.2830346822738647,
+        2.3301372209516558e-07
+      ]
+    },
+    {
+      "scene": "Lander",
+      "frame": 17,
+      "step": 2,
+      "score": 0,
+      "other": 0,
+      "win": 0,
+      "loss": 0,
+      "coins": 0,
+      "items": 0,
+      "bullets": 0,
+      "poses": [
+        1.0,
+        -5.958019733428955,
+        -1.1814874410629272,
+        -4.8916015625
+      ]
+    },
+    {
+      "scene": "Lander",
+      "frame": 113,
+      "step": 3,
+      "score": 0,
+      "other": 0,
+      "win": 0,
+      "loss": 0,
+      "coins": 0,
+      "items": 0,
+      "bullets": 0,
+      "poses": [
+        1.0,
+        -1.7402111291885376,
+        1.0822503566741943,
+        -30.5089111328125
+      ]
+    },
+    {
+      "scene": "Lander",
+      "frame": 209,
+      "step": 4,
+      "score": 0,
+      "other": 0,
+      "win": 0,
+      "loss": 0,
+      "coins": 0,
+      "items": 0,
+      "bullets": 0,
+      "poses": [
+        1.0,
+        4.046319961547852,
+        3.059756278991699,
+        -30.5562744140625
+      ]
+    },
+    {
+      "scene": "Lander",
+      "frame": 220,
+      "step": 5,
+      "score": 0,
+      "other": 0,
+      "win": 0,
+      "loss": 0,
+      "coins": 0,
+      "items": 0,
+      "bullets": 0,
+      "poses": [
+        1.0,
+        4.676053047180176,
+        3.3022522926330566,
+        -18.39739990234375
+      ]
+    },
+    {
+      "scene": "Lander",
+      "frame": 226,
+      "step": 6,
+      "score": 0,
+      "other": 0,
+      "win": 0,
+      "loss": 0,
+      "coins": 0,
+      "items": 0,
+      "bullets": 0,
+      "poses": [
+        1.0,
+        4.960306644439697,
+        3.455010175704956,
+        -6.78204345703125
+      ]
+    },
+    {
+      "scene": "Lander",
+      "frame": 230,
+      "step": 7,
+      "score": 0,
+      "other": 0,
+      "win": 0,
+      "loss": 0,
+      "coins": 0,
+      "items": 0,
+      "bullets": 0,
+      "poses": [
+        1.0,
+        5.11732292175293,
+        3.566671133041382,
+        -2.5899658203125
+      ]
+    },
+    {
+      "scene": "Lander",
+      "frame": 298,
+      "step": 8,
+      "score": 0,
+      "other": 0,
+      "win": 1,
+      "loss": 0,
+      "coins": 0,
+      "items": 0,
+      "bullets": 0,
+      "poses": [
+        1.0,
+        5.644155025482178,
+        1.6415958404541016,
+        3.588973777368665e-05
+      ]
+    },
+    {
+      "scene": "Lander",
+      "frame": 302,
+      "step": 9,
+      "score": 0,
+      "other": 0,
+      "win": 1,
+      "loss": 0,
+      "coins": 0,
+      "items": 0,
+      "bullets": 0,
+      "poses": [
+        1.0,
+        5.644155025482178,
+        1.6415987014770508,
+        1.0312541235180106e-05
+      ]
+    }
+  ]
+}

@@ -77,7 +77,9 @@ namespace PolySpecs.Editor
         /// <summary>Reserve the left hand for movement throughout the game.</summary>
         Movement,
         /// <summary>Use one pinch for steering, acceleration and braking. The other hand can point or click.</summary>
-        Driving
+        Driving,
+        /// <summary>Two captured sticks for WASD and arrow keys, or both sticks of one gamepad.</summary>
+        DualStick
     }
 
     /// <summary>Build policy. The deployment limit cannot be raised by a profile.</summary>
@@ -129,7 +131,7 @@ namespace PolySpecs.Editor
         public string[] additionalScenes=Array.Empty<string>();
         /// <summary>Include SPECS keyboard support in a private player. Only for non-sensitive development text.</summary>
         public bool liveTextInput;
-        /// <summary>Show delivery rate, bridge tick time and script work in a private standalone preview.</summary>
+        /// <summary>Define ENABLE_PROFILER for player source and show delivery rate, tick time and script work in a private standalone preview.</summary>
         public bool profileFrames;
         /// <summary>Log consecutive wall time and bridge durations for Tools~/frame-times.mjs without adding a display overlay.</summary>
         public bool recordFrameIntervals;

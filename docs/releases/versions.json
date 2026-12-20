@@ -271,9 +271,14 @@
   },
   "0.55.0": {
     "title": "Touch controls, stylus input and device checks",
-    "source": "d9ba57e3f787c4b79ffc2434da1477236fdde5e7"
+    "source": "d9ba57e3f787c4b79ffc2434da1477236fdde5e7",
+    "archive": "88ce4ef1c0d943d40d1482d95ff70d67a888d81e"
   },
   "0.56.0": {
-    "title": "Vehicle physics, shared input and split cameras"
+    "title": "Vehicle physics, shared input and split cameras",
+    "source": "88ce4ef1c0d943d40d1482d95ff70d67a888d81e"
+  },
+  "0.57.0": {
+    "title": "Two-player games and input timing"
   }
 }

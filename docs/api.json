@@ -331,6 +331,12 @@
           "signature": "bool pointerOnly"
         },
         {
+          "name": "transparentScreen",
+          "kind": "Field",
+          "signature": "bool transparentScreen",
+          "tip": "Blend the game surface over the room. Set a solid-color camera background with alpha zero for a transparent overlay."
+        },
+        {
           "name": "widthMeters",
           "kind": "Field",
           "signature": "float widthMeters",
@@ -794,6 +800,11 @@
           "signature": "int apiUsageFrame"
         },
         {
+          "name": "assetBundleManifestPath",
+          "kind": "Field",
+          "signature": "string assetBundleManifestPath"
+        },
+        {
           "name": "audioEncoding",
           "kind": "Field",
           "signature": "AudioEncoding audioEncoding"
@@ -834,9 +845,19 @@
           "signature": "string extension"
         },
         {
+          "name": "fallbackFontPaths",
+          "kind": "Field",
+          "signature": "string[] fallbackFontPaths"
+        },
+        {
           "name": "fitTextures",
           "kind": "Field",
           "signature": "bool fitTextures"
+        },
+        {
+          "name": "frameTestSeconds",
+          "kind": "Field",
+          "signature": "int frameTestSeconds"
         },
         {
           "name": "gameView",
@@ -919,6 +940,11 @@
           "signature": "PlayerProfile playerProfile"
         },
         {
+          "name": "preparedPlayer",
+          "kind": "Field",
+          "signature": "PreparedPlayer preparedPlayer"
+        },
+        {
           "name": "profileFrames",
           "kind": "Field",
           "signature": "bool profileFrames"
@@ -967,6 +993,11 @@
           "name": "textureLimit",
           "kind": "Field",
           "signature": "int textureLimit"
+        },
+        {
+          "name": "transparentScreen",
+          "kind": "Field",
+          "signature": "bool transparentScreen"
         },
         {
           "name": "version",
@@ -1178,6 +1209,11 @@
           "signature": "string pluginSha256"
         },
         {
+          "name": "preparedSceneCount",
+          "kind": "Field",
+          "signature": "int preparedSceneCount"
+        },
+        {
           "name": "rendererFeatures",
           "kind": "Field",
           "signature": "readonly List<string> rendererFeatures"
@@ -1299,6 +1335,11 @@
           "name": "Inspect",
           "kind": "Method",
           "signature": "static BuildReport Inspect(string file, BuildOptions options)"
+        },
+        {
+          "name": "PreparePlayer",
+          "kind": "Method",
+          "signature": "static PreparedPlayer PreparePlayer(IEnumerable<string> scenePaths, BuildOptions options = null)"
         }
       ]
     },
@@ -1531,6 +1572,41 @@
     {
       "assembly": "PolySpecs.Editor",
       "ns": "PolySpecs.Editor",
+      "name": "PreparedPlayer",
+      "family": "class",
+      "interfaces": [
+        "IDisposable"
+      ],
+      "members": [
+        {
+          "name": "Dispose",
+          "kind": "Method",
+          "signature": "void Dispose()"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Editor",
+      "ns": "PolySpecs.Editor",
+      "name": "SceneScriptMigration",
+      "family": "static class",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Inspect",
+          "kind": "Method",
+          "signature": "static string[] Inspect(string scenePath)"
+        },
+        {
+          "name": "WriteCopy",
+          "kind": "Method",
+          "signature": "static string[] WriteCopy(string scenePath, string destination)"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Editor",
+      "ns": "PolySpecs.Editor",
       "name": "ScreenControls",
       "family": "enum",
       "interfaces": [],
@@ -1544,6 +1620,11 @@
           "name": "Driving",
           "kind": "Value",
           "signature": "Driving = 3"
+        },
+        {
+          "name": "DualStick",
+          "kind": "Value",
+          "signature": "DualStick = 4"
         },
         {
           "name": "Movement",
@@ -4734,6 +4815,66 @@
     {
       "assembly": "PolySpecs.Arcade",
       "ns": "PolySpecs.Arcade",
+      "name": "Phrasebook",
+      "family": "class",
+      "baseType": "MonoBehaviour",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Drafts",
+          "kind": "Property",
+          "signature": "int Drafts { get; }"
+        },
+        {
+          "name": "Edits",
+          "kind": "Property",
+          "signature": "int Edits { get; }"
+        },
+        {
+          "name": "Stage",
+          "kind": "Property",
+          "signature": "int Stage { get; }"
+        },
+        {
+          "name": "Submit",
+          "kind": "Method",
+          "signature": "void Submit()"
+        },
+        {
+          "name": "entry",
+          "kind": "Field",
+          "signature": "InputField entry"
+        },
+        {
+          "name": "goal",
+          "kind": "Field",
+          "signature": "Text goal"
+        },
+        {
+          "name": "hint",
+          "kind": "Field",
+          "signature": "Text hint"
+        },
+        {
+          "name": "next",
+          "kind": "Field",
+          "signature": "Text next"
+        },
+        {
+          "name": "panel",
+          "kind": "Field",
+          "signature": "UIDocument panel"
+        },
+        {
+          "name": "send",
+          "kind": "Field",
+          "signature": "Button send"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Arcade",
+      "ns": "PolySpecs.Arcade",
       "name": "PocketRail",
       "family": "class",
       "baseType": "MonoBehaviour",
@@ -6258,6 +6399,11 @@
           "name": "PhotoJournal",
           "kind": "Method",
           "signature": "static string PhotoJournal()"
+        },
+        {
+          "name": "PhrasebookScene",
+          "kind": "Method",
+          "signature": "static string PhrasebookScene(bool toolkit)"
         },
         {
           "name": "Port",

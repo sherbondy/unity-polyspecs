@@ -1,0 +1,36 @@
+.game-lab .ar-head{line-height:1.4}
+.gl-fields,.gl-readings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px}
+.gl-fields{margin:16px 0}
+.gl-fields label{font-size:13px;color:var(--dim)}
+.gl-fields select{display:block;width:100%;max-width:100%;margin-top:4px;min-height:42px;
+    border:1px solid #536078;color:white;background:#20283a;border-radius:8px;padding:8px;font:550 14px/1.4 var(--font)}
+.gl-legend,.gl-links{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--dim)}
+.gl-legend span:nth-child(1){color:#9fd3ff}
+.gl-legend span:nth-child(2),.game-lab .gl-links a{color:var(--beam)}
+.gl-legend span:last-child,.gl-links a{margin-left:auto}
+.game-lab .gl-map{background:#0d1220;width:100%;height:auto;display:block;border-radius:10px;margin:10px 0 0}
+.gl-grid{stroke:#222e45;stroke-width:1}
+.gl-path{fill:none;stroke:#9fd3ff;stroke-width:2.5}
+.gl-path.poses{stroke:var(--beam);stroke-width:1.75;stroke-dasharray:4 4}
+.gl-dot{fill:#0d1220;stroke:#9fd3ff;stroke-width:1.5}
+.gl-gem{fill:var(--beam)}
+.gl-here.gl-dot{stroke-width:3}
+.gl-here.gl-gem{stroke:#0d1220;stroke-width:1.5}
+.gl-scrub{display:grid;grid-template-columns:44px 1fr 44px;gap:13px;margin:14px 0}
+.game-lab .gl-scrub button{font-size:19px}
+.gl-scrub button:disabled{opacity:.45;cursor:default}
+.gl-scrub input{accent-color:var(--beam);min-width:0;width:100%;cursor:pointer}
+.gl-readings{font-size:14px;margin:15px 0}
+.game-lab .gl-readings strong{color:#ffbc9f}
+.game-lab .gl-readings strong[data-match=true]{color:var(--ok)}
+.gl-readings :nth-child(even){text-align:right}
+.gl-readings :nth-child(n+3),.gl-links{color:var(--dim)}
+.gl-links{padding-top:12px;border-top:1px solid #333d55}
+.gl-links a{text-underline-offset:.24em}
+@container (max-width:440px){
+    .gl-readings{grid-template-columns:1fr}
+    .gl-readings :nth-child(even){text-align:left}
+    .gl-legend span:last-child,.gl-links a{margin-left:0}
+    .gl-fields{gap:8px}
+    .gl-fields select{font-size:13px}
+}

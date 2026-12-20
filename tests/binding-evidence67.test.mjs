@@ -3,14 +3,19 @@ import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-test('the Unity 6.7 method inventory uses signed replays from all eight profiles, independently of the 6.2 profile',()=>{
+test('the Unity 6.7 method inventory uses signed replays from all ten profiles, independently of the 6.2 profile',()=>{
     execFileSync('python3',['-B','tools/binding-evidence67.py']);
     const raw=readFileSync('Validation/bindings67.json','utf8');
     assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
     const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
-    assert.equal(Object.keys(latest.programs).length,258);
+    assert.equal(Object.keys(latest.programs).length,265);
     assert.equal(latest.inputs.SampleLab.unity,'6000.7.1f1');
     assert.equal(latest.inputs.Catalog.unity,'6000.7.1f1');
+    // The collector requires compilation of every source assembly. The
+    // public record retains the verified counts and omits the source list.
+    for(const [profile,assemblies,compiled] of [['Playroom',252,28],['Paddle',253,29]]){
+        assert.deepEqual(latest.inputs[profile],{unity:'6000.7.1f1',target:'StandaloneOSX',assemblies,compiled});
+    }
     const addresses=latest.bindingUsage['AddressableAssets.Addressables'];
     for(const member of ['LoadAssetsAsync','LoadResourceLocationsAsync','LoadAssetAsync','InitializeAsync','GetDownloadSizeAsync'])
         assert.ok(addresses.members[member][2]>0,member);
@@ -42,7 +47,7 @@ test('the Unity 6.7 method inventory uses signed replays from all eight profiles
     assert.deepEqual(previous.bindingUsage[name].totals,[85,85,85]);
     assert.deepEqual(latest.bindingUsage['InputSystem.UI.ExtendedPointerEventData'].members.get_uiToolkitPointerId,[1,1,1]);
     assert(latest.bindingUsage.Vector3.totals[2]<latest.bindingUsage.Vector3.totals[0]);
-    for(const label of ['pointerowners','protocol','shelf','stockroom','landfall','lookout','lifeline','playback','recorder','reel','projector','contact','digitizer','windows','sky','axle','crew','drive','magnets','cameras00','cameras19','transport-requests','ui-selection','cockpit','interactionqueue']){
+    for(const label of ['stars','barrage','pitch','descent','merchant','labyrinth','matchroom','pointerowners','protocol','shelf','stockroom','landfall','lookout','lifeline','playback','recorder','reel','projector','contact','digitizer','windows','sky','axle','crew','drive','magnets','cameras00','cameras19','transport-requests','ui-selection','cockpit','interactionqueue']){
         const proof=JSON.parse(readFileSync('Validation/simulator/'+label+'.json'));
         assert.equal(latest.programs[label].packageSha256,proof.packageSha256);
     }

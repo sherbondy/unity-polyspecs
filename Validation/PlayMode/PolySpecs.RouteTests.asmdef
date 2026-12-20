@@ -1,0 +1,11 @@
+{
+  "name": "PolySpecs.RouteTests",
+  "references": [
+    "Unity.InputSystem",
+    "Unity.InputSystem.TestFramework"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

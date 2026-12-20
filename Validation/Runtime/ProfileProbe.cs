@@ -1,6 +1,3 @@
-// Keep the two conditional Profiler calls in this measurement assembly
-// even when Unity compiles the non-development player.
-#define ENABLE_PROFILER
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -142,7 +139,7 @@ namespace PolySpecs.Measurements
                 Profiler.EndSample();
             }
             if(phase!=0||rendered<5)return;
-            Check(Time.captureFramerate==25 && Mathf.Abs(Time.unscaledDeltaTime-.04f)<.00001f);
+            Check(Time.captureFramerate==25 && Mathf.Abs(Time.deltaTime-.04f)<.00001f);
             Time.captureFramerate=0;
             Check(Time.timeAsDouble>=0 && Time.fixedUnscaledTimeAsDouble>=0 && Time.renderedFrameCount>0);
             Check(Time.smoothDeltaTime>0 && Time.realtimeSinceStartupAsDouble>=0);

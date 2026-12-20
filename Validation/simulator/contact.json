@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.contact",
-  "packageSha256": "be9b71dff43e79257a5ef763433144899b0dfec08c00713ffabdb3c43a91819f",
-  "scriptSha256": "4a02abd8e9315d8ea64d7282b0b1cb6b37946b750d04b2f37821394a72aa4e9a",
-  "packageBytes": 3630813,
+  "packageSha256": "ddd52339846588c46f07a449684a7ba9f1730d3cf90a045c750dd29377f9c703",
+  "scriptSha256": "73d4c17f28e5953d4ef3006933361f8887f4fc888a759317ff4ce14db191858a",
+  "packageBytes": 3637996,
   "signatureVerified": true,
   "meshCount": 24,
   "triangles": 1220,
@@ -47,7 +47,7 @@
     "Contact | 31 checks, 39 measurements PASS"
   ],
   "usage": {
-    "id": "9a98be71fe0a907afc0d4d07435b9db42864c0820075fa3888a0de7129092a1f",
+    "id": "3a212c4d1dfbbcaa3934dc02141c4c04f0e350cbd6b8c5ee82df82aa65cf2acc",
     "slots": 1155,
     "methods": 1018,
     "bits": "//////l/7v/////B//////////f///9///z//38AAP6////3n//////+//P///99/viDHf/P////fxAA/P//d3j8/Oned/8AAADg/99zBwDwPzi4/wAA9P8HAABAwLwPAAD4BwD8bwIAYHoMBJEBACAAlAEAAAAAAAAAIACAAQEAAAAAAGD/3wAAAgAAAAAA+P/1//////////v/8P/87+/+/5////9/vvjR/////wAAAMDfd/vv/t3t4fj/wXsAAH+hT77DIO576P8AAAD4BAAAAPDv5Meu/6cAAAAwAIDvAwDeEQAAAAAA/ICD4JwDAACAAACgAAYAAAAAICAAAAAAAAAAAAAAAAAA4H/28hA=",
@@ -66,32 +66,32 @@
     {
       "scene": "Menu",
       "intervals": 60,
-      "ms": 2042.35,
-      "p95": 36.862
+      "ms": 2032.096,
+      "p95": 37.457
     },
     {
       "scene": "Drawing",
       "intervals": 72,
-      "ms": 2396.035,
-      "p95": 36.201
+      "ms": 2385.297,
+      "p95": 35.476
     },
     {
       "scene": "Rolling",
       "intervals": 120,
-      "ms": 4011.644,
-      "p95": 35.516
+      "ms": 4046.322,
+      "p95": 43.647
     },
     {
       "scene": "Swiping",
-      "intervals": 103,
-      "ms": 3457.707,
-      "p95": 36.088
+      "intervals": 102,
+      "ms": 3395.479,
+      "p95": 35.924
     },
     {
       "scene": "Tapping",
-      "intervals": 128,
-      "ms": 4277.09,
-      "p95": 36.806
+      "intervals": 117,
+      "ms": 3933.732,
+      "p95": 35.222
     }
   ],
   "comparison": {

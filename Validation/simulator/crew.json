@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.crew",
-  "packageSha256": "cb006cf9d810f78f5654df58c872df2c3b25ed19835dd95ad5500353f1c0245d",
-  "scriptSha256": "da63ccb60818d0f4856696039ff03625c652ff420d590fc3bd5e1faee83c4c8e",
-  "packageBytes": 3556997,
+  "packageSha256": "391aae5a332be8caa8db562de3c5eb83b090659077a4f48f4fb03bc21ce92fd6",
+  "scriptSha256": "efc4e3938afef865a5373f3db83531c792301264ae755b5dffdd910fa10c8ad6",
+  "packageBytes": 3565148,
   "signatureVerified": true,
   "meshCount": 5,
   "triangles": 1950,
@@ -32,7 +32,7 @@
     "Crew | 84 checks, 106 measurements, two controllers, a mouse and keyboard, split HUD PASS"
   ],
   "usage": {
-    "id": "6160a4d40d17a3365adc0a02b0753cab769523ac1e1b794740747034dd9919ac",
+    "id": "5f10aa7c0043cfcafb8d164f59a6e6fcd733c8b3662ff0112aae6b58ff557307",
     "slots": 1157,
     "methods": 960,
     "bits": "v//9////A///////7///7+f//8//////9/8//////f//L/j4+dPe//7A/P+DP7j/IQBI//8P9Lr4BwD8f//fOzL835/ggT80P/7/wh+AOwAAAAAAAAAAAAAAAACABgAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYP//////3/2/P///9//u/92///8X+uQ7DOK+h/b/Tn7s6f//P875/wH/13n4/+cPYP7x/wAP4D8AAACwBwAAAAAAAAAAgDwAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
