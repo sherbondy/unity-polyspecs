@@ -9,7 +9,7 @@ public sealed class LifelineTrial : MonoBehaviour
     public string route = "Collect";
     public bool complete;
     public int checks, count;
-    public string failure;
+    [System.NonSerialized] public string failure;
     public float[] samples = new float[256];
     int score, calls, stopped, until, during, expired;
 

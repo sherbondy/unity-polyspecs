@@ -16,6 +16,24 @@ namespace PolySpecs.Editor
         {
             internal readonly List<(object item,int parent,string field,string path)> entries=new List<(object,int,string,string)>();
             internal int current=-1;
+            readonly UnityEditor.SerializedObject host;
+            internal ManagedGraph(UnityEditor.SerializedObject host)=>this.host=host;
+
+            // A newly created component may still expose null in the Editor.
+            // Unity's player deserializes serialized strings and collection
+            // storage as empty. Ask the field schema, including for list items
+            // and managed records. Preserve null object and graph references.
+            internal JToken NullField(string path)
+            {
+                if(host!=null&&!string.IsNullOrEmpty(path)){
+                    using var value=host.FindProperty(Property(path));
+                    if(value!=null){
+                        if(value.propertyType==UnityEditor.SerializedPropertyType.String)return new JValue(string.Empty);
+                        if(value.isArray&&value.arraySize==0)return new JArray();
+                    }
+                }
+                return JValue.CreateNull();
+            }
 
             // Keep one path segment per link. A chain of N nodes must not
             // retain N full property paths. Only persistent events actually

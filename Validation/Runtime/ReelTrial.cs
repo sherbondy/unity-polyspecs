@@ -10,7 +10,7 @@ public sealed class ReelTrial : MonoBehaviour
     public VideoClip pattern, tone;
     public Renderer panel;
     public AudioSource speaker;
-    public string failure;
+    [System.NonSerialized] public string failure;
     public bool complete;
     public int count, checks, phase;
     public float[] samples = new float[200];

@@ -29,22 +29,25 @@ namespace PolySpecs.Editor
             }
             var fields=type.GetFields(BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance)
                 .Where(f=>type!=typeof(Color32)||f.IsPublic).OrderBy(UnsafeUtility.GetFieldOffset);
-            int next=0;
+            int next=0;bool overlap=false;
             var items=new System.Collections.Generic.List<string>();
             foreach(var field in fields){
                 int offset=UnsafeUtility.GetFieldOffset(field);
-                if(offset<next)throw new NotSupportedException("Overlapping pixel data fields in "+type);
+                if(offset<next){
+                    if(!type.IsExplicitLayout)throw new NotSupportedException("Overlapping pixel data fields in "+type);
+                    overlap=true;
+                }
                 // A blittable struct can still hold a raw pointer. Reject
                 // unsupported elements before passing them to SizeOf, which
                 // asserts in the Editor for non-value types.
                 var element=field.FieldType==typeof(IntPtr)&&field.Name=="m_NativePtr"&&
                     type.Namespace=="UnityEngine.XR.ARSubsystems"?Quote("XRNativePtr"):StorageLayout(field.FieldType);
-                next=offset+UnsafeUtility.SizeOf(field.FieldType);
+                next=Math.Max(next,offset+UnsafeUtility.SizeOf(field.FieldType));
                 items.Add("["+Quote(ARField(type,field.Name))+","+offset+","+element+"]");
             }
             // A CLR fixed buffer declares one field for its first element and
             // reserves the remaining bytes via StructLayout.Size.
-            bool inline=type.IsDefined(typeof(System.Runtime.CompilerServices.UnsafeValueTypeAttribute),false)||
+            bool inline=overlap||type.IsDefined(typeof(System.Runtime.CompilerServices.UnsafeValueTypeAttribute),false)||
                 items.Count==0&&type.StructLayoutAttribute?.Size>0;
             return "["+UnsafeUtility.SizeOf(type)+","+Quote(TypeKey(type))+",["+string.Join(",",items)+"]"+(inline?",true":"")+"]";
         }

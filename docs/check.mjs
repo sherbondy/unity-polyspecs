@@ -272,9 +272,15 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/games/" aria-label="Try two-handed games and compare playthroughs"'));
+    assert(get('/index.html').includes('href="/games/" aria-label="Compare seven levels in Unity and the Simulator"'));
     const games=get('/games/index.html');
     assert(games.includes('data-game-lab')&&games.includes('data-game-json'));
+    assert(games.includes('data-reference')&&games.includes('data-accuracy'));
+    for(const source of ['scene-order','simulator/sequence','simulator/hierarchy','simulator/duration',
+        'simulator/bodies-native','simulator/bodies-script','simulator/relay']){
+        const path=source.split('/').at(-1);
+        assert.deepEqual(json('/reports/'+path+'.json'),JSON.parse(readFileSync('Validation/'+source+'.json')));
+    }
     assert(games.includes('Ticks to first point')&&games.includes('Foosball'));
     for(const id of ['stars','barrage','pitch','merchant','descent','labyrinth','matchroom']){
         assert(games.includes('/reports/'+id+'.json'));

@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cameras12",
-  "packageSha256": "a1d46f8940b3a8be4125fa781b07a0adb6cb55837c366ca6be302bdc8a94d21f",
-  "scriptSha256": "1b2996558014ac176021c35cd805c468b9649a9d20f3434ab32270505912ffd2",
-  "packageBytes": 3729015,
+  "packageSha256": "4ecbf81566c2e1d83623d4baa53f8a002de7b7da333201579388d7eb17ad0148",
+  "scriptSha256": "dc88d13b2c9af1b5f568484af94c6f280400815b0d7339302b35a47f3bdabf19",
+  "packageBytes": 3738987,
   "signatureVerified": true,
   "meshCount": 6,
   "triangles": 1190,
@@ -14,10 +14,11 @@
   "nativeBytes": 2543608,
   "objects": 37,
   "scripts": 14,
-  "methods": 999,
+  "methods": 1001,
   "diagnostics": [
     "PS146",
     "PS422",
+    "PS443",
     "PS180",
     "PS340",
     "PS329",
@@ -26,19 +27,19 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "MixingCamera ready | 37 objects | 4 meshes | 999 methods | NDK | PhysX 4.1.2 | 11 runtime objects",
+    "MixingCamera ready | 37 objects | 4 meshes | 1001 methods | NDK | PhysX 4.1.2 | 11 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 48 objects",
     "Course | 60 frames captured"
   ],
   "usage": {
-    "id": "d94a355314d050e30bb5b87dc32ac1d5705674369ab99d7731b4e67e6ee5969e",
+    "id": "682b0b1675f01ec940bec302457f95a4f2f9fcb027eaeb3f171fa2f01dec30c4",
     "slots": 1209,
-    "methods": 999,
-    "bits": "v//9/w//////f/6B////v//83/zF////f/z/P/v/Dh8/f3p6PQDwP/KH9z9UANDL/wf4///4BwD8/XD3H7//yM8C3+8PMMj/T+/H/1/mgA4AAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPb+HmC7l99V/zz/2P+9/1e4f17QZ76HQdznedh/pz/u6fP/f/7Pd/+A/3PHDf7/Cf7xf/B/AAAAAAAAHgAAAAAAAAAAAAAAgDwAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "methods": 1001,
+    "bits": "v//9/w//////f/6B////v//83/zF/////8f/P/v/Dh8/f3p6PQDwP/KH9z9UANDL/wf4///4BwD8/XD3H7//yM8C3+8PMMj/T+/H/1/mgA4AAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPb+HmB2Xn5X/fPOZ//3/l9x+ntBn/keBnGfJ+z/nf64p8////k/3/0D/s8dN/j/J/jH/8H/AQAAAAAAeAAAAAAAAAAAAAAAAPIAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
     "siteDeclarations": 1209,
     "reached": 455,
-    "emittedMethods": 999,
+    "emittedMethods": 1001,
     "entered": 304,
     "enteredPublicDeclarations": 133
   },
@@ -204,20 +205,20 @@
               1,
               1
             ],
-            "lens": 60.10209274291992,
+            "lens": 60.10208511352539,
             "near": 0.30000001192092896,
             "far": 1000,
             "aspect": 1.33333337,
             "position": {
-              "x": 4.865524768829346,
+              "x": 4.865527153015137,
               "y": 1.9946736097335815,
-              "z": 14.075109481811523
+              "z": 14.07510757446289
             },
             "rotation": {
-              "x": -0.03327563405036926,
-              "y": 0.9155033230781555,
-              "z": -0.07744115591049194,
-              "w": -0.3933819532394409
+              "x": -0.033275753259658813,
+              "y": 0.9155030250549316,
+              "z": -0.07744129747152328,
+              "w": -0.39338263869285583
             }
           }
         ],
@@ -226,7 +227,7 @@
           "height": 768,
           "min": 33.333333333333336,
           "max": 224.33333333333334,
-          "light": 15714.000000000002,
+          "light": 15713.66666666667,
           "opaque": 144
         }
       },
@@ -244,20 +245,20 @@
               1,
               1
             ],
-            "lens": 60.04463577270508,
+            "lens": 60.04464340209961,
             "near": 0.30000001192092896,
             "far": 1000,
             "aspect": 1.33333337,
             "position": {
-              "x": 4.8671698570251465,
+              "x": 4.867171287536621,
               "y": 1.9988903999328613,
-              "z": 14.07667064666748
+              "z": 14.076671600341797
             },
             "rotation": {
-              "x": -0.034466903656721115,
-              "y": 0.9152340292930603,
-              "z": -0.08019565045833588,
-              "w": -0.39335405826568604
+              "x": -0.03446689620614052,
+              "y": 0.9152339696884155,
+              "z": -0.08019556105136871,
+              "w": -0.39335429668426514
             }
           }
         ],
@@ -277,9 +278,9 @@
       "matched": 3,
       "peaks": {
         "metres": 0.0007405466825337852,
-        "degrees": 0.034705067542415736,
+        "degrees": 0.034698009381502186,
         "size": 0,
-        "fov": 0.002643585205078125,
+        "fov": 0.002635955810546875,
         "clip": 0,
         "aspect": 3.069763110374879e-9,
         "viewport": 0

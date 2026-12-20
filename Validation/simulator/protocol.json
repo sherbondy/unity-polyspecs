@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.protocol",
-  "packageSha256": "1bf5a26e238e17e1546ace9b8a8759c91d5fc0ccbe1db7409b53a88db63acb6c",
-  "scriptSha256": "6f5e76b0ef8209bd33f409108daec9413d8a99d67444e7e9e933e71aeb16930c",
-  "packageBytes": 1294307,
+  "packageSha256": "bc13378de9c90ee3bbf31a188a077084d580d30f62d32762cd0beea4781ffca3",
+  "scriptSha256": "8e43f7eaa994978f6ef37745dc797c4966a55eb014cd8b6548534eaa8bcb5a60",
+  "packageBytes": 1307074,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -30,7 +30,7 @@
     "Protocol | 58 checks, 655 measurements PASS"
   ],
   "usage": {
-    "id": "6c114bc6155a5779394fc4f2c431e20fdf1168f75e70cde5a84a89e4d40b6705",
+    "id": "d85e68bd6372ef48f8eaa3479bb57ea9e2236fdb7dc96a23024b0c348cd7a22b",
     "slots": 150,
     "methods": 141,
     "bits": "//////7/33d/BCAAAAAAAAAAwPv//18AAAAAAAAAAAAAAAAAAA==",
@@ -48,7 +48,7 @@
   },
   "comparison": {
     "sources": {
-      "Runtime/ProtocolTrial.cs": "0705f82b001c70bef544a7b30d827455a7fcf810dde9462644e55e06025cf356",
+      "Runtime/ProtocolTrial.cs": "9b696c6b39dd153cd78e43e6873073efad393f88975ee4c04f713f52122267dc",
       "Editor/ProtocolTrials.cs": "9a2970b06ddf7400eaec6a1f073b76ae9a5c0b02f058ea4b2112109daef8ee8d",
       "PlayMode/ProtocolChecks.cs": "66c9921cbd28a989888e197fe31adb036ad0b7433977f11c8460c50bc472ab46",
       "Interop/ProtocolTrace.js": "633c8d0a739dee831f994589a37d015d89a6497d985f3fc57b0494159637f9e1"

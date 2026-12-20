@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.projector",
-  "packageSha256": "ea0267858effb54695d27a851906375a12a0c2bb59c688edd34781b684720490",
-  "scriptSha256": "e80fea6c33689f8c48920f88634fcf8cc1dd302c1fa5579358da566905cb0e73",
-  "packageBytes": 1787081,
+  "packageSha256": "dfdf2daa91dab1eb7aea669f3389fb52f6ef7adbda557d3849ba7a0476dcde94",
+  "scriptSha256": "001abdd6138025394249408729d022383ec6cd567098444a6c5e89d6375619bc",
+  "packageBytes": 1790143,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -32,7 +32,7 @@
     "Projector | 28 checks, 59 measurements PASS"
   ],
   "usage": {
-    "id": "efcf1d4a1ff6a654bd8fae7d58c05480f98f161d887ed30baf2933dc7e91a43b",
+    "id": "37a7dc0f286f7681f0ce4541692bc8b3eedf05f4fabcc81e53805e298d0acf5b",
     "slots": 147,
     "methods": 105,
     "bits": "+/////////////9/34H//s8T69/vsvT//+w9/wM83w8=",
@@ -44,7 +44,7 @@
   },
   "comparison": {
     "sources": {
-      "Runtime/ProjectorTrial.cs": "3033162c2c37cd7b390b595506d7bc63e184f953f0958387ba9f5b149d16f058",
+      "Runtime/ProjectorTrial.cs": "6dba4e3829690b752111b30d82e7a030ed99804eb9e5d3be79b1a1348e217568",
       "Editor/ProjectorTrials.cs": "2593c89fdcaace065dfbad7fedeba4c61d808864bdf934caa3d9f5ea956094d5",
       "PlayMode/ProjectorChecks.cs": "11379a0237174ac071c5aa0a6828759b2b38c3a649eb32f32a64d818f61ef74e",
       "Interop/ProjectorTrace.js": "da00a3cb569d32dee1be554eac650f3432c3828a2f897b4a4fc5cab1b17dbe30",

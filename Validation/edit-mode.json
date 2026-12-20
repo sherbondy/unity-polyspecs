@@ -667,6 +667,14 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.SavedOrderChecks.PlanarAndRootOrderSurviveTwoNestedPrefabInstancesAndRejectNewComponents",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SavedOrderChecks.RecordsKeepInstancesSeparateFromStrippedAliasesAndRejectAmbiguousHeaders",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.SceneObjectChecks.VolumeLookupFollowsTheSelectedScene",
       "result": "Passed"
     },

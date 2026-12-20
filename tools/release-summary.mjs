@@ -6,6 +6,9 @@ import {libraryPacing} from './library-pace.mjs';
 import {libraryPairs} from './library-pairs.mjs';
 import {playthroughNote} from './playthroughs.mjs';
 import {cameraNote} from './rig-evidence.mjs';
+import {verifyViews} from './view-measures.mjs';
+import {verifySequence} from './sequence-evidence.mjs';
+import {verifySceneOrder} from './scene-order.mjs';
 import {flightNote} from './flight.mjs';
 import {routeNote,performanceTable} from './route-results.mjs';
 import {editorOf,matchingEditor} from './unity-version.mjs';
@@ -15,6 +18,35 @@ const read=path=>JSON.parse(readFileSync(path,'utf8'));
 const number=n=>n.toLocaleString('en-US');
 const heading='## Compatibility at a glance';
 const next='## Choose a download';
+// Compare the player and Editor independently. Use measured frame intervals
+// for the game, never the accelerated fixed-step solver checks.
+export function playerNote(){
+    const evidence=id=>read('Validation/simulator/'+id+'.json');
+    const run=verifySequence(evidence('sequence'));
+    const camera=verifyViews(evidence('relay'));
+    const order=read('Validation/scene-order.json');
+    verifySceneOrder(order,read('Validation/planar-player.json'),{
+        native:evidence('bodies-native'),script:evidence('bodies-script')
+    });
+    const result=order;
+    const sample=result.lensNative;
+    for(const solver of ['lensNative','lensScript']){
+        assert.equal(result[solver].passed,order.results.filter(q=>q[solver].pass).length);
+        assert.equal(result[solver].samples,order.dynamic*order.checkpoints.length*order.runs);
+    }
+    assert.equal(sample.within,result.lensScript.within);
+    assert.equal(sample.passed,result.lensScript.passed);
+    const unit=x=>x/1000;
+    return 'Against the **Unity macOS player**, one [Unity Playground run](Games.md#compare-the-runs) '+
+        'across seven levels matched '+run.within+' of '+run.total+' checkpoints. Including scene changes, it averaged '+
+        run.fps.toFixed(2)+' fps in the Simulator. Frame p95 was '+unit(run.p95Microseconds).toFixed(2)+' ms. '+
+        'The [camera comparison](Multiplayer.md#read-the-camera-comparison) matched '+camera.matched+' of '+camera.views+
+        ' views and selected the same camera in '+camera.selection+'.\n\n'+
+        'With [saved scene order](Physics.md#match-a-desktop-player), both Box2D solvers matched '+
+        sample.passed+' of '+order.scenes+' scenes against the player ('+number(sample.within)+' of '+
+        number(sample.samples)+' measurements per solver). The fixed benchmark scores the separate Editor comparison.';
+}
+
 function runner(label,{rows,totals:t}){
     assert.equal(rows.length,t.total);
     assert.equal(t.total,84);
@@ -179,7 +211,7 @@ export function checkSummary(write=false){
     const version=read('Playground/Packages/com.polyspecs.bridge/package.json').version;
     const parity=read('Validation/parity.json');
     const target=targetSummary(editorOf(),read('Validation/edit-mode.json'),read('Validation/play-mode.json'),read('Validation/arcade.json'));
-    const expected=releaseSummary(version,parity,read('Validation/unity67-library/results.json'),target+'\n\n'+playthroughNote()+'\n\n'+cameraNote()+'\n\n'+routeNote()+'\n\n'+flightNote());
+    const expected=releaseSummary(version,parity,read('Validation/unity67-library/results.json'),target+'\n\n'+playerNote()+'\n\n'+playthroughNote()+'\n\n'+cameraNote()+'\n\n'+routeNote()+'\n\n'+flightNote());
     const usagePath='Manual/Usage.md',usage=readFileSync(usagePath,'utf8');
     const survey=inventorySummary(usageSummary(usage,parity),read('Validation/bindings67.json').programs,
         read('Validation/unity67-library/declarations.json').packages);

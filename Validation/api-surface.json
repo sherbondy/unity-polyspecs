@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "2b40fe6703b45cdfc0cd8f10b0a320ea765987f6316b49d1c4b70fbafc518437",
+  "sourcesSha256": "ec4579a8876ed9d0ba923801292e996342bf1e536c95634072d03baf4f046e1f",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 11449,
-      "matchingNameUnused": 9489
+      "matchingName": 11498,
+      "matchingNameUnused": 9537
     },
     "Unity packages": {
       "methods": 35861,
@@ -12320,6 +12320,11 @@
           1,
           1
         ],
+        "GetComponentIndex": [
+          1,
+          0,
+          0
+        ],
         "GetComponents": [
           4,
           2,
@@ -16893,6 +16898,16 @@
           2,
           2
         ],
+        "GetComponentAtIndex": [
+          2,
+          0,
+          0
+        ],
+        "GetComponentCount": [
+          1,
+          0,
+          0
+        ],
         "GetComponentInChildren": [
           4,
           1,
@@ -16902,6 +16917,11 @@
           4,
           1,
           1
+        ],
+        "GetComponentIndex": [
+          1,
+          0,
+          0
         ],
         "GetComponents": [
           4,
@@ -16918,6 +16938,16 @@
           1,
           1
         ],
+        "GetScene": [
+          1,
+          0,
+          0
+        ],
+        "InstantiateGameObjects": [
+          1,
+          0,
+          0
+        ],
         "SendMessage": [
           4,
           1,
@@ -16933,8 +16963,18 @@
           1,
           1
         ],
+        "SetGameObjectsActive": [
+          2,
+          0,
+          0
+        ],
         "TryGetComponent": [
           2,
+          0,
+          0
+        ],
+        "get_active": [
+          1,
           0,
           0
         ],
@@ -16968,6 +17008,11 @@
           1,
           1
         ],
+        "get_sceneCullingMask": [
+          1,
+          0,
+          0
+        ],
         "get_tag": [
           1,
           0,
@@ -16977,6 +17022,11 @@
           1,
           1,
           1
+        ],
+        "set_active": [
+          1,
+          0,
+          0
         ],
         "set_isStatic": [
           1,
@@ -28910,6 +28960,11 @@
           1,
           1
         ],
+        "StartCoroutine_Auto": [
+          1,
+          0,
+          0
+        ],
         "StopAllCoroutines": [
           1,
           1,
@@ -28924,6 +28979,31 @@
           1,
           1,
           1
+        ],
+        "get_didAwake": [
+          1,
+          0,
+          0
+        ],
+        "get_didStart": [
+          1,
+          0,
+          0
+        ],
+        "get_useGUILayout": [
+          1,
+          0,
+          0
+        ],
+        "print": [
+          1,
+          0,
+          0
+        ],
+        "set_useGUILayout": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -47971,7 +48051,17 @@
           0,
           0
         ],
+        "get_isDirty": [
+          1,
+          0,
+          0
+        ],
         "get_isLoaded": [
+          1,
+          0,
+          0
+        ],
+        "get_isSubScene": [
           1,
           0,
           0
@@ -48001,6 +48091,11 @@
           0,
           0
         ],
+        "set_isSubScene": [
+          1,
+          0,
+          0
+        ],
         "set_name": [
           1,
           0,
@@ -48024,6 +48119,11 @@
           1,
           1,
           1
+        ],
+        "GetAllScenes": [
+          1,
+          0,
+          0
         ],
         "GetSceneAt": [
           1,
@@ -48075,6 +48175,11 @@
           1,
           1
         ],
+        "UnloadScene": [
+          3,
+          0,
+          0
+        ],
         "UnloadSceneAsync": [
           6,
           1,
@@ -48091,6 +48196,11 @@
           1
         ],
         "add_sceneUnloaded": [
+          1,
+          0,
+          0
+        ],
+        "get_loadedSceneCount": [
           1,
           0,
           0
@@ -65030,6 +65140,11 @@
           0,
           0
         ],
+        "get_captureDeltaTimeRational": [
+          1,
+          0,
+          0
+        ],
         "get_captureFramerate": [
           1,
           0,
@@ -65120,6 +65235,11 @@
           1,
           1
         ],
+        "get_timeAsRational": [
+          1,
+          0,
+          0
+        ],
         "get_timeScale": [
           1,
           1,
@@ -65151,6 +65271,11 @@
           0
         ],
         "set_captureDeltaTime": [
+          1,
+          0,
+          0
+        ],
+        "set_captureDeltaTimeRational": [
           1,
           0,
           0
@@ -66141,15 +66266,35 @@
         43
       ],
       "members": {
+        "DetachChildren": [
+          1,
+          0,
+          0
+        ],
         "Find": [
           1,
           1,
           1
         ],
+        "FindChild": [
+          1,
+          0,
+          0
+        ],
         "GetChild": [
           1,
           1,
           1
+        ],
+        "GetChildCount": [
+          1,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          1,
+          0
         ],
         "GetLocalPositionAndRotation": [
           1,
@@ -66171,15 +66316,30 @@
           1,
           1
         ],
+        "InverseTransformDirections": [
+          2,
+          0,
+          0
+        ],
         "InverseTransformPoint": [
           2,
           1,
           1
         ],
+        "InverseTransformPoints": [
+          2,
+          0,
+          0
+        ],
         "InverseTransformVector": [
           2,
           1,
           1
+        ],
+        "InverseTransformVectors": [
+          2,
+          0,
+          0
         ],
         "IsChildOf": [
           1,
@@ -66198,6 +66358,11 @@
         ],
         "RotateAround": [
           2,
+          0,
+          0
+        ],
+        "RotateAroundLocal": [
+          1,
           0,
           0
         ],
@@ -66236,15 +66401,30 @@
           2,
           1
         ],
+        "TransformDirections": [
+          2,
+          0,
+          0
+        ],
         "TransformPoint": [
           2,
           1,
           1
         ],
+        "TransformPoints": [
+          2,
+          0,
+          0
+        ],
         "TransformVector": [
           2,
           1,
           1
+        ],
+        "TransformVectors": [
+          2,
+          0,
+          0
         ],
         "Translate": [
           6,
@@ -66270,6 +66450,16 @@
           1,
           1,
           1
+        ],
+        "get_hierarchyCapacity": [
+          1,
+          0,
+          0
+        ],
+        "get_hierarchyCount": [
+          1,
+          0,
+          0
         ],
         "get_localEulerAngles": [
           1,
@@ -66350,6 +66540,11 @@
           1,
           1,
           1
+        ],
+        "set_hierarchyCapacity": [
+          1,
+          0,
+          0
         ],
         "set_localEulerAngles": [
           1,

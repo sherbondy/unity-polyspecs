@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {requireComparison} from './simulator-receipt.mjs';
 
 const hash=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
-export function componentEvidence({name,id,probe=name,label=id,test,count,checks,validate,tolerance=.0001,assets=[],captureClock=false,localBuild=false,clientDir='CanvasLab',testsDir='CanvasTests',assetDirs=[]}){
+export function componentEvidence({name,id,probe=name,label=id,application=label,test,count,checks,validate,tolerance=.0001,assets=[],captureClock=false,localBuild=false,clientDir='CanvasLab',testsDir='CanvasTests',assetDirs=[]}){
     // When the client is an upstream scene, its own files stay in
     // the local licensed project. Pin their identities in its verifier.
     const files=[clientDir===null?null:'Runtime/'+name+'Trial.cs','Editor/'+probe+'Trials.cs',
@@ -22,7 +22,7 @@ export function componentEvidence({name,id,probe=name,label=id,test,count,checks
         return values;
     }
     function verify(proof){
-        requireComparison(proof,label,label);
+        requireComparison(proof,label,application);
         const q=proof.comparison;
         assert.deepEqual(q.sources,sources());
         assert.equal(q.count,count);

@@ -75,7 +75,11 @@ Check `playerPrepared`, `playerRankedScripts` and `playerRankedPhysics` in the b
 
 If the report includes PS350, check the scene path, duplicate roots and any hierarchy changes made by build processors. Components that cannot be identified keep their default order. A partial match in a 2D physics scene keeps the [whole scene’s 2D registration order](Physics.md#match-a-desktop-player) together.
 
-On Unity 6.7, a scene export without player ranks uses the saved scene order for scripts, 3D rigidbodies, colliders and joints. Each physics group uses the Unity class and the component’s local file ID. Save the scene before comparing a joint chain or a stack of bodies. Explicit script priorities come first. A prefab component uses its scene ID when Unity saves one. Unresolved components keep their places in the traversal. Set [Script Execution Order](https://docs.unity3d.com/6000.7/Documentation/Manual/script-execution-order.html) for dependencies between script types. Keep shared random draws and initialization in a single owner if the order of two instances matters to gameplay.
+### Check the saved scene order
+
+Save your scene and prefab changes before exporting. In Unity 6.7, PolySpecs uses the saved object identities to order scene roots, scripts and physics components. Two instances of the same prefab get separate ranks. Explicit script priorities come first. Use `sceneRankedScripts` and `sceneRankedPhysics` in the build report to check how many registrations came from saved identities. Prepared player matches take precedence and have separate counts.
+
+For 2D physics, the bodies, colliders and joints of a scene need one consistent order. If the exporter cannot identify all of them, it retains the Editor order for that scene. Unsaved objects and ambiguous identities can trigger this fallback. [Compare the same initial pose](Physics.md#match-a-desktop-player) before testing a joint chain or a stack. Set [Script Execution Order](https://docs.unity3d.com/6000.7/Documentation/Manual/script-execution-order.html) for dependencies between script types. Keep shared random draws and initialization in a single owner if the order of two instances matters to gameplay.
 
 ### Reuse a desktop player across exports
 

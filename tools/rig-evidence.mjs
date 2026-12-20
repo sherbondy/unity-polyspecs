@@ -247,7 +247,7 @@ export function cameraComparison(){
 
 export function cameraNote(){
     const t=cameraComparison();
-    return 'All '+t.scenes+' [Cinemachine scenes](Multiplayer.md#compare-camera-views) ran for 60 frames. '+
+    return 'The separate **Editor** test ran all '+t.scenes+' [Cinemachine scenes](Multiplayer.md#compare-camera-views) for 60 frames. '+
         'Camera selection matched Unity in '+t.selection+' of '+t.views+' sampled views. '+
         t.matched+' views met all pose, lens and viewport limits. '+
         t.complete+' of '+t.scenes+' scenes met them at every checkpoint. '+
@@ -263,7 +263,7 @@ function checked(lab,files){
         assert.equal(hash(local),hash('Validation/'+file));
     }
 }
-function pinned(lab){
+export function pinCameraProject(lab){
     const lock=JSON.parse(read(join(lab,'Packages/packages-lock.json'))).dependencies;
     for(const [name,version] of Object.entries(samples.packages))assert.equal(lock[name].version,version);
     for(const [file,digest] of Object.entries(samples.files))assert.equal(hash(join(lab,file)),digest,file);
@@ -287,7 +287,7 @@ export function captureCamera(lines,proof,folder){
     assert(read(join(folder,'Assets/Bridge.js')).includes(trace),'Observer mismatch');
     function build(file){return join(lab,'Builds',file)}
     if(scene){
-        pinned(lab);
+        pinCameraProject(lab);
         q.scene=scene;
     }
     if(views.includes(label)){

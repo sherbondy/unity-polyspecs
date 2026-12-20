@@ -9,6 +9,28 @@ function polyScene(doc,program,adapter={},native=null) {
     const map=Object.create(null),nodes=[],hooks=doc.types||{},input={point:v2(.5,.5),held:false,down:false,up:false};
     const time={deltaTime:0,fixedDeltaTime:doc.dt||.02,maximumDeltaTime:doc.maxDt||.1,
         maximumParticleDeltaTime:doc.particleStep||.1,unscaledDeltaTime:0,time:0,unscaledTime:0,frameCount:0,timeScale:1,realtimeSinceStartup:0,fixedTime:0,fixedUnscaledTime:0,fixedUnscaledDeltaTime:doc.dt||.02,captureDeltaTime:0,smoothDeltaTime:0};
+    // A recorded scene can load partway through a running game. Capture
+    // the render clock before its callbacks and the previous fixed boundary.
+    // Awake, OnEnable, Start and Update then share one activation frame.
+    let opening=adapter.initialFrame!=null;
+    if(opening){
+        const t=adapter.initialFrame;
+        const required=['time','unscaledTime','fixedTime','fixedUnscaledTime','deltaTime','unscaledDeltaTime','frameCount'];
+        for(const k of required)if(!Number.isFinite(t[k])||t[k]<0)throw Error('Invalid initial frame '+k);
+        if(!Number.isSafeInteger(t.frameCount)||t.frameCount>2147483647||
+            t.fixedTime>t.time||t.fixedUnscaledTime>t.unscaledTime||
+            t.deltaTime>t.time+1e-6||t.unscaledDeltaTime>t.unscaledTime+1e-6)
+            throw Error('Invalid initial frame clocks');
+        for(const k of required)time[k]=t[k];
+        time.smoothDeltaTime=t.deltaTime;
+        time.realtimeSinceStartup=t.unscaledTime;
+        for(const k of ['smoothDeltaTime','realtimeSinceStartup','fixedUnscaledDeltaTime','loadedAt','timeScale']){
+            if(t[k]==null)continue;
+            if(!Number.isFinite(t[k])||t[k]<0||k==='loadedAt'&&t[k]>t.time||k==='timeScale'&&t[k]>100)
+                throw Error('Invalid initial frame '+k);
+            time[k]=t[k];
+        }
+    }
     const maxNodes=32768;
     if(doc.nodes.length>65536)throw Error('Scene catalog exceeds 65,536 serialized objects');
     // Check a group before publishing any part of it to hierarchy callbacks.
@@ -355,6 +377,8 @@ function polyScene(doc,program,adapter={},native=null) {
         run(id,[obj].concat(args));return obj;
     }
     function zero(type) {
+        if(type==='TransformHandle'||type==='Unity.Loading.LoadableSceneId')return {$type:type,$struct:true,key:0};
+        if(type==='SceneManagement.Scene')return S.scenes?.invalid()||{$type:type,handle:0};
         if(type==='BoneWeight'||type==='U2D.SpriteBone')return S.spriteStreams?.zero(type)||{$type:type,$struct:true};
         if(S.ar&&(type.startsWith('XR.ARSubsystems.')||type.startsWith('XR.ARFoundation.')))return S.ar.values.zero(type);
         if(type==='Hash128')return {$type:type,$struct:true,u64_0:0,u64_1:0};
@@ -621,6 +645,7 @@ function polyScene(doc,program,adapter={},native=null) {
         return key;
     }
     Object.assign(S,{exception,catchable,catches,enumName,step,run,method,matches,make,zero,truth,divide,checked32,initializeArray,get,set,ref,write,field,member,structField,array,at,element,put,as,val:copy,call:polyBindings(M,S)});
+    if(doc.integerTime)S.integerTime=polyIntegerTime(S);
     if(doc.valueContracts)S.boxes=polyValueContracts(M,S);
     if(doc.comparisons)S.comparisons=polyComparisons(M,S);
     if(doc.host)S.host=polyEnvironment(M,S);
@@ -1170,8 +1195,28 @@ function polyScene(doc,program,adapter={},native=null) {
     // Only for read-only traversals. Code that can call scripts or
     // change the hierarchy must take the childNodes snapshot instead.
     S.childrenForRead=n=>children.get(n.id);
+    // A hierarchy message reaches disabled and inactive scripts, including
+    // those that will receive Awake only when the object later activates.
+    const treeMessages=!!S.canvasUpdates||Object.values(hooks).some(t=>t&&(
+        t.OnBeforeTransformParentChanged!=null||t.OnTransformParentChanged!=null||t.OnTransformChildrenChanged!=null));
+    function changed(n,event='OnTransformChildrenChanged'){
+        if(!treeMessages||!n||n.dead||n.dying)return;
+        S.canvasUpdates?.inheritedParent(n,event);
+        for(const s of n.scripts.slice())if(!s.$dead&&!s.$dying)invoke(s,event);
+    }
+    function branch(n){
+        const list=[],stack=[n];
+        while(stack.length){
+            const current=stack.pop();
+            list.push(current);
+            const kids=childNodes(current);
+            for(let i=kids.length-1;i>=0;i--)stack.push(kids[i]);
+        }
+        return list;
+    }
     function reorder(n,index){
         const root=!n.parent;
+        if(root&&doc.mathVersion>=67)return;
         const list=root?nodes.filter(p=>!p.parent&&!p.prefab&&!p.generated&&!p.dead):childNodes(map[n.parent]);
         const i=list.indexOf(n);
         if(i<0)return;
@@ -1190,6 +1235,7 @@ function polyScene(doc,program,adapter={},native=null) {
         }else{
             children.set(n.parent,new Set(list));
             if(S.layout)S.layout.mark(n);
+            changed(map[n.parent]);
         }
     }
     function find(path,root=null) {
@@ -1225,6 +1271,12 @@ function polyScene(doc,program,adapter={},native=null) {
         for(const joint of n.joints3D||[])add(joint);
         for(const joint of n.joints2D||[])add(joint);
         if(!list.length)return null;
+        if(n.componentSlots){
+            // Native adapters, scripts and repeated shapes occupy distinct
+            // stores. All components attached after a snapshot come last.
+            const rank=c=>n.componentSlots.get(c)??Infinity;
+            return list.sort((a,b)=>rank(a)-rank(b));
+        }
         if(list.length===1||!n.raw.componentOrder)return list;
         const ordered=[];
         for(const kind of n.raw.componentOrder){
@@ -1234,6 +1286,14 @@ function polyScene(doc,program,adapter={},native=null) {
         return ordered.concat(list);
     }
     S.candidates=candidates;
+    // Preserve the current component sequence before an AddComponent can
+    // change another store. Nested calls from Awake see their owner already
+    // in place. Removed references are weak and recycled slots stay retired.
+    S.indexComponents=n=>{
+        const all=candidates(n,'Component')||[];
+        if(!n.componentSlots){n.componentSlots=new WeakMap();n.nextSlot=0}
+        for(const c of all)if(!n.componentSlots.has(c))n.componentSlots.set(c,n.nextSlot++);
+    };
     // For a visibility check the existence of a concrete renderer is
     // sufficient. Avoid constructing and sorting interface query results
     // on every node for every camera. Preserve the normal lookup for
@@ -1351,7 +1411,7 @@ function polyScene(doc,program,adapter={},native=null) {
             sortLayer:raw.sortLayer||0,sortPivot:!!raw.sortPivot,
             active:raw.active!==false,visible:raw.visible!==false,kind:raw.kind,rect:raw.rect,order:raw.order||0,
             prefab:!!raw.prefab,components:Object.create(null),scripts:[],raw,flipX:raw.flipX,flipY:raw.flipY};
-        if(S.scenes)n.destination=S.scenes.destination();
+        if(S.scenes){n.destination=S.scenes.destination();if(!n.parent)S.scenes.enter(n)}
         nodes.push(n);map[id]=n;link(n);tree++;
         if(raw.clip)clips.add(n);
         if(raw.animator)animated.add(n);
@@ -1529,6 +1589,7 @@ function polyScene(doc,program,adapter={},native=null) {
     function cloneRecord(n){
         for(const source of n.scripts)if(hooks[source.$type]?.$before!=null)invoke(source,'$before');
         const raw=Object.assign({},n.raw,{prefab:false,name:n.name,tag:n.tag,layer:n.layer,active:n.active,p:ar(n.p),q:ar(n.q),s:ar(n.s)});
+        if(n.componentSlots)raw.componentOrder=(candidates(n,'Component')||[]).map(c=>c.$type);
         if(n.isStatic!==undefined)raw.isStatic=n.isStatic;
         if(n.raw.scripts||n.scripts.length)raw.scripts=n.scripts.map(s=>({...s.$record,enabled:s.$enabled,sequence:0}));
         if(n.parts){
@@ -1690,6 +1751,7 @@ function polyScene(doc,program,adapter={},native=null) {
         const placement=Array.isArray(args)?null:args;
         const parent=placement?placement.parent:args.find(x=>x&&x.$type==='Transform');
         const root=clone(packet?packet.tree:original,parent?parent.$node.id:0);
+        if(parent&&doc.hierarchyCapacity)S.hierarchy.moving(null,parent.$node,created.length);
         root.name+=packet?' (Clone)':'(Clone)';
         if(placement?.scene?.loaded&&!parent)S.scenes.assign(root,placement.scene);
         for(const n of created){
@@ -1720,6 +1782,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(configure)configure(root,remap);
         if(physics.joints3D)for(const n of created)if(n.joints3D)for(const c of n.joints3D)physics.joints3D.calibrate(c);
         activateGroup(created);
+        if(parent&&!root.dead&&root.parent===parent.$node.id)changed(parent.$node);
         return requested?transfer.to.get(requested)||component(root,requested.$type):root;
     }
     function preservedPose(n){
@@ -1744,11 +1807,23 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function detach(n,parent,keep) {
         for(let p=parent;p;p=map[p.parent])if(p===n)throw Error('Cannot parent an ancestor to a descendant');
-        const w=keep&&preservedPose(n);
         const next=parent?parent.id:0;
-        if(n.parent===next)return;
+        if(n.parent===next||n.parentChanging||n.dying||parent?.dying)return;
+        const old=map[n.parent],notify=treeMessages?branch(n):null;
+        if(notify){
+            n.parentChanging=true;
+            try{for(const item of notify)changed(item,'OnBeforeTransformParentChanged')}
+            finally{delete n.parentChanging}
+            if(n.dead||parent?.dead)return;
+            for(let p=parent;p;p=map[p.parent])if(p===n)return;
+        }
+        const w=keep&&preservedPose(n);
         const wasActive=active(n);
-        if(S.scenes&&!parent)n.destination=S.scenes.of(n);
+        if(doc.hierarchyCapacity)S.hierarchy.moving(n,parent);
+        if(S.scenes){
+            if(!parent)n.destination=S.scenes.of(n);
+            S.scenes.enter(n);
+        }
         if(S.layout)S.layout.mark(map[n.parent]);
         unlink(n);n.parent=next;link(n);tree++;
         if(n.watchTransform)for(let item=parent;item;item=map[item.parent])item.watchTransform=true;
@@ -1757,6 +1832,10 @@ function polyScene(doc,program,adapter={},native=null) {
         if(keep)restorePose(n,w);
         if(S.libraries&&!n.library)S.libraries.refresh(n);
         if(wasActive!==active(n))refreshTree(n);
+        if(notify){
+            for(const item of notify)changed(item,'OnTransformParentChanged');
+            changed(old);changed(parent);
+        }
     }
     function invoke(script,name,args=[]) {
         const method=own(hooks,script.$type)?hooks[script.$type][name]:undefined;
@@ -1813,7 +1892,9 @@ function polyScene(doc,program,adapter={},native=null) {
             s.$running=should;
             if(should){
                 s.$activation=++activation;
-                if(!s.$started&&Number.isInteger(hooks[s.$type]?.Start))awaitingStart.add(s);
+                const table=hooks[s.$type];
+                if(!s.$started&&table&&(Number.isInteger(table.Start)||Number.isInteger(table.Update)||
+                    Number.isInteger(table.FixedUpdate)||Number.isInteger(table.LateUpdate)))awaitingStart.add(s);
             }else awaitingStart.delete(s);
             const name=should?'OnEnable':'OnDisable',node=s.$node;
             if(node.ui?.customGraphic&&node.kind===s.$type&&hooks[s.$type]?.[name]==null)
@@ -1879,17 +1960,20 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function refreshTree(root){
         // SetActive and a reparent that changes activeInHierarchy create
-        // one activation wave. Execution order spans its descendants.
-        // OnDisable is instead child-first, in component order.
+        // one activation wave. Both directions visit the children before
+        // their parent. Scene load and Instantiate use separate queues.
         const enabling=active(root),queue=enabling&&ordered?[]:null;
         function visit(n){
             if(n.dead)return;
-            if(enabling)activate(n,queue);
             for(const child of childNodes(n))if(child.parent===n.id)visit(child);
-            if(!enabling&&!n.dead)activate(n);
+            if(!n.dead)activate(n,queue);
         }
         visit(root);
-        if(queue)activateOrdered(queue);
+        if(queue){
+            // Keep the wave's stable traversal within each execution order.
+            queue.sort((a,b)=>a.$order-b.$order);
+            for(const s of queue)if(!s.$node.dead)activateScript(s,active(s.$node));
+        }
     }
     function enable(n,on){
         if(n.active===!!on)return;
@@ -1929,14 +2013,15 @@ function polyScene(doc,program,adapter={},native=null) {
     const destruction=new Set();
     function disableScript(s){
         const n=s.$node;
+        s.$enabled=false;
         if(n.target===s||n.pointer===s)S.interaction.deactivate(n,s);
         if(s.$running){s.$running=false;invoke(s,'OnDisable')}
         S.panel?.forget(s);
     }
     function disableTree(n){
         n.retiring=true;
+        for(const child of childNodes(n))if(child.parent===n.id)disableTree(child);
         for(const s of n.scripts.slice())disableScript(s);
-        for(const child of childNodes(n))disableTree(child);
     }
     function releaseScript(s,detach){
         if(s.$dead||s.$dying)return;
@@ -2001,9 +2086,18 @@ function polyScene(doc,program,adapter={},native=null) {
     function dispose(n,seconds=0) {
         if(!n||n.dead||n.dying)return;
         if(seconds>0){delay(null,()=>dispose(n),seconds);return}
-        n.dying=true;
-        for(const child of childNodes(n))dispose(child);
-        for(const s of n.scripts.slice())releaseScript(s,false);
+        // Destroy requests disable scripts immediately. The object stays
+        // active until the end-of-frame boundary. Unity invokes OnDestroy
+        // in parent-first order while every transform still has its links.
+        if(doc.hierarchyCapacity&&n.parent)S.hierarchy.moving(n,null);
+        const family=branch(n);
+        for(const item of family)item.dying=true;
+        rawActive(n,false);
+        if(!n.retiring)disableTree(n);
+        for(const item of family)for(const script of item.scripts.slice())releaseScript(script,false);
+        for(let i=family.length-1;i>=0;i--)removeNode(family[i]);
+    }
+    function removeNode(n){
         if(S.interaction)S.interaction.dispose(n);
         if(n.vignette)S.comfort.dispose(n);
         if(S.locomotion)S.locomotion.dispose(n);
@@ -2049,6 +2143,7 @@ function polyScene(doc,program,adapter={},native=null) {
         S.visual.release(n);
         if(n.projection)S.cameras.invalidate();
         n.dead=true;unlink(n);children.delete(n.id);tree++;removed=true;
+        changed(map[n.parent]);
         if(S.transformJobs)S.transformJobs.forget(n);
         if(S.actions)S.actions.activate(n);
         if(input.target===n.id)input.target=0;
@@ -2309,7 +2404,10 @@ function polyScene(doc,program,adapter={},native=null) {
         // A fresh player alone needs the fixed phase at time zero. An
         // additive scene can start one render frame after bootstrap but
         // before the first nonzero fixed tick.
-        if(!time.frameCount&&time.time>0){
+        if(opening){
+            initialFixed=false;
+            accumulator=Math.max(0,time.time-time.deltaTime-time.fixedTime);
+        }else if(!time.frameCount&&time.time>0){
             initialFixed=false;
             accumulator=Math.max(0,time.time-time.fixedTime);
         }
@@ -2318,10 +2416,14 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.commands)S.commands.begin();
         if(S.features)S.features.begin();
         budget=workLimit;
-        time.frameCount++;
+        if(!opening)time.frameCount++;
+        // Scene activation belongs to this frame. OnEnable or sceneLoaded
+        // must agree with Start even when activation spans host intervals.
+        // A change to timeScale there affects the following frame.
+        beginTime(dt,realDelta);
         const job=S.scenes?.tick();
         if(job){
-            pendingLoad={job,dt,realDelta};
+            pendingLoad={job,dt,realDelta,elapsed:0};
             S.loadingScene=true;
             return resumeLoad(0);
         }
@@ -2331,7 +2433,7 @@ function polyScene(doc,program,adapter={},native=null) {
         // One game step, one work budget and one input sample. Wall
         // clocks include the Lens intervals spent constructing the scene.
         const task=pendingLoad;
-        task.realDelta+=elapsed;
+        task.elapsed+=elapsed;
         countdown=64;
         deadline=loadNow()+adapter.sceneSliceMs;
         try{
@@ -2342,7 +2444,12 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         pendingLoad=null;S.loadingScene=false;
         if(task.interrupted){pause(true,true);pause(false,true)}
-        finishTick(task.dt,task.realDelta);
+        // Keep the one scaled activation frame, and account for wall time
+        // spent awaiting the remaining slices exactly once.
+        time.unscaledDeltaTime+=task.elapsed;
+        time.unscaledTime+=task.elapsed;
+        time.realtimeSinceStartup+=task.elapsed;
+        finishTick(task.dt,task.realDelta+task.elapsed);
     }
     function deliverInput(){
         if(S.interaction)S.interaction.buttons();
@@ -2362,14 +2469,38 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         if(input.up&&map[input.target])hook(map[input.target],'OnMouseUp');
     }
-    function finishTick(dt,realDelta){
-        if(S.spawn)S.spawn.tick();
+    function beginTime(dt,realDelta){
         // A recording rate drives scaled game time. Unscaled clocks still
         // measure elapsed time, including through a pause or scene load.
-        time.unscaledDeltaTime=realDelta;time.unscaledTime+=realDelta;time.realtimeSinceStartup+=realDelta;
-        time.deltaTime=Math.min(time.maximumDeltaTime,time.timeScale*dt);time.time+=time.deltaTime;
-        if(S.host)time.smoothDeltaTime=time.frameCount<=1||time.deltaTime===0?time.deltaTime:
-            time.smoothDeltaTime+.2*(time.deltaTime-time.smoothDeltaTime);
+        if(opening)opening=false;
+        else{
+            time.unscaledDeltaTime=realDelta;time.unscaledTime+=realDelta;time.realtimeSinceStartup+=realDelta;
+            const prior=time.time;
+            if(S.integerTime?.advance()){
+                // Changing the recording rate rebases Time.time in ticks
+                // of the new clock. The fixed loop follows elapsed scaled
+                // time, even if that differs from the reported deltaTime.
+                accumulator+=time.time-prior-time.deltaTime;
+            }else{
+                time.deltaTime=time.timeScale*dt;
+                if(!time.captureDeltaTime)time.deltaTime=Math.min(time.maximumDeltaTime,time.deltaTime);
+                time.time+=time.deltaTime;
+            }
+            if(S.host)time.smoothDeltaTime=time.frameCount<=1||time.deltaTime===0?time.deltaTime:
+                time.smoothDeltaTime+.2*(time.deltaTime-time.smoothDeltaTime);
+        }
+    }
+    // Unity exposes the fixed interval as a float, but schedules its
+    // boundaries in DiscreteTime ticks. Subtracting the float duration
+    // loses a step at the very first exact 30/60 Hz boundary. Preserve the
+    // returned float for C# and the integrator, including custom rates.
+    function fixedInterval(){
+        const dt=time.fixedDeltaTime;
+        if(doc.mathVersion<67||!doc.mathVersion)return dt;
+        return Math.max(1,Math.round(dt*141120000))/141120000;
+    }
+    function finishTick(dt,realDelta){
+        if(S.spawn)S.spawn.tick();
         S.readbacks?.tick();
         if(S.scheduling){
             S.scheduling.phase('TimeUpdate');
@@ -2412,18 +2543,21 @@ function polyScene(doc,program,adapter={},native=null) {
             if(!task.owner||active(task.owner.$node))task.fn();
         }
         tasks=tasks.filter(t=>!t.canceled);
-        const maxSteps=Math.min(64,Math.max(1,Math.floor(time.maximumDeltaTime/time.fixedDeltaTime+1e-6)));
-        accumulator=Math.min(accumulator+time.deltaTime,time.fixedDeltaTime*maxSteps);
+        const period=fixedInterval();
+        const maxSteps=Math.min(64,Math.max(1,Math.floor(time.maximumDeltaTime/period+1e-6)));
+        accumulator=Math.min(accumulator+time.deltaTime,period*maxSteps);
         const frame=time.deltaTime,now=time.time,unscaled=time.unscaledDeltaTime;
         const fixedScale=Math.max(1e-7,time.timeScale);
         // Unity runs the first physics phase at fixed time zero. FixedUpdate
         // and contact callbacks observe the fixed clock even on catch-up ticks.
         let catchup=0,fabricTime=0;
-        while(catchup++<=maxSteps&&((initialFixed&&frame>0)||accumulator+1e-10>=time.fixedDeltaTime)){
-            fabricTime+=time.fixedDeltaTime;
+        while(catchup++<=maxSteps){
+            const interval=fixedInterval();
+            if(!(initialFixed&&frame>0)&&accumulator+1e-10<interval)break;
+            fabricTime+=interval;
             if(initialFixed)initialFixed=false;
             else {
-                time.fixedTime+=time.fixedDeltaTime;accumulator-=time.fixedDeltaTime;
+                time.fixedTime+=interval;accumulator-=interval;
             }
             // Project each fixed boundary back from the current unscaled
             // render time. Summing fixedDeltaTime / timeScale cannot recover

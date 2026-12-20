@@ -8,7 +8,7 @@ public sealed class AxleTrial : MonoBehaviour
     public WheelCollider[] tires;
     public Collider road;
     public bool complete;
-    public string failure;
+    [System.NonSerialized] public string failure;
     public int checks, count;
     public float[] samples = new float[960];
     int step;

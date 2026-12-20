@@ -56,8 +56,16 @@ namespace PolySpecs.Editor
             TypeKey(method.DeclaringType)=="UI.Text"&&method.Name is "AssignDefaultFont" or "AssignDefaultFontIfNecessary"||
             TypeKey(method.DeclaringType)=="UI.InputField"&&method.Name=="Validate";
 
+        // This namespace ships value types, operators, constants and rate
+        // reduction in the installed Core module. Only the native calls
+        // below those managed implementations need a host boundary.
+        static bool IntegerTimeRecord(Type t)=>t.Assembly==typeof(Time).Assembly&&
+            t.Namespace=="Unity.IntegerTime"&&!t.IsArray&&!t.IsByRef&&!t.IsPointer&&!t.IsEnum;
+        static bool IntegerTimeCall(MethodBase m)=>m.IsStatic&&IntegerTimeRecord(m.DeclaringType)&&
+            m.Name.EndsWith("_Injected",StringComparison.Ordinal)&&m.GetMethodBody()==null;
         bool ManagedRecord(Type type)
         {
+            if(IntegerTimeRecord(type))return true;
             if(ARManaged(type)||StandardInteraction(type)||type==CardinalUtilityType)return true;
             // Compile the installed Input System's observable operators,
             // including captured callbacks, through ordinary CLR dispatch.

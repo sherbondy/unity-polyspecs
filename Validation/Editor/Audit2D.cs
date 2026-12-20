@@ -16,6 +16,15 @@ using Newtonsoft.Json;
 if(Application.isPlaying||VfxBaker.Busy||SceneManager.sceneCount!=1||SceneManager.GetActiveScene().isDirty||
    EditorApplication.isCompiling||EditorUtility.scriptCompilationFailed)
     throw new InvalidOperationException("Open a disposable project in Edit Mode with one clean scene.");
+// Identify the package Unity actually resolved, even for two release
+// candidates with the same version. Local project paths stay private.
+var package=UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(LensBuild).Assembly);
+if(package==null||package.name!="com.polyspecs.bridge")throw new InvalidOperationException("Verify the bridge package.");
+var bindingFile=Path.Combine(package.resolvedPath,"Runtime~","bindings.json");
+string digest;
+using(var algorithm=System.Security.Cryptography.SHA256.Create())
+    digest=BitConverter.ToString(algorithm.ComputeHash(File.ReadAllBytes(bindingFile))).Replace("-","").ToLowerInvariant();
+var sdk=new{release=package.version,bindings=digest};
 var original=SceneManager.GetActiveScene().path;
 var dir="Builds/2D-Survey-"+Guid.NewGuid().ToString("N");
 var list=new List<object>();
@@ -45,7 +54,7 @@ try{
         list.Add(new{scene=scene.name,missing=all.Count(c=>!c),objects=all.OfType<Transform>().Count(),
             scripts=all.OfType<MonoBehaviour>().Count(),cameras=all.OfType<Camera>().Count(),reports});
     }
-    File.WriteAllText(Path.Combine(dir,"results.json"),JsonConvert.SerializeObject(new{unity=Application.unityVersion,
+    File.WriteAllText(Path.Combine(dir,"results.json"),JsonConvert.SerializeObject(new{unity=Application.unityVersion,sdk,
         urp=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="com.unity.render-pipelines.universal")?.version,
         results=list},Formatting.Indented));
     File.WriteAllText("Builds/latest-2d-survey.txt",Path.GetFullPath(dir));

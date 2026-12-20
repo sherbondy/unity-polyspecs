@@ -1,0 +1,37 @@
+{
+  "label": "bodies-script",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.bodiesscript",
+  "packageSha256": "d886969c48d1cdf3b15badb92af8c54095e6cd068640c6a18cd42877ec7a6ed4",
+  "scriptSha256": "3c2508587ee933812e84341eae391e2b7833145feded604f615ada02f73ee37a",
+  "packageBytes": 1042127,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 0,
+  "objects": 1299,
+  "scripts": 0,
+  "methods": 0,
+  "diagnostics": [
+    "PS003"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "BoxCollider2D ready | 1299 objects | 0 meshes | 0 methods | portable",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 20 objects",
+    "Bodies | 54 scenes, 5400 steps PASS"
+  ],
+  "comparison": {
+    "scenes": 54,
+    "ranked": 1134,
+    "steps": 5400,
+    "kind": "script",
+    "samplesSha256": "8c77a08cab22d0f504705b369bf2e13cbd5568c209d6505379bc043626d89f5f",
+    "observerSha256": "83e521c4e510fa9901d3d882029259d4fae8d639612100c6222e3b9e55e16c7f"
+  }
+}

@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.lookout",
-  "packageSha256": "7a8992cce3bb1e1935d3b76157146bed4efac9a84814b14148135f04e359939e",
-  "scriptSha256": "c9877d1d276d903413f30fdd18297ba283b0f3079e389fd4fea50e91551a9546",
-  "packageBytes": 757797,
+  "packageSha256": "74f8b6b27ac14d2b4798118886c54c2aabfb13fba62a36df50ae9be8af98d54b",
+  "scriptSha256": "a48af5b178648b61dcff589218552b32c113c43749117671329c1d155f3e2b3b",
+  "packageBytes": 764879,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -26,7 +26,7 @@
     "60 frames | 2 objects"
   ],
   "usage": {
-    "id": "11893a9224559bf9500d27f57e06d5542179b43307eee94c0d90705123c77d95",
+    "id": "1cdf85de4ba3014a12ec793bde15748113e949d99989bdca761c96c50dd20301",
     "slots": 69,
     "methods": 9,
     "bits": "/////////+//Pw==",
@@ -38,7 +38,7 @@
   },
   "comparison": {
     "sources": {
-      "Runtime/LookoutTrial.cs": "5f2fb93463fcc8b3ff251f9aceef9cda157998dd3e1bc02c48bd6d14089697c0",
+      "Runtime/LookoutTrial.cs": "6dd9acd572ebc699f280e4e4fb8c7a9432b42916a06ecb98c5bb1d45aa07818f",
       "Editor/LookoutTrials.cs": "c07c07b01a8a12eac80ae29293a2e46049c5a0962c64a1a64a14402f617f3515",
       "PlayMode/LookoutChecks.cs": "ef0bc223163fbc670b83ca767478c43fd8d63428b03aab63789c7360a11eb2ec",
       "Interop/LookoutTrace.js": "4c080afb60d47f2531df1df9396fe15118a7e82c1b853b13b167d3b248cbd7dc",

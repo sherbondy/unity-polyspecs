@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.reel",
-  "packageSha256": "012fe79c1c95e9909ae86e2508cb2a78e76bf3f5b65f15f680deb8bef7506b6c",
-  "scriptSha256": "8cc75459b7db26c1bc495a9720fa545cb0b4626844a2bc3f879c40b59ffbefd8",
-  "packageBytes": 1891121,
+  "packageSha256": "e8bff776065c3d467ff2f3017cd4a009d0605f964e0066213fbcbb329ebabb3b",
+  "scriptSha256": "27928b3df45f7a7a9e8b29e8f75fd280a344da16463280c5475a17a13b43a308",
+  "packageBytes": 1896495,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -29,7 +29,7 @@
     "Reel | 54 checks, 120 measurements PASS"
   ],
   "usage": {
-    "id": "542eeb4a8e22fd9720f4851b66d2122737ea5d8fd65dd8424d5231838069f177",
+    "id": "ed808876d90c75b916f582484a021417a6112d92f0be609c0276aca67997ddeb",
     "slots": 193,
     "methods": 98,
     "bits": "//////////////////////+/N/Df/3nE/r/O6P/Pfs//AZ7vBw==",
@@ -41,7 +41,7 @@
   },
   "comparison": {
     "sources": {
-      "Runtime/ReelTrial.cs": "2ed4e3c6420f24f52f13620dd338b604ae23a6cfa48e3e2a0ccc286f2e8f5fb7",
+      "Runtime/ReelTrial.cs": "eaa5ca067378f5d580f90f96c156b03b03e2f41a795787050ac95d51f52391b2",
       "Editor/ReelTrials.cs": "1503c2e0e629d199d8e092ed22744ad046ba8458a64898b7cfc4b0d687252922",
       "PlayMode/ReelChecks.cs": "e0b8564c4af5ce2429ca118e718673520df27b400773c8230cc6895d2924716c",
       "Interop/ReelTrace.js": "d2ab376e393accd994a180779b822cfe8a9dd753962063c09a84bb6d045bce0d",

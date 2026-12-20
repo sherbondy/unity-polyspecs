@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.shelf",
-  "packageSha256": "e80136eb1b622596dad05bc0417186473eb92f0a6f219c9c1eb2061a1d9a0d3d",
-  "scriptSha256": "466d67b4e1db6e2600bff75a20ca1949923b943c838c574b105d97cdd8434c1d",
-  "packageBytes": 689757,
+  "packageSha256": "b380c690479d6142704b5c74bdd35edad4630f83b201708e14cfa7625ffe1c28",
+  "scriptSha256": "95d667b23482b309258ba1a1e8c4c5f12a5b15ea9725236db46aac7ca6930cbc",
+  "packageBytes": 694455,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -24,7 +24,7 @@
     "Shelf | 34 checks, 49 measurements PASS"
   ],
   "usage": {
-    "id": "da87ac73875cedf460431d0be4a440851b59c23723a667dfd5122d7d76765796",
+    "id": "1eea200226dc9dbba4bfb0bd5b8f0a6d065e394ed41d32880b931bff3ee9cd56",
     "slots": 81,
     "methods": 13,
     "bits": "/////////+//f38/",
@@ -44,7 +44,7 @@
   },
   "comparison": {
     "sources": {
-      "Runtime/ShelfTrial.cs": "e308fab870c4bd3d6e3f62745477d62b47f20b44f4b23f7fb0a81764c9754e4b",
+      "Runtime/ShelfTrial.cs": "271502ce4a2a10e0111355b7303a29ed69b5b41a4d845cf80a42f928ee9b64c0",
       "Editor/ShelfTrials.cs": "8c44b5dc93ea255093488de107f9b022dd6e0c4eea51efb62cf43f640c7da489",
       "PlayMode/ShelfChecks.cs": "abd998ca866c688471d2391976cee5498a898133f970cd8294b26b734563ae07",
       "Interop/ShelfTrace.js": "97a099442be9a4f5df73f5ac0530a60d14777af65c40922892410396d3ac032d",

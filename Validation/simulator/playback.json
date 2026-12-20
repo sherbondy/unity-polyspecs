@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.playback",
-  "packageSha256": "fec2c0a9fb27b2896059bc2f2a1daeb1d019166c9759cc32cf22636dd929031a",
-  "scriptSha256": "8e4b50c1e4d4f1f5c48fb0e7cadf1610affc313ed3a3f11f0be29e47dd077ea5",
-  "packageBytes": 1238306,
+  "packageSha256": "73eaf83d745968a9168ff6a58f59409c8b277ecdf2c80a85e756c92c4409db59",
+  "scriptSha256": "0caf10d5ce2293418c3cb949c25a5e2ca5ce728274bf1dbc4f3b7f9284a91415",
+  "packageBytes": 1244457,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -27,7 +27,7 @@
     "Playback | 119 checks, 130 measurements PASS"
   ],
   "usage": {
-    "id": "a2f03e46890f8301666bbd41b6437ae5ed9980408f36663a3471abb480c84d9b",
+    "id": "2912ac8a77c8eae4cb5e42bf09c908edee0bcea40be4f432c371b866d73d4ed8",
     "slots": 364,
     "methods": 210,
     "bits": "1////z8AwP///////////////////////////////////3EAoPu3PZn939/HP/8DAP4FAP////+/////f/8B9f//v/L/7x8y",
@@ -58,7 +58,7 @@
   },
   "comparison": {
     "sources": {
-      "Runtime/PlaybackTrial.cs": "90f2b516482eadcf30d324e0011b7705647c377cd77be8ee9456117a001d70b5",
+      "Runtime/PlaybackTrial.cs": "567cb3b3503f9e93b4d393d769a2bccc02f8ebf5bc61abaa6f6c9f091de4397d",
       "Editor/PlaybackTrials.cs": "cb2bcd14014c366ea5733a3e32303f5807e37fc2d9eaded5806ec8a8a5ee469b",
       "PlayMode/PlaybackChecks.cs": "1fde42938c5a814a1c2f941da83738980eaf4e8303fdedb660b92b988fcda88c",
       "Interop/PlaybackTrace.js": "838ee8848302e04094f4b53751eabb019f6b80928262dbf5907362cfa4ed3e2b",

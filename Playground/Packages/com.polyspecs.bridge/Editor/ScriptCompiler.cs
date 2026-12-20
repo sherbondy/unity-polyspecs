@@ -19,6 +19,7 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         static readonly string[] Hooks = {
+            "OnBeforeTransformParentChanged","OnTransformParentChanged","OnTransformChildrenChanged",
             "Awake","OnEnable","Start","FixedUpdate","Update","LateUpdate","OnAnimatorMove","OnAnimatorIK","OnGUI","OnPreCull","OnPreRender","OnWillRenderObject","OnPostRender",
             "OnRenderImage","OnBecameVisible","OnBecameInvisible","OnDisable","OnDestroy","OnMouseDown","OnMouseUp",
             "OnControllerColliderHit","OnTriggerEnter","OnTriggerExit","OnTriggerStay","OnCollisionEnter","OnCollisionExit","OnCollisionStay",
@@ -62,12 +63,16 @@ namespace PolySpecs.Editor
         internal bool SetsCertificateHandler {get;private set;}
         internal bool UsesLocalPhysics {get;private set;}
         internal bool UsesSpatialScene {get;private set;}
+        internal bool UsesHierarchy {get;private set;}
+        internal bool QueriesHierarchyStorage {get;private set;}
+        internal bool QueriesSceneIdentifier {get;private set;}
         internal bool UsesScenes {get;private set;}
         internal bool UsesSpawn {get;private set;}
         internal bool UsesFiles {get;private set;}
         internal bool UsesResourceIndex {get;private set;}
         internal bool LoadsScenes {get;private set;}
         internal bool UsesInt64 {get;private set;}
+        internal bool UsesIntegerTime {get;private set;}
         internal bool UsesToolkit {get;private set;}
         internal bool UsesTextFields {get;private set;}
         internal bool UsesLists {get;private set;}
@@ -1292,7 +1297,13 @@ namespace PolySpecs.Editor
                         bool storing=op.StartsWith("st",StringComparison.Ordinal);
                         string assigned=storing?Pop():null;
                         string owner=field.IsStatic?null:Pop();
-                        var raw=memory&&!field.IsStatic&&field.DeclaringType.IsValueType?RawLayout(field.DeclaringType,false):null;
+                        // Explicit layout can alias fields even in entirely
+                        // safe C#. Use the same checked, byte-backed receiver
+                        // as NativeArray and ref access for these values.
+                        var declaring=field.DeclaringType;
+                        var explicitValue=!field.IsStatic&&declaring.IsValueType&&declaring.IsExplicitLayout&&Compiles(declaring);
+                        var raw=explicitValue?RawLayout(declaring):memory&&!field.IsStatic&&declaring.IsValueType?RawLayout(declaring,false):null;
+                        if(explicitValue)EnableAddresses();
                         string receiver=field.IsStatic?"R.statics":raw!=null?"R.pointers.receiver("+owner+","+raw+")":
                             field.DeclaringType.IsValueType?"R.get("+owner+")":owner;
                         // Managed script instances and static fields are created
@@ -1471,7 +1482,7 @@ namespace PolySpecs.Editor
                             report.Error("PS210",method+" IL_"+i.offset.ToString("x4"),TypeKey(method.DeclaringType)+": "+ex.Message);
                             call="void 0";
                         }
-                        NoteCall(callee,(Compiles(callee.DeclaringType)||FileMethod(callee)||EngineBody(callee)||WebBody(callee)||ArchiveBody(callee)||FileInfoBody(callee))&&!VolumeHost(callee)&&!HostStreamMethod(callee)&&
+                        NoteCall(callee,!IntegerTimeCall(callee)&&(Compiles(callee.DeclaringType)||FileMethod(callee)||EngineBody(callee)||WebBody(callee)||ArchiveBody(callee)||FileInfoBody(callee))&&!VolumeHost(callee)&&!HostStreamMethod(callee)&&
                             !(callee is MethodInfo import&&NativeImport(import))?"managed":"binding");
                         translating=null;
                         if(spatialRead&&!StableSpatialCall(callee,call))spatialRead=false;
@@ -1603,6 +1614,15 @@ namespace PolySpecs.Editor
             var t=m.DeclaringType;
             var type=TypeKey(t);
             var name=m.Name;
+            if(IntegerTimeCall(m)){
+                UsesIntegerTime=UsesInt64=true;
+                string op=name.Substring(0,name.Length-"_Injected".Length);
+                if(op is not ("FromDouble" or "IsValid" or "Convert" or "ToDouble" or "Add" or "Subtract" or "Multiply" or "Divide"))
+                    throw new NotSupportedException("Integer time call "+m);
+                if(t.Name=="TicksPerSecond"&&op=="IsValid")op="ValidRate";
+                return "R.integerTime.invoke("+Quote(op)+","+string.Join(",",args)+")";
+            }
+            if(t==typeof(Time)&&name.EndsWith("Rational",StringComparison.Ordinal))UsesIntegerTime=UsesInt64=true;
             if(CollationCall(m,t,name,self,args) is string cultureOp)return cultureOp;
             if(EntropyCall(m)){
                 UsesGuid=true;
@@ -1838,7 +1858,27 @@ namespace PolySpecs.Editor
             if(type.StartsWith("Animations.",StringComparison.Ordinal)&&!type.EndsWith("Playable",StringComparison.Ordinal)&&type!="Animations.AnimationPlayableOutput")UsesConstraints=true;
             if(type=="Grid"||type=="GridLayout")UsesGrid=true;
             if(type.StartsWith("Tilemaps.",StringComparison.Ordinal))UsesTiles=true;
-            if(type=="Transform"&&(name=="get_localToWorldMatrix"||name=="get_worldToLocalMatrix"))UsesValues=true;
+            bool handle=type=="TransformHandle"||type.StartsWith("TransformHandle+",StringComparison.Ordinal)||
+                (type is "GameObject" or "Component")&&name=="get_transformHandle";
+            bool entities=type=="GameObject"&&(name is "SetGameObjectsActive" or "InstantiateGameObjects" or "GetScene");
+            if(handle||entities)UsesFiles=UsesResourceIndex=UsesHierarchy=true;
+            if(type=="SceneManagement.SceneManager"&&name=="MoveGameObjectsToScene")UsesFiles=UsesResourceIndex=true;
+            if(type=="Transform"||handle){
+                if(name is "get_localToWorldMatrix" or "get_worldToLocalMatrix")UsesValues=true;
+                if(name is "TransformPoints" or "TransformDirections" or "TransformVectors" or
+                    "InverseTransformPoints" or "InverseTransformDirections" or "InverseTransformVectors")
+                    UsesSpans=UsesHierarchy=true;
+                if(name is "get_hierarchyCount" or "get_hierarchyCapacity" or "set_hierarchyCapacity")
+                    QueriesHierarchyStorage=UsesHierarchy=true;
+            }
+            if((type is "GameObject" or "Component")&&(name is "GetComponentCount" or "GetComponentAtIndex" or "GetComponentIndex"))
+                RequestQuery(typeof(Component));
+            if(type=="GameObject"&&(name is "GetScene" or "InstantiateGameObjects")||type=="Unity.Loading.LoadableSceneId")
+                UsesScenes=true;
+            if(type=="GameObject"&&name=="SetGameObjectsActive"&&m.GetParameters()[0].ParameterType.IsByRefLike)UsesSpans=true;
+            if(type=="GameObject"&&name=="get_sceneCullingMask")UsesInt64=true;
+            if(type=="SceneManagement.Scene"&&name=="get_loadableSceneId"||type=="Unity.Loading.LoadableSceneId"||
+                type=="SceneManagement.SceneManager"&&name=="GetSceneByLoadableSceneId")QueriesSceneIdentifier=true;
             bool web=type.StartsWith("Networking.",StringComparison.Ordinal)||t==typeof(WWWForm)||t==typeof(Uri)||
                 t==typeof(Encoding)||t==typeof(Convert)&&(name=="ToBase64String"||name=="FromBase64String");
             if(web){
@@ -2204,6 +2244,8 @@ namespace PolySpecs.Editor
                 if(name=="FillMesh"||name==".ctor"&&pars.Length>0)UsesMeshes=true;
             }
             if(type=="UI.Graphic"&&(name=="get_defaultGraphicMaterial"||name.EndsWith("Callback",StringComparison.Ordinal)))UsesGraphicMeshes=true;
+            if((type=="UI.Graphic"||type=="UI.MaskableGraphic")&&
+                name is "OnBeforeTransformParentChanged" or "OnTransformParentChanged")UsesGraphicMeshes=true;
             if(type=="CanvasRenderer"||type=="UI.CanvasUpdateRegistry"||type=="UI.GraphicRegistry"||
                 type=="Canvas"&&(name.Contains("RenderCanvases")||name is "GetDefaultCanvasMaterial" or "GetETC1SupportedCanvasMaterial"))
                 UsesGraphicMeshes=UsesMeshes=true;
@@ -2364,7 +2406,8 @@ namespace PolySpecs.Editor
             if(type=="Physics"&&pars.Any(p=>p.ParameterType.IsGenericType))throw new NotSupportedException("Unsupported query buffer.");
             if(type=="GameObject"&&name=="AddComponent"&&m.IsGenericMethod)FactoryType(m.GetGenericArguments()[0]);
             if(type=="ScriptableObject"&&name=="CreateInstance"&&m.IsGenericMethod)FactoryType(m.GetGenericArguments()[0],true);
-            if((type=="Object"||type=="InputSystem.PlayerInput")&&(name=="Instantiate"||name=="InstantiateAsync"))copies=true;
+            if((type=="Object"||type=="InputSystem.PlayerInput")&&(name=="Instantiate"||name=="InstantiateAsync")||
+                type=="GameObject"&&name=="InstantiateGameObjects")copies=true;
             if(type.StartsWith("AsyncInstantiateOperation",StringComparison.Ordinal)||
                type=="Object"&&(name=="InstantiateAsync"||name=="Instantiate"&&pars.Any(p=>
                    p.ParameterType.Name=="InstantiateParameters"||p.ParameterType==typeof(UnityEngine.SceneManagement.Scene))))
@@ -2439,7 +2482,7 @@ namespace PolySpecs.Editor
             }
             if(GraphicsSignature(type,name,pars) is string graphicsSignature)typeArgument=Quote(graphicsSignature);
             string param=pars.Length>0?TypeKey(pars[0].ParameterType):"";
-            string second=pars.Length>1&&type=="Transform"&&name=="Rotate"?","+Quote(TypeKey(pars[1].ParameterType)):"";
+            string second=pars.Length>1&&(type is "Transform" or "TransformHandle")&&name=="Rotate"?","+Quote(TypeKey(pars[1].ParameterType)):"";
             if(type=="Object"&&(name=="InstantiateAsync"||name=="Instantiate"&&pars.Any(p=>
                 p.ParameterType.Name=="InstantiateParameters"||p.ParameterType==typeof(UnityEngine.SceneManagement.Scene))))
                 second=","+Quote(string.Join("|",pars.Skip(1).Select(p=>p.ParameterType.Name)));

@@ -373,13 +373,55 @@ function polyCanvasUpdates(M,S){
         const key=name.slice(name.indexOf('_')+1);
         signals[key]=S.combine(signals[key],args[0],name.startsWith('remove_'));
     }
+    // A derived Graphic can inspect the registry on either side of a
+    // move. Keep the old live lists accurate during its before callback,
+    // then query the new canvas *after* the Transform has been relinked.
+    const moving=new Set();
+    function invalidate(x,method){
+        if(hook(x,method)!=null)return invoke(x,method);
+        if(method==='SetAllDirty')return dirtyAll(x);
+        dirty(x,method);
+        notify(x,method);
+        if(method==='SetLayoutDirty')S.layout?.mark(x.$node);
+    }
+    function dirtyAll(x){
+        if(!alive(x))return;
+        for(const channel of channels)invalidate(x,'Set'+channel+'Dirty');
+        if(x.$node.ui?.sprite!==undefined)x.$node.ui.rebuild=true;
+    }
+    function parentChanged(x,before,maskable){
+        if(!alive(x))return;
+        const n=x.$node,owner=canvas(n);
+        if(before){
+            moving.add(x);
+            refreshList(owner);
+            S.layout?.mark(n);
+            return;
+        }
+        moving.delete(x);
+        if(!enabled(x))return;
+        graphics('RegisterGraphicForCanvas',[owner,x]);
+        invalidate(x,'SetAllDirty');
+        if(maskable&&enabled(x)){
+            S.ui?.masks?.mark();
+            S.ui?.clipping?.connect(n,true);
+            invalidate(x,'SetMaterialDirty');
+        }
+    }
+    function inheritedParent(n,event){
+        if(!n.ui||n.ui.ray===undefined||event==='OnTransformChildrenChanged')return;
+        const x=drawable(n);
+        if(!x||S.doc.types?.[x.$type]?.[event]!=null)return;
+        parentChanged(x,event==='OnBeforeTransformParentChanged',
+            S.component(n,'UI.MaskableGraphic')===x);
+    }
     function refreshList(owner){
         const both=lists.get(owner);
         if(!both)return;
         both[0].length=both[1].length=0;
         for(const n of S.nodes)if(n.ui&&n.ui.ray!==undefined&&!n.dead&&!n.prefab&&S.active(n)&&canvas(n)===owner){
             const c=drawable(n);
-            if(!enabled(c)||disabled.has(c))continue;
+            if(!enabled(c)||disabled.has(c)||moving.has(c))continue;
             both[0].push(c);
             if(n.ui.ray&&!noRay.has(c))both[1].push(c);
         }
@@ -403,7 +445,7 @@ function polyCanvasUpdates(M,S){
         if(n.ui)releaseMesh(n.ui);
         for(const c of Object.values(n.components)){
             queues[0].delete(c);queues[1].delete(c);
-            lists.delete(c);disabled.delete(c);noRay.delete(c);
+            lists.delete(c);disabled.delete(c);noRay.delete(c);moving.delete(c);
         }
         for(const owner of lists.keys())refreshList(owner);
     }
@@ -492,5 +534,5 @@ function polyCanvasUpdates(M,S){
             else dirty(x,'OnRectTransformDimensionsChange');
         }finally{u.measuring=false}
     }
-    return {install,renderer,graphic,registry,dirty,notify,submitted,defaultMaterial,etcMaterial,flush,cull,event,graphics,dispose,add,prepare,dimensions};
+    return {install,renderer,graphic,registry,dirty,notify,parentChanged,inheritedParent,dirtyAll,submitted,defaultMaterial,etcMaterial,flush,cull,event,graphics,dispose,add,prepare,dimensions};
 }

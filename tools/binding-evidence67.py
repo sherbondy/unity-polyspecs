@@ -15,7 +15,8 @@ OUTPUT = ROOT / 'Validation/bindings67.json'
 libraries = runpy.run_path(str(ROOT / 'tools/library-declarations67.py'))
 audit = libraries['audit']
 check, read, digest = (audit[k] for k in ('check', 'read', 'digest'))
-SAMPLE = ('basin', 'conversion', 'hingeframes', 'protocol', 'scorecard', 'transport-http-adapter',
+SAMPLE = ('basin', 'conversion', 'hingeframes', 'protocol', 'scorecard',
+          'replay-forms', 'replay-ownership', 'replay-surface', 'transport-http-adapter',
           'transport-http-direct', 'transport-localfiles', 'transport-requests', 'transport-transfer')
 PLAYGROUND = ('badge', 'cargo', 'composition', 'entity', 'keylayout', 'ui-choices', 'ui-keycaps',
               'ui-selection', 'cockpit', 'compositebindings', 'controlpaths', 'interactionqueue', 'lettercase',
@@ -25,14 +26,14 @@ LEVELS = ('landfall', 'lookout', 'lifeline')
 EVENTS = ('recorder', 'playback')
 FILMS = ('reel', 'projector')
 CONTACT = ('digitizer', 'contact')
-RIGS = ('windows', 'sky', 'axle', 'drive', 'crew', 'magnets') + tuple(f'cameras{i:02d}' for i in range(20))
+RIGS = ('windows', 'sky', 'axle', 'drive', 'crew', 'magnets', 'hierarchy', 'duration', 'relay') + tuple(f'cameras{i:02d}' for i in range(20))
 # Each project owns its compilation. A label occurs once across all
 # profiles. Source assembly inventories may share declarations.
 GAMES = ('stars', 'barrage', 'pitch', 'descent', 'labyrinth', 'merchant')
 PADDLE = ('matchroom',)
 CLIENTS = {'SampleLab': PLAYGROUND + SAMPLE, 'Catalog': CATALOG, 'Levels': LEVELS,
            'Events': EVENTS, 'Films': FILMS, 'ContactGame': CONTACT, 'Rigs': RIGS,
-           'Playroom': GAMES, 'Paddle': PADDLE}
+           'Playroom': GAMES + ('sequence',), 'Paddle': PADDLE}
 PROBES = tuple(name for labels in CLIENTS.values() for name in labels)
 check(len(PROBES) == len(set(PROBES)), 'Duplicate simulator client')
 PROFILES = {name: profile for profile, labels in CLIENTS.items() for name in labels}
@@ -43,7 +44,7 @@ def source_project(name):
 
 
 def identifier(name):
-    return name.removeprefix('ui-').removeprefix('transport-')
+    return name.removeprefix('ui-').removeprefix('transport-').removeprefix('replay-')
 
 
 def provenance():

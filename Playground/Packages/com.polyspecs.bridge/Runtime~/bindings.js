@@ -96,6 +96,7 @@ function polyBindings(M,S) {
     // retain all 64 bits via the same managed field and the CLI i8 operations.
     S.entityId=o=>doc.entityBits===64?{$type:'EntityId',$struct:true,m_rawData:identity(o)}:
         {$type:'EntityId',$struct:true,m_Data:identity(o)};
+    if(doc.hierarchy)S.hierarchy=polyHierarchy(M,S,transform);
     function tupleText(x,fmt,type){
         const integral=type==='Color32'||type?.endsWith('Int');
         const decimals=type==='Color'?3:type==='Quaternion'?5:2;
@@ -210,6 +211,15 @@ function polyBindings(M,S) {
     }
     function transform(n,name,args,second) {
         const [a,b,c,d]=args;
+        if(name==='DetachChildren'){
+            // Reparenting mutates the source set. Take a stable snapshot
+            // and preserve every child's world pose, even on an inactive rig.
+            for(const child of S.childNodes(n))if(!child.dead&&child.parent===n.id)S.detach(child,null,true);
+            return;
+        }
+        if(name.endsWith('Points')||name.endsWith('Vectors')||name.endsWith('Directions')||
+            name==='get_hierarchyCount'||name==='get_hierarchyCapacity'||name==='set_hierarchyCapacity')
+            return S.hierarchy.operation(n,name,args);
         if(name==='set_rotation')return S.writeRotation(n,a);
         if(name==='set_position')return S.writePosition(n,a);
         if(name==='SetPositionAndRotation')return S.writePose(n,a,b);
@@ -249,23 +259,28 @@ function polyBindings(M,S) {
             case 'get_parent':return component(map[n.parent],'Transform');
             case 'set_parent':case 'SetParent':return S.detach(n,a?a.$node:null,b===undefined||!!b);
             case 'get_root':while(map[n.parent])n=map[n.parent];return component(n,'Transform');
-            case 'get_childCount':return S.childNodes(n).length;
+            case 'get_childCount':case 'GetChildCount':return S.childrenForRead(n)?.size||0;
             case 'SetSiblingIndex':return S.reorder(n,a);
             case 'SetAsFirstSibling':return S.reorder(n,0);
             case 'SetAsLastSibling':return S.reorder(n,Infinity);
             case 'GetSiblingIndex':{
+                if(!n.parent&&doc.mathVersion>=67)return 0;
                 const siblings=n.parent?S.childNodes(map[n.parent]):S.nodes.filter(item=>!item.parent&&!item.generated&&!item.prefab&&!item.dead);
                 return siblings.indexOf(n);
             }
             case 'IsChildOf':for(let item=n;item;item=map[item.parent])if(item===a?.$node)return 1;return 0;
-            case 'GetChild':return component(S.childNodes(n)[a],'Transform');
-            case 'Find':return component(S.find(a,n),'Transform');
+            case 'GetChild':{
+                const child=S.childNodes(n)[a];
+                if(!child)throw S.exception('Transform child out of bounds','UnityException');
+                return component(child,'Transform');
+            }
+            case 'Find':case 'FindChild':return component(S.find(a,n),'Transform');
             case 'GetPositionAndRotation':S.write(a,w.p);S.write(b,w.q);return;
             case 'GetLocalPositionAndRotation':S.write(a,local.p);S.write(b,local.q);return;
             case 'SetLocalPositionAndRotation':writable.p=copy(a);writable.q=M.localRotation(b);return;
             case 'Translate':{
                 const xyz=typeof a==='number'?v(a,b,c):a,space=typeof a==='number'?d:b;
-                return S.unityMove(n,add(w.p,space===0?xyz:rotate(space&&space.$node?S.unityWorld(space.$node).q:w.q,xyz)));
+                return S.unityMove(n,add(w.p,space===0||space===null?xyz:rotate(space&&space.$node?S.unityWorld(space.$node).q:w.q,xyz)));
             }
             case 'Rotate':{
                 const axis=typeof a==='object'&&args.length>1&&second!=='Space';
@@ -274,10 +289,12 @@ function polyBindings(M,S) {
                 return S.unityTurn(n,space===0?product(r,w.q):product(w.q,r));
             }
             case 'RotateAround':{
+                if(args.length===2)return S.unityTurn(n,product(M.axisAngle(b*deg,a),w.q));
                 const rot=M.axisAngle(c,b);
                 S.unityMove(n,add(a,rotate(rot,sub(w.p,a))));S.unityTurn(n,product(rot,w.q));return;
             }
-            case 'LookAt':return S.unityTurn(n,M.look(sub(a.$node?S.unityWorld(a.$node).p:a,w.p),b));
+            case 'RotateAroundLocal':return S.unityTurn(n,product(w.q,M.axisAngle(b*deg,a)));
+            case 'LookAt':if(a!=null)return S.unityTurn(n,M.look(sub(a.$node?S.unityWorld(a.$node).p:a,w.p),b));return;
             case 'get_localToWorldMatrix':case 'get_worldToLocalMatrix':{
                 const inverse=name==='get_worldToLocalMatrix';
                 const columns=S.unityMatrix(n,inverse);
@@ -759,6 +776,7 @@ function polyBindings(M,S) {
     function nextItem(x){
         const receiver=x;
         if(x?.$box)x=x.value;
+        if(x?.$hierarchy)return S.hierarchy.iter(x,'MoveNext');
         if(x?.$inputTrace||x?.$inputControls)return S.actions.events.iter('MoveNext',x);
         if(x?.$hostNext)return +x.$hostNext();
         if(x?.$nativeSequence)return +S.reactive.advance(x);
@@ -771,6 +789,7 @@ function polyBindings(M,S) {
     function currentItem(x,object=false){
         const receiver=x;
         if(x?.$box)x=x.value;
+        if(x?.$hierarchy)return S.hierarchy.iter(x,'get_Current');
         if(x?.$inputTrace||x?.$inputControls)return S.actions.events.iter('get_Current',x);
         if(x?.$current>=0)return S.run(x.$current,[S.receiver(receiver)]);
         if(x?.$nativeSequence)return null;
@@ -818,6 +837,7 @@ function polyBindings(M,S) {
     }
     function call(type,name,target,args,generic,param,second) {
         const x=S.get(target),n=x&&x.$node,[a,b,c]=args;
+        if(type==='TransformHandle'||type.startsWith('TransformHandle+'))return S.hierarchy.handleCall(type,name,target,args,second);
         if(type==='System.IDisposable'&&name==='Dispose'&&S.actions?.disposable(x))return S.actions.release(x);
         if(S.actions?.events&&x&&type.startsWith('System.Collections.')){
             if(x.$inputTrace||x.$inputControls)return S.actions.events.iter(name,x);
@@ -1078,7 +1098,7 @@ function polyBindings(M,S) {
             return a.path;
         }
         if(S.scenes&&(type==='Application'&&name==='CanStreamedLevelBeLoaded'||
-            type.startsWith('SceneManagement.')||type==='UnityEditor.SceneManagement.EditorSceneManager'||
+            type.startsWith('SceneManagement.')||type==='Unity.Loading.LoadableSceneId'||type==='UnityEditor.SceneManagement.EditorSceneManager'||
             type==='AsyncOperation'||type==='Object'&&name==='DontDestroyOnLoad'||type==='GameObject'&&name==='get_scene'))
             return S.scenes.call(type,name,target,args,identity);
         if(type==='WaitForSecondsRealtime'){
@@ -1369,6 +1389,9 @@ function polyBindings(M,S) {
         if(type==='UI.VertexHelper')return S.graphicMeshes.call(name,x,args);
         if(type==='UI.Graphic'||type==='UI.MaskableGraphic'){
             if(name==='.ctor'||name==='OnDestroy')return;
+            if(name==='OnBeforeTransformParentChanged'||name==='OnTransformParentChanged')
+                return S.canvasUpdates?.parentChanged(x,name==='OnBeforeTransformParentChanged',type==='UI.MaskableGraphic');
+            if(name==='SetAllDirty'&&S.canvasUpdates)return S.canvasUpdates.dirtyAll(x);
             if(name==='OnPopulateMesh')return S.graphicMeshes.populate(n,a);
             if(name==='get_depth')return S.ui.raycasters.depth(n);
             if(name==='get_color'&&(n.ui?.customGraphic||n.ui?.meshGraphic))return copy(n.ui.ink);
@@ -1629,14 +1652,22 @@ function polyBindings(M,S) {
            type==='Rendering.Universal.UniversalRenderPipelineAsset')return S.host.quality(type,name,x,args);
         if(type==='FrameTimingManager')return S.host.frames(name,a,b);
         if(type==='Time'){
+            if(name==='get_timeAsRational')return S.integerTime.read();
+            if(name==='get_captureDeltaTimeRational')return S.integerTime.capture();
+            if(name==='set_captureDeltaTimeRational')return S.integerTime.set(a);
             const asDouble=name.endsWith('AsDouble');if(asDouble)name=name.slice(0,-8);
             if(name==='get_renderedFrameCount')return time.frameCount;
             if(name==='get_unscaledTime'&&time.inFixedTimeStep)
                 return asDouble?time.fixedUnscaledTime:Math.fround(time.fixedUnscaledTime);
             if(name==='get_captureFramerate')return time.captureDeltaTime?Math.round(1/time.captureDeltaTime):0;
             if(name==='set_captureDeltaTime'||name==='set_captureFramerate'){
-                // A captured 1/hz is a rational clock in Unity. Retain
-                // the actual float value of yielded intervals separately.
+                if(S.doc.mathVersion>=67||S.integerTime){
+                    const dt=name==='set_captureFramerate'?Math.fround(1/a):Math.fround(a);
+                    const ticks=Number.isFinite(dt)&&dt>0?Math.trunc(dt*141120000):0;
+                    if(S.integerTime)S.integerTime.regular(ticks);
+                    else time.captureDeltaTime=ticks/141120000;
+                    return;
+                }
                 const rate=name==='set_captureFramerate'?a:Math.round(1/a);
                 const rational=name==='set_captureFramerate'||rate>0&&Math.fround(1/rate)===a;
                 time.captureDeltaTime=Number.isFinite(a)&&a>0?(rational?1/rate:a):0;return;
@@ -1647,7 +1678,10 @@ function polyBindings(M,S) {
             }
             if(name==='set_fixedDeltaTime'){
                 if(!Number.isFinite(a)||a<=0)throw Error('fixedDeltaTime must be positive');
-                time.fixedDeltaTime=a;time.maximumDeltaTime=Math.max(time.maximumDeltaTime,a);return;
+                time.fixedStepAssigned=true;
+                time.fixedDeltaTime=S.doc.mathVersion>=67?
+                    Math.fround(Math.max(1,Math.trunc(Math.fround(a)*141120000))/141120000):a;
+                time.maximumDeltaTime=Math.max(time.maximumDeltaTime,time.fixedDeltaTime);return;
             }
             if(name==='get_timeSinceLevelLoad'){
                 const elapsed=time.time-(time.loadedAt||0);
@@ -2162,6 +2196,7 @@ function polyBindings(M,S) {
             }
         }
         if(type==='GameObject'&&!target) {
+            if(name==='GetScene'||name==='InstantiateGameObjects'||name==='SetGameObjectsActive')return S.hierarchy.entities(name,args);
             if(name==='Find')return component(S.find(a),'GameObject');
             if(name==='CreatePrimitive'){
                 const k=String(a),template=doc.primitiveTemplates?.[k];
@@ -2299,6 +2334,7 @@ function polyBindings(M,S) {
                     if(raw.paths&&type!=='Component'&&type!=='Object'&&type!=='Behaviour')return polyPathMember(S,raw,name,a,b,second);
             }
         }
+        if(type==='MonoBehaviour'&&name==='print')return call('Debug','Log',null,args);
         if(!n&&type!=='Material'&&name.startsWith('get_'))return copy(x[name.slice(4)]);
         switch(name){
             case 'get_gameObject':return component(n,'GameObject');
@@ -2310,6 +2346,24 @@ function polyBindings(M,S) {
             case 'CompareTag':return +(n.tag===a);
             case 'get_isStatic':return +(n.isStatic??!!n.raw.isStatic);
             case 'set_isStatic':n.isStatic=!!a;return;
+            case 'get_transformHandle':return S.hierarchy.handle(n);
+            case 'GetComponentIndex':case 'GetComponentAtIndex':case 'GetComponentCount':{
+                const list=S.candidates(n,'Component')||[];
+                if(name==='GetComponentCount')return list.length;
+                if(name==='GetComponentIndex')return list.indexOf(type==='GameObject'?a:x);
+                if(a<0||a>=list.length)throw S.exception('Component index is out of range','System.ArgumentOutOfRangeException');
+                const selected=list[a]||null;
+                if(selected&&generic&&!S.matches(selected,generic))throw S.exception('Component type does not match','System.InvalidCastException');
+                return selected;
+            }
+            case 'get_didAwake':return +!!x.$awake;
+            case 'get_didStart':return +!!x.$started;
+            case 'get_useGUILayout':return +(x.$gui??true);
+            case 'set_useGUILayout':x.$gui=!!a;return;
+            case 'IsDestroying':return +!!n.dying;
+            case 'get_sceneCullingMask':return S.i64.make(0,0xe0000000);
+            case 'get_active':return +active(n);
+            case 'set_active':return S.enable(n,a);
             case 'get_activeSelf':return +n.active;
             case 'get_activeInHierarchy':return +active(n);
             case 'SetActive':return S.enable(n,a);
@@ -2344,6 +2398,7 @@ function polyBindings(M,S) {
                 return hits;
             }
             case 'AddComponent':{
+                if(doc.types?.$queries?.Component)S.indexComponents(n);
                 const factory=doc.types?.$factory;
                 if(!generic){
                     if(!factory||typeof a!=='string'||!Object.prototype.hasOwnProperty.call(factory,a))
@@ -2469,7 +2524,7 @@ function polyBindings(M,S) {
             case 'get_flipY':return +!!n.flipY;
             case 'set_flipX':n.flipX=!!a;return;
             case 'set_flipY':n.flipY=!!a;return;
-            case 'StartCoroutine':
+            case 'StartCoroutine':case 'StartCoroutine_Auto':
                 if(a==null||a==='')throw S.exception('Coroutine or method name is missing','System.NullReferenceException');
                 return S.coroutine(x,a,b);
             case 'StopCoroutine':

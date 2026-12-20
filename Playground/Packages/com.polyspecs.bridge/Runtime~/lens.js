@@ -1513,7 +1513,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             if(hits===1||hits%300===0)
                 log('ManagedException '+key+' | frame '+frame+' | occurrences '+hits+' | total '+count);
         }
-        world=polyScene(doc,program,{report,gizmos,unhandled,sceneSliceMs:bridge||layoutOnly?0:16,
+        world=polyScene(doc,program,{report,gizmos,unhandled,initialFrame:extension?.initialFrame,sceneSliceMs:bridge||layoutOnly?0:16,
             randomSeed:()=>Math.floor(Math.random()*4294967296),
             links:doc.deepLinks&&!layoutOnly?polyDeepLinks(log):null,
             environment:doc.ar&&!layoutOnly?polyAREnvironment(M,doc.ar,script,()=>root.getTransform(),child,log):null,

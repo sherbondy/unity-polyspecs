@@ -1,6 +1,7 @@
 {
   "unity": "6000.7.1f1",
-  "release": "0.57.0",
+  "release": "0.58.0",
+  "bindings": "490a2facea06b559d950065cce0acfc3bd72dd0e260978e9372ad0e92b75f9ea",
   "mode": "Standalone",
   "urp": "17.7.0",
   "scope": "Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.",
@@ -18,14 +19,15 @@
         "PS333": 1,
         "PS340": 1,
         "PS452": 1
-      }
+      },
+      "failures": {}
     },
     {
       "sample": "XR Hands 1.10.0",
       "scene": "Gestures",
       "missing": 0,
       "objects": 4224,
-      "methods": 1036,
+      "methods": 1038,
       "errors": 0,
       "warnings": 89,
       "diagnostics": {
@@ -40,14 +42,15 @@
         "PS333": 1,
         "PS340": 1,
         "PS452": 1
-      }
+      },
+      "failures": {}
     },
     {
       "sample": "XR Interaction Toolkit 3.7.0",
       "scene": "Starter Assets",
       "missing": 0,
       "objects": 523,
-      "methods": 1104,
+      "methods": 1106,
       "errors": 0,
       "warnings": 17,
       "diagnostics": {
@@ -64,14 +67,15 @@
         "PS421": 2,
         "PS437": 1,
         "PS452": 1
-      }
+      },
+      "failures": {}
     },
     {
       "sample": "XR Interaction Toolkit 3.7.0",
       "scene": "Hands Interaction Demo",
       "missing": 0,
       "objects": 926,
-      "methods": 1353,
+      "methods": 1355,
       "errors": 0,
       "warnings": 31,
       "diagnostics": {
@@ -94,14 +98,15 @@
         "PS421": 2,
         "PS437": 1,
         "PS452": 1
-      }
+      },
+      "failures": {}
     },
     {
       "sample": "XR Interaction Toolkit 3.7.0",
       "scene": "World Space UI",
       "missing": 0,
       "objects": 360,
-      "methods": 1522,
+      "methods": 1524,
       "errors": 0,
       "warnings": 30,
       "diagnostics": {
@@ -126,14 +131,15 @@
         "PS421": 2,
         "PS437": 1,
         "PS452": 1
-      }
+      },
+      "failures": {}
     },
     {
       "sample": "XR Interaction Toolkit 3.7.0",
       "scene": "Spatial Keyboard",
       "missing": 0,
       "objects": 968,
-      "methods": 1625,
+      "methods": 1627,
       "errors": 0,
       "warnings": 24,
       "diagnostics": {
@@ -156,7 +162,8 @@
         "PS421": 2,
         "PS437": 1,
         "PS452": 1
-      }
+      },
+      "failures": {}
     },
     {
       "sample": "Gem Hunter Match",
@@ -177,7 +184,8 @@
         "PS170": 1,
         "PS195": 2,
         "PS228": 1
-      }
+      },
+      "failures": {}
     },
     {
       "sample": "Gem Hunter Match",
@@ -195,7 +203,8 @@
         "PS170": 2,
         "PS195": 2,
         "PS228": 1
-      }
+      },
+      "failures": {}
     },
     {
       "sample": "Gem Hunter Match",
@@ -210,7 +219,8 @@
         "PS155": 12,
         "PS160": 1,
         "PS170": 3
-      }
+      },
+      "failures": {}
     },
     {
       "sample": "Gem Hunter Match",
@@ -225,7 +235,8 @@
         "PS155": 9,
         "PS160": 1,
         "PS170": 3
-      }
+      },
+      "failures": {}
     },
     {
       "sample": "Gem Hunter Match",
@@ -240,7 +251,8 @@
         "PS155": 6,
         "PS160": 1,
         "PS170": 3
-      }
+      },
+      "failures": {}
     },
     {
       "sample": "Happy Harvest",
@@ -255,7 +267,8 @@
         "PS147": 1,
         "PS195": 1,
         "PS228": 1
-      }
+      },
+      "failures": {}
     },
     {
       "sample": "Happy Harvest",
@@ -273,7 +286,8 @@
         "PS170": 1,
         "PS195": 2,
         "PS228": 1
-      }
+      },
+      "failures": {}
     },
     {
       "sample": "Happy Harvest",
@@ -298,6 +312,9 @@
         "PS228": 1,
         "PS443": 1,
         "PS448": 1
+      },
+      "failures": {
+        "PS200": 1
       }
     },
     {
@@ -317,7 +334,8 @@
         "PS228": 1,
         "PS443": 1,
         "PS448": 1
-      }
+      },
+      "failures": {}
     }
   ]
 }

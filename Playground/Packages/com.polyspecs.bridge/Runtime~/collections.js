@@ -517,6 +517,7 @@ function polyCollections(M,S) {
         let x=S.get(target);
         const [a,b,c,d]=args,kind=concurrent?type.split('.').pop().split('`')[0].slice(10):type.slice(prefix.length).split('`')[0];
         const receiver=x?.$box?x.value:x;
+        if(receiver?.$hierarchy)return S.hierarchy.iter(receiver,name);
         if(receiver?.$enumerator)x=receiver;
         if(receiver?.$type==='System.ArraySegment`1'||receiver?.$type==='System.ArraySegment`1+Enumerator')
             return S.spans(receiver.$type,name,receiver,args,keyType);

@@ -1,0 +1,6051 @@
+{
+  "label": "relay",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.relay",
+  "packageSha256": "1c545625839ab25c6293a053c023ddb470283479798a605815c4e047e797dcd7",
+  "scriptSha256": "274dc90e2e54e40cfc2099d0abb7c938a11e912fda61f52e133df545ff3a4cfd",
+  "packageBytes": 4497599,
+  "signatureVerified": true,
+  "meshCount": 24,
+  "triangles": 3731,
+  "textures": 41,
+  "nativeBytes": 2543608,
+  "objects": 3929,
+  "scripts": 401,
+  "methods": 1563,
+  "diagnostics": [
+    "PS146",
+    "PS422",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS110",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS218",
+    "PS443",
+    "PS180",
+    "PS340",
+    "PS107",
+    "PS329",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "Stage ready | 3929 objects | 0 meshes | 1563 methods | NDK | PhysX 4.1.2",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 60 objects",
+    "Views | 20 levels, 69 camera samples PASS"
+  ],
+  "usage": {
+    "id": "f0d6642b633a6552e667aeb1b437da5c715b4b8561c7a31641947bc86c4788e9",
+    "slots": 1572,
+    "methods": 1563,
+    "bits": "v///////8/7/B/////////961Pv///////+f/////+///5///f///////79////////8//P///9v/+3HP27/Jfi/+P/////3/7//r/sXv//33//cnv///+iTJvz//weE8f3/f/dfgNONth8AQFPw//8QACzA/9//7dSH9n//j38AcAnc/vAh7P//LwD4xkV83h+/LPD//////8xwZeDRG8D49///////Wxd+P//7+Qi8h4OP/wcESEDOrQAAwAAAAAAAAPD///+/////ff8/QC7/++//m++///n////mEY6/4+/7/x8+/8Hv7H/7//G38X9/wt//hn8Av/j/639/7fNw7b//+scFcAIQOP9/GMR/CPzD9////3/AN0Y/IP5+f/x+AAD/B+7//7z3JYHW/37/zwcGoPw7xoGQ//7ft7cLAMoM3QFm/7//f7EP+uMfkf//+Y7XOeBf/P//cQL8//+Pf8T/ovm/+f8zcP7m/3P+95v65/+/P6QtgP8AACAPAAAAAADyAAg=",
+    "siteDeclarations": 1572,
+    "reached": 1126,
+    "emittedMethods": 1563,
+    "entered": 1029,
+    "enteredPublicDeclarations": 337
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/ViewCapture.cs": "f908018410b7cbefa57e5a2de8b800e54c6c2f6a4e1d4112f1e98bc566c15b64",
+      "Editor/PlayerViews.cs": "4248390ec33055f8bd22b113fce9b251a05d74c4b008fb847807a7601f426e11",
+      "Editor/RelayTrials.cs": "c0e9f827d0daee692e49cc9fc0016c8e05f7d969c648827ac1a02dc63d3cbff9",
+      "Interop/CameraSeriesTrace.js": "2bbf65d32610ed5bb29695e9a79a984292f490c0ae8eb843c9ff052533eb7a27",
+      "camera-projects.json": "ca28f311a1d5b2fa17ffac4e0a80bd89d7ba313b7d51ac95b5b981f3c32d2aff"
+    },
+    "input": {
+      "initial": {
+        "time": 0.06666666666666667,
+        "unscaledTime": 0.10024283588435373,
+        "deltaTime": 0.03333333507180214,
+        "unscaledDeltaTime": 0.00014729308895766735,
+        "fixedTime": 0.0199999929138322,
+        "fixedUnscaledTime": 0.08676220238095238,
+        "frameCount": 3,
+        "smoothDeltaTime": 0.03333333507180214,
+        "realtimeSinceStartup": 0.1626349634353742,
+        "fixedUnscaledDeltaTime": 0.017008574679493904
+      },
+      "frames": [
+        3,
+        91,
+        163,
+        240,
+        311,
+        409,
+        477,
+        634,
+        701,
+        769,
+        839,
+        907,
+        976,
+        1043,
+        1109,
+        1181,
+        1249,
+        1342,
+        1421,
+        1503
+      ]
+    },
+    "player": "StandaloneOSX",
+    "reference": [
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/2D Samples/2D Fighters.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 3,
+          "time": 0.06666666666666667,
+          "fixedTime": 0.0199999929138322,
+          "unscaled": 0.10024283588435373,
+          "fixedUnscaled": 0.08676220238095238,
+          "level": 0.06666666666666667,
+          "realtime": 0.1626349634353742,
+          "priorFixed": 0.017008574679493904,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00014729308895766735,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "MainCamera"
+            ],
+            "views": [
+              {
+                "name": "MainCamera",
+                "channels": 1,
+                "active": "CM TargetGroupCamera",
+                "ortho": true,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 14.52490234375,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 4.648196220397949,
+                  "y": 7.121028900146484,
+                  "z": -8.000073432922363
+                },
+                "rotation": {
+                  "x": 2.802596928649634e-45,
+                  "y": -1.401298464324817e-45,
+                  "z": 0,
+                  "w": 1
+                }
+              }
+            ],
+            "time": 0.09999999999999999,
+            "fixed": 0.09999996456916099,
+            "tick": 4
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "MainCamera"
+            ],
+            "views": [
+              {
+                "name": "MainCamera",
+                "channels": 1,
+                "active": "CM TargetGroupCamera",
+                "ortho": true,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 11.161286354064941,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 4.451204776763916,
+                  "y": 8.093718528747559,
+                  "z": -8.019762992858887
+                },
+                "rotation": {
+                  "x": 2.802596928649634e-45,
+                  "y": -1.401298464324817e-45,
+                  "z": 0,
+                  "w": 1
+                }
+              }
+            ],
+            "time": 1.0333333333333332,
+            "fixed": 1.0199996386054422,
+            "tick": 32
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "MainCamera"
+            ],
+            "views": [
+              {
+                "name": "MainCamera",
+                "channels": 1,
+                "active": "CM TargetGroupCamera",
+                "ortho": true,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 11.129304885864258,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 3.727447509765625,
+                  "y": 8.014025688171387,
+                  "z": -8.03095817565918
+                },
+                "rotation": {
+                  "x": 2.802596928649634e-45,
+                  "y": -1.401298464324817e-45,
+                  "z": 0,
+                  "w": 1
+                }
+              }
+            ],
+            "time": 2.033333333333333,
+            "fixed": 2.019999284297052,
+            "tick": 62
+          }
+        ]
+      },
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/2D Samples/2D Platformer/2D Platformer.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 91,
+          "time": 3,
+          "fixedTime": 2.9599989512471656,
+          "unscaled": 0.3902539611678004,
+          "fixedUnscaled": 0.3834924957482993,
+          "level": 3,
+          "realtime": 0.39289908843537424,
+          "priorFixed": 0.019999992102384567,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00009375000081490725,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "Platformer Camera 2D",
+                "ortho": true,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 2,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -3.233335256576538,
+                  "y": 5.624109745025635,
+                  "z": -10
+                },
+                "rotation": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "w": 1
+                }
+              }
+            ],
+            "time": 3.033333333333333,
+            "fixed": 3.019998929988662,
+            "tick": 92
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "Platformer Camera 2D",
+                "ortho": true,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 2,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -3.233335256576538,
+                  "y": 5.624109745025635,
+                  "z": -10
+                },
+                "rotation": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "w": 1
+                }
+              }
+            ],
+            "time": 3.9666666666666663,
+            "fixed": 3.9599985969387754,
+            "tick": 120
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "Platformer Camera 2D",
+                "ortho": true,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 2,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -3.233335256576538,
+                  "y": 5.624109745025635,
+                  "z": -10
+                },
+                "rotation": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "w": 1
+                }
+              }
+            ],
+            "time": 4.966666666666667,
+            "fixed": 4.959998242630386,
+            "tick": 150
+          }
+        ]
+      },
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/2D Samples/CameraMagnets.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 163,
+          "time": 5.3999999999999995,
+          "fixedTime": 5.359998100907029,
+          "unscaled": 0.4265516652494331,
+          "fixedUnscaled": 0.4197827239229025,
+          "level": 5.3999999999999995,
+          "realtime": 0.42870425543537427,
+          "priorFixed": 0.019999992102384567,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00010037556785391644,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "CM 2D camera",
+                "ortho": true,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 3,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -10.961746215820312,
+                  "y": 3.249998092651367,
+                  "z": -10
+                },
+                "rotation": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "w": 1
+                }
+              }
+            ],
+            "time": 5.433333333333333,
+            "fixed": 5.419998079648526,
+            "tick": 164
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "CM 2D camera",
+                "ortho": true,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 3,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -10.961746215820312,
+                  "y": 3.249998092651367,
+                  "z": -10
+                },
+                "rotation": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "w": 1
+                }
+              }
+            ],
+            "time": 6.366666666666666,
+            "fixed": 6.359997746598639,
+            "tick": 192
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "CM 2D camera",
+                "ortho": true,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 3,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -10.961746215820312,
+                  "y": 3.249998092651367,
+                  "z": -10
+                },
+                "rotation": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "w": 1
+                }
+              }
+            ],
+            "time": 7.366666666666666,
+            "fixed": 7.359997392290249,
+            "tick": 222
+          }
+        ]
+      },
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/3D Samples/Brain Update Modes.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 240,
+          "time": 7.966666666666667,
+          "fixedTime": 7.919997193877551,
+          "unscaled": 0.45125279195011336,
+          "fixedUnscaled": 0.43781607142857143,
+          "level": 7.966666666666667,
+          "realtime": 0.4524299634353742,
+          "priorFixed": -0.013234254904091358,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00010058106272481382,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "Late Update Brain",
+              "Fixed Update Brain",
+              "Smart Update Brain"
+            ],
+            "views": [
+              {
+                "name": "Smart Update Brain",
+                "channels": 8,
+                "active": "Sequencer Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  0.3333300054073334
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 4.000040054321289,
+                "position": {
+                  "x": 13,
+                  "y": 1.9999289512634277,
+                  "z": 9.490460395812988
+                },
+                "rotation": {
+                  "x": 0.13371922075748444,
+                  "y": -0.6943480968475342,
+                  "z": 0.13371923565864563,
+                  "w": 0.6943479776382446
+                }
+              },
+              {
+                "name": "Fixed Update Brain",
+                "channels": 4,
+                "active": "Fixed Tracking Red Car",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0.3333300054073334,
+                  1,
+                  0.3333300054073334
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 4.000040054321289,
+                "position": {
+                  "x": 13,
+                  "y": 1.9999289512634277,
+                  "z": 9.471582412719727
+                },
+                "rotation": {
+                  "x": 0.13377612829208374,
+                  "y": -0.6940510869026184,
+                  "z": 0.13366176187992096,
+                  "w": 0.6946449279785156
+                }
+              },
+              {
+                "name": "Late Update Brain",
+                "channels": 2,
+                "active": "Late Tracking Blue Car",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0.6666600108146667,
+                  1,
+                  0.3333300054073334
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 4.000040531158447,
+                "position": {
+                  "x": 11,
+                  "y": 1.9998893737792969,
+                  "z": 9.466508865356445
+                },
+                "rotation": {
+                  "x": 0.06351058185100555,
+                  "y": -0.7041555643081665,
+                  "z": 0.06349362432956696,
+                  "w": 0.7043436169624329
+                }
+              }
+            ],
+            "time": 8,
+            "fixed": 7.999997165532879,
+            "tick": 241
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "Late Update Brain",
+              "Fixed Update Brain",
+              "Smart Update Brain"
+            ],
+            "views": [
+              {
+                "name": "Smart Update Brain",
+                "channels": 8,
+                "active": "Sequencer Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  0.3333300054073334
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 4.000040054321289,
+                "position": {
+                  "x": 12.999910354614258,
+                  "y": 2.0053155422210693,
+                  "z": 12.052691459655762
+                },
+                "rotation": {
+                  "x": 0.1439080387353897,
+                  "y": -0.6195408701896667,
+                  "z": 0.11688782274723053,
+                  "w": 0.7627561688423157
+                }
+              },
+              {
+                "name": "Fixed Update Brain",
+                "channels": 4,
+                "active": "Fixed Tracking Red Car",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0.3333300054073334,
+                  1,
+                  0.3333300054073334
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 4.000040054321289,
+                "position": {
+                  "x": 12.999910354614258,
+                  "y": 2.0053155422210693,
+                  "z": 12.052396774291992
+                },
+                "rotation": {
+                  "x": 0.1439119428396225,
+                  "y": -0.619500458240509,
+                  "z": 0.11687824875116348,
+                  "w": 0.7627896666526794
+                }
+              },
+              {
+                "name": "Late Update Brain",
+                "channels": 2,
+                "active": "Late Tracking Blue Car",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0.6666600108146667,
+                  1,
+                  0.3333300054073334
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 4.000040531158447,
+                "position": {
+                  "x": 11.00056266784668,
+                  "y": 2.0053656101226807,
+                  "z": 12.046577453613281
+                },
+                "rotation": {
+                  "x": 0.0660596564412117,
+                  "y": -0.6712208390235901,
+                  "z": 0.06025810167193413,
+                  "w": 0.7358449101448059
+                }
+              }
+            ],
+            "time": 8.933333333333334,
+            "fixed": 8.91999683956916,
+            "tick": 269
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "Late Update Brain",
+              "Fixed Update Brain",
+              "Smart Update Brain"
+            ],
+            "views": [
+              {
+                "name": "Smart Update Brain",
+                "channels": 8,
+                "active": "Sequencer Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  0.3333300054073334
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 4.000040054321289,
+                "position": {
+                  "x": 13.002379417419434,
+                  "y": 2.004523754119873,
+                  "z": 20.25044059753418
+                },
+                "rotation": {
+                  "x": 0.1463979035615921,
+                  "y": -0.5480545163154602,
+                  "z": 0.09812586009502411,
+                  "w": 0.8176645040512085
+                }
+              },
+              {
+                "name": "Fixed Update Brain",
+                "channels": 4,
+                "active": "Fixed Tracking Red Car",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0.3333300054073334,
+                  1,
+                  0.3333300054073334
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 4.000040054321289,
+                "position": {
+                  "x": 13.002379417419434,
+                  "y": 2.004523754119873,
+                  "z": 20.250438690185547
+                },
+                "rotation": {
+                  "x": 0.1463979184627533,
+                  "y": -0.5480542778968811,
+                  "z": 0.09812580049037933,
+                  "w": 0.8176647424697876
+                }
+              },
+              {
+                "name": "Late Update Brain",
+                "channels": 2,
+                "active": "Late Tracking Blue Car",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0.6666600108146667,
+                  1,
+                  0.3333300054073334
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 4.000040531158447,
+                "position": {
+                  "x": 11.001725196838379,
+                  "y": 2.0046582221984863,
+                  "z": 20.24888038635254
+                },
+                "rotation": {
+                  "x": 0.06784313917160034,
+                  "y": -0.6384920477867126,
+                  "z": 0.0566583015024662,
+                  "w": 0.7645357847213745
+                }
+              }
+            ],
+            "time": 9.933333333333334,
+            "fixed": 9.919996485260771,
+            "tick": 299
+          }
+        ]
+      },
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/3D Samples/ClearShot.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 311,
+          "time": 10.333333333333332,
+          "fixedTime": 10.299996350623582,
+          "unscaled": 0.47505279195011335,
+          "fixedUnscaled": 0.47494964569160997,
+          "level": 10.333333333333332,
+          "realtime": 0.47544617143537427,
+          "priorFixed": 0.019999992102384567,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00009949687955668196,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "CM ClearShot",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 20,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 13.014893531799316,
+                  "y": 2.4203662872314453,
+                  "z": 9.494937896728516
+                },
+                "rotation": {
+                  "x": -0.003651383798569441,
+                  "y": 0.966555118560791,
+                  "z": -0.013782823458313942,
+                  "w": -0.25606247782707214
+                }
+              }
+            ],
+            "time": 10.366666666666665,
+            "fixed": 10.359996329365078,
+            "tick": 312
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "CM ClearShot",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 20,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 13.014893531799316,
+                  "y": 2.4203662872314453,
+                  "z": 9.494937896728516
+                },
+                "rotation": {
+                  "x": -0.0043420372530817986,
+                  "y": 0.9617651700973511,
+                  "z": -0.015273566357791424,
+                  "w": -0.2734149098396301
+                }
+              }
+            ],
+            "time": 11.299999999999999,
+            "fixed": 11.299995996315193,
+            "tick": 340
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "CM ClearShot",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 20,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 13.014893531799316,
+                  "y": 2.4203662872314453,
+                  "z": 9.494937896728516
+                },
+                "rotation": {
+                  "x": -0.005409759934991598,
+                  "y": 0.9543487429618835,
+                  "z": -0.01731649413704872,
+                  "w": -0.2981433570384979
+                }
+              }
+            ],
+            "time": 12.299999999999999,
+            "fixed": 12.299995642006802,
+            "tick": 370
+          }
+        ]
+      },
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/3D Samples/Cutscene.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 409,
+          "time": 13.6,
+          "fixedTime": 13.559995195578232,
+          "unscaled": 0.49845,
+          "fixedUnscaled": 0.4916785714285714,
+          "level": 13.6,
+          "realtime": 0.49881733843537424,
+          "priorFixed": 0.019999992102384567,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00009995748405344784,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "FreeLook Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -5.07160925469724e-19,
+                  "y": 0.6488039493560791,
+                  "z": -3.284090995788574
+                },
+                "rotation": {
+                  "x": -0.046369776129722595,
+                  "y": -0.008362659253180027,
+                  "z": 0.0005038374802097678,
+                  "w": 0.9988892078399658
+                }
+              }
+            ],
+            "time": 13.633333333333333,
+            "fixed": 13.619995174319728,
+            "tick": 410
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "FreeLook Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -5.07160925469724e-19,
+                  "y": 0.6488039493560791,
+                  "z": -3.284090995788574
+                },
+                "rotation": {
+                  "x": -0.04878951609134674,
+                  "y": 0.0009104564669542015,
+                  "z": -0.00005264183346298523,
+                  "w": 0.9988086819648743
+                }
+              }
+            ],
+            "time": 14.566666666666666,
+            "fixed": 14.559994841269841,
+            "tick": 438
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "FreeLook Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -5.07160925469724e-19,
+                  "y": 0.6488039493560791,
+                  "z": -3.284090995788574
+                },
+                "rotation": {
+                  "x": -0.050022996962070465,
+                  "y": 0.0030269462149590254,
+                  "z": -0.00017126440070569515,
+                  "w": 0.9987435340881348
+                }
+              }
+            ],
+            "time": 15.566666666666666,
+            "fixed": 15.55999448696145,
+            "tick": 468
+          }
+        ]
+      },
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/3D Samples/EarlyLookAtCustomBlend.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 477,
+          "time": 15.866666666666665,
+          "fixedTime": 15.819994394841268,
+          "unscaled": 0.5173502905328798,
+          "fixedUnscaled": 0.5039108134920635,
+          "level": 15.866666666666665,
+          "realtime": 0.5176904214353742,
+          "priorFixed": -0.013232589699327946,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00010053854930447415,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": -1,
+                "active": "CinemachineCamera Green",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 73.97209167480469,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 30,
+                  "y": 1.0000998973846436,
+                  "z": -3
+                },
+                "rotation": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "w": 1
+                }
+              }
+            ],
+            "time": 15.899999999999999,
+            "fixed": 15.899994366496598,
+            "tick": 478
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": -1,
+                "active": "CinemachineCamera Green",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 73.97209167480469,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 30,
+                  "y": 1.0000998973846436,
+                  "z": -3
+                },
+                "rotation": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "w": 1
+                }
+              }
+            ],
+            "time": 16.833333333333332,
+            "fixed": 16.81999404053288,
+            "tick": 506
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": -1,
+                "active": "CinemachineCamera Green",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 73.97209167480469,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 30,
+                  "y": 1.0000998973846436,
+                  "z": -3
+                },
+                "rotation": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "w": 1
+                }
+              }
+            ],
+            "time": 17.833333333333332,
+            "fixed": 17.81999368622449,
+            "tick": 536
+          }
+        ]
+      },
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/3D Samples/FlyAround.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 634,
+          "time": 21.099999999999998,
+          "fixedTime": 21.059992538265305,
+          "unscaled": 0.54345070861678,
+          "fixedUnscaled": 0.536678621031746,
+          "level": 21.099999999999998,
+          "realtime": 0.5457621714353743,
+          "priorFixed": 0.019999992102384567,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00009795918595045805,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "CinemachineCamera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 84.30230712890625,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 0,
+                  "y": 28,
+                  "z": 2.0099945068359375
+                },
+                "rotation": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "w": 1
+                }
+              }
+            ],
+            "time": 21.133333333333333,
+            "fixed": 21.119992517006803,
+            "tick": 635
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "CinemachineCamera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 84.30230712890625,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 0,
+                  "y": 28,
+                  "z": 2.0099945068359375
+                },
+                "rotation": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "w": 1
+                }
+              }
+            ],
+            "time": 22.066666666666666,
+            "fixed": 22.059992183956915,
+            "tick": 663
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "CinemachineCamera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 84.30230712890625,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 0,
+                  "y": 28,
+                  "z": 2.0099945068359375
+                },
+                "rotation": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "w": 1
+                }
+              }
+            ],
+            "time": 23.066666666666666,
+            "fixed": 23.059991829648524,
+            "tick": 693
+          }
+        ]
+      },
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/3D Samples/FreeLook Deoccluder.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 701,
+          "time": 23.333333333333332,
+          "fixedTime": 23.299991744614513,
+          "unscaled": 0.5567493764172335,
+          "fixedUnscaled": 0.556643537414966,
+          "level": 23.333333333333332,
+          "realtime": 0.5569800054353743,
+          "priorFixed": 0.019999992102384567,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00009758361557032913,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "FreeLook Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 0,
+                  "y": 2.2500998973846436,
+                  "z": -4
+                },
+                "rotation": {
+                  "x": 0.15086422860622406,
+                  "y": -6.266953611483872e-20,
+                  "z": 9.564055305000606e-21,
+                  "w": 0.9885544776916504
+                }
+              }
+            ],
+            "time": 23.366666666666667,
+            "fixed": 23.359991723356007,
+            "tick": 702
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "FreeLook Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 0,
+                  "y": 2.2500998973846436,
+                  "z": -4
+                },
+                "rotation": {
+                  "x": 0.15086422860622406,
+                  "y": -6.266953611483872e-20,
+                  "z": 9.564055305000606e-21,
+                  "w": 0.9885544776916504
+                }
+              }
+            ],
+            "time": 24.3,
+            "fixed": 24.299991390306122,
+            "tick": 730
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "FreeLook Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 0,
+                  "y": 2.2500998973846436,
+                  "z": -4
+                },
+                "rotation": {
+                  "x": 0.15086422860622406,
+                  "y": -6.266953611483872e-20,
+                  "z": 9.564055305000606e-21,
+                  "w": 0.9885544776916504
+                }
+              }
+            ],
+            "time": 25.3,
+            "fixed": 25.29999103599773,
+            "tick": 760
+          }
+        ]
+      },
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/3D Samples/FreeLook on Spherical Surface.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 769,
+          "time": 25.599999999999998,
+          "fixedTime": 25.55999094387755,
+          "unscaled": 0.5725571286848072,
+          "fixedUnscaled": 0.5657769061791383,
+          "level": 25.599999999999998,
+          "realtime": 0.5817194634353743,
+          "priorFixed": 0.019999992102384567,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00010449971887283027,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "Active Follow Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 40,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -0.01667586714029312,
+                  "y": 9.883424758911133,
+                  "z": -9.906147003173828
+                },
+                "rotation": {
+                  "x": 0.06878361850976944,
+                  "y": 0.0008396985940635204,
+                  "z": -0.00005789463466499001,
+                  "w": 0.9976312518119812
+                }
+              }
+            ],
+            "time": 25.633333333333333,
+            "fixed": 25.619990922619046,
+            "tick": 770
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "Active Follow Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 40,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -0.01667586714029312,
+                  "y": 9.877485275268555,
+                  "z": -9.906147003173828
+                },
+                "rotation": {
+                  "x": 0.06859447807073593,
+                  "y": 0.0008397095371037722,
+                  "z": -0.00005773544035037048,
+                  "w": 0.997644305229187
+                }
+              }
+            ],
+            "time": 26.566666666666666,
+            "fixed": 26.55999058956916,
+            "tick": 798
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "Active Follow Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 40,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -0.01667577587068081,
+                  "y": 9.876014709472656,
+                  "z": -9.906092643737793
+                },
+                "rotation": {
+                  "x": 0.06851842999458313,
+                  "y": 0.0008397139026783407,
+                  "z": -0.00005767143375123851,
+                  "w": 0.9976494908332825
+                }
+              }
+            ],
+            "time": 27.566666666666666,
+            "fixed": 27.55999023526077,
+            "tick": 828
+          }
+        ]
+      },
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/3D Samples/Impulse Wave.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 839,
+          "time": 27.933333333333334,
+          "fixedTime": 27.899990114795916,
+          "unscaled": 0.6015543367346938,
+          "fixedUnscaled": 0.6014417446145125,
+          "level": 27.933333333333334,
+          "realtime": 0.6017354634353743,
+          "priorFixed": 0.019999992102384567,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00010270691564073786,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "CM cam",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 40,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -5.07160925469724e-19,
+                  "y": 9.000100135803223,
+                  "z": -15
+                },
+                "rotation": {
+                  "x": 0.1514228880405426,
+                  "y": -0.0037572807632386684,
+                  "z": 0.0005755794118158519,
+                  "w": 0.9884617924690247
+                }
+              }
+            ],
+            "time": 27.966666666666665,
+            "fixed": 27.959990093537414,
+            "tick": 840
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "CM cam",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 40,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -5.07160925469724e-19,
+                  "y": 9.000100135803223,
+                  "z": -15
+                },
+                "rotation": {
+                  "x": 0.1514228880405426,
+                  "y": -0.0037572807632386684,
+                  "z": 0.0005755794118158519,
+                  "w": 0.9884617924690247
+                }
+              }
+            ],
+            "time": 28.9,
+            "fixed": 28.89998976048753,
+            "tick": 868
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "CM cam",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 40,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -5.07160925469724e-19,
+                  "y": 9.000100135803223,
+                  "z": -15
+                },
+                "rotation": {
+                  "x": 0.1514228880405426,
+                  "y": -0.0037572807632386684,
+                  "z": 0.0005755794118158519,
+                  "w": 0.9884617924690247
+                }
+              }
+            ],
+            "time": 29.9,
+            "fixed": 29.899989406179138,
+            "tick": 898
+          }
+        ]
+      },
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/3D Samples/Lock-on Target.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 907,
+          "time": 30.2,
+          "fixedTime": 30.159989314058954,
+          "unscaled": 0.6262552933673469,
+          "fixedUnscaled": 0.6194754393424036,
+          "level": 30.2,
+          "realtime": 0.6265497134353742,
+          "priorFixed": 0.019999992102384567,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00010250142076984048,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "Follow with Lock On Boss",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 0,
+                  "y": 2.7500996589660645,
+                  "z": -29
+                },
+                "rotation": {
+                  "x": 0.05055437237024307,
+                  "y": -4.242053464054152e-8,
+                  "z": 2.147289013265663e-9,
+                  "w": 0.9987213611602783
+                }
+              }
+            ],
+            "time": 30.23333333333333,
+            "fixed": 30.219989292800452,
+            "tick": 908
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "Follow with Lock On Boss",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 0,
+                  "y": 2.7500996589660645,
+                  "z": -29
+                },
+                "rotation": {
+                  "x": 0.05055452510714531,
+                  "y": -1.045067321570059e-7,
+                  "z": 5.290052396134115e-9,
+                  "w": 0.9987213611602783
+                }
+              }
+            ],
+            "time": 31.166666666666664,
+            "fixed": 31.159988959750567,
+            "tick": 936
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "Follow with Lock On Boss",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 0,
+                  "y": 2.7500996589660645,
+                  "z": -29
+                },
+                "rotation": {
+                  "x": 0.05055452510714531,
+                  "y": -1.064754684421132e-7,
+                  "z": 5.389708235270518e-9,
+                  "w": 0.9987213611602783
+                }
+              }
+            ],
+            "time": 32.166666666666664,
+            "fixed": 32.15998860544217,
+            "tick": 966
+          }
+        ]
+      },
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/3D Samples/MixingCamera.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 976,
+          "time": 32.5,
+          "fixedTime": 32.45998849914966,
+          "unscaled": 0.6464521258503401,
+          "fixedUnscaled": 0.639676169217687,
+          "level": 32.5,
+          "realtime": 0.6467764214353743,
+          "priorFixed": 0.019999992102384567,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00009778911771718413,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "Mixing Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 60.01222229003906,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 4.868006706237793,
+                  "y": 2.0878143310546875,
+                  "z": 14.07745361328125
+                },
+                "rotation": {
+                  "x": -0.03445642441511154,
+                  "y": 0.9152408838272095,
+                  "z": -0.0801740512251854,
+                  "w": -0.39334335923194885
+                }
+              }
+            ],
+            "time": 32.53333333333333,
+            "fixed": 32.519988477891154,
+            "tick": 977
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "Mixing Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 60.1035270690918,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 4.8654680252075195,
+                  "y": 1.9940295219421387,
+                  "z": 14.07504940032959
+                },
+                "rotation": {
+                  "x": -0.03336790204048157,
+                  "y": 0.9154872894287109,
+                  "z": -0.07765712589025497,
+                  "w": -0.39336881041526794
+                }
+              }
+            ],
+            "time": 33.46666666666667,
+            "fixed": 33.45998814484127,
+            "tick": 1005
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "Mixing Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 60.04756164550781,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 4.867092609405518,
+                  "y": 1.9995579719543457,
+                  "z": 14.076592445373535
+                },
+                "rotation": {
+                  "x": -0.03435036540031433,
+                  "y": 0.9152694344520569,
+                  "z": -0.0799313485622406,
+                  "w": -0.3933357000350952
+                }
+              }
+            ],
+            "time": 34.46666666666667,
+            "fixed": 34.45998779053288,
+            "tick": 1035
+          }
+        ]
+      },
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/3D Samples/PerspectiveToOrthoCustomBlend.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 1043,
+          "time": 34.733333333333334,
+          "fixedTime": 34.69998770549886,
+          "unscaled": 0.6637489158163266,
+          "fixedUnscaled": 0.6636527069160998,
+          "level": 34.733333333333334,
+          "realtime": 0.6659759214353743,
+          "priorFixed": 0.019999992102384567,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00008391439769184217,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": -1,
+                "active": "Perspective Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 60.000003814697266,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -5.07160925469724e-19,
+                  "y": 1.8000998497009277,
+                  "z": -5
+                },
+                "rotation": {
+                  "x": 0.0792444497346878,
+                  "y": 0,
+                  "z": 0,
+                  "w": 0.9968552589416504
+                }
+              }
+            ],
+            "time": 34.766666666666666,
+            "fixed": 34.759987684240365,
+            "tick": 1044
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": -1,
+                "active": "Ortho  Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 23.735107421875,
+                "near": 6.878256320953369,
+                "far": 1006.5782470703125,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -0.1561296284198761,
+                  "y": 3.460373640060425,
+                  "z": -14.152836799621582
+                },
+                "rotation": {
+                  "x": 0.08591555058956146,
+                  "y": 0.005944522097706795,
+                  "z": -0.00568369310349226,
+                  "w": 0.9962684512138367
+                }
+              }
+            ],
+            "time": 35.699999999999996,
+            "fixed": 35.69998735119047,
+            "tick": 1072
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": -1,
+                "active": "Ortho  Camera",
+                "ortho": true,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 8,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -75,
+                  "y": 107.06611633300781,
+                  "z": -75
+                },
+                "rotation": {
+                  "x": 0.3535533845424652,
+                  "y": 0.3535533845424652,
+                  "z": -0.1464466005563736,
+                  "w": 0.8535534739494324
+                }
+              }
+            ],
+            "time": 36.699999999999996,
+            "fixed": 36.69998699688208,
+            "tick": 1102
+          }
+        ]
+      },
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/3D Samples/Portals.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 1109,
+          "time": 36.93333333333333,
+          "fixedTime": 36.899986926020404,
+          "unscaled": 0.6830481292517007,
+          "fixedUnscaled": 0.6829312641723356,
+          "level": 36.93333333333333,
+          "realtime": 0.6832178804353742,
+          "priorFixed": 0.019999992102384567,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00010379109880886972,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": -1,
+                "active": "FreeLook Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 67.53943634033203,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -5.07160925469724e-19,
+                  "y": 2.503628969192505,
+                  "z": -4.768584728240967
+                },
+                "rotation": {
+                  "x": 0.13470226526260376,
+                  "y": -0.0071356818079948425,
+                  "z": -0.001227210508659482,
+                  "w": 0.9908596873283386
+                }
+              }
+            ],
+            "time": 36.96666666666667,
+            "fixed": 36.959986904761905,
+            "tick": 1110
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": -1,
+                "active": "FreeLook Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 67.53943634033203,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -5.07160925469724e-19,
+                  "y": 2.503628969192505,
+                  "z": -4.768584728240967
+                },
+                "rotation": {
+                  "x": 0.1450633406639099,
+                  "y": -0.011203687638044357,
+                  "z": -0.0018062770832329988,
+                  "w": 0.9893573522567749
+                }
+              }
+            ],
+            "time": 37.9,
+            "fixed": 37.89998657171202,
+            "tick": 1138
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": -1,
+                "active": "FreeLook Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 67.53943634033203,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -5.07160925469724e-19,
+                  "y": 2.503628969192505,
+                  "z": -4.768584728240967
+                },
+                "rotation": {
+                  "x": 0.15244324505329132,
+                  "y": -0.010301530361175537,
+                  "z": -0.0015820561675354838,
+                  "w": 0.9882572889328003
+                }
+              }
+            ],
+            "time": 38.9,
+            "fixed": 38.89998621740363,
+            "tick": 1168
+          }
+        ]
+      },
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/3D Samples/RunningRace.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 1181,
+          "time": 39.33333333333333,
+          "fixedTime": 39.29998607568027,
+          "unscaled": 0.6993514597505669,
+          "fixedUnscaled": 0.6992380810657596,
+          "level": 39.33333333333333,
+          "realtime": 0.6996934214353742,
+          "priorFixed": 0.019999992102384567,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00009945436613634229,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": -1,
+                "active": "Leader Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -61,
+                  "y": 6.550000190734863,
+                  "z": 0.0000011920928955078125
+                },
+                "rotation": {
+                  "x": 0.13371920585632324,
+                  "y": 0.6943480968475342,
+                  "z": -0.13371922075748444,
+                  "w": 0.6943479776382446
+                }
+              }
+            ],
+            "time": 39.36666666666667,
+            "fixed": 39.35998605442177,
+            "tick": 1182
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": -1,
+                "active": "Leader Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -61,
+                  "y": 6.550000190734863,
+                  "z": 0.0000011920928955078125
+                },
+                "rotation": {
+                  "x": 0.13371920585632324,
+                  "y": 0.6943480968475342,
+                  "z": -0.13371922075748444,
+                  "w": 0.6943479776382446
+                }
+              }
+            ],
+            "time": 40.3,
+            "fixed": 40.29998572137188,
+            "tick": 1210
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": -1,
+                "active": "Leader Camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": -56.323936462402344,
+                  "y": 6.550000190734863,
+                  "z": 2.0000011920928955
+                },
+                "rotation": {
+                  "x": 0.11952927708625793,
+                  "y": 0.696931004524231,
+                  "z": -0.11952928453683853,
+                  "w": 0.6969309449195862
+                }
+              }
+            ],
+            "time": 41.3,
+            "fixed": 41.29998536706349,
+            "tick": 1240
+          }
+        ]
+      },
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/3D Samples/SplitScreenCar.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 1249,
+          "time": 41.6,
+          "fixedTime": 41.55998527494331,
+          "unscaled": 0.7235419997165533,
+          "fixedUnscaled": 0.7167600269274376,
+          "level": 41.6,
+          "realtime": 0.7237980884353742,
+          "priorFixed": 0.019999992102384567,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00010058106272481382,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "MainCameraPlayer1",
+              "MainCameraPlayer2"
+            ],
+            "views": [
+              {
+                "name": "MainCameraPlayer1",
+                "channels": 2,
+                "active": "Cm Camera Player 1",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0.5,
+                  1,
+                  0.5
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 2.6666667461395264,
+                "position": {
+                  "x": 4.86832857131958,
+                  "y": 2.1483588218688965,
+                  "z": 14.07775592803955
+                },
+                "rotation": {
+                  "x": -0.03610226511955261,
+                  "y": 0.9148973226547241,
+                  "z": -0.08400362730026245,
+                  "w": -0.39319589734077454
+                }
+              },
+              {
+                "name": "MainCameraPlayer2",
+                "channels": 4,
+                "active": "Cm Camera Player 2",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  0.5
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 2.6666667461395264,
+                "position": {
+                  "x": 1.1219725608825684,
+                  "y": 2.148026704788208,
+                  "z": 12.31577205657959
+                },
+                "rotation": {
+                  "x": 0.04894337058067322,
+                  "y": -0.8407459259033203,
+                  "z": 0.07710528373718262,
+                  "w": 0.5336719155311584
+                }
+              }
+            ],
+            "time": 41.63333333333333,
+            "fixed": 41.6199852536848,
+            "tick": 1250
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "MainCameraPlayer1",
+              "MainCameraPlayer2"
+            ],
+            "views": [
+              {
+                "name": "MainCameraPlayer1",
+                "channels": 2,
+                "active": "Cm Camera Player 1",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0.5,
+                  1,
+                  0.5
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 2.6666667461395264,
+                "position": {
+                  "x": 4.868175506591797,
+                  "y": 2.058238983154297,
+                  "z": 14.077621459960938
+                },
+                "rotation": {
+                  "x": -0.035277917981147766,
+                  "y": 0.9150997400283813,
+                  "z": -0.08210254460573196,
+                  "w": -0.3932012617588043
+                }
+              },
+              {
+                "name": "MainCameraPlayer2",
+                "channels": 4,
+                "active": "Cm Camera Player 2",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  0.5
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 2.6666667461395264,
+                "position": {
+                  "x": 1.1218552589416504,
+                  "y": 2.058234214782715,
+                  "z": 12.31572151184082
+                },
+                "rotation": {
+                  "x": 0.047885242849588394,
+                  "y": -0.8409457206726074,
+                  "z": 0.07545384764671326,
+                  "w": 0.5336891412734985
+                }
+              }
+            ],
+            "time": 42.56666666666666,
+            "fixed": 42.55998492063492,
+            "tick": 1278
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "MainCameraPlayer1",
+              "MainCameraPlayer2"
+            ],
+            "views": [
+              {
+                "name": "MainCameraPlayer1",
+                "channels": 2,
+                "active": "Cm Camera Player 1",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0.5,
+                  1,
+                  0.5
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 2.6666667461395264,
+                "position": {
+                  "x": 4.868340492248535,
+                  "y": 2.061495065689087,
+                  "z": 14.077774047851562
+                },
+                "rotation": {
+                  "x": -0.036096855998039246,
+                  "y": 0.9149053692817688,
+                  "z": -0.08399524539709091,
+                  "w": -0.39317938685417175
+                }
+              },
+              {
+                "name": "MainCameraPlayer2",
+                "channels": 4,
+                "active": "Cm Camera Player 2",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  0.5
+                ],
+                "lens": 60,
+                "near": 0.30000001192092896,
+                "far": 1000,
+                "aspect": 2.6666667461395264,
+                "position": {
+                  "x": 1.1220178604125977,
+                  "y": 2.0614960193634033,
+                  "z": 12.315807342529297
+                },
+                "rotation": {
+                  "x": 0.04899384453892708,
+                  "y": -0.8407503962516785,
+                  "z": 0.07718868553638458,
+                  "w": 0.5336481928825378
+                }
+              }
+            ],
+            "time": 43.56666666666666,
+            "fixed": 43.55998456632653,
+            "tick": 1308
+          }
+        ]
+      },
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/3D Samples/ThirdPersonWithAimMode.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 1342,
+          "time": 44.699999999999996,
+          "fixedTime": 44.6599841765873,
+          "unscaled": 0.7414385416666667,
+          "fixedUnscaled": 0.734662677154195,
+          "level": 44.699999999999996,
+          "realtime": 0.7477088384353742,
+          "priorFixed": 0.019999992102384567,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00009337443043477833,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "Camera Rig",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 40,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 1.1463871002197266,
+                  "y": 1.7275477647781372,
+                  "z": -8.339990615844727
+                },
+                "rotation": {
+                  "x": -0.0020257870201021433,
+                  "y": 0.0018034002278000116,
+                  "z": 0.0000036533178899844643,
+                  "w": 0.9999963641166687
+                }
+              }
+            ],
+            "time": 44.733333333333334,
+            "fixed": 44.719984155328795,
+            "tick": 1343
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "Camera Rig",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 40,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 1.14785897731781,
+                  "y": 1.7253633737564087,
+                  "z": -8.339982986450195
+                },
+                "rotation": {
+                  "x": -0.003118016989901662,
+                  "y": 0.0010674651712179184,
+                  "z": 0.0000033283924949500943,
+                  "w": 0.9999945759773254
+                }
+              }
+            ],
+            "time": 45.666666666666664,
+            "fixed": 45.65998382227891,
+            "tick": 1371
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "Camera Rig",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 40,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 1.1466656923294067,
+                  "y": 1.7265902757644653,
+                  "z": -8.339986801147461
+                },
+                "rotation": {
+                  "x": -0.0025045310612767935,
+                  "y": 0.0016641442198306322,
+                  "z": 0.0000041679199966893066,
+                  "w": 0.9999954700469971
+                }
+              }
+            ],
+            "time": 46.666666666666664,
+            "fixed": 46.65998346797052,
+            "tick": 1401
+          }
+        ]
+      },
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/3D Samples/ThirdPersonWithRoadieRun.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 1421,
+          "time": 47.33333333333333,
+          "fixedTime": 47.29998324121315,
+          "unscaled": 0.7826400014172336,
+          "fixedUnscaled": 0.7825284934807256,
+          "level": 47.33333333333333,
+          "realtime": 0.7831739634353744,
+          "priorFixed": 0.019999992102384567,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00009474914986640215,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "CM StateDrivenCamera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 40,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 1.70128333568573,
+                  "y": 0.9761447310447693,
+                  "z": -2.8199875354766846
+                },
+                "rotation": {
+                  "x": -0.0002047591406153515,
+                  "y": 0.0000843191664898768,
+                  "z": 1.7265120888509955e-8,
+                  "w": 1
+                }
+              }
+            ],
+            "time": 47.36666666666667,
+            "fixed": 47.35998321995465,
+            "tick": 1422
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "CM StateDrivenCamera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 40,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 1.7048050165176392,
+                  "y": 0.9709134101867676,
+                  "z": -2.8199470043182373
+                },
+                "rotation": {
+                  "x": -0.0004011314013041556,
+                  "y": -0.00004787632860825397,
+                  "z": -1.9204696499741658e-8,
+                  "w": 0.9999999403953552
+                }
+              }
+            ],
+            "time": 48.3,
+            "fixed": 48.29998288690476,
+            "tick": 1450
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "Main Camera"
+            ],
+            "views": [
+              {
+                "name": "Main Camera",
+                "channels": 1,
+                "active": "CM StateDrivenCamera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 40,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 1.7033194303512573,
+                  "y": 0.9620898365974426,
+                  "z": -2.819814682006836
+                },
+                "rotation": {
+                  "x": -0.0007323547615669668,
+                  "y": 0.000007889222615631297,
+                  "z": 5.777710310184148e-9,
+                  "w": 0.9999997615814209
+                }
+              }
+            ],
+            "time": 49.3,
+            "fixed": 49.29998253259637,
+            "tick": 1480
+          }
+        ]
+      },
+      {
+        "file": "Assets/Samples/Cinemachine/6.7.0/Input System Samples/Split Screen Multiplayer/Split Screen Multiplayer.unity",
+        "load": {
+          "stage": "load",
+          "sequence": 0,
+          "rendered": 1503,
+          "time": 50.06666666666666,
+          "fixedTime": 50.01998227749433,
+          "unscaled": 0.8127529195011337,
+          "fixedUnscaled": 0.7993017786281179,
+          "level": 50.06666666666666,
+          "realtime": 0.8138772554353743,
+          "priorFixed": -0.013229507021605968,
+          "dt": 0.03333333507180214,
+          "fixedDelta": 0.019999992102384567,
+          "unscaledDt": 0.00010008503159042448,
+          "smooth": 0.03333333507180214
+        },
+        "rows": [
+          {
+            "frame": 2,
+            "enabled": [
+              "Lobby main camera"
+            ],
+            "views": [
+              {
+                "name": "Lobby main camera",
+                "channels": 1,
+                "active": "Lobby camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 60.000003814697266,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 4.883657455444336,
+                  "y": 2.25,
+                  "z": -3.9983081817626953
+                },
+                "rotation": {
+                  "x": 0.25337451696395874,
+                  "y": 0.014069193042814732,
+                  "z": -0.003685440169647336,
+                  "w": 0.9672589898109436
+                }
+              }
+            ],
+            "time": 50.1,
+            "fixed": 50.099982249149654,
+            "tick": 1504
+          },
+          {
+            "frame": 30,
+            "enabled": [
+              "Lobby main camera"
+            ],
+            "views": [
+              {
+                "name": "Lobby main camera",
+                "channels": 1,
+                "active": "Lobby camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 60.000003814697266,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 4.236760139465332,
+                  "y": 2.25,
+                  "z": -3.926509380340576
+                },
+                "rotation": {
+                  "x": 0.25223466753959656,
+                  "y": 0.09271746873855591,
+                  "z": -0.02428743802011013,
+                  "w": 0.9629077315330505
+                }
+              }
+            ],
+            "time": 51.03333333333333,
+            "fixed": 51.01998192318594,
+            "tick": 1532
+          },
+          {
+            "frame": 60,
+            "enabled": [
+              "Lobby main camera"
+            ],
+            "views": [
+              {
+                "name": "Lobby main camera",
+                "channels": 1,
+                "active": "Lobby camera",
+                "ortho": false,
+                "viewport": [
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                "lens": 60.000003814697266,
+                "near": 0.10000000149011612,
+                "far": 5000,
+                "aspect": 1.3333333730697632,
+                "position": {
+                  "x": 3.5665245056152344,
+                  "y": 2.25,
+                  "z": -3.7343220710754395
+                },
+                "rotation": {
+                  "x": 0.2491580992937088,
+                  "y": 0.17628759145736694,
+                  "z": -0.046178728342056274,
+                  "w": 0.9511626958847046
+                }
+              }
+            ],
+            "time": 52.03333333333333,
+            "fixed": 52.01998156887755,
+            "tick": 1562
+          }
+        ]
+      }
+    ],
+    "rows": [
+      {
+        "index": 0,
+        "name": "2D Fighters",
+        "frame": 2,
+        "tick": 4,
+        "time": 0.1,
+        "fixed": 0.09999996456916099,
+        "views": [
+          {
+            "name": "MainCamera",
+            "channels": 1,
+            "active": "CM TargetGroupCamera",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 14.52490234375,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 4.648196697235107,
+              "y": 7.121029853820801,
+              "z": -8.000073432922363
+            },
+            "rotation": {
+              "x": 2.802596928649634e-45,
+              "y": -1.401298464324817e-45,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 99,
+          "max": 208.66666666666666,
+          "light": 15003.333333333332,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 0,
+        "name": "2D Fighters",
+        "frame": 30,
+        "tick": 32,
+        "time": 1.0333333333333332,
+        "fixed": 1.0199996386054409,
+        "views": [
+          {
+            "name": "MainCamera",
+            "channels": 1,
+            "active": "CM TargetGroupCamera",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 11.161286354064941,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 4.451204776763916,
+              "y": 8.093719482421875,
+              "z": -8.01976490020752
+            },
+            "rotation": {
+              "x": 2.802596928649634e-45,
+              "y": -1.401298464324817e-45,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 99,
+          "max": 208.66666666666666,
+          "light": 15508.999999999998,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 0,
+        "name": "2D Fighters",
+        "frame": 60,
+        "tick": 62,
+        "time": 2.033333333333336,
+        "fixed": 2.019999284297048,
+        "views": [
+          {
+            "name": "MainCamera",
+            "channels": 1,
+            "active": "CM TargetGroupCamera",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 11.12930965423584,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 3.7274482250213623,
+              "y": 8.01402473449707,
+              "z": -8.03095817565918
+            },
+            "rotation": {
+              "x": 2.802596928649634e-45,
+              "y": -1.401298464324817e-45,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 69.33333333333333,
+          "max": 208.66666666666666,
+          "light": 15369,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 1,
+        "name": "2D Platformer",
+        "frame": 2,
+        "tick": 92,
+        "time": 3.0333333333333323,
+        "fixed": 3.0199989299886663,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Platformer Camera 2D",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 2,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": -3.233335256576538,
+              "y": 5.624109745025635,
+              "z": -10
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 0,
+          "max": 156.33333333333334,
+          "light": 5181.666666666649,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 1,
+        "name": "2D Platformer",
+        "frame": 30,
+        "tick": 120,
+        "time": 3.9666666666666623,
+        "fixed": 3.9599985969387874,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Platformer Camera 2D",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 2,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": -3.233335256576538,
+              "y": 5.624109745025635,
+              "z": -10
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 0,
+          "max": 170.33333333333334,
+          "light": 5349.666666666648,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 1,
+        "name": "2D Platformer",
+        "frame": 60,
+        "tick": 150,
+        "time": 4.966666666666659,
+        "fixed": 4.959998242630405,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Platformer Camera 2D",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 2,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": -3.233335256576538,
+              "y": 5.624109745025635,
+              "z": -10
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 0,
+          "max": 156.33333333333334,
+          "light": 5174.333333333315,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 2,
+        "name": "CameraMagnets",
+        "frame": 2,
+        "tick": 164,
+        "time": 5.433333333333324,
+        "fixed": 5.41999807964855,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "CM 2D camera",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 3,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": -10.961746215820312,
+              "y": 3.249998092651367,
+              "z": -10
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 50,
+          "max": 208.66666666666666,
+          "light": 16973.999999999996,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 2,
+        "name": "CameraMagnets",
+        "frame": 30,
+        "tick": 192,
+        "time": 6.366666666666654,
+        "fixed": 6.359997746598671,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "CM 2D camera",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 3,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": -10.961746215820312,
+              "y": 3.249998092651367,
+              "z": -10
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 50,
+          "max": 208.66666666666666,
+          "light": 16959.666666666664,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 2,
+        "name": "CameraMagnets",
+        "frame": 60,
+        "tick": 222,
+        "time": 7.36666666666665,
+        "fixed": 7.359997392290289,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "CM 2D camera",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 3,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": -10.961746215820312,
+              "y": 3.249998092651367,
+              "z": -10
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 50,
+          "max": 208.66666666666666,
+          "light": 16900.999999999993,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 3,
+        "name": "Brain Update Modes",
+        "frame": 2,
+        "tick": 241,
+        "time": 7.999999999999981,
+        "fixed": 7.999997165532925,
+        "views": [
+          {
+            "name": "Late Update Brain",
+            "channels": 2,
+            "active": "Late Tracking Blue Car",
+            "ortho": false,
+            "viewport": [
+              0,
+              0.66666,
+              1,
+              0.33333
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 4.00004,
+            "position": {
+              "x": 11,
+              "y": 1.9998891353607178,
+              "z": 9.466508865356445
+            },
+            "rotation": {
+              "x": 0.06351058185100555,
+              "y": -0.7041555643081665,
+              "z": 0.06349362432956696,
+              "w": 0.7043436169624329
+            }
+          },
+          {
+            "name": "Fixed Update Brain",
+            "channels": 4,
+            "active": "Fixed Tracking Red Car",
+            "ortho": false,
+            "viewport": [
+              0,
+              0.33333,
+              1,
+              0.33333
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 4.00004,
+            "position": {
+              "x": 13,
+              "y": 1.9999289512634277,
+              "z": 9.471582412719727
+            },
+            "rotation": {
+              "x": 0.13377614319324493,
+              "y": -0.6940510869026184,
+              "z": 0.13366176187992096,
+              "w": 0.6946449875831604
+            }
+          },
+          {
+            "name": "Smart Update Brain",
+            "channels": 8,
+            "active": "Sequencer Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              0.33333
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 4.00004,
+            "position": {
+              "x": 13,
+              "y": 1.9999289512634277,
+              "z": 9.490462303161621
+            },
+            "rotation": {
+              "x": 0.13371922075748444,
+              "y": -0.6943480968475342,
+              "z": 0.13371923565864563,
+              "w": 0.6943479776382446
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 28.666666666666668,
+          "max": 255,
+          "light": 14329.666666666668,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 3,
+        "name": "Brain Update Modes",
+        "frame": 30,
+        "tick": 269,
+        "time": 8.933333333333312,
+        "fixed": 8.919996839569173,
+        "views": [
+          {
+            "name": "Late Update Brain",
+            "channels": 2,
+            "active": "Late Tracking Blue Car",
+            "ortho": false,
+            "viewport": [
+              0,
+              0.66666,
+              1,
+              0.33333
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 4.00004,
+            "position": {
+              "x": 10.999250411987305,
+              "y": 2.005272626876831,
+              "z": 12.056164741516113
+            },
+            "rotation": {
+              "x": 0.0660678967833519,
+              "y": -0.6710249781608582,
+              "z": 0.06023329868912697,
+              "w": 0.736024796962738
+            }
+          },
+          {
+            "name": "Fixed Update Brain",
+            "channels": 4,
+            "active": "Fixed Tracking Red Car",
+            "ortho": false,
+            "viewport": [
+              0,
+              0.33333,
+              1,
+              0.33333
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 4.00004,
+            "position": {
+              "x": 13.000051498413086,
+              "y": 2.005380868911743,
+              "z": 12.050802230834961
+            },
+            "rotation": {
+              "x": 0.14391197264194489,
+              "y": -0.6196327805519104,
+              "z": 0.11692068725824356,
+              "w": 0.7626757025718689
+            }
+          },
+          {
+            "name": "Smart Update Brain",
+            "channels": 8,
+            "active": "Sequencer Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              0.33333
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 4.00004,
+            "position": {
+              "x": 13.000051498413086,
+              "y": 2.005380868911743,
+              "z": 12.051097869873047
+            },
+            "rotation": {
+              "x": 0.14390811324119568,
+              "y": -0.6196733117103577,
+              "z": 0.11693035066127777,
+              "w": 0.7626420259475708
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 28.666666666666668,
+          "max": 250.33333333333334,
+          "light": 15276.999999999998,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 3,
+        "name": "Brain Update Modes",
+        "frame": 60,
+        "tick": 299,
+        "time": 9.933333333333309,
+        "fixed": 9.919996485260747,
+        "views": [
+          {
+            "name": "Late Update Brain",
+            "channels": 2,
+            "active": "Late Tracking Blue Car",
+            "ortho": false,
+            "viewport": [
+              0,
+              0.66666,
+              1,
+              0.33333
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 4.00004,
+            "position": {
+              "x": 10.997817039489746,
+              "y": 2.0046942234039307,
+              "z": 20.262371063232422
+            },
+            "rotation": {
+              "x": 0.06783272325992584,
+              "y": -0.638474702835083,
+              "z": 0.05664687231183052,
+              "w": 0.764552116394043
+            }
+          },
+          {
+            "name": "Fixed Update Brain",
+            "channels": 4,
+            "active": "Fixed Tracking Red Car",
+            "ortho": false,
+            "viewport": [
+              0,
+              0.33333,
+              1,
+              0.33333
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 4.00004,
+            "position": {
+              "x": 12.996971130371094,
+              "y": 2.004668712615967,
+              "z": 20.25222396850586
+            },
+            "rotation": {
+              "x": 0.14634506404399872,
+              "y": -0.547882080078125,
+              "z": 0.09804341197013855,
+              "w": 0.81779944896698
+            }
+          },
+          {
+            "name": "Smart Update Brain",
+            "channels": 8,
+            "active": "Sequencer Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              0.33333
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 4.00004,
+            "position": {
+              "x": 12.996971130371094,
+              "y": 2.004668712615967,
+              "z": 20.252229690551758
+            },
+            "rotation": {
+              "x": 0.14634504914283752,
+              "y": -0.5478826761245728,
+              "z": 0.09804350882768631,
+              "w": 0.8177990317344666
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 28,
+          "max": 251.33333333333334,
+          "light": 17745.33333333332,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 4,
+        "name": "ClearShot",
+        "frame": 2,
+        "tick": 312,
+        "time": 10.36666666666664,
+        "fixed": 10.359996329365039,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "CM ClearShot",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 20,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 13.014893531799316,
+              "y": 2.4203662872314453,
+              "z": 9.494937896728516
+            },
+            "rotation": {
+              "x": -0.0036513383965939283,
+              "y": 0.966555118560791,
+              "z": -0.013782653026282787,
+              "w": -0.25606244802474976
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 69,
+          "max": 255,
+          "light": 22272.999999999978,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 4,
+        "name": "ClearShot",
+        "frame": 30,
+        "tick": 340,
+        "time": 11.29999999999997,
+        "fixed": 11.299995996315118,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "CM ClearShot",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 20,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 13.014893531799316,
+              "y": 2.4203662872314453,
+              "z": 9.494937896728516
+            },
+            "rotation": {
+              "x": -0.004341986496001482,
+              "y": 0.9617651700973511,
+              "z": -0.015273385681211948,
+              "w": -0.2734149098396301
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 69.33333333333333,
+          "max": 255,
+          "light": 22023,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 4,
+        "name": "ClearShot",
+        "frame": 60,
+        "tick": 370,
+        "time": 12.299999999999967,
+        "fixed": 12.299995642006692,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "CM ClearShot",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 20,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 13.014893531799316,
+              "y": 2.4203662872314453,
+              "z": 9.494937896728516
+            },
+            "rotation": {
+              "x": -0.005409698002040386,
+              "y": 0.9543487429618835,
+              "z": -0.01731630228459835,
+              "w": -0.29814326763153076
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 69.66666666666667,
+          "max": 255,
+          "light": 21888.66666666668,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 5,
+        "name": "Cutscene",
+        "frame": 2,
+        "tick": 410,
+        "time": 13.633333333333296,
+        "fixed": 13.61999517431957,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "FreeLook Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 0.6487040519714355,
+              "z": -3.284090995788574
+            },
+            "rotation": {
+              "x": -0.0463697724044323,
+              "y": -0.008362660184502602,
+              "z": 0.0005038375966250896,
+              "w": 0.9988892078399658
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 48.666666666666664,
+          "max": 225.33333333333334,
+          "light": 17385.666666666664,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 5,
+        "name": "Cutscene",
+        "frame": 30,
+        "tick": 438,
+        "time": 14.566666666666626,
+        "fixed": 14.55999484126965,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "FreeLook Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 0.6487040519714355,
+              "z": -3.284090995788574
+            },
+            "rotation": {
+              "x": -0.04878951609134674,
+              "y": 0.0009104548371396959,
+              "z": -0.00005264173887553625,
+              "w": 0.9988086819648743
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 48.666666666666664,
+          "max": 223,
+          "light": 17410.66666666667,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 5,
+        "name": "Cutscene",
+        "frame": 60,
+        "tick": 468,
+        "time": 15.566666666666622,
+        "fixed": 15.559994486961223,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "FreeLook Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 0.6487040519714355,
+              "z": -3.284090995788574
+            },
+            "rotation": {
+              "x": -0.05002299323678017,
+              "y": 0.0030269590206444263,
+              "z": -0.0001712651428533718,
+              "w": 0.9987435340881348
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 49,
+          "max": 222,
+          "light": 17188.00000000001,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 6,
+        "name": "EarlyLookAtCustomBlend",
+        "frame": 2,
+        "tick": 478,
+        "time": 15.899999999999954,
+        "fixed": 15.899994366496358,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": -1,
+            "active": "CinemachineCamera Green",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 73.97209167480469,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 30,
+              "y": 1,
+              "z": -3
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 36.666666666666664,
+          "max": 251.33333333333334,
+          "light": 16998.333333333336,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 6,
+        "name": "EarlyLookAtCustomBlend",
+        "frame": 30,
+        "tick": 506,
+        "time": 16.83333333333333,
+        "fixed": 16.819994040532606,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": -1,
+            "active": "CinemachineCamera Green",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 73.97209167480469,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 30,
+              "y": 1,
+              "z": -3
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 37,
+          "max": 251.33333333333334,
+          "light": 17218,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 6,
+        "name": "EarlyLookAtCustomBlend",
+        "frame": 60,
+        "tick": 536,
+        "time": 17.83333333333338,
+        "fixed": 17.81999368622418,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": -1,
+            "active": "CinemachineCamera Green",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 73.97209167480469,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 30,
+              "y": 1,
+              "z": -3
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 37,
+          "max": 251.33333333333334,
+          "light": 17393.33333333333,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 7,
+        "name": "FlyAround",
+        "frame": 2,
+        "tick": 635,
+        "time": 21.133333333333542,
+        "fixed": 21.119992517006374,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "CinemachineCamera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 84.30230712890625,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 28,
+              "z": 2.0099945068359375
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 114.66666666666667,
+          "max": 255,
+          "light": 28576.00000000001,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 7,
+        "name": "FlyAround",
+        "frame": 30,
+        "tick": 663,
+        "time": 22.066666666666922,
+        "fixed": 22.059992183956453,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "CinemachineCamera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 84.30230712890625,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 28,
+              "z": 2.0099945068359375
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 113.66666666666667,
+          "max": 255,
+          "light": 28556.000000000015,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 7,
+        "name": "FlyAround",
+        "frame": 60,
+        "tick": 693,
+        "time": 23.066666666666972,
+        "fixed": 23.059991829648027,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "CinemachineCamera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 84.30230712890625,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 28,
+              "z": 2.0099945068359375
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 113.66666666666667,
+          "max": 255,
+          "light": 28559.333333333347,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 8,
+        "name": "FreeLook Deoccluder",
+        "frame": 2,
+        "tick": 702,
+        "time": 23.366666666666987,
+        "fixed": 23.3599917233555,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "FreeLook Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 2.25,
+              "z": -4
+            },
+            "rotation": {
+              "x": 0.15086422860622406,
+              "y": 0,
+              "z": 0,
+              "w": 0.9885544776916504
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 27,
+          "max": 255,
+          "light": 14410.000000000002,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 8,
+        "name": "FreeLook Deoccluder",
+        "frame": 30,
+        "tick": 730,
+        "time": 24.300000000000367,
+        "fixed": 24.29999139030558,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "FreeLook Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 2.25,
+              "z": -4
+            },
+            "rotation": {
+              "x": 0.15086422860622406,
+              "y": 0,
+              "z": 0,
+              "w": 0.9885544776916504
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 27,
+          "max": 255,
+          "light": 14470.66666666667,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 8,
+        "name": "FreeLook Deoccluder",
+        "frame": 60,
+        "tick": 760,
+        "time": 25.300000000000416,
+        "fixed": 25.299991035997152,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "FreeLook Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 2.25,
+              "z": -4
+            },
+            "rotation": {
+              "x": 0.15086422860622406,
+              "y": 0,
+              "z": 0,
+              "w": 0.9885544776916504
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 27,
+          "max": 255,
+          "light": 14414.333333333336,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 9,
+        "name": "FreeLook on Spherical Surface",
+        "frame": 2,
+        "tick": 770,
+        "time": 25.633333333333766,
+        "fixed": 25.619990922618456,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Active Follow Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 40,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": -0.01667586714029312,
+              "y": 9.883424758911133,
+              "z": -9.906147003173828
+            },
+            "rotation": {
+              "x": 0.06878361850976944,
+              "y": 0.0008396985940635204,
+              "z": -0.00005789463466499001,
+              "w": 0.9976312518119812
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 19,
+          "max": 248.33333333333334,
+          "light": 18165.66666666667,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 9,
+        "name": "FreeLook on Spherical Surface",
+        "frame": 30,
+        "tick": 798,
+        "time": 26.566666666667146,
+        "fixed": 26.559990589568535,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Active Follow Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 40,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": -0.01667586714029312,
+              "y": 9.877485275268555,
+              "z": -9.906147003173828
+            },
+            "rotation": {
+              "x": 0.06859447807073593,
+              "y": 0.0008397095371037722,
+              "z": -0.00005773544035037048,
+              "w": 0.997644305229187
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 19,
+          "max": 248.33333333333334,
+          "light": 18153.000000000004,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 9,
+        "name": "FreeLook on Spherical Surface",
+        "frame": 60,
+        "tick": 828,
+        "time": 27.566666666667196,
+        "fixed": 27.55999023526011,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Active Follow Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 40,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": -0.01667577587068081,
+              "y": 9.876014709472656,
+              "z": -9.906092643737793
+            },
+            "rotation": {
+              "x": 0.06851842999458313,
+              "y": 0.0008397139026783407,
+              "z": -0.00005767143375123851,
+              "w": 0.9976494908332825
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 19,
+          "max": 248.33333333333334,
+          "light": 18151.00000000001,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 10,
+        "name": "Impulse Wave",
+        "frame": 2,
+        "tick": 840,
+        "time": 27.966666666667216,
+        "fixed": 27.95999009353674,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "CM cam",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 40,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 9,
+              "z": -15
+            },
+            "rotation": {
+              "x": 0.1514228880405426,
+              "y": -0.0037572807632386684,
+              "z": 0.0005755794118158519,
+              "w": 0.9884617924690247
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 30,
+          "max": 251.66666666666666,
+          "light": 13335.33333333333,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 10,
+        "name": "Impulse Wave",
+        "frame": 30,
+        "tick": 868,
+        "time": 28.900000000000595,
+        "fixed": 28.899989760486818,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "CM cam",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 40,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 9,
+              "z": -15
+            },
+            "rotation": {
+              "x": 0.1514228880405426,
+              "y": -0.0037572807632386684,
+              "z": 0.0005755794118158519,
+              "w": 0.9884617924690247
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 30,
+          "max": 251.66666666666666,
+          "light": 13334.999999999998,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 10,
+        "name": "Impulse Wave",
+        "frame": 60,
+        "tick": 898,
+        "time": 29.900000000000645,
+        "fixed": 29.899989406178392,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "CM cam",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 40,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 9,
+              "z": -15
+            },
+            "rotation": {
+              "x": 0.1514228880405426,
+              "y": -0.0037572807632386684,
+              "z": 0.0005755794118158519,
+              "w": 0.9884617924690247
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 30,
+          "max": 251.66666666666666,
+          "light": 13334.333333333332,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 11,
+        "name": "Lock-on Target",
+        "frame": 2,
+        "tick": 908,
+        "time": 30.233333333333995,
+        "fixed": 30.219989292799696,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Follow with Lock On Boss",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 2.75,
+              "z": -29
+            },
+            "rotation": {
+              "x": 0.05055437237024307,
+              "y": -4.242053464054152e-8,
+              "z": 2.147289013265663e-9,
+              "w": 0.9987213611602783
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 31.333333333333332,
+          "max": 248,
+          "light": 21145.99999999999,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 11,
+        "name": "Lock-on Target",
+        "frame": 30,
+        "tick": 936,
+        "time": 31.166666666667375,
+        "fixed": 31.159988959749775,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Follow with Lock On Boss",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 2.75,
+              "z": -29
+            },
+            "rotation": {
+              "x": 0.05055437237024307,
+              "y": -1.6429417826202553e-7,
+              "z": 8.316423105725335e-9,
+              "w": 0.9987213611602783
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 32,
+          "max": 248,
+          "light": 20718.666666666657,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 11,
+        "name": "Lock-on Target",
+        "frame": 60,
+        "tick": 966,
+        "time": 32.1666666666674,
+        "fixed": 32.15998860544135,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Follow with Lock On Boss",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 2.75,
+              "z": -29
+            },
+            "rotation": {
+              "x": 0.05055437237024307,
+              "y": -2.3234692037021887e-7,
+              "z": 1.1761191132109161e-8,
+              "w": 0.9987213611602783
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 32,
+          "max": 248,
+          "light": 20740.666666666657,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 12,
+        "name": "MixingCamera",
+        "frame": 2,
+        "tick": 977,
+        "time": 32.53333333333405,
+        "fixed": 32.519988477890315,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Mixing Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60.01222229003906,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 4.868006229400635,
+              "y": 2.0878145694732666,
+              "z": 14.07745361328125
+            },
+            "rotation": {
+              "x": -0.03445643186569214,
+              "y": 0.9152408838272095,
+              "z": -0.0801740512251854,
+              "w": -0.39334338903427124
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 32.666666666666664,
+          "max": 226.66666666666666,
+          "light": 15645.000000000005,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 12,
+        "name": "MixingCamera",
+        "frame": 30,
+        "tick": 1005,
+        "time": 33.46666666666733,
+        "fixed": 33.459988144840395,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Mixing Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60.1035270690918,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 4.8654680252075195,
+              "y": 1.9940295219421387,
+              "z": 14.075050354003906
+            },
+            "rotation": {
+              "x": -0.033367857336997986,
+              "y": 0.9154874682426453,
+              "z": -0.07765711843967438,
+              "w": -0.3933684229850769
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 33.666666666666664,
+          "max": 225,
+          "light": 15684.000000000002,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 12,
+        "name": "MixingCamera",
+        "frame": 60,
+        "tick": 1035,
+        "time": 34.46666666666727,
+        "fixed": 34.45998779053197,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Mixing Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60.04545211791992,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 4.867149353027344,
+              "y": 1.9988902807235718,
+              "z": 14.076651573181152
+            },
+            "rotation": {
+              "x": -0.034470751881599426,
+              "y": 0.9152330756187439,
+              "z": -0.08020448684692383,
+              "w": -0.3933541178703308
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 33,
+          "max": 226.66666666666666,
+          "light": 15679.000000000005,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 13,
+        "name": "PerspectiveToOrthoCustomBlend",
+        "frame": 2,
+        "tick": 1044,
+        "time": 34.766666666667255,
+        "fixed": 34.75998768423944,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": -1,
+            "active": "Perspective Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60.000003814697266,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 1.7999999523162842,
+              "z": -5
+            },
+            "rotation": {
+              "x": 0.0792444497346878,
+              "y": 0,
+              "z": 0,
+              "w": 0.9968552589416504
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 29.666666666666668,
+          "max": 225,
+          "light": 15076.000000000004,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 13,
+        "name": "PerspectiveToOrthoCustomBlend",
+        "frame": 30,
+        "tick": 1072,
+        "time": 35.700000000000536,
+        "fixed": 35.69998735118952,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": -1,
+            "active": "Ortho  Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 23.73147964477539,
+            "near": 6.8799357414245605,
+            "far": 1006.5799560546875,
+            "aspect": 1.33333337,
+            "position": {
+              "x": -0.156195268034935,
+              "y": 3.460728883743286,
+              "z": -14.155167579650879
+            },
+            "rotation": {
+              "x": 0.08591724187135696,
+              "y": 0.0059460485354065895,
+              "z": -0.005685138516128063,
+              "w": 0.9962683320045471
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 51,
+          "max": 249,
+          "light": 14147.666666666673,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 13,
+        "name": "PerspectiveToOrthoCustomBlend",
+        "frame": 60,
+        "tick": 1102,
+        "time": 36.70000000000048,
+        "fixed": 36.699986996881094,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": -1,
+            "active": "Ortho  Camera",
+            "ortho": true,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 8,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": -74.99999237060547,
+              "y": 107.06600952148438,
+              "z": -75
+            },
+            "rotation": {
+              "x": 0.3535533845424652,
+              "y": 0.3535533845424652,
+              "z": -0.1464466005563736,
+              "w": 0.8535534739494324
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 29,
+          "max": 52.333333333333336,
+          "light": 6004.666666666661,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 14,
+        "name": "Portals",
+        "frame": 2,
+        "tick": 1110,
+        "time": 36.96666666666713,
+        "fixed": 36.9599869047609,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": -1,
+            "active": "FreeLook Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 67.53943634033203,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 2.5035290718078613,
+              "z": -4.768584728240967
+            },
+            "rotation": {
+              "x": 0.13470226526260376,
+              "y": -0.007135681342333555,
+              "z": -0.0012272103922441602,
+              "w": 0.9908596873283386
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 24.666666666666668,
+          "max": 249.33333333333334,
+          "light": 15183.666666666666,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 14,
+        "name": "Portals",
+        "frame": 30,
+        "tick": 1138,
+        "time": 37.90000000000041,
+        "fixed": 37.89998657171098,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": -1,
+            "active": "FreeLook Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 67.53943634033203,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 2.5035290718078613,
+              "z": -4.768584728240967
+            },
+            "rotation": {
+              "x": 0.1450633406639099,
+              "y": -0.011203691363334656,
+              "z": -0.001806277665309608,
+              "w": 0.9893573522567749
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 24.666666666666668,
+          "max": 251.66666666666666,
+          "light": 14586.333333333336,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 14,
+        "name": "Portals",
+        "frame": 60,
+        "tick": 1168,
+        "time": 38.900000000000354,
+        "fixed": 38.89998621740256,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": -1,
+            "active": "FreeLook Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 67.53943634033203,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 0,
+              "y": 2.5035290718078613,
+              "z": -4.768584728240967
+            },
+            "rotation": {
+              "x": 0.15244324505329132,
+              "y": -0.010301531292498112,
+              "z": -0.0015820562839508057,
+              "w": 0.9882572889328003
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 24.666666666666668,
+          "max": 215.33333333333334,
+          "light": 13174.666666666666,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 15,
+        "name": "RunningRace",
+        "frame": 2,
+        "tick": 1182,
+        "time": 39.366666666666994,
+        "fixed": 39.35998605442068,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": -1,
+            "active": "Leader Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": -61,
+              "y": 6.550000190734863,
+              "z": 0.0000011920928955078125
+            },
+            "rotation": {
+              "x": 0.13371920585632324,
+              "y": 0.6943480968475342,
+              "z": -0.13371922075748444,
+              "w": 0.6943479776382446
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 30.333333333333332,
+          "max": 231.33333333333334,
+          "light": 15470.666666666664,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 15,
+        "name": "RunningRace",
+        "frame": 30,
+        "tick": 1210,
+        "time": 40.300000000000274,
+        "fixed": 40.29998572137076,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": -1,
+            "active": "Leader Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": -61,
+              "y": 6.550000190734863,
+              "z": 0.0000011920928955078125
+            },
+            "rotation": {
+              "x": 0.13371920585632324,
+              "y": 0.6943480968475342,
+              "z": -0.13371922075748444,
+              "w": 0.6943479776382446
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 30.333333333333332,
+          "max": 231.33333333333334,
+          "light": 15470.999999999998,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 15,
+        "name": "RunningRace",
+        "frame": 60,
+        "tick": 1240,
+        "time": 41.30000000000022,
+        "fixed": 41.299985367062334,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": -1,
+            "active": "Leader Camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": -56.323936462402344,
+              "y": 6.550000190734863,
+              "z": 2.0000011920928955
+            },
+            "rotation": {
+              "x": 0.11952927708625793,
+              "y": 0.696931004524231,
+              "z": -0.11952928453683853,
+              "w": 0.6969309449195862
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 29.666666666666668,
+          "max": 246.66666666666666,
+          "light": 18712.666666666664,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 16,
+        "name": "SplitScreenCar",
+        "frame": 2,
+        "tick": 1250,
+        "time": 41.63333333333353,
+        "fixed": 41.61998525368364,
+        "views": [
+          {
+            "name": "MainCameraPlayer1",
+            "channels": 2,
+            "active": "Cm Camera Player 1",
+            "ortho": false,
+            "viewport": [
+              0,
+              0.5,
+              1,
+              0.5
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 2.66666675,
+            "position": {
+              "x": 4.86832857131958,
+              "y": 2.1483588218688965,
+              "z": 14.07775592803955
+            },
+            "rotation": {
+              "x": -0.03610226511955261,
+              "y": 0.9148973226547241,
+              "z": -0.08400362730026245,
+              "w": -0.39319589734077454
+            }
+          },
+          {
+            "name": "MainCameraPlayer2",
+            "channels": 4,
+            "active": "Cm Camera Player 2",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              0.5
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 2.66666675,
+            "position": {
+              "x": 1.1219725608825684,
+              "y": 2.148026466369629,
+              "z": 12.31577205657959
+            },
+            "rotation": {
+              "x": 0.04894337058067322,
+              "y": -0.8407459259033203,
+              "z": 0.07710528373718262,
+              "w": 0.5336719155311584
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 32.666666666666664,
+          "max": 250.66666666666666,
+          "light": 16932.33333333333,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 16,
+        "name": "SplitScreenCar",
+        "frame": 30,
+        "tick": 1278,
+        "time": 42.56666666666681,
+        "fixed": 42.55998492063372,
+        "views": [
+          {
+            "name": "MainCameraPlayer1",
+            "channels": 2,
+            "active": "Cm Camera Player 1",
+            "ortho": false,
+            "viewport": [
+              0,
+              0.5,
+              1,
+              0.5
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 2.66666675,
+            "position": {
+              "x": 4.8681769371032715,
+              "y": 2.0582387447357178,
+              "z": 14.077619552612305
+            },
+            "rotation": {
+              "x": -0.03527794033288956,
+              "y": 0.9150996208190918,
+              "z": -0.08210250735282898,
+              "w": -0.3932015299797058
+            }
+          },
+          {
+            "name": "MainCameraPlayer2",
+            "channels": 4,
+            "active": "Cm Camera Player 2",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              0.5
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 2.66666675,
+            "position": {
+              "x": 1.1218538284301758,
+              "y": 2.058234453201294,
+              "z": 12.315727233886719
+            },
+            "rotation": {
+              "x": 0.047885194420814514,
+              "y": -0.8409459590911865,
+              "z": 0.07545384019613266,
+              "w": 0.5336887240409851
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 32.666666666666664,
+          "max": 250.66666666666666,
+          "light": 16892.999999999993,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 16,
+        "name": "SplitScreenCar",
+        "frame": 60,
+        "tick": 1308,
+        "time": 43.566666666666755,
+        "fixed": 43.55998456632529,
+        "views": [
+          {
+            "name": "MainCameraPlayer1",
+            "channels": 2,
+            "active": "Cm Camera Player 1",
+            "ortho": false,
+            "viewport": [
+              0,
+              0.5,
+              1,
+              0.5
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 2.66666675,
+            "position": {
+              "x": 4.868340969085693,
+              "y": 2.060739517211914,
+              "z": 14.077777862548828
+            },
+            "rotation": {
+              "x": -0.03621087223291397,
+              "y": 0.9148693084716797,
+              "z": -0.08425336331129074,
+              "w": -0.39319753646850586
+            }
+          },
+          {
+            "name": "MainCameraPlayer2",
+            "channels": 4,
+            "active": "Cm Camera Player 2",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              0.5
+            ],
+            "lens": 60,
+            "near": 0.30000001192092896,
+            "far": 1000,
+            "aspect": 2.66666675,
+            "position": {
+              "x": 1.1219768524169922,
+              "y": 2.0607388019561768,
+              "z": 12.315787315368652
+            },
+            "rotation": {
+              "x": 0.049146682024002075,
+              "y": -0.8407081365585327,
+              "z": 0.0774228647351265,
+              "w": 0.5336667895317078
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 32.333333333333336,
+          "max": 250.66666666666666,
+          "light": 16924.666666666668,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 17,
+        "name": "ThirdPersonWithAimMode",
+        "frame": 2,
+        "tick": 1343,
+        "time": 44.733333333333356,
+        "fixed": 44.719984155327516,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Camera Rig",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 40,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 1.1463871002197266,
+              "y": 1.7275477647781372,
+              "z": -8.339990615844727
+            },
+            "rotation": {
+              "x": -0.002025783993303776,
+              "y": 0.0018033994128927588,
+              "z": 0.0000036533108414005255,
+              "w": 0.9999963641166687
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 28.333333333333332,
+          "max": 251.33333333333334,
+          "light": 20825.333333333332,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 17,
+        "name": "ThirdPersonWithAimMode",
+        "frame": 30,
+        "tick": 1371,
+        "time": 45.666666666666636,
+        "fixed": 45.659983822277596,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Camera Rig",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 40,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 1.14785897731781,
+              "y": 1.7253633737564087,
+              "z": -8.339982986450195
+            },
+            "rotation": {
+              "x": -0.003118016989901662,
+              "y": 0.0010674631921574473,
+              "z": 0.0000033283863558608573,
+              "w": 0.9999945759773254
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 40.666666666666664,
+          "max": 251.33333333333334,
+          "light": 21209.99999999999,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 17,
+        "name": "ThirdPersonWithAimMode",
+        "frame": 60,
+        "tick": 1401,
+        "time": 46.66666666666658,
+        "fixed": 46.65998346796917,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "Camera Rig",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 40,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 1.1466656923294067,
+              "y": 1.7265902757644653,
+              "z": -8.339986801147461
+            },
+            "rotation": {
+              "x": -0.0025045329239219427,
+              "y": 0.0016641448019072413,
+              "z": 0.0000041679245441628154,
+              "w": 0.9999954700469971
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 41.666666666666664,
+          "max": 251.66666666666666,
+          "light": 21092.33333333333,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 18,
+        "name": "ThirdPersonWithRoadieRun",
+        "frame": 2,
+        "tick": 1422,
+        "time": 47.36666666666654,
+        "fixed": 47.35998321995327,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "CM StateDrivenCamera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 40,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 1.70128333568573,
+              "y": 0.9761447310447693,
+              "z": -2.8199875354766846
+            },
+            "rotation": {
+              "x": -0.0002047591406153515,
+              "y": 0.0000843191664898768,
+              "z": 1.7265120888509955e-8,
+              "w": 1
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 24,
+          "max": 249.33333333333334,
+          "light": 18936,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 18,
+        "name": "ThirdPersonWithRoadieRun",
+        "frame": 30,
+        "tick": 1450,
+        "time": 48.29999999999982,
+        "fixed": 48.29998288690335,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "CM StateDrivenCamera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 40,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 1.7048050165176392,
+              "y": 0.9709134101867676,
+              "z": -2.8199470043182373
+            },
+            "rotation": {
+              "x": -0.0004011314013041556,
+              "y": -0.00004787632860825397,
+              "z": -1.9204696499741658e-8,
+              "w": 0.9999999403953552
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 23.666666666666668,
+          "max": 249.33333333333334,
+          "light": 19020.999999999993,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 18,
+        "name": "ThirdPersonWithRoadieRun",
+        "frame": 60,
+        "tick": 1480,
+        "time": 49.29999999999976,
+        "fixed": 49.299982532594925,
+        "views": [
+          {
+            "name": "Main Camera",
+            "channels": 1,
+            "active": "CM StateDrivenCamera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 40,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 1.7033194303512573,
+              "y": 0.9620898365974426,
+              "z": -2.819814682006836
+            },
+            "rotation": {
+              "x": -0.0007323547615669668,
+              "y": 0.000007889222615631297,
+              "z": 5.777710310184148e-9,
+              "w": 0.9999997615814209
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 23.666666666666668,
+          "max": 249,
+          "light": 19086,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 19,
+        "name": "Split Screen Multiplayer",
+        "frame": 2,
+        "tick": 1504,
+        "time": 50.09999999999972,
+        "fixed": 50.099982249148184,
+        "views": [
+          {
+            "name": "Lobby main camera",
+            "channels": 1,
+            "active": "Lobby camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60.000003814697266,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 4.883657455444336,
+              "y": 2.25,
+              "z": -3.9983081817626953
+            },
+            "rotation": {
+              "x": 0.25337451696395874,
+              "y": 0.014069193042814732,
+              "z": -0.003685440169647336,
+              "w": 0.9672589898109436
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 24,
+          "max": 226.33333333333334,
+          "light": 11311.33333333333,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 19,
+        "name": "Split Screen Multiplayer",
+        "frame": 30,
+        "tick": 1532,
+        "time": 51.033333333333,
+        "fixed": 51.01998192318443,
+        "views": [
+          {
+            "name": "Lobby main camera",
+            "channels": 1,
+            "active": "Lobby camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60.000003814697266,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 4.236760139465332,
+              "y": 2.25,
+              "z": -3.926509380340576
+            },
+            "rotation": {
+              "x": 0.25223466753959656,
+              "y": 0.09271746873855591,
+              "z": -0.02428743802011013,
+              "w": 0.9629077315330505
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 23.666666666666668,
+          "max": 226.66666666666666,
+          "light": 10686.999999999995,
+          "opaque": 144
+        }
+      },
+      {
+        "index": 19,
+        "name": "Split Screen Multiplayer",
+        "frame": 60,
+        "tick": 1562,
+        "time": 52.03333333333294,
+        "fixed": 52.019981568876005,
+        "views": [
+          {
+            "name": "Lobby main camera",
+            "channels": 1,
+            "active": "Lobby camera",
+            "ortho": false,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "lens": 60.000003814697266,
+            "near": 0.10000000149011612,
+            "far": 5000,
+            "aspect": 1.33333337,
+            "position": {
+              "x": 3.5665245056152344,
+              "y": 2.25,
+              "z": -3.7343220710754395
+            },
+            "rotation": {
+              "x": 0.2491580992937088,
+              "y": 0.17628759145736694,
+              "z": -0.046178728342056274,
+              "w": 0.9511626958847046
+            }
+          }
+        ],
+        "image": {
+          "width": 1024,
+          "height": 768,
+          "min": 23.666666666666668,
+          "max": 229.33333333333334,
+          "light": 10515.333333333328,
+          "opaque": 144
+        }
+      }
+    ],
+    "summary": {
+      "views": 69,
+      "selection": 69,
+      "matched": 68,
+      "complete": 19,
+      "hierarchy": 63,
+      "images": 60,
+      "maxClockError": 1.5418777365994174e-12,
+      "peaks": {
+        "metres": 0.014045403256078864,
+        "degrees": 0.03452204620628793,
+        "size": 0.00000476837158203125,
+        "fov": 0.003627777099609375,
+        "clip": 0.001708984375,
+        "aspect": 5.311584470035768e-7,
+        "viewport": 1.08146667177067e-8
+      },
+      "misses": [
+        {
+          "scene": "Brain Update Modes",
+          "view": "Late Update Brain",
+          "frame": 60,
+          "chosen": true,
+          "matched": false,
+          "errors": {
+            "metres": 0.014045403256078864,
+            "degrees": 0.0032546527778581223,
+            "size": 0,
+            "fov": 0,
+            "clip": 0,
+            "aspect": 5.311584470035768e-7,
+            "viewport": 1.08146667177067e-8
+          }
+        }
+      ]
+    }
+  }
+}

@@ -158,7 +158,9 @@ namespace PolySpecs.Editor
                TypeKey(owner)=="ImageConversion"&&name.StartsWith("EncodeNativeArrayTo",StringComparison.Ordinal)||
                ComputeAPI(TypeKey(owner),name)||owner==typeof(Texture2D)&&(name=="SetPixelData"||name=="LoadRawTextureData")||
                owner==typeof(Resources)&&(name is "InstanceIDsToValidArray" or "EntityIdsToValidArray" or "InstanceIDToObjectList" or "EntityIdsToObjectList")||
-               owner==typeof(UnityEngine.SceneManagement.SceneManager)&&name=="MoveGameObjectsToScene"&&element==typeof(int)||
+               (owner==typeof(UnityEngine.SceneManagement.SceneManager)&&name=="MoveGameObjectsToScene"||
+                owner==typeof(GameObject)&&(name is "SetGameObjectsActive" or "InstantiateGameObjects"))&&
+                    (element==typeof(int)||element.FullName is "UnityEngine.EntityId" or "UnityEngine.InstanceID")||
                TypeKey(owner)=="TextCore.NativeTextGenerationSettings"&&name=="SetTextBuffer"&&element==typeof(char)||
                TypeKey(owner)=="Networking.UploadHandlerRaw"&&name==".ctor"&&element==typeof(byte)||
                (owner==typeof(LineRenderer)||owner==typeof(TrailRenderer))&&(name=="SetPositions"||name=="GetPositions"||name=="GetVisiblePositions"||name=="AddPositions")&&element==typeof(Vector3)||

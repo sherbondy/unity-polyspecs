@@ -26,8 +26,22 @@ export function requireSimulation(proof,label,packageId,entry='MonoBehaviour'){
     assert.match(proof.unity,/^\d+\.\d+\.\d+[abfp]\d+/);
     for(const k of ['objects','methods','scripts','packageBytes','nativeBytes','meshCount','textures','triangles'])
         assert(Number.isSafeInteger(proof[k])&&proof[k]>=0,'Invalid '+k);
-    assert(proof.objects&&proof.methods);
-    if(entry==='ScriptableRendererFeature'){
+    assert(proof.objects);
+    if(entry==='Geometry2D'){
+        // The two ordered level sets run only the physics world. They may
+        // never serve as evidence of a managed script or visual test.
+        const m=proof.comparison;
+        assert(['script','native'].includes(m.kind));
+        assert.equal(proof.label,'bodies-'+m.kind);
+        assert.equal(proof.packageId,'dev.polyspecs.tests.bodies'+m.kind);
+        assert.equal(!!proof.nativeBytes,m.kind==='native');
+        for(const k of ['scripts','methods','meshCount','textures','triangles'])assert.equal(proof[k],0);
+        assert.deepEqual([m.scenes,m.ranked,m.steps],[54,1134,5400]);
+        assert.match(m.samplesSha256,/^[a-f0-9]{64}$/);
+        assert.match(m.observerSha256,/^[a-f0-9]{64}$/);
+        assert.equal(proof.checkpoints.filter(x=>x==='Bodies | 54 scenes, 5400 steps PASS').length,1);
+    }else if(entry==='ScriptableRendererFeature'){
+        assert(proof.methods);
         // Standalone renderer tests have no scene MonoBehaviours. Retain
         // their actual managed render entry points and linked method IDs.
         assert.equal(proof.scripts,0);
@@ -38,7 +52,7 @@ export function requireSimulation(proof,label,packageId,entry='MonoBehaviour'){
         assert(ids.every(i=>Number.isSafeInteger(i)&&i>=0&&i<proof.methods));
     }else{
         assert.equal(entry,'MonoBehaviour');
-        assert(proof.scripts);
+        assert(proof.methods&&proof.scripts);
     }
     assert(proof.packageBytes>0&&proof.packageBytes<=25_000_000);
     for(const h of [proof.scriptSha256,proof.packageSha256]){

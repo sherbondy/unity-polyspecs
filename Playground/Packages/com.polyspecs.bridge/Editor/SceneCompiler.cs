@@ -20,6 +20,7 @@ namespace PolySpecs.Editor
         int cameraViewportWidth;
         readonly List<(Component instance,Scene scene,JObject row)> scenePhysics=new List<(Component,Scene,JObject)>();
         readonly List<(Component instance,Scene scene,JObject row)> sceneScripts=new List<(Component,Scene,JObject)>();
+        readonly SavedOrder savedOrder=new SavedOrder();
         readonly Dictionary<Type,int> execution=new Dictionary<Type,int>();
         readonly BuildOptions options;
         readonly BuildReport report;
@@ -102,7 +103,7 @@ namespace PolySpecs.Editor
         // to another file. Never use it as an instance's registration rank.
         static void SavedComponentOrder((Component instance,Scene scene,JObject row)[] slots,bool physics,
             Dictionary<Scene,Dictionary<Component,long>> resolved,BuildReport report,
-            Dictionary<Scene,Dictionary<(ulong,ulong),ulong>> localIds)
+            SavedOrder localIds)
         {
             if(slots.Length<2)return;
             var candidates=Enumerable.Range(0,slots.Length).Where(i=>{
@@ -116,35 +117,19 @@ namespace PolySpecs.Editor
             var instances=candidates.SelectMany(group=>group).Select(i=>slots[i].instance).ToArray();
             var ids=new GlobalObjectId[instances.Length];
             GlobalObjectId.GetGlobalObjectIdsSlow(instances,ids);
-            ulong SavedId(Scene scene,GlobalObjectId id)
-            {
-                if(id.identifierType!=2||id.targetObjectId==0)return 0;
-                if(!localIds.TryGetValue(scene,out var map)){
-                    try{
-                        var path=FileUtil.GetPhysicalPath(scene.path);
-                        if(System.IO.File.Exists(path)){
-                            using var stream=System.IO.File.OpenText(path);
-                            if(stream.Peek()=='%')map=SceneComponentIds(stream,true);
-                        }
-                    }catch(Exception error)when(error is System.IO.IOException||error is UnauthorizedAccessException){
-                        report.Warn("PS350",scene.path,"Cannot read the saved component order. Using traversal for unresolved instances.");
-                    }
-                    localIds[scene]=map;
-                }
-                // An unchanged binary scene can use its direct object IDs.
-                if(map==null)return !scene.isDirty&&id.targetPrefabId==0?id.targetObjectId:0;
-                return map.TryGetValue((id.targetPrefabId,id.targetObjectId),out var local)?local:0;
-            }
             int offset=0;
             foreach(var group in candidates){
                 var saved=new List<(int index,ulong fileId)>();
                 foreach(int index in group){
-                    var fileId=SavedId(slots[index].scene,ids[offset++]);
+                    var fileId=localIds.Local(slots[index].instance,ids[offset++],report);
                     if(fileId!=0)saved.Add((index,fileId));
                 }
                 // Unity writes a 3D class together, then orders that class by
                 // local file ID. Reordering constraints changes solver results
                 // even with identical initial transforms and body order.
+                if(saved.GroupBy(x=>(PlayerOrder.ComponentClass(slots[x.index].instance),x.fileId)).Any(g=>g.Count()>1))continue;
+                if(physics)report.sceneRankedPhysics+=saved.Count;
+                else report.sceneRankedScripts+=saved.Count;
                 var ordered=saved.OrderBy(x=>physics?PlayerOrder.SpatialClass(slots[x.index].instance):0)
                     .ThenBy(x=>x.fileId).Select(x=>slots[x.index]).ToArray();
                 for(int i=0;i<saved.Count;i++)slots[saved[i].index]=ordered[i];
@@ -157,11 +142,11 @@ namespace PolySpecs.Editor
         internal static void RegistrationSequence(
             List<(Component instance,Scene scene,JObject row)> sceneScripts,
             List<(Component instance,Scene scene,JObject row)> scenePhysics,
-            PlayerOrder player,BuildReport report)
+            PlayerOrder player,BuildReport report,SavedOrder localIds=null)
         {
             var resolved=new Dictionary<Scene,Dictionary<Component,long>>();
 #if UNITY_6000_7_OR_NEWER
-            var localIds=new Dictionary<Scene,Dictionary<(ulong,ulong),ulong>>();
+            localIds??=new SavedOrder();
 #endif
             void Rank(List<(Component instance,Scene scene,JObject row)> records,bool physics)
             {
@@ -323,7 +308,7 @@ namespace PolySpecs.Editor
                         catch(Exception e){report.Error("PS351","Native plugins",e.Message);}
                     }
                 }
-                RegistrationSequence(sceneScripts,scenePhysics,options.preparedAssets?.Order,report);
+                RegistrationSequence(sceneScripts,scenePhysics,options.preparedAssets?.Order,report,savedOrder);
                 BakeHumanoids();
                 ExportAvatars();
                 EnvironmentProfile();
@@ -347,6 +332,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesPlayables)data["playables"]=true;
                 if(scripts.UsesDirectors)data["directors"]=true;
                 if(scripts.UsesInt64)data["i64"]=true;
+                if(scripts.UsesIntegerTime)data["integerTime"]=true;
                 if(scripts.UsesHashes)data["hashes"]=true;
                 if(scripts.UsesBundles){
                     data["bundles"]=true;
@@ -451,6 +437,8 @@ namespace PolySpecs.Editor
                 if(scripts.UsesWeb||movieUrls.Count>0)ConfigureRequests();
                 if((scripts.UsesVideo||data["video"]!=null)&&!options.includeAudio)data["movieMute"]=true;
                 if(scripts.UsesFiles&&data["textAssets"]==null)data["textAssets"]=new JArray();
+                if(scripts.UsesHierarchy)data["hierarchy"]=true;
+                if(scripts.QueriesHierarchyStorage)data["hierarchyCapacity"]=true;
                 if(scripts.UsesResourceIndex)data["resourceIndex"]=true;
                 if(scripts.UsesAddressables&&data["addresses"]==null)data["addresses"]=new JArray();
                 if(scripts.UsesJobs)data["jobs"]=true;
@@ -1599,7 +1587,7 @@ namespace PolySpecs.Editor
         JToken Value(object value,string path,int depth,Object serializedOwner=null,string property=null,
             ManagedGraph graph=null,bool byReference=false)
         {
-            if(value==null)return JValue.CreateNull();
+            if(value==null)return graph?.NullField(property)??JValue.CreateNull();
 #if UNITY_6000_7_OR_NEWER
             if(Standalone&&value is UnityEngine.UIElements.VisualElementReference elementRef){
                 Toolkit()["authoring"]=true;

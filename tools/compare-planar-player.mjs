@@ -9,6 +9,8 @@ import {nativePlanar} from './planar-host.mjs';
 import {capture,local,json,pin,project} from './mechanism-lab.mjs';
 import {editorOf} from './unity-version.mjs';
 
+import {loadSeries} from './world-series.mjs';
+const saved=process.argv.includes('--saved');
 const parent=resolve(root,'.work/Unity67/Mechanisms/Builds');
 const trial=local('Mechanisms','trials');
 const list=capture(trial).filter(r=>r.status==='compared');
@@ -23,10 +25,10 @@ assert.equal(info.unity,editorOf());
 assert.equal(info.src,trial);
 assert.deepEqual(info.names,list.map(n=>n.name).sort());
 assert.equal(dirname(dir),readFileSync(join(parent,'selected-order.txt'),'utf8').trim());
-const compiled=readFileSync(join(dirname(dir),'latest-exports.txt'),'utf8').trim();
-assert.equal(dirname(compiled),dirname(dir));
+const compiled=readFileSync((saved?join(parent,'latest-defaults.txt'):join(dirname(dir),'latest-exports.txt')),'utf8').trim();
+assert.equal(dirname(compiled),saved?parent:dirname(dir));
 assert.equal(realpathSync(compiled),compiled);
-assert(/^Exports-[a-f0-9]{32}$/.test(basename(compiled)));
+assert((saved?/^SceneDefaults-[a-f0-9]{32}$/:/^Exports-[a-f0-9]{32}$/).test(basename(compiled)));
 const wrapped=(a,b)=>Math.abs(((a-b+180)%360+360)%360-180);
 const digest=()=>createHash('sha256');
 const native=nativePlanar();
@@ -191,6 +193,7 @@ function score(name,observed,refs){
     return {pass:repetitions.every(r=>r.pass),repetitions,
         peaks:profileSteps(refs.map(r=>[observed,r]))};
 }
+const series=saved?loadSeries(parent,info.names,info.unity):null;
 const report=[];
 for(const m of metadata){
     const row=rows.get(m.name),name=row.name;
@@ -206,7 +209,11 @@ for(const m of metadata){
     const build=json(join(compiled,name,'report.json'));
     assert.equal(build.unity,info.unity);
     assert.equal(build.scene,name);
-    assert.equal(build.playerRankedPhysics,m.ranked);
+    assert.equal(build.playerRankedPhysics,saved?0:m.ranked);
+    if(saved){
+        assert.equal(build.sceneRankedPhysics,m.ranked);
+        assert(!build.playerPrepared);
+    }
     assert.equal(doc.physicsVersion,67);
     assert.deepEqual(doc.nodes.filter(n=>n.body?.d2).map(n=>n.id),m.ids);
     const nativeSteps=measure(input,doc,true),scriptSteps=measure(input,doc,false);
@@ -214,7 +221,29 @@ for(const m of metadata){
     const dynamic=row.dynamic;
     const stable=refs.every((r,i)=>refs.slice(i+1).every(other=>compare(name,r,other,stats())));
     const identical=refs.every(r=>JSON.stringify(r.frames)===JSON.stringify(refs[0].frames));
-    report.push({name,dynamic,stable,identical,
+    const extra={};
+    if(saved){
+        // A combined export can change root traversal. Identify components
+        // by the initial physical pose alone, once, just as for the player.
+        const align=r=>indexBodies(name,nativeSteps.frames[0],nativeSteps.moving,{...r,order:{body:input.ids}});
+        const lens={
+            lensNative:align(series.observed.native.rows.get(name)),
+            lensScript:align(series.observed.script.rows.get(name))
+        };
+        for(const [key,v] of Object.entries(lens))extra[key]=score(name,v,refs);
+        extra.controls={};
+        for(const [kind,control] of Object.entries(series.controls)){
+            const loaded=control.rows.get(name).map(align);
+            const consistent=loaded.every((r,i)=>loaded.slice(i+1).every(other=>compare(name,r,other,stats())));
+            const paired=Object.entries({native:nativeSteps,script:scriptSteps,...lens}).map(([k,v])=>{
+                const acc=stats();
+                const pass=loaded.map(r=>compare(name,v,r,acc)).every(Boolean);
+                return [k,finish(acc,pass)];
+            });
+            extra.controls[kind]={stable:consistent,...Object.fromEntries(paired)};
+        }
+    }
+    report.push({name,dynamic,stable,identical,...extra,
         variation:{player:differenceBetweenLoads(refs),editor:differenceBetweenLoads(previewLoads(row))},
         native:score(name,nativeSteps,refs),script:score(name,scriptSteps,refs)});
 }
@@ -241,8 +270,27 @@ const summary={
     native:profile('native'),script:profile('script'),
     referenceSha256:sha2.digest('hex'),exportsSha256:sha1.digest('hex'),editorSha256:sha3.digest('hex')
 };
+if(saved){
+    summary.scope='54 dynamic scenes. Each solver runs in an isolated host world and as a single sequence of level loads in Lens Studio Simulator. Compare all moving bodies with five loads per scene in a macOS player and three Unity Editor series.';
+    summary.input='Saved scene export without preparing a player. Data-only levels, one 20 ms step repeated 100 times. No game scripts, visuals, device or real-time claim.';
+    summary.lensNative=profile('lensNative');
+    summary.lensScript=profile('lensScript');
+    summary.controls={};
+    for(const kind of Object.keys(series.controls)){
+        const data=report.map(r=>({name:r.name,...r.controls[kind]}));
+        const row=summary.controls[kind]={stable:data.filter(r=>r.stable).length,unstable:data.filter(r=>!r.stable).map(r=>r.name)};
+        for(const k of ['native','script','lensNative','lensScript']){
+            const misses=data.filter(r=>!r[k].pass).map(r=>r.name);
+            row[k]={passed:data.length-misses.length,misses,
+                samples:data.reduce((n,r)=>n+r[k].samples,0),
+                within:data.reduce((n,r)=>n+r[k].within,0),
+                maxMm:Math.max(...data.map(r=>r[k].maxMm)),maxDegrees:Math.max(...data.map(r=>r[k].maxDegrees))};
+        }
+    }
+    summary.seriesSha256=series.hashes;
+}
 console.log(JSON.stringify(summary,null,2));
 if(process.argv.includes('--write')){
-    const file=resolve(root,'Validation/planar-player.json');
+    const file=resolve(root,saved?'Validation/scene-order.json':'Validation/planar-player.json');
     writeFileSync(file,JSON.stringify({...summary,results:report},null,2)+'\n');
 }

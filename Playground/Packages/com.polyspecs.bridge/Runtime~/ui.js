@@ -1244,6 +1244,10 @@ function polyUI(M,S){
         }
         if(type==='UI.Selectable'&&name.startsWith('On')){
             if(!c)return;
+            if(name==='OnTransformParentChanged'||name==='OnCanvasGroupChanged'){
+                navigation?.check();text?.check();
+                return transition(c);
+            }
             if(name==='OnEnable'||name==='OnDisable'){
                 c.$enabled=name==='OnEnable';
                 return transition(c,true,true);

@@ -8,7 +8,7 @@ using UnityEngine.UI;
 public sealed class FormsTrial : MonoBehaviour
 {
     public bool complete;
-    public string failure;
+    [System.NonSerialized] public string failure;
     public int count,checks;
     public float[] samples=new float[4096];
     InputField field;
@@ -66,7 +66,9 @@ public sealed class FormsTrial : MonoBehaviour
         field.onValidateInput=Filter;
         field.text="x!xy!x";
         Observe();
-        Test(validations==5&&field.text=="**y");
+        // uGUI 2.7 applies the limit to accepted characters. The two
+        // rejected punctuation marks leave room for the final x.
+        Test(validations==6&&field.text=="**y*");
         Test(field.onValidateInput!=null);
         field.onValidateInput=null;
         field.SetTextWithoutNotify("Riverbend");
@@ -211,9 +213,8 @@ public sealed class FormsTrial : MonoBehaviour
                 field.OnDeselect(ev);
                 Test(!field.isFocused);
                 Test(field.text=="K\nZ");
-#pragma warning disable CS0618
-                var point=field.ScreenToLocal(new Vector2(14,-3));
-#pragma warning restore CS0618
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    field.textComponent.rectTransform,new Vector2(14,-3),null,out var point);
                 Record(point.x);Record(point.y);
                 Observe();
                 complete=true;

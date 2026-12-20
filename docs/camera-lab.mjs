@@ -2,10 +2,10 @@
 // Scene assets, captured images and Lens packages stay in the local lab.
 import {readFileSync} from 'node:fs';
 import {checks,views,compareCamera,verifyCamera} from '../tools/rig-evidence.mjs';
+import {verifyViews} from '../tools/view-measures.mjs';
 import {esc} from './design.mjs';
 
-function sample(proof){
-    const q=proof.comparison;
+function sample(id,q){
     const name=q.scene.split('/').at(-1).replace(/\.unity$/,'');
     const moments=q.reference.map((row,i)=>row.views.map((a,j)=>{
         const b=q.simulator[i].views[j], {chosen,matched,errors:e}=compareCamera(a,b);
@@ -16,8 +16,25 @@ function sample(proof){
             clip:+e.clip.toFixed(5),aspect:+e.aspect.toFixed(5),viewport:+e.viewport.toFixed(5)
         };
     }));
-    const {selection,matched,views:count}=q.results;
-    return {name,id:proof.label,selection,matched,count,moments};
+    const measures=moments.flat();
+    const selection=measures.filter(m=>m.chosen).length;
+    const matched=measures.filter(m=>m.matched).length;
+    return {name,id,selection,matched,count:measures.length,moments};
+}
+
+function continuous(shots){
+    const proof=JSON.parse(readFileSync('Validation/simulator/relay.json'));
+    const summary=verifyViews(proof);
+    const {reference,rows}=proof.comparison;
+    const series=reference.map((shot,i)=>{
+        const order=shot.rows.map(r=>({views:r.enabled.map(name=>r.views.find(v=>v.name===name))}));
+        const result=sample(proof.label,{scene:shot.file,reference:order,simulator:rows.filter(r=>r.index===i)});
+        if(result.name!==shots[i].name||result.count!==shots[i].count)throw Error(shot.file);
+        return result;
+    });
+    for(const field of ['selection','matched'])
+        if(series.reduce((n,s)=>n+s[field],0)!==summary[field])throw Error('Check continuous '+field);
+    return series;
 }
 
 const layouts=['Full screen','Side by side','Stacked','Four views','Inset','Lower depth','B only','A returns'];
@@ -45,7 +62,8 @@ export function cameraLab(){
         verifyCamera(p);
         data[key]=p;
     }
-    const shots=views.map(key=>sample(data[key]));
+    const shots=views.map(key=>sample(key,data[key].comparison));
+    const player=continuous(shots);
     const initial=shots.findIndex(s=>s.name==='SplitScreenCar');
     if(initial<0)throw Error('Missing SplitScreenCar');
     const tally=key=>shots.reduce((total,s)=>total+s[key],0);
@@ -53,7 +71,7 @@ export function cameraLab(){
     const count=tally('count');
     const boards=data.windows.comparison;
     const grid=(title,side)=>`<div><div class="cl-grid-title">${title}</div><div class="cl-grid" role="img" data-board="${side}">${dots(boards[side][4])}</div></div>`;
-    const info=esc(JSON.stringify({shots,reference:boards.reference,simulator:boards.simulator}));
+    const info=esc(JSON.stringify({shots,player,reference:boards.reference,simulator:boards.simulator}));
     return `<section class="action-record camera-lab" aria-label="Camera comparison" data-camera-lab="${info}">
         <div class="ar-head"><span>Which camera draws last?</span><span class="cl-badge">256 / 256 pixels agree</span></div>
         <div class="cl-boards">${grid('Unity','reference')}${grid('Simulator','simulator')}</div>
@@ -62,8 +80,12 @@ export function cameraLab(){
         </div>
         <div data-layout-detail aria-live="polite">Camera C covers the center of A and B. Choose Lower depth to move C behind them.</div>
         <div class="cl-scene">
-            <div class="ar-head">Cinemachine <span class="cl-badge">${ok} / ${shots.length} scenes within tolerance</span></div>
-            <div class="cl-summary">Same selection in ${tally('selection')} of ${count} views. ${tally('matched')} also meet the pose and lens limits.</div>
+            <div class="ar-head">Cinemachine <span class="cl-badge" data-cameras-ok>${ok} / ${shots.length} scenes within tolerance</span></div>
+            <label>Reference <select data-cameras-source>
+                <option value="shots">Editor · separate scenes</option>
+                <option value="player">Player · continuous run</option>
+            </select></label>
+            <div class="cl-summary" data-cameras-summary>Same selection in ${tally('selection')} of ${count} views. ${tally('matched')} also meet the pose and lens limits.</div>
             <label>Scene <select data-shot>
                 ${shots.map(({name,matched,count},i)=>`<option value="${i}"${i===initial?' selected':''}>${esc(name)} · ${matched}/${count}</option>`).join('')}
             </select></label>

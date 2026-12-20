@@ -251,6 +251,12 @@ namespace PolySpecs.Editor
                 if(!sceneIndices.TryGetValue(scene,out var index))continue;
                 var entry=new JObject{{"index",index},{"path",scene.path}};
                 if(addressScenes.Contains(scene))entry["addressOnly"]=true;
+#if UNITY_6000_7_OR_NEWER
+                if(scripts.QueriesSceneIdentifier&&scene.loadableSceneId.IsValid){
+                    entry["loadableId"]=scene.loadableSceneId.ToString();
+                    entry["loadableHash"]=scene.loadableSceneId.GetHashCode();
+                }
+#endif
                 if(scene==first){
                     foreach(string key in new[]{"name","scale","offset","followCamera","followViewer","origin","rotation","dt","maxDt","camera","fov","aspect","ortho","display","screenDistance","screenWidth","screenPoke","transparentScreen","pointerOnly"})
                         if(data[key]!=null)entry[key]=data[key];
@@ -260,6 +266,11 @@ namespace PolySpecs.Editor
                     if(volumes.Length>1)report.Error("PS001",scene.name,"Only one active PolyVolume is allowed.");
                     Placement(entry,scene,volumes.FirstOrDefault(),sceneCameras[scene]);
                 }
+                var roots=scene.GetRootGameObjects().Select(g=>g.transform)
+                    .Where(t=>Id(t)>0&&!templates.Contains(t)).ToArray();
+                var order=savedOrder.Roots(scene,roots,options.preparedAssets?.Order,report);
+                if(order!=null&&!order.SequenceEqual(roots))
+                    entry["rootOrder"]=new JArray(order.Select(Id));
                 catalog.Add(entry);
             }
             if(scripts.LoadsScenes&&enabledCount>catalog.Count-addressScenes.Count)

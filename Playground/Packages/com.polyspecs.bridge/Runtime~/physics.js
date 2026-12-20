@@ -584,17 +584,30 @@ function polyPhysics(M,S) {
         maxLinearCorrection:.2,maxAngularCorrection:8,defaultContactOffset:S.doc.skin2D??.01,
         bounceThreshold:1,baumgarteScale:.2,baumgarteTOIScale:.75,maxTranslation:100,maxRotation:360,
         timeToSleep:.5,linearSleepTolerance:.01,angularSleepTolerance:2,...S.doc.world2D,subStepCount:0,subStepLostTime:0};
-    function planarSolver(key){
+    function planarSolver(key,steps){
         let local=planarWorlds.get(key);
         if(!local){
             const settings=key?{...simulation,subStepCount:0,subStepLostTime:0}:simulation;
-            const world=S.doc.world2D?polyWorld2D(M,S,{...scope(key),owner,allowed,notify,layers2D,ignored,combineMaterial,simulation:settings}):null;
+            const world=S.doc.world2D?polyWorld2D(M,S,{...scope(key),owner,allowed,notify,layers2D,ignored,combineMaterial,simulation:settings},steps):null;
             local={world,settings,passive:Object.create(null)};
             planarWorlds.set(key,local);
         }
         return local;
     }
-    const planar=planarSolver(0).world;
+    let planar=planarSolver(0).world;
+    // A Single load with no surviving Physics2D participants starts with
+    // an empty broad phase, contact graph and joint list. Reusing the last
+    // level's islands until the next step changes simultaneous contacts.
+    function replaceScene(){
+        if(!planar||busy)return;
+        for(const n of S.nodes)if(!n.dead&&!n.prefab&&
+            (n.body?.d2||n.shapes?.some(c=>c.d2)||n.joints2D?.length||n.effectors2D?.length))return;
+        // Instrumentation spans the whole run. Keep counter identity even
+        // though no fixture, impulse or contact belongs to the new scene.
+        planarWorlds.delete(0);
+        simulation.subStepCount=simulation.subStepLostTime=0;
+        planar=planarSolver(0,planar.steps).world;
+    }
     function substeps(key){return planarSolver(key).settings}
     let busy=false;
     function simulate(dt,layers=simulation.simulationLayers,key=0){
@@ -1060,6 +1073,6 @@ function polyPhysics(M,S) {
         const local=planarSolver(queryKey);
         return [...local.world.pairs(),...Object.values(local.passive)].filter(p=>domain(p.a.n,true)===queryKey&&domain(p.b.n,true)===queryKey);
     }
-    return {indexed,subset,layerPair,moved,domain,query,spatial,substeps,release,close,retire,prune,clearQueries,endRead,interpolate,pose,assign,sync,prime,publish,moments,angular,constrain,world3D,wheels,joints3D,destroy,track,present,smooth,prepare,local,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,deactivate2D,retireActor,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,planar,owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
+    return {indexed,subset,layerPair,moved,domain,query,spatial,substeps,release,close,retire,prune,clearQueries,endRead,interpolate,pose,assign,sync,prime,publish,moments,angular,constrain,world3D,wheels,joints3D,destroy,track,present,smooth,prepare,local,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,deactivate2D,retireActor,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,replaceScene,get planar(){return planar},owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
         clearance:G.clearance,capsule:G.build};
 }

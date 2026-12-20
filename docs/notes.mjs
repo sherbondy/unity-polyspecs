@@ -91,6 +91,8 @@ describe('BuildOptions',{
 describe('BuildReport',{
     emittedDeclarations:'Maps public CLR declarations to the indices of their emitted method bodies. Use the runtime trace to see which bodies actually ran.',
     playerRankedScripts:'Script components matched to the serialized player for callback ordering at equal priority.',
+    sceneRankedScripts:'Scripts ordered by saved scene and prefab identities. Scripts matched to a prepared player are counted separately.',
+    sceneRankedPhysics:'Physics components ordered from saved scenes and prefab instances. A complete 2D scene uses a single registration order for all bodies, colliders and joints.',
     playerRankedPhysics:'Physics registrations matched to the serialized player to preserve the order of body and shape creation.',
     pluginSha256:'SHA-256 digest of the device plugin library. Compare it with the expected binary when using native imports.',
     Failed:'True when at least one issue has error severity. Check accepted separately before distributing a package.',

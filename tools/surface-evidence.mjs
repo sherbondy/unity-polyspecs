@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import {componentEvidence} from './component-evidence.mjs';
 
 export const {verify:verifySurface,capture:captureSurface}=componentEvidence({
-    name:'Surface',id:'surface',probe:'RenderSurfaces',test:'ColorAttachments',count:418,checks:116,tolerance:0,
+    name:'Surface',id:'surface',label:'replay-surface',application:'surface',probe:'RenderSurfaces',test:'ColorAttachments',count:418,checks:116,tolerance:0,localBuild:true,
     validate(expected,actual,proof){
+        assert.equal(proof.unity,'6000.7.1f1');
         assert(proof.methods>=10);
         assert.deepEqual(expected.slice(0,12),[1,0,1,.375,2,-2,1,.375,1,0,0,1]);
         assert.deepEqual(expected.slice(36,45),[0,1,0,0,90,0,-1,0,1]);

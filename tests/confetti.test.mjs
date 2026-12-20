@@ -100,7 +100,9 @@ function particleLevel(sliced,delayed){
     s.tick(.02);
     while(s.loadingScene){
         assert.equal(op.isDone,0);assert.equal(seen,0);
-        assert.equal(s.time.frameCount,2);assert.equal(s.time.time,.02);
+        // Unity enters the activation frame before running the level's callbacks.
+        // The remaining prewarm slices stay on that same clock, even with .01 ticks.
+        assert.equal(s.time.frameCount,2);assert.equal(s.time.time,.04);
         assert(++yields<160);
         s.tick(.01);
     }

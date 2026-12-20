@@ -13,8 +13,27 @@ function polyScenes(M,S){
         if(raw.prefab)templates.push(raw);
         else groups.get(raw.scene??first.index).push(raw);
     }
-    const sceneType='SceneManagement.Scene';
-    let handle=0,active=null,creating=null;
+    const sceneType='SceneManagement.Scene',idType='Unity.Loading.LoadableSceneId';
+    // A loadable asset ID belongs to built content. An ordinary player
+    // scene, a runtime scene and the persistent scene can all lack one.
+    const sceneId=entry=>({$type:idType,$struct:true,key:entry&&!entry.runtime&&entry.loadableId||0});
+    function idCall(name,x,a,b){
+        const value=x||a,other=x?a:b,id=value?.key||0,t=other?.$box?other.value:other;
+        switch(name){
+            case 'get_IsValid':return +!!id;
+            case 'ToString':return id||'00000000000000000000000000000000';
+            case 'GetHashCode':return (id&&catalog.find(e=>e.loadableId===id)?.loadableHash)||0;
+            case 'Equals':case 'op_Equality':case 'op_Inequality':
+                return +((t?.$type===idType&&id===(t.key||0))===(name!=='op_Inequality'));
+        }
+        throw Error('Unsupported scene identifier operation '+name);
+    }
+    let handle=0,active=null,creating=null,entryOrder=0;
+    function enter(n){
+        const previous=n.destination;
+        if(n.entered&&previous?.rootRank)previous.rootRank.delete(n.id);
+        n.entered=++entryOrder;
+    }
     const invalid=()=>({$type:sceneType,handle:0,name:'',path:'',buildIndex:-1,loaded:false});
     const persistent={...invalid(),handle:-1,name:'DontDestroyOnLoad',loaded:true};
     function prepare(entry){
@@ -31,9 +50,15 @@ function polyScenes(M,S){
         if(mode)S.scenePhysics.open(scene,mode);
         loaded.push(scene);return scene;
     }
+    function arrange(scene,remap){
+        const ids=scene.entry.rootOrder;
+        if(ids?.length)scene.rootRank=new Map(ids.map((id,k)=>[remap?.[id]||id,k]));
+    }
     active=make(first);
+    arrange(active);
     S.harmonics?.use(active);
     function resolve(target){
+        if(target?.$type===idType)return target.key?catalog.find(e=>e.loadableId===target.key):null;
         if(typeof target==='number')return build.find(e=>e.index===target);
         if(target?.$type===sceneType)return target.entry;
         if(typeof target!=='string')return null;
@@ -79,10 +104,18 @@ function polyScenes(M,S){
     }
     function assign(n,scene){
         if(!n||n.dead||n.parent||n.prefab||!scene?.loaded)throw S.exception('MoveGameObjectToScene needs a root and a loaded destination');
+        if(of(n)!==scene)enter(n);
         n.destination=scene;
     }
     function roots(scene){
-        return S.nodes.filter(n=>!n.dead&&!n.parent&&!n.prefab&&of(n)===scene&&!n.generated);
+        const objects=S.nodes.filter(n=>!n.dead&&!n.parent&&!n.prefab&&of(n)===scene&&!n.generated);
+        // Scene.GetRootGameObjects uses the player's root transform table.
+        // Camera and renderer order, child lists and script scheduling each
+        // have independent rules. Do not reorder the node array here.
+        const ranks=scene.rootRank;
+        if(ranks||doc.mathVersion>=67)objects.sort((a,b)=>
+            (ranks?.get(a.id)??Infinity)-(ranks?.get(b.id)??Infinity)||a.entered-b.entered);
+        return objects;
     }
     function use(scene){
         if(!scene||!loaded.includes(scene))return 0;
@@ -91,8 +124,9 @@ function polyScenes(M,S){
         S.harmonics?.use(scene);
         for(const k of ['name','scale','offset','origin','rotation','followCamera','followViewer','camera','fov','aspect','ortho','display','screenDistance','screenWidth','screenPoke','transparentScreen','pointerOnly','dt'])
             doc[k]=k==='camera'?scene.camera:scene.entry[k];
-        S.time.fixedDeltaTime=doc.dt;
-        S.time.loadedAt=S.time.time;
+        // fixedDeltaTime is player state. Keep explicit overrides across
+        // scene transitions, including activation of runtime scenes.
+        if(!S.time.fixedStepAssigned&&doc.dt>0)S.time.fixedDeltaTime=doc.dt;
         S.adapter.placement?.(doc);
         if(S.toolkit)for(const panel of S.toolkit.panels)panel.dirty=true;
         S.broadcast(events.activeSceneChanged,[previous,scene]);
@@ -117,11 +151,13 @@ function polyScenes(M,S){
             return null;
         }
         const additive=(mode?.loadSceneMode??mode)===1;
-        if(remove&&(loaded.length<=1||!lookup(target).loaded))return null;
+        if(remove&&(destination.unloading||!destination.loaded||destination===persistent||
+            !loaded.some(s=>s!==destination&&!s.unloading)))return null;
         if(queue.length>=64)throw Error('Too many pending scene operations');
         const op={$type:'AsyncOperation',progress:0,isDone:0,priority:0,allowSceneActivation:1,entry,additive,async,remove,destination,physics:mode?.localPhysicsMode||0};
-        if(entryByAddress){
-            op.scene=prepare(entryByAddress);
+        if(remove)destination.unloading=true;
+        else{
+            op.scene=prepare(entry);
             preparing.push(op.scene);
         }
         queue.push(op);
@@ -131,6 +167,7 @@ function polyScenes(M,S){
         const entry=catalog.find(e=>e.index===index);
         if(!entry)return null;
         const op=request(null,mode,true,false,entry);
+        op.address=true;
         op.priority=priority;
         op.allowSceneActivation=+activate;
         return op;
@@ -159,9 +196,9 @@ function polyScenes(M,S){
         if(op.remove){
             const scene=op.destination;
             if(scene.loaded&&loaded.length>1){
-                if(scene===active)use(loaded.find(item=>item!==scene));
+                if(scene===active)use(loaded.find(item=>item!==scene&&!item.unloading)||loaded.find(item=>item!==scene));
                 unload(scene);
-            }
+            }else scene.unloading=false;
         }else{
             const incoming=groups.get(op.entry.index);
             // A rejected request must leave the current scene, input and UI
@@ -171,24 +208,27 @@ function polyScenes(M,S){
                 n+Number(node.prefab||root(node)?.destination===persistent),0);
             try{S.requireCapacity(incoming.length,resident)}
             catch(error){
-                if(!op.scene)throw error;
                 unstash(op.scene);
+                if(!op.address)throw error;
                 op.failed=error;op.progress=op.isDone=1;
                 S.broadcast(op.completed,[op]);
                 return;
             }
             if(!op.additive){
+                S.time.loadedAt=S.time.time;
                 S.ui?.reset();
                 S.input.held=S.input.down=S.input.up=false;S.input.target=0;
                 if(S.spatial)for(const slot of S.spatial.slots)S.spatial.update({slot:slot.Source,cancel:true},true);
                 for(const scene of loaded.slice())unload(scene);
                 S.prune();
+                S.physics.replaceScene();
             }
             const scene=make(op.entry,op.physics,op.scene);
             creating=scene;
             try{
                 yield* S.loadNodes(incoming,remap=>{
                     if(remap)scene.camera=remap[scene.camera]||scene.camera;
+                    arrange(scene,remap);
                     if(!op.additive)use(scene);
                 });
             }finally{creating=null}
@@ -199,6 +239,7 @@ function polyScenes(M,S){
     }
     function call(type,name,target,args,identity){
         const x=S.get(target),[a,b]=args,key=name.slice(4);
+        if(type===idType)return idCall(name,x,a,b);
         if(type==='Object')return keep(a?.$node);
         if(type==='GameObject')return of(x.$node);
         if(type==='AsyncOperation'){
@@ -223,10 +264,16 @@ function polyScenes(M,S){
         if(type===sceneType){
             const z=x||a;
             if(name==='op_Inequality'||name==='op_Equality'||name==='Equals'){
-                const same=(z?.handle||0)===((x?a:b)?.handle||0);return +(same===(name!=='op_Inequality'));
+                const other=x?a:b,value=other?.$box?other.value:other;
+                const same=value?.$type===sceneType&&(z?.handle||0)===(value.handle||0);
+                return +(same===(name!=='op_Inequality'));
             }
             if(name==='IsValid')return +(!!z?.loaded||preparing.includes(z));
-            if(name==='get_isLoaded')return +!!z?.loaded;
+            if(name==='get_isLoaded')return +(!!z?.loaded&&!z.unloading);
+            if(name==='get_loadableSceneId')return sceneId(z?.entry);
+            if(name==='get_isDirty')return 0;
+            if(name==='get_isSubScene')return +!!z?.isSubScene;
+            if(name==='set_isSubScene'){z.isSubScene=!!a;return}
             if(name==='GetHashCode')return z?.handle||0;
             if(name==='set_name'){z.name=a;return}
             if(name==='get_rootCount')return roots(z).length;
@@ -242,15 +289,31 @@ function polyScenes(M,S){
             events[event]=S.combine(events[event],a,name.startsWith('remove_'));return;
         }
         switch(name){
-            case 'LoadScene':request(a,b,false);return;
-            case 'LoadSceneInPlayMode':request(a,b,false);return lookup(a);
+            case 'LoadScene':case 'LoadSceneInPlayMode':{
+                const op=request(a,b,false);
+                if(b?.$type==='SceneManagement.LoadSceneParameters'||name==='LoadSceneInPlayMode')return op?.scene||invalid();
+                return;
+            }
+            case 'UnloadScene':{
+                const scene=lookup(a);
+                if(!scene.loaded||scene.unloading||scene===persistent)return 0;
+                const replacement=loaded.find(s=>s!==scene&&!s.unloading);
+                if(!replacement)return 0;
+                if(active===scene)use(replacement);
+                unload(scene);return 1;
+            }
             case 'LoadSceneAsync':return request(a,b,true);
             case 'UnloadSceneAsync':return request(a,b,true,true);
             case 'GetActiveScene':return active;
             case 'CreateScene':return create(a,b);
             case 'MoveGameObjectsToScene':{
-                const ids=new Set(S.buffers.toArray(a)),moving=[];
-                for(const n of S.nodes)if(!n.dead&&!n.prefab&&ids.has(identity(S.component(n,'GameObject'))))moving.push(n);
+                // Use the caller's order, including for roots from different
+                // scenes. Looking up a handle never assigns IDs to strangers.
+                const moving=[];
+                for(const id of S.buffers.toArray(a)){
+                    const game=S.resources.call('EntityIdToObject',id);
+                    if(game?.$type==='GameObject'&&!game.$node.prefab)moving.push(game.$node);
+                }
                 if(moving.some(n=>n.parent)||!b?.loaded)throw S.exception('Move root GameObjects into a loaded scene','System.ArgumentException');
                 for(const n of moving)assign(n,b);
                 return;
@@ -262,18 +325,22 @@ function polyScenes(M,S){
                 unload(a);return;
             case 'GetSceneByName':return a&&visible().find(item=>matches(item,a.toLowerCase(),true))||invalid();
             case 'GetSceneByPath':return exact(visible(),a)||invalid();
+            case 'GetSceneByLoadableSceneId':
+                return a?.key&&loaded.find(s=>s.entry.loadableId===a.key&&!s.entry.runtime)||invalid();
             case 'GetSceneByBuildIndex':return lookup(a);
+            case 'GetAllScenes':return visible().slice();
             case 'CanStreamedLevelBeLoaded':return +!!resolve(a);
             case 'GetSceneAt':return S.at(visible(),a);
             case 'SetActiveScene':return use(a);
             case 'MoveGameObjectToScene':return assign(a.$node,b);
             case 'get_sceneCount':return loaded.length+preparing.length;
+            case 'get_loadedSceneCount':return loaded.reduce((n,s)=>n+!s.unloading,0);
             case 'get_sceneCountInBuildSettings':return build.length;
             case 'GetBuildIndexByScenePath':return resolve(a)?.index??-1;
             case 'GetScenePathByBuildIndex':return resolve(a)?.path??'';
         }
         throw Error('Unsupported scene operation '+name);
     }
-    return {call,tick,of,loaded,queue,keep,assign,loadAddress,abandon,unloadAddress:scene=>request(scene,0,true,true),initial:groups.get(first.index).concat(templates),
+    return {call,tick,of,invalid,enter,loaded,queue,keep,assign,loadAddress,abandon,unloadAddress:scene=>request(scene,0,true,true),initial:groups.get(first.index).concat(templates),
         start:()=>S.broadcast(events.sceneLoaded,[active,0]),destination:()=>creating||active};
 }

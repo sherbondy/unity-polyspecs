@@ -51,9 +51,13 @@ For **MazeLevel0**, include **MazeLevel1** in the build. Export the other games 
 
 Choose a game to inspect the recorded inputs and the difference between Unity and Lens Studio. Each point is a checkpoint. The time between points can vary.
 
-The reference uses Unity Play Mode. The signed Lens receives hand rays at a fixed simulation rate of 30 Hz. The comparison checks the active scene, score, win and loss panels and relevant object counts. It also checks each watched object’s position within **4 cm** and angle within **0.25°**. In a 2D game the distance is measured in Unity world units, with one unit treated as one metre.
+**Separate games** starts each game in Unity Play Mode and in its own signed Lens. **All seven levels** starts in an empty scene and loads the games in sequence in one Unity 6.7 macOS player and one signed Lens. Both runs use the same input plan. The Lens receives hand rays at a fixed simulation rate of 30 Hz.
 
-The frame rate uses elapsed time between actual Simulator callbacks. It excludes five startup ticks and includes scene changes and stalls. The p95 is the time at or below which 95% of intervals finished. Compare it with **33.3 ms** for 30 fps. This measures the instrumented Simulator run. Verify tracking, appearance and sustained performance [on glasses](Device.md#record-useful-evidence).
+The continuous run preserves the player’s opening clock and scene schedule. It supplies no expected poses or scores to the Lens. In Defender, the separate Editor run has three points at checkpoint four. The player has two. Each Lens matches its corresponding reference. Always compare the same launch path when investigating a mismatch.
+
+[Check the input plan](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Fixtures/playthrough.json) and [inspect the continuous run](../Validation/simulator/sequence.json). The comparison checks the active scene, score, win and loss panels and relevant object counts. It also checks each watched object’s position within **4 cm** and angle within **0.25°**. In a 2D game the distance is measured in Unity world units, with one unit treated as one metre.
+
+The frame rate uses elapsed time between actual Simulator callbacks. Separate runs exclude five startup ticks. The continuous run includes the first interval. Both include level changes and stalls. The p95 is the time at or below which 95% of intervals finished. Compare it with **33.3 ms** for 30 fps. This measures the instrumented Simulator run. Verify tracking, appearance and sustained performance [on glasses](Device.md#record-useful-evidence).
 
 ## Try PaddleGameSO
 
@@ -82,3 +86,33 @@ Use Unity’s [InputSettings.UpdateMode](https://docs.unity3d.com/Packages/com.u
 Press and release can both occur between updates. Check the press and release edges separately. Events shorter than the Lens sampling interval can still be missed. For a paused menu, use Dynamic or keep a manual input loop running. Physics steps stop when `Time.timeScale` reaches zero.
 
 For a recorded regression, [capture the input events](InputRecording.md) and log the scene, score and pose at the first point where the runs differ. Check for scripts that use scaled time during pause. Run the same test after loading a level or reconnecting a controller.
+
+## Record a fixed simulation rate
+
+Use `Time.captureDeltaTimeRational` for a deterministic frame duration such as 30,000/1,001 Hz. Change `Time.fixedDeltaTime` separately if the physics loop needs a different rate. Restore both settings after recording. An explicit fixed step stays in effect when another scene becomes active.
+
+```csharp
+using UnityEngine;
+using Unity.IntegerTime;
+
+public sealed class CaptureClock : MonoBehaviour
+{
+    RationalTime previous;
+
+    void OnEnable()
+    {
+        previous = Time.captureDeltaTimeRational;
+        var rate = new RationalTime.TicksPerSecond(30000, 1001);
+        Time.captureDeltaTimeRational = new RationalTime(1, rate);
+    }
+
+    void OnDisable()
+    {
+        Time.captureDeltaTimeRational = previous;
+    }
+}
+```
+
+`Time.timeAsRational` reports a count and rate. Convert to a common rate before adding or subtracting two values. Fractional time scales can produce a zero increment on a coarse clock. For slow motion, choose a finer rate with more ticks per frame.
+
+The [clock test](../Validation/simulator/duration.json) compares 2,176 values from 63 checks, including integer words, float bit patterns, time scaling, rate changes and fixed updates. All matched the Unity 6.7 player. A fixed game clock can advance by one simulated second while much more time passes on the device. Use [elapsed frame intervals](Performance.md) for performance.

@@ -26,8 +26,8 @@ const round=x=>Number(x.toFixed(6));
 const distance=(a,b,i=0)=>Math.hypot(a[i]-b[i],a[i+1]-b[i+1]);
 const integer=(n,min=0)=>Number.isSafeInteger(n)&&n>=min;
 
-function motion(id,rows){
-    const game=plan(id),ref=fixture(baseline(id)).rows;
+export function motion(id,rows,ref=fixture(baseline(id)).rows){
+    const game=plan(id);
     assert.equal(rows.length,game.steps.length);
     assert.equal(rows.length,ref.length);
     let last=0;
@@ -142,12 +142,16 @@ export function compareRun(id,rows,intervals){
     // Elapsed real time between successive beforeTick calls, excluding
     // the first five startup ticks. Keep stalls during level changes.
     assert.equal(intervals.length,rows.at(-1).frame-5);
+    return {...comparison,...cadence(intervals)};
+}
+
+export function cadence(intervals){
     assert(intervals.length>=60&&intervals.every(n=>integer(n,1)));
     const sorted=intervals.slice().sort((a,b)=>a-b);
     const total=intervals.reduce((a,b)=>a+b,0);
     const p95=sorted[Math.ceil(.95*sorted.length)-1];
     const order=createHash('sha256').update(JSON.stringify(intervals)).digest('hex');
-    return {...comparison,order,fps:round(1e6*intervals.length/total),p95Microseconds:p95,
+    return {order,fps:round(1e6*intervals.length/total),p95Microseconds:p95,
         peakMicroseconds:sorted.at(-1),late:intervals.filter(v=>v*30>1e6).length};
 }
 
@@ -184,7 +188,7 @@ export function playthroughNote(){
     const results=modes.filter(m=>same(m.unity.flat(),m.simulator.flat()));
     const timing=results.filter(m=>same(m.unityFrames,m.simulatorFrames));
     const fps=all.map(q=>q.fps);
-    return 'In [Unity Playground](Games.md#compare-the-runs), all '+games.length+
+    return 'Against **Editor Play Mode** in separate [Unity Playground runs](Games.md#compare-the-runs), all '+games.length+
         ' games matched the recorded outcomes. Motion stayed within limits at '+within(steps)+' of '+steps.length+
         ' checkpoints and throughout '+complete+' games. In [PaddleGameSO](Games.md#try-paddlegameso), '+
         results.length+' of '+modes.length+' modes matched the recorded scores. '+

@@ -1,7 +1,7 @@
 // The simulation owns one Box2D world per scene runtime. Geometry queries
 // share the exporter's Unity collider IDs with both solvers. Reuse bodies,
 // fixtures and warm starts across ticks, including compound child colliders.
-function polyWorld2D(M,S,api){
+function polyWorld2D(M,S,api,steps={native:0,script:0}){
     const B=polyBox2D,{v,v2,rad,deg,euler,clamp}=M;
     const cfg=api.simulation,world=B.b2World.Create(S.gravity2);
     const ground=world.CreateBody(),bodies=new Map();
@@ -19,7 +19,6 @@ function polyWorld2D(M,S,api){
     const angle=w=>2*Math.atan2(w.q.z,w.q.w);
     const diff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
     let proxySeq=0,stamp=0,previous=new Map(),filtersChanged=false;
-    const steps={native:0,script:0};
     let fast=cfg.nativeStep&&S.adapter.openPlanar?polyPlanar(M,S,api,world,bodies,joints,fields):null;
     // Native contact reports stay valid until the next solve. Delay making
     // JS point/impulse objects in worlds with no event receivers. A contact
@@ -512,7 +511,7 @@ function polyWorld2D(M,S,api){
         const shapes=api.all(true,layers,fields?null:retained).filter(b=>!b.owner||(layers&(1<<b.owner.layer)));
         // The player loads scene roots by serialized Transform order.
         // Keep sibling order and leave runtime-created shapes in place.
-        if(stamp===1&&S.doc.world2D?.playerOrder){
+        if((stamp===1||fresh)&&S.doc.world2D?.playerOrder){
             const slots=[],loaded=[];
             for(let i=0;i<shapes.length;i++)if(shapes[i].owner&&shapes[i].source.loadOrder){
                 slots.push(i);

@@ -9,7 +9,8 @@ public sealed class ProjectorTrial : MonoBehaviour
 {
     public VideoPlayer video;
     public Renderer screen;
-    public string origin, failure;
+    public string origin;
+    [System.NonSerialized] public string failure;
     public bool complete;
     public int checks, count, phase;
     public float[] samples = new float[80];

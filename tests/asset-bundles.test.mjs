@@ -37,7 +37,7 @@ test('preflight validation and mutations during and after a send preserve except
 });
 
 test('managed handler release overrides actually execute through base references',()=>{
-    const proof=receipt('ownership');
+    const proof=receipt('replay-ownership');
     assert.equal(verifyOwnership(proof),0);
     proof.disposeEntries.DownloadHandlerBuffer[1]--;
     assert.throws(()=>verifyOwnership(proof));

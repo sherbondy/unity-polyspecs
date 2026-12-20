@@ -271,6 +271,7 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
         'calendar','formatting','regex','softinput','producers','assembly'].map(name=>'simulator/'+name),
     ...['30','50','60','90','api'].map(x=>'simulator/cloth-'+x),
     ...['http-direct','http-adapter','transfer','localfiles','requests'].map(name=>'simulator/transport-'+name),
+    'scene-order',...['hierarchy','duration','relay','sequence','bodies-native','bodies-script'].map(name=>'simulator/'+name),
     'playthrough.lock',...playthroughs.map(name=>'simulator/'+name),
     'camera-projects',...cameraChecks.map(name=>'simulator/'+name),
     'simulator/landfall','simulator/lookout','simulator/lifeline',

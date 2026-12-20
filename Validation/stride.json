@@ -5,14 +5,14 @@
   "sceneSha256": "bb370c99ca536c56cef578b30c57c86c2b04ffe16cdba6bfcd1e9e7590f616a9",
   "methodsSha256": "e693455db8a3a50bfb68c8dacf56b14f4f95c1b800dca6e6ab3fe53cf670da00",
   "sample": {
-    "scriptSha256": "9a3b744625b61e8546119408e985eaee24df5015c71c89da106fb5ec89f3a0e1",
-    "packageSha256": "6bb1d42ba44284cd4694b732b54c63b12b16de1abeda5ceba03e4630ae3a7817"
+    "scriptSha256": "28739aece55528fff94ce3fb7e61957946ab7936ef7ba4fc958a7c9cfd16c8ef",
+    "packageSha256": "38e8d43ea910d24e68d54625e51bc1ab4d9e417ac33084463ddfe7abaae9cb54"
   },
   "simulator": {
-    "scriptSha256": "80cb5d7a6e22172d9d3a84a4187a1bb4d909167e10d94dd93a3a2cd554c07723",
-    "packageSha256": "e1f52e26eb7131eac67311baebb4f4086fdea8d71a3c40f0f384bed13bf5dac2",
-    "positions": 1980,
-    "errorMm": 0.298003
+    "scriptSha256": "0b8b115699cf743e4c60504b74c93f53c38a3b7939e528128cda441a70ca7df2",
+    "packageSha256": "6788f09daa35c4cdc2957365751fa76f5bd319aced5d78920ca9aa436bb18300",
+    "positions": 1984,
+    "errorMm": 0.270086
   },
   "rate": 60,
   "bones": [

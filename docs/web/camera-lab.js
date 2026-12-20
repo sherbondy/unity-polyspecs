@@ -42,9 +42,19 @@ function setup(root){
         el.textContent=text;
         return el;
     }
+    const source=one('[data-cameras-source]');
     let frame=2;
+    function recording(){
+        const shots=data[source.value];
+        const ok=shots.filter(s=>s.matched===s.count).length;
+        const total=field=>shots.reduce((n,s)=>n+s[field],0);
+        one('[data-cameras-ok]').textContent=ok+' / '+shots.length+' scenes within tolerance';
+        one('[data-cameras-summary]').textContent='Same selection in '+total('selection')+' of '+total('count')+
+            ' views. '+total('matched')+' also meet the pose and lens limits.';
+        for(const [i,s] of shots.entries())picker.options[i].textContent=s.name+' · '+s.matched+'/'+s.count;
+    }
     function show(){
-        const scene=data.shots[Number(picker.value)];
+        const scene=data[source.value][Number(picker.value)];
         results.replaceChildren();
         for(const r of scene.moments[frame]){
             const block=document.createElement('div');
@@ -66,6 +76,8 @@ function setup(root){
         }
         one('[data-camera-data]').href='/reports/'+scene.id+'.json';
     }
+    recording();
+    source.addEventListener('change',()=>{recording();show()});
     picker.addEventListener('change',show);
     controls('moment',i=>{frame=i;show()});
 }

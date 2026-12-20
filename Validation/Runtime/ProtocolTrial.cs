@@ -12,7 +12,7 @@ public sealed class ProtocolTrial : MonoBehaviour
     public string origin;
     public int checks, count, completions;
     public bool complete;
-    public string failure;
+    [System.NonSerialized] public string failure;
     public float[] samples = new float[2048];
 
     void Record(int value) => samples[count++] = value;

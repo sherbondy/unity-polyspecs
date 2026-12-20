@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.stockroom",
-  "packageSha256": "d47d0560d0941cbe0a2d52bc2c47737e1cf32c2cf2a692ea4aea7ab34086d2d9",
-  "scriptSha256": "eb84419aae12fa2d741a45795855dc8440f18664b5e673d19e5f48bb4c064df3",
-  "packageBytes": 632909,
+  "packageSha256": "ac7dd21eb1bdb0afc1b91a8fc2575d2fcd5814e8839cc74867f3bedc2b31865f",
+  "scriptSha256": "96aaebd35265194da7979dae04b59d7ee9948858115849a6ab6f0690dc0a8d77",
+  "packageBytes": 639746,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -26,7 +26,7 @@
     "Stockroom | 16 checks, 21 measurements PASS"
   ],
   "usage": {
-    "id": "611c018184ed7daca3bc0f35aa06b6b24975a89c98afe84e9c88fbc204f6c913",
+    "id": "5eab79c5068cdbdf7209d94726e4c1258e60b72460d2ffa48f4d225cfce508bb",
     "slots": 48,
     "methods": 10,
     "bits": "///////fnwI=",
@@ -46,7 +46,7 @@
   },
   "comparison": {
     "sources": {
-      "Runtime/StockroomTrial.cs": "4c583d00ef930a10ecf4729d235ec8d3651039ae8e14cf32776ed88e59831079",
+      "Runtime/StockroomTrial.cs": "1c0451f41f818ce12acdabb2fb6643fb91dd60ee417fad6f6bc4426bf0427e5d",
       "Editor/StockroomTrials.cs": "a83a7f48b03612048429f603c619b237e16be030aebd4a4b6e37b4b283319e81",
       "PlayMode/StockroomChecks.cs": "b7212d70bc29b395d6aeba08e0abf62e4773e72433e3b4b4edd6288981697118",
       "Interop/StockroomTrace.js": "c8d4c1e4c341469fe3be09b69d84e56be38b1cdabf5fa5eb9a34202d01c340c6",

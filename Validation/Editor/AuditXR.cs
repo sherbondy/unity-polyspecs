@@ -15,6 +15,15 @@ using BuildOptions=PolySpecs.Editor.BuildOptions;
 using Newtonsoft.Json;
 if(Application.isPlaying||SceneManager.sceneCount!=1||SceneManager.GetActiveScene().isDirty||EditorUtility.scriptCompilationFailed)
     throw new InvalidOperationException("Open a disposable project in Edit Mode with a single clean scene.");
+// Identify the package Unity actually resolved, even for two release
+// candidates with the same version. Local project paths stay private.
+var package=UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(LensBuild).Assembly);
+if(package==null||package.name!="com.polyspecs.bridge")throw new InvalidOperationException("Verify the bridge package.");
+var bindingFile=Path.Combine(package.resolvedPath,"Runtime~","bindings.json");
+string digest;
+using(var algorithm=System.Security.Cryptography.SHA256.Create())
+    digest=BitConverter.ToString(algorithm.ComputeHash(File.ReadAllBytes(bindingFile))).Replace("-","").ToLowerInvariant();
+var sdk=new{release=package.version,bindings=digest};
 var root="Assets/Samples/";
 var projects=new[]{
     "XR Hands/1.10.0/HandVisualizer/HandVisualizer",
@@ -45,7 +54,7 @@ try{
         var file=dir+"/"+project.Split('/')[2]+".json";
         File.WriteAllText(file,JsonConvert.SerializeObject(new{result,groups,inputs,types,test.issues},Formatting.Indented));
     }
-    File.WriteAllText(dir+"/results.json",JsonConvert.SerializeObject(new{unity=Application.unityVersion,results=list},Formatting.Indented));
+    File.WriteAllText(dir+"/results.json",JsonConvert.SerializeObject(new{unity=Application.unityVersion,sdk,results=list},Formatting.Indented));
     File.WriteAllText("Builds/latest-xr-survey.txt",Path.GetFullPath(dir));
     return new{dir,scenes=list.Count};
 }finally{

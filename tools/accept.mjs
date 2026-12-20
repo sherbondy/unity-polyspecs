@@ -13,6 +13,8 @@ import {hasRuntimeFailure,projectPrints} from './preview-lines.mjs';
 import {readUsage} from '../Playground/Packages/com.polyspecs.bridge/Tools~/api-usage.mjs';
 
 const [folder,label,marker,waitFor,windowArg]=process.argv.slice(2);
+// The 6000.2 declaration audit still references these original runs.
+if(['forms','ownership','surface'].includes(label))throw Error('For 6000.7 use replay-'+label);
 const windowMs=Number(windowArg||(waitFor?55000:15000));
 if(!Number.isInteger(windowMs)||windowMs<1000||windowMs>600000)throw Error('Use a 1–600 second log window in milliseconds.');
 if(!folder||!label||!/^[\w-]+$/.test(label))throw Error('Usage: node tools/accept.mjs <Project directory> <test-name> ["required text"]');
@@ -34,6 +36,10 @@ const hasTS=readdirSync(join(folder,'Assets'),{recursive:true}).some(p=>p.endsWi
 const typescript=hasTS?tool('RecompileTypeScriptTool'):{status:'succeeded'};
 if(typescript.status!=='succeeded')throw Error('Compilation failed: '+JSON.stringify(typescript.errors));
 const observing=process.argv.slice(7).includes('--observe-running');
+const groupGame=label==='sequence';
+const pairedSamples=label==='hierarchy'||label==='duration';
+const viewSeries=label==='relay';
+const physicsBodies=/^bodies-(native|script)$/.test(label);
 const playthrough=/^(stars|barrage|pitch|descent|merchant|labyrinth|matchroom)$/.test(label);
 if(playthrough)assert.equal(report.packageId,'dev.polyspecs.tests.'+label);
 const cameraTest=/^(?:cameras[01]\d|axle|crew|drive|magnets|sky|windows)$/.test(label);
@@ -45,7 +51,7 @@ try{
     const result=regatta||ascent?await (await import('./game-window.mjs')).followGame(logs,
         ascent?'three switches, Level2 movement PASS':'4 new boats, throttle PASS',windowMs,ascent?'Ascent':'Race',observing?folder:null):
         logs({mode:'refresh',maxWindowMs:windowMs,untilText:waitFor||'60 frames |',
-            ...(playthrough||cameraTest||/^surface-/.test(label)||label==='rebinding-shot'||label==='ribbon-flight'||label==='parameters'||label==='remapping'||label==='badge'||label==='composition'||label==='keylayout'||label==='tide-bell'||label==='tide-import'||label==='hingeframes'||label.startsWith('pace-')?{quietWindowMs:-1}:{})});
+            ...(groupGame||pairedSamples||viewSeries||physicsBodies||playthrough||cameraTest||/^surface-/.test(label)||label==='rebinding-shot'||label==='ribbon-flight'||label==='parameters'||label==='remapping'||label==='badge'||label==='composition'||label==='keylayout'||label==='tide-bell'||label==='tide-import'||label==='hingeframes'||label.startsWith('pace-')?{quietWindowMs:-1}:{})});
     const warnings=result.errors.filter(e=>e.startsWith('W '));
     const errors=result.errors.filter(e=>!e.startsWith('W '));
     const source=/^(?:source|render)-[a-z0-9]+$/.test(label)&&report.packageId==='dev.polyspecs.tests.'+label.replace('-','');
@@ -71,12 +77,12 @@ try{
     const spritePress=label==='sprite-layers'||label==='sprite-default';
     const harbor=label==='tide-bell'||label==='tide-import';
     const textTrial=label==='rebinding-shot'||label==='ribbon-flight'||label==='parameters'||label==='remapping'||label==='badge'||label==='composition'||label==='keylayout';
-    const prints=playthrough||textTrial||harbor||surface||cueSheet||spritePress||source||cloth||timing||boardTiming||wellTiming||measurePhysics||rallyTiming||effectorSteps||hingeFrames||shortcut||poseChain?projectPrints(result,waitFor):result.prints;
+    const prints=groupGame||pairedSamples||viewSeries||physicsBodies||playthrough||textTrial||harbor||surface||cueSheet||spritePress||source||cloth||timing||boardTiming||wellTiming||measurePhysics||rallyTiming||effectorSteps||hingeFrames||shortcut||poseChain?projectPrints(result,waitFor):result.prints;
     const lines=prints.filter(p=>p.includes('[PolySpecs]')).map(p=>p.slice(p.indexOf('[PolySpecs]')+11).trim());
     // Pixel and pose transfers contain large private samples. Keep failure
     // diagnostics useful without printing the transfer payloads.
-    const diagnostic=lines.filter(v=>!/(?:^Pose data |^Surface data |^Surface checkpoint |^Ink |^Window \d|^Grade \d|^Motion row |^Renderer pixels |[A-Za-z0-9+/]{96})/.test(v)).slice(-12);
-    if(errors.length||result.status!=='success'||result.errorsCapped||!playthrough&&!textTrial&&!harbor&&!surface&&!cueSheet&&!spritePress&&!source&&!cloth&&!timing&&!boardTiming&&!wellTiming&&!rallyTiming&&!measurePhysics&&!effectorSteps&&!hingeFrames&&!shortcut&&!poseChain&&result.printsCapped)throw Error(JSON.stringify({
+    const diagnostic=lines.filter(v=>!/(?:^Sequence (?:data|intervals) |^Hierarchy data |^Frame data |^View data |^Body data |^Pose data |^Surface data |^Surface checkpoint |^Ink |^Window \d|^Grade \d|^Motion row |^Renderer pixels |[A-Za-z0-9+/]{96})/.test(v)).slice(-12);
+    if(errors.length||result.status!=='success'||result.errorsCapped||!groupGame&&!pairedSamples&&!viewSeries&&!physicsBodies&&!playthrough&&!textTrial&&!harbor&&!surface&&!cueSheet&&!spritePress&&!source&&!cloth&&!timing&&!boardTiming&&!wellTiming&&!rallyTiming&&!measurePhysics&&!effectorSteps&&!hingeFrames&&!shortcut&&!poseChain&&result.printsCapped)throw Error(JSON.stringify({
         status:result.status,errorsCapped:result.errorsCapped,printsCapped:result.printsCapped,
         events:lines.length,diagnostic,errors:errors.slice(0,6)
     }));
@@ -400,7 +406,7 @@ try{
         const {captureGraphics}=await import('./graphics-evidence.mjs');
         captureGraphics(lines,proof,folder);
     }
-    if(label==='surface'){
+    if(label==='replay-surface'){
         const {captureSurface}=await import('./surface-evidence.mjs');
         captureSurface(lines,proof,folder);
     }
@@ -581,7 +587,7 @@ try{
         const {captureLinq}=await import('./linq-evidence.mjs');
         captureLinq(lines,proof,folder);
     }
-    if(label==='ownership'){
+    if(label==='replay-ownership'){
         const {captureOwnership}=await import('./ownership-evidence.mjs');
         captureOwnership(lines,proof,folder);
     }
@@ -649,7 +655,7 @@ try{
         const {captureException}=await import('./exception-evidence.mjs');
         captureException(lines,proof,folder);
     }
-    if(label==='forms'){
+    if(label==='replay-forms'){
         const {captureForms}=await import('./forms-evidence.mjs');
         captureForms(lines,proof,folder);
     }
@@ -668,6 +674,24 @@ try{
     if(label==='sheets'&&proof.packageId==='dev.polyspecs.tests.sheets'){
         const {captureSheets}=await import('./compare-sheets.mjs');
         captureSheets(lines,proof);
+    }
+    if(groupGame){
+        assert(!result.rotated&&result.untilTextSeen,'Incomplete Simulator run');
+        const {captureSequence}=await import('./sequence-evidence.mjs');
+        captureSequence(lines,proof,folder);
+    }
+    if(pairedSamples){
+        assert(!result.rotated&&result.untilTextSeen,'Incomplete Simulator run');
+        const {captureSamples}=await import('./player-measures.mjs');
+        captureSamples(lines,proof,folder);
+    }
+    if(viewSeries){
+        const {captureViews}=await import('./view-measures.mjs');
+        captureViews(lines,proof,folder);
+    }
+    if(physicsBodies){
+        const {captureBodies}=await import('./body-measures.mjs');
+        captureBodies(lines,proof,folder);
     }
     // Retain the older server fixture and its byte-identical cache evidence.
     const receipt=label==='bundle'&&proof.unity.startsWith('6000.7.')?'bundle67':label;

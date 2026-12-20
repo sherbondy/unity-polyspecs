@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.landfall",
-  "packageSha256": "dcd0a28436555da045076c5ef7758614ffbe3e79818be5c7347b8e81148f769b",
-  "scriptSha256": "d1468ba6c7a8e054b3be261d6c61a133395c9cda1c4966b00c421d2263faaed8",
-  "packageBytes": 709562,
+  "packageSha256": "b01c3154b44625976bfaaacaa9dfab91b567cafde9138617ec216050269f9fa6",
+  "scriptSha256": "ff76bd0e29489c736ae9718098fabd1ba7ea71cc8340fe41e30da3f05cf6dec2",
+  "packageBytes": 718657,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -28,7 +28,7 @@
     "Landfall | 116 checks, 88 measurements PASS"
   ],
   "usage": {
-    "id": "0e68f26f2d8bc63caa9a75f764d54f4896ce7dd8134263d442c4dc43e5d874f8",
+    "id": "072d5956a86ba7aeeb5eacefe372936e4b013a9dc645ad5929467b48342bed9a",
     "slots": 86,
     "methods": 13,
     "bits": "////////////3///Bw==",
@@ -52,7 +52,7 @@
   },
   "comparison": {
     "sources": {
-      "Runtime/LandfallTrial.cs": "99ae5f12b235fdee9e79876d9c4b64ed347a36ec5a0a98e1b545f9c7ad10324e",
+      "Runtime/LandfallTrial.cs": "765269f1efa45f0aa11f877bac8f2ea21545e8fc3c42783e3d536165c8eb277b",
       "Editor/LandfallTrials.cs": "3dd4a6923505707ec83873e7ccf1c3e169d15189769b480a942ebc2bfeac1b00",
       "PlayMode/LandfallChecks.cs": "af6bd6739c4f60a3f2d64168a413dec868e222eeda199957456a890f9394d948",
       "Interop/LandfallTrace.js": "3d6aedb3938c45e9cf77684e877159d3e5faab420e90ea322630f70039e054a6",

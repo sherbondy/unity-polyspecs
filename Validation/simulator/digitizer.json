@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.digitizer",
-  "packageSha256": "b300994ba30d61029ddb419a10a25c64cba27c7af7c2c620f6fa58f575d51f30",
-  "scriptSha256": "eb87e221df576a2b923e7ef2158f244e5fe8112cadf8b4c1d0dca062ca6692ae",
-  "packageBytes": 984315,
+  "packageSha256": "383c98b40f7649e43c5fb493f602648a8a56f4f8d4a8b6e043c56ce757e3ba11",
+  "scriptSha256": "e31e77f312dc69208111d40bb233fd96ea1b33b28ff3750a9598083beb5e5363",
+  "packageBytes": 990782,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Digitizer | 162 checks, 347 measurements PASS"
   ],
   "usage": {
-    "id": "eb922923efe4889e2fca437a48f893ec96ea9d167308956ab16f2b6fdf0ecba9",
+    "id": "e26b1ae9091cd9535dc893cc1fcbf4fccc6c056d396ed9e24e6b30ef96d34b2a",
     "slots": 167,
     "methods": 77,
     "bits": "/////////////////z8AgP9IAMCnfwDA/38A8ANWBg==",
@@ -37,7 +37,7 @@
   },
   "comparison": {
     "sources": {
-      "Runtime/DigitizerTrial.cs": "bf4454f7c0e51083b7ab220ebb2b2cd8407366cccd83325861421285c07a962a",
+      "Runtime/DigitizerTrial.cs": "59cd9382dc40f4ebd2b57f71147cf0ee0fedc44dcc27927611ff53b24f4decf1",
       "Editor/DigitizerTrials.cs": "fe46ab1cf2099a112da683ab513c0d275b77679524beb0fb4b40f51b40ad09bb",
       "PlayMode/DigitizerChecks.cs": "535963be210ee4c9f58f6727f4ee7445cc6b18a8c19d846c0b2bb78ba28ffc8b",
       "Interop/DigitizerTrace.js": "1ea1572645714d04785224f24a02bcc7de3cb24603ff0deb397e259fd6ded179",

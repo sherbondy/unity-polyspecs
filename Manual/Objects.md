@@ -122,6 +122,46 @@ public sealed class FocusTarget : MonoBehaviour
 
 For bulk queries use [`EntityIdsToObjectList`](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Resources.EntityIdsToObjectList.html) with a native array or `EntityIdsToValidArray` with native arrays or spans. The [Simulator check](../Validation/simulator/entity.json) covers 64-bit conversions, formatting, sorting, hash codes, repeated IDs and destruction.
 
+## Track a hierarchy through a level change
+
+A Unity 6.7 `TransformHandle` identifies a transform without keeping the GameObject alive. Cache the handle when you select an object. Check `IsValid()` again after a scene load, a pool release or a delayed `Destroy`. A destroyed handle can still differ from `TransformHandle.None`.
+
+```csharp
+using UnityEngine;
+
+public sealed class AimMarker : MonoBehaviour
+{
+    TransformHandle target;
+
+    public void Follow(GameObject item)
+    {
+        target = item.transformHandle;
+    }
+
+    void LateUpdate()
+    {
+        if (target.IsValid())
+            transform.position = target.position;
+    }
+}
+```
+
+For a selection outline, walk `target.Subhierarchy` to include the selected object and its descendants. Use `target.DirectChildren` for just the first level. Collect targets before moving or deleting them. A change of parent can alter both the traversal order and the active state.
+
+Use `TransformPoints` for positions, `TransformVectors` for offsets that inherit scale and `TransformDirections` for axes. The source and destination spans must have the same length. The in-place overload writes into the supplied span.
+
+### Move a control between canvases
+
+Call `button.transform.SetParent(menu, false)` to reuse a pooled control under a different menu. Passing `false` keeps the local transform relative to the new parent. A graphic leaves the old canvas’s draw and raycast lists before the move. An active graphic then registers with the new canvas and requests a layout, vertex and material update.
+
+If you override `OnBeforeTransformParentChanged` or `OnTransformParentChanged` in a custom graphic, call the base method. A parent watching its immediate children can use `OnTransformChildrenChanged`. To check a hand menu, move a button between two visible canvases, aim at its old position and then [poke it in the new menu](Rig.md). Only the new position should respond.
+
+### Work with several objects at once
+
+Use `GameObject.InstantiateGameObjects` to fill two `NativeArray<EntityId>` buffers of the requested length. The first holds GameObject IDs and the second holds Transform IDs. Pass the GameObject IDs to `SetGameObjectsActive` or `SceneManager.MoveGameObjectsToScene`. Move only roots into a loaded scene. Dispose both arrays after use. Keep scene paths or your own save keys for the next session.
+
+The [hierarchy check](../Validation/simulator/hierarchy.json) runs the [same C# client](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/HierarchyTrial.cs) in a macOS player and a signed Lens. It checks nested transforms, component indices, activation messages, cloning, bulk moves, destruction and additive loading. All 146 checks passed. The 503 measurements include exact event order and floating-point poses.
+
 ## Preserve shared data when cloning
 
 Use [SerializeReference](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/SerializeReference.html) for polymorphic fields or links inside a graph. A node can refer to itself, to a different subclass or to another node already present in a list. The reference IDs belong to one serialized host.

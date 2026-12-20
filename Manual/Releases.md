@@ -1,10 +1,10 @@
 # Current release
 
-PolySpecs 0.57.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
+PolySpecs 0.58.0 includes the Unity bridge, XR integration and 22 editable sample scenes. Use Unity 6.7 LTS (6000.7.1f1) with URP 17.7.0, Lens Studio 5.25.2 and Node.js 22.12 or later on an Apple silicon Mac.
 
-[Try a two-handed game](Games.md). Pinch one stick for each player in Football, steer through a level change in Maze or pause and restart a match in PaddleGameSO. The examples use separately downloaded Unity projects. [Compare recorded inputs and paths](Games.md#compare-the-runs) before testing on glasses.
+[Play through seven levels](Games.md#compare-the-runs) from Unity Playground or [inspect the camera views](Multiplayer.md#read-the-camera-comparison) from Cinemachine. Both guides compare the Simulator with a built Unity game and show the separate Editor results.
 
-For your own game, choose **Adaptive** to detect movement controls or **Dual Stick** to reserve both sticks. [Set the input update mode](Games.md#choose-when-to-read-input) to match your scripts. [Test trigger timing](Physics.md#check-a-2d-pickup) when a fast object crosses a pickup, and check polygon colliders on inactive objects and spawned prefabs.
+For your own game, [save the scene](Build.md#check-the-saved-scene-order) before exporting so physics components have a stable registration order. Check the [fixed timestep and clock](Games.md#record-a-fixed-simulation-rate) when comparing movement across scene changes.
 
 ## Compatibility at a glance
 
@@ -12,13 +12,17 @@ For your own game, choose **Adaptive** to detect movement controls or **Dual Sti
 
 Top priorities include [2D physics](Physics.md#read-the-comparisons) · [Happy Harvest](Projects.md#happy-harvest) · [On-device frame times](Device.md#record-useful-evidence).
 
-Unity 6000.7.1f1 passed 226 [Edit Mode](../Validation/edit-mode.json) and 74 [Play Mode](../Validation/play-mode.json) checks. The 22 signed [Arcade builds](../Validation/arcade.json) range from 0.96 to 2.25 MB. The benchmark also includes results from earlier Unity versions.
+Unity 6000.7.1f1 passed 228 [Edit Mode](../Validation/edit-mode.json) and 74 [Play Mode](../Validation/play-mode.json) checks. The 22 signed [Arcade builds](../Validation/arcade.json) range from 0.97 to 2.26 MB. The benchmark also includes results from earlier Unity versions.
 
-In [Unity Playground](Games.md#compare-the-runs), all 6 games matched the recorded outcomes. Motion stayed within limits at 68 of 73 checkpoints and throughout 5 games. In [PaddleGameSO](Games.md#try-paddlegameso), 2 of 3 modes matched the recorded scores. No mode matched both scores and goal timing. The 7 signed runs averaged 29.26 to 29.83 fps in the Simulator.
+Against the **Unity macOS player**, one [Unity Playground run](Games.md#compare-the-runs) across seven levels matched 73 of 73 checkpoints. Including scene changes, it averaged 29.87 fps in the Simulator. Frame p95 was 35.74 ms. The [camera comparison](Multiplayer.md#read-the-camera-comparison) matched 68 of 69 views and selected the same camera in 69.
 
-All 20 [Cinemachine scenes](Multiplayer.md#compare-camera-views) ran for 60 frames. Camera selection matched Unity in 69 of 69 sampled views. 46 views met all pose, lens and viewport limits. 13 of 20 scenes met them at every checkpoint. These comparisons do not measure full game completion or image fidelity.
+With [saved scene order](Physics.md#match-a-desktop-player), both Box2D solvers matched 54 of 54 scenes against the player (19,305 of 19,305 measurements per solver). The fixed benchmark scores the separate Editor comparison.
 
-In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.05 fps with native Box2D and 29.79 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 29.97 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged 30.06 fps with a frame p95 of 34.85 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
+Against **Editor Play Mode** in separate [Unity Playground runs](Games.md#compare-the-runs), all 6 games matched the recorded outcomes. Motion stayed within limits at 69 of 73 checkpoints and throughout 5 games. In [PaddleGameSO](Games.md#try-paddlegameso), 2 of 3 modes matched the recorded scores. No mode matched both scores and goal timing. The 7 signed runs averaged 29.36 to 29.86 fps in the Simulator.
+
+The separate **Editor** test ran all 20 [Cinemachine scenes](Multiplayer.md#compare-camera-views) for 60 frames. Camera selection matched Unity in 69 of 69 sampled views. 46 views met all pose, lens and viewport limits. 13 of 20 scenes met them at every checkpoint. These comparisons do not measure full game completion or image fidelity.
+
+In the [Simulator recordings](Performance.md#compare-simulator-runs), driving and parking in Dusk Rally averaged 30.05 fps with native Box2D and 29.79 fps with script Box2D. Playing the first move in Gem Hunter Match averaged 29.97 fps. Two [Tide Bell](Tabletop.md) rounds and a restart averaged 30.08 fps with a frame p95 of 34.99 ms. All three Lightwell boards averaged 30.01 fps with a frame p95 of 35.09 ms. Of 94 short physics scenes, 48 averaged at least 30 fps. None of them kept at least 95% of frame intervals within 33.3 ms.
 
 The [Updraft flight](Performance.md#inspect-a-flight) completed three deliveries in the Simulator. It missed the 30 fps average target at **29.01 fps** over 261 intervals. Frame p95 was 37.20 ms, above the 33.3 ms budget. Device performance remains a separate check.
 

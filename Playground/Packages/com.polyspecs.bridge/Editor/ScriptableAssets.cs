@@ -87,8 +87,8 @@ namespace PolySpecs.Editor
         JObject CaptureFields(object instance,Type boundary,string path)
         {
             var fields=new JObject();
-            var graph=new ManagedGraph();
             using var serialized=instance is UnityEngine.Object obj&&obj?new UnityEditor.SerializedObject(obj):null;
+            var graph=new ManagedGraph(serialized);
             foreach(var field in SerializedInstanceFields(instance.GetType(),boundary))
             {
                 var at=path+"."+field.Name;

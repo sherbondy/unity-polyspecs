@@ -20,13 +20,29 @@ function polyComposites(M,S){
         let row=bodies.get(c);
         if(!row){
             const w=S.world(c.component.$node);
-            bodies.set(c,row={members:new Set(),dirty:false,pose:w,sheared:canShear(c.component.$node)});
+            bodies.set(c,row={members:new Set(),dirty:false,pose:w,basis:linear(c.component.$node,w)});
         }
         return row;
     }
-    function canShear(root){
+    // Measure the linear transform in the body's own rotating frame.
+    // A parent scaled (x,x,z) looks nonuniform in 3D, but a planar turn
+    // leaves every vertex in the same place relative to this body. A
+    // real shear can change contact points even if lossyScale is unchanged.
+    const axes=[v(1,0,0),v(0,1,0),v(0,0,1)];
+    function linear(root,w){
         const parent=S.map[root.parent];
-        return !!(parent&&S.world(parent).nonuniform);
+        if(!parent||!S.world(parent).nonuniform)return null;
+        const inverse=inv(w.q),out=[];
+        for(const axis of axes){
+            const p=rotate(inverse,S.project(root,axis,false,true));
+            out.push(p.x,p.y);
+        }
+        return out;
+    }
+    function distorted(a,b){
+        if(!a||!b)return a!==b;
+        for(let i=0;i<6;i++)if(Math.abs(a[i]-b[i])>1e-10*Math.max(1,Math.abs(a[i]),Math.abs(b[i])))return true;
+        return false;
     }
     // Geometry lives in the rigid body's coordinates. Moving the body changes
     // every descendant world matrix without changing a single contact vertex.
@@ -370,7 +386,7 @@ function polyComposites(M,S){
         body.pieces=body.lines?body.paths.map(path=>path.concat(path[0],path[1])):result.pieces;
         row.dirty=false;
         row.pose=S.world(root);
-        row.sheared=canShear(root);
+        row.basis=linear(root,row.pose);
         for(const c of row.members)save(c);
     }
     function changed(c){
@@ -389,7 +405,7 @@ function polyComposites(M,S){
                 // With a non-uniform ancestor a turn can shear a circle into
                 // a different outline even when the stored scales still match.
                 const s=row.pose.s;
-                if(s.x!==w.s.x||s.y!==w.s.y||s.z!==w.s.z||row.sheared||canShear(root))row.dirty=true;
+                if(s.x!==w.s.x||s.y!==w.s.y||s.z!==w.s.z||distorted(row.basis,linear(root,w)))row.dirty=true;
                 row.pose=w;
             }
             if(!row.dirty)for(const c of row.members)if(c.merged){

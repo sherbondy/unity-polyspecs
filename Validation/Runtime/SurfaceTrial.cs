@@ -11,7 +11,7 @@ public sealed class SurfaceTrial:MonoBehaviour
     public Mesh tile;
     public Material ink;
     public bool complete;
-    public string failure;
+    [System.NonSerialized] public string failure;
     public int checks,count;
     public float[] samples=new float[4096];
     public RenderTexture window;

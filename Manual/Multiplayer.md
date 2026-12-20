@@ -60,6 +60,10 @@ The [sky check](../Validation/simulator/sky.json) compares 250 RGB samples acros
 
 Each scene starts with the same scripted clock and no gameplay input. A camera counts as selected if its name, Cinemachine channel mask, active virtual camera and projection type agree. A matching view also needs position within 1 cm, rotation and field of view within 0.25°, orthographic size and clip distances within 0.01 Unity units and aspect and viewport coordinates within 0.0001. Results are sampled at frames 2, 30 and 60. An image readback checks for content. It cannot establish identical lighting, materials or motion between frames.
 
+**Continuous player run.** The [20-level comparison](../Validation/simulator/relay.json) loads all 20 scenes in order. It uses the frame schedule from a Unity 6.7 macOS player and records enabled cameras in `Camera.allCameras` order. This matters when two cameras have the same depth. The independent Editor runs above start each scene separately.
+
+Camera selection matched at all 69 views in the player comparison. 68 met every limit. At frame 60 of **Brain Update Modes**, the Late Update Brain differed by 14.05 mm, beyond the 10 mm limit. Check both the update phase and Rigidbody interpolation when following a moving target. Each of the 60 image samples contained visible content. Pixel matching and interactive control still need separate checks.
+
 For a motion test, open **CameraMagnets**. Close the help panel and toggle each of the four controls. The character should stay put. Leave all four on. Drag right from the lower left part of the game while pressing the lower right to jump. Check the camera as the character passes through the colored regions. See the [control and movement replay](../Validation/simulator/magnets.json).
 
 ## Set up a vehicle

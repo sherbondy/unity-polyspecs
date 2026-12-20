@@ -1,3 +1,4 @@
+import {verifySceneOrder} from '../tools/scene-order.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
@@ -92,9 +93,9 @@ for(const accelerated of [false,true]){
         });
 }
 
-test('the original player comparison includes every moving body and all five reference loads',()=>{
+function requirePlayer(m,solvers){
     const read=k=>JSON.parse(readFileSync('Validation/'+k+'.json','utf8'));
-    const m=read('planar-player'),editor=read('mechanisms');
+    const editor=read('mechanisms');
     assert.equal(m.project,editor.project);
     assert.equal(m.pin,editor.commit);
     assert.equal(m.pin,read('projects.lock')[m.project]);
@@ -115,7 +116,7 @@ test('the original player comparison includes every moving body and all five ref
     assert.notEqual(m.referenceSha256,m.exportsSha256);
     assert.equal(m.stable,m.scenes);
     assert.equal(m.identical,m.results.filter(r=>r.identical).length);
-    for(const k of ['native','script']){
+    for(const k of solvers){
         const rows=m.results.flatMap(r=>{
             assert(r.stable&&r[k].pass,r.name);
             assert.equal(r[k].repetitions.length,m.runs);
@@ -131,6 +132,37 @@ test('the original player comparison includes every moving body and all five ref
         assert.equal(total,19305);
         assert.deepEqual(m[k],{passed:54,misses:[],within:total,samples:total,
             maxMm:Math.max(...rows.map(x=>x.maxMm)),maxDegrees:Math.max(...rows.map(x=>x.maxDegrees))});
+    }
+}
+
+test('the original player comparison includes every moving body and all five reference loads',()=>{
+    requirePlayer(JSON.parse(readFileSync('Validation/planar-player.json')),['native','script']);
+});
+
+test('saved-scene registration matches the player and preserves all three Editor controls',()=>{
+    const read=k=>JSON.parse(readFileSync('Validation/'+k+'.json'));
+    const m=read('scene-order'),player=read('planar-player');
+    const proofs={native:read('simulator/bodies-native'),script:read('simulator/bodies-script')};
+    function verify(data=m,p=proofs){
+        requirePlayer(data,['native','script','lensNative','lensScript']);
+        return verifySceneOrder(data,player,p);
+    }
+    assert.equal(verify().order.stable,54);
+    for(const change of [
+        d=>d.seriesSha256.native=d.seriesSha256.script,
+        d=>d.results.reverse(),d=>d.results[0].lensScript.repetitions.pop(),
+        d=>d.results[0].controls.bundle.native.samples--,d=>delete d.controls.plain,
+        d=>d.controls.plain.lensNative.passed++,d=>d.controls.order.native.maxMm++
+    ]){
+        const q=structuredClone(m);
+        change(q);
+        assert.throws(()=>verify(q));
+    }
+    for(const change of [p=>p.methods++,p=>p.warningCount++,p=>p.comparison.ranked--,
+        p=>p.comparison.observerSha256='0'.repeat(64),p=>p.comparison.kind='script']){
+        const q=structuredClone(proofs);
+        change(q.native);
+        assert.throws(()=>verify(m,q));
     }
 });
 

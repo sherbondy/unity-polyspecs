@@ -1,43 +1,74 @@
-// Publish counts only. Private sample paths, diagnostics, user recordings,
-// Unity scenes, asset payloads and scripts must stay in the local checkout.
+// Publish counts only. Keep project paths, client recordings, scenes,
+// scripts and issue text inside the local checkout.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {matchingPipeline} from './unity-version.mjs';
+import {checkRows,installedSDK,verifySamples} from './sample-checks.mjs';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
-const [xr,gem,harvest]=process.argv.slice(2);
-if(!harvest)throw Error('Usage: node tools/sample-audits.mjs <XR survey directory> <Gem survey directory> <Harvest survey directory> [--write]');
+
 const load=(folder,name='results.json')=>JSON.parse(readFileSync(join(folder,name),'utf8'));
-const examples=['HandVisualizer','Gestures','Starter Assets','Hands Interaction Demo','World Space UI','Spatial Keyboard'];
-const rigs=load(xr),rows=[],pipelines=[];
-const unity=rigs.unity;
-const release=load('Playground/Packages/com.polyspecs.bridge','package.json').version;
-assert.match(unity,/^\d+\.\d+\.\d+[abfp]\d+$/);
-assert.equal(rigs.results.length,6);
-function add(sample,scene,item,missing){
-    const stats={sample,scene,missing,objects:item.objects,methods:item.methods,errors:item.errors,warnings:item.warnings};
-    for(const n of [missing,item.objects,item.methods,item.errors,item.warnings])assert(Number.isSafeInteger(n)&&n>=0);
-    assert(!item.diagnostics.PS154,'Missing VFX frames for '+scene+'. Run BakeSamples2D before the audit.');
-    stats.diagnostics=Object.fromEntries(Object.entries(item.diagnostics).sort().map(([k,v])=>{
-        assert(/^PS\d{3}$/.test(k)&&Number.isInteger(v)&&v>0);return [k,v];
-    }));
-    assert.equal(Object.values(stats.diagnostics).reduce((a,n)=>a+n,0),stats.errors+stats.warnings);
-    rows.push(stats);
-    console.log(sample,scene,stats.errors,stats.warnings);
+const target='Validation/sample-audits.json';
+const [xr,gem,harvest,flag]=process.argv.slice(2);
+const sdk=installedSDK(),rows=[],pipelines=[];
+function survey(path){
+    const report=load(path);
+    assert.deepEqual(report.sdk,sdk,'Repeat the analysis with the current SDK and bindings');
+    assert.match(report.unity,/^\d+\.\d+\.\d+[abfp]\d+$/);
+    return report;
 }
-for(const entry of rigs.results){
-    const [product,version,scene]=entry.project.split('/');
-    assert(examples.includes(scene));
-    assert(product==='XR Hands'&&version==='1.10.0'||product==='XR Interaction Toolkit'&&version==='3.7.0');
-    add(product+' '+version,scene,entry,entry.missing);
+function add(sample,scene,item,missing,issues){
+    const tally=list=>{
+        const counts={};
+        for(const {code} of list){
+            assert.match(code,/^PS\d{3}$/);
+            counts[code]=(counts[code]||0)+1;
+        }
+        return Object.fromEntries(Object.entries(counts).sort());
+    };
+    const {objects,methods,errors,warnings}=item;
+    const diagnostics=tally(issues);
+    const failures=tally(issues.filter(i=>i.severity==='error'));
+    assert.deepEqual(diagnostics,item.diagnostics,scene);
+    assert.equal(issues.filter(i=>i.severity==='warning').length,warnings,scene);
+    rows.push({sample,scene,missing,objects,methods,errors,warnings,diagnostics,failures});
+    console.log(sample,scene,errors,warnings);
 }
-for(const [dir,name,scenes] of [[gem,'Gem Hunter Match',['Init','Main','Level1','Level2','Level3']],
-                              [harvest,'Happy Harvest',['Loader','MainMenu','Farm_Outdoor','House_Interior']]]){
-    const project=load(dir);
-    assert.equal(project.unity,unity);
-    pipelines.push(project.urp);
-    assert.deepEqual(project.results.map(i=>i.scene).sort(),scenes.sort());
-    for(const level of project.results)add(name,level.scene,level.reports.find(q=>q.mode==='Standalone'),level.missing);
+function collect(){
+    if(!xr||gem!=='--xr'&&!harvest||flag&&flag!=='--write')
+        throw Error('Usage: node tools/sample-audits.mjs <XR survey> --xr | <XR survey> <Gem survey> <Harvest survey> [--write] | --check');
+    const rigs=survey(xr),unity=rigs.unity;
+    for(const entry of rigs.results){
+        const [product,version,scene]=entry.project.split('/');
+        assert(/^[a-zA-Z ]+$/.test(scene));
+        const file=load(xr,scene+'.json');
+        assert.deepEqual(file.result,entry);
+        add(product+' '+version,scene,entry,entry.missing,file.issues);
+    }
+    checkRows(rows,true);
+    if(gem==='--xr')return;
+    for(const [dir,name] of [[gem,'Gem Hunter Match'],[harvest,'Happy Harvest']]){
+        const project=survey(dir);
+        assert.equal(project.unity,unity);
+        pipelines.push(project.urp);
+        for(const level of project.results){
+            assert(/^\w+$/.test(level.scene));
+            const matches=level.reports.filter(q=>q.mode==='Standalone');
+            assert.equal(matches.length,1,level.scene);
+            const file=load(dir,level.scene+'-Standalone.json');
+            if(name==='Happy Harvest'&&level.scene==='Farm_Outdoor'&&level.missing===1){
+                const failures=file.issues.filter(i=>i.severity==='error');
+                assert.equal(failures.length,1);
+                assert.equal(failures[0].code,'PS200');
+                assert.equal(failures[0].path,'CM vcam1/cm');
+            }
+            add(name,level.scene,matches[0],level.missing,file.issues);
+        }
+    }
+    const urp=matchingPipeline(unity,pipelines);
+    const summary={unity,...sdk,mode:'Standalone',urp,
+        scope:'Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.',rows};
+    verifySamples(summary);
+    if(flag==='--write')writeFileSync(target,JSON.stringify(summary,null,2)+'\n');
 }
-const urp=matchingPipeline(unity,pipelines);
-const summary={unity,release,mode:'Standalone',urp,scope:'Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.',rows};
-if(process.argv.includes('--write'))writeFileSync('Validation/sample-audits.json',JSON.stringify(summary,null,2)+'\n');
+if(xr==='--check')verifySamples(JSON.parse(readFileSync(target,'utf8')));
+else collect();

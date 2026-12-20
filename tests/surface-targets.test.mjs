@@ -6,7 +6,7 @@ import {polyScene} from '../tools/runtime.mjs';
 import {verifySurface} from '../tools/surface-evidence.mjs';
 
 test('a command viewport draws into a real signed Lens texture and the Unity readback is exact',()=>{
-    const proof=JSON.parse(readFileSync('Validation/simulator/surface.json'));
+    const proof=JSON.parse(readFileSync('Validation/simulator/replay-surface.json'));
     assert.equal(verifySurface(proof),0);
     const raw=Buffer.from(proof.comparison.simulator,'base64');
     raw.writeFloatLE(1,162*4);

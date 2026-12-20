@@ -6,7 +6,7 @@ import {verifyForms} from '../tools/forms-evidence.mjs';
 import {verifyUsage} from '../tools/usage-evidence.mjs';
 
 test('signed runtime-created fields match Unity validation, event identity, drag and keyboard edits',()=>{
-    const proof=JSON.parse(readFileSync('Validation/simulator/forms.json'));
+    const proof=JSON.parse(readFileSync('Validation/simulator/replay-forms.json'));
     verifyUsage(proof);
     assert.equal(verifyForms(proof),0);
     for(const side of ['reference','simulator']){

@@ -140,7 +140,7 @@ Review [the results](unity67-library/results.json) before retiring any private b
 
 ### Verify binding evidence in Unity 6.7
 
-The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 71 [engine and gameplay tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground`, `SampleLab`, `Catalog`, `Levels`, `Events`, `Films`, `ContactGame`, `Rigs`, `Playroom` and `Paddle`. Run [ApiInventory](Editor/ApiInventory.cs) in `SampleLab`, `Catalog`, `Levels`, `Events`, `Films`, `ContactGame`, `Rigs`, `Playroom` and `Paddle` with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in all ten inventory projects, including `CompatLab`.
+The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 78 [engine and gameplay tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground`, `SampleLab`, `Catalog`, `Levels`, `Events`, `Films`, `ContactGame`, `Rigs`, `Playroom` and `Paddle`. Run [ApiInventory](Editor/ApiInventory.cs) in `SampleLab`, `Catalog`, `Levels`, `Events`, `Films`, `ContactGame`, `Rigs`, `Playroom` and `Paddle` with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in all ten inventory projects, including `CompatLab`.
 
 ```sh
 python3 -B tools/binding-evidence67.py --record LAB UNITY67
@@ -148,6 +148,22 @@ python3 -B tools/binding-evidence67.py
 ```
 
 The recorder checks the signed package, usage bitmap, method slots, build target and exact signatures for each run. Counts include each reached public declaration once. Only aggregate counts and digests go into the published inventory. The Unity 6.2 reference uses a separate [inventory](api-surface.json). Compare the same tests before drawing conclusions about behavior.
+
+### Check input fields, request handlers and render targets
+
+Use the installed SDK in the private Unity 6.7 SampleLab. Keep the Unity 6.2 reference builds and the new results in separate projects. The three labels below preserve both sets of measurements.
+
+| Runtime script | Play Mode test | Build and observer | Simulator label |
+| --- | --- | --- | --- |
+| [Forms](Runtime/FormsTrial.cs) | [CreateAndEdit](PlayMode/FormsChecks.cs) | [Build](Editor/FormsTrials.cs) · [Trace](Interop/FormsTrace.js) | `replay-forms` |
+| [Ownership](Runtime/OwnershipTrial.cs) | [Lifetimes](PlayMode/OwnershipChecks.cs) | [Build](Editor/OwnershipTrials.cs) · [Trace](Interop/OwnershipTrace.js) | `replay-ownership` |
+| [Surface](Runtime/SurfaceTrial.cs) | [ColorAttachments](PlayMode/SurfaceChecks.cs) | [Build](Editor/RenderSurfacesTrials.cs) · [Trace](Interop/RenderSurfacesTrace.js) | `replay-surface` |
+
+1. Put Forms and Surface in `Assets/CanvasLab` with a reference to `UnityEngine.UI`. Add their test scripts to `Assets/CanvasTests` in a Play Mode test assembly referencing the client assembly. Use [UnsafeLab](Assemblies/UnsafeLab) and [UnsafeChecks](Assemblies/UnsafeChecks) for Ownership, with the matching folders under `Assets`.
+2. Run each Play Mode test by itself in the batch Editor. Save its XML as `.work/nunit31/forms.xml`, `ownership.xml` or `surface.xml` in the repository. Verify that Unity wrote a fresh file of the same name with the `.values` extension under the project's `Builds` directory.
+3. Place each observer in `Inputs`. Run the corresponding build script with Unity Pipeline. Open the signed export in Lens Studio and run [accept.mjs](../tools/accept.mjs) with the label above. Wait for the final measurement count. Forms records 590 values, Ownership 265 and Surface 418.
+
+With uGUI 2.7, `InputField.characterLimit` counts accepted characters during programmatic validation. The test rejects both exclamation marks in `x!xy!x` and maps each x to an asterisk. A five-character limit leaves room for the last replacement, giving `**y*` and a caret at position four.
 
 ### Time the library scenes
 
@@ -646,6 +662,26 @@ Follow [Games](../Manual/Games.md) for the controls and project settings. The [m
 
 [Sensor timing](Fixtures/sensor-timing.ndjson) uses 54 cases and ten physics steps per case. Verify the crossing step and callbacks with both solvers. [Clock observations](Fixtures/unscaled.json) include paused, half-speed, normal and double-speed frames. The test supplies elapsed render intervals and checks Unity’s reported scaled and unscaled time at both update stages.
 
+## Replay a full Unity player run
+
+For these four comparisons keep the macOS player, reference captures and signed Lens in the same private lab until verification finishes. Run the Editor scripts in batch Edit Mode. Launch each built app through its executable under `Contents/MacOS` and check its exit status. Open one Lens at a time in the Simulator. Pass the matching label and final log line to [accept.mjs](../tools/accept.mjs). The recorder joins each run to the player **after** capture. Keep the individual game and camera runs for a separate Editor comparison.
+
+### Check scene transitions and time
+
+Use the empty stage in the Rigs lab described below. Import only one row at a time. The [player comparison](../tools/player-measures.mjs) checks the length and order of both streams and compares the clock as integer words.
+
+| Label | Copy from Runtime to Assets | Copy from Interop to Inputs | Evaluate in Editor |
+| --- | --- | --- | --- |
+| `hierarchy` | `HierarchyTrial.cs`, `HierarchyWitness.cs` and `TreeCapture.cs` in `TreeCases/` | `TreeTrace.js` | [HierarchyTrials.cs](Editor/HierarchyTrials.cs) |
+| `duration` | `FrameTrial.cs` and `ClockCapture.cs` in `ClockCases/` | `FrameSeriesTrace.js` as `ClockTrace.js` | [FrameTrials.cs](Editor/FrameTrials.cs) |
+
+Run the resulting `Tree.app` or `Clock.app` with `-batchmode -nographics -noaudio`. Keep `tree.values` or `clock.values` beside the app. Check [503 hierarchy measurements](simulator/hierarchy.json) or [2,176 time measurements](simulator/duration.json) after the signed replay. A clock word is a piece of one value. Count the 63 time checks separately.
+
+### Compare the same level sequence
+
+- **Camera selection** — In Rigs, copy [ViewCapture.cs](Runtime/ViewCapture.cs) into `Assets`. Evaluate [PlayerViews.cs](Editor/PlayerViews.cs). Run its app in batch mode with graphics enabled. From the repository root, run `node tools/view-measures.mjs "ViewPlayer-<id>/ShotSeries-<id>"` with the two new directory names under `Rigs/Builds`. The tool writes the level schedule into `Inputs/ViewTrace.js`. Evaluate [RelayTrials.cs](Editor/RelayTrials.cs). Record as [relay](simulator/relay.json) and check both camera identity and pose.
+- **Game outcomes** — In the Playroom lab copy [SequenceCapture.cs](Runtime/SequenceCapture.cs) into `Assets` and [playthrough.json](Fixtures/playthrough.json) to `Inputs/Playthrough.json`. Evaluate [SeriesPlayer.cs](Editor/SeriesPlayer.cs). Run its app with `-batchmode -polySequence`. Run `node tools/sequence-evidence.mjs "Sequence-<id>/Trace-<id>"` with the resulting directory names under `Playroom/Builds`. Evaluate [SequenceTrials.cs](Editor/SequenceTrials.cs) with the generated input schedule in place. Record as [sequence](simulator/sequence.json). Inspect the input, scores, motion and every frame interval, including scene changes.
+
 ## Compare Cinemachine, players and vehicles
 
 Use a separate URP project at `.work/Unity67/Rigs` with product name **Rigs**, the standalone macOS target and the [recorded versions](camera-projects.json). Import **Shared Assets**, **2D Samples**, **3D Samples** and **Input System Samples** through Cinemachine's Package Manager page. Keep the sample scripts, controls, scenes and packages intact. Keep imported assets and generated builds private.
@@ -1103,7 +1139,13 @@ run="$player/$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
 
 3. Check the exit status and all 270 captures. Remove the temporary copy of `PlanarPlayerCapture.cs` and its meta file from this project. Copy [PlanarPlayerExport.cs](Editor/PlanarPlayerExport.cs) to `AgentScripts`, refresh and run it in batch Edit Mode. The exporter reads the app’s serialized scene tables independently of the recorded positions and ranks. It reuses that one build for all 54 exports.
 4. With the host driver configured, run `node tools/compare-planar-player.mjs "$run" --unity67`. Add `--write` to record the aggregate. The [comparator](../tools/compare-planar-player.mjs) checks all 1,134 registrations. It pairs bodies once by their unique starting pose and motion type, fails on ambiguity, then compares step one and each tenth step through step 100. Each solver must match every moving body on every pass.
-5. Keep the aggregate, then remove the private player, exported scenes and individual captures when finished.
+5. Keep the player captures through the saved-scene check below. Then remove the private player, exported scenes and individual captures.
+
+#### Check saved-scene registration and reloads
+
+1. In the same Mechanisms lab, evaluate [EditorSeries.cs](Editor/EditorSeries.cs). Add [WorldChecks.cs](PlayMode/WorldChecks.cs) and [its assembly definition](PlayMode/PolySpecs.RepeatabilityTests.asmdef) together under a temporary Play Mode test folder in `Assets`. Run `PolySpecs.Measurements.WorldChecks.ScenePhysics` three times. Set `AgentScripts/physics-capture.txt` to `plain`, `bundle` and `order` in turn. Each records five loads of all 54 scenes. The last test reverses the bundled load order on alternating passes.
+2. Copy [BodyTrace.js](Interop/BodyTrace.js) to `AgentScripts`. Evaluate [SceneOrderExport.cs](Editor/SceneOrderExport.cs) in batch Edit Mode. Check [the direct comparison](scene-order.json) with `node tools/compare-planar-player.mjs "$run" --unity67 --saved`. Use `--write` to record. Keep the plain Editor comparison even if every player step passes.
+3. Record both signed projects listed by `Builds/latest-bodies.txt` under [bodies-native](simulator/bodies-native.json) and [bodies-script](simulator/bodies-script.json). The [trace reader](../tools/body-measures.mjs) requires all levels and all steps. These are manual simulation steps. Use a game replay for frame pacing.
 
 #### Short game and material checks
 
@@ -1118,7 +1160,7 @@ run="$player/$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
 - The [line trial](simulator/lines.json) uses seven strips with 262 vertices and 501 indices. [Node checks](../tests/lines.test.mjs) compare the Unity BakeMesh results to the portable buffers with reflected winding. The variable-width loop allows 0.00075 units of drift, other positions allow 0.00001 and colors allow one byte.
 - The [noise trial](simulator/noise.json) checks buffer values and quad width with a constant remap. [Field tests](../tests/turbulence.test.mjs) compare mean and RMS speed for 133,152 particles in 24 populations. Individual trajectories and frame rate are outside that check.
 
-Use [AuditXR.cs](Editor/AuditXR.cs) with the named Unity package samples imported into a test project. Use [Audit2D.cs](Editor/Audit2D.cs) in separate local imports of Gem Hunter Match and Happy Harvest. Run `node tools/sample-audits.mjs <xr-folder> <gem-folder> <harvest-folder>` with the resulting survey directories. Only add `--write` to update the aggregate. Keep the full reports local.
+Use [AuditXR.cs](Editor/AuditXR.cs) with the named Unity package samples imported into a test project. Use [Audit2D.cs](Editor/Audit2D.cs) in separate local imports of Gem Hunter Match and Happy Harvest. Check the six XR scenes first with `node tools/sample-audits.mjs <xr-folder> --xr`. Run `node tools/sample-audits.mjs <xr-folder> <gem-folder> <harvest-folder> --write` before recording Simulator results for a release. All three projects must report the same package version and binding digest. The check compares per-scene errors with the local diagnostics and allows only the documented missing camera component in the original outdoor scene. Keep the full reports local. Run `node tools/sample-audits.mjs --check` to validate the public summary.
 
 The [effect visibility test](gem-effects.json) counts visible batches on each update across six Preview refreshes and six Simulator launches. A frame can include multiple batches. The JSON keys `holdFrames` and `refractionFrames` store these totals. Open the [signed swipe build](simulator/gem-swipe.json) locally and run `node tools/repeat-effects.mjs <Project> 6 --write`. The tool verifies build and script digests and retains numeric observations. Finish all six Preview runs before starting the Simulator. Each run allows 195 seconds for reload and execution with a 36-second game-time limit. An error, a missing effect or an interrupted swipe fails the run.
 

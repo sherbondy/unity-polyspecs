@@ -1,6 +1,14 @@
 function start(root){
-    const list=JSON.parse(root.dataset.gameLab),find=key=>root.querySelector('[data-'+key+']');
+    const {items,catalog}=JSON.parse(root.dataset.gameLab),find=key=>root.querySelector('[data-'+key+']');
     const run=find('run'),track=find('track'),frame=find('frame'),map=find('route');
+    const reference=find('reference');
+    function current(){
+        const item=items[run.value];
+        if(reference.value!=='player')return item;
+        const measured=catalog[run.value];
+        if(measured.id!==item.id)throw Error('Mismatched recording');
+        return {...item,steps:measured.steps};
+    }
     const svg=(tag,attrs)=>{
         const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
         for(const [prop,value] of Object.entries(attrs))el.setAttribute(prop,value);
@@ -14,7 +22,7 @@ function start(root){
         return (side?keys.endsWith('.'):keys.length)?'grip':'open';
     };
     function render(){
-        const game=list[run.value],index=frame.value-1,row=game.steps[index];
+        const game=current(),index=frame.value-1,row=game.steps[index];
         const off=Number(track.value)*4;
         const points=game.steps.map((r,i)=>({r,i})).filter(({r})=>r.scene===row.scene&&r.poses[off]);
         const pos=(p,k)=>p.r[k].slice(off+1,off+3);
@@ -59,17 +67,21 @@ function start(root){
         const status=game.id==='merchant'?row.items+' pickups left':game.id==='barrage'?row.bullets+' shots in play':
             game.id==='pitch'?'Score '+row.score+'–'+row.other:'Score '+row.score;
         find('progress').textContent=row.scene+' · '+(selected?status:label+' inactive')+(row.win?' · Won':'');
-        find('game-json').href='/reports/'+game.id+'.json';
+        const player=reference.value==='player';
+        find('accuracy').textContent=reference.selectedOptions[0].dataset.total+' checkpoints within limits';
+        find('baseline').textContent=player?'○ Player':'○ Editor';
+        find('game-json').href='/reports/'+(player?'sequence':game.id)+'.json';
         frame.setAttribute('aria-valuetext',find('count').textContent);
     }
     function select(){
-        const game=list[run.value];
+        const game=current();
         track.replaceChildren(...game.watch.map((key,i)=>new Option(key,String(i))));
         if(game.id==='pitch')track.value='2';
         frame.max=game.steps.length;
         frame.value=game.steps.length;
         render();
     }
+    reference.addEventListener('change',render);
     run.addEventListener('change',select);
     track.addEventListener('change',render);
     frame.addEventListener('input',render);

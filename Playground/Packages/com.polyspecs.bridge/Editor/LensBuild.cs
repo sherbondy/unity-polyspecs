@@ -759,6 +759,7 @@ namespace PolySpecs.Editor
             if(scene?.data["inputManager"]!=null)js.AppendLine(Source("legacyInput.js"));
             if(scene?.data["scenes"]!=null)js.AppendLine(Source("scenes.js"));
             if(scene?.data["i64"]!=null)js.AppendLine(Source("int64.js"));
+            if(scene?.data["integerTime"]!=null)js.AppendLine(Source("integerTime.js"));
             if(scene?.data["toolkit"]!=null){
                 if(scene.data["styleSheets"]!=null)js.AppendLine(Source("panelStyles.js"));
                 if(scene.data["panelMotion"]!=null)js.AppendLine(Source("panelMotion.js"));
@@ -902,6 +903,7 @@ namespace PolySpecs.Editor
             if(scene?.data["lodGroups"]!=null)js.AppendLine(Source("levels.js"));
             if(scene?.data["gizmos"]!=null)js.AppendLine(Source("gizmos.js"));
             if(scene?.data["spans"]!=null)js.AppendLine(Source("spans.js"));
+            if(scene?.data["hierarchy"]!=null)js.AppendLine(Source("hierarchy.js"));
             if(scene?.data["rectArrays"]!=null)js.AppendLine(Source("rectArrays.js"));
             if(scene?.data["commands"]!=null)js.AppendLine(Source("drawCommands.js"));
             if(scene?.data["post"]!=null)js.AppendLine(Source("postProcessing.js"));

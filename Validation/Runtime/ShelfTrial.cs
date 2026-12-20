@@ -13,7 +13,7 @@ public sealed class ShelfTrial : MonoBehaviour
 {
     public int checks, count, seen, callbacks, retired, asynchronous;
     public bool complete;
-    public string failure;
+    [System.NonSerialized] public string failure;
     public float[] samples = new float[512];
 
     void Check(bool ok, string name)

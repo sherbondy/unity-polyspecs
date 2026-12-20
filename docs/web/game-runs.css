@@ -1,6 +1,7 @@
 .game-lab .ar-head{line-height:1.4}
 .gl-fields,.gl-readings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px}
 .gl-fields{margin:16px 0}
+.gl-source{grid-column:1 / -1;margin-bottom:5px}
 .gl-fields label{font-size:13px;color:var(--dim)}
 .gl-fields select{display:block;width:100%;max-width:100%;margin-top:4px;min-height:42px;
     border:1px solid #536078;color:white;background:#20283a;border-radius:8px;padding:8px;font:550 14px/1.4 var(--font)}

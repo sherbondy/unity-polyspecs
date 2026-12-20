@@ -236,8 +236,14 @@ namespace PolySpecs.Editor
         public bool playerPrepared;
         /// <summary>How many scenes Unity prepared before this export. Zero means no player build was used.</summary>
         public int preparedSceneCount;
-        /// <summary>Number of authored scripts matched to the serialized player for equal-priority callback ordering.</summary>
-        public int playerRankedScripts,playerRankedPhysics;
+        /// <summary>Authored scripts matched to the serialized player for equal-priority callback order.</summary>
+        public int playerRankedScripts;
+        /// <summary>Physics components ranked using registration data from the serialized player.</summary>
+        public int playerRankedPhysics;
+        /// <summary>Authored scripts ranked by stable identities from saved scenes, excluding player matches.</summary>
+        public int sceneRankedScripts;
+        /// <summary>Physics components ranked from saved scene and prefab identities, excluding player matches.</summary>
+        public int sceneRankedPhysics;
         /// <summary>Reachable C ABI entry points and device library digest. Zero imports can still require the native Marshal heap.</summary>
         public int nativeImports;
         public string pluginSha256;

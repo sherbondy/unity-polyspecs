@@ -6,7 +6,7 @@ public sealed class LookoutTrial : MonoBehaviour
 {
     public int checks, count, changes;
     public bool complete;
-    public string failure;
+    [System.NonSerialized] public string failure;
     public float[] samples = new float[2048];
 
     CullingGroup group;

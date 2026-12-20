@@ -32,6 +32,10 @@ namespace PolySpecs.Editor
         };
         // Read the same class IDs in text scenes and binary player levels.
         // A component outside these families is never a 3D registration.
+        static readonly Dictionary<Type,int> ComponentClasses=PhysicsTypes.ToDictionary(pair=>pair.Value,pair=>pair.Key);
+        internal static int ComponentClass(Component value)=>
+            value is RectTransform?224:value is Transform?4:value is MonoBehaviour?114:
+            value&&ComponentClasses.TryGetValue(value.GetType(),out var id)?id:0;
         static readonly Dictionary<Type,int> SpatialClasses=PhysicsTypes.Where(pair=>
             pair.Value==typeof(Rigidbody)||typeof(Collider).IsAssignableFrom(pair.Value)||
             typeof(Joint).IsAssignableFrom(pair.Value)).ToDictionary(pair=>pair.Value,pair=>pair.Key);

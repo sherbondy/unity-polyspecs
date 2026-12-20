@@ -8,7 +8,7 @@ using UnityEngine.Networking;
 public sealed class OwnershipTrial:MonoBehaviour
 {
     public bool complete;
-    public string failure;
+    [System.NonSerialized] public string failure;
     public int checks,count;
     public float[] samples=new float[4096];
 

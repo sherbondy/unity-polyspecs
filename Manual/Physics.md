@@ -179,7 +179,7 @@ The [replay recording](../Validation/rally-motion.json) comes from the translate
 
 If you rebuild the sample with **Tools / PolySpecs / Samples**, record Unity again on that saved scene. Recreating a hierarchy can give the physics objects different local file IDs and change the order in which Unity resolves contacts. In one test, two independently generated copies disagreed on the braking zone at one step in Unity itself.
 
-The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. The largest tire position gap was 0.003 mm for the loaded course and 2.721 mm for its clone. The [crane comparison](../Validation/installed-port.json) matched the guide color, first contact step and score for all 240 drops in each setup. The crate landed within 1 mm of Unity on 239 drops in the loaded course and 229 in its clone.
+The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. The largest tire position gap was 0.006 mm for the loaded course and 2.721 mm for its clone. The [crane comparison](../Validation/installed-port.json) matched the guide color, first contact step and score for all 240 drops in each setup. The crate landed within 1 mm of Unity on 240 drops in the loaded course and 229 in its clone.
 
 ### Wire a wheel motor
 
@@ -312,7 +312,9 @@ These are short, controlled comparisons. A different timing sequence can change 
 
 ### Match a desktop player
 
-Two objects hitting the same platform at the same time can settle differently when Unity changes the order in which it adds bodies and contacts. For a stack, suspension or chain that behaves differently on the desktop, check the first contact before comparing the final pose.
+Two simultaneous contacts can resolve in a different order after a reload. Start with a saved scene and check [the registration counts](Build.md#check-the-saved-scene-order). The default exporter uses the saved identities without building a desktop player. In the 54-scene comparison, this recovered all 1,134 registrations.
+
+If a build processor creates or replaces components, compare with the exact data Unity puts in the desktop player.
 
 1. Save the scene. Use the same fixed timestep, gravity, initial velocities and solver iterations as the reference game.
 2. In **Tools / PolySpecs / Build and Preview**, choose **Standalone game**. Under **Scenes and code**, enable [Unity build callbacks](Build.md#use-unity-build-callbacks). This runs the project’s desktop build processors.
@@ -334,6 +336,7 @@ For example, select `CircleCollider2D` and step 100. The largest position error 
 The [94-scene study](../Validation/mechanisms.json) uses the OldPhysics2D folder in [PhysicsExamples2D](https://github.com/Unity-Technologies/PhysicsExamples2D/tree/d6fec18b943393031e54c0473e4fcfcb1d66373a). It separates execution from numerical agreement.
 
 - **Execution.** Both solvers ran the 48 original scripts for 120 updates per scene on the Mac. The Simulator switched through 12 signed builds with 60 updates per scene and 9,704 native physics steps. These runs check for exceptions and invalid motion, plus selected meshes and controls. They exclude the upstream visual assets, audio and project settings. [Inspect the frame intervals](Performance.md#compare-simulator-runs).
+- **Saved scenes.** A [direct export](../Validation/scene-order.json) ranked 1,134 physics components across 54 scenes using saved identities. The [native](../Validation/simulator/bodies-native.json) and [script](../Validation/simulator/bodies-script.json) Lenses each ran 100 steps of 20 ms per scene. Each matched all 19,305 sampled poses against five loads in the macOS player within 1 cm and 1°. The observer advances the physics clock explicitly and excludes graphics and gameplay scripts. Use the game replays for timing.
 - **Desktop player.** The [Unity 6.7 macOS player comparison](../Validation/planar-player.json) loads 54 data-only scenes five times each. PolySpecs reads the same player’s registration tables and matches 454 bodies, 522 colliders and 158 joints. Each solver matched all **19,305** moving-body pose comparisons within 1 cm and 1°. The largest errors were 8.72 mm and 0.771° or less. This checks the physics state on the Mac. It excludes gameplay scripts, rendering and headset timing.
 - **Editor preview.** With scripts disabled, 54 scenes contain active dynamic bodies. Both solvers matched all 351 first steps within 1 cm and 1°. We compared step one and each tenth step through step 100. In the first Unity capture, both solvers matched 3,847 of 3,861 sampled poses and all poses in 52 scenes.
 - **Editor repeatability.** Both solvers matched every sample across five Editor captures in 51 of 54 scenes. The three scenes below also vary between Editor loads. The [release benchmark](Benchmark.md) uses this five-capture check and keeps it open.

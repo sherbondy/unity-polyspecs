@@ -16,6 +16,12 @@ For a dial, slider or keyed socket, [test a custom XRI control](Controls.md). Tr
 
 ![The hand and interactor controls in PolySpecs Hand Lab. Use the included rig as a reference when inspecting a different project.](../docs/public/images/unity-hand-lab.png)
 
+### Configure the Starter Assets teleport layer
+
+In **Project Settings / XR Plug-in Management / Project Validation**, the XRI 3.7 Starter Assets sample expects interaction layer 31 to be named **Teleport**. If the slot is empty, **Fix** assigns that name. This setting belongs to XRI. Unity physics layers and rendering layers have separate names and masks.
+
+If your project already uses interaction layer 31, review the interaction masks on the teleport ray and its destinations before renaming anything. Changing a name leaves the bit selected on objects that already use it.
+
 ## Run four small acceptance tests
 
 | Original XRI sample | Action | What the simulator verified |

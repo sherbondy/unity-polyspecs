@@ -14,7 +14,7 @@ public sealed class PlaybackTrial : MonoBehaviour
 {
     public InputRecorder recorder;
     public bool complete;
-    public string failure;
+    [System.NonSerialized] public string failure;
     public int checks, count;
     public float[] samples = new float[384];
     Keyboard keys;

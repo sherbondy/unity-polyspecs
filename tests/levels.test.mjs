@@ -44,6 +44,47 @@ function catalog(){
     const frame=(n=1)=>{for(let i=0;i<n;i++)s.tick(.02)};
     return {s,call,events,frame};
 }
+test('Runtime time settings and scene identity survive active changes, unload and synchronous or async reload',()=>{
+    const {s,call,frame}=catalog();
+    const active=call('GetActiveScene'),initial=s.time.fixedDeltaTime;
+    const fixed=()=>s.call('Time','get_fixedDeltaTime',null,[]);
+    const equals=(a,b)=>s.call('SceneManagement.Scene','Equals',a,[b]);
+    const invalid=s.zero('SceneManagement.Scene');
+    assert.equal(equals(invalid,null),0);
+    assert.equal(equals(invalid,{}),0);
+    assert.equal(equals(invalid,{$box:true,value:s.zero('SceneManagement.Scene')}),1);
+    assert.equal(equals(active,{$box:true,value:active}),1);
+    assert.equal(equals(active,{$type:'Other',handle:active.handle}),0);
+    s.call('Time','set_fixedDeltaTime',null,[1/80]);
+    const step=fixed();
+    assert.notEqual(step,initial);
+    const branch=call('CreateScene','Temporary',{localPhysicsMode:0});
+    assert.equal(call('SetActiveScene',branch),1);
+    assert.equal(fixed(),step);
+    assert.equal(call('SetActiveScene',active),1);
+    assert.equal(fixed(),step);
+    assert.equal(call('UnloadScene',branch),1);
+    const op=call('LoadSceneAsync',7,1);
+    frame(2);
+    assert.equal(op.isDone,1);
+    const arriving=call('GetSceneByBuildIndex',7);
+    assert.equal(call('SetActiveScene',arriving),1);
+    assert.equal(fixed(),step);
+    const leaving=call('UnloadSceneAsync',arriving);
+    frame(2);
+    assert.equal(leaving.isDone,1);
+    assert.equal(call('GetActiveScene'),active);
+    assert.equal(equals(arriving,{$box:true,value:arriving}),1);
+    assert.equal(fixed(),step);
+    call('LoadScene',7,0);frame();
+    const full=call('GetActiveScene');
+    assert.equal(full.name,'Cove');
+    assert.equal(equals(full,arriving),0);
+    assert.equal(s.call('SceneManagement.Scene','IsValid',arriving,[]),0);
+    assert.equal(s.call('SceneManagement.Scene','IsValid',full,[]),1);
+    assert.equal(fixed(),step);
+});
+
 test('Additive loads preserve the original active scene. Re-loading a scene clears contact pairs and stale pointer owners',()=>{
     const {s,call,events,frame}=catalog();
     const created=s.makeNode({name:'Dynamic'});
@@ -289,7 +330,7 @@ test('Scene activation can span host frames while holding one managed frame, pre
         let extra=0;
         while(s.loadingScene){
             assert.equal(s.time.frameCount,2);
-            assert.equal(s.time.time,.02);
+            assert.equal(s.time.time,.04);
             assert.equal(op.progress,.9);assert.equal(op.isDone,0);
             assert.equal(presented.length,0);
             assert.ok(!events.some(x=>/^(start|update)/.test(x)));

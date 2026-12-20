@@ -11,7 +11,7 @@ public sealed class StockroomTrial : MonoBehaviour
 {
     public int checks, count;
     public float[] samples = new float[40];
-    public string failure;
+    [System.NonSerialized] public string failure;
     public bool complete;
     public string itemName = "Unused";
 

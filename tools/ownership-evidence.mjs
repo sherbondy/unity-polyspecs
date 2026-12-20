@@ -9,11 +9,12 @@ const releases={
     UploadHandlerRaw:7,UnityWebRequest:7
 };
 const evidence=componentEvidence({
-    name:'Ownership',id:'ownership',test:'Lifetimes',checks:23,count:265,tolerance:0,
+    name:'Ownership',id:'ownership',label:'replay-ownership',application:'ownership',test:'Lifetimes',checks:23,count:265,tolerance:0,localBuild:true,
     clientDir:'UnsafeLab',testsDir:'UnsafeChecks',
     assets:['Assemblies/UnsafeLab/PolySpecs.UnsafeLab.asmdef','Assemblies/UnsafeChecks/PolySpecs.UnsafeChecks.asmdef'],
     assetDirs:['UnsafeLab','UnsafeChecks'],
     validate(q,actual,proof){
+        assert.equal(proof.unity,'6000.7.1f1');
         assert.deepEqual(q.slice(0,4),[128,-1,128,128]);
         assert.deepEqual(q.slice(4,132),q.slice(134,262));
         assert.deepEqual(q.slice(132,134),[0,66]);

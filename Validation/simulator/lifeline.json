@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.lifeline",
-  "packageSha256": "56801215fcd3e15b4a76ebf56a91789a3966408741d785f9c8617b535d774d34",
-  "scriptSha256": "db6e9018c475f98d28842d764873125e583cff052254a4eca9c036a499203025",
-  "packageBytes": 615193,
+  "packageSha256": "50740cbc338fc8a6d91dd5d3360d8c1d3a76eae6c39af1d94808affa34d317fe",
+  "scriptSha256": "4634a571960c6a91498a267968c8c783ea23146d6bc08e18672b6b9f799c9064",
+  "packageBytes": 623347,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -24,7 +24,7 @@
     "Lifeline | 18 checks, 26 measurements PASS"
   ],
   "usage": {
-    "id": "903fd8652b23cd586e2194b12bcb84aefcb8c485736fb8bf830b8779722e96d7",
+    "id": "4a0176771614d7d5c4c656c8dd73e4ced69ab8f891635498fde0cef287e7f9e8",
     "slots": 41,
     "methods": 70,
     "bits": "////Z/v/97/3//227X8=",
@@ -36,7 +36,7 @@
   },
   "comparison": {
     "sources": {
-      "Runtime/LifelineTrial.cs": "058f7868ec5c05c6f5bebfd49050f625eee83031526c819a8f7c02d99a11ebe0",
+      "Runtime/LifelineTrial.cs": "610f944864aee09ed61905ea098b3f254b7f88a9a00847ef213cb343c6b6546b",
       "Editor/LifelineTrials.cs": "cfef50e1e2ae1b49b49d83da2e0b26602fe30a3b866292210f1f5f3e371a21d5",
       "PlayMode/LifelineChecks.cs": "691ece29d175eb2e8dd1b6590ad46be10a91c723eedb1a01dadec86d5f5cbebf",
       "Interop/LifelineTrace.js": "eba6d80421aa363f7242450a86eb2a333b4dbf14ebeb76f17ec6e1cdd5768ede",

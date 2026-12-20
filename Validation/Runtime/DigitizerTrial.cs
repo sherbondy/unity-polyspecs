@@ -12,7 +12,7 @@ using Phase = UnityEngine.InputSystem.TouchPhase;
 public sealed class DigitizerTrial : MonoBehaviour
 {
     public bool complete;
-    public string failure;
+    [System.NonSerialized] public string failure;
     public int checks, count;
     public float[] samples = new float[420];
     int penPackets, contacts, down, moved, up, performed, canceled;

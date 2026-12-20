@@ -8,7 +8,11 @@ test('the Unity 6.7 method inventory uses signed replays from all ten profiles, 
     const raw=readFileSync('Validation/bindings67.json','utf8');
     assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
     const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
-    assert.equal(Object.keys(latest.programs).length,265);
+    assert.equal(Object.keys(latest.programs).length,272);
+    for(const id of ['replay-forms','replay-ownership','replay-surface']){
+        const proof=JSON.parse(readFileSync('Validation/simulator/'+id+'.json'));
+        assert.equal(proof.packageSha256,latest.programs[id].packageSha256);
+    }
     assert.equal(latest.inputs.SampleLab.unity,'6000.7.1f1');
     assert.equal(latest.inputs.Catalog.unity,'6000.7.1f1');
     // The collector requires compilation of every source assembly. The
@@ -47,7 +51,7 @@ test('the Unity 6.7 method inventory uses signed replays from all ten profiles, 
     assert.deepEqual(previous.bindingUsage[name].totals,[85,85,85]);
     assert.deepEqual(latest.bindingUsage['InputSystem.UI.ExtendedPointerEventData'].members.get_uiToolkitPointerId,[1,1,1]);
     assert(latest.bindingUsage.Vector3.totals[2]<latest.bindingUsage.Vector3.totals[0]);
-    for(const label of ['stars','barrage','pitch','descent','merchant','labyrinth','matchroom','pointerowners','protocol','shelf','stockroom','landfall','lookout','lifeline','playback','recorder','reel','projector','contact','digitizer','windows','sky','axle','crew','drive','magnets','cameras00','cameras19','transport-requests','ui-selection','cockpit','interactionqueue']){
+    for(const label of ['stars','barrage','pitch','descent','merchant','labyrinth','matchroom','sequence','hierarchy','duration','relay','pointerowners','protocol','shelf','stockroom','landfall','lookout','lifeline','playback','recorder','reel','projector','contact','digitizer','windows','sky','axle','crew','drive','magnets','cameras00','cameras19','transport-requests','ui-selection','cockpit','interactionqueue']){
         const proof=JSON.parse(readFileSync('Validation/simulator/'+label+'.json'));
         assert.equal(latest.programs[label].packageSha256,proof.packageSha256);
     }

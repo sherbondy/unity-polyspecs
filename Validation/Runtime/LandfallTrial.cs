@@ -10,7 +10,7 @@ public sealed class LandfallTrial : MonoBehaviour
     public AssetReference jetty;
     public int checks,count,loads,unloads;
     public bool complete;
-    public string failure;
+    [System.NonSerialized] public string failure;
     public float[] samples=new float[256];
 
     void Check(bool ok,string topic)

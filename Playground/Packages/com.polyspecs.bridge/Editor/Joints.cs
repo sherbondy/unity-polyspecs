@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEditor;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using static PolySpecs.Editor.Format;
 
 namespace PolySpecs.Editor
@@ -32,10 +33,10 @@ namespace PolySpecs.Editor
 
         readonly List<(Component component,JObject record)> collisionOrder2D=new List<(Component,JObject)>();
 
-        // A prefab child can have its own serialized scene record. Its file
-        // number orders the contact proxies. The source component ID alone
-        // is shared by every copy of the prefab. No IDs leave the editor.
-        internal static Dictionary<(ulong container,ulong source),ulong> SceneComponentIds(System.IO.TextReader stream,bool registrations=false)
+        // Index complete records separately from stripped prefab aliases.
+        // A component can have an ID in the Editor before the scene is saved.
+        internal static Dictionary<(ulong container,ulong source),ulong> SceneComponentIds(
+            System.IO.TextReader stream,bool registrations=false,Dictionary<ulong,int> records=null)
         {
             var result=new Dictionary<(ulong,ulong),ulong>();
             static bool Number(string text,int start,out ulong value)
@@ -55,8 +56,8 @@ namespace PolySpecs.Editor
             }
             // Current prefabs use stripped records. Older scenes can store
             // the whole component with the original parent and instance IDs.
-            // Only scripts, 3D bodies, shapes and joints register here. Nested
-            // fields and repeated references cannot establish a scene rank.
+            // Only top-level fields can establish identity. Reject ambiguous
+            // IDs instead of letting the last header replace an earlier one.
             if(stream.Peek()!='%')return result;
             string line;
             ulong local=0,source=0;
@@ -69,10 +70,12 @@ namespace PolySpecs.Editor
                 if(line.StartsWith("--- ",StringComparison.Ordinal)){
                     source=local=0;
                     if(!line.StartsWith("--- !u!",StringComparison.Ordinal))continue;
-                    if(registrations&&(!Number(line,7,out var classId)||classId>int.MaxValue||
-                        !PlayerOrder.SavedClass((int)classId)))continue;
+                    if(!Number(line,7,out var classId)||classId>int.MaxValue||
+                        registrations&&!PlayerOrder.SavedClass((int)classId))continue;
                     legacy=!line.EndsWith(" stripped",StringComparison.Ordinal);
-                    if(!legacy||registrations)Number(line,line.IndexOf('&')+1,out local);
+                    if(!Number(line,line.IndexOf('&')+1,out var header))continue;
+                    if(records!=null&&legacy)records[header]=records.ContainsKey(header)?0:(int)classId;
+                    if(!legacy||registrations)local=header;
                     // Unity can allocate a scene ID as soon as a component is
                     // attached. Index the records actually present on disk so an
                     // unsaved component cannot take a saved component's slot.
@@ -98,11 +101,11 @@ namespace PolySpecs.Editor
 
         // Entity IDs are recyclable and may be allocated in a different
         // order on each load. Use scene-local serialization order instead.
-        void CaptureSolverOrder2D()
+        void CaptureSolverOrder2D(HashSet<Scene> ranked)
         {
             var saved=solverOrder2D.Select(e=>(e.component,e.record,key:"solverOrder"))
                 .Concat(collisionOrder2D.Select(e=>(e.component,e.record,key:"proxyOrder")))
-                .Where(e=>!string.IsNullOrEmpty(e.component.gameObject.scene.path));
+                .Where(e=>!string.IsNullOrEmpty(e.component.gameObject.scene.path)&&!ranked.Contains(e.component.gameObject.scene));
             foreach(var group in saved.GroupBy(e=>e.component.gameObject.scene)){
                 var rows=group.ToArray();
                 if(rows.Length<2)continue;
@@ -139,31 +142,38 @@ namespace PolySpecs.Editor
         // Do not mix a subset of the player ranks with unrelated scene ranks.
         internal static bool RegistrationSequence2D(
             IEnumerable<(Component component,JObject record)> constraints,
-            IEnumerable<(Collider2D collider,JObject shape)> shapes,PlayerOrder player,BuildReport report)
+            IEnumerable<(Collider2D collider,JObject shape)> shapes,PlayerOrder player,BuildReport report,
+            SavedOrder source=null,HashSet<Scene> ranked=null)
         {
-            if(player==null)return false;
+            if(player==null&&source==null)return false;
             var all=constraints.Select(e=>(e.component,e.record,key:"solverOrder"))
                 .Concat(shapes.Select(e=>(component:(Component)e.collider,record:e.shape,key:"proxyOrder")));
             int next=0;
             foreach(var scene in all.GroupBy(r=>r.component.gameObject.scene)){
                 var roots=new Dictionary<Transform,long>();
-                var ids=player.Resolve(scene.Key,roots);
-                if(ids==null)continue;
                 var rows=scene.ToArray();
+                var ids=player?.Resolve(scene.Key,roots);
+                bool prepared=ids!=null;
+                if(ids==null&&source!=null)
+                    ids=source.Planar(rows.Select(r=>r.component).ToArray(),roots,report);
+                if(ids==null)continue;
                 int found=rows.Count(r=>ids.ContainsKey(r.component)&&roots.ContainsKey(r.component.transform.root));
                 if(found!=rows.Length){
                     report.Warn("PS350",scene.Key.path,"Matched "+found+" of "+rows.Length+
                         " 2D physics components. This scene keeps the Editor's solver and collider order.");
                     continue;
                 }
-                report.playerRankedPhysics+=found;
+                if(prepared)report.playerRankedPhysics+=found;
+                else report.sceneRankedPhysics+=found;
+                ranked?.Add(scene.Key);
                 foreach(var group in rows.GroupBy(r=>r.key)){
                     int rank=0;
                     foreach(var row in group.OrderBy(r=>ids[r.component])){
                         // Compound contacts and multi-cell polygons use the
                         // player's fixture order. Leave single shapes unranked.
                         if(row.key=="solverOrder"||row.record[row.key]!=null||
-                            row.record["pieces"] is JArray cells&&cells.Count>1)
+                            row.record["pieces"] is JArray cells&&cells.Count>1||
+                            row.component is Collider2D c&&c.attachedRigidbody&&c.attachedRigidbody.attachedColliderCount>1)
                             row.record[row.key]=++rank;
                     }
                 }
@@ -197,7 +207,6 @@ namespace PolySpecs.Editor
                 return;
             }
             if(!accelerate&&options.physics2D!=PhysicsBackend2D.Box2D&&!joints&&!manual&&!effectors&&!dynamic2D&&!scripts.BundleUsesClass(50)&&!scripts.Creates("Rigidbody2D")&&!program.Contains("\"Rigidbody2D\""))return;
-            CaptureSolverOrder2D();
             data["world2D"]=new JObject{
                 {"autoSyncTransforms",LegacySceneSettings.AutoSync2D},{"simulationMode",(int)Physics2D.simulationMode},
                 {"simulationLayers",Physics2D.simulationLayers.value},
@@ -220,11 +229,17 @@ namespace PolySpecs.Editor
                 {"maxRotation",Physics2D.maxRotationSpeed}
             };
             if(accelerate)data["world2D"]["nativeStep"]=true;
-            if(options.preparedAssets!=null&&RegistrationSequence2D(
+            SavedOrder source=null;
+#if UNITY_6000_7_OR_NEWER
+            source=savedOrder;
+#endif
+            var ranked=new HashSet<Scene>();
+            if(RegistrationSequence2D(
                 solverOrder2D.Where(e=>!string.IsNullOrEmpty(e.component.gameObject.scene.path)),
                 meshSources2D.Where(e=>!string.IsNullOrEmpty(e.collider.gameObject.scene.path)).Select(e=>(e.collider,e.shape)),
-                options.preparedAssets.Order,report))
+                options.preparedAssets?.Order,report,source,ranked))
                 data["world2D"]["playerOrder"]=true;
+            CaptureSolverOrder2D(ranked);
         }
 
         static JObject JointValue(object value)
