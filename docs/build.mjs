@@ -36,6 +36,7 @@ import {planarViewer} from './planar.mjs';
 import {stationViewer} from './xr-examples.mjs';
 import {jobsViewer} from './jobs.mjs';
 import {elementViewer} from './elements.mjs';
+import {cameraReadback} from './pass-readback.mjs';
 import {exampleViewer} from './game-input.mjs';
 import {gameViewer,scoreCard} from './game-runs.mjs';
 import {playthroughs} from '../tools/playthroughs.mjs';
@@ -169,7 +170,8 @@ for(const [name,path] of Object.entries(manual)){
         .replace(/(<h2>Inspect the recorded colors<\/h2>\s*<p>.*?<\/p>)/s,match=>match+volumeViewer(write));
     if(path==='/renderer-features/')body=body
         .replace('<a href="/renderer-features/#compare-the-colors">recorded comparison</a>','recorded comparison')
-        .replace(/(<h2>Compare the colors<\/h2>\s*<p>.*?<\/p>)/s,match=>match+filterViewer(write));
+        .replace(/(<h2>Compare the colors<\/h2>\s*<p>.*?<\/p>)/s,match=>match+filterViewer(write))
+        .replace(/(<h2>Compare camera passes<\/h2>\s*<p>.*?<\/p>)/s,match=>match+cameraReadback());
     if(path==='/elements/')body=body.replace(/(<h2>Inspect the grid<\/h2>\s*<p>.*?<\/p>)/s,match=>match+elementViewer());
     if(path==='/jobs/')body=body.replace(/(<h2>Find the nearest target<\/h2>\s*<p>.*?<\/p>)/s,match=>match+jobsViewer());
     if(path==='/xr-examples/')body=body.replace(/(<h2>Follow the hands<\/h2>\s*<p>.*?<\/p>)/s,match=>match+stationViewer());
@@ -288,6 +290,19 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
     'simulator/sheetgui',
     'simulator/trackednodes',
     'simulator/valley',
+    'simulator/daylight',
+    'simulator/folio',
+    'simulator/inversion',
+    'simulator/luma',
+    'simulator/occlusion',
+    'simulator/piers',
+    'simulator/plates',
+    'simulator/reframe',
+    'simulator/signal',
+    'simulator/soundstage',
+    'simulator/stash',
+    'simulator/swatch',
+    'simulator/theatre',
     'simulator/matchmoves',
     'simulator/matchglass',
     'simulator/matchtouch',
@@ -343,6 +358,7 @@ write('404.html',layout({path:'/404/',title:'Page unavailable',description:'Expl
 // sample itself is unchanged. Mirror the compiler's per-scene flags for
 // the browser-safe helpers, keeping native and host APIs out of the site.
 const browserHelpers=new Map(Object.entries({
+    keywordSpace:'shaderKeywords',lightmapAccess:'lightmaps',volumeLighting:'lightProbes',fullScreenPasses:'filterSurface',
     exceptionFilters:'exceptionFilters',i64:'int64',decimal:'decimal',civilTime:'civilTime',numbers:'numbers',regex:'regularExpressions',
     animationEvents:'animationEvents',legacyAnimation:'legacyAnimation',clipEdits:'clipEdits',blendSpaces:'blendSpace',
     numerics:'mathematics',rotations:'rotations',affine:'affine',mathRandom:'mathRandom',numericText:'numericText',numericHashes:'numericHashes',
@@ -362,6 +378,8 @@ function browserRuntime(modules,...scenes){
         if(doc.xr?.devices)selected.add('trackedDevices');
         if(doc.voices?.environment)selected.add('acoustics');
         if(doc.voices?.filters)selected.add('audioFilters');
+        if(doc.voices?.playables)selected.add('audioPlayables');
+        if(doc.forward?.baked)selected.add('lightmaps');
         if(doc.characters||doc.sweeps)selected.add('sweeps');
         if(doc.graphicsFormats||doc.pixels)selected.add('pixelFormat');
         if(doc.types?.$reflection)selected.add('typeInfo');

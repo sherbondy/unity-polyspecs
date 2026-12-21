@@ -31,15 +31,47 @@ namespace PolySpecs.Editor
                 char Here=>position<source.Length?source[position]:'\0';
                 char Next=>position+1<source.Length?source[position+1]:'\0';
 
+                static int Number(JObject obj,string field,string where)
+                {
+                    var token=obj?[field];
+                    if(token?.Type!=JTokenType.Integer||
+                        !int.TryParse(token.ToString(),NumberStyles.Integer,CultureInfo.InvariantCulture,out int n))
+                        throw Error(where+" needs an integer "+field);
+                    return n;
+                }
+
                 internal InlineMath(Stage owner,Context c,JObject node)
                 {
                     stage=owner;
-                    if((int?)node["m_SourceType"]!=1)throw Gap("external shader function");
-                    source=(string)node["m_FunctionBody"]??"";
+                    if(!(node["m_Slots"] is JArray slots)||slots.Count==0)throw Error("missing ports");
+                    var ids=new HashSet<int>();
+                    var ports=new List<JObject>();
+                    for(int i=0;i<slots.Count;i++){
+                        string where="port "+(i+1);
+                        if(!(slots[i] is JObject link)||link["m_Id"]?.Type!=JTokenType.String)
+                            throw Error(where+" has no reference");
+                        JObject p;
+                        try{p=c.source.Follow(link);}
+                        catch(KeyNotFoundException){throw Error(where+" has an unresolved reference");}
+                        int id=Number(p,"m_Id",where),direction=Number(p,"m_SlotType",where);
+                        if(!ids.Add(id))throw Error(where+" duplicates id "+id);
+                        if(direction!=0&&direction!=1)throw Error(where+" must be an input or output");
+                        ports.Add(p);
+                    }
+                    // Keep serialized order within each group for HLSL argument matching.
+                    var pins=ports.OrderBy(p=>(int)p["m_SlotType"]).ToArray();
+                    string[] aliases=null;
+                    int slot=0,sourceType=Number(node,"m_SourceType","custom function");
+                    if(sourceType==0){
+                        var library=ShaderFunctions.Read((string)node["m_FunctionSource"]);
+                        source=ShaderFunctions.Body(library,(string)node["m_FunctionName"],(int?)node["m_Precision"]??0,
+                            pins.Select(p=>Dimension(Kind(p))*((int)p["m_SlotType"]==0?1:-1)).ToArray(),out aliases);
+                    }else if(sourceType==1)source=(string)node["m_FunctionBody"]??"";
+                    else throw Error("unknown custom function source");
                     if(source.Length==0||source.Length>16384)throw Error("function size");
-                    foreach(var pin in c.source.Pins(node)){
+                    foreach(var pin in pins){
                         int id=(int)pin["m_Id"],width=Dimension(Kind(pin));
-                        string name=(string)pin["m_ShaderOutputName"]??(string)pin["m_DisplayName"];
+                        string name=aliases?[slot++]??(string)pin["m_ShaderOutputName"]??(string)pin["m_DisplayName"];
                         if(!Name(name)||locals.ContainsKey(name)||width<1||width>4)throw Error("port");
                         bool input=(int)pin["m_SlotType"]==0;
                         var v=input?stage.Input(c,node,id).Cast(width):new Expr("0.0").Cast(width);
@@ -109,6 +141,59 @@ namespace PolySpecs.Editor
                     }
                     return 0;
                 }
+                // The receiver is sampled in the fragment being shaded. No
+                // arbitrary UV offset, cascade or baked shadow-mask lookup
+                // can be expressed by a Lens Shadow Sample node.
+                readonly Dictionary<string,bool> lights=new Dictionary<string,bool>(StringComparer.Ordinal);
+                readonly HashSet<string> coordinates=new HashSet<string>(StringComparer.Ordinal);
+                void ShadowPosition()
+                {
+                    if(Take("TransformWorldToShadowCoord")){
+                        Require("(");
+                        if(Value().width!=3)throw Error("world position");
+                        Require(")");
+                    }else if(Take("GetShadowCoord")){
+                        Require("(");Require("GetVertexPositionInputs");Require("(");
+                        if(Value().width!=3)throw Error("object position");
+                        Require(")");Require(")");
+                    }else throw Error("use the current surface for shadow coordinates");
+                }
+                bool MainLight()
+                {
+                    if(!stage.graph.mesh)throw Error("main light requires a mesh");
+                    Require("(");
+                    if(Take(")"))return false;
+                    if(coordinates.Contains(token))Advance();else ShadowPosition();
+                    bool receive=true;
+                    if(Take(",")){
+                        if(!Take("true")){Require("false");receive=false;}
+                        Require(",");
+                        if(!Take("false")&&!Take("true"))throw Error("surface type");
+                    }
+                    Require(")");
+                    return receive;
+                }
+                Expr LightField(bool shadows)
+                {
+                    Require(".");
+                    switch(Read()){
+                        case "direction":
+                            stage.SunUniform("sunDirection");
+                            return new Expr("(-sunDirectionInput.xyz)",3);
+                        case "color":
+                            stage.SunUniform("sunRadiance");
+                            return new Expr("sunRadianceInput.rgb",3);
+                        case "distanceAttenuation":
+                            stage.SunUniform("sunRadiance");
+                            return new Expr("sunRadianceInput.w");
+                        case "shadowAttenuation":
+                            if(!shadows)return new Expr("1.0");
+                            if(stage.vert)throw Error("a shadow receiver needs a fragment");
+                            stage.graph.shadowSample=true;
+                            return new Expr("dot(shadowReceiver.rgb, vec3(0.2126, 0.7152, 0.0722))");
+                        default:throw Error("unknown light field");
+                    }
+                }
                 void Block(bool top=false)
                 {
                     if(++nesting>40)throw Error("nesting limit");
@@ -140,10 +225,18 @@ namespace PolySpecs.Editor
                             stage.Emit("if ("+stopped+" < 0.5 && "+condition+") discard;");
                         }else{
                             bool constant=Take("const");
-                            int width=Width(token);
+                            bool light=Take("Light");
+                            int width=light?0:Width(token);
                             if(width>0)Advance();
                             string id=Read();
-                            if(!Name(id))throw Error("identifier");
+                            if(!Name(id)||lights.ContainsKey(id)||coordinates.Contains(id))throw Error("identifier");
+                            if(light){
+                                if(locals.ContainsKey(id))throw Error("duplicate variable");
+                                Require("=");Require("GetMainLight");lights[id]=MainLight();Require(";");
+                                declarations.Add(id);
+                                if(single)break;
+                                continue;
+                            }
                             if(width>0){
                                 if(locals.ContainsKey(id))throw Error("duplicate variable");
                                 declarations.Add(id);
@@ -154,6 +247,11 @@ namespace PolySpecs.Editor
                                 string op=Read();
                                 if(op!="="&&op!="+="&&op!="-="&&op!="*="&&op!="/=")throw Error("assignment");
                                 if(op!="="&&!assigned.Contains(target.code))throw Error("uninitialized assignment");
+                                if(width==4&&op=="="&&(token=="TransformWorldToShadowCoord"||token=="GetShadowCoord")){
+                                    ShadowPosition();coordinates.Add(id);Require(";");
+                                    if(single)break;
+                                    continue;
+                                }
                                 var rhs=Value();
                                 stage.Emit("if ("+stopped+" < 0.5) { "+target+" "+op+" "+rhs.As(target.width)+"; }");
                                 assigned.Add(target.code);
@@ -163,7 +261,7 @@ namespace PolySpecs.Editor
                         if(single)break;
                     }
                     if(!top&&!single)Require("}");
-                    foreach(string local in declarations)locals.Remove(local);
+                    foreach(string local in declarations){locals.Remove(local);lights.Remove(local);coordinates.Remove(local);}
                     nesting--;
                 }
                 static int Rank(string op)
@@ -187,7 +285,9 @@ namespace PolySpecs.Editor
                     else if(Take("!"))x=new Expr("(("+Value(7).As(1)+") == 0.0 ? 1.0 : 0.0)");
                     else{
                         string word=Read();
-                        if(Take("(")){
+                        if(word=="GetMainLight")x=LightField(MainLight());
+                        else if(lights.TryGetValue(word,out var shadows))x=LightField(shadows);
+                        else if(Take("(")){
                             var args=new List<Expr>();
                             if(token!=")")do{args.Add(Value());}while(Take(","));
                             Require(")");x=Call(word,args.ToArray());
@@ -250,6 +350,17 @@ namespace PolySpecs.Editor
                         default:throw Error("unsupported function");
                     }
                 }
+            }
+            void SunUniform(string slot)
+            {
+                if(slot=="sunDirection")graph.mainLight=true;
+                else graph.sunRadiance=true;
+                var value=graph.inputs.FirstOrDefault(i=>i.slot==slot);
+                if(value==null){
+                    value=new PanelShader.Input{key=slot,kind="forward",slot=slot,width=4};
+                    graph.inputs.Add(value);
+                }
+                if(vert)value.vertex=true;else value.pixel=true;
             }
             Expr Inline(Context c,JObject node,int port)
             {

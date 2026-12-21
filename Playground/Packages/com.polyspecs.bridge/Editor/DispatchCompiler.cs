@@ -104,6 +104,30 @@ namespace PolySpecs.Editor
             }
         }
 
+        // Engine services can call into scene components and into plain
+        // managed objects supplied at runtime. Index the actual player-side
+        // implementation, including private, inherited and explicit methods.
+        // Keep services independent of the concrete game's type names.
+        void ServiceInterface(Type t,Type contract)
+        {
+            var service=TypeKey(contract);
+            if(service is not ("Playables.INotificationReceiver" or "Playables.INotification" or
+                "Timeline.INotificationOptionProvider" or "Timeline.IMarker" or "Timeline.ITimeControl" or
+                "AddressableAssets.IKeyEvaluator"))return;
+            var map=t.GetInterfaceMap(contract);
+            var entries=new JObject();
+            for(int index=0;index<map.InterfaceMethods.Length;index++){
+                var target=map.TargetMethods[index];
+                if(!target.IsAbstract&&Compiles(target.DeclaringType))
+                    entries[map.InterfaceMethods[index].Name]=Id(target);
+            }
+            if(!entries.HasValues)return;
+            types["$services"]??=new JObject();
+            var table=types["$services"];
+            table[service]??=new JObject();
+            table[service][TypeKey(t)]=entries;
+        }
+
         internal bool Observe(Type t)
         {
             t=PlayerType(t);
@@ -126,6 +150,7 @@ namespace PolySpecs.Editor
             // A manipulator is created with new, not by a scene loader. Its
             // protected overrides become reachable when a target is assigned.
             foreach(var contract in t.GetInterfaces()){
+                ServiceInterface(t,contract);
                 if(contract.FullName=="UnityEngine.Audio.IAudioGenerator")GeneratorType(t);
                 if(TypeKey(contract)!="UIElements.IManipulator")continue;
                 var handler=new JObject();

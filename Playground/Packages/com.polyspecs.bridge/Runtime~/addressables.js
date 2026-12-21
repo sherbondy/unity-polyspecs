@@ -29,10 +29,17 @@ function polyAddressables(S){
     function matches(row,type){
         return row&&(!type||type==='System.Object'||row.types.includes(type));
     }
+    const evaluator='AddressableAssets.IKeyEvaluator';
+    function evaluate(key,method='get_RuntimeKey'){
+        const id=S.serviceMethod(evaluator,key,method);
+        if(id!=null)return S.run(id,[key]);
+        if(method==='get_RuntimeKey')return key?.$address??key;
+        return +/^[0-9a-f]{32}$/i.test(key?.$address);
+    }
     function select(key,type){
         if(key?.$type===place)
             return locations.get(key.row)===key&&matches(key.row,type)?[key.row]:[];
-        return (keys.get(key?.$address??key)||[]).filter(row=>matches(row,type));
+        return (keys.get(evaluate(key))||[]).filter(row=>matches(row,type));
     }
     // UseFirst selects the first key with matches. Intersection fails for
     // a missing key, while Union retains the keys which resolved.
@@ -561,6 +568,7 @@ function polyAddressables(S){
         const x=S.get(target),a=args[0];
         if(handles(type))return handleCall(type,name,target,x,a,generic,param);
         if(type===instanceType)return sceneCall(name,x,a);
+        if(type===evaluator)return evaluate(x,name);
         if(type===place||type===catalog||type===download)return local(type,name,x,args);
         if(name==='get_Handle'&&type.startsWith(asyncFailure)){
             if(!x?.handle)throw S.exception('Missing operation exception');

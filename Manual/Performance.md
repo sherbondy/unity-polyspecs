@@ -114,7 +114,7 @@ Choose a recording and a stage. The blue bars show complete frame intervals. The
 | [Dusk Rally with native Box2D](../Validation/simulator/rally-native.json) | Drive and park | 30.05 fps | 35.55 ms | 2.71 ms | Average only |
 | [Dusk Rally with script Box2D](../Validation/simulator/rally-script.json) | Drive and park | 29.79 fps | 36.80 ms | 5.67 ms | Neither |
 | [Gem Hunter Match](../Validation/simulator/gem-pace.json) | Play the first move | 30.02 fps | 38.57 ms | 14.68 ms | Average only |
-| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 29.99 fps | 35.04 ms | 2.19 ms | Neither |
+| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.01 fps | 35.96 ms | 2.43 ms | Average only |
 | [Rebinding UI](../Validation/simulator/remapping.json) | Remap, reset and play | 30.03 fps | 36.08 ms | 6.53 ms | Average only |
 | [Input parameters](../Validation/simulator/parameters.json) | Check 70 values | 29.99 fps | 34.98 ms | 0.28 ms | Neither |
 | [IME Input](../Validation/simulator/composition.json) | Compose and commit | 29.92 fps | 36.64 ms | 0.86 ms | Neither |
@@ -188,17 +188,32 @@ Matching activity counts pairs with the same number of active objects and runnin
 
 Find a call your game makes in the [binding explorer](Usage.md#explore-member-names). To compare its behavior, choose a recording below. Each pair uses the same C# test in the Unity 6.7 macOS player and a signed Simulator Lens. The links include the recorded values and hashes of the test sources.
 
-| Unity API check | Checks | Exact values | Largest difference |
-| --- | ---: | ---: | ---: |
-| [Mixer snapshots and source curves](../Validation/simulator/acoustics.json) | 84 | 651 / 666 | 5.960e-8 |
-| [Filters and reverb](../Validation/simulator/filters.json) | 79 | 1,069 / 1,069 | 0 |
-| [Ray, shape and overlap batches](../Validation/simulator/batchqueries.json) | 262 | 781 / 781 | 0 |
-| [Mesh combination and tags](../Validation/simulator/geometry.json) | 296 | 3,113 / 3,189 | 5.960e-8 |
-| [Input System layouts](../Validation/simulator/devices.json) | 132 | 562 / 566 | 2.980e-8 |
-| [JSON and object references](../Validation/simulator/savegraph.json) | 299 | 1,150 / 1,198 | 5.960e-8 |
-| [IMGUI layout and scrolling](../Validation/simulator/sheetgui.json) | 61 | 233 / 254 | 4.292e-5 |
-| [Formation math](../Validation/simulator/formation.json) | 666 | 2,959 / 3,138 | 4.768e-7 |
-| [Noise and terrain math](../Validation/simulator/valley.json) | 204 | 1,140 / 1,167 | 4.768e-7 |
+Open a warning code to see what changes during export. A repeated code shows how many times it occurred in that build. Values can match even when a camera pass, a lighting effect or an audio filter has limits outside the test.
+
+| Unity API check | Checks | Exact values | Largest difference | Export warnings |
+| --- | ---: | ---: | ---: | --- |
+| [Mixer snapshots and source curves](../Validation/simulator/acoustics.json) | 84 | 651 / 666 | 5.960e-8 | None |
+| [Filters and reverb](../Validation/simulator/filters.json) | 79 | 1,069 / 1,069 | 0 | [PS374](https://polyspecs.dev/diagnostics/#PS374) |
+| [Ray, shape and overlap batches](../Validation/simulator/batchqueries.json) | 262 | 781 / 781 | 0 | None |
+| [Mesh combination and tags](../Validation/simulator/geometry.json) | 296 | 3,113 / 3,189 | 5.960e-8 | [PS452](https://polyspecs.dev/diagnostics/#PS452) |
+| [Input System layouts](../Validation/simulator/devices.json) | 132 | 562 / 566 | 2.980e-8 | None |
+| [JSON and object references](../Validation/simulator/savegraph.json) | 299 | 1,150 / 1,198 | 5.960e-8 | None |
+| [IMGUI layout and scrolling](../Validation/simulator/sheetgui.json) | 61 | 233 / 254 | 4.292e-5 | [PS231](https://polyspecs.dev/diagnostics/#PS231) |
+| [Formation math](../Validation/simulator/formation.json) | 666 | 2,959 / 3,138 | 4.768e-7 | [PS452](https://polyspecs.dev/diagnostics/#PS452) |
+| [Noise and terrain math](../Validation/simulator/valley.json) | 204 | 1,140 / 1,167 | 4.768e-7 | None |
+| [Playable audio sources](../Validation/simulator/soundstage.json) | 70 | 278 / 278 | 0 | None |
+| [Timeline cues and mixer playback](../Validation/simulator/theatre.json) | 163 | 304 / 304 | 0 | None |
+| [UI Toolkit change propagation](../Validation/simulator/stash.json) | 43 | 660 / 660 | 0 | None |
+| [Moving navigation links and surfaces](../Validation/simulator/piers.json) | 130 | 77 / 109 | 4.768e-7 | [PS452](https://polyspecs.dev/diagnostics/#PS452) |
+| [Light probes and lightmap data](../Validation/simulator/daylight.json) | 749 | 494 / 555 | 5.960e-8 | [PS326](https://polyspecs.dev/diagnostics/#PS326), [PS452](https://polyspecs.dev/diagnostics/#PS452) |
+| [Scaled render targets and pools](../Validation/simulator/reframe.json) | 63 | 722 / 722 | 0 | [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [URP callbacks and camera composition](../Validation/simulator/plates.json) | 263 | 1,043 / 1,043 | 0 | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS182](https://polyspecs.dev/diagnostics/#PS182), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS179](https://polyspecs.dev/diagnostics/#PS179) |
+| [Mono XR color targets](../Validation/simulator/luma.json) | 12 | 44 / 44 | 0 | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS182](https://polyspecs.dev/diagnostics/#PS182), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS179](https://polyspecs.dev/diagnostics/#PS179) |
+| [Material and command keywords](../Validation/simulator/signal.json) | 95 | 119 / 119 | 0 | [PS182](https://polyspecs.dev/diagnostics/#PS182) |
+| [GPU compute keywords](../Validation/simulator/swatch.json) | 14 | 198 / 198 | 0 | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS182](https://polyspecs.dev/diagnostics/#PS182), [PS347](https://polyspecs.dev/diagnostics/#PS347) |
+| [URP Full Screen Pass and animated intensity](../Validation/simulator/inversion.json) | 40 | 160 / 160 | 0 | [PS193](https://polyspecs.dev/diagnostics/#PS193), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS179](https://polyspecs.dev/diagnostics/#PS179) |
+| [Render Objects depth comparisons](../Validation/simulator/occlusion.json) | 90 | 360 / 360 | 0 | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS449](https://polyspecs.dev/diagnostics/#PS449), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS179](https://polyspecs.dev/diagnostics/#PS179) |
+| [Full-screen draw and pixel readback](../Validation/simulator/folio.json) | 7 | 1,642 / 1,642 | 0 | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS193](https://polyspecs.dev/diagnostics/#PS193) ×4, [PS182](https://polyspecs.dev/diagnostics/#PS182), [PS179](https://polyspecs.dev/diagnostics/#PS179) |
 
 An exact value has zero numerical difference after conversion to a 32-bit float. The allowed absolute difference is 0.00001, or 0.0001 for the panel coordinates that Unity rounds to the window pixel grid. A successful check covers the recorded inputs. For example, a match on audio filter parameters cannot establish that two speakers sound alike.
 

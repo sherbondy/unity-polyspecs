@@ -659,13 +659,14 @@ namespace PolySpecs.Editor
                 js.AppendLine(Source("forward.js"));
                 bool fog=live||scene?.data["fog"]!=null;
                 bool reflections=scene?.data["probes"]!=null||scene?.data["forward"]?["reflectionAtlas"]!=null;
-                ForwardSurface(assets,presets,js,count,0,false,fog,reflections);
-                if(live||scene.assets.mapped)ForwardSurface(assets,presets,js,count,1,false,fog,reflections);
-                if(live||scene.assets.normalMapped)ForwardSurface(assets,presets,js,count,2,false,fog,reflections);
+                bool baked=scene?.data["forward"]?["baked"]!=null;
+                ForwardSurface(assets,presets,js,count,0,false,fog,reflections,baked);
+                if(live||scene.assets.mapped)ForwardSurface(assets,presets,js,count,1,false,fog,reflections,baked);
+                if(live||scene.assets.normalMapped)ForwardSurface(assets,presets,js,count,2,false,fog,reflections,baked);
                 if(layers&&scene.assets.transparentLit){
-                    ForwardSurface(assets,presets,js,count,0,true,fog,reflections);
-                    if(scene.assets.mapped)ForwardSurface(assets,presets,js,count,1,true,fog,reflections);
-                    if(scene.assets.normalMapped)ForwardSurface(assets,presets,js,count,2,true,fog,reflections);
+                    ForwardSurface(assets,presets,js,count,0,true,fog,reflections,baked);
+                    if(scene.assets.mapped)ForwardSurface(assets,presets,js,count,1,true,fog,reflections,baked);
+                    if(scene.assets.normalMapped)ForwardSurface(assets,presets,js,count,2,true,fog,reflections,baked);
                 }
             }
             if(live||scene?.assets.legacyLines==true){
@@ -732,11 +733,13 @@ namespace PolySpecs.Editor
                 if(live||scene?.data["particleTrails"]!=null)js.AppendLine(Source("particleTrails.js"));
                 if(live||scene?.data["particles"]!=null)js.AppendLine(Source("particles.js"));
             }
+            if(scene?.data["listState"]!=null)DepthMaterials(assets,js,scene.data["depthComparisons"] as JArray);
             ValidateSurfaceInputs(js.ToString(),File.ReadAllText(Path.Combine(assets,"Stage.scene")),
                 Directory.EnumerateFiles(assets,"*.mat").Concat(Directory.EnumerateFiles(assets,"*.screenTexture"))
                     .Select(path=>File.ReadLines(path).FirstOrDefault()));
             foreach(string file in new[]{"math.js","codec.js","geometry.js","physics.js","visual.js","cameras.js","bindings.js","engine.js","lens.js"})
                 js.AppendLine(Source(file));
+            if(scene?.data["keywordSpace"]!=null)js.AppendLine(Source("shaderKeywords.js"));
             if(scene?.data["materialOps"]!=null)js.AppendLine(Source("materialOps.js"));
             if(scene?.data["queries2D"]!=null)js.AppendLine(Source("queries2D.js"));
             if(scene?.data["joints3D"]!=null)js.AppendLine(Source("joints3D.js"));
@@ -884,6 +887,10 @@ namespace PolySpecs.Editor
             if(scene?.data["numericHashes"]!=null)js.AppendLine(Source("numericHashes.js"));
             if(live||scene?.data["values"]!=null)js.AppendLine(Source("values.js"));
             if(live||scene?.data["harmonics"]!=null||scene?.data["illumination"]!=null)js.AppendLine(Source("harmonics.js"));
+            if(live||scene?.data["lightmapAccess"]!=null||scene?.data["forward"]?["baked"]!=null)
+                js.AppendLine(Source("lightmaps.js"));
+            if(live||scene?.data["volumeLighting"]!=null)
+                js.AppendLine(Source("lightProbes.js"));
             if(live||scene?.data["curves"]!=null)js.AppendLine(Source("curves.js"));
             if(live||scene?.data["lines"]!=null)js.AppendLine(Source("lines.js"));
             if(scene?.data["libraries"]!=null)js.AppendLine(Source("libraries.js"));
@@ -927,6 +934,7 @@ namespace PolySpecs.Editor
             if(scene?.data["commands"]!=null)js.AppendLine(Source("drawCommands.js"));
             if(scene?.data["post"]!=null)js.AppendLine(Source("postProcessing.js"));
             if(scene?.data["features"]!=null)js.AppendLine(Source("rendererFeatures.js"));
+            if(scene?.data["fullScreenPasses"]!=null)js.AppendLine(Source("filterSurface.js"));
             if(scene?.data["graphPasses"]!=null)js.AppendLine(Source("renderGraph.js"));
             bool effects=scene?.data["voices"]?["effects"]!=null;
             bool streams=StreamAudio(scene);
@@ -980,6 +988,7 @@ namespace PolySpecs.Editor
                 js.AppendLine(Source("navAgents.js"));
                 js.AppendLine(Source("navmesh.js"));
             }
+            if(scene?.data["voices"]?["playables"]!=null)js.AppendLine(Source("audioPlayables.js"));
             if(scene?.data["playables"]!=null)js.AppendLine(Source("playables.js"));
             if(scene?.data["legacyAnimation"]!=null)js.AppendLine(Source("legacyAnimation.js"));
             if(scene?.data["clipEdits"]!=null)js.AppendLine(Source("clipEdits.js"));
@@ -1311,7 +1320,7 @@ namespace PolySpecs.Editor
                 if(attempt==0&&exitCode==0&&errors.Count>0&&errors.Cast<Match>().All(m=>
                     Regex.IsMatch(m.Value,"^"+PartialAnalytics+"$")||
                     Regex.IsMatch(m.Value,@"^E \d\d:\d\d:\d\d\.\d{3} \(@QNetworkAccessManager thread\) connection error: GOAWAY invalid stream/error code$")||
-                    Regex.IsMatch(m.Value,@"^E \d\d:\d\d:\d\d\.\d{3} StudioKit/Analytics/Src/Blizzard/SCATokenProvider\.cpp:\d+ Es::Blizzard::SCATokenProvider::onFinished\] Failed to fetch SCA token: Host us-central1-gcp\.api\.snapchat\.com not found$"))){
+                    Regex.IsMatch(m.Value,@"^E \d\d:\d\d:\d\d\.\d{3} StudioKit/Analytics/Src/Blizzard/SCATokenProvider\.cpp:\d+ Es::Blizzard::SCATokenProvider::onFinished\] Failed to fetch SCA token: (?:Host us-central1-gcp\.api\.snapchat\.com not found|Connection closed)$"))){
                     File.Copy(logFile,Path.ChangeExtension(logFile,"retry.log"),true);
                     continue;
                 }

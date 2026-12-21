@@ -39,7 +39,7 @@ const observing=process.argv.slice(7).includes('--observe-running');
 const groupGame=label==='sequence';
 const recordedExample=['patterns','bricktiles','digtiles','tilepalette','cascade'].includes(label);
 const matchedGame=['matchmoves','matchglass','matchtouch'].includes(label);
-const pairedSamples=recordedExample||matchedGame||label==='accessor'||/^(?:stream|seek[1-4])$/.test(label)||['trackednodes','filters','batchqueries','savegraph','formation','valley','devices','sheetgui','geometry','acoustics','queryarrays','polygonpaths','tileedits','hierarchy','duration','deformation','warriors','xr-selection'].includes(label)||/^station0[1-489]$/.test(label);
+const pairedSamples=recordedExample||matchedGame||label==='accessor'||/^(?:stream|seek[1-4])$/.test(label)||['daylight','folio','inversion','luma','occlusion','piers','plates','reframe','signal','soundstage','stash','swatch','theatre','trackednodes','filters','batchqueries','savegraph','formation','valley','devices','sheetgui','geometry','acoustics','queryarrays','polygonpaths','tileedits','hierarchy','duration','deformation','warriors','xr-selection'].includes(label)||/^station0[1-489]$/.test(label);
 const viewSeries=label==='relay';
 const physicsBodies=/^bodies-(native|script)$/.test(label);
 const playthrough=/^(stars|barrage|pitch|descent|merchant|labyrinth|matchroom|matchclock)$/.test(label);
@@ -83,7 +83,7 @@ try{
     const lines=prints.filter(p=>p.includes('[PolySpecs]')).map(p=>p.slice(p.indexOf('[PolySpecs]')+11).trim());
     // Pixel and pose transfers contain large private samples. Keep failure
     // diagnostics useful without printing the transfer payloads.
-    const diagnostic=lines.filter(v=>!/(?:^(?:Gems|Move) |^(?:Cascade|Tracked devices|Filters|Batches|Save graph|Formation|Valley|Device layouts|Panel layout|Geometry|Acoustics|Queries|Regions|Tile edits|Warriors|Deformation|Selection|Stream|Seek|Accessor) data |^Tiles \d+ |^Periods |^Station (?:intervals|input) |^Sequence (?:data|intervals) |^Hierarchy data |^Frame data |^View data |^Body data |^Pose data |^Surface data |^Surface checkpoint |^Ink |^Window \d|^Grade \d|^Motion row |^Renderer pixels |[A-Za-z0-9+/]{96})/.test(v)).slice(-12);
+    const diagnostic=lines.filter(v=>!/(?:^(?:Gems|Move) |^(?:Daylight|Folio|Inversion|Luma|Occlusion|Piers|Plates|Reframe|Signal|Soundstage|Stash|Swatch|Theatre|Cascade|Tracked devices|Filters|Batches|Save graph|Formation|Valley|Device layouts|Panel layout|Geometry|Acoustics|Queries|Regions|Tile edits|Warriors|Deformation|Selection|Stream|Seek|Accessor) data |^Tiles \d+ |^Periods |^Station (?:intervals|input) |^Sequence (?:data|intervals) |^Hierarchy data |^Frame data |^View data |^Body data |^Pose data |^Surface data |^Surface checkpoint |^Ink |^Window \d|^Grade \d|^Motion row |^Renderer pixels |[A-Za-z0-9+/]{96})/.test(v)).slice(-12);
     if(errors.length||result.status!=='success'||result.errorsCapped||!groupGame&&!pairedSamples&&!viewSeries&&!physicsBodies&&!playthrough&&!textTrial&&!harbor&&!surface&&!cueSheet&&!spritePress&&!source&&!cloth&&!timing&&!boardTiming&&!wellTiming&&!rallyTiming&&!measurePhysics&&!effectorSteps&&!hingeFrames&&!shortcut&&!poseChain&&result.printsCapped)throw Error(JSON.stringify({
         status:result.status,errorsCapped:result.errorsCapped,printsCapped:result.printsCapped,
         events:lines.length,diagnostic,errors:errors.slice(0,6)

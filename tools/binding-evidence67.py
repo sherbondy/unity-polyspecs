@@ -39,11 +39,13 @@ PATTERNS = ('patterns',)
 ROOM = ('acoustics', 'batchqueries', 'devices', 'filters', 'formation',
         'geometry', 'savegraph', 'sheetgui', 'trackednodes', 'valley')
 MATCH = ('matchmoves', 'matchglass', 'matchtouch')
+HALL = ('daylight', 'folio', 'inversion', 'luma', 'occlusion', 'piers',
+        'plates', 'reframe', 'signal', 'soundstage', 'stash', 'swatch', 'theatre')
 CLIENTS = {'SampleLab': PLAYGROUND + SAMPLE, 'Catalog': CATALOG, 'Levels': LEVELS,
            'Events': EVENTS, 'Films': FILMS, 'ContactGame': CONTACT, 'Rigs': RIGS,
            'Playroom': GAMES + ('sequence',), 'Paddle': PADDLE, 'Warriors': ('warriors', 'deformation'),
            'Stations': ('xr-selection',) + STATIONS, 'Streams': STREAMS, 'Accessors': ('accessor',),
-           'Tiles': TILES + CELLS, 'Patterns': PATTERNS, 'Room': ROOM, 'Match': MATCH}
+           'Tiles': TILES + CELLS, 'Patterns': PATTERNS, 'Room': ROOM, 'Match': MATCH, 'Hall': HALL}
 PROBES = tuple(name for labels in CLIENTS.values() for name in labels)
 check(len(PROBES) == len(set(PROBES)), 'Duplicate simulator client')
 PROFILES = {name: profile for profile, labels in CLIENTS.items() for name in labels}
@@ -88,9 +90,9 @@ def report_for_input(testing, name):
     build = Path(directory.read_text().strip())
     report = build / 'report.json'
     expected = folder / "Tests" if name.startswith("ui-") else folder
-    if name in CELLS + TILES + PATTERNS + ROOM + MATCH:
+    if name in CELLS + TILES + PATTERNS + ROOM + MATCH + HALL:
         suite = ('Cells' if name in CELLS else 'Rigs' if name in ROOM else
-                 'Matches' if name in MATCH else 'Examples')
+                 'Matches' if name in MATCH else 'Hall' if name in HALL else 'Examples')
         check(build.parent.parent == folder and re.fullmatch(suite + r'-[a-f0-9]{32}', build.parent.name)
               and build.name == name, 'Unexpected game comparison ' + name)
         expected = build.parent

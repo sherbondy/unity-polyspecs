@@ -4,7 +4,7 @@ function polyPlayables(M,S){
     const P='Playables.',A='Animations.',play=P+'Playable',output=P+'PlayableOutput',graph=P+'PlayableGraph',
         script=P+'ScriptPlayable`1',scriptOut=P+'ScriptPlayableOutput',animOut=A+'AnimationPlayableOutput';
     const graphs=new Set(),retiring=new Set(),behaviours=S.doc.types?.$playables||{};
-    const handles=type=>type.startsWith(P)||type.startsWith(A)&&(type.endsWith('Playable')||type===animOut);
+    const handles=type=>type.startsWith(P)||type.startsWith(A)&&(type.endsWith('Playable')||type===animOut)||!!audio?.handles(type);
     const fail=message=>{throw S.exception('Playables: '+message)};
     const limit=(n,max=4096)=>Number.isInteger(n)&&n>=0&&n<=max?n:fail('invalid port count '+n);
     const port=(list,k)=>Number.isInteger(k)&&k>=0&&k<list.length?k:fail('port '+k+' outside '+list.length);
@@ -27,6 +27,7 @@ function polyPlayables(M,S){
     const destination=h=>requireHandle(h,'output');
     const ref=(tag,props)=>({id:++serial,kind:tag,valid:true,...props});
     const roots=g=>Array.from(g.nodes).filter(n=>!n.targets.some(Boolean));
+    const audio=S.doc.voices?.playables?polyAudioPlayables(M,S,{handle,graphOf,playable,destination,node,seek,finite,fail}):null;
     // An Animator has an implicit controller playable. Its lifetime and
     // clock belong to the Animator, outside the manually scheduled graphs.
     function bindController(c){
@@ -84,7 +85,7 @@ function polyPlayables(M,S){
     }
     function outlet(g,type,name,target){
         if(g.outputs.size>=4096)fail('output limit exceeded');
-        const o=ref('output',{g,type,name:name||'',target,source:null,port:0,weight:1,user:null,reference:null});
+        const o=ref('output',{g,type,name:name||'',target,source:null,port:0,weight:1,user:null,reference:null,receivers:[]});
         g.outputs.add(o);
         return o;
     }
@@ -134,6 +135,7 @@ function polyPlayables(M,S){
     }
     function release(o){
         if(!o.valid)return;
+        audio?.release(o);
         o.g.outputs.delete(o);o.valid=false;o.source=null;
         if(o.type===animOut)o.binding=null;
     }
@@ -144,6 +146,7 @@ function polyPlayables(M,S){
     function remove(n,tree=false){
         if(!n.valid||n.removing)return;
         n.removing=true;
+        audio?.release(n);
         const children=tree?n.inputs.filter(Boolean).map(e=>e.src):[];
         for(let i=0;i<n.inputs.length;i++)disconnect(n,i);
         resize(n,0,true);resize(n,0,false);
@@ -170,6 +173,7 @@ function polyPlayables(M,S){
     }
     function destroy(g){
         if(!g.valid)return;
+        audio?.stop(g);
         g.valid=false;g.playing=false;
         graphs.delete(g);retiring.add(g);
     }
@@ -205,8 +209,11 @@ function polyPlayables(M,S){
             const playing=live&&n.state===1,speed=parentSpeed*n.speed,seeking=n.seek;
             if(playing){
                 if(!n.seek){
-                    n.previous=n.time;n.time+=dt*speed;
-                    if(n.time>=n.duration){n.time=n.duration;completed.push(n)}
+                    if(n.type===audio?.clip)audio.advance(n,dt*speed);
+                    else{
+                        n.previous=n.time;n.time+=dt*speed;
+                        if(n.time>=n.duration){n.time=n.duration;completed.push(n)}
+                    }
                 }
                 n.seek=false;
             }
@@ -237,6 +244,15 @@ function polyPlayables(M,S){
                 callback(n,'ProcessFrame',{...frame,evaluationType:1},o.user);
             for(const o of outputs)if(o.valid&&o.source&&o.type===animOut&&g.valid)
                 S.clipPlayer.evaluate(o);
+            if(audio){
+                for(const o of outputs)if(o.valid&&o.type===audio.output)audio.evaluate(o,manual);
+                for(const n of visited)if(n.type===audio.clip){n.restart=false;n.timelineStep=false}
+            }
+            if(g.queued?.length){
+                const batch=g.queued;
+                g.queued=null;
+                for(const item of batch)if(g.valid)send(...item);
+            }
             // IsDone changes after the callbacks for the boundary frame.
             for(const n of completed)if(n.valid&&n.time>=n.duration)n.done=true;
         }finally{g.evaluating=false}
@@ -261,7 +277,7 @@ function polyPlayables(M,S){
         switch(op){
             case 'Destroy':return destroy(g);
             case 'Play':g.playing=true;g.stopping=false;return;
-            case 'Stop':g.stopping=g.playing||g.stopping;g.playing=false;return;
+            case 'Stop':audio?.stop(g);g.stopping=g.playing||g.stopping;g.playing=false;return;
             case 'IsPlaying':return g.playing;
             case 'IsDone':return !!g.outputs.size&&Array.from(g.outputs).every(o=>!o.source||o.source.done);
             case 'Evaluate':return g.director?S.directors.advance(g.director,a??0,true):evaluate(g,a??0);
@@ -357,20 +373,51 @@ function polyPlayables(M,S){
         }
         fail('unknown extension '+op);
     }
+    const listener=P+'INotificationReceiver',message=P+'INotification';
+    function deliver(receiver,origin,event,context){
+        if(!receiver||receiver.$dead||receiver.$node?.dead)return;
+        if(receiver.$type==='Timeline.SignalReceiver')return S.directors.react(receiver,event);
+        const id=S.serviceMethod(listener,receiver,'OnNotify');
+        if(id==null)fail('missing notification receiver');
+        return S.run(id,[receiver,origin,event,context]);
+    }
+    function send(o,origin,event,context){
+        if(!o.valid||!event)return;
+        // Capture one dispatch list. Mutations made from a callback must
+        // not splice an unrelated listener out of this iteration.
+        for(const receiver of o.receivers.slice())deliver(receiver,origin,event,context);
+    }
     function outputExtension(op,args){
         const [h,a,b]=args;
         if(op==='IsOutputNull')return raw(h)===null;
         if(op==='IsOutputValid')return !!raw(h)?.valid;
         const o=destination(h);
         switch(op){
+            case 'AddNotificationReceiver':
+                if(!a)fail('null receiver');
+                if(!o.receivers.includes(a))o.receivers.push(a);
+                return;
+            case 'GetNotificationReceivers':return o.receivers.slice();
+            case 'RemoveNotificationReceiver':{
+                const i=o.receivers.indexOf(a);
+                if(i>=0)o.receivers.splice(i,1);
+                return;
+            }
+            case 'PushNotification':{
+                if(!b)fail('null notification');
+                const q=o.g.queued||(o.g.queued=[]);
+                if(q.length>=65536)fail('too many pending notifications');
+                q.push([o,a,b,args[3]??null]);
+                return;
+            }
             case 'SetReferenceObject':o.reference=a;return;
             case 'GetReferenceObject':return o.reference;
             case 'SetUserData':o.user=a;return;
             case 'GetUserData':return o.user;
             case 'SetSourcePlayable':
-                if(!raw(a)){o.source=null;return}
+                if(!raw(a)){audio?.release(o);o.source=null;return}
                 if(playable(a).g!==o.g)fail('different graphs');
-                if(o.source!==raw(a))o.binding=null;
+                if(o.source!==raw(a)){audio?.release(o);o.binding=null}
                 o.source=raw(a);o.port=b??0;return;
             case 'GetSourcePlayable':return handle(play,o.source);
             case 'GetSourceInputPort':case 'GetSourceOutputPort':return o.port;
@@ -382,6 +429,11 @@ function polyPlayables(M,S){
     }
     function call(type,name,x,args,generic){
         const [a,b,c]=args;
+        if(type===listener)return deliver(x,a,b,c);
+        if(type===message){
+            if(x.$type==='Timeline.SignalEmitter')return {$type:'PropertyName',$struct:true,name:x.asset?.name||''};
+            return S.run(S.serviceMethod(message,x,name),[x]);
+        }
         if(type===graph)return graphCall(name,x,args,generic);
         if(type===P+'PlayableExtensions')return extension(name,args);
         if(type===P+'PlayableOutputExtensions')return outputExtension(name,args);
@@ -392,7 +444,7 @@ function polyPlayables(M,S){
             if(name==='Clone')return clone(x);
             return;
         }
-        const isOutput=type===output||type===scriptOut||type===animOut;
+        const isOutput=type===output||type===scriptOut||type===animOut||type===audio?.output;
         switch(name){
             case 'get_Null':return handle(type);
             case 'GetHandle':return handle(isOutput?output+'Handle':play+'Handle',raw(x));
@@ -407,6 +459,7 @@ function polyPlayables(M,S){
                 return handle(type,n);
             }
             case 'Create':{
+                if(!isOutput&&audio?.handles(type))return audio.call(type,name,x,args);
                 const g=graphOf(a);
                 if(isOutput)return handle(type,outlet(g,type,b,c));
                 if(type===play)return handle(type,node(g,type,b));
@@ -435,7 +488,11 @@ function polyPlayables(M,S){
             case 'IsPlayableOutputOfType':return raw(x)?.type===generic;
             case 'GetBehaviour':return playable(x).instance;
             case 'GetTarget':return destination(x).target;
-            case 'SetTarget':{const o=destination(x);if(o.target!==a)o.binding=null;o.target=a;return}
+            case 'SetTarget':{const o=destination(x);if(o.target!==a){audio?.release(o);o.binding=null}o.target=a;return}
+            case 'GetClip':case 'SetClip':case 'GetLooped':case 'SetLooped':case 'GetStartDelay':case 'GetPauseDelay':
+            case 'Seek':case 'IsChannelPlaying':case 'GetEvaluateOnSeek':case 'SetEvaluateOnSeek':
+                if(audio?.handles(type))return audio.call(type,name,x,args);
+                break;
             case 'GetAnimationClip':return playable(x).clip;
             case 'SetApplyFootIK':playable(x).foot=!!a;return;
             case 'GetApplyFootIK':return playable(x).foot;
@@ -466,5 +523,5 @@ function polyPlayables(M,S){
             for(const o of g.outputs)if(o.valid&&o.type===animOut&&o.target===animator)return true;
         return false;
     }
-    return {bound,handles,call,tick,flush,bindController,unbindController,createGraph,node,outlet,handle,raw,connect,seek,destroy,evaluate,stopCallbacks};
+    return {audio,send,bound,handles,call,tick,flush,bindController,unbindController,createGraph,node,outlet,handle,raw,connect,seek,destroy,evaluate,stopCallbacks};
 }

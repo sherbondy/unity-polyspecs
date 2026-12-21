@@ -50,6 +50,42 @@ public sealed class HarborFade : MonoBehaviour
 
 PS193 identifies the one scalar Range property that can change during play, when available. Stay within its declared limits. Rebuild to change the other inputs. The [three-step check](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/GradeDial.cs) uses 0.21, 0.82 and 1.0.
 
+## Compare camera passes
+
+Choose a frame and select a tile to inspect the recorded pixels. The two strips show Unity 6.7 and the signed Lens in Simulator. Each tile uses a center sample. In the depth test the area above each tile also shows a sample outside the object.
+
+### Highlight an object behind a wall
+
+1. Create a wall with an opaque green material. Put an opaque blue cube on a separate **Target** layer. Keep both layers in the game camera’s culling mask.
+2. In the active Universal Renderer Data asset, choose **Add Renderer Feature / Render Objects**. Set the event to **After Rendering Opaques**, the queue to **Opaque** and the layer mask to **Target**.
+3. Set the override mode to **Material**. Assign a red unlit material and use pass 0. Enable **Depth**, turn off **Write Depth** and choose **Greater**.
+4. Move the cube behind the wall and back in front. The hidden silhouette should turn red. The visible face should stay blue. Choose **Equal** and watch which surface the second draw can reach.
+
+See [Unity’s Render Objects settings](https://docs.unity3d.com/6000.7/Documentation/Manual/urp/renderer-features/renderer-feature-render-objects.html). The [depth trial](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/OcclusionTrial.cs) puts nine tiles on separate layers and [records all nine comparisons](../Validation/simulator/occlusion.json). Check transparent sorting, stencil and any camera override separately. A script that changes the depth function at runtime needs more material variants than an authored list.
+
+### Drive a full-screen effect from C#
+
+Choose **Add Renderer Feature / Full Screen Pass Renderer Feature**. Set the injection point to **After Rendering Post Processing**. Use **Fetch Color Buffer**, leave additional requirements empty and keep the depth and stencil attachment off. Assign a material that samples the blit source, for example URP’s **Fullscreen Invert Colors** graph. Give your script the same material asset as the pass.
+
+```csharp
+using UnityEngine;
+
+public sealed class ImpactFlash : MonoBehaviour
+{
+    [SerializeField] Material effect;
+    static readonly int Intensity = Shader.PropertyToID("_Intensity");
+
+    public void SetStrength(float value)
+    {
+        effect.SetFloat(Intensity, Mathf.Clamp01(value));
+    }
+}
+```
+
+Call `SetStrength(0.25f)` from your damage response, then return to zero. Set the value before the camera renders. The [color trial](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/InversionTrial.cs) uses the Shader Graph shipped with URP 17.7 and [records five frames](../Validation/simulator/inversion.json). Set the viewer to **Full Screen Pass** to compare them.
+
+PolySpecs measures the selected pass in Unity. **PS193** lists the scalar and range you can animate, if available. A pass with fixed inputs needs a rebuild after material changes. Reading time, other camera buffers or an additional texture can prevent export. Use a camera color target and review the [color model](#map-a-color-shader) and [Unity’s injection points](https://docs.unity3d.com/6000.7/Documentation/Manual/urp/renderer-features/renderer-feature-full-screen-pass.html). Check the effect with your other passes enabled.
+
 ## Adapt a custom pass
 
 PolySpecs inspects each camera’s active renderer during standalone export. [BuildReport.rendererFeatures](https://polyspecs.dev/api/buildreport/#rendererFeatures) lists the feature scripts, disabled entries and omitted pipeline effects. Check the camera’s renderer override and active quality level if a feature is missing.
@@ -119,6 +155,6 @@ The spatial viewer, stacked cameras and transparent objects can differ from URP.
 - Use one single-sample 2D color attachment, mip zero and a full-image copy. Budget for the [target limits](Cameras.md#budget-a-render-target), including extra views for persistent copies. Keep each camera within 64 queued passes, 128 graph operations and 64 graph texture handles including camera resources.
 - Treat custom pass ordering as an approximation around the Lens draw. Graph callbacks run in recorded order. Pass culling, native render-pass merging, independent attachment loads, arbitrary depth or stencil access, deferred rendering and Render Graph compute passes need adaptation. For standalone dispatch outside those passes see [compute shaders](GPU.md).
 - [PS191](https://polyspecs.dev/diagnostics/#PS191) indicates a renderer or callback mismatch. [PS192](https://polyspecs.dev/diagnostics/#PS192) identifies a feature script that cannot be translated. [PS193](https://polyspecs.dev/diagnostics/#PS193) describes the captured material. [PS194](https://polyspecs.dev/diagnostics/#PS194) blocks an incompatible color transform.
-- Blur, temporal effects, time-dependent shaders, arbitrary HLSL and HDR output need a separate implementation. For a simple background and foreground, try [PolyImagePass](Cameras.md#map-one-image-pass).
+- Large or adaptive blurs, temporal effects, time-dependent shaders, arbitrary HLSL and HDR output need a separate implementation. For a simple background and foreground, try [PolyImagePass](Cameras.md#map-one-image-pass).
 
 See the [validation procedure](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#urp-renderer-features) and [supported features](Compatibility.md#rendering-and-cameras).

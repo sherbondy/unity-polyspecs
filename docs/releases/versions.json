@@ -306,9 +306,14 @@
   },
   "0.62.0": {
     "title": "2D contacts, tilemap games and Unity design patterns",
-    "source": "891080562eb7fd983e9e0d1e5639caf1703b14c2"
+    "source": "891080562eb7fd983e9e0d1e5639caf1703b14c2",
+    "archive": "4904295a2f31aa858f262d753720d36298a3ead3"
   },
   "0.63.0": {
-    "title": "Match 3, tracked hands and Unity Mathematics"
+    "title": "Match 3, tracked hands and Unity Mathematics",
+    "source": "4904295a2f31aa858f262d753720d36298a3ead3"
+  },
+  "0.64.0": {
+    "title": "URP renderer features, Timeline, lighting and navigation"
   }
 }

@@ -5,7 +5,7 @@ function polyRendererFeatures(M,S){
     const U='Rendering.Universal.',R='Rendering.',G='Rendering.RenderGraphModule.';
     const idType=R+'RenderTargetIdentifier',handleType=R+'RTHandle';
     const known=new Set(['ScriptableRenderer','ScriptableRenderPass','ScriptableRendererFeature','CameraData',
-        'RenderingData','RenderingUtils','ShaderTagId','RTHandle','RTHandles','CoreUtils','Blitter','ProfilingSampler',
+        'RenderingData','RenderingUtils','TextureXR','ShaderTagId','RTHandle','RTHandles','RTHandleSystem','RTHandleAllocInfo','RTHandleProperties','CoreUtils','Blitter','ProfilingSampler',
         'ProfilingScope','RenderQueueRange','FilteringSettings','DrawingSettings','SortingSettings','RendererList',
         'RenderStateBlock','StencilState','DepthState','RenderTargetBlendState','BlendState','RasterState','StencilStateData',
         'RendererListParams','CommandBufferHelpers','IBaseCommandBuffer','IRasterCommandBuffer','UnsafeCommandBuffer','RasterCommandBuffer','ContextContainer','UniversalCameraData','UniversalRenderingData',
@@ -68,20 +68,75 @@ function polyRendererFeatures(M,S){
     }
     const zero=type=>{
         const k=type.slice(R.length);
+        if(type===R+'RTHandleProperties')return handleProperties();
+        if(type===R+'RTHandleAllocInfo')return allocationInfo(null,false);
         if(Object.prototype.hasOwnProperty.call(stateFields,k))return newState(k,false);
         return {$type:type,$struct:true};
     };
     const fail=msg=>{throw S.exception('URP: '+msg)};
     const renderers=new Map(),frames=[],plans=new Map(),copies=new Map();
     const options=S.doc.featureSets||[];
+    // A script can edit a shared material in Awake, before the first
+    // camera or even the first renderer is created. Index every use now.
+    const screenMaterials=new Map();
+    for(const features of options)for(const config of features){
+        if(config?.screenPass===undefined||config.material?.materialId==null)continue;
+        const id=config.material.materialId;
+        let uses=screenMaterials.get(id);
+        if(!uses)screenMaterials.set(id,uses=[]);
+        uses.push(config);
+    }
     const hook=(o,key)=>S.doc.types?.[o.$type]?.['$'+key];
     function invoke(o,key,...args){
         const id=hook(o,key);
         if(id!==undefined)return S.run(id,[o,...args]);
     }
+    function pipelineFeature(config){
+        if(config.screenPass!==undefined){
+            const material=S.visual.asset(config.material);
+            const range=config.range;
+            if(range)material.values['@'+range.name]??=range.initial;
+            // The material is shared. The measured response and its cache
+            // belong to this pass, as a shader can have several entry points.
+            return {$type:U+'FullScreenPassRendererFeature',config,renderPassEvent:config.event,material,
+                response:{$grade:config.grade,$range:range,values:material.values}};
+        }
+        return {$type:U+'RenderObjects',config,renderPassEvent:config.event,
+            overrideMaterial:config.material?S.visual.asset(config.material):null,
+            overrideShader:config.shader?S.visual.referenceShader(config.shader):null};
+    }
+    function objectPass(p,f){
+        f.graph?.flush();
+        const c=p.config,n=f.camera;
+        const settings=filter(c.transparent?range(2501,5000):range(0,2500),c.layers);
+        const draw={tags:c.tags.map(name=>({name})),overrideMaterial:p.overrideMaterial,overrideShader:p.overrideShader,
+            sortingSettings:{criteria:c.transparent?23:27}};
+        // Cull using the original camera. In URP this happens before a
+        // pass can replace the view/projection for drawing its renderer list.
+        const list=rendererList({cullingResults:f.data.cullResults,drawSettings:draw,
+            filteringSettings:settings,stateBlock:c.state});
+        // Render Objects is always an additional pass, even without a
+        // material override. A repeated draw must not filter the scene.
+        list.commands=true;
+        const state={camera:n,graph:true};
+        if(c.view){
+            const v=c.view,projection=n.projection;
+            const matrix=copy(S.cameras.call('get_worldToCameraMatrix',n,[]));
+            for(let i=0;i<4;i++)matrix['m'+i+'3']+=v.offset[i];
+            state.matrix=matrix;
+            state.project=S.cameras.matrixCall('Perspective',null,[v.fov,f.panel.width/f.panel.height,projection.near,projection.far]);
+            f.passView=v.restore?null:{matrix,project:state.project};
+        }else if(f.passView)Object.assign(state,f.passView);
+        const dst=f.target;
+        f.target=f.panel;
+        try{
+            drawList(list,f.panel,{$graphCommand:true,frame:f,state});
+        }finally{f.target=dst}
+    }
     function initialize(){
         const seen=new Set();
         for(const indices of options)for(const id of indices){
+            if(typeof id!=='number')continue;
             const f=S.assets[id];
             if(!f||seen.has(f))continue;
             seen.add(f);f.$feature=true;
@@ -100,7 +155,7 @@ function polyRendererFeatures(M,S){
         const key=row?'renderer'+row.id:list??-1;
         let obj=renderers.get(key);
         if(!obj){
-            const features=(options[list]||[]).map(id=>S.assets[id]);
+            const features=(options[list]||[]).map(id=>typeof id==='number'?S.assets[id]:pipelineFeature(id));
             obj={$type:U+'ScriptableRenderer',features,waiting:[],contextPools:[]};
             renderers.set(key,obj);
         }
@@ -119,6 +174,12 @@ function polyRendererFeatures(M,S){
         if(queue.length>=64)fail('At most 64 passes per camera');
         if(active?.renderer===owner&&active.sorted)fail('Enqueue passes before camera setup');
         queue.push(pass);
+    }
+    function beginPipeline(){
+        if(!shared.initialized){
+            shared.maximum=M.v2(S.screen.width,Math.max(1,Math.round(S.screen.width/(S.doc.aspect||1.5))));
+            shared.initialized=true;
+        }
     }
     function begin(){
         for(const [id,t] of published){
@@ -160,15 +221,19 @@ function polyRendererFeatures(M,S){
                 msaaSamples:a.msaaSamples,enableRandomWrite:a.enableRandomWrite,useDynamicScale:a.useDynamicScale,
                 clearBuffer:true,clearColor:color(0,0,0,1),disableFallBackToImportedTexture:true});
         }
+        if(typeof a==='number'?d:c){desc.dimension=5;desc.slices=S.xrSlices??1}
         if(Number.isInteger(a)&&Number.isInteger(b))return Object.assign(desc,{width:a,height:b,useDynamicScale:!!c});
         if(a?.x!==undefined&&a?.y!==undefined)return Object.assign(desc,{sizeMode:1,scale:copy(a),useDynamicScale:!!b});
+        if(a&&(a.id!==undefined||a.$delegate||typeof a==='function'))
+            return Object.assign(desc,{sizeMode:2,func:a,useDynamicScale:!!b});
         fail('Use pixel dimensions, scale or a texture descriptor');
     }
     function dimensions(desc){
         if(!desc.sizeMode)return M.v2(desc.width,desc.height);
-        if(desc.sizeMode!==1)fail('Use a fixed size or camera scale');
-        const view=current().view.cameraTargetDescriptor;
-        return M.v2(M.round(view.width*desc.scale.x),M.round(view.height*desc.scale.y));
+        if(desc.sizeMode!==1&&desc.sizeMode!==2)fail('Unknown render graph size mode');
+        const view=frames.length&&current().view.cameraTargetDescriptor;
+        const size=view?M.v2(view.width,view.height):shared.maximum;
+        return handleDimensions({useScaling:true,scaleFactor:desc.scale,scaleFunc:desc.sizeMode===2?desc.func:null},size);
     }
     function graphAttributes(name,x,target,args){
         switch(name){
@@ -183,38 +248,119 @@ function polyRendererFeatures(M,S){
         }
         fail(name);
     }
-    function handleSize(h){
-        return M.v2(h.rt?.width??h.width??0,h.rt?.height??h.height??0);
+    // Each RTHandleSystem tracks the largest allocation separately from the
+    // viewport. Effects can retain references to the same RT across a resize.
+    const poolType=R+'RTHandleSystem',allocType=R+'RTHandleAllocInfo',propsType=R+'RTHandleProperties';
+    function handleProperties(){
+        return {$type:propsType,$struct:true,previousViewportSize:M.v2(),previousRenderTargetSize:M.v2(),
+            currentViewportSize:M.v2(),currentRenderTargetSize:M.v2(),rtHandleScale:q(0,0,0,0)};
     }
-    function handle(t,owner=false,name='',camera=null){
+    function allocationInfo(name,init){
+        return {$type:allocType,$struct:true,slices:+init,format:init?8:0,filterMode:0,
+            wrapModeU:0,wrapModeV:0,wrapModeW:0,dimension:init?2:0,enableRandomWrite:0,
+            useMipMap:0,autoGenerateMips:+init,isShadowMap:0,anisoLevel:+init,mipMapBias:0,
+            msaaSamples:+init,bindTextureMS:0,useDynamicScale:0,useDynamicScaleExplicit:0,
+            memoryless:0,vrUsage:0,enableShadingRate:0,name:init?name:null};
+    }
+    function newPool(){
+        return {$type:poolType,maximum:M.v2(1,1),properties:handleProperties(),automatic:new Set()};
+    }
+    const shared=newPool();
+    function scaled(h,size){
+        if(h.scaleFunc)return copy(S.broadcast(h.scaleFunc,[copy(size)]));
+        if(!h.useScaling)return copy(size);
+        return M.v2(M.round(Math.fround(h.scaleFactor.x*size.x)),M.round(Math.fround(h.scaleFactor.y*size.y)));
+    }
+    function handleDimensions(h,size){
+        const p=scaled(h,size);
+        return M.v2(Math.max(1,p.x),Math.max(1,p.y));
+    }
+    function setReference(pool,width,height,reset=false,shrink=false){
+        width=Math.max(1,width);height=Math.max(1,height);
+        const before=pool.maximum,p=pool.properties,prior=p.currentViewportSize;
+        const base=shrink?M.v2(width,height):before;
+        const maximum=M.v2(Math.max(width,base.x),Math.max(height,base.y));
+        if(reset||width>base.x||height>base.y){
+            const changes=[];
+            for(const h of pool.automatic){
+                const size=handleDimensions(h,maximum);
+                changes.push({t:h.rt,width:size.x,height:size.y});
+            }
+            // Validate every requested target and the combined pool budget
+            // before dropping a single attachment from the previous frame.
+            if(changes.length)S.targets.resizeAll(changes);
+            for(const h of pool.automatic)h.referenceSize=copy(maximum);
+        }
+        pool.maximum=maximum;
+        p.previousViewportSize=prior.x?prior:M.v2(width,height);
+        p.previousRenderTargetSize=prior.x?p.currentRenderTargetSize:copy(maximum);
+        p.currentViewportSize=M.v2(width,height);p.currentRenderTargetSize=copy(maximum);
+        const last=prior.x?base:maximum;
+        p.rtHandleScale=q(width/maximum.x,height/maximum.y,p.previousViewportSize.x/last.x,p.previousViewportSize.y/last.y);
+    }
+    function handle(t,owner=false,name='',camera=null,pool=shared){
         const id=zero(idType);
         if(t)id.texture=t;
         else id.builtin=2;
-        return {$type:handleType,rt:t,name:name||t?.name||'',nameID:id,owner,camera};
+        return {$type:handleType,rt:t,name:name||t?.name||'',nameID:id,owner,camera,pool,
+            externalTexture:null,useScaling:false,referenceSize:M.v2(),scaleFactor:M.v2()};
     }
     function release(h){
         if(!h||h.released||h.camera)return;
+        h.pool?.automatic.delete(h);
         if(h.owner)S.targets.release(h.rt,true);
-        copies.delete(h.rt);h.rt=null;h.released=true;
+        copies.delete(h.rt);h.rt=null;h.externalTexture=null;h.released=true;
     }
-    function allocate(d,settings={}){
-        if(d.msaaSamples>1||d.dimension!==2||d.enableRandomWrite||d.volumeDepth!==1)
+    function allocate(d,settings={},pool=shared){
+        if(d.msaaSamples>1||d.dimension!==2&&d.dimension!==5||d.enableRandomWrite||d.volumeDepth!==1||
+           d.memoryless||d.enableShadingRate||settings.isShadowMap||d.bindMS)
             fail('RTHandles need a single-sample 2D color target');
         const t=S.targets.call('RenderTexture','.ctor',null,[d]);
-        t.name=settings.name||'Pass target';
+        t.name=settings.name??'Pass target';
         t.filter=settings.filterMode??0;t.wrap=settings.wrapMode??1;
+        for(const k of ['wrapModeU','wrapModeV','wrapModeW'])if(settings[k]!==undefined)t['wrap'+k.slice(-1)]=settings[k];
+        t.anisoLevel=settings.anisoLevel??1;t.mipMapBias=settings.mipMapBias??0;
         try{S.targets.create(t)}catch(e){S.targets.release(t,true);throw e}
-        return handle(t,true,t.name);
+        const h=handle(t,true,t.name,null,pool);
+        h.referenceSize=M.v2(t.width,t.height);
+        if(settings.scaleFactor||settings.scaleFunc){
+            h.useScaling=true;
+            h.scaleFactor=copy(settings.scaleFactor)||M.v2();
+            h.scaleFunc=settings.scaleFunc;
+            pool.automatic.add(h);
+        }
+        return h;
     }
     const unpack=(names,args)=>Object.fromEntries((names||'').split(' ').map((n,i)=>[n,S.get(args[i])]));
+    function allocation(pool,o,args){
+        const provided=args.map(S.get).find(p=>p?.$type==='RenderTextureDescriptor');
+        const d=provided?copy(provided):S.targets.descriptor([o.width,o.height,0,o.depthBufferBits??0]);
+        if(o.info)Object.assign(o,o.info);
+        if(o.scaleFactor||o.scaleFunc){
+            const size=handleDimensions({...o,useScaling:true},pool.maximum);
+            d.width=size.x;d.height=size.y;
+        }
+        if(!provided){
+            const format=o.colorFormat??o.format;
+            if(format)S.targets.call('RenderTextureDescriptor','set_graphicsFormat',d,[format]);
+            for(const k of ['enableRandomWrite','msaaSamples','dimension','useMipMap','autoGenerateMips','useDynamicScale',
+                'useDynamicScaleExplicit','memoryless','enableShadingRate','vrUsage'])if(o[k]!==undefined)d[k]=o[k];
+            if(o.slices!==undefined)d.volumeDepth=o.slices;
+            if(o.bindTextureMS!==undefined)d.bindMS=o.bindTextureMS;
+        }
+        return d;
+    }
     function reallocate(args,names){
         const old=S.get(args[0]),o=unpack(names,args);
-        const d=args.map(S.get).find(a=>a?.$type==='RenderTextureDescriptor');
-        if(!d||o.scaleFactor||o.scaleFunc)fail('Use a fixed-size RTHandle descriptor');
-        const t=old?.rt;
-        if(t&&t.created&&t.filter===(o.filterMode??0)&&t.wrap===(o.wrapMode??1)&&
+        const d=allocation(shared,o,args),t=old?.rt;
+        const sameScaling=old&&!!(o.scaleFunc||o.scaleFactor)===!!old.useScaling&&!!o.scaleFunc===!!old.scaleFunc&&
+            (!o.scaleFactor||old.scaleFactor.x===o.scaleFactor.x&&old.scaleFactor.y===o.scaleFactor.y);
+        if(t&&t.created&&sameScaling&&t.filter===(o.filterMode??0)&&t.wrap===(o.wrapMode??1)&&
             t.width===d.width&&t.height===d.height&&t.graphicsFormat===d.graphicsFormat&&
             t.depth===d.depthBufferBits&&t.antiAliasing===d.msaaSamples&&!!t.useMipMap===!!d.useMipMap&&
+            !!t.enableRandomWrite===!!d.enableRandomWrite&&t.dimension===d.dimension&&t.volumeDepth===d.volumeDepth&&
+            !!t.bindTextureMS===!!d.bindMS&&!!t.useDynamicScale===!!d.useDynamicScale&&
+            t.anisoLevel===(o.anisoLevel??1)&&t.mipMapBias===(o.mipMapBias??0)&&
             (!o.name||t.name===o.name))return 0;
         release(old);
         S.write(args[0],allocate(d,o));return 1;
@@ -228,6 +374,7 @@ function polyRendererFeatures(M,S){
             if(h.camera&&h.camera!==frame.camera)fail('Stale camera color');
             if(h.rt?.graph&&h.rt.graph!==frame.graph?.graph)fail('Expired graph RTHandle');
             if(h.rt)return h.rt;
+            if(h.externalTexture)return h.externalTexture;
             if(h.camera)return frame.panel;
             if(h.external)return texture(h.nameID,frame);
         }
@@ -288,8 +435,13 @@ function polyRendererFeatures(M,S){
     function active(f){return !f.$dead&&!f.$disposed&&f.m_Active!==false&&f.m_Active!==0}
     function prepare(){
         const f=current(),r=f.renderer;
+        const size=f.view.cameraTargetDescriptor;
+        setReference(shared,size.width,size.height);
         for(const feature of r.features)if(active(feature))invoke(feature,'OnCameraPreCull',r,S.ref(f.data,'cameraData'));
-        for(const feature of r.features)if(active(feature))invoke(feature,'AddRenderPasses',r,f.ref);
+        for(const feature of r.features)if(active(feature)){
+            if(feature.config&&(feature.$type===U+'RenderObjects'||feature.$type===U+'FullScreenPassRendererFeature'))enqueue(r,feature);
+            else invoke(feature,'AddRenderPasses',r,f.ref);
+        }
         f.sorted=true;
         if(S.doc.renderCompatibility)
             for(const feature of r.features)if(active(feature))invoke(feature,'SetupRenderPasses',r,f.ref);
@@ -306,6 +458,12 @@ function polyRendererFeatures(M,S){
     function runPass(p){
         const f=current();
         f.event=p.renderPassEvent;
+        if(p.config&&p.$type===U+'RenderObjects')return objectPass(p,f);
+        if(p.config&&p.$type===U+'FullScreenPassRendererFeature'){
+            f.graph?.flush();
+            p.response.values=p.material.values;
+            return blit(f.panel,f.panel,p.response);
+        }
         if(!S.doc.renderCompatibility){
             if(hook(p,'RecordRenderGraph')!==undefined)invoke(p,'RecordRenderGraph',f.graph.graph,f.graph.container);
             return;
@@ -429,6 +587,11 @@ function polyRendererFeatures(M,S){
             if(field==='color')m.color=color(...value);
             else m.values[field]??=value;
         }
+        const uses=screenMaterials.get(id);
+        if(uses){
+            m.$screenPasses=uses;
+            for(const {range} of uses)if(range)m.values['@'+range.name]??=range.initial;
+        }
         const grade=x.$grade||S.doc.colorPasses?.[id];
         if(!grade)return;
         m.$grade=grade;
@@ -451,11 +614,15 @@ function polyRendererFeatures(M,S){
         return m.$fitted.matrix;
     }
     function colorEdit(x,name,key){
-        if(!x.$grade)return;
         if(name.startsWith('Set')||name.startsWith('set_')||name==='EnableKeyword'||name==='DisableKeyword'||
             name==='CopyPropertiesFromMaterial'||name==='Lerp'){
-            if((name==='SetFloat'||name==='SetInt')&&x.$range&&S.visual.propertyName(key)===x.$range.name)return;
-            fail('Rebuild for this change to the captured color pass. '+(x.$range?'Animate '+x.$range.name+' only.':'Its inputs are fixed.'));
+            const property=name==='SetFloat'||name==='SetInt'?S.visual.propertyName(key):null;
+            const guard=range=>{
+                if(range&&property===range.name)return;
+                fail('Rebuild for this change to the captured color pass. '+(range?'Animate '+range.name+' only.':'Its inputs are fixed.'));
+            };
+            if(x.$grade)guard(x.$range);
+            if(x.$screenPasses)for(const p of x.$screenPasses)guard(p.range);
         }
     }
     // RT handles and materials are mutable. Each graph pass captures its
@@ -489,7 +656,41 @@ function polyRendererFeatures(M,S){
                 mode==='opaque'?[0,1]:mode==='tint'?[0,a]:[0,0]};
         });
     }
+    function drawTriangle(args,context){
+        const [matrix,mat,pass,topology,count,instances=1,block]=args;
+        if(!instances||!count)return;
+        if(matrix?.$type!=='Matrix4x4'||!mat||topology!==0||count!==3||instances!==1)
+            fail('Procedural drawing needs a full-screen triangle or an explicit mesh');
+        const f=frames.length?current():null;
+        const dst=context.graph?f?.target:S.targets.active||f?.target;
+        const slot=S.doc.blitKernels?.[mat.shader?.name]?.input||'_BlitTexture';
+        const source=block&&S.visual.call('MaterialPropertyBlock','GetTexture',block,[slot])||
+            S.visual.call('Material','GetTexture',mat,[slot])||S.visual.shaderValue('GetGlobalTexture',slot);
+        if(!source)fail('Bind '+slot+' before drawing the full-screen triangle');
+        const rect=block&&S.visual.property({overrides:block.values},'_BlitScaleBias')||
+            S.visual.property({material:mat},'_BlitScaleBias');
+        return blit(source,dst,mat,pass,false,{mpb:block,viewport:context.viewport,scaleBias:rect});
+    }
+    function directFilter(a,b,mat,pass,options){
+        if(!S.doc.fullScreenPasses)fail('Rebuild with a direct full-screen pass');
+        const seq=kernelPasses(mat,pass,options);
+        const grade=materialColor(mat);
+        if(mat&&!mat.$copyMaterial&&!grade&&!seq)fail('Use an exported full-screen material');
+        if(!seq&&pass>0)fail('Use a measured shader pass');
+        if(grade&&options?.mpb?.values){
+            for(const n in options.mpb.values)
+                if(n!=='@_BlitTexture'&&n!=='@_BlitScaleBias'&&n!=='@_BlitTexture_TexelSize')
+                    fail('This color transform uses fixed material parameters');
+        }
+        polyFilterSurface(M,S,a,b,grade,seq,options?.viewport,options?.scaleBias);
+    }
     function blit(input,output,mat=null,pass=0,exact=false,options=null){
+        if(!frames.length){
+            const a=input?.$type===handleType?input.rt||input.externalTexture:input;
+            const b=output?.$type===handleType?output.rt:output;
+            if(!mat&&!options?.viewport&&!options?.scaleBias)return S.targets.blit(a,b,undefined,undefined,exact);
+            return directFilter(a,b,mat,pass,options);
+        }
         const f=current(),a=texture(input,f),b=texture(output,f);
         const seq=kernelPasses(mat,pass,options);
         if(!seq&&pass>0)fail('Use a measured shader pass');
@@ -500,6 +701,9 @@ function polyRendererFeatures(M,S){
         if(exact&&(a.width!==b.width||a.height!==b.height))fail('CopyPass requires equal dimensions');
         const plan=f.plans.get(a)||copies.get(a);
         if(plan){
+            const rect=options?.scaleBias,clip=options?.viewport;
+            if(rect&&(rect.x!==1||rect.y!==1||rect.z||rect.w)||clip&&(clip.x||clip.y||clip.width!==b.width||clip.height!==b.height))
+                fail('Use the whole recorded camera color for a camera pass');
             const data=plan.data;
             // A URP overlay starts with the preceding camera's color.
             // BeforeRenderingOpaques (250) reads it before the overlay
@@ -518,6 +722,9 @@ function polyRendererFeatures(M,S){
             }else if(grade)assign(b,{camera:plan.camera,data:{...data,[tone]:compose(data[tone],grade)}});
             else assign(b,plan);
             return;
+        }
+        if((grade||seq)&&b?.target&&!a?.virtual){
+            f.plans.delete(b);copies.delete(b);return directFilter(a,b,mat,pass,options);
         }
         if(grade||seq)fail('A color transform requires a rendered camera source');
         if(a.virtual||b.virtual||b===f.panel)fail('A camera color needs a recorded view or an explicit target');
@@ -556,7 +763,7 @@ function polyRendererFeatures(M,S){
             return spherical?distance:Math.fround(offset+(distance||lens.far));
         });
         S.write(out,{...zero(R+'ScriptableCullingParameters'),camera,
-            cullingMask:lens.mask>>>0,isOrthographic:!!lens.ortho,cullingMatrix:m,
+            cullingOptions:lens.cullingOptions??(lens.useOcclusionCulling===false?76:78),cullingMask:lens.mask>>>0,isOrthographic:!!lens.ortho,cullingMatrix:m,
             origin:copy(pose.p),shadowDistance:lens.far,maximumVisibleLights:-1,
             planes:S.cameras.geometry('CalculateFrustumPlanes',[m]),cullingPlaneCount:6,
             layerDistances:layers,spherical,forward:axis});
@@ -637,6 +844,7 @@ function polyRendererFeatures(M,S){
                     ['universalforward','universalforwardonly','lightweightforward','srpdefaultunlit'].includes(t)))continue;
                 if(primary&&material.disabled?.has(primary))continue;
                 const state=overrides?.(material,info);
+                if(state?.mask&4&&state.depthState.compareFunction===1)continue;
                 if(state?.mask)commands=true;
                 items.push({node,material,i,state,order});
             }
@@ -879,13 +1087,74 @@ function polyRendererFeatures(M,S){
         fail(name);
     }
     function dispose(x){
+        if(x.$type===poolType){for(const h of x.automatic)release(h);return}
         if(x.$graphBuilder)return x.close();
         if(x.$type===R+'ProfilingScope')return;
         if(x.$feature&&!x.$disposed){x.$disposed=true;invoke(x,'Dispose',1)}
     }
 
+    function queue(buffer,name,args,sig=''){
+        return S.commands.call(R+'CommandBuffer',name,buffer.buffer||buffer,args,'',sig);
+    }
+    function projection(buffer,view,project,includeInverse){
+        const product=(a,b)=>S.values.call('Matrix4x4','op_Multiply',null,[a,b]);
+        const inverse=x=>S.values.call('Matrix4x4','get_inverse',x,[]);
+        const put=(n,m)=>queue(buffer,'SetGlobalMatrix',[n,m]);
+        put('unity_MatrixV',view);put('glstate_matrix_projection',project);
+        put('unity_MatrixVP',product(project,view));
+        if(includeInverse){
+            const v=inverse(view),p=inverse(project);
+            put('unity_MatrixInvV',v);put('unity_MatrixInvP',p);
+            put('unity_MatrixInvVP',product(v,p));
+        }
+    }
+    function keyword(x,k,on,enabled){
+        if(x.$type==='Material'||x.$type==='ComputeShader')
+            return S.call(x.$type,on?'EnableKeyword':'DisableKeyword',x,[k]);
+        if(k?.$type==='ComputeShader'){
+            const local=S.shaderKeys.call(R+'LocalKeyword','.ctor',null,[k,on]);
+            return queue(x,'SetKeyword',[k,local,enabled]);
+        }
+        return queue(x,on?'EnableShaderKeyword':'DisableShaderKeyword',[k]);
+    }
+    function targetCommand(buffer,colorTarget,p){
+        const resolve=t=>t?.$type===handleType?t.nameID:t;
+        let color=resolve(colorTarget),depth=resolve(p.depthBuffer??p.depthStencilBuffer);
+        if(Array.isArray(color)){
+            if(color.length!==1)fail('Use one color attachment for a Lens pass');
+            color=resolve(color[0]);
+        }
+        const mip=p.miplevel??p.mipLevel??0,face=p.cubemapFace??p.cubemapFaceID??-1,slice=p.depthSlice??-1;
+        if(p.colorLoadAction!==undefined||p.loadAction!==undefined){
+            const args=[color,p.colorLoadAction??p.loadAction,p.colorStoreAction??p.storeAction];
+            if(depth)args.push(depth);
+            if(p.depthLoadAction!==undefined)args.push(p.depthLoadAction,p.depthStoreAction);
+            queue(buffer,'SetRenderTarget',args,'RenderTargetIdentifier/RenderBufferLoadAction/RenderBufferStoreAction/'+
+                (depth?'RenderTargetIdentifier/':'')+'RenderBufferLoadAction/RenderBufferStoreAction');
+        }else queue(buffer,'SetRenderTarget',depth?[color,depth,mip,face,slice]:[color,mip,face,slice]);
+        if(colorTarget?.useScaling){
+            const viewport=colorTarget.pool.properties.currentViewportSize;
+            const size=handleDimensions(colorTarget,viewport);
+            queue(buffer,'SetViewport',[{x:0,y:0,width:size.x,height:size.y}]);
+        }
+    }
+    function fullScreen(buffer,material,o){
+        if(o.colorBuffer||o.colorBuffers)targetCommand(buffer,o.colorBuffer||o.colorBuffers,o);
+        const identity=S.values.call('Matrix4x4','get_identity',null,[]);
+        return queue(buffer,'DrawProcedural',[identity,material,o.shaderPassId??0,0,3,1,o.properties]);
+    }
+
     function call(type,name,target,args,generic,param,extra){
         const x=S.get(target),[a,b,c,d,e]=args,key=name.slice(4);
+        if(type===R+'TextureXR'){
+            // Both Metal and Vulkan expand URP's XR sampler macros to
+            // array textures even for a single game camera.
+            if(name==='set_maxViews'){S.xrSlices=a;return}
+            if(name==='get_slices')return S.xrSlices??1;
+            if(name==='get_useTexArray')return 1;
+            if(name==='get_dimension')return 5;
+            fail(name);
+        }
         if(type===U+'StencilStateData')return set(target,{$type:type,overrideStencilState:0,stencilReference:0,
             stencilCompareFunction:8,passOperation:0,failOperation:0,zFailOperation:0});
         if(Object.prototype.hasOwnProperty.call(stateFields,type.slice(R.length)))
@@ -918,39 +1187,58 @@ function polyRendererFeatures(M,S){
         }
         if(type===U+'CameraData'||type===U+'UniversalCameraData')return viewCall(name,x,args,extra);
         if(type===U+'RenderingUtils'){
+            if(name==='SetViewAndProjectionMatrices')return projection(a,b,c,d);
             if(name==='SupportsRenderTextureFormat')
                 return S.formats?S.formats.system(name,[a],'RenderTextureFormat'):S.host.device(name,a);
             if(name==='CreateDrawingSettings')return drawing(a,args.at(-1));
             return reallocate(args,extra);
         }
+        if(type===allocType){
+            if(name==='.ctor')return set(target,allocationInfo(a??'',true));
+            return attribute(name,x,args);
+        }
         if(type===handleType){
             if(name==='Release')return release(x);
             if(name==='op_Implicit'){
                 if(!a||a.released)return generic===idType?zero(idType):null;
-                return generic===idType?copy(a.nameID):a.rt;
+                if(generic===idType)return copy(a.nameID);
+                return a.rt||(generic==='Texture'?a.externalTexture:null);
             }
-            if(name==='get_useScaling')return 0;
-            if(name==='GetScaledSize'&&a)return copy(a);
-            if(name==='GetScaledSize'||name==='get_referenceSize')return handleSize(x);
-            if(name==='get_isMSAAEnabled')return +(x.rt?.antiAliasing>1);
-            if(name==='get_rtHandleProperties')return {...zero(R+'RTHandleProperties'),rtHandleScale:q(1,1,1,1)};
+            if(name==='GetScaledSize')return scaled(x,S.get(a)||x.referenceSize);
+            if(name==='get_isMSAAEnabled')return +(x.owner&&x.rt?.antiAliasing>1);
+            if(name==='get_rtHandleProperties')return copy(x.custom||x.pool?.properties||shared.properties);
+            if(name==='SetCustomHandleProperties'){x.custom=copy(S.get(a));return}
+            if(name==='ClearCustomHandleProperties'){x.custom=null;return}
             return attribute(name,x,args);
         }
-        if(type===R+'RTHandles'){
+        if(type===R+'RTHandles'||type===poolType){
+            if(name==='.ctor')return newPool();
+            const pool=type===poolType?x:shared;
+            if(name==='Dispose')return dispose(pool);
             if(name==='Release')return release(a);
+            if(name==='GetMaxWidth'||name==='get_maxWidth')return pool.maximum.x;
+            if(name==='GetMaxHeight'||name==='get_maxHeight')return pool.maximum.y;
+            if(name==='get_rtHandleProperties')return copy(pool.properties);
+            if(name==='Initialize'){
+                if(pool.automatic.size)fail('Release automatic handles before reinitializing');
+                pool.maximum=M.v2(a,b);pool.initialized=true;return;
+            }
+            if(name==='ResetReferenceSize')return setReference(pool,a,b,true,true);
+            if(name==='SetReferenceSize')return setReference(pool,a,b,c);
+            if(name==='CalculateRatioAgainstMaxSize')return M.v2(a/pool.maximum.x,b/pool.maximum.y);
             const o=unpack(extra,args);
-            if(a?.target)return handle(a,!!o.transferOwnership,o.name);
+            if(name==='CalculateDimensions')return handleDimensions({...o,useScaling:true},pool.maximum);
+            if(name!=='Alloc')fail(name);
+            if(param==='Texture'||!a?.target&&['Texture2D','Texture3D','Cubemap'].includes(a?.$type)){
+                if(!a)fail('Missing external texture');
+                return {...handle(a,false,a.name,null,pool),rt:null,externalTexture:a};
+            }
+            if(a?.target)return handle(a,!!o.transferOwnership,o.name,null,pool);
             // A RenderTargetIdentifier is a late-bound reference. Renderer
             // features often allocate it in Create before any camera exists.
             // Unity leaves rt null even for identifiers wrapping a native RT.
-            if(a?.$type===idType)return {...handle(null,false,o.name),nameID:copy(a),external:true};
-            const desc=args.map(S.get).find(p=>p?.$type==='RenderTextureDescriptor')||
-                S.targets.descriptor([o.width,o.height,0,o.depthBufferBits??0]);
-            if(o.scaleFactor||o.scaleFunc||o.info)fail('Use a fixed-size RTHandle descriptor');
-            if(o.colorFormat)S.targets.call('RenderTextureDescriptor','set_graphicsFormat',desc,[o.colorFormat]);
-            if(o.enableRandomWrite||o.slices>1||o.msaaSamples>1||o.dimension&&o.dimension!==2)
-                fail('Only a single 2D color attachment is available');
-            return allocate(desc,o);
+            if(a?.$type===idType)return {...handle(null,false,o.name,null,pool),nameID:copy(a),external:true};
+            return allocate(allocation(pool,o,args),o,pool);
         }
         if(type===R+'CoreUtils'){
             if(name==='CreateEngineMaterial'){
@@ -958,12 +1246,12 @@ function polyRendererFeatures(M,S){
                 return shader?S.call('Material','.ctor',null,[shader]):null;
             }
             if(name==='Destroy'){if(a)S.call('Object','Destroy',null,[a]);return}
+            if(name==='SetKeyword')return keyword(a,b,c,d);
             const opts=unpack(extra,args);
-            if(name==='SetRenderTarget'){
-                const target=b?.$type===handleType?b.nameID:b;
-                S.commands.call(R+'CommandBuffer','SetRenderTarget',a,[target]);
-            }
+            if(name==='DrawFullScreen')return fullScreen(a,b,opts);
+            if(name==='SetRenderTarget')targetCommand(a,b,opts);
             const flags=opts.clearFlag??0;
+            if(!flags)return;
             return S.commands.call(R+'CommandBuffer','ClearRenderTarget',a,[!!(flags&2),!!(flags&1),opts.clearColor||color(0,0,0,0)]);
         }
         if(type===R+'Blitter'){
@@ -1030,7 +1318,7 @@ function polyRendererFeatures(M,S){
         if(current().graph)return current().graph.call(type,name,target,args,generic,param,extra);
         fail(type+'.'+name);
     }
-    const api={initialize,byIndex,settings,publish,graphCommand,initColor,colorEdit,handles,zero,call,renderer,begin,open,close,prepare,before,after,
-        output,append,parameters,contextCall,rendererList,drawList,clear,dimensions,graphDescriptor,depthBits,clearCommand,copyCommand,blit,texture,dispose,assign};
+    const api={initialize,byIndex,settings,publish,graphCommand,initColor,colorEdit,handles,zero,call,renderer,begin,beginPipeline,open,close,prepare,before,after,
+        output,append,parameters,contextCall,rendererList,drawList,clear,dimensions,graphDescriptor,depthBits,clearCommand,copyCommand,blit,drawTriangle,texture,dispose,assign};
     return api;
 }

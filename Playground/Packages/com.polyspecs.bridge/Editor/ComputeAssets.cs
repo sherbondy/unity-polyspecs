@@ -328,7 +328,7 @@ namespace PolySpecs.Editor
             }
             if(kernels.Count==0)throw new NotSupportedException("No supported compute kernels in "+shader.name);
             return new JObject{{"name",shader.name},{"kernels",kernels},{"keywords",new JArray(keywords)},
-                {"enabled",new JArray(shader.shaderKeywords)}};
+                {"keywordInfo",AssetCompiler.ShaderKeywords(shader.keywordSpace)},{"enabled",new JArray(shader.shaderKeywords)}};
         }
         static int UnityVersion()
         {

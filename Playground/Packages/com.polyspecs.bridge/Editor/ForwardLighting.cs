@@ -149,6 +149,10 @@ namespace PolySpecs.Editor
                 }
                 if(scripts.ReadsSkybox&&RenderSettings.skybox)
                     value["skybox"]=Reference(RenderSettings.skybox,scene.name+"/RenderSettings.skybox");
+                if(Standalone){
+                    LightmapResources(value,scene.path);
+                    AmbientVolumes(value,scene);
+                }
                 return value;
             }finally{
                 if(restore)UnityEditor.Unsupported.RestoreOverrideLightingSettings();
@@ -163,6 +167,11 @@ namespace PolySpecs.Editor
         {
             if(!live&&!scripts.UsesAmbient&&!(Standalone&&data["hasDisplay"]!=null)&&!(Bundled&&(assets.forward||scripts.UsesFog||previewScenes.Count>0)))return;
             var active=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if(scripts.UsesLightProbes)data["volumeLighting"]=true;
+            if(scripts.UsesLightmaps){
+                data["lightmapAccess"]=true;
+                atlasLighting=true;
+            }
             var first=EnvironmentLights(active,false);
             data["illumination"]=first;
             bool fog=(bool)first["fog"]["enabled"];
@@ -194,6 +203,7 @@ namespace PolySpecs.Editor
                 {"limit",count},{"linear",QualitySettings.activeColorSpace==ColorSpace.Linear},
                 {"linearIntensity",GraphicsSettings.lightsUseLinearIntensity},
                 {"sky",Probe(RenderSettings.ambientProbe,RenderSettings.reflectionIntensity)}};
+            if(atlasLighting)data["forward"]["baked"]=true;
             if(Standalone&&assets.forward&&data["probes"]?["sky"]==null&&
                 (RenderSettings.reflectionIntensity>0||scripts.UsesAmbient)&&
                 (spatialPrograms.Values.Any(p=>p?.forward==true)||nodes.Any(n=>(n["parts"] as JArray)?.Any(p=>

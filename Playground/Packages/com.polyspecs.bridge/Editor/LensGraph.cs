@@ -42,22 +42,45 @@ namespace PolySpecs.Editor
                     .Replace("PositionY: "+(input.Sampler?54:176),"PositionY: "+(-210*(i+1)));
                 extra.Append(text);
             }
+            // The built-in Shadow Sample is evaluated on the receiver.
+            // Keep the shader input separate from material parameters.
+            int nextId=4+shader.inputs.Count;
+            int receiver=-1;
+            if(shader.shadowSample){
+                int id=nextId++;receiver=Level(id);
+                tags.AppendLine("  IsSubGraph"+id+": true");
+                extra.AppendLine("    Node"+id+":");
+                extra.AppendLine("      DependencyIndex: "+id);
+                extra.AppendLine("      LevelID: "+receiver);
+                extra.AppendLine("      NodeCount: 0");
+                extra.AppendLine("      NodeType: 1");
+                extra.AppendLine("      Ports:");
+                extra.AppendLine("        Color:");
+                extra.AppendLine("          ClassType1: COLOR");
+                extra.AppendLine("          IOType: 1");
+                extra.AppendLine("          Variable: [1.0, 1.0, 1.0, 1.0]");
+                extra.AppendLine("      PositionX: -640");
+                extra.AppendLine("      PositionY: "+(-210*(shader.inputs.Count+1)));
+                extra.AppendLine("      TemplateID: node_function_util_sampleshadow");
+                extra.AppendLine("      Title1: Shadow Sample");
+            }
             string Stage(bool vertex)
             {
                 var code=new StringBuilder();
                 var links=new StringBuilder();
-                void Connect(string name,int level,bool sampler)
+                void Connect(string name,int level,bool sampler,string port=null)
                 {
                     code.Append("            input_").Append(sampler?"texture_2d ":"vec4 ").Append(name).AppendLine(";");
                     links.Append("        ").Append(name).AppendLine(":");
                     if(sampler)links.AppendLine("          ClassType2: TEXTURE_OBJECT_2D");
                     links.AppendLine("          Connection0:");
                     links.Append("            NodeLevelID: ").AppendLine(level.ToString());
-                    links.Append("            PortID: ").AppendLine(sampler?"Texture":"Output");
+                    links.Append("            PortID: ").AppendLine(port??(sampler?"Texture":"Output"));
                     if(!sampler)links.AppendLine("          Variable: [0.0, 0.0, 0.0, 0.0]");
                 }
                 if(!vertex)Connect("baseTexture",2,true);
                 Connect("colorInput1",1,false);
+                if(!vertex&&shader.shadowSample)Connect("shadowReceiver",receiver,false,"Color");
                 for(int i=0;i<shader.inputs.Count;i++){
                     var param=shader.inputs[i];
                     if(vertex?param.vertex:param.pixel)Connect(param.slot+"Input",Level(i+4),param.Sampler);
@@ -83,7 +106,7 @@ namespace PolySpecs.Editor
             }
             string final=Range(d,flags);
             if(shader.Vertex.Length>0){
-                int id=shader.inputs.Count+4,level=Level(id);
+                int id=nextId,level=Level(id);
                 extra.Append(NewNode(Stage(true),2,id,level));
                 foreach(var entry in shader.vertexOutputs){
                     string slot="        "+entry.port+":\n";

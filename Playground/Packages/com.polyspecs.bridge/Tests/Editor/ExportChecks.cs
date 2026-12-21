@@ -232,6 +232,15 @@ namespace PolySpecs.Checks.Editor
             Check(0,qt+" from exporter","",1,false);
             Check(1,qt,"",1,false);
             const string analytics="E 15:21:50.290 StudioKit/Analytics/Src/Blizzard/SCATokenProvider.cpp:78 Es::Blizzard::SCATokenProvider::onFinished] Failed to fetch SCA token: Host us-central1-gcp.api.snapchat.com not found";
+            const string closed="E 11:22:12.550 StudioKit/Analytics/Src/Blizzard/SCATokenProvider.cpp:78 Es::Blizzard::SCATokenProvider::onFinished] Failed to fetch SCA token: Connection closed";
+            Check(0,closed,"",2,true);
+            Check(0,closed+"\n"+qt,"",2,true);
+            Check(0,closed,closed,2,false);
+            Check(0,closed,"E 12:28:29.000 Plugin failed",2,false);
+            Check(0,closed+"\n"+fatal,"",1,false);
+            Check(0,closed+" by exporter","",1,false);
+            Check(0,"E 11:22:12.550 LensExporter: Connection closed","",1,false);
+            Check(1,closed,"",1,false);
             Check(0,analytics,"",2,true);
             Check(0,analytics,analytics,2,false);
             Check(0,analytics+"\n"+fatal,"",1,false);

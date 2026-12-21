@@ -206,10 +206,24 @@ function polyVisual(M,S){
             if(dst&&src.material)set(dst,src.material,false);
         }
     }
+    const bound=S.shaderKeys?new Set():null;
+    function unbind(p){
+        const m=p?.material;
+        if(m&&m.users.delete(p)&&!m.users.size)bound?.delete(m);
+    }
+    function globalKeyword(key,enabled){
+        if(enabled)S.shaderKeys?.define(key);
+        if(keywords.has(key)===enabled)return;
+        if(enabled)keywords.add(key);else keywords.delete(key);
+        if(bound)for(const m of bound)if(S.shaderKeys.overrides(m,key)){
+            if(m.lit)ops.features(m);
+            refresh(m);
+        }
+    }
     function release(n){
-        if(n.paint?.material)n.paint.material.users.delete(n.paint);
+        unbind(n.paint);
         if(n.parts)for(const p of n.parts){
-            if(p.material)p.material.users.delete(p);
+            unbind(p);
             if(p.materialId!==undefined&&users[p.materialId])users[p.materialId].delete(p);
         }
     }
@@ -282,7 +296,11 @@ function polyVisual(M,S){
     }
     function set(p,m,instance){
         if(!m)throw Error('Material assignment requires an exported material');
-        if(p.material)p.material.users.delete(p);
+        unbind(p);
+        if(bound&&!m.users.size){
+            bound.add(m);
+            if(m.lit&&ops)ops.features(m);
+        }
         p.instance=!!instance;p.material=m;m.users.add(p);
         apply(p);
         return m;
@@ -362,7 +380,7 @@ function polyVisual(M,S){
         return m;
     }
     function dropPart(p){
-        p.material?.users.delete(p);
+        unbind(p);
         if(p.materialId!==undefined)users[p.materialId]?.delete(p);
     }
     // A logical material may span several 16-bit mesh chunks. Reuse the
@@ -417,7 +435,7 @@ function polyVisual(M,S){
             const m=list[slot];
             p.materialMissing=!m;
             if(m)set(p,m,false);
-            else{p.material?.users.delete(p);p.material=null}
+            else{unbind(p);p.material=null}
         }
     }
     function writeSlot(n,index,key,value){
@@ -522,8 +540,8 @@ function polyVisual(M,S){
         if(type==='Shader'){
             if(name==='Find')return referenceShader(a,true);
             if(name==='get_isSupported')return +(x.supported!==false);
-            if(name==='EnableKeyword'){keywords.add(a);return}
-            if(name==='DisableKeyword'){keywords.delete(a);return}
+            if(name==='EnableKeyword')return globalKeyword(a,true);
+            if(name==='DisableKeyword')return globalKeyword(a,false);
             if(name==='IsKeywordEnabled')return +keywords.has(a);
             if(name.startsWith('SetGlobal')||name.startsWith('GetGlobal'))return shaderValue(name,a,b);
             return propertyId(a);
@@ -605,7 +623,7 @@ function polyVisual(M,S){
             if(name==='set_enableInstancing'){x.instanced=!!a;return}
 
         }
-        if(x.$grade)S.features.colorEdit(x,name,a);
+        if(x.$grade||x.$screenPasses)S.features.colorEdit(x,name,a);
         if(ops&&!block){
             if(name==='get_shader')return x.shader;
             if(name==='get_renderQueue')return x.queue;

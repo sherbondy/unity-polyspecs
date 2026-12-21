@@ -196,16 +196,17 @@ function polyAcoustics(M,S,mixers,groups){
         S.sounds.filters?.listen(ear,origin);
     }
     const point=(z,kind,t,fallback)=>z.distanceCurves?.[kind]?S.curves.evaluate(z.distanceCurves[kind],t):fallback;
-    function sample(c,dt){
-        const z=c.sound;
-        const out=z.output||(z.output={});
+    function sample(c,dt,voice=null){
+        const z=c.sound,owner=voice||z;
+        const out=owner.output||(owner.output={});
         out.pitch=z.pitch*(z.outputAudioMixerGroup?route(z.outputAudioMixerGroup,true):1);
-        out.panStereo=z.panStereo;
+        out.panStereo=clamp(z.panStereo+(voice?.pan||0),-1,1);
+        const blend=voice?.blend||0;
         out.gain=1;out.azimuth=0;out.spatialBlend=0;out.positioned=false;
-        if(z.spatialBlend||z.distanceCurves?.[1]){
+        if(blend||z.spatialBlend||z.distanceCurves?.[1]){
             const pos=S.world(c.$node).p,diff=sub(pos,origin),distance=len(diff),
                 t=z.maxDistance>0?clamp(distance/z.maxDistance):1,
-                b=clamp(point(z,1,t,z.spatialBlend)),spread=clamp(point(z,3,t,z.spread/360));
+                b=clamp(point(z,1,t,z.spatialBlend)+blend),spread=clamp(point(z,3,t,z.spread/360));
             let gain=1;
             if(z.rolloffMode===2)gain=point(z,0,t,1-t*t*(3-2*t));
             else if(distance>z.minDistance){
@@ -235,7 +236,7 @@ function polyAcoustics(M,S,mixers,groups){
             out.listener={x:origin.x,y:origin.y,z:origin.z};out.ear=ear;
         }else{out.position=null;out.listener=null;out.ear=null;out.reverb=z.bypassReverbZones?0:z.reverbZoneMix}
         if(S.sounds.filters)out.distance=out.position?len(sub(out.position,origin)):len(sub(S.world(c.$node).p,origin));
-        out.pitch=clamp(out.pitch,-3,3);
+        out.pitch=clamp(out.pitch*(voice?.rate??1),-3,3);
         return out;
     }
     return {mixer,route,step,sample,listener,remove,custom,assign,reset,capture,load,curve,key};

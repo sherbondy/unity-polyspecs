@@ -65,7 +65,8 @@ namespace PolySpecs.Checks.Editor
         // Build a graph with real serialization boundaries and deliberately
         // unrelated object IDs. No URP package is required by this test.
         static PanelShader Compile(string body="shade = basePigment;",int workflow=1,bool lit=true,
-            bool clear=false,bool external=false,string port="basePigment",bool vertex=false,string input=null,bool frame=false)
+            bool clear=false,bool external=false,string port="basePigment",bool vertex=false,string input=null,bool frame=false,
+            int? direction=0,int firstId=2)
         {
             static object Link(string id)=>new{m_Id=id};
             static object Edge(string from,int a,string to,int b)=>new{
@@ -86,7 +87,7 @@ namespace PolySpecs.Checks.Editor
                     m_Value=new{x=.25,y=.5,z=1.0}},
                 new{m_Type="CustomFunctionNode",m_ObjectId="call",m_SourceType=external?0:1,m_FunctionBody=body,
                     m_FunctionName="doNotInject",m_Slots=new[]{Link("a"),Link("b")}},
-                new{m_Type="Vector3MaterialSlot",m_ObjectId="a",m_Id=2,m_ShaderOutputName=port,m_SlotType=0},
+                new{m_Type="Vector3MaterialSlot",m_ObjectId="a",m_Id=firstId,m_ShaderOutputName=port,m_SlotType=direction},
                 new{m_Type="Vector3MaterialSlot",m_ObjectId="b",m_Id=7,m_ShaderOutputName="shade",m_SlotType=1},
                 new{m_Type="BlockNode",m_ObjectId="output",m_Slots=new[]{Link("pin")},
                     m_Name=vertex?"VertexDescription.Position":"SurfaceDescription.BaseColor"},
@@ -193,6 +194,15 @@ namespace PolySpecs.Checks.Editor
             StringAssert.DoesNotContain("return;",p.Vertex);
             StringAssert.DoesNotContain("psParam0Input",p.Pixel);
             Assert.IsTrue(p.inputs.Single(i=>i.key=="_Pigment").vertex);
+        }
+
+        [TestCase(null,2,"port 1 needs an integer m_SlotType")]
+        [TestCase(2,2,"port 1 must be an input or output")]
+        [TestCase(0,7,"port 2 duplicates id 7")]
+        public void MalformedCustomFunctionIdentifiesThePort(int? direction,int id,string message)
+        {
+            var failure=Assert.Throws<NotSupportedException>(()=>Compile(direction:direction,firstId:id));
+            StringAssert.Contains(message,failure.Message);
         }
 
         [TestCase("if (basePigment.x > 0) { shade=basePigment; }", TestName=nameof(InvalidInlineCodeCannotEnterAGeneratedMaterial)+"(Branch)")]

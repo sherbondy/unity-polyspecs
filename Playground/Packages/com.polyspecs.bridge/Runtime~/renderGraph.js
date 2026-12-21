@@ -61,7 +61,7 @@ function polyRenderGraph(M,S,f,F,pool){
         const {x:width,y:height}=F.dimensions(desc),name=desc.name;
         if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||
             width>16384||height>16384||desc.enableRandomWrite||!desc.format||
-            desc.msaaSamples>1||desc.slices>1||desc.dimension!==2)fail('Use one single-sample 2D color or depth texture');
+            desc.msaaSamples>1||desc.slices!==1||desc.dimension!==2&&desc.dimension!==5)fail('Use one single-sample 2D color or depth texture');
         if(F.depthBits(desc))return add({name,width,height,virtual:true,depth:true,desc:copy(desc),graph});
         const mapping=Object.values(S.doc.targets?.formats||{}).find(row=>row[2]===desc.format||row[1]===desc.format);
         const sRGB=mapping?mapping[2]===desc.format&&mapping[1]!==mapping[2]:desc.format===4;
@@ -72,7 +72,7 @@ function polyRenderGraph(M,S,f,F,pool){
         const t=resolve(texture);
         if(t.desc)return copy(t.desc);
         return {...F.graphDescriptor([t.width,t.height]),format:t.depth===true?(f.view.cameraTargetDescriptor.depthStencilFormat||92):t.graphicsFormat||8,
-            name:t.name||'Color',clearColor:M.color(0,0,0,0),filterMode:t.filter??1,wrapMode:t.wrap??1};
+            name:t.name||'Color',dimension:t.dimension??2,slices:t.volumeDepth??1,clearColor:M.color(0,0,0,0),filterMode:t.filter??1,wrapMode:t.wrap??1};
     }
     function record(fn){
         if(++total>128)fail('Use at most 128 graph passes per camera');

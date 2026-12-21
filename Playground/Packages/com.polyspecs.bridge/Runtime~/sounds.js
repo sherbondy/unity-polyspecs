@@ -89,6 +89,7 @@ function polySounds(M,S,mixers){
         const i=z.voices.indexOf(v);
         if(i<0)return;
         z.voices.splice(i,1);voiceCount--;
+        if(v.route)v.route.retire();
         if(v.release)v.release(natural);
         if(v.clip.generator)S.generators.destroy(v.clip.generator);
         if(S.adapter.audio&&v.started&&v.clip.track)S.adapter.audio(c.$node,v.clip.track,false,v.gain);
@@ -142,7 +143,7 @@ function polySounds(M,S,mixers){
         v.started=true;
         if(S.adapter.audio&&v.clip.track)S.adapter.audio(c.$node,v.clip.track,true,v.gain);
     }
-    function play(c,clip,shot=false,gain=1,delay=0){
+    function play(c,clip,shot=false,gain=1,delay=0,route=null){
         const z=c.sound,generated=!shot&&z.generator;
         if(!clip&&!shot&&!generated&&filters?.generator(c))clip=filters.silence();
         if(!c.$enabled||!S.active(c.$node)||!generated&&(!clip||clip.$dead||clip.$type!=='AudioClip'||!(clip.samples>0)||!(clip.frequency>0)))return false;
@@ -155,11 +156,12 @@ function polySounds(M,S,mixers){
         if(clip.loadState===0)clip.loadState=2;
         const v={clip,shot,gain:Math.max(0,gain),at:now+Math.max(0,delay),wait:Math.max(0,delay),
             duration:null,started:false,paused:false,position:shot?0:z.sample,revision:0};
+        if(route){v.route=route;v.loop=route.loop;v.position=route.position}
         if(!shot)z.main=v;
         z.voices.push(v);voiceCount++;
         if(!v.wait)start(c,v);
         sync(c);
-        return true;
+        return route?v:true;
     }
     function point(clip,p,gain){
         if(!clip)return;
@@ -179,7 +181,7 @@ function polySounds(M,S,mixers){
         for(const c of active){
             const z=c.sound,gain=level(z);
             for(const v of z.voices)if(v.started&&!v.paused&&!pause(z))
-                candidates.push({v,priority:z.priority,weight:v.gain*gain});
+                candidates.push({v,priority:z.priority,weight:v.gain*(v.route?level(z,v.output):gain)});
         }
         candidates.sort((a,b)=>a.priority-b.priority||b.weight-a.weight);
         const picked=new Set(candidates.slice(0,channels).map(row=>row.v));
@@ -214,9 +216,10 @@ function polySounds(M,S,mixers){
                 }
                 start(c,v);
                 const length=v.clip.samples;
-                v.position+=elapsed*v.clip.frequency*pitch;
+                const rate=v.route?(space?space.sample(c,dt,v).pitch:pitch*v.rate):pitch;
+                v.position+=elapsed*v.clip.frequency*rate;
                 if(v.position>=length-1e-7||v.position<0){
-                    if(!v.shot&&(z.loop||v.clip.$silence)){
+                    if(v.route?v.loop:!v.shot&&(z.loop||v.clip.$silence)){
                         v.position=(v.position%length+length)%length;
                         if(length-v.position<1e-7)v.position=0;
                     }else{end(c,v,true);continue}
@@ -227,11 +230,11 @@ function polySounds(M,S,mixers){
         }
         if(space&&(voiceCount>channels||allocated))allocate();
     }
-    function level(z){
+    function level(z,output=z.output){
         if(z.mute)return 0;
         let value=z.volume*(z.ignoreListenerVolume?1:listener.volume);
         const group=z.outputAudioMixerGroup;
-        if(space)return value*(z.output?.gain??1)*space.route(group);
+        if(space)return value*(output?.gain??1)*space.route(group);
         if(group)for(const param of group.route)value*=Math.pow(10,group.audioMixer.values[param]/20);
         return value;
     }
@@ -359,7 +362,7 @@ function polySounds(M,S,mixers){
         }
     }
     function close(){for(const c of active)stop(c);S.generators?.close()}
-    return {close,memory,analysis,space,filters,unload,trim,movie,movieClock,releaseMovie,playing:()=>Array.from(active).some(c=>c.sound.playing&&!pause(c.sound)),clips,groups,attach,snapshot,enable,detach,stop,pause,level,call,tick,releaseClip};
+    return {play,end,close,memory,analysis,space,filters,unload,trim,movie,movieClock,releaseMovie,playing:()=>Array.from(active).some(c=>c.sound.playing&&!pause(c.sound)),clips,groups,attach,snapshot,enable,detach,stop,pause,level,call,tick,releaseClip};
 }
 
 // Output reuse never changes the host-independent voice clock or source
@@ -431,9 +434,9 @@ function polyLensSounds(entry,node,state,tracks,visible){
                 };
             }
             const a=slot.audio;
-            const volume=Math.max(0,Math.min(1,voice.gain*level));
+            const output=voice.output||sound.output;
+            const volume=Math.max(0,Math.min(1,voice.gain*(voice.output?manager.level(sound,output):level)));
             if(slot.volume!==volume)a.volume=slot.volume=volume;
-            const output=sound.output;
             const spatial=output?output.positioned:sound.spatialBlend>=.5;
             if(slot.spatial!==spatial||spatial&&(slot.min!==sound.minDistance||slot.max!==sound.maxDistance)){
                 const sa=a.spatialAudio;
@@ -447,7 +450,7 @@ function polyLensSounds(entry,node,state,tracks,visible){
                     sa.distanceEffect.maxDistance=Math.max(.01,slot.min,slot.max)*state.doc.scale;
                 }
             }
-            const loop=!voice.shot&&(sound.loop||!!voice.clip.$silence);
+            const loop=voice.route?voice.loop:!voice.shot&&(sound.loop||!!voice.clip.$silence);
             if(stream){
                 const frames=stream.pump(slot.stream,slot,voice,output||sound,loop,paused,manager.filters);
                 if(frames)manager.analysis?.add(source,slot.stream,frames,volume);

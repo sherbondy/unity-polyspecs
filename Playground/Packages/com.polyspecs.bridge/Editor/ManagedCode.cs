@@ -254,8 +254,19 @@ namespace PolySpecs.Editor
             if(type.IsPrimitive||type.IsEnum||type.IsAbstract||type.IsPointer||type.IsByRef||type.IsArray||
                 type.ContainsGenericParameters||(!type.IsSerializable&&!type.IsValueType)||typeof(UnityEngine.Object).IsAssignableFrom(type)||
                 typeof(Delegate).IsAssignableFrom(type)||
-                !type.Assembly.GetName().Name.StartsWith("UnityEngine.",StringComparison.Ordinal)||
                 bindings.ContainsKey(TypeKey(type)))return false;
+            // A Unity player package can mix service bindings with plain
+            // serializable records. Keep the service at its native boundary
+            // while compiling the record's methods from the installed player
+            // assembly. Never infer managed storage from an Editor-only
+            // assembly, a handle, or a class that inherits engine state.
+            if(!type.Assembly.GetName().Name.StartsWith("UnityEngine.",StringComparison.Ordinal)){
+                if(!playerModules.Contains(ModuleName(type.Assembly))||!type.IsSerializable||
+                    !type.IsClass||type.BaseType!=typeof(object)||type.IsExplicitLayout||
+                    type.GetMethods(Instance|BindingFlags.Static|BindingFlags.DeclaredOnly).Any(m=>
+                        (m.Attributes&MethodAttributes.PinvokeImpl)!=0||
+                        (m.GetMethodImplementationFlags()&(MethodImplAttributes.InternalCall|MethodImplAttributes.Native))!=0))return false;
+            }
             var fields=type.GetFields(Instance);
             return fields.Length>0&&fields.All(f=>!f.FieldType.IsPointer&&f.FieldType!=typeof(IntPtr)&&
                 f.FieldType!=typeof(UIntPtr)&&(f.IsPublic||f.IsDefined(typeof(SerializeField),true)));

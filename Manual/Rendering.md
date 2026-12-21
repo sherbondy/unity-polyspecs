@@ -102,11 +102,30 @@ Use the indexed overload for one material slot. An indexed block takes precedenc
 
 The [signed test](../Validation/simulator/lit.json) assigns a material to a mesh that started without tangents, switches the `_NORMALMAP` and `_EMISSION` keywords, blends two strengths and restores the shared finish. The first use can build missing tangents from positions and UVs. Author the tangent stream in Unity for curved surfaces, seams and animated meshes. Reassigning shaders can select only a pass included in the package. A custom keyword does not compile new shader code at runtime.
 
+### Choose a shader keyword
+
+Use a keyword from the current shader’s keyword space. For a change to one material, use a local keyword and `material.SetKeyword(keyword, true)`. A global switch affects overridable declarations of the same name. Record a switch in a command buffer when it needs to take effect between draws. It takes effect on execution. When changing shaders, look up the keyword again.
+
+The [signal recording](../Validation/simulator/signal.json) tests two materials and both immediate and queued changes. A keyword can have the right value while the material still looks wrong. Compare the rendered variant with Unity, especially for custom HLSL.
+
+## Check baked lighting
+
+Use a lightmap for an unmoving wall and probes for an actor crossing the room. A simple way to check the split is to bake a warm pool of light near a doorway and leave the far side cool.
+
+1. Give the wall a second UV set and mark it for baked lighting in Unity. Bake the scene, save its lighting data and check the wall in the Unity player. The Lens uses the renderer’s lightmap index and scale and offset to sample the atlas. Combined Directional maps also use the direction texture.
+2. Place probes around the actor’s route at more than one height. On the moving renderer choose **Blend Probes**. Use a probe anchor on the torso if the bounds center is a poor place to sample.
+3. Build the Standalone Lens. Walk the same route. If the wall is lit incorrectly, check the UVs and atlas mapping. If the actor changes abruptly, check the volume enclosed by the probes and the location of the anchor.
+4. Check the texture sizes in the build report. Reduce the baked atlas resolution for distant surfaces before reducing the detail of the whole scene.
+
+A script changing `LightmapSettings.lightmaps` should assign the edited array back. When loading scenes additively, read the renderer’s current index instead of assuming that a slot is permanent. Use [GetInterpolatedProbe](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/LightProbes.GetInterpolatedProbe.html) to check an exact position. After changing probe positions or adding a field, rebuild the cells with `LightProbes.Tetrahedralize()` or wait for the asynchronous rebuild.
+
+The [daylight recording](../Validation/simulator/daylight.json) compares probe interpolation, scene data and table edits. It measures lighting data. Check the final image separately, especially HDR values and seams. **PS491** means scripts can read shadow masks but the forward pass does not combine them with live shadows. **PS492** means the Lens rebuilds the probe cells. Compare areas with flat or evenly spaced probe layouts against Unity. Per-pixel probe volumes and live GI baking need a different lighting setup.
+
 ## Budget for lighting
 
 Point, spot and directional lights support color, intensity, layer masks, local range and cone angles where applicable. Up to four light sources affect a draw. When more are active, the bridge estimates their strength at the object origin. PS107 calls attention to this limit. Split a long object or narrow the light masks if the wrong light wins. A local color-temperature change uses a sampled Unity curve when the project enables it.
 
-Indirect lighting comes from the scene’s [ambient probe](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/RenderSettings-ambientProbe.html). Add [reflection probes](Cameras.md#capture-a-reflection) to give glossy surfaces local detail. Outside the probe volumes, forward-lit surfaces can sample the default reflection. With no explicit sky texture, a standalone build captures a filtered RGBM atlas with up to 64 pixels per face and seven mip levels. Compare bright highlights at different smoothness values. PS452 reports packing and PS465 flags an ambient-only fallback if the capture fails. Baked lightmaps, 3D shadow maps and screen-space effects are separate from this forward lighting pass. Treat additive, multiply and premultiplied blends as approximations. On glasses, check readability against a bright room.
+When a surface has no local baked lighting, it can use the scene’s [ambient probe](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/RenderSettings-ambientProbe.html). Add [reflection probes](Cameras.md#capture-a-reflection) to give glossy surfaces local detail. Outside the probe volumes, forward-lit surfaces can sample the default reflection. With no explicit sky texture, a standalone build captures a filtered RGBM atlas with up to 64 pixels per face and seven mip levels. Compare bright highlights at different smoothness values. PS452 reports packing and PS465 flags an ambient-only fallback if the capture fails. Baked lightmaps, 3D shadow maps and screen-space effects are separate from this forward lighting pass. Treat additive, multiply and premultiplied blends as approximations. On glasses, check readability against a bright room.
 
 For 2D lights and cast shadows, use the [sprite lighting comparison](Panels.md#compare-the-captures). For XR Hands materials, see [wrist fade and fingertip colors](Rig.md#check-the-wrist-fade).
 

@@ -32,6 +32,16 @@ function polyDecode(def,decode,native,compact=false) {
         ix[i/2]=j;
     }
     const result={vertices:compact?output:Array.from(output),indices:ix};
+    if(def.uv1!==undefined){
+        const data=decode(def.uv1);
+        if(data.length!==8*count)throw Error('Bad secondary UV count');
+        const view=new DataView(data.buffer,data.byteOffset,data.byteLength),uv=new Float32Array(count*2);
+        for(let i=0;i<uv.length;i++){
+            uv[i]=view.getFloat32(i*4,true);
+            if(!Number.isFinite(uv[i])||Math.abs(uv[i])>1e8)throw Error('Bad secondary UV');
+        }
+        result.uv1=uv;
+    }
     if(def.color32!==undefined){
         const colors=decode(def.color32);
         if(colors.length!==count*4)throw Error('Invalid mesh color stream');

@@ -6,6 +6,16 @@ namespace PolySpecs.Editor
 {
     internal sealed partial class AssetCompiler
     {
+        internal bool IncludeKeywordSpace;
+        // Index order is part of LocalKeyword equality. Record Unity's
+        // keyword table, including overrides and dynamic branches.
+        internal static JArray ShaderKeywords(LocalKeywordSpace space)
+        {
+            var table=new JArray();
+            foreach(var key in space.keywords)
+                table.Add(new JArray(key.name,(int)key.type,(key.isOverridable?1:0)|(key.isDynamic?2:0)));
+            return table;
+        }
         static readonly string[] ShaderTags={
             "RenderType","Queue","RenderPipeline","PreviewType","IgnoreProjector","DisableBatching",
             "CanUseSpriteAtlas","ForceNoShadowCasting","PerformanceChecks","UniversalMaterialType"
@@ -80,6 +90,7 @@ namespace PolySpecs.Editor
                     {"textures",new JArray(preview.GetTexturePropertyNames())},{"props",properties},
                     {"gi",(int)preview.globalIlluminationFlags}
                 };
+                if(IncludeKeywordSpace)descriptor["keywords"]=ShaderKeywords(shader.keywordSpace);
                 if(subs!=null)descriptor["subshaders"]=subs;
                 catalog[shader.name]=descriptor;
             }finally{UnityEngine.Object.DestroyImmediate(preview);}

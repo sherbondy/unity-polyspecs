@@ -133,7 +133,7 @@ namespace PolySpecs.Editor
         }
         internal readonly string id;
         internal readonly bool lit,batch,linear,mesh,forward;
-        internal bool tangent,colors,specular,transparent,clip,overrideSurface,axes,mainLight,viewDirection;
+        internal bool tangent,colors,specular,transparent,clip,overrideSurface,axes,mainLight,sunRadiance,shadowSample,viewDirection;
         internal int blend,face=2,normalSpace,zwrite,ztest=4;
         internal bool preserve;
         internal readonly List<Input> inputs=new List<Input>();
@@ -157,7 +157,9 @@ namespace PolySpecs.Editor
                 if(colors)info["colors"]=true;
                 if(axes&&!forward)info["axes"]=true;
                 if(viewDirection&&!forward)info["viewDirection"]=true;
+                if(indirect)info["indirect"]=true;
                 if(mainLight)info["mainLight"]=true;
+                if(sunRadiance)info["sunRadiance"]=true;
             }
             return info;
         }
@@ -264,9 +266,9 @@ namespace PolySpecs.Editor
             vertex.Build();fragment.Build();
             if(inputs.Count(i=>i.Sampler)>(mesh?12:8)||inputs.Count>(mesh?64:40))throw Gap("material parameter limit");
         }
-        internal void Finish(JArray styles,int lights=0,bool fog=false,bool probes=false)
+        internal void Finish(JArray styles,int lights=0,bool fog=false,bool probes=false,bool baked=false)
         {
-            if(mesh)fragment.FinishMesh(lights,fog,probes);
+            if(mesh)fragment.FinishMesh(lights,fog,probes,baked);
             else fragment.Finish(styles);
             if(inputs.Count(i=>i.Sampler)>12)throw Gap("material texture limit");
         }
@@ -335,7 +337,7 @@ namespace PolySpecs.Editor
                     return width>=0&&width!=result.width?result.Cast(width):result;
                 }
                 var kind=Kind(pin);
-                if(kind=="UVMaterialSlot")return new Expr("system.getSurfaceUVCoord0()",2);
+                if(kind=="UVMaterialSlot")return Uv((int?)pin["m_Channel"]??0,2);
                 if(kind.StartsWith("Texture2D",StringComparison.Ordinal))
                     return ConstantTexture(pin["m_Texture"]??pin["m_DefaultTexture"]);
                 if(kind=="PositionMaterialSlot")return Position((int?)pin["m_Space"]??0);
@@ -343,7 +345,7 @@ namespace PolySpecs.Editor
                 if(graph.mesh&&kind=="TangentMaterialSlot")return Tangent((int?)pin["m_Space"]??0,false);
                 if(graph.mesh&&kind=="BitangentMaterialSlot")return Tangent((int?)pin["m_Space"]??0,true);
                 if(graph.mesh&&kind=="ViewDirectionMaterialSlot")return View((int?)pin["m_Space"]??2);
-                if(kind=="GradientInputMaterialSlot")return new Expr("",-1,(JObject)pin["m_Gradient"]);
+                if(kind=="GradientInputMaterialSlot")return new Expr("",-1,pin["m_Gradient"] as JObject??pin["m_Value"] as JObject);
                 return SlotValue(pin,Math.Max(1,width));
             }
             Expr SlotValue(JObject pin,int width)
@@ -430,6 +432,7 @@ namespace PolySpecs.Editor
                     return Input(c.parent,c.owner,(int)c.owner["m_PropertyIds"][i]);
                 }
                 var type=Kind(property);
+                if(type=="GradientShaderProperty")return new Expr("",-1,property["m_Value"] as JObject??property);
                 int size=Dimension(type);
                 var key=(string)property["m_OverrideReferenceName"];
                 if(string.IsNullOrEmpty(key))key=(string)property["m_DefaultReferenceName"];

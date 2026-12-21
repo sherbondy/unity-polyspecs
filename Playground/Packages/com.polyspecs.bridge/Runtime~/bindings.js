@@ -1158,6 +1158,11 @@ function polyBindings(M,S) {
                 n.light[field]=field==='useTemperature'?!!a:a;return;
             }
         }
+        if(S.shaderKeys){
+            if(S.shaderKeys.handles(type))return S.shaderKeys.call(type,name,target,args);
+            if((type==='Shader'||type==='Material'||type==='ComputeShader')&&S.shaderKeys.typed(name,a))
+                return S.shaderKeys.select(type,name,x,args);
+        }
         if(S.post&&type.startsWith('Rendering.')&&S.post.handles(type))
             return S.post.call(type,name,x,args,generic,param);
         if(type==='Rendering.RenderPipeline'||type==='Rendering.RenderPipeline+StandardRequest'||
@@ -1213,6 +1218,9 @@ function polyBindings(M,S) {
         if(type.startsWith('System.Collections.')&&!type.endsWith('Exception')||type==='System.Linq.Enumerable')return S.collections.call(type,name,target,args,generic,param,second);
         if(type==='Camera+GateFitParameters')return S.cameras.gate(name,target,args);
         if(type==='Rendering.SphericalHarmonicsL2')return S.harmonics.call(name,target,args);
+        if(type==='LightProbes'||type==='LightmapSettings'&&name.endsWith('_lightProbes'))
+            return S.lightProbes.call(name,x,args,param);
+        if(type==='LightmapSettings'||type==='LightmapData')return S.lightmaps.call(type,name,x,a);
         if(type==='RenderSettings'&&!name.includes('_fog'))
             return S.probes?S.probes.setting(name,a):S.harmonics.setting(name,a);
         if(S.values?.has(type))return S.values.call(type,name,target,args,param);
@@ -1387,7 +1395,12 @@ function polyBindings(M,S) {
             return;
         }
         if(type==='Renderer')switch(name){
-            case 'get_lightmapIndex':return n.lightmapIndex??n.raw.lightmapIndex??-1;
+            case 'get_probeAnchor':{
+                const target=n.probeAnchor===undefined?S.map[n.raw.probeAnchor]:n.probeAnchor;
+                return target&&!target.dead?component(target,'Transform'):null;
+            }
+            case 'set_probeAnchor':n.probeAnchor=a?.$node||null;return;
+            case 'get_lightmapIndex':return S.lightmaps?.index(n)??n.lightmapIndex??n.raw.lightmapIndex??-1;
             case 'get_realtimeLightmapIndex':return n.realtimeLightmapIndex??n.raw.realtimeLightmapIndex??-1;
             case 'set_lightmapIndex':case 'set_realtimeLightmapIndex':{
                 n[name.slice(4)]=a>=0&&a<65535?a:-1;
@@ -2346,6 +2359,7 @@ function polyBindings(M,S) {
                     // Mesh and texture assets own renderer state. Release all
                     // their users before considering ScriptableObject lifetime.
                     if(a.$type==='Sprite'&&S.spriteAssets)return S.spriteAssets.dispose(a);
+                    if(a.$type==='LightProbes')return S.lightProbes.destroy(a,now);
                     if(a.$type==='Mesh'&&a.users)return S.meshes.destroy(a);
                     if(a.$type==='AudioClip'&&(a.$downloaded||a.$runtime))return S.sounds.releaseClip(a);
                     if(a.$type==='Material'||a.$type==='PhysicsMaterial2D'||a.$type==='PhysicsMaterial'){
@@ -2359,6 +2373,7 @@ function polyBindings(M,S) {
                 case 'Instantiate':if(!isAlive(a))throw S.exception('Cannot clone a missing object');
                     if(a.$type==='AnimationClip'&&S.clipPlayer?.edits)return S.clipPlayer.edits.split(a,a.name+'(Clone)',null,null,false,true);
                     if(a.$type==='Sprite'&&S.spriteAssets)return S.spriteAssets.clone(a);
+                    if(a.$type==='LightProbes')return S.lightProbes.duplicate(a);
                     if(a.$type==='Mesh'&&a.users)return S.meshes.clone(a);
                     if(a.$type==='Material'){
                         const m=S.visual.asset(a,true);m.name=a.name+'(Clone)';return m;

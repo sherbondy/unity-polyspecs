@@ -203,7 +203,7 @@ namespace PolySpecs.Editor
             foreach(var program in shaders.ToArray()){
                 try{
                     program.Finish(data["lightStyles"] as JArray,(int?)data["forward"]?["limit"]??0,
-                        data["fog"]!=null,data["probes"]!=null||data["forward"]?["reflectionAtlas"]!=null);
+                        data["fog"]!=null,data["probes"]!=null||data["forward"]?["reflectionAtlas"]!=null,atlasLighting);
                     programs[program.id]=program.Describe();
                 }catch(NotSupportedException error){
                     // The complete set of 2D light textures is only known

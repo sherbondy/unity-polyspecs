@@ -48,7 +48,10 @@ function polyScenes(M,S){
         unstash(scene);
         scene.loaded=true;
         if(mode)S.scenePhysics.open(scene,mode);
-        loaded.push(scene);return scene;
+        loaded.push(scene);
+        S.lightmaps?.append(scene);
+        S.lightProbes?.load(scene);
+        return scene;
     }
     function arrange(scene,remap){
         const ids=scene.entry.rootOrder;
@@ -137,6 +140,8 @@ function polyScenes(M,S){
         for(const n of roots(scene))if(!n.dead&&of(n)===scene)S.dispose(n);
         loaded.splice(loaded.indexOf(scene),1);
         scene.loaded=false;
+        S.lightmaps?.remove(scene);
+        S.lightProbes?.unload(scene);
         S.scenePhysics?.release(scene);
         S.physics?.prune();
         S.addresses?.sceneUnloaded(scene);

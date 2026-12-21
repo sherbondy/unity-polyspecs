@@ -56,7 +56,7 @@ function polyForward(M,settings,vector){
         const range=Math.max(.001,l.range??10);
         const entry={pose,r:t.r,g:t.g,b:t.b,brightness:l.intensity,range:l.range,angle:l.angle,inner:l.inner,
             temperature:l.temperature,useTemperature:l.useTemperature,mode:l.type,mask:l.mask,position,directional,range2:range*range,energy:Math.max(r,g,b),
-            lamp:vector(position.x,position.y,position.z,1),
+            lamp:vector(position.x,position.y,position.z,1),lampColor:directional?vector(r,g,b,1):null,
             power:vector(r,g,b,directional?0:1/(range*range)),cone};
         pool.set(n,entry);
         return entry;
@@ -113,15 +113,38 @@ function polyForward(M,settings,vector){
         if(i!==lamps.length){lamps.length=i;revision++}
         if(pool.size>(state.lamps?.size||0))for(const n of pool.keys())if(n.dead)pool.delete(n);
     }
+    function probe(state,n,item,pass,swap){
+        const local=state.lightProbes?.binding(n);
+        if(swap||item.probe!==probeVersion||item.diffuseLight!==local){
+            for(let i=0;i<sky.length;i++)pass['sky'+i]=local?vector(...local[i]):sky[i];
+            item.diffuseLight=local;
+            item.probe=probeVersion;
+        }
+    }
+    // Bind local indices against the owning scene, including another
+    // loaded scene that is not currently supplying environment lighting.
+    function baked(state,item,pass,n,swap,bind){
+        probe(state,n,item,pass,swap);
+        const maps=state.lightmaps,i=maps?maps.index(n):n.lightmapIndex??n.raw?.lightmapIndex??-1;
+        const st=n.lightmapST||n.raw?.lightmapST;
+        const scene=!maps&&i>=0?state.scenes?.of(n)?.entry:null;
+        const env=scene?.illumination||state.doc.illumination;
+        const data=i<0?null:maps?maps.lookup(i):env?.lightmaps?.[i];
+        const tex=data?.color||null,dir=(maps?maps.directional:env?.directional)&&data?.direction||null;
+        if(!swap&&item.bakedRecord===data&&item.bakedMapping===st&&item.bakedDir===dir)return;
+        item.bakedMapping=st;item.bakedRecord=data;item.bakedDir=dir;
+        pass.bakeST=st?vector(...st):vector(1,1,0,0);
+        pass.bakeInfo=tex?vector(data.factor,data.power,+!!dir,0):zero;
+        const slots=item.detailMaps||(item.detailMaps=Object.create(null));
+        if(swap||slots.bakeTex!==tex){slots.bakeTex=tex;bind(state.doc,tex,item,'bakeTex')}
+        if(swap||slots.bakeDir!==dir){slots.bakeDir=dir;bind(state.doc,dir,item,'bakeDir')}
+    }
     function apply(state,item,pass,n,swap){
         if(fogVersion&&(swap||item.fogVersion!==fogVersion)){
             pass.hazeColor=fogColor;pass.hazePlane=fogPlane;pass.hazeTerms=fogTerms;
             item.fogVersion=fogVersion;
         }
-        if(swap||item.probe!==probeVersion){
-            for(let i=0;i<sky.length;i++)pass['sky'+i]=sky[i];
-            item.probe=probeVersion;
-        }
+        probe(state,n,item,pass,swap);
         axes(item,pass,swap);view(item,pass,swap);
         if(!limit)return;
         const layer=n.layer??n.raw.layer??0;
@@ -155,12 +178,18 @@ function polyForward(M,settings,vector){
             item.axis=transform;
         }
     }
-    function spatial(item,pass,swap,program){
+    function spatial(item,pass,swap,program,n){
         if(program.axes)axes(item,pass,swap);
         if(program.viewDirection)view(item,pass,swap);
+        if(program.sunRadiance&&(swap||item.sun!==sun||item.sunLayer!==n?.layer)){
+            const channel=n?.layer??0;
+            const lit=sun&&(sun.mask==null||(sun.mask&(1<<channel))!==0);
+            pass.sunRadiance=!sun?zero:lit?sun.lampColor:sun.power;
+            item.sun=sun;item.sunLayer=channel;
+        }
         if(program.mainLight&&(swap||item.direction!==direction)){
             pass.sunDirection=direction;item.direction=direction;
         }
     }
-    return {begin,apply,spatial};
+    return {begin,apply,spatial,baked};
 }

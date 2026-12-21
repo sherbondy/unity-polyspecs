@@ -47,7 +47,15 @@ namespace PolySpecs.Editor
         {
             var body=Regex.Replace(text,@"/\*.*?\*/|//[^\r\n]*"," ",RegexOptions.Singleline);
             if(Regex.IsMatch(body,@"\b_BlitTexture\b"))return "_BlitTexture";
-            if(Regex.IsMatch(body,@"\b_MainTex\b")&&Regex.IsMatch(body,@"\b_MainTex_TexelSize\b"))return "_MainTex";
+            // A regular material may have a main texture too. Look for
+            // a blit vertex program or an explicit full-screen pass.
+            if(Regex.IsMatch(body,@"\b_MainTex\b")&&
+                (Regex.IsMatch(body,@"\b_MainTex_TexelSize\b")||
+                 Regex.IsMatch(body,@"#\s*pragma\s+vertex\s+vert_img\b")||
+                 Regex.IsMatch(body,@"\bZTest\s+Always\b",RegexOptions.IgnoreCase)&&
+                 Regex.IsMatch(body,@"\bZWrite\s+Off\b",RegexOptions.IgnoreCase)&&
+                 Regex.IsMatch(body,@"\bCull\s+Off\b",RegexOptions.IgnoreCase)))
+                return "_MainTex";
             return null;
         }
         void BindFilter(Material material,JObject surface,string path,string source)

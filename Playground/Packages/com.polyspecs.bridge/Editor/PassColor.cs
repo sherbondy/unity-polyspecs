@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -12,6 +13,8 @@ namespace PolySpecs.Editor
     internal sealed partial class SceneCompiler
     {
         int inFeature;
+        readonly Dictionary<Material,(JObject surface,string path)> standalonePasses=
+            new Dictionary<Material,(JObject surface,string path)>();
         readonly HashSet<Material> checkedBlits=new HashSet<Material>();
 
         // Export measured coefficients only. Try the inexpensive affine
@@ -29,7 +32,7 @@ namespace PolySpecs.Editor
             var inputSlot=SampleInput(body);
             if(inputSlot==null)return;
             try{
-                if(mat.passCount>1||inputSlot=="_MainTex"){
+                if(mat.passCount>1||inputSlot=="_MainTex"&&body.Contains("_MainTex_TexelSize")){
                     BindFilter(mat,surface,path,body);
                     return;
                 }
@@ -40,15 +43,15 @@ namespace PolySpecs.Editor
                 for(int property=0;property<mat.shader.GetPropertyCount();property++){
                     if(mat.shader.GetPropertyType(property)!=ShaderPropertyType.Texture)continue;
                     var input=mat.shader.GetPropertyName(property);
-                    if(input!="_BlitTexture"&&mat.GetTexture(input))
+                    if(input!=inputSlot&&mat.GetTexture(input))
                         throw new NotSupportedException("Remove the extra texture input "+input+".");
                 }
                 if(!SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat)||
                     !SystemInfo.SupportsTextureFormat(TextureFormat.RGBAFloat))
                     throw new NotSupportedException("Run export on a graphics device with floating-point texture support.");
                 if(checkedBlits.Count>64)throw new NotSupportedException("Use up to 64 renderer feature materials.");
-                var transform=ProbeBlit(mat);
-                var range=PassRange(mat,transform);
+                var transform=ProbeBlit(mat,inputSlot);
+                var range=PassRange(mat,transform,inputSlot);
                 int size=Math.Max(transform.Length,(range?["low"] as JArray)?.Count??0);
                 if(size>20)data["colorWidth"]=Math.Max((int?)data["colorWidth"]??0,size);
                 int id=(int)surface["materialId"];
@@ -68,26 +71,83 @@ namespace PolySpecs.Editor
             }
         }
 
-        // A single Range can animate without another Lens shader. Test the
+        // Full Screen Pass supplies a material and a specific shader pass.
+        JObject ColorFeature(ScriptableObject feature,string path)
+        {
+            var material=ReadMember<Material>(feature,"passMaterial",null);
+            int pass=ReadMember(feature,"passIndex",0);
+            if(!material||pass<0||pass>=material.passCount)return null;
+            if(!material.shader||!material.shader.isSupported)
+                throw new NotSupportedException("Use a supported full-screen shader.");
+            int inputs=Convert.ToInt32(PropertyOrField(feature,"requirements")??0);
+            if((inputs&~4)!=0)
+                throw new NotSupportedException("Full Screen Pass requires camera depth, normals or motion vectors. Only camera color is available here.");
+            var source=AssetDatabase.GetAssetPath(material.shader);
+            string file=FileUtil.GetPhysicalPath(source);
+            bool graph=source.EndsWith(".shadergraph",StringComparison.OrdinalIgnoreCase);
+            if(!File.Exists(file)||new FileInfo(file).Length>2*1024*1024||
+                !graph&&!source.EndsWith(".shader",StringComparison.OrdinalIgnoreCase))
+                throw new NotSupportedException("Use a project shader or a URP Fullscreen Shader Graph.");
+            var body=File.ReadAllText(file);
+            bool fetch=ReadMember(feature,"fetchColorBuffer",true);
+            if(graph&&(!body.Contains("UniversalFullscreenSubTarget")||
+                Regex.IsMatch(body,@"\b(TimeNode|SceneDepthNode|SceneColorNode|CustomFunctionNode|CameraNode|SampleTexture2DNode|SubGraphNode)\b")||
+                Regex.IsMatch(body,@"""m_BufferType""\s*:\s*(?!2\b)\d")))
+                throw new NotSupportedException("Connect a URP Fullscreen Shader Graph to the blit source. Time, scene data and additional texture inputs need a separate pass.");
+            if(!graph&&Regex.IsMatch(body,@"\b(_Time|_SinTime|_CosTime|_CameraDepthTexture|_CameraOpaqueTexture|_CameraNormalsTexture|_WorldSpaceCameraPos|_ScreenSize|_ScreenParams|unity_DeltaTime|_ZBufferParams)\b"))
+                throw new NotSupportedException("The full-screen material uses additional camera, screen or time inputs.");
+            if(!fetch&&(graph&&body.Contains("UniversalSampleBufferNode")||!graph&&body.Contains("_BlitTexture")))
+                throw new NotSupportedException("Enable Fetch Color Buffer to use the blit source.");
+            if(ReadMember(feature,"bindDepthStencilAttachment",false))
+                throw new NotSupportedException("Use a color-only Full Screen Pass. A bound depth or stencil attachment cannot be measured as a color transform.");
+            if(!SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat)||
+                !SystemInfo.SupportsTextureFormat(TextureFormat.RGBAFloat))
+                throw new NotSupportedException("Export with floating-point texture support.");
+            string sourceSlot=fetch?"_BlitTexture":null;
+            var transform=ProbeBlit(material,sourceSlot,pass);
+            var range=PassRange(material,transform,sourceSlot,pass);
+            int size=Math.Max(transform.Length,(range?["low"] as JArray)?.Count??0);
+            if(size>20)data["colorWidth"]=Math.Max((int?)data["colorWidth"]??20,size);
+            data["linearPasses"]=QualitySettings.activeColorSpace==ColorSpace.Linear;
+            data["colorPasses"]??=new JObject();
+            assets.panelMaterials.Add(material);
+            scripts.EnableColorPass();
+            var surface=assets.Surface(material,path);
+            string variation=range==null?"Rebuild after changing the material.":
+                "Animate "+range["name"]+" between "+range["min"]+" and "+range["max"]+".";
+            report.Warn("PS193",path,"Measured Full Screen Pass "+pass+" on "+material.name+". "+variation+
+                " Compare overlay order, transparency and post-processing in Preview.");
+            var result=new JObject{
+                {"screenPass",feature.name},{"pass",pass},{"material",surface},
+                {"event",Convert.ToInt32(PropertyOrField(feature,"injectionPoint")??600)},
+                {"grade",new JArray(transform)}
+            };
+            if(range!=null)result["range"]=range;
+            return result;
+        }
+
+        // A single property can animate without another Lens shader. Test the
         // authored material, both ends and three interior values on distinct
         // input colors. Never change a property on the user's material.
-        static JObject PassRange(Material original,float[] initial)
+        static JObject PassRange(Material original,float[] initial,string slot,int cameraPass=-1)
         {
             var shader=original.shader;
             var probe=new Material(original){hideFlags=HideFlags.HideAndDontSave};
             try{
                 int attempts=0;
                 for(int i=0;i<shader.GetPropertyCount()&&attempts<4;i++){
-                    if(shader.GetPropertyType(i)!=ShaderPropertyType.Range)continue;
+                    var kind=shader.GetPropertyType(i);
+                    if(kind!=ShaderPropertyType.Range&&(cameraPass<0||kind!=ShaderPropertyType.Float))continue;
+                    if(cameraPass>=0&&(shader.GetPropertyFlags(i)&ShaderPropertyFlags.HideInInspector)!=0)continue;
                     var name=shader.GetPropertyName(i);
                     if(name=="_Smoothness"||name=="_Metallic"||name=="_Glossiness"||name=="_GlossMapScale")continue;
-                    var bounds=shader.GetPropertyRangeLimits(i);
+                    var bounds=kind==ShaderPropertyType.Range?shader.GetPropertyRangeLimits(i):new Vector2(0,1);
                     float start=original.GetFloat(name);
                     if(!(bounds.x<bounds.y&&start>=bounds.x&&start<=bounds.y))continue;
                     attempts++;
                     float[] At(float t){
                         probe.SetFloat(name,Mathf.Lerp(bounds.x,bounds.y,t));
-                        return ProbeBlit(probe);
+                        return ProbeBlit(probe,slot,cameraPass);
                     }
                     try{
                         var a=At(0);var b=At(1);var mid=At(.5f);
@@ -127,7 +187,7 @@ namespace PolySpecs.Editor
             }finally{UnityEngine.Object.DestroyImmediate(probe);}
         }
 
-        static float[] ProbeBlit(Material material)
+        static float[] ProbeBlit(Material material,string slot,int cameraPass=-1)
         {
             // Row-major affine rows. The fifth value in each row is its bias.
             var weights=new float[20];
@@ -144,7 +204,7 @@ namespace PolySpecs.Editor
                     colors[i]=width==16&&i<16?new Color(i&1,(i>>1)&1,(i>>2)&1,(i>>3)&1):
                         new Color(Channel(),Channel(),Channel(),Channel());
                 }
-                var read=RunBlit(material,colors,width,height);
+                var read=RunBlitPass(material,colors,width,height,Math.Max(0,cameraPass),slot,cameraPass>=0);
                 if(width==16){
                     for(int row=0;row<4;row++){
                         weights[5*row+4]=read[0][row];
@@ -157,7 +217,7 @@ namespace PolySpecs.Editor
                     for(int j=0;j<4;j++)target+=colors[i][j]*weights[5*row+j];
                     if(float.IsNaN(actual)||float.IsInfinity(actual)||actual<-.002f||actual>1.002f||
                        float.IsNaN(target)||Mathf.Abs(actual-target)>.002f)
-                        return ProbeQuadratic(material);
+                        return ProbeQuadratic(material,slot,cameraPass);
                 }
             }
             return weights;
@@ -166,7 +226,7 @@ namespace PolySpecs.Editor
         // Recover the color response on flat 3x3 swatches. Constant,
         // linear and pair products span a quadratic function of four inputs.
         // Keep the first 20 floats identical to the ordinary scale/bias form.
-        static float[] ProbeQuadratic(Material source)
+        static float[] ProbeQuadratic(Material source,string slot,int cameraPass)
         {
             const int w=16;
             var chart=new Color[w*w];
@@ -188,7 +248,7 @@ namespace PolySpecs.Editor
                 value[a]=value[b]=1;
                 Swatch(value);
             }
-            var image=RunBlit(source,chart,w,w);
+            var image=RunBlitPass(source,chart,w,w,Math.Max(0,cameraPass),slot,cameraPass>=0);
             Color Sample(int id)=>image[addresses[id]];
             var fit=new float[60];
             var black=Sample(0);
@@ -208,10 +268,10 @@ namespace PolySpecs.Editor
             }
             if(fit.Any(x=>!float.IsFinite(x)||Mathf.Abs(x)>16))
                 throw new NotSupportedException("Color response outside the supported range.");
-            if(ValidateResponse(source,fit))return fit;
+            if(ValidateResponse(source,fit,slot,cameraPass))return fit;
             Array.Resize(ref fit,92);
-            ProbeFootprint(source,fit);
-            if(!ValidateResponse(source,fit))
+            ProbeFootprint(source,fit,slot,cameraPass);
+            if(!ValidateResponse(source,fit,slot,cameraPass))
                 throw new NotSupportedException("Use a bounded quadratic color transform with a fixed one-texel neighborhood. Check UVs, clipping, depth and additional texture reads.");
             return fit;
         }
@@ -236,7 +296,7 @@ namespace PolySpecs.Editor
             return new Vector2Int(i%3-1,i/3-1);
         }
 
-        static void ProbeFootprint(Material mat,float[] fit)
+        static void ProbeFootprint(Material mat,float[] fit,string slot,int cameraPass)
         {
             // Vary one channel on one neighbor at a time. With a quadratic
             // response, a symmetric difference recovers its exact directional
@@ -265,7 +325,7 @@ namespace PolySpecs.Editor
                 color[c]+=side==1?delta:-delta;
                 colors[offset+p.x+p.y*w]=color;
             }
-            var result=RunBlit(mat,colors,w,h);
+            var result=RunBlitPass(mat,colors,w,h,Math.Max(0,cameraPass),slot,cameraPass>=0);
             for(int c=0;c<4;c++){
                 float best=0;
                 for(int pose=0;pose<5;pose++){
@@ -286,7 +346,7 @@ namespace PolySpecs.Editor
                 throw new NotSupportedException("Unstable neighbor response.");
         }
 
-        static bool ValidateResponse(Material source,float[] fit)
+        static bool ValidateResponse(Material source,float[] fit,string slot,int cameraPass)
         {
             // Separate charts from those used for fitting, including boundary
             // pixels, strong color steps, fractional alpha and non-square views.
@@ -302,7 +362,7 @@ namespace PolySpecs.Editor
                     int n=(int)(Unit()*16);
                     colors[i]=i%4==0?new Color(n&1,n>>1&1,n>>2&1,n>>3&1):new Color(Unit(),Unit(),Unit(),Unit());
                 }
-                var image=RunBlit(source,colors,w,h);
+                var image=RunBlitPass(source,colors,w,h,Math.Max(0,cameraPass),slot,cameraPass>=0);
                 for(int i=0;i<colors.Length;i++){
                     var pixel=colors[i];
                     if(fit.Length==92){
@@ -324,8 +384,7 @@ namespace PolySpecs.Editor
             return true;
         }
 
-        static Color[] RunBlit(Material material,Color[] colors,int width,int height)=>RunBlitPass(material,colors,width,height,0);
-        static Color[] RunBlitPass(Material material,Color[] colors,int width,int height,int pass,string input="_BlitTexture")
+        static Color[] RunBlitPass(Material material,Color[] colors,int width,int height,int pass,string input="_BlitTexture",bool overCamera=false)
         {
             var previous=RenderTexture.active;
             RenderTexture target=null;
@@ -336,12 +395,25 @@ namespace PolySpecs.Editor
                     texture=new Texture2D(width,height,TextureFormat.RGBAFloat,false,true){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
                     texture.SetPixels(colors);texture.Apply(false,false);
                     var block=new MaterialPropertyBlock();
-                    block.SetTexture("_BlitTexture",texture);
+                    if(input!=null)block.SetTexture("_BlitTexture",texture);
                     block.SetVector("_BlitTexture_TexelSize",new Vector4(1f/width,1f/height,width,height));
                     block.SetVector("_BlitScaleBias",new Vector4(1,1,0,0));
                     block.SetFloat("_BlitMipLevel",0);
+                    if(overCamera){
+                        // Shader Graph's URP Sample Buffer uses integer pixel
+                        // loads indexed by UV * _ScreenSize.xy. Match the chart
+                        // instead of inheriting the editor camera dimensions.
+                        var screen=new Vector4(width,height,1f/width,1f/height);
+                        var parameters=new Vector4(width,height,1+screen.z,1+screen.w);
+                        block.SetVector("_ScreenSize",screen);
+                        block.SetVector("_ScreenParams",parameters);
+                        block.SetVector("_ScaledScreenParams",parameters);
+                    }
                     cmd.SetRenderTarget(target);
-                    cmd.ClearRenderTarget(false,true,new Color(8,8,8,8));
+                    // URP executes an injected pass on top of camera color. Seed
+                    // the destination as well, including for blend-only overlays.
+                    if(overCamera)cmd.CopyTexture(texture,target);
+                    else cmd.ClearRenderTarget(false,true,new Color(8,8,8,8));
                     if(input=="_MainTex"){
                         texture.filterMode=FilterMode.Bilinear;
                         cmd.Blit(texture,target,material,pass);

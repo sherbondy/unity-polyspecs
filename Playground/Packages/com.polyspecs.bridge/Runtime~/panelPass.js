@@ -27,7 +27,7 @@ function polyPanelPass(M,white,bind){
         const pass=item.pass||(item.pass=item.mat.mainPass);
         if(swap||!item.params){item.params=[];item.shaderMaps=Object.create(null)}
         const parameters=graph.parameters,cache=item.params;
-        let pose;
+        let pose,bounds;
         for(let i=0;i<parameters.length;i++){
             const row=parameters[i],key=row[0],name=row[1],kind=row[2];
             let value;
@@ -43,6 +43,9 @@ function polyPanelPass(M,white,bind){
             if(kind==='position'||kind==='scale'||kind==='rotation'){
                 if(!pose)pose=state.world(n);
                 value=pose[kind==='position'?'p':kind==='scale'?'s':'q'];
+            }else if(kind==='boundsMin'||kind==='boundsMax'||kind==='boundsSize'){
+                if(!bounds)bounds=state.rendererBounds(n);
+                value=bounds[kind==='boundsMin'?'min':kind==='boundsMax'?'max':'size'];
             }else if(kind==='light'){
                 value=maps?.[name]||(!maps&&name==='lightBuffer0'?unlit:black);
             }else if(kind==='keyword'){

@@ -956,6 +956,14 @@ function polyToolkit(M,S){
         visit(c.root,e=>{e.panel=panel;if(e.list)lists.attach(e);if(scrollers)scrollers.attach(e);if(S.panelData)S.panelData.attach(e)});
         panel.dirty=true;
     }
+    function leaveLayout(e){
+        // Keep layout readable on a detached element. Its next panel starts
+        // a new layout history, even if the final rectangle is identical.
+        if(e.panel){
+            e.panel.geometry?.delete(e);
+            e.detachedLayout=true;
+        }
+    }
     function unbindTree(c,disposing){
         const panel=c.panel,root=panel.root;
         if(!root)return;
@@ -978,6 +986,7 @@ function polyToolkit(M,S){
             if(e.list)lists.detach(e);
             if(scrollers)scrollers.detach(e);
             if(S.panelData)S.panelData.detach(e);
+            leaveLayout(e);
             e.released=!!c.renderer;e.scratch=null;e.selectorCache=null;e.placement=null;e.panel=null;e.node=e.knob=e.track=e.body=e.paint=null;
         });
         if(panel.draw)S.dispose(panel.draw);
@@ -1068,7 +1077,7 @@ function polyToolkit(M,S){
         dirty(parent);
         if(e.node)S.dispose(e.node);
         visit(e,transitions.detach);
-        visit(e,z=>{input.detach(z);if(motion)motion.release(z);if(z.list)lists.detach(z);if(scrollers)scrollers.detach(z);if(S.panelData)S.panelData.detach(z);z.placement=null;z.panel=null;z.node=z.knob=z.track=z.body=z.paint=null});
+        visit(e,z=>{input.detach(z);if(motion)motion.release(z);if(z.list)lists.detach(z);if(scrollers)scrollers.detach(z);if(S.panelData)S.panelData.detach(z);leaveLayout(z);z.placement=null;z.panel=null;z.node=z.knob=z.track=z.body=z.paint=null});
         e.parent=null;e.removing=false;
     }
     function insert(parent,e,index){
@@ -1776,10 +1785,24 @@ function polyToolkit(M,S){
         reflow(c.root);
         order=(doc.display?10000000:10000)+Math.round(c.order)*1024;
         if(surfaces)surfaces.stack(c.root,order+4);
+        function changed(e,current){
+            const old=e.detachedLayout?null:e.local;
+            e.detachedLayout=false;
+            e.local=current;
+            if(!e.handlers.GeometryChanged?.length||
+               old&&old.x===current.x&&old.y===current.y&&old.width===current.width&&old.height===current.height)return;
+            const queue=panel.geometry||(panel.geometry=new Map());
+            if(!queue.has(e))queue.set(e,old||{x:0,y:0,width:0,height:0});
+        }
         function place(e,parent,pw,ph,ox,oy,alpha,dx,dy,stretch=false){
             const raw=e.raw,style=e.style,rect=raw.rect||zeros;
             if((style.display??raw.display)===1){
                 if(e.node?.on){
+                    visit(e,item=>{
+                        if(!item.local)return;
+                        changed(item,{x:0,y:0,width:0,height:0});
+                        item.bounds={x:0,y:0,width:0,height:0};
+                    });
                     S.enable(e.node,false);visit(e,input.detach);
                     if(clips)visit(e,clips.release);
                 }
@@ -1823,7 +1846,8 @@ function polyToolkit(M,S){
             }
             x+=tx;y+=ty;
             const opacity=alpha*clamp(number(style.opacity??raw.opacity??1));
-            e.bounds={x:ox+x,y:oy+y,width:w,height:h};e.local={x:x-tx,y:y-ty,width:w,height:h};
+            e.bounds={x:ox+x,y:oy+y,width:w,height:h};
+            changed(e,{x:x-tx,y:y-ty,width:w,height:h});
             const ink=hidden?0:opacity;
             order=e.stackOrder??order+4;
             const node=paint(e,parent,w,h,ink,order);
@@ -1915,9 +1939,27 @@ function polyToolkit(M,S){
             notifyPanel(c);
             const visible=connected(c)&&!!c.root;
             if(visible&&styles)styles.pointers(panel);
-            if(visible&&!panel.dirty&&panel.updates?.size)layout(panel,true);
-            if(visible&&panel.dirty)layout(panel);
-            else if(visible&&!c.space&&S.doc.display&&panel.draw)alignPanel(panel);
+            if(visible){
+                // Geometry callbacks see the completed layout of the entire
+                // tree. Defer their own layout edits to a new pass. Snapshot
+                // rectangles in local panel units before visual transforms.
+                for(let pass=0;pass<10;pass++){
+                    if(!panel.dirty&&panel.updates?.size)layout(panel,true);
+                    if(panel.dirty)layout(panel);
+                    else if(!c.space&&S.doc.display&&panel.draw)alignPanel(panel);
+                    const queued=panel.geometry;
+                    if(!queued?.size)break;
+                    panel.geometry=null;
+                    for(const [e,oldRect] of queued){
+                        if(e.panel!==panel||e.detachedLayout||!e.handlers.GeometryChanged?.length||!e.local||!connected(c))continue;
+                        const r=e.local;
+                        if(r.x===oldRect.x&&r.y===oldRect.y&&r.width===oldRect.width&&r.height===oldRect.height)continue;
+                        emit(e,'GeometryChanged',{oldRect,newRect:{...r}},false,true);
+                    }
+                    if(!connected(c)||!(panel.dirty||panel.updates?.size))break;
+                    if(pass===9)S.adapter.log?.('UI Toolkit layout changed during ten consecutive geometry passes.');
+                }
+            }
             if(panel.draw&&panel.shown!==visible){
                 S.enable(panel.draw,visible);
                 if(!visible)visit(panel.root,input.detach);
@@ -2237,7 +2279,7 @@ function polyToolkit(M,S){
         const kind=short(type),x=S.get(target),[a,b,c,d]=args,k=name.slice(4),get=name.startsWith('get_');
         const set=value=>{if(target?.$ref)S.write(target,value);return value};
         if(name==='SendEvent'&&(kind==='IEventHandler'||kind==='CallbackEventHandler'))return input.send(x,a);
-        if(name==='GetPooled'||name==='.ctor'&&['NavigationMoveEvent','NavigationSubmitEvent','NavigationCancelEvent','ClickEvent','ChangeEvent`1'].includes(kind)){
+        if(name==='GetPooled'||name==='.ctor'&&['NavigationMoveEvent','NavigationSubmitEvent','NavigationCancelEvent','ClickEvent','GeometryChangedEvent','ChangeEvent`1'].includes(kind)){
             const inherited=['EventBase`1','NavigationEventBase`1','KeyboardEventBase`1'].includes(kind);
             const created=input.pooled(inherited?short(generic):kind,inherited?eventValue:generic,args);
             if(name==='.ctor'&&x)return Object.assign(x,created);
@@ -2256,6 +2298,7 @@ function polyToolkit(M,S){
             return painter.meshes.register(x,name,args,dirty);
         if(styles&&(name==='get_customStyle'||kind==='ICustomStyle'||kind==='CustomStyleProperty`1'))
             return styles.custom(kind,name,x,args,generic,param,eventValue,set);
+        if(kind==='GeometryChangedEvent'&&get&&(k==='oldRect'||k==='newRect'))return {...x[k]};
         if(kind==='PanelChangedEventBase`1'||kind==='AttachToPanelEvent'||kind==='DetachFromPanelEvent')return x[k]??null;
         if(styles&&(name==='get_styleSheets'||kind==='VisualElementStyleSheetSet'))return styles.call(name,x,args);
         if(motion&&(kind.startsWith('Experimental.')||kind==='IExperimentalFeatures'||name==='get_experimental'))
@@ -2476,7 +2519,7 @@ function polyToolkit(M,S){
             return coords(a,b,name==='WorldToLocal'?-1:1);
         }
         if(['PointerManipulator','MouseManipulator','ManipulatorActivationFilter','MouseEventBase`1','IMouseEvent',
-            'Clickable','Manipulator','IManipulator','Focusable','FocusController','PointerCaptureHelper','EventBase',
+            'Clickable','Manipulator','IManipulator','Focusable','FocusController','PointerCaptureHelper','MouseCaptureController','MouseCaptureEventBase`1','EventBase',
             'IPointerEvent','PointerEventBase`1','PointerCaptureEventBase`1','FocusEventBase`1'].includes(kind)||
             kind==='VisualElement'&&['get_focusController','get_canGrabFocus','Focus'].includes(name))
             return input.call(kind,name,x,args,param);

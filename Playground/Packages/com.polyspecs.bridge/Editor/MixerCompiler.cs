@@ -64,6 +64,10 @@ namespace PolySpecs.Editor
             }
             bool read=Standalone&&scripts.ReadsAudioData;
             bool downloaded=Standalone&&scripts.SendsRequests&&scripts.UsesWebAudio;
+            if(Standalone&&scripts.UsesAudioPlayables){
+                config["playables"]=true;
+                CheckSoundEffects("Audio playable graph");
+            }
             if(Standalone&&scripts.UsesGenerators)config["generators"]=true;
             if(Standalone){
                 var current=UnityEngine.AudioSettings.GetConfiguration();

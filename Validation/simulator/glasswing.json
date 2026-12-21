@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.wing",
-  "packageSha256": "55e4c84b2ee3772ae2e739f8f5b6c3a6102ca550a749f54154a37fe00b21fd98",
-  "scriptSha256": "5916bc7e99131431734fe3ee340daccd18645d170698cccf4422ed682ac8444e",
-  "packageBytes": 1682409,
+  "packageSha256": "091e2f4993c814071410492fd0d60027bfaa25076aed09c9d3baa4e17e0881cd",
+  "scriptSha256": "171d51964c030826a63465a092bf80a39b9dbf94d3a2e14ab258b90a6b622a16",
+  "packageBytes": 1688177,
   "signatureVerified": true,
   "meshCount": 13,
   "triangles": 26,
@@ -21,6 +21,8 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
+    "Glasswing ready | 66 objects | 11 meshes | 19 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "Glasswing ready | 66 objects | 11 meshes | 19 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 66 objects"

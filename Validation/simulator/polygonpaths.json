@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.polygonpaths",
-  "packageSha256": "687c2cabff5cc54d5808750611eeb6608e63c0ef2a8cd581636a7894a7d52e44",
-  "scriptSha256": "b8551d00f587d0cd556e850be724a0247d02cdfdd521babe8e4b43b8c368e4c6",
-  "packageBytes": 1048619,
+  "packageSha256": "b185c435c7ddf75c8ad6b356ab3c712a912f6f8f77e82391a0c0131e11d95530",
+  "scriptSha256": "5e325209683772c8455ac7ebdb1f25f270b001b4bfa91fe6e74253fa70009432",
+  "packageBytes": 1052563,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 6,
@@ -27,7 +27,7 @@
     "Regions | 41 checks, 1223 measurements PASS"
   ],
   "usage": {
-    "id": "b65945ca739112214d67e233b4dd33097cf7f11d26cefcd9dd33962286e67935",
+    "id": "ed357e16e1b862476c326184ec55bd0bb9b2fbcceb8e4630563d0cd9df3c606e",
     "slots": 69,
     "methods": 10,
     "bits": "//n//////+P/fw==",

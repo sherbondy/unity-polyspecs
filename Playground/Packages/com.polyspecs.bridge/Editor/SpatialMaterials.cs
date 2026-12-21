@@ -27,6 +27,11 @@ namespace PolySpecs.Editor
             string file=AssetDatabase.GetAssetPath(asset);
             if(!file.EndsWith(".shadergraph",StringComparison.OrdinalIgnoreCase))return null;
             try{
+                // A fullscreen graph is evaluated by its renderer feature.
+                // A field on a behaviour can retain that same material.
+                string source=UnityEditor.FileUtil.GetPhysicalPath(file);
+                if(System.IO.File.Exists(source)&&new System.IO.FileInfo(source).Length<=2*1024*1024&&
+                    System.IO.File.ReadAllText(source).Contains("UniversalFullscreenSubTarget"))return null;
                 shader=new PanelShader("sg"+shaders.Count,file,false,null,true);
             }catch(Exception error){
                 report.Warn("PS171",path,asset.name+" uses the fallback material. "+error.Message);
@@ -34,9 +39,10 @@ namespace PolySpecs.Editor
             }
             spatialPrograms[asset]=shader;
             shaders.Add(shader);
-            if(shader.forward||shader.axes||shader.mainLight)assets.forward=true;
+            if(shader.forward||shader.indirect||shader.axes||shader.mainLight||shader.sunRadiance)assets.forward=true;
             report.Warn("PS170",path,asset.name+" translated to a Lens "+(shader.forward?"forward-lit":"unlit")+
-                " mesh material. Compare lighting, texture filtering and precision in Preview.");
+                " mesh material. Compare lighting, texture filtering and precision in Preview."+
+                (shader.shadowSample?" Main-light shadow attenuation samples the Lens receiver at the current pixel. Check the shadow strength and edges.":""));
             return shader;
         }
 

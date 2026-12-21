@@ -154,6 +154,14 @@ Here `marker` is the button’s RectTransform. This assumes a full-image UV rect
 
 Field Notes starts with 230,400 color pixels. Its three prints add 110,592 pixels. Together they need about 1.3 MiB of raw RGBA8 color storage before depth, copies and other overhead. Reset returns the count to 230,400. See [Package and sign](Build.md) for the separate artifact limit.
 
+### Resize a target with the camera
+
+Keep camera-relative allocations in one `RTHandleSystem`. Initialize the pool once, then use `SetReferenceSize` at the start of a frame. Read the scaled viewport when sampling. A previously allocated texture can be larger than the active image. Release the handles when the effect is removed, then dispose the pool. A borrowed texture still belongs to its creator.
+
+- [Reframe](../Validation/simulator/reframe.json) compares a fixed target, a fractional scale, a sizing callback and a borrowed texture while the viewport grows, shrinks and resets.
+- [Luma](../Validation/simulator/luma.json) exercises a single-slice XR color target, clears it and reads the pixels after copies. A one-view descriptor maps to one color image. It gives no evidence for stereo texture arrays.
+- [Plates](../Validation/simulator/plates.json) reads both targets of a manual camera draw and records its context and camera callbacks. [Folio](../Validation/simulator/folio.json) tests full-screen triangle draws, blits and matrices.
+
 ## Stack URP cameras
 
 Use a Base camera on an orthographic game screen or explicit render texture. Set the second camera’s **Render Type** to **Overlay**, assign a separate culling mask, then add it to the Base camera’s **Stack**. Keep the views centered.

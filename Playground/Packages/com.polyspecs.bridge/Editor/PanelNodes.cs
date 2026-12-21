@@ -34,6 +34,9 @@ namespace PolySpecs.Editor
                 }
                 switch(kind){
                     case "Property":return Property(context,node);
+                    case "Object":return ObjectInfo(port);
+                    case "BakedGI":return Irradiance(context,node);
+                    case "Ellipse":case "Polygon":case "Rectangle":case "RoundedRectangle":return Shape(context,node,kind);
                     case "Keyword":return Keyword(context,node);
                     case "CustomFunction":return Inline(context,node,port);
                     case "Swizzle":return ChannelMask(At(0),node);
@@ -64,13 +67,7 @@ namespace PolySpecs.Editor
                     case "ViewDirection":return View((int?)node["m_Space"]??2);
                     case "MainLightDirection":{
                         if(!graph.mesh)throw Gap("main directional light outside mesh pass");
-                        graph.mainLight=true;
-                        var sun=graph.inputs.FirstOrDefault(i=>i.slot=="sunDirection");
-                        if(sun==null){
-                            sun=new PanelShader.Input{key="sunDirection",kind="forward",slot="sunDirection",width=4};
-                            graph.inputs.Add(sun);
-                        }
-                        if(vert)sun.vertex=true;else sun.pixel=true;
+                        SunUniform("sunDirection");
                         return new Expr("sunDirectionInput.xyz",3);
                     }
                     case "TangentVector":case "BitangentVector":return Tangent((int?)node["m_Space"]??0,kind=="BitangentVector");
@@ -124,9 +121,7 @@ namespace PolySpecs.Editor
                     case "ScreenPosition":
                         if(vert||(int?)node["m_ScreenSpaceType"]>0)throw Gap("screen position mode");
                         return new Expr("vec4(system.getScreenUVCoord(), 0.0, 1.0)",4);
-                    case "UV":
-                        if((int?)node["m_OutputChannel"]>0)throw Gap("additional UV set");
-                        return new Expr("vec4(system.getSurfaceUVCoord0(), 0.0, 0.0)",4);
+                    case "UV":return Uv((int?)node["m_OutputChannel"]??0,4);
                     case "Time":{
                         if(port<0||port>4)throw Gap("time port");
                         if(port==4)return Binding("smooth","smooth",1);
@@ -206,7 +201,7 @@ namespace PolySpecs.Editor
                             axis+" * dot("+axis+","+a+") * (1.0 - cos("+angle+"))",3);
                     }
                     case "Gradient":return new Expr("",-1,node);
-                    case "SampleGradient":return Gradient(At(0).gradient,At(1));
+                    case "SampleGradient":return Gradient(At(0).gradient,At(1),(int?)node["m_SGVersion"]??0);
                     case "NormalFromHeight":{
                         if(vert)throw Gap("vertex derivative");
                         var h=At(0);var strength=At(2);
@@ -264,29 +259,42 @@ namespace PolySpecs.Editor
                     "psTurn(vec4(-"+q+".xyz,"+q+".w), "+p+" - "+translation+") / "+scale;
                 return new Expr(kind!=0&&normalize?"normalize("+transformed+")":transformed,3);
             }
-            Expr Gradient(JObject ramp,Expr at)
+            Expr Gradient(JObject ramp,Expr at,int version)
             {
-                if(ramp==null)throw Gap("missing gradient keys");
+                ramp=GradientKeys(ramp);
+                int mode=(int?)ramp["m_SerializableMode"]??0;
+                if(mode<0||mode>2||mode==2&&version==0)throw Gap("gradient interpolation");
+                Expr Stop(JToken key,int size)=>Literal(mode==2&&size==3?PerceptualKey(key):key,size);
                 Expr Interpolate(string key,int size,string time)
                 {
                     var keys=(JArray)ramp[key];
                     if(keys==null||keys.Count<1||keys.Count>8)throw Gap("gradient key count");
-                    var v=Literal(keys[0],size);
+                    var v=Stop(keys[0],size);
                     for(int i=1;i<keys.Count;i++){
                         double a=(double)keys[i-1][time],b=(double)keys[i][time];
                         // Fixed gradients change just after the preceding
                         // key. Using the end key overlaps adjacent transform
                         // bands and adds two positions for the same vertex.
-                        string t=(int?)ramp["m_SerializableMode"]==1||b<=a?
+                        string t=mode==1||b<=a?
                             "step("+Scalar(FixedThreshold(a,b))+","+at+")":"clamp(("+at+" - "+Scalar(a)+") / "+Scalar(b-a)+",0.0,1.0)";
-                        v=Temp(new Expr("mix("+v+","+Literal(keys[i],size)+","+t+")",size));
+                        v=Temp(new Expr("mix("+v+","+Stop(keys[i],size)+","+t+")",size));
                     }
                     return v;
                 }
                 var color=Interpolate("m_SerializableColorKeys",3,"w");
                 var alpha=Interpolate("m_SerializableAlphaKeys",1,"y");
-                if(graph.linear)library.Add("decode");
-                return new Expr("vec4("+(graph.linear?"psLinear("+color+")":color.code)+","+alpha+")",4);
+                if(mode==2){
+                    var abc=Temp(new Expr($"vec3({color}.x) + {color}.y * vec3(0.396337778,-0.105561346,-0.089484178) + {color}.z * vec3(0.215803757,-0.063854173,-1.291485548)",3));
+                    var v=Temp(new Expr($"{abc} * {abc} * {abc}",3));
+                    color=Temp(new Expr($"{v}.x * vec3(4.076741662,-1.268438005,-0.004196086) + {v}.y * vec3(-3.307711591,2.609757401,-0.703418615) + {v}.z * vec3(0.230969929,-0.341319396,1.707614701)",3));
+                }
+                if(version==0&&graph.linear){
+                    library.Add("decode");
+                    color=new Expr($"psLinear({color})",3);
+                }else if(version>0&&!graph.linear){
+                    color=new Expr($"mix({color}*12.92,1.055*pow(max({color},vec3(0.0)),vec3(0.416666667))-vec3(0.055),step(vec3(0.0031308),{color}))",3);
+                }
+                return new Expr($"vec4({color},{alpha})",4);
             }
             // Noise and Voronoi use deterministic spatial hashes. Their seeds
             // differ from Unity's platform-specific HLSL implementations.

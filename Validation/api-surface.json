@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "cfa050e1d59e65ce5ef40ad3d1c2fcc4378672d9219385fcdaa1a7b5c5c9f160",
+  "sourcesSha256": "4b61455d535a3681f9e82c86eeb996360ad7025f2351d5fe7ad7d8dbbbdac24a",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 12458,
-      "matchingNameUnused": 10497
+      "matchingName": 12594,
+      "matchingNameUnused": 10633
     },
     "Unity packages": {
       "methods": 35861,
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 15327,
-      "matchingNameUnused": 14940
+      "matchingName": 15504,
+      "matchingNameUnused": 15117
     },
     ".NET": {
       "methods": 24194,
@@ -3400,6 +3400,25 @@
           1,
           1,
           1
+        ]
+      }
+    },
+    "AddressableAssets.IKeyEvaluator": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "RuntimeKeyIsValid": [
+          1,
+          0,
+          0
+        ],
+        "get_RuntimeKey": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -6863,6 +6882,80 @@
         ]
       }
     },
+    "Audio.AudioClipPlayable": {
+      "totals": [
+        14,
+        0,
+        0
+      ],
+      "members": {
+        "Create": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          1,
+          0,
+          0
+        ],
+        "GetClip": [
+          1,
+          0,
+          0
+        ],
+        "GetHandle": [
+          1,
+          0,
+          0
+        ],
+        "GetLooped": [
+          1,
+          0,
+          0
+        ],
+        "GetPauseDelay": [
+          1,
+          0,
+          0
+        ],
+        "GetStartDelay": [
+          1,
+          0,
+          0
+        ],
+        "IsChannelPlaying": [
+          1,
+          0,
+          0
+        ],
+        "Seek": [
+          2,
+          0,
+          0
+        ],
+        "SetClip": [
+          1,
+          0,
+          0
+        ],
+        "SetLooped": [
+          1,
+          0,
+          0
+        ],
+        "op_Explicit": [
+          1,
+          0,
+          0
+        ],
+        "op_Implicit": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Audio.AudioMixer": {
       "totals": [
         10,
@@ -6936,6 +7029,40 @@
         ]
       }
     },
+    "Audio.AudioMixerPlayable": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        "Create": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          1,
+          0,
+          0
+        ],
+        "GetHandle": [
+          1,
+          0,
+          0
+        ],
+        "op_Explicit": [
+          1,
+          0,
+          0
+        ],
+        "op_Implicit": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Audio.AudioMixerSnapshot": {
       "totals": [
         2,
@@ -6949,6 +7076,74 @@
           0
         ],
         "get_audioMixer": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Audio.AudioPlayableBinding": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "Create": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Audio.AudioPlayableOutput": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {
+        "Create": [
+          1,
+          0,
+          0
+        ],
+        "GetEvaluateOnSeek": [
+          1,
+          0,
+          0
+        ],
+        "GetHandle": [
+          1,
+          0,
+          0
+        ],
+        "GetTarget": [
+          1,
+          0,
+          0
+        ],
+        "SetEvaluateOnSeek": [
+          1,
+          0,
+          0
+        ],
+        "SetTarget": [
+          1,
+          0,
+          0
+        ],
+        "get_Null": [
+          1,
+          0,
+          0
+        ],
+        "op_Explicit": [
+          1,
+          0,
+          0
+        ],
+        "op_Implicit": [
           1,
           0,
           0
@@ -13728,6 +13923,11 @@
           0,
           0
         ],
+        "SetKeyword": [
+          1,
+          0,
+          0
+        ],
         "SetMatrix": [
           2,
           1,
@@ -13758,7 +13958,22 @@
           1,
           1
         ],
+        "get_enabledKeywords": [
+          1,
+          0,
+          0
+        ],
+        "get_keywordSpace": [
+          1,
+          0,
+          0
+        ],
         "get_shaderKeywords": [
+          1,
+          0,
+          0
+        ],
+        "set_enabledKeywords": [
           1,
           0,
           0
@@ -29536,6 +29751,203 @@
         ]
       }
     },
+    "LightProbes": {
+      "totals": [
+        24,
+        0,
+        0
+      ],
+      "members": {
+        "CalculateInterpolatedLightAndOcclusionProbes": [
+          2,
+          0,
+          0
+        ],
+        "GetInstantiatedLightProbesForScene": [
+          1,
+          0,
+          0
+        ],
+        "GetInterpolatedProbe": [
+          1,
+          0,
+          0
+        ],
+        "GetPositionsSelf": [
+          1,
+          0,
+          0
+        ],
+        "GetSharedLightProbesForScene": [
+          1,
+          0,
+          0
+        ],
+        "SetPositionsSelf": [
+          1,
+          0,
+          0
+        ],
+        "Tetrahedralize": [
+          1,
+          0,
+          0
+        ],
+        "TetrahedralizeAsync": [
+          1,
+          0,
+          0
+        ],
+        "add_lightProbesUpdated": [
+          1,
+          0,
+          0
+        ],
+        "add_needsRetetrahedralization": [
+          1,
+          0,
+          0
+        ],
+        "add_tetrahedralizationCompleted": [
+          1,
+          0,
+          0
+        ],
+        "get_bakedProbes": [
+          1,
+          0,
+          0
+        ],
+        "get_cellCount": [
+          1,
+          0,
+          0
+        ],
+        "get_cellCountSelf": [
+          1,
+          0,
+          0
+        ],
+        "get_count": [
+          1,
+          0,
+          0
+        ],
+        "get_countSelf": [
+          1,
+          0,
+          0
+        ],
+        "get_positions": [
+          1,
+          0,
+          0
+        ],
+        "remove_lightProbesUpdated": [
+          1,
+          0,
+          0
+        ],
+        "remove_needsRetetrahedralization": [
+          1,
+          0,
+          0
+        ],
+        "remove_tetrahedralizationCompleted": [
+          1,
+          0,
+          0
+        ],
+        "set_bakedProbes": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "LightmapData": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "get_lightmapColor": [
+          1,
+          0,
+          0
+        ],
+        "get_lightmapDir": [
+          1,
+          0,
+          0
+        ],
+        "get_shadowMask": [
+          1,
+          0,
+          0
+        ],
+        "set_lightmapColor": [
+          1,
+          0,
+          0
+        ],
+        "set_lightmapDir": [
+          1,
+          0,
+          0
+        ],
+        "set_shadowMask": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "LightmapSettings": {
+      "totals": [
+        10,
+        0,
+        0
+      ],
+      "members": {
+        "get_lightProbes": [
+          1,
+          0,
+          0
+        ],
+        "get_lightmaps": [
+          1,
+          0,
+          0
+        ],
+        "get_lightmapsMode": [
+          1,
+          0,
+          0
+        ],
+        "set_lightProbes": [
+          1,
+          0,
+          0
+        ],
+        "set_lightmaps": [
+          1,
+          0,
+          0
+        ],
+        "set_lightmapsMode": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "LineRenderer": {
       "totals": [
         55,
@@ -30083,6 +30495,11 @@
           0,
           0
         ],
+        "SetKeyword": [
+          1,
+          0,
+          0
+        ],
         "SetMatrix": [
           2,
           1,
@@ -30148,6 +30565,11 @@
           0,
           0
         ],
+        "get_enabledKeywords": [
+          1,
+          0,
+          0
+        ],
         "get_globalIlluminationFlags": [
           1,
           0,
@@ -30199,6 +30621,11 @@
           0
         ],
         "set_enableInstancing": [
+          1,
+          0,
+          0
+        ],
+        "set_enabledKeywords": [
           1,
           0,
           0
@@ -39037,6 +39464,34 @@
         ]
       }
     },
+    "Playables.INotification": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "get_id": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Playables.INotificationReceiver": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "OnNotify": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Playables.Playable": {
       "totals": [
         6,
@@ -39770,6 +40225,16 @@
         0
       ],
       "members": {
+        "AddNotificationReceiver": [
+          1,
+          0,
+          0
+        ],
+        "GetNotificationReceivers": [
+          1,
+          0,
+          0
+        ],
         "GetReferenceObject": [
           1,
           0,
@@ -39806,6 +40271,16 @@
           0
         ],
         "IsOutputValid": [
+          1,
+          0,
+          0
+        ],
+        "PushNotification": [
+          1,
+          0,
+          0
+        ],
+        "RemoveNotificationReceiver": [
           1,
           0,
           0
@@ -43717,6 +44192,11 @@
           1,
           1
         ],
+        "get_probeAnchor": [
+          1,
+          0,
+          0
+        ],
         "get_realtimeLightmapIndex": [
           1,
           0,
@@ -43818,6 +44298,11 @@
           0
         ],
         "set_materials": [
+          1,
+          0,
+          0
+        ],
+        "set_probeAnchor": [
           1,
           0,
           0
@@ -44278,6 +44763,11 @@
           4,
           3
         ],
+        "DisableKeyword": [
+          3,
+          0,
+          0
+        ],
         "DisableShaderKeyword": [
           1,
           1,
@@ -44303,6 +44793,11 @@
           0,
           0
         ],
+        "DrawProcedural": [
+          6,
+          0,
+          0
+        ],
         "DrawRenderer": [
           3,
           0,
@@ -44310,6 +44805,11 @@
         ],
         "DrawRendererList": [
           1,
+          0,
+          0
+        ],
+        "EnableKeyword": [
+          3,
           0,
           0
         ],
@@ -44478,6 +44978,11 @@
           0,
           0
         ],
+        "SetKeyword": [
+          3,
+          0,
+          0
+        ],
         "SetProjectionMatrix": [
           1,
           0,
@@ -44611,6 +45116,16 @@
         ],
         "Destroy": [
           1,
+          0,
+          0
+        ],
+        "DrawFullScreen": [
+          6,
+          0,
+          0
+        ],
+        "SetKeyword": [
+          6,
           0,
           0
         ],
@@ -44909,6 +45424,35 @@
         ]
       }
     },
+    "Rendering.GlobalKeyword": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Create": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_name": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Rendering.GraphicsSettings": {
       "totals": [
         52,
@@ -44965,8 +45509,18 @@
           0,
           0
         ],
+        "DisableKeyword": [
+          3,
+          0,
+          0
+        ],
         "DisableShaderKeyword": [
           1,
+          0,
+          0
+        ],
+        "EnableKeyword": [
+          3,
           0,
           0
         ],
@@ -45030,6 +45584,11 @@
           0,
           0
         ],
+        "SetKeyword": [
+          3,
+          0,
+          0
+        ],
         "SetSinglePassStereo": [
           1,
           0,
@@ -45066,6 +45625,11 @@
         ],
         "DrawMeshInstanced": [
           3,
+          0,
+          0
+        ],
+        "DrawProcedural": [
+          6,
           0,
           0
         ],
@@ -45114,6 +45678,119 @@
         ]
       }
     },
+    "Rendering.LocalKeyword": {
+      "totals": [
+        13,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_isDynamic": [
+          1,
+          0,
+          0
+        ],
+        "get_isOverridable": [
+          1,
+          0,
+          0
+        ],
+        "get_isValid": [
+          1,
+          0,
+          0
+        ],
+        "get_name": [
+          1,
+          0,
+          0
+        ],
+        "get_type": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Rendering.LocalKeywordSpace": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "FindKeyword": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "get_keywordCount": [
+          1,
+          0,
+          0
+        ],
+        "get_keywordNames": [
+          1,
+          0,
+          0
+        ],
+        "get_keywords": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Rendering.MaterialParameter": {
       "totals": [
         1,
@@ -45122,6 +45799,40 @@
       ],
       "members": {
         ".ctor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Rendering.MaterialQualityUtilities": {
+      "totals": [
+        6,
+        0,
+        0
+      ],
+      "members": {
+        "FromIndex": [
+          1,
+          0,
+          0
+        ],
+        "GetClosestQuality": [
+          1,
+          0,
+          0
+        ],
+        "GetHighestQuality": [
+          1,
+          0,
+          0
+        ],
+        "SetGlobalShaderKeywords": [
+          2,
+          0,
+          0
+        ],
+        "ToFirstIndex": [
           1,
           0,
           0
@@ -45539,12 +46250,27 @@
         0
       ],
       "members": {
+        "ClearCustomHandleProperties": [
+          1,
+          0,
+          0
+        ],
         "GetScaledSize": [
           2,
           0,
           0
         ],
         "Release": [
+          1,
+          0,
+          0
+        ],
+        "SetCustomHandleProperties": [
+          1,
+          0,
+          0
+        ],
+        "get_externalTexture": [
           1,
           0,
           0
@@ -45579,6 +46305,11 @@
           0,
           0
         ],
+        "get_scaleFactor": [
+          1,
+          0,
+          0
+        ],
         "get_useScaling": [
           1,
           0,
@@ -45586,6 +46317,294 @@
         ],
         "op_Implicit": [
           3,
+          0,
+          0
+        ]
+      }
+    },
+    "Rendering.RTHandleAllocInfo": {
+      "totals": [
+        43,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "get_anisoLevel": [
+          1,
+          0,
+          0
+        ],
+        "get_autoGenerateMips": [
+          1,
+          0,
+          0
+        ],
+        "get_bindTextureMS": [
+          1,
+          0,
+          0
+        ],
+        "get_dimension": [
+          1,
+          0,
+          0
+        ],
+        "get_enableRandomWrite": [
+          1,
+          0,
+          0
+        ],
+        "get_enableShadingRate": [
+          1,
+          0,
+          0
+        ],
+        "get_filterMode": [
+          1,
+          0,
+          0
+        ],
+        "get_format": [
+          1,
+          0,
+          0
+        ],
+        "get_isShadowMap": [
+          1,
+          0,
+          0
+        ],
+        "get_memoryless": [
+          1,
+          0,
+          0
+        ],
+        "get_mipMapBias": [
+          1,
+          0,
+          0
+        ],
+        "get_msaaSamples": [
+          1,
+          0,
+          0
+        ],
+        "get_name": [
+          1,
+          0,
+          0
+        ],
+        "get_slices": [
+          1,
+          0,
+          0
+        ],
+        "get_useDynamicScale": [
+          1,
+          0,
+          0
+        ],
+        "get_useDynamicScaleExplicit": [
+          1,
+          0,
+          0
+        ],
+        "get_useMipMap": [
+          1,
+          0,
+          0
+        ],
+        "get_vrUsage": [
+          1,
+          0,
+          0
+        ],
+        "get_wrapModeU": [
+          1,
+          0,
+          0
+        ],
+        "get_wrapModeV": [
+          1,
+          0,
+          0
+        ],
+        "get_wrapModeW": [
+          1,
+          0,
+          0
+        ],
+        "set_anisoLevel": [
+          1,
+          0,
+          0
+        ],
+        "set_autoGenerateMips": [
+          1,
+          0,
+          0
+        ],
+        "set_bindTextureMS": [
+          1,
+          0,
+          0
+        ],
+        "set_dimension": [
+          1,
+          0,
+          0
+        ],
+        "set_enableRandomWrite": [
+          1,
+          0,
+          0
+        ],
+        "set_enableShadingRate": [
+          1,
+          0,
+          0
+        ],
+        "set_filterMode": [
+          1,
+          0,
+          0
+        ],
+        "set_format": [
+          1,
+          0,
+          0
+        ],
+        "set_isShadowMap": [
+          1,
+          0,
+          0
+        ],
+        "set_memoryless": [
+          1,
+          0,
+          0
+        ],
+        "set_mipMapBias": [
+          1,
+          0,
+          0
+        ],
+        "set_msaaSamples": [
+          1,
+          0,
+          0
+        ],
+        "set_name": [
+          1,
+          0,
+          0
+        ],
+        "set_slices": [
+          1,
+          0,
+          0
+        ],
+        "set_useDynamicScale": [
+          1,
+          0,
+          0
+        ],
+        "set_useDynamicScaleExplicit": [
+          1,
+          0,
+          0
+        ],
+        "set_useMipMap": [
+          1,
+          0,
+          0
+        ],
+        "set_vrUsage": [
+          1,
+          0,
+          0
+        ],
+        "set_wrapModeU": [
+          1,
+          0,
+          0
+        ],
+        "set_wrapModeV": [
+          1,
+          0,
+          0
+        ],
+        "set_wrapModeW": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Rendering.RTHandleSystem": {
+      "totals": [
+        29,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Alloc": [
+          15,
+          0,
+          0
+        ],
+        "CalculateDimensions": [
+          2,
+          0,
+          0
+        ],
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "GetMaxHeight": [
+          1,
+          0,
+          0
+        ],
+        "GetMaxWidth": [
+          1,
+          0,
+          0
+        ],
+        "Initialize": [
+          2,
+          0,
+          0
+        ],
+        "Release": [
+          1,
+          0,
+          0
+        ],
+        "ResetReferenceSize": [
+          1,
+          0,
+          0
+        ],
+        "SetReferenceSize": [
+          2,
+          0,
+          0
+        ],
+        "get_rtHandleProperties": [
+          1,
           0,
           0
         ]
@@ -45603,7 +46622,47 @@
           0,
           0
         ],
+        "CalculateDimensions": [
+          2,
+          0,
+          0
+        ],
+        "CalculateRatioAgainstMaxSize": [
+          1,
+          0,
+          0
+        ],
+        "Initialize": [
+          2,
+          0,
+          0
+        ],
         "Release": [
+          1,
+          0,
+          0
+        ],
+        "ResetReferenceSize": [
+          1,
+          0,
+          0
+        ],
+        "SetReferenceSize": [
+          1,
+          0,
+          0
+        ],
+        "get_maxHeight": [
+          1,
+          0,
+          0
+        ],
+        "get_maxWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_rtHandleProperties": [
           1,
           0,
           0
@@ -45627,6 +46686,11 @@
           0,
           0
         ],
+        "DisableKeyword": [
+          3,
+          0,
+          0
+        ],
         "DisableShaderKeyword": [
           1,
           0,
@@ -45642,6 +46706,11 @@
           0,
           0
         ],
+        "DrawProcedural": [
+          6,
+          0,
+          0
+        ],
         "DrawRenderer": [
           3,
           0,
@@ -45649,6 +46718,11 @@
         ],
         "DrawRendererList": [
           1,
+          0,
+          0
+        ],
+        "EnableKeyword": [
+          3,
           0,
           0
         ],
@@ -45709,6 +46783,11 @@
         ],
         "SetGlobalVectorArray": [
           4,
+          0,
+          0
+        ],
+        "SetKeyword": [
+          3,
           0,
           0
         ],
@@ -46624,6 +47703,11 @@
           0,
           0
         ],
+        "get_cullingOptions": [
+          1,
+          0,
+          0
+        ],
         "get_cullingPlaneCount": [
           1,
           0,
@@ -46655,6 +47739,11 @@
           0
         ],
         "set_cullingMatrix": [
+          1,
+          0,
+          0
+        ],
+        "set_cullingOptions": [
           1,
           0,
           0
@@ -47299,6 +48388,35 @@
       "members": {
         ".ctor": [
           2,
+          0,
+          0
+        ]
+      }
+    },
+    "Rendering.TextureXR": {
+      "totals": [
+        12,
+        0,
+        0
+      ],
+      "members": {
+        "get_dimension": [
+          1,
+          0,
+          0
+        ],
+        "get_slices": [
+          1,
+          0,
+          0
+        ],
+        "get_useTexArray": [
+          1,
+          0,
+          0
+        ],
+        "set_maxViews": [
+          1,
           0,
           0
         ]
@@ -48050,6 +49168,11 @@
         ],
         "ReAllocateIfNeeded": [
           3,
+          0,
+          0
+        ],
+        "SetViewAndProjectionMatrices": [
+          2,
           0,
           0
         ],
@@ -48959,6 +50082,11 @@
           0,
           0
         ],
+        "DisableKeyword": [
+          3,
+          0,
+          0
+        ],
         "DisableShaderKeyword": [
           1,
           0,
@@ -48974,6 +50102,11 @@
           0,
           0
         ],
+        "DrawProcedural": [
+          6,
+          0,
+          0
+        ],
         "DrawRenderer": [
           3,
           0,
@@ -48981,6 +50114,11 @@
         ],
         "DrawRendererList": [
           1,
+          0,
+          0
+        ],
+        "EnableKeyword": [
+          3,
           0,
           0
         ],
@@ -49041,6 +50179,11 @@
         ],
         "SetGlobalVectorArray": [
           4,
+          0,
+          0
+        ],
+        "SetKeyword": [
+          3,
           0,
           0
         ],
@@ -51964,9 +53107,29 @@
           0,
           0
         ],
+        "SetKeyword": [
+          1,
+          0,
+          0
+        ],
+        "get_enabledGlobalKeywords": [
+          1,
+          0,
+          0
+        ],
+        "get_globalKeywords": [
+          1,
+          0,
+          0
+        ],
         "get_isSupported": [
           1,
           1,
+          0
+        ],
+        "get_keywordSpace": [
+          1,
+          0,
           0
         ],
         "get_passCount": [
@@ -69829,6 +70992,93 @@
         ]
       }
     },
+    "Timeline.AudioPlayableAsset": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {
+        "CreatePlayable": [
+          1,
+          0,
+          0
+        ],
+        "get_clip": [
+          1,
+          0,
+          0
+        ],
+        "get_clipCaps": [
+          1,
+          0,
+          0
+        ],
+        "get_duration": [
+          1,
+          0,
+          0
+        ],
+        "get_loop": [
+          1,
+          0,
+          0
+        ],
+        "get_outputs": [
+          1,
+          0,
+          0
+        ],
+        "set_clip": [
+          1,
+          0,
+          0
+        ],
+        "set_loop": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Timeline.AudioTrack": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "CreateClip": [
+          1,
+          0,
+          0
+        ],
+        "get_outputs": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Timeline.ControlPlayableAsset": {
+      "totals": [
+        6,
+        0,
+        0
+      ],
+      "members": {
+        "get_clipCaps": [
+          1,
+          0,
+          0
+        ],
+        "get_duration": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Timeline.IMarker": {
       "totals": [
         4,
@@ -69836,12 +71086,60 @@
         0
       ],
       "members": {
+        "Initialize": [
+          1,
+          0,
+          0
+        ],
         "get_parent": [
           1,
           0,
           0
         ],
         "get_time": [
+          1,
+          0,
+          0
+        ],
+        "set_time": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Timeline.INotificationOptionProvider": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "get_flags": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Timeline.ITimeControl": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "OnControlTimeStart": [
+          1,
+          0,
+          0
+        ],
+        "OnControlTimeStop": [
+          1,
+          0,
+          0
+        ],
+        "SetTime": [
           1,
           0,
           0
@@ -69855,12 +71153,22 @@
         0
       ],
       "members": {
+        "OnInitialize": [
+          1,
+          0,
+          0
+        ],
         "get_parent": [
           1,
           0,
           0
         ],
         "get_time": [
+          1,
+          0,
+          0
+        ],
+        "set_time": [
           1,
           0,
           0
@@ -69954,6 +71262,11 @@
           0
         ],
         "GetSignalAssetAtIndex": [
+          1,
+          0,
+          0
+        ],
+        "OnNotify": [
           1,
           0,
           0
@@ -77406,6 +78719,35 @@
         ]
       }
     },
+    "UIElements.GeometryChangedEvent": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "GetPooled": [
+          1,
+          0,
+          0
+        ],
+        "get_newRect": [
+          1,
+          0,
+          0
+        ],
+        "get_oldRect": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "UIElements.ICustomStyle": {
       "totals": [
         9,
@@ -79857,6 +81199,49 @@
           0
         ],
         "set_value": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.MouseCaptureController": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        "CaptureMouse": [
+          1,
+          0,
+          0
+        ],
+        "HasMouseCapture": [
+          1,
+          0,
+          0
+        ],
+        "IsMouseCaptured": [
+          1,
+          0,
+          0
+        ],
+        "ReleaseMouse": [
+          2,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.MouseCaptureEventBase`1": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "get_relatedTarget": [
           1,
           0,
           0

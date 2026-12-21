@@ -83,6 +83,8 @@ The compiler records public instance fields and properties explicitly marked `[C
 
 The runtime also handles selected converter groups, property-change notifications, view hashes and update triggers. A model using both a view hash and notifications must update its hash and signal the changed property. Keep getters free of side effects. The [42-update comparison](../Validation/simulator/views.json) checks 630 values against Unity, including manual updates and edits through a control.
 
+For a two-way binding, change one field through the panel, detach the panel, update the model and attach it again. Check that each edit reaches the other controls once. The [loadout example](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/StashTrial.cs) uses a view hash and change notifications on the same model. [Compare its 21 snapshots](../Validation/simulator/stash.json), including an update with notifications suppressed.
+
 Use the [UIElements binding table](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-databinding), [Unity.Properties table](https://polyspecs.dev/bindings/unity-properties/#type-unity-properties-propertypath) and [Unity runtime binding manual](https://docs.unity3d.com/6000.7/Documentation/Manual/UIE-runtime-binding.html) together.
 
 ## Draw on demand

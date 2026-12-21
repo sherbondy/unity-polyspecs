@@ -84,6 +84,8 @@ Use a reusable power-of-two float array for `GetSpectrumData`. Echo Keys reads 5
 
 ## Change a mix during play
 
+For two clips with overlapping playback, [connect a PlayableGraph or bind a Timeline Audio track](Playables.md#crossfade-two-sounds). The AudioSource receives the result. Allow room for both voices during the transition.
+
 Set up the mixer groups and snapshots in Unity. Assign an `AudioSource` to a group in its **Output** field. To fade to an indoor mix, assign that snapshot to a field and call [TransitionTo](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Audio.AudioMixerSnapshot.TransitionTo.html).
 
 ```csharp

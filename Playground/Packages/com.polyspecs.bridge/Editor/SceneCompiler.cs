@@ -535,9 +535,28 @@ namespace PolySpecs.Editor
                     report.Warn("PS344",scene.name,"XRSettings describes the virtual Unity camera without an XR display. SPECS controls the physical viewer and stereo projection.");
                 }
                 if(scripts.UsesGraphPasses)data["graphPasses"]=true;
+                if(scripts.UsesFullScreen){
+                    // A serialized field can be captured before the compiler
+                    // visits its first call site. Finalize after discovery.
+                    foreach(var pair in standalonePasses)
+                        CheckBlit(pair.Key,pair.Value.surface,pair.Value.path);
+                    data["fullScreenPasses"]=true;
+                    report.Warn("PS193",scene.name,"Use a measured full-screen triangle with one color target. Check pass order, variant inputs and texture orientation. Procedural meshes need explicit mesh data.");
+                }
                 if(scripts.UsesRendererLists&&scripts.UsesRenderState){
                     data["listState"]=true;
-                    report.Warn("PS449",scene.name,"Check renderer-list overrides in Preview. Use one color attachment, the first translated shader pass, symmetric stencil operations and the Lens depth test. Custom depth comparisons and blend equations need review.");
+                    if(!scripts.DynamicDepth){
+                        // With only authored Render Objects passes we know the
+                        // complete set. A runtime RenderStateBlock needs all.
+                        var depths=new SortedSet<int>();
+                        if(data["featureSets"] is JArray sets)
+                            foreach(var row in sets.OfType<JArray>())
+                                foreach(var pass in row.OfType<JObject>())
+                                    if(pass["state"]?["depthState"]?["compareFunction"] is JValue d)
+                                        depths.Add((int)d);
+                        data["depthComparisons"]=new JArray(depths);
+                    }
+                    report.Warn("PS449",scene.name,"Check renderer-list overrides in Preview. Use one color attachment, the first translated shader pass, symmetric stencil operations and standard depth comparisons. Custom blend equations need review.");
                 }
                 if(scripts.MissingPassTextures.Count>0)
                     report.Warn("PS446",scene.name,"URP does not expose these sampleable textures in a Lens: "+
@@ -815,8 +834,12 @@ namespace PolySpecs.Editor
             }
             if(Standalone&&program.Contains("\"MaterialPropertyBlock\"")&&program.Contains("\"GetVector\"")&&
                 QualitySettings.activeColorSpace==ColorSpace.Linear)data["blockLinear"]=true;
-            if(Standalone&&(scripts.ReplacesShader||scripts.UsesRendererLists||program.Contains("\"Material\"")||program.Contains("\"Shader\""))){
-                bool switches=scripts.UsesRendererLists&&scripts.UsesRenderState||program.Contains("EnableKeyword")||program.Contains("DisableKeyword")||
+            if(Standalone&&scripts.UsesKeywordSpace){
+                assets.IncludeKeywordSpace=true;
+                data["keywordSpace"]=true;
+            }
+            if(Standalone&&(scripts.UsesKeywordSpace||scripts.ReplacesShader||scripts.UsesRendererLists||program.Contains("\"Material\"")||program.Contains("\"Shader\""))){
+                bool switches=scripts.UsesKeywordSpace||scripts.UsesRendererLists&&scripts.UsesRenderState||program.Contains("EnableKeyword")||program.Contains("DisableKeyword")||
                     program.Contains("set_shader")||program.Contains("CopyPropertiesFromMaterial");
                 bool info=scripts.UsesShaderInfo;
                 bool values=report.callSites.Keys.Any(k=>k.StartsWith("UnityEngine.Material.Get",StringComparison.Ordinal));
@@ -847,13 +870,13 @@ namespace PolySpecs.Editor
                 report.Warn("PS340","Lighting","The Lens uses one directional or spot shadow source. Verify shadow strength on receivers. Point shadows, bias, resolution and Unity cascade settings need review.");
             }
             if(Standalone)ExportReflections();
-            if(Standalone&&(canShadow||scripts.UsesProbes||program.Contains("shadowCastingMode")||program.Contains("receiveShadows")||
+            if(Standalone&&(canShadow||data["volumeLighting"]!=null||scripts.UsesProbes||program.Contains("shadowCastingMode")||program.Contains("receiveShadows")||
                 program.Contains("allowOcclusionWhenDynamic")||program.Contains("ProbeUsage"))){
                 for(int i=0;i<nodes.Count;i++)if(objects[i]&&objects[i].TryGetComponent<Renderer>(out var r))
                     nodes[i]["renderFlags"]=new JArray((int)r.shadowCastingMode,r.receiveShadows,LegacySceneSettings.DynamicOcclusion(r),
                         (int)r.lightProbeUsage,(int)r.reflectionProbeUsage);
                 if(program.Contains("ProbeUsage")||program.Contains("allowOcclusionWhenDynamic"))
-                    report.Warn("PS326",scene.name,"Renderer probe and dynamic occlusion options retain their state. Lens lighting and visibility use the exported scene.");
+                    report.Warn("PS326",scene.name,"Blend Probes uses baked SH at the probe anchor or bounds center. Proxy volumes, custom probe buffers and Unity occlusion cells do not drive the Lens renderer.");
             }
             ForwardLighting(nodes);
             FinishLighting();
@@ -1099,6 +1122,7 @@ namespace PolySpecs.Editor
                     CapturePanelShader(renderer,n,path);
                     CaptureSpatialShader(renderer,path);
                 }
+                if(renderer.probeAnchor)n["probeAnchor"]=Id(renderer.probeAnchor);
                 if(renderer.lightmapIndex!=-1)n["lightmapIndex"]=renderer.lightmapIndex;
                 if(renderer.realtimeLightmapIndex!=-1)n["realtimeLightmapIndex"]=renderer.realtimeLightmapIndex;
                 var realtime=renderer.realtimeLightmapScaleOffset;
@@ -1636,6 +1660,7 @@ namespace PolySpecs.Editor
                 if(Standalone&&inFeature==0)CaptureMaterialReference(mat,path);
                 var surface=assets.Surface(mat,path);
                 if(inFeature>0)CheckBlit(mat,surface,path);
+                else if(Standalone&&mat)standalonePasses[mat]=(surface,path);
                 return new JObject{{"$material",surface}};
             }
             if(o is ScriptableObject asset&&Standalone)return ScriptableReference(asset,path);

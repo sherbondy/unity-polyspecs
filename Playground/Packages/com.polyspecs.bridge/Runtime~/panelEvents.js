@@ -3,7 +3,13 @@
 // crosses a panel boundary or the document is rotated in the room.
 function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
     const {v,v2,copy}=M,api='UIElements.';
-    const captures=new Map(),held=new Map(),repeat=new Map();
+    const captures=new Map(),held=new Map(),repeat=new Map(),primaryPress=new Map();
+    const releasing=new Set();
+    let trackedOwner=-1;
+    function forget(id){
+        held.delete(id);primaryPress.delete(id);
+        if(id===trackedOwner)trackedOwner=-1;
+    }
     const names={OnPointerEnter:'PointerEnter',OnPointerExit:'PointerLeave',
         OnPointerDown:'PointerDown',OnPointerUp:'PointerUp',OnPointerClick:'Click'};
     // UI Toolkit reserves separate ID ranges for mouse, touch, pen and XR.
@@ -24,7 +30,11 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
         const data={$type:api+kind,$event:event,timestamp:now(),target:null,currentTarget:null,
             propagationPhase:0,dispatch:false,tricklesDown:true,bubbles:true,modifiers:0,
             ignoreDisabledElements:nav||key||event==='Click',originalMousePosition:v2()};
-        if(change){
+        if(event==='GeometryChanged'){
+            data.bubbles=data.tricklesDown=false;
+            data.oldRect=a?{...a}:{x:0,y:0,width:0,height:0};
+            data.newRect=b?{...b}:{x:0,y:0,width:0,height:0};
+        }else if(change){
             data.valueType=valueType;
             data.previousValue=copy(a);data.newValue=copy(b);
         }else if(nav){
@@ -55,15 +65,21 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
         event.target=target;
         emit(target,event.$event,event,event.bubbles,!event.bubbles&&!event.tricklesDown,event);
     }
-    function emit(e,event,detail={},bubble=false,direct=false,posted=null){
+    function emit(e,event,detail={},bubble=false,direct=false,posted=null,mouse=null){
         const data=posted||{$type:api+event+'Event',target:e,timestamp:now(),...detail};
         data.dispatch=true;
         data.bubbles=bubble;data.tricklesDown=!direct;
         data.propagationPhase=0;
+        // Unity walks one path for the pointer event and its compatible
+        // mouse event. The pointer callback runs first at each element.
+        if(mouse){
+            mouse.target=e;mouse.timestamp=data.timestamp;mouse.dispatch=true;
+            mouse.bubbles=bubble;mouse.tricklesDown=!direct;mouse.propagationPhase=0;
+        }
         // Freeze the path. A handler is allowed to remove or reparent itself.
         const path=[];
         for(let p=e;p;p=direct?null:p.parent)path.push(p);
-        function invoke(p,trickle){
+        function dispatch(p,trickle,event,data){
             const disabled=data.ignoreDisabledElements&&!enabled(p);
             data.propagationPhase=trickle?1:3;
             const list=p.handlers[event];
@@ -88,6 +104,15 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
                 if(data.immediate)break;
             }
         }
+        function invoke(p,trickle){
+            dispatch(p,trickle,event,data);
+            if(mouse&&!data.immediate){
+                dispatch(p,trickle,mouse.$event,mouse);
+                if(mouse.stopped)data.stopped=true;
+                if(mouse.immediate)data.immediate=true;
+                if(mouse.focusIgnored)data.focusIgnored=true;
+            }
+        }
         try{
             for(let i=path.length-1;i>0;i--){
                 invoke(path[i],true);if(data.stopped)return data;
@@ -102,6 +127,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
             return data;
         }finally{
             data.currentTarget=null;data.dispatch=false;data.propagationPhase=0;
+            if(mouse){mouse.currentTarget=null;mouse.dispatch=false;mouse.propagationPhase=0}
         }
     }
     function focus(e,on){
@@ -146,13 +172,19 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
         const old=captures.get(id)||null;
         if(old===next||next&&!next.panel)return;
         if(next)captures.set(id,next);else captures.delete(id);
-        if(old)emit(old,'PointerCaptureOut',{relatedTarget:next,pointerId:id},true);
-        if(next)emit(next,'PointerCapture',{relatedTarget:old,pointerId:id},true);
+        if(old){
+            emit(old,'PointerCaptureOut',{relatedTarget:next,pointerId:id},true);
+            if(!id)emit(old,'MouseCaptureOut',{relatedTarget:next},true);
+        }
+        if(next){
+            emit(next,'PointerCapture',{relatedTarget:old,pointerId:id},true);
+            if(!id)emit(next,'MouseCapture',{relatedTarget:old},true);
+        }
     }
     function detach(e){
         if(e.panel?.focus?.focusedElement===e)focus(e,false);
         for(const [id,owner] of captures)if(owner===e)capture(id,null);
-        for(const [id,owner] of held)if(owner===e)held.delete(id);
+        for(const [id,owner] of held)if(owner===e)forget(id);
         for(const item of clickables(e))repeat.delete(item);
         e.clickEvent=null;
     }
@@ -166,8 +198,15 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
         const prior=data.$last;
         const deltaPosition=prior&&data.$panel===panel?M.sub(position,prior):v();
         const direct=data.$direct;
-        return {modifiers:data.modifiers??S.panel?.modifiers?.()??0,position,deltaPosition,world:point,pointerId:id,pointerType:id>=23?'tracked':id?'touch':'mouse',
-            isPrimary:+(id>=23?id===23||!S.spatial?.slots[1]?.Tracked:id<2),button:-1,
+        // Use the same source as Input.mousePosition on a game panel.
+        // Do not transfer a held secondary pointer to the mouse stream
+        // when the primary hand leaves tracking or releases first.
+        const tracked=id>=23,pen=id>=21&&!tracked;
+        const primary=primaryPress.get(id)??(tracked?(trackedOwner!==-1?id===trackedOwner:
+            S.panel?S.input.source===id-22:id===23||!S.spatial?.slots[1]?.Tracked):id<2||id===21);
+        return {modifiers:data.modifiers??S.panel?.modifiers?.()??0,position,deltaPosition,world:point,pointerId:id,
+            pointerType:tracked?'tracked':pen?'pen':id?'touch':'mouse',
+            isPrimary:+primary,button:-1,
             pressedButtons:held.has(id)?1:0,pressure:data.$pressure||0,clickCount:0,
             deltaTime:S.time.unscaledDeltaTime||0,direct};
     }
@@ -177,21 +216,22 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
         if(!e?.panel||!enabled(e))return;
         const detail=info(e,data);
         if(data.$last&&data.$panel===e.panel&&Math.abs(detail.deltaPosition.x)+Math.abs(detail.deltaPosition.y)>.0001)
-            compatibility(e,'PointerMove',detail,true,emit(e,'PointerMove',detail,true));
+            paired(e,'PointerMove',detail,true);
         data.$last=detail.position;data.$panel=e.panel;
     }
     function cancel(data){
         const id=pointerId(data),owner=captures.get(id)||held.get(id);
+        if(releasing.has(id))return;
         if(owner?.panel){
             const props=info(owner,data);
             props.pressedButtons=0;props.clickCount=Math.max(1,data.clickCount||0);
-            emit(owner,'PointerCancel',props,true);
+            paired(owner,'PointerCancel',props,true);
         }
         end(id);
         data.$canceled=true;
     }
     function end(id){
-        held.delete(id);
+        forget(id);
         for(const [item,r] of repeat)if(r.id===id)repeat.delete(item);
         capture(id,null);
     }
@@ -241,10 +281,13 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
             if(event==='Click')e.panel.lastClickMs=now();
             detail.clickCount=Math.max(1,clicks);
         }
-        if(event==='PointerDown'){held.set(id,e);detail.pressedButtons=1;e.clickEvent=null}
+        if(event==='PointerDown'){
+            held.set(id,e);primaryPress.set(id,!!detail.isPrimary);
+            if(detail.isPrimary&&id>=23)trackedOwner=id;
+            detail.pressedButtons=1;e.clickEvent=null;
+        }
         if(event==='PointerUp'||event==='Click')detail.pressedButtons=0;
-        const result=emit(e,event,detail,!enter&&!leave);
-        if(event!=='Click')compatibility(e,event,detail,!enter&&!leave,result);
+        const result=paired(e,event,detail,!enter&&!leave);
         if(event==='Click'){
             e.clickEvent=result;
             if(result.defaultPrevented)data.$preventClick=true;
@@ -324,11 +367,23 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
         }
         return 0;
     }
-    function compatibility(e,name,detail,bubble,original){
-        if(detail.pointerId!==0||original.defaultPrevented)return;
-        const mouse=name.replace(/^Pointer/,'Mouse');
-        const p=detail.position,d=detail.deltaPosition;
-        emit(e,mouse,{...detail,mousePosition:v2(p.x,p.y),mouseDelta:v2(d.x,d.y)},bubble);
+    function paired(e,name,detail,bubble){
+        if(name!=='PointerUp'&&name!=='PointerCancel')return deliver(e,name,detail,bubble);
+        // A release handler can remove a control synchronously. Its
+        // disposal cancels the same pointer while dispatch is in flight.
+        const id=detail.pointerId;
+        if(releasing.has(id))return {};
+        releasing.add(id);
+        try{return deliver(e,name,detail,bubble)}
+        finally{releasing.delete(id)}
+    }
+    function deliver(e,name,detail,bubble){
+        if(!detail.isPrimary||name==='Click')return emit(e,name,detail,bubble);
+        const event=name==='PointerCancel'?'MouseUp':name.replace(/^Pointer/,'Mouse');
+        const p=detail.position,d=detail.deltaPosition,mousePosition=v2(p.x,p.y);
+        const mouse={...detail,$event:event,$type:api+event+'Event',button:Math.max(0,detail.button),
+            mousePosition,originalMousePosition:mousePosition,localMousePosition:mousePosition,mouseDelta:v2(d.x,d.y)};
+        return emit(e,name,detail,bubble,false,null,mouse);
     }
     function setButton(e,item){
         if(e.clickable===item)return;
@@ -340,6 +395,13 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
         const [a,b,c]=args,k=name.slice(4);
         if(name==='set_target'){x.target=a;return}
         if(name==='Dispose'){x.released=true;return}
+        if(kind==='MouseCaptureController'){
+            const owner=captures.get(0);
+            if(name==='HasMouseCapture')return +(!!a&&owner===a);
+            if(name==='CaptureMouse'){if(a?.panel)capture(0,a);return}
+            if(name==='ReleaseMouse'){if(!args.length||owner===a)capture(0,null);return}
+            return +!!owner;
+        }
         if(kind==='PointerCaptureHelper'){
             const cap=captures.get(b);
             if(name==='CapturePointer')return capture(b,a);
@@ -382,7 +444,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
             if(k==='isDefaultPrevented')return +!!x.defaultPrevented;
             return copy(x[k]);
         }
-        if(name==='PreventDefault'){x.defaultPrevented=true;return}
+        if(name==='PreventDefault'){x.defaultPrevented=x.stopped=x.focusIgnored=true;return}
         if(name==='StopPropagation'||name==='StopImmediatePropagation'){
             x.stopped=true;if(name==='StopImmediatePropagation')x.immediate=true;
         }

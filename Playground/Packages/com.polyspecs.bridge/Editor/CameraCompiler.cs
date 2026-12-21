@@ -242,6 +242,8 @@ namespace PolySpecs.Editor
             if(!cam.allowMSAA)settings["allowMSAA"]=false;
             if(cam.allowDynamicResolution)settings["allowDynamicResolution"]=true;
             if(!LegacySceneSettings.Occlusion(cam))settings["useOcclusionCulling"]=false;
+            if(cam.TryGetCullingParameters(out var culling))
+                settings["cullingOptions"]=(int)culling.cullingOptions;
             if(cam.depthTextureMode!=0)settings["depthTextureMode"]=(int)cam.depthTextureMode;
             if((int)cam.renderingPath!=-1)settings["renderingPath"]=(int)cam.renderingPath;
             if((int)cam.opaqueSortMode!=0)settings["opaqueSortMode"]=(int)cam.opaqueSortMode;

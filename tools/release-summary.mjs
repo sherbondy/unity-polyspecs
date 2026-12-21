@@ -326,20 +326,37 @@ export function exampleGuide(text,readCase){
 }
 
 export function measurementGuide(text,readCase){
-    const heading='| Unity API check | Checks | Exact values | Largest difference |';
+    const heading='| Unity API check | Checks | Exact values | Largest difference | Export warnings |';
     const start=text.indexOf(heading),end=text.indexOf('\n\n',start);
     assert(start>0&&end>start&&text.lastIndexOf(heading)===start,'Expected one API comparison');
-    const rows=[heading,'| --- | ---: | ---: | ---: |'];
+    const rows=[heading,'| --- | ---: | ---: | ---: | --- |'];
     const titles={acoustics:'Mixer snapshots and source curves',filters:'Filters and reverb',
         batchqueries:'Ray, shape and overlap batches',geometry:'Mesh combination and tags',
         devices:'Input System layouts',savegraph:'JSON and object references',
-        sheetgui:'IMGUI layout and scrolling',formation:'Formation math',valley:'Noise and terrain math'};
+        sheetgui:'IMGUI layout and scrolling',formation:'Formation math',valley:'Noise and terrain math',
+        soundstage:'Playable audio sources',theatre:'Timeline cues and mixer playback',
+        stash:'UI Toolkit change propagation',piers:'Moving navigation links and surfaces',
+        daylight:'Light probes and lightmap data',reframe:'Scaled render targets and pools',
+        plates:'URP callbacks and camera composition',luma:'Mono XR color targets',
+        signal:'Material and command keywords',swatch:'GPU compute keywords',
+        inversion:'URP Full Screen Pass and animated intensity',occlusion:'Render Objects depth comparisons',
+        folio:'Full-screen draw and pixel readback'};
     for(const [id,title] of Object.entries(titles)){
         const proof=readCase(id);
         assert.equal(proof.label,id);
         const {checks,count,exact,worst}=verifySamples(proof);
+        const warnings=new Map();
+        assert(Array.isArray(proof.diagnostics),id+' export diagnostics');
+        for(const code of proof.diagnostics){
+            assert.equal(typeof code,'string');
+            assert(/^PS[0-9]{3}$/.test(code),id+' diagnostic code');
+            warnings.set(code,(warnings.get(code)||0)+1);
+        }
+        const links=Array.from(warnings,([code,n])=>'['+code+'](https://polyspecs.dev/diagnostics/#'+code+')'+
+            (n===1?'':' ×'+n));
         rows.push('| ['+title+'](../Validation/simulator/'+id+'.json) | '+number(checks)+' | '+
-            number(exact)+' / '+number(count)+' | '+(worst?worst.toExponential(3):'0')+' |');
+            number(exact)+' / '+number(count)+' | '+(worst?worst.toExponential(3):'0')+
+            ' | '+(links.join(', ')||'None')+' |');
     }
     return text.slice(0,start)+rows.join('\n')+text.slice(end);
 }

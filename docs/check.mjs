@@ -244,6 +244,11 @@ assert(get('/renderer-features/index.html').includes('data-color-grid'));
         assert(trial.checkpoints.some(x=>x.endsWith(text)));
 }
 assert(get('/renderer-features/index.html').includes('/assets/filters.js'));
+{
+    const page=get('/renderer-features/index.html');
+    for(const id of ['reader','phase','feature','strip','unity','lens'])assert(page.includes('data-pass-'+id));
+    for(const id of ['inversion','occlusion'])assert(page.includes('href="/reports/'+id+'.json"'));
+}
 assert(get('/bindings/unityengine-rendering-rendergraphmodule/index.html').includes('/renderer-features/'));
 {
     const comparisons=recordedFilters(),grid=json('/reports/renderer-colors.json');
@@ -272,7 +277,7 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/projects/#compare-a-game-input" aria-label="Compare Match 3 in Unity and Lens Studio"'));
+    assert(get('/index.html').includes('href="/renderer-features/#compare-camera-passes" aria-label="Compare camera passes in Unity and Lens Studio"'));
     const pane=get('/projects/index.html');
     assert(pane.includes('data-run-lab=')&&pane.includes('data-run-plot'));
     assert(pane.includes('data-run-tab="3" aria-pressed="true">Match 3</button>'));

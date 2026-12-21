@@ -120,7 +120,25 @@ namespace PolySpecs.Editor
                 var status=type.FullName;
                 if(!enabled)status+=" (disabled)";
                 else if(assembly=="Unity.RenderPipelines.Universal.Runtime"||assembly=="Unity.RenderPipelines.Core.Runtime"){
-                    if(type.Name=="ScreenSpaceAmbientOcclusion"&&!occlusionProfiles.ContainsKey(renderer)&&
+                    if(type.Name=="FullScreenPassRendererFeature"){
+                        try{
+                            var pass=ColorFeature(feature,path+"/"+feature.name);
+                            if(pass!=null)features.Add(pass);
+                            status+=pass==null?" (inactive material)":" (measured color)";
+                        }catch(Exception e){
+                            report.Error("PS194",path+"/"+feature.name,e.Message);
+                            continue;
+                        }
+                    }else if(type.Name=="RenderObjects"){
+                        try{
+                            var pass=RenderObjectsPass(feature,path+"/"+feature.name);
+                            if(pass!=null)features.Add(pass);
+                            status+=pass==null?" (empty layer mask)":" (renderer list)";
+                        }catch(NotSupportedException e){
+                            report.Error("PS192",path+"/"+feature.name,e.Message);
+                            continue;
+                        }
+                    }else if(type.Name=="ScreenSpaceAmbientOcclusion"&&!occlusionProfiles.ContainsKey(renderer)&&
                         CaptureOcclusion(feature,renderer,node,path))status+=" (depth approximation)";
                     else{
                         status+=" (pipeline effect omitted)";
@@ -153,8 +171,10 @@ namespace PolySpecs.Editor
     {
         const string UniversalPrefix="Rendering.Universal.";
         internal bool UsesFeatures {get;private set;}
+        internal bool UsesFullScreen {get;private set;}
         internal bool UsesRendererLists {get;private set;}
         internal bool UsesRenderState {get;private set;}
+        internal bool DynamicDepth {get;private set;}
         internal Action IncludeRenderers;
         internal readonly SortedSet<string> MissingPassTextures=new SortedSet<string>(StringComparer.Ordinal);
         internal bool UsesGraphPasses {get;private set;}
@@ -188,6 +208,7 @@ namespace PolySpecs.Editor
                    b.FullName=="UnityEngine.Rendering.Universal.ScriptableRendererFeature")return b;
             return null;
         }
+        internal void EnableColorPass()=>EnableFeatures();
         void EnableFeatures()
         {
             UsesFeatures=UsesCommands=UsesValues=UsesTargets=PipelineHooks=RenderHooks=true;
@@ -225,7 +246,8 @@ namespace PolySpecs.Editor
                 case "Rendering.IBaseCommandBuffer":case "Rendering.IRasterCommandBuffer":
                 case "Rendering.CommandBufferHelpers":case "Rendering.UnsafeCommandBuffer":case "Rendering.RasterCommandBuffer":
                 case "Rendering.ShaderTagId":case "Rendering.RTHandle":case "Rendering.RTHandles":
-                case "Rendering.CoreUtils":case "Rendering.Blitter":
+                case "Rendering.RTHandleSystem":case "Rendering.RTHandleAllocInfo":case "Rendering.RTHandleProperties":
+                case "Rendering.CoreUtils":case "Rendering.Blitter":case "Rendering.TextureXR":
                 case "Rendering.ProfilingSampler":case "Rendering.ProfilingScope":
                     return true;
                 default:return false;
@@ -274,6 +296,7 @@ namespace PolySpecs.Editor
                 MissingPassTextures.Add(name.Substring(4));
             if(type=="Rendering.RendererListParams"||type=="Rendering.ScriptableRenderContext"&&name=="DrawRenderers"||
                type=="Rendering.RenderGraphModule.RenderGraph"&&name=="CreateRendererList")UsesRendererLists=UsesShaderInfo=true;
+            if(type=="Rendering.RenderStateBlock"||type=="Rendering.DepthState")DynamicDepth=true;
             if(type=="Rendering.RenderStateBlock"||type=="Rendering.StencilState"||type=="Rendering.DepthState"||
                 type=="Rendering.DrawingSettings"&&name=="set_overrideShader")UsesRenderState=true;
             bool graph=GraphBinding(type);

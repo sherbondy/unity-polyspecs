@@ -167,6 +167,16 @@ namespace PolySpecs.Editor
 
         // A separate native material per attribute layout. Simple surfaces
         // do not fetch four blank maps, tangent data or vertex colors.
+        internal static void ProbeLighting(Action<string> Emit,string name,string axis)
+        {
+            Emit("vec4 "+name+"A = vec4("+axis+",1.0);");
+            Emit("vec4 "+name+"B = vec4("+axis+".x * "+axis+".y, "+axis+".x * "+axis+".z, "+
+                axis+".y * "+axis+".z, "+axis+".x * "+axis+".x - "+axis+".y * "+axis+".y);");
+            Emit("vec3 "+name+" = max(vec3(0.0),vec3(dot(sky0Input,"+name+"A),dot(sky1Input,"+name+
+                "A),dot(sky2Input,"+name+"A)) + vec3(dot(sky3Input,"+name+"B),dot(sky4Input,"+name+
+                "B),dot(sky5Input,"+name+"B)) + sky6Input.rgb * ("+axis+".z * "+axis+".z));");
+        }
+
         internal static List<string> ForwardKeys(int count,bool fog,bool reflections)
         {
             var keys=new List<string>{"finish","response","glow","blendInfo","axisX","axisY","axisZ","viewAxis"};
@@ -186,21 +196,13 @@ namespace PolySpecs.Editor
         // the same surface inputs in Unity working space. Keep BRDF, scene
         // lighting, reflections, fog and output encoding in one place.
         internal static void ShadeForward(int count,bool layer,bool fog,bool reflections,
-            Action<string,string> Texture,Action<string> Emit,Action<string> ToLinear,bool specular=false)
+            Action<string,string> Texture,Action<string> Emit,Action<string> ToLinear,bool specular=false,bool baked=false)
         {
             void Axis(string name,string source,bool point=false){
                 string field=point?"":".xyz";
                 string row="vec3(dot(axisXInput"+field+", "+source+"), dot(axisYInput"+field+", "+source+
                     "), dot(axisZInput"+field+", "+source+"))";
                 Emit("vec3 "+name+" = "+(point?row:"normalize("+row+")")+";");
-            }
-            void Sky(string name,string axis){
-                Emit("vec4 "+name+"A = vec4("+axis+",1.0);");
-                Emit("vec4 "+name+"B = vec4("+axis+".x * "+axis+".y, "+axis+".x * "+axis+".z, "+
-                    axis+".y * "+axis+".z, "+axis+".x * "+axis+".x - "+axis+".y * "+axis+".y);");
-                Emit("vec3 "+name+" = max(vec3(0.0),vec3(dot(sky0Input,"+name+"A),dot(sky1Input,"+name+
-                    "A),dot(sky2Input,"+name+"A)) + vec3(dot(sky3Input,"+name+"B),dot(sky4Input,"+name+
-                    "B),dot(sky5Input,"+name+"B)) + sky6Input.rgb * ("+axis+".z * "+axis+".z));");
             }
             Axis("N","basisN");
             Axis("V","system.getViewVector()");
@@ -211,9 +213,10 @@ namespace PolySpecs.Editor
                 Emit("vec4 point = vec4(system.getSurfacePositionWorldSpace(),1.0);");
                 Axis("P","point",true);
             }
-            Sky("indirect","N");
+            ProbeLighting(Emit,"indirect","N");
+            if(baked)ReadIrradiance(Emit,"indirect","N","system.getSurfaceUVCoord1()",true);
             Emit("vec3 reflected = reflect(-V,N);");
-            Sky("environment","reflected");
+            ProbeLighting(Emit,"environment","reflected");
             if(reflections){
                 Emit("environment *= sky6Input.w * max(0.0,1.0-probeData0Input.x-probeData1Input.x);");
                 ProbeLight(Texture,Emit,0);
@@ -283,9 +286,10 @@ namespace PolySpecs.Editor
             Emit(layer?"result=vec4(rgb,alpha);":"result=vec4(rgb,alpha*(1.0-blendInfoInput.z));");
         }
 
-        static void ForwardSurface(string assets,string presets,StringBuilder inputs,int count,int layout,bool layer=false,bool fog=false,bool reflections=false)
+        static void ForwardSurface(string assets,string presets,StringBuilder inputs,int count,int layout,bool layer=false,bool fog=false,bool reflections=false,bool baked=false)
         {
             var keys=ForwardKeys(count,fog,reflections);
+            if(baked){keys.Add("bakeInfo");keys.Add("bakeST");}
             string slot=layout==2?"mappedNormal":layout==1?"mapped":"painted";
             if(layer)slot+="Layer";
             inputs.AppendLine("// @input Asset.Material "+slot);
@@ -331,7 +335,11 @@ namespace PolySpecs.Editor
                     Emit("float nz = sqrt(max(1.0-dot(xy,xy),0.000001));");
                     Emit("basisN = basisN*nz + responseInput.x*(normalize(system.getSurfaceTangentWorldSpace())*xy.x + normalize(system.getSurfaceBitangentWorldSpace())*xy.y);");
                 }
-                ShadeForward(count,layer,fog,reflections,Texture,Emit,ToLinear);
+                if(baked){
+                    Texture("bakeTex","Baked light");
+                    Texture("bakeDir","Directionality");
+                }
+                ShadeForward(count,layer,fog,reflections,Texture,Emit,ToLinear,baked:baked);
             },parameters:keys.ToArray());
         }
     }

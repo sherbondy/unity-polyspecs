@@ -348,6 +348,8 @@ namespace PolySpecs.Editor
         internal bool UsesVideoUrls {get;private set;}
         internal bool UsesXRDisplay {get;private set;}
         internal bool UsesFog {get;private set;}
+        internal bool UsesLightProbes {get;private set;}
+        internal bool UsesLightmaps {get;private set;}
         internal bool UsesAmbient {get;private set;}
         internal bool ReadsSkybox {get;private set;}
         internal bool UsesReflectionOptions {get;private set;}
@@ -358,6 +360,7 @@ namespace PolySpecs.Editor
         internal bool ReviewCommands {get;private set;}
         internal bool PipelineHooks {get;private set;}
         internal bool UsesShaderInfo {get;private set;}
+        internal bool UsesKeywordSpace {get;private set;}
         internal bool ReplacesShader {get;private set;}
         internal readonly SortedSet<string> ReplacementTags=new SortedSet<string>(StringComparer.Ordinal);
         internal bool TargetReadback {get;private set;}
@@ -1907,7 +1910,17 @@ namespace PolySpecs.Editor
                 name.Contains("passCount")||name.Contains("Tag")||name.Contains("TextureProperty")||
                 name.Contains("enableInstancing")||name.Contains("doubleSidedGI")||name.Contains("globalIlluminationFlags")))
                 UsesShaderInfo=true;
+            if(type=="Rendering.LocalKeyword"||type=="Rendering.LocalKeywordSpace"||type=="Rendering.GlobalKeyword"||
+                type=="Rendering.MaterialQualityUtilities"||name=="get_keywordSpace"||name=="SetKeyword"||
+                name=="get_enabledKeywords"||name=="set_enabledKeywords"||name=="get_globalKeywords"||name=="get_enabledGlobalKeywords"||
+                name.EndsWith("Keyword",StringComparison.Ordinal)&&m.GetParameters().Any(p=>p.ParameterType.Name.TrimEnd('&').EndsWith("Keyword",StringComparison.Ordinal)))
+                UsesKeywordSpace=UsesShaderInfo=true;
             if(type=="Rendering.RenderPipelineManager")PipelineHooks=RenderHooks=true;
+            if((type=="Graphics"||type=="Rendering.CommandBuffer")&&name=="Blit"&&m.GetParameters().Any(p=>p.ParameterType==typeof(Material))||
+                (type=="Rendering.CommandBuffer"||FeatureBinding(type))&&(name=="DrawProcedural"||name=="DrawFullScreen")){
+                UsesFullScreen=true;
+                EnableFeatures();
+            }
             if(type=="Rendering.CommandBufferPool"||type=="Rendering.RenderPipelineManager"||type=="Rendering.ScriptableRenderContext"||
                 type=="Rendering.CommandBuffer"||type=="Rendering.RenderTargetIdentifier"||type=="RenderParams"||
                 type=="Graphics"&&(name=="ExecuteCommandBuffer"||name.StartsWith("Draw",StringComparison.Ordinal)||name=="RenderMesh"||name=="RenderMeshInstanced")||
@@ -1938,6 +1951,8 @@ namespace PolySpecs.Editor
             if(type=="Texture2D"&&name=="ReadPixels")TargetReadback=true;
             if(type=="XR.XRSettings")UsesXRDisplay=UsesTargets=true;
             if(type=="Rendering.SphericalHarmonicsL2")UsesHarmonics=true;
+            if(type is "LightmapData" or "LightmapSettings")UsesLightmaps=UsesAmbient=true;
+            if(type=="LightProbes"||type=="LightmapSettings"&&name.EndsWith("_lightProbes",StringComparison.Ordinal))UsesLightProbes=UsesHarmonics=UsesAmbient=true;
             if(type=="RenderSettings"){
                 if(name.Contains("_fog"))UsesFog=true;
                 else UsesAmbient=true;
@@ -2308,7 +2323,7 @@ namespace PolySpecs.Editor
             // The native base callbacks are empty. A managed override may call base.
             if(t==typeof(StateMachineBehaviour)&&name.StartsWith("OnState",StringComparison.Ordinal)&&!dispatch)return "void 0";
             if(!ctor&&name==".ctor"&&(type=="Rendering.Universal.ScriptableRendererFeature"||type=="Rendering.ContextItem"))return "void 0";
-            if(!ctor&&name==".ctor"&&(t==typeof(UnityEngine.Playables.PlayableAsset)||type=="Timeline.TrackAsset"))return "void 0";
+            if(!ctor&&name==".ctor"&&(t==typeof(UnityEngine.Playables.PlayableAsset)||type=="Timeline.TrackAsset"||type=="Timeline.Marker"))return "void 0";
             if(!ctor&&name==".ctor"&&type=="XR.Interaction.Toolkit.Interactors.XRSocketInteractor")return "void 0";
             if(!ctor&&name==".ctor"&&type.StartsWith("XR.Interaction.Toolkit.Interactables.",StringComparison.Ordinal)&&
                 (t.Name=="XRBaseInteractable"||t.Name=="XRSimpleInteractable"||t.Name=="XRGrabInteractable"))return "void 0";
@@ -2497,16 +2512,16 @@ namespace PolySpecs.Editor
             if(type=="Rendering.RenderGraphModule.RenderGraph"&&
                (name=="ImportTexture"&&pars.Length!=1||name=="CreateRendererList"&&
                    !pars[0].ParameterType.Name.StartsWith("RendererListParams",StringComparison.Ordinal))||
-               type=="Rendering.Blitter"&&pars.Any(p=>p.Name=="destViewport")||
-               type=="Rendering.RenderGraphModule.TextureDesc"&&pars.Any(p=>p.ParameterType.Name=="ScaleFunc")||
-               (type=="Rendering.RTHandles"||type=="Rendering.Universal.RenderingUtils")&&
-                   pars.Any(p=>p.Name=="scaleFactor"||p.Name=="scaleFunc"||p.ParameterType.Name=="RTHandleAllocInfo"))
-                throw new NotSupportedException("Use a fixed-size RTHandle, whole color target and RendererListParams.");
+               type=="Rendering.Blitter"&&pars.Any(p=>p.Name=="destViewport"))
+                throw new NotSupportedException("Use whole color targets and RendererListParams.");
+            if(name=="DrawProcedural"&&pars.Length>0&&pars[0].ParameterType.Name=="GraphicsBuffer")
+                throw new NotSupportedException("Index-driven procedural draws need a vertex program. Use a mesh or a full-screen pass.");
             if(type=="Rendering.CommandBuffer"&&(
                 (name=="BeginSample"||name=="EndSample")&&pars[0].ParameterType!=typeof(string)))
                 throw new NotSupportedException("Use a string sampler name for command buffer profiling.");
-            if(type=="Shader"&&name.Contains("Keyword")&&pars[0].ParameterType!=typeof(string))
-                throw new NotSupportedException("Use a named global shader keyword.");
+            if((type=="Rendering.LocalKeyword"||name.EndsWith("Keyword",StringComparison.Ordinal))&&
+                pars.Any(p=>p.ParameterType.Name=="RayTracingShader"))
+                throw new NotSupportedException("Ray tracing shader variants are unavailable on this target.");
             if(type=="Graphics"&&name=="RenderMeshInstanced"&&(!m.IsGenericMethod||m.GetGenericArguments()[0]!=typeof(Matrix4x4)||
                 !pars[3].ParameterType.IsArray&&pars[3].ParameterType!=typeof(List<Matrix4x4>)))
                 throw new NotSupportedException("Use a managed list or array of Matrix4x4 transforms for RenderMeshInstanced.");
@@ -2543,9 +2558,6 @@ namespace PolySpecs.Editor
                 UsesShaderInfo=true;
             if(type=="Material"&&name==".ctor"&&(pars.Length!=1||pars[0].ParameterType!=typeof(Material)&&pars[0].ParameterType!=typeof(Shader)))
                 throw new NotSupportedException("Construct a material from a material asset or supported Shader.Find result.");
-            if(type=="Material"&&(name=="EnableKeyword"||name=="DisableKeyword"||name=="IsKeywordEnabled")&&
-                (pars.Length!=1||pars[0].ParameterType!=typeof(string)))
-                throw new NotSupportedException("Use a shader keyword string in a standalone Lens.");
             if((type=="Material"||type=="MaterialPropertyBlock")&&
                 ((name=="SetTexture"&&pars.Length!=2)||(name=="GetTexture"&&pars.Length!=1)))
                 throw new NotSupportedException("Use the Texture overload for a single map.");
@@ -2995,7 +3007,7 @@ namespace PolySpecs.Editor
                     second=","+Quote(TypeKey(eventType.GetGenericArguments()[0]));
             }
             if(FeatureBinding(type)||GraphBinding(type)){
-                if(type=="Rendering.RTHandles"||type=="Rendering.Universal.RenderingUtils"||
+                if(type=="Rendering.RTHandles"||type=="Rendering.RTHandleSystem"||type=="Rendering.Universal.RenderingUtils"||
                    type=="Rendering.CoreUtils"||type=="Rendering.Blitter"||type.Contains("RenderGraphUtils"))
                     second=","+Quote(string.Join(" ",pars.Select(p=>p.Name)));
                 else if(m is MethodInfo getRef&&getRef.ReturnType.IsByRef)second=",true";

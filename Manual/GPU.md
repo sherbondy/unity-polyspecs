@@ -73,6 +73,12 @@ public sealed class BufferScore : MonoBehaviour
 - Use `Dispatch` or a valid indirect arguments buffer. A command buffer can bind data, update counters and submit work in recorded order. Keep work groups small and bound every potentially out-of-range load or store.
 - Writable images require a compatible render texture with `enableRandomWrite` set before creation. Match texture type, mip, format and dimensions. Check [render target budgets](Cameras.md#budget-a-render-target) for cameras. The compute queue has no direct access to the headset compositor or private Unity handles.
 
+### Compare keyword variants
+
+Test a shader with both local and global flags. Disable the global flag, switch one local flag and dispatch. Next, enable a global flag with the same name and dispatch again. A local-only declaration should keep its own value. Check the output buffer after each dispatch, as well as the keyword state.
+
+[Swatch](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/SwatchTrial.cs) builds a small compute kernel and [compares nine dispatches](../Validation/simulator/swatch.json) across keyword and buffer changes. This recording tests the desktop Simulator. Compare the kernel on physical SPECS before relying on its timing or precision.
+
 ## Keep a readback valid
 
 [AsyncGPUReadback](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Rendering.AsyncGPUReadback.html) accepts buffers, texture regions and layers. Use callbacks, an await or command buffer requests. Check `done` and `hasError` before [GetData](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Rendering.AsyncGPUReadbackRequest.GetData.html). Readback offsets and lengths for buffers are **bytes**, while texture regions are in pixels and layers.

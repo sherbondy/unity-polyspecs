@@ -8,12 +8,14 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
     const raw=readFileSync('Validation/bindings67.json','utf8');
     assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
     const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
-    assert.equal(Object.keys(latest.programs).length,309);
+    assert.equal(Object.keys(latest.programs).length,322);
     for(const id of ['replay-forms','replay-ownership','replay-surface','queryarrays','polygonpaths','tileedits',
         'bricktiles','tilepalette','digtiles','cascade','patterns',
         'acoustics', 'batchqueries', 'devices', 'filters', 'formation',
         'geometry', 'savegraph', 'sheetgui', 'trackednodes', 'valley',
-        'matchmoves', 'matchglass', 'matchtouch']){
+        'matchmoves', 'matchglass', 'matchtouch',
+        'daylight', 'folio', 'inversion', 'luma', 'occlusion', 'piers',
+        'plates', 'reframe', 'signal', 'soundstage', 'stash', 'swatch', 'theatre']){
         const proof=JSON.parse(readFileSync('Validation/simulator/'+id+'.json'));
         assert.equal(proof.packageSha256,latest.programs[id].packageSha256);
     }
@@ -32,7 +34,7 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
     assert.equal(latest.inputs.Films.unity,'6000.7.1f1');
     assert.equal(latest.inputs.ContactGame.unity,'6000.7.1f1');
     for(const [profile,assemblies,expected] of [['Warriors',260,36],['Stations',269,47],['Streams',251,27],['Accessors',251,27],
-        ['Tiles',255,31],['Patterns',259,35],['Room',240,16],['Match',253,29]]){
+        ['Tiles',255,31],['Patterns',259,35],['Room',240,16],['Match',253,29],['Hall',260,36]]){
         assert.equal(latest.inputs[profile].assemblies,assemblies);
         assert.equal(latest.inputs[profile].unity,'6000.7.1f1');
         assert.equal(latest.inputs[profile].compiled,expected);
@@ -91,6 +93,9 @@ rejects(lambda x: x['programs'].pop('matchclock'))
 rejects(lambda x: x['inputs'].pop('Accessors'))
 rejects(lambda x: x['programs'].pop('accessor'))
 for name in ('acoustics','batchqueries','devices','filters','formation','geometry','savegraph','sheetgui','trackednodes','valley','matchmoves','matchglass','matchtouch'):
+    rejects(lambda x: x['programs'].pop(name))
+rejects(lambda x: x['inputs'].pop('Hall'))
+for name in ('daylight', 'folio', 'inversion', 'luma', 'occlusion', 'piers', 'plates', 'reframe', 'signal', 'soundstage', 'stash', 'swatch', 'theatre'):
     rejects(lambda x: x['programs'].pop(name))
 rejects(lambda x: x['inputs'].pop('Streams'))
 rejects(lambda x: x['programs'].pop('seek4'))

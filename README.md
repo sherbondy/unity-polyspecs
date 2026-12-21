@@ -39,6 +39,10 @@ Download the **polyspecs-manual** ZIP from the [same release](https://github.com
 
 ## Bring your own project
 
+For a URP game, [highlight a target behind a wall](Manual/RendererFeatures.md#highlight-an-object-behind-a-wall) or animate a full-screen flash. [Compare sampled colors](https://polyspecs.dev/renderer-features/#compare-camera-passes) from the Unity player and Lens Studio as the target moves.
+
+For sound, [crossfade two clips](Manual/Playables.md#crossfade-two-sounds) or [cue dialogue on a Timeline](Manual/Playables.md#cue-sound-on-a-timeline). Check playback on the glasses.
+
 For a puzzle game, [play Lightwell](Manual/Lightwell.md). Connect three stars by turning paths with a ray or fingertip. See how a queue walks the board, a set prevents loops and a stack handles undo.
 
 For a 2D game, [compare movement against Unity](Manual/Physics.md#inspect-the-2d-measurements). Check contact order, choose a solver and inspect a recorded pose at any of 11 steps.

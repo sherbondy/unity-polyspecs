@@ -10,6 +10,11 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         internal bool UsesPlayables { get; private set; }
+        internal bool UsesAudioPlayables { get; private set; }
+        internal void RequireAudioPlayables()
+        {
+            UsesAudioPlayables=UsesPlayables=UsesVoices=true;
+        }
         internal bool UsesDirectors { get; private set; }
 
         internal void RequireDirector(bool motion=false)
@@ -87,6 +92,8 @@ namespace PolySpecs.Editor
                 UsesAnimationEvents=UsesAnimator=true;
                 if(type=="AnimationClip")RequireControllers();
             }
+            if(type is "Audio.AudioClipPlayable" or "Audio.AudioMixerPlayable" or "Audio.AudioPlayableBinding" or "Audio.AudioPlayableOutput" or
+                "Timeline.AudioPlayableAsset" or "Timeline.AudioTrack")RequireAudioPlayables();
             if(type=="Animations.AnimationClipPlayable")UsesPlayableFootIK=true;
             if(type=="Animations.AnimationClipPlayable"&&name=="SetApplyPlayableIK")
                 report.Warn("PS175",method.ToString(),"Foot IK is sampled during export. Standalone animation does not evaluate custom playable IK goals.");

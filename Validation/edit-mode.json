@@ -463,6 +463,110 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.DecodeUsesTheWorkingColorSpace(\"High\",True,1.0f,0.0f)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.DecodeUsesTheWorkingColorSpace(\"Low\",False,2.0f,0.0f)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.DecodeUsesTheWorkingColorSpace(\"Low\",True,4.59f,0.0f)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.DecodeUsesTheWorkingColorSpace(\"Normal\",False,5.0f,1.0f)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.DecodeUsesTheWorkingColorSpace(\"Normal\",True,34.49324f,2.2f)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.DoNotSubstituteIncompatibleFileCode(Conditional)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.DoNotSubstituteIncompatibleFileCode(DuplicateName)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.DoNotSubstituteIncompatibleFileCode(Includes)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.DoNotSubstituteIncompatibleFileCode(InputWidth)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.DoNotSubstituteIncompatibleFileCode(MissingOut)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.ExplicitAndStandardLightingUseOnePairOfMaps(False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.ExplicitAndStandardLightingUseOnePairOfMaps(True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.FileBodyFollowsPortsAndSkipsPreviewCode",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.HighDynamicRangePixelsSurviveTheLensAtlas(0.0002f,0.0003f,0.0001f)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.HighDynamicRangePixelsSurviveTheLensAtlas(0.0f,0.0f,0.0f)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.HighDynamicRangePixelsSurviveTheLensAtlas(1.6f,3.2f,20.0f)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.HighDynamicRangePixelsSurviveTheLensAtlas(48.0f,9.0f,11.0f)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.MaskEdgesFollowScreenPixels(\"EllipseNode\",4)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.MaskEdgesFollowScreenPixels(\"PolygonNode\",4)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.MaskEdgesFollowScreenPixels(\"RectangleNode\",3)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.MaskEdgesFollowScreenPixels(\"RoundedRectangleNode\",4)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.NativeStopsUseSeparateColorAndOpacityTimelines",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.RejectBrokenGradients(\"atime1\",65536)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.RejectBrokenGradients(\"ctime1\",50)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.RejectBrokenGradients(\"m_NumAlphaKeys\",0)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.GraphLightingChecks.RejectBrokenGradients(\"m_NumColorKeys\",9)",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.GridArithmeticChecks.CaptureSignedGridValues",
       "result": "Passed"
     },
@@ -852,6 +956,18 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.LitGraphUsesSceneLightsProbesFogAndUnconnectedBlockValues(1)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.MalformedCustomFunctionIdentifiesThePort(0,7,\"port 2 duplicates id 7\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.MalformedCustomFunctionIdentifiesThePort(2,2,\"port 1 must be an input or output\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SpatialShaderChecks.MalformedCustomFunctionIdentifiesThePort(null,2,\"port 1 needs an integer m_SlotType\")",
       "result": "Passed"
     },
     {

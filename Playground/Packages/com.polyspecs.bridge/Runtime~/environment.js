@@ -104,7 +104,14 @@ function polyEnvironment(M,S){
     function activate(){
         batch=active()?.useSRPBatcher??q?.batch??false;
     }
-    activate();
+    // A standalone SRP initializes the batcher on its first context.
+    // Projects without SRP callbacks carry a snapshot of the active settings.
+    let pendingPipeline=!!S.doc.pipelineHooks&&active()?.useSRPBatcher!==undefined;
+    if(pendingPipeline)batch=false;
+    else activate();
+    function beginPipeline(){
+        if(pendingPipeline){pendingPipeline=false;activate()}
+    }
     const flagOrValue=value=>typeof value==='boolean'?+value:value??0;
     function quality(type,name,x,args){
         const [a]=args;
@@ -328,7 +335,7 @@ function polyEnvironment(M,S){
         // The optional overlay and raw stream use the same end-of-update boundary.
         if(S.adapter.frameWindow?.update(origin+end))flushIntervals();
     }
-    return {register,application,device,quality,scale,profile,meters,frames,begin,log,close,flushIntervals,finish:timing?finish:null,
+    return {register,application,device,quality,scale,beginPipeline,profile,meters,frames,begin,log,close,flushIntervals,finish:timing?finish:null,
         shadowRange(directional){
             const pipeline=active(),level=levels[index];
             if(!level)return;

@@ -24,9 +24,9 @@ The two automated rounds use Unity’s bot. The hand recording alternates a simu
 
 | Round | Moves used | Score | Glass left | Result | Simulator fps | Frame p95 | Slowest frame |
 | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |
-| [Score](../Validation/simulator/matchmoves.json) | 4 | 10,200 | — | win | 28.99 | 37.55 ms | 1294.34 ms |
-| [Glass](../Validation/simulator/matchglass.json) | 9 | 6,000 | 0 | win | 24.72 | 32.11 ms | 1402.16 ms |
-| [Glass with hands](../Validation/simulator/matchtouch.json) | 10 | 5,600 | 10 | loss | 43.41 | 31.37 ms | 425.28 ms |
+| [Score](../Validation/simulator/matchmoves.json) | 4 | 10,200 | — | win | 27.15 | 39.65 ms | 1284.15 ms |
+| [Glass](../Validation/simulator/matchglass.json) | 9 | 6,000 | 0 | win | 23.74 | 33.00 ms | 1343.65 ms |
+| [Glass with hands](../Validation/simulator/matchtouch.json) | 10 | 5,600 | 10 | loss | 40.27 | 32.79 ms | 426.46 ms |
 
 For a hands-on timing check, use **Glass with hands**. In both automated rounds, every pause longer than half a second coincided with a bot move. The bot checks possible swaps across the grid. The slowest frame column keeps those pauses visible even when they affect fewer than 5% of frames.
 
@@ -67,11 +67,11 @@ The first table uses a 30 fps preview limit. The Simulator rates include stalls 
 
 | Scene | Lens size | Simulator fps | Frame p95 | Late intervals |
 | --- | ---: | ---: | ---: | ---: |
-| [Brick](../Validation/simulator/bricktiles.json) | 1.32 MB | 28.95 | 40.63 ms | 98 / 216 |
-| [Palette Swap](../Validation/simulator/tilepalette.json) | 1.41 MB | 29.16 | 37.22 ms | 116 / 216 |
-| [Destructible](../Validation/simulator/digtiles.json) | 1.26 MB | 28.15 | 41.54 ms | 85 / 216 |
-| [Animated Tile](../Validation/simulator/cascade.json) | 0.94 MB | 29.17 | 37.45 ms | 95 / 180 |
-| [Design patterns](../Validation/simulator/patterns.json) | 14.00 MB | 29.63 | 38.89 ms | 872 / 2,124 |
+| [Brick](../Validation/simulator/bricktiles.json) | 1.32 MB | 28.68 | 44.06 ms | 88 / 216 |
+| [Palette Swap](../Validation/simulator/tilepalette.json) | 1.42 MB | 28.70 | 46.12 ms | 107 / 216 |
+| [Destructible](../Validation/simulator/digtiles.json) | 1.26 MB | 21.91 | 56.30 ms | 183 / 216 |
+| [Animated Tile](../Validation/simulator/cascade.json) | 0.95 MB | 24.47 | 52.72 ms | 147 / 180 |
+| [Design patterns](../Validation/simulator/patterns.json) | 14.10 MB | 25.64 | 44.99 ms | 1,915 / 2,124 |
 
 ### Check the preview limit
 
@@ -81,11 +81,11 @@ The [second recording](../Validation/preview-cadence.json) uses the same signed 
 
 | Scene | 60 fps limit | Frame p95 | Late intervals | Slowest frame |
 | --- | ---: | ---: | ---: | ---: |
-| Brick | 56.25 fps | 22.12 ms | 3 / 216 | 148.76 ms |
-| Palette Swap | 56.83 fps | 18.40 ms | 3 / 216 | 139.45 ms |
-| Destructible | 50.05 fps | 22.73 ms | 6 / 216 | 236.38 ms |
-| Animated Tile | 57.36 fps | 18.95 ms | 2 / 180 | 76.39 ms |
-| Design patterns | 52.94 fps | 24.09 ms | 28 / 2,124 | 541.60 ms |
+| Brick | 41.90 fps | 32.34 ms | 9 / 216 | 285.61 ms |
+| Palette Swap | 57.00 fps | 19.55 ms | 3 / 216 | 112.28 ms |
+| Destructible | 49.57 fps | 25.85 ms | 6 / 216 | 240.49 ms |
+| Animated Tile | 57.18 fps | 17.84 ms | 2 / 180 | 107.32 ms |
+| Design patterns | 26.67 fps | 65.29 ms | 883 / 2,124 | 604.13 ms |
 
 ## Prepare a baseline
 
@@ -252,6 +252,17 @@ Start with the two scripts that move the follower and particles. This isolates j
 3. To repeat the experiment with your own points, follow the [recording instructions](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#reproduce-collections-and-job-tests). Record a new baseline before comparing a changed curve.
 
 This validates a small effect in a separate scene. The complete Atrio demo has no standalone result.
+
+## Test a menu and a first move
+
+[Unity Royale](https://github.com/Unity-Technologies/UIToolkitUnityRoyaleRuntimeDemo/tree/9b5006d2580101b4d08d59d03d7dadc697d75311) combines a UI Toolkit card tray with animated characters and a moving 3D camera. Use it to test a scene change, a drag and the first deployment together.
+
+1. Use a copy of the project. The original targets Unity 2020.3. Resolve the UI Toolkit and Cinemachine migration in Unity first. Check that the title screen can load **Main** and deal cards. Keep the Addressables catalog with the project.
+2. Put **TitleScreen** before **Main** in Build Profiles. Export from **TitleScreen** with **Include build scenes**, **Game view on screen** and **Screen poke** enabled. Review inferred asset keys and shader warnings.
+3. Start a match. Drag an affordable card onto an open part of the board. Check that the cost changes once, the tray refills and the unit starts moving. Repeat with a second unit before testing a whole round.
+4. Compare the scene load and combat separately. Inspect the units at close range for lost highlights, shadow differences and particle effects.
+
+A development build of the migrated project reached its first deployment in the Simulator. The signed package was 21.51 MB with a 512-pixel texture limit. The run averaged 24.66 fps across 514 intervals, below the 30 fps target. Depth of field was absent, and the exporter simplified bloom and additive particle materials. This exploratory run is outside the release benchmark. Real-time play on SPECS remains unverified.
 
 ## Test a large 3D project
 

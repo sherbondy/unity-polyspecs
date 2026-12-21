@@ -2,9 +2,23 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {editorOf} from '../tools/unity-version.mjs';
-import {exampleGuide,replayCoverage,reachByArea,boardGuide,installedMotion,inventorySummary,checkSummary,releaseSummary,usageSummary,targetSummary} from '../tools/release-summary.mjs';
+import {measurementGuide,exampleGuide,replayCoverage,reachByArea,boardGuide,installedMotion,inventorySummary,checkSummary,releaseSummary,usageSummary,targetSummary} from '../tools/release-summary.mjs';
 
 const load=p=>JSON.parse(readFileSync(p,'utf8'));
+test('API comparison links each exporter warning and counts repeated diagnostics separately from runtime results',()=>{
+    const manual=readFileSync('Manual/Performance.md','utf8');
+    const proof=id=>load('Validation/simulator/'+id+'.json');
+    const output=measurementGuide(manual,proof);
+    assert.equal(output,manual);
+    const row=id=>output.split('\n').find(line=>line.includes('simulator/'+id+'.json)'));
+    assert.ok(row('folio').includes('[PS193](https://polyspecs.dev/diagnostics/#PS193) ×4'));
+    assert.equal(row('folio').split('[PS193]').length,2);
+    assert.ok(row('acoustics').endsWith(' | None |'));
+    for(const diagnostics of [undefined,{},['PS193)'],[123],['unknown']]){
+        assert.throws(()=>measurementGuide(manual,id=>({...proof(id),diagnostics})));
+    }
+});
+
 test('replay areas count each name once across overloads and rank unseen calls by project breadth',()=>{
     const data={survey:{'XR.Hand.Read':[2,1,1,1,1],'Unity.XR.Rig.Run':[1,0,0,1,1],
         'UIElements.Slider.get_value':[3,0,0,0,0],'UIElements.Button.Click':[2,2,0,0,0],

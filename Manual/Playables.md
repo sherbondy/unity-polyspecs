@@ -123,6 +123,59 @@ graph.Play();
 
 Use `PrepareFrame` to change inputs and `ProcessFrame` to apply the result. Release resources when the playable is destroyed. Review [Unity’s ScriptPlayable guide](https://docs.unity3d.com/6000.7/Documentation/Manual/Playables-ScriptPlayable.html) and [the translated callbacks](https://polyspecs.dev/bindings/unityengine-playables/#type-playables-playablebehaviour). The [graph probe](../Validation/simulator/graph.json) checks lifecycle, weights and callbacks. The [clock probe](../Validation/simulator/clocks.json) compares scaled time, unscaled time and deferred destruction with Play Mode.
 
+## Crossfade two sounds
+
+For background music that changes when a player enters a room, connect two looping clips to an `AudioMixerPlayable`. Drive both weights with one value. This example owns a single graph and sends the result to an existing AudioSource. Assign both clips and the speaker in the Inspector, and disable **Play On Awake** on the speaker.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Audio;
+using UnityEngine.Playables;
+
+public sealed class RoomMusic : MonoBehaviour
+{
+    [SerializeField] AudioSource speaker;
+    [SerializeField] AudioClip outside, inside;
+    PlayableGraph graph;
+    AudioMixerPlayable mixer;
+
+    void OnEnable()
+    {
+        graph = PlayableGraph.Create("Room music");
+        var a = AudioClipPlayable.Create(graph, outside, true);
+        var b = AudioClipPlayable.Create(graph, inside, true);
+        mixer = AudioMixerPlayable.Create(graph, 2, true);
+        graph.Connect(a, 0, mixer, 0);
+        graph.Connect(b, 0, mixer, 1);
+        var output = AudioPlayableOutput.Create(graph, "Music", speaker);
+        output.SetSourcePlayable(mixer);
+        SetBlend(0);
+        graph.Play();
+    }
+
+    public void SetBlend(float strength)
+    {
+        if (!graph.IsValid()) return;
+        float t = Mathf.Clamp01(strength);
+        mixer.SetInputWeight(0, 1 - t);
+        mixer.SetInputWeight(1, t);
+    }
+
+    void OnDisable()
+    {
+        if (graph.IsValid()) graph.Destroy();
+    }
+}
+```
+
+With `SetBlend(0.5f)`, each input contributes half its gain. Adjust the clips in Unity if they differ in loudness. To move the mix to another speaker, retain the [AudioPlayableOutput](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Audio.AudioPlayableOutput.html) and call `SetTarget`. The [mixer trial](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/SoundstageTrial.cs) changes targets, seeks with a delay and changes the loop and speed of one input. Its [recording](../Validation/simulator/soundstage.json) compares 278 graph values. Check the [voice budget](Audio.md#playback-and-limits) and listen for timing on glasses.
+
+### Cue sound on a Timeline
+
+Bind an Audio track to an AudioSource on the director. Overlap the clips to create a crossfade. Preview before, during and after the overlap. If you replace the AudioSource while playing, call `director.SetGenericBinding(track, replacement)` followed by `director.RebindPlayableGraphOutputs()`. Check that the previous speaker falls silent and the new speaker takes over.
+
+The [Timeline trial](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/TheatreTrial.cs) drives two clips and animates the track mix. Its [304 measurements](../Validation/simulator/theatre.json) cover the graph and its bindings. These tests cannot measure the delay from a hand input to audible output.
+
 ## Bind a Timeline
 
 Use the Timeline package for this workflow. Pocket Rail only needs the built-in Playables and Animations APIs.
@@ -181,5 +234,5 @@ Also test an interruption before the release marker. Make your cancel and disabl
 ### Limits to plan for
 
 - **Animation** supports selected Generic channels, transform masks and [Humanoid clips fitted to exported Avatars](Humanoid.md). Set up [clip events](Animation.md#trigger-a-footstep) on the animated object. Inspect [the animation bindings](https://polyspecs.dev/bindings/unityengine-animations/) before using a new mixer. Dense or weighted curves can be resampled. Check that the destination Avatar and clip are present at export. Foot placement uses sampled variants. Live IK targets require separate handling.
-- **Timeline** exports selected animation, activation, group and signal tracks and compiled custom tracks. Built-in Control and Audio tracks, custom notification types and animated parameter curves need other implementations. Each supported track accepts at most 2,048 clips. Unknown built-in assets can retain only duration. Check **PS175** before relying on an effect.
+- **Timeline** exports selected animation, audio, activation, group and signal tracks and compiled custom tracks. Track volume, stereo pan and spatial blend can use curves. Check custom track parameters, Control tracks and custom notifications separately. Each supported track accepts at most 2,048 clips. Unknown built-in assets can retain only duration. Check **PS175** before relying on an effect.
 - **Coverage** is specific to the projects and sequences tested. These comparisons cover Unity, the portable runtime and desktop Lens Studio. They do not measure glasses performance, physical reach or every overload. Test a signed Lens on hardware before distribution. See [supported features](Compatibility.md).

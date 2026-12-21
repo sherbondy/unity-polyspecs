@@ -60,8 +60,6 @@ namespace PolySpecs.Editor
             if(ReadbackAPI(type,name))return ReadbackOverload(method,type,pars);
             if(type=="ComputeShader"||type=="Texture3D"||type=="Texture2DArray"||
                 type=="Rendering.CommandBuffer"&&name.Contains("Compute"))UsesPixels=UsesTargets=true;
-            if(type=="ComputeShader"&&name.Contains("Keyword")&&pars.Length>0&&pars[0].ParameterType!=typeof(string))
-                throw new NotSupportedException("Use a string keyword from the compute shader keyword space.");
             if(method.IsGenericMethod)return ","+StorageLayout(method.GetGenericArguments()[0]);
             if(pars.Any(p=>p.ParameterType==typeof(Array)))arrayStorage=true;
             if(name==".ctor"&&pars.Any(p=>p.ParameterType==typeof(IntPtr)))

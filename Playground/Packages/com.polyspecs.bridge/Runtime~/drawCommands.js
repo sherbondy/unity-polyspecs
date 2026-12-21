@@ -22,6 +22,8 @@ function polyDrawCommands(M,S){
         events[key]=S.combine(events[key],fn,name.startsWith('remove_'));
     }
     function frame(cameras,draw,manual=false){
+        S.host?.beginPipeline();
+        S.features?.beginPipeline();
         const previous=context;
         context={$type:'Rendering.ScriptableRenderContext',$struct:true,id:++contextNumber};
         const list=cameras.map(n=>n.components.Camera);
@@ -315,6 +317,23 @@ function polyDrawCommands(M,S){
         }
         fail(name);
     }
+    // Execution temporarily owns the Unity camera constants. Other
+    // shader globals, including URP's inverse projection and inverse
+    // view-projection, are ordinary writes and survive execution.
+    function rememberView(ctx){
+        if(ctx.viewBefore)return;
+        ctx.viewBefore=S.visual.shaderValue('GetGlobalMatrix','unity_MatrixV');
+    }
+    function restoreView(ctx){
+        const view=ctx.viewBefore;
+        if(!view)return;
+        const proj=S.targets.call('GL','GetGPUProjectionMatrix',null,[identity(),false]);
+        const put=(key,m)=>S.visual.shaderValue('SetGlobalMatrix',key,m);
+        put('unity_MatrixV',view);
+        put('unity_MatrixInvV',matrix('get_inverse',view));
+        put('glstate_matrix_projection',proj);
+        put('unity_MatrixVP',matrix('op_Multiply',null,proj,view));
+    }
     function run(rec,context){
         const [op,args,param]=rec,[a,b,c,d,e,f]=args,{camera}=context;
         const image=key=>texture(key,camera);
@@ -324,6 +343,7 @@ function polyDrawCommands(M,S){
             case 'BeginSample':case 'EndSample':return;
             case 'DrawRendererList':return S.features.drawList(a);
             case 'FeatureBlit':return S.features.blit(...args);
+            case 'DrawProcedural':return S.features.drawTriangle(args,context);
             case 'GetTemporaryRT':return temporary(args,camera,rec[3]);
             case 'ReleaseTemporaryRT':return releaseTemp(S.visual.propertyName(a));
             case 'SetRenderTarget':
@@ -338,6 +358,8 @@ function polyDrawCommands(M,S){
                 // camera is mono. Physical viewer eyes belong to Snap OS.
                 if(camera?.projection?.stereoEnabled&&a)fail('XR display required for single-pass stereo');
                 context.stereo=a;return;
+            case 'EnableKeyword':case 'DisableKeyword':case 'SetKeyword':
+                return a?.$type==='Rendering.GlobalKeyword'?S.call('Shader',op,null,args):S.call(a.$type,op,a,args.slice(1));
             case 'EnableShaderKeyword':case 'DisableShaderKeyword':
                 return S.visual.call('Shader',op==='EnableShaderKeyword'?'EnableKeyword':'DisableKeyword',null,args);
             case 'ClearRenderTarget':{
@@ -348,9 +370,15 @@ function polyDrawCommands(M,S){
                 context.clear=flags?!!(a&1):!!b;context.pass=null;
                 return S.targets.call('GL','Clear',null,flags?[!!(a&2),!!(a&1),value,c]:args);
             }
-            case 'SetProjectionMatrix':context.project=a;context.pass=null;return;
-            case 'SetViewMatrix':context.matrix=a;context.pass=null;return;
-            case 'SetViewProjectionMatrices':context.matrix=a;context.project=b;context.pass=null;return;
+            case 'SetGlobalMatrix':{
+                const key=S.visual.propertyName(a);
+                if(key==='unity_MatrixV'||key==='unity_MatrixInvV'||key==='glstate_matrix_projection'||key==='unity_MatrixVP')
+                    rememberView(context);
+                return S.visual.shaderValue(op,a,b);
+            }
+            case 'SetProjectionMatrix':rememberView(context);context.project=a;context.pass=null;return;
+            case 'SetViewMatrix':rememberView(context);context.matrix=a;context.pass=null;return;
+            case 'SetViewProjectionMatrices':rememberView(context);context.matrix=a;context.project=b;context.pass=null;return;
             case 'SetGlobalTexture':
                 if(c!==undefined&&c!==0&&c!==3)fail('Only a color attachment can be sampled as a global texture');
                 return S.visual.shaderValue(op,a,image(b));
@@ -395,6 +423,7 @@ function polyDrawCommands(M,S){
             for(const rec of buffer.records)run(rec,ctx);
         }finally{
             level--;
+            restoreView(ctx);
             rt('set_active',null,previous?.$dead?null:previous);
             if(!camera&&!level)clearTemps();
         }
@@ -426,6 +455,9 @@ function polyDrawCommands(M,S){
             if(args[0]!==0||!x||x.$dead)return 0;
             currentMaterial=x;return 1;
         }
+        // The shader key is an in parameter. A command captures its value
+        // now and applies it to the original material at execution time.
+        if(name==='EnableKeyword'||name==='DisableKeyword'||name==='SetKeyword')args=args.map(S.get);
         if(x?.$graphCommand)return S.features.graphCommand(x,name,args,param);
         if(name==='.ctor')return {$type:bufferType,name:'Unnamed command buffer',records:[]};
         if(name==='Dispose'||name==='Release')return dispose(x);

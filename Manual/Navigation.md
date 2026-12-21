@@ -85,6 +85,8 @@ The [navigation components](https://polyspecs.dev/bindings/unity-ai-navigation/)
 
 ## Build at runtime
 
+Try a bridge that can retract. Use [UpdateNavMeshDataAsync](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AI.NavMeshBuilder.UpdateNavMeshDataAsync.html) to rebuild with the deck removed. Wait for completion, then query the new route. Check the return trip as well as the outward trip when a one-way link is available. The [Piers script](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/PiersTrial.cs) changes area costs and link availability before rebuilding with the deck restored. Compare [its route and filter measurements](../Validation/simulator/piers.json).
+
 Start with a small surface and an explicit layer mask. Choose **Render Meshes** if the level has no collision geometry, or **Physics Colliders** to use simpler proxies. Collect only the relevant children or volume. An ignored branch, an area override or a modifier volume can change the answer even when the visual mesh is unchanged.
 
 1. Enable native modules in the build. Call `NavMeshSurface.BuildNavMesh` or supply a list of sources, settings and local bounds to [BuildNavMeshData](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AI.NavMeshBuilder.BuildNavMeshData.html). Register the result when using the low-level API.

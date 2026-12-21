@@ -143,8 +143,8 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         const mesh=doc.meshes[id];
         const src=mesh.runtime;
         const unpacked=src?{vertices:src.vertices.slice(),indices:src.indices.slice(),
-            color32:src.color32,tangent:src.tangent,skin:plain?null:src.skin}:
-            polyDecode(plain?{v:mesh.v,i:mesh.i}:mesh,decodeBytes,native,compact);
+            uv1:src.uv1,color32:src.color32,tangent:src.tangent,skin:plain?null:src.skin}:
+            polyDecode(plain?{v:mesh.v,i:mesh.i,uv1:mesh.uv1}:mesh,decodeBytes,native,compact);
         if(src&&unpacked.skin?.collapsed)for(const i of unpacked.skin.collapsed)
             unpacked.vertices[i*8]=unpacked.vertices[i*8+1]=unpacked.vertices[i*8+2]=0;
         if(derive&&!unpacked.tangent)unpacked.tangent=polyTangents(unpacked.vertices,unpacked.indices);
@@ -168,14 +168,15 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         return m;
     }
     function skinVertices(unpacked,positions=unpacked.vertices,from=0,to=positions.length){
-        const {tangent,skin,color32}=unpacked;
-        if(!skin&&!tangent&&!color32){
+        const {tangent,skin,color32,uv1}=unpacked;
+        if(!skin&&!tangent&&!color32&&!uv1){
             if(!from&&to===positions.length&&Array.isArray(positions))return positions;
             return Array.prototype.slice.call(positions,from,to);
         }
         const output=[];
         for(let i=from;i<to;i+=8){
             for(let j=i;j<i+8;j++)output.push(positions[j]);
+            if(uv1)output.push(uv1[i/4],uv1[i/4+1]);
             if(tangent)for(let j=i/2;j<i/2+4;j++)output.push(tangent[j]);
             if(color32)for(let j=i/2;j<i/2+4;j++)output.push(color32[j]/255);
             // Lens encodes the joint index and weight in one float. Leave
@@ -197,7 +198,10 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             builder.appendIndices(Array.prototype.slice.call(indices,i,i+step));
     }
     function sameUV(a,b){
-        return a===b||!!(a&&b&&a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2]&&a[3]===b[3]);
+        // A translated Shader Graph owns its UV transform and leaves null
+        // here. Optional snapshots of that same missing transform are
+        // undefined. Neither changes the vertex stream or the skin palette.
+        return a===b||a==null&&b==null||!!(a&&b&&a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2]&&a[3]===b[3]);
     }
     const generated=new WeakMap();
     function geometry(doc,id,uv,dynamic=false,plain=false,derive=false) {
@@ -218,6 +222,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     // into that converted buffer. Supply complete source data first.
     function meshBuilder(id,unpacked,positions=unpacked.vertices){
         const layout=[{name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}];
+        if(unpacked.uv1)layout.push({name:'texture1',components:2});
         if(unpacked.tangent)layout.push({name:'tangent',components:4});
         if(unpacked.color32)layout.push({name:'color',components:4});
         if(unpacked.skin)layout.push({name:'boneData',components:4});
@@ -236,9 +241,10 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     function editableSurface(state,item,draw){
         const {mesh,part,data,skin}=draw,graph=state.doc.panelShaders?.[part.meshShader];
         const colors=!!mesh.colors.length||!!graph?.colors;
-        const tangent=item.variant==='mappedNormal'||!!graph?.tangent,extended=item.variant==='distanceField';
+        const tangent=item.variant==='mappedNormal'||!!graph?.tangent,secondary=item.variant!=='distanceField'&&!!mesh.uv2?.length,
+            extended=secondary||item.variant==='distanceField';
         if(item.stream===mesh&&item.revision===mesh.revision&&item.batch===data&&item.uv===part.uv&&
-            item.tangent===tangent&&item.extended===extended&&item.palette===skin)return;
+            item.tangent===tangent&&item.extended===extended&&item.secondary===secondary&&item.palette===skin)return;
         let builder=item.editable;
         // Skin conversion rewrites the index buffer and assigns local
         // joint palettes. Build from the original draw after a mesh swap,
@@ -251,12 +257,12 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             if(skin)layout.push({name:'boneData',components:4});
             builder=item.editable=new MeshBuilder(layout);
             builder.topology=MeshTopology.Triangles;builder.indexType=MeshIndexType.UInt16;
-            item.colors=colors;item.tangent=tangent;item.extended=extended;item.batch=null;
+            item.colors=colors;item.tangent=tangent;item.extended=extended;item.secondary=secondary;item.batch=null;
         }
         const topology=item.batch!==data;
         if(topology&&builder.getIndicesCount())builder.eraseIndices(0,builder.getIndicesCount());
         if(builder.getVerticesCount())builder.eraseVertices(0,builder.getVerticesCount());
-        builder.appendVerticesInterleaved(state.meshes.interleaved(draw,tangent,extended,!!graph?.colors));
+        builder.appendVerticesInterleaved(state.meshes.interleaved(draw,tangent,extended,!!graph?.colors,secondary));
         if(topology){
             builder.appendIndices(data.indices);
             if(skin){
@@ -637,7 +643,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             pass.depthWrite=!!depth.writeEnabled;
             pass.depthTest=fn!==0&&fn!==8;
             if(fn===1)item.visual.enabled=false;
-            else if(fn!==0&&fn!==2&&fn!==4&&fn!==8)throw Error('PS449 Unsupported renderer-list depth function');
+            else if(!Number.isInteger(fn)||fn<0||fn>8)throw Error('PS449 Invalid renderer-list depth function');
         }
         if(mask&8){
             const s=state.stencilState,settings=pass.stencilState;
@@ -786,11 +792,17 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             const l=n.line;
             layer=!!(part.texture||l&&(l.ramp?l.ramp.alphaKeys.some(key=>key.alpha<1):l.colors.some(c=>c.a<1)));
         }
-        const swap=variant!==item.variant||layer!==item.layer;
+        // A command slot may change depth comparison without changing
+        // materials. Keep its original shader name for property binding.
+        const compare=n?.stateBlock?.mask&4?n.stateBlock.depthState.compareFunction:4;
+        const depth=compare===2||compare===3||compare>=5&&compare<8?compare:0;
+        const swap=variant!==item.variant||layer!==item.layer||depth!==(item.depthVariant||0);
         if(swap){
             item.variant=variant;item.layer=layer;
             item.detailMaps=null;item.shaderMaps=null;item.cutout=false;
-            const key=layer&&variant!=='fingers'?variant+'Layer':variant;
+            item.depthVariant=depth;
+            const base=layer&&variant!=='fingers'?variant+'Layer':variant;
+            const key=depth?base+'Depth'+depth:base;
             if(!item.materials[key]){
                 if(!script[key])throw Error('Missing Lens material '+key+' on '+(n?.name||'renderer'));
                 item.materials[key]=script[key].clone();
@@ -822,7 +834,9 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             if(state.video)item.movieMaps=state.video.revision;
             item.detailPart=part;item.detailVersion=part.mapVersion;
         }
-        if(spatial&&forward&&!writer&&(spatial.axes||spatial.mainLight))forward.spatial(item,pass,swap,spatial);
+        if(spatial&&forward&&!writer&&(spatial.axes||spatial.mainLight||spatial.sunRadiance))forward.spatial(item,pass,swap,spatial,n);
+        if(forward&&(spatial?.indirect||detailed&&doc.forward.baked))
+            forward.baked(state,item,pass,n,swap,texture);
         if(detailed){
             forward.apply(state,item,pass,n,swap);
             if(state.probes||doc.forward.reflectionAtlas)bindReflections(state,item,pass,n,swap);
@@ -943,20 +957,21 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             old.planes.feather?.[i]===planes.feather?.[i]))
             return old.visible;
         const source=changed?part.picture||vertices(doc,part.mesh,part.uv):old.source;
-        if(volume&&changed&&(source.tangent||source.color32)){
+        if(volume&&changed&&(source.tangent||source.color32||source.uv1)){
             source.vertices=skinVertices(source);
-            source.stride=8+(source.tangent?4:0)+(source.color32?4:0);
+            source.stride=8+(source.uv1?2:0)+(source.tangent?4:0)+(source.color32?4:0);
         }
         const clipped=planes.length?polyClipMesh(source,planes,volume):source;
         const stride=clipped?.stride||8;
         const info=item.clip={source,stride,planes,picture:part.picture,mesh:part.mesh,uv:part.uv,
-            builder:old&&old.stride===stride&&!!old.source.tangent===!!source.tangent?old.builder:null,visible:!!clipped?.indices.length};
+            builder:old&&old.stride===stride&&!!old.source.tangent===!!source.tangent&&!!old.source.uv1===!!source.uv1?old.builder:null,visible:!!clipped?.indices.length};
         if(!info.visible)return false;
         if(!info.builder){
             const layout=[{name:'position',components:3},{name:'normal',components:3},{name:'texture0',components:2}];
+            if(volume&&source.uv1)layout.push({name:'texture1',components:2});
             if(volume&&source.tangent)layout.push({name:'tangent',components:4});
             if(volume?source.color32:stride>=12)layout.push({name:'color',components:4});
-            if(stride===14)layout.push({name:'texture1',components:2});
+            if(!volume&&stride===14)layout.push({name:'texture1',components:2});
             info.builder=new MeshBuilder(layout);
         }
         const b=info.builder;

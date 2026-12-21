@@ -21,6 +21,58 @@ function windowCoordinate(s,i){
     return [0,1,2,3,4,5,8,9].includes(j%20);
 }
 const specs={
+    daylight:{checks:749,count:555,key:'Hall',title:'Daylight',
+        clients:['DaylightTrial.cs','HallTrial.cs','HallCapture.cs'],
+        phases:[[9,6],[17,19],[19,32],[735,435],[740,500],[742,513],[744,527],[745,540],[747,554],[749,555]],
+        digest:'767e8d6dc03b18e3ed6a0746ba2f0461ea1c6b1a7657e44c0976112962fd4feb'},
+    folio:{checks:7,count:1642,key:'Hall',title:'Folio',
+        clients:['FolioTrial.cs','HallTrial.cs','HallCapture.cs'],
+        phases:[[7,490],[7,618],[7,746],[7,874],[7,1002],[7,1130],[7,1258],[7,1386],[7,1514],[7,1642],[7,1642]],
+        digest:'90577ace37eed61e39ce3b41f01375aa8165c92f89191548d1bc7d8385178d72'},
+    inversion:{checks:40,count:160,key:'Hall',title:'Inversion',
+        clients:['InversionTrial.cs','HallTrial.cs','HallCapture.cs'],
+        phases:[[8,32],[16,64],[24,96],[32,128],[40,160]],
+        digest:'840a705015e42813ec7ab095b372dc5a2d7e560327e2b104aa36464046aad4f3'},
+    luma:{checks:12,count:44,key:'Hall',title:'Luma',
+        clients:['LumaTrial.cs','HallTrial.cs','HallCapture.cs'],
+        phases:[[6,11],[8,22],[10,33],[12,44],[12,44]],
+        digest:'88256fbcc4e5ce64da070a34fc865b6684c27cdff055f9c73dfab846ba5c4613'},
+    occlusion:{checks:90,count:360,key:'Hall',title:'Occlusion',
+        clients:['OcclusionTrial.cs','HallTrial.cs','HallCapture.cs'],
+        phases:[[18,72],[36,144],[54,216],[72,288],[90,360]],
+        digest:'a46f8b72d39e9f47aff62985bb97eb7165d5431201f7f07cd2a0e91f9cb1aa71'},
+    piers:{checks:130,count:109,key:'Hall',title:'Piers',
+        clients:['PiersTrial.cs','HallTrial.cs','HallCapture.cs'],
+        phases:[[21,7],[36,28],[48,30],[60,48],[76,73],[89,91],[106,93],[117,107],[123,108],[130,109]],
+        digest:'012f534f57ca0741d5b2f18b5ec55a83302fda54fd88c595ed73843d7a00dea0'},
+    plates:{checks:263,count:1043,key:'Hall',title:'Plates',
+        clients:['PlatesTrial.cs','HallTrial.cs','HallCapture.cs'],
+        phases:[[47,178],[90,351],[133,524],[176,697],[219,870],[263,1043]],
+        digest:'2a7233a4a3d9405b8af9c7381a1866ac31ffcbb088ec093a2b2faca164057c3e'},
+    reframe:{checks:63,count:722,key:'Hall',title:'Reframe',
+        clients:['ReframeTrial.cs','HallTrial.cs','HallCapture.cs'],
+        phases:[[12,92],[19,182],[26,272],[33,362],[40,452],[47,542],[54,632],[63,722]],
+        digest:'e22c1c2f195f56449c3e0ad10bf9e54057fba759f4fba480e6b01f94d63f4299'},
+    signal:{checks:95,count:119,key:'Hall',title:'Signal',
+        clients:['SignalTrial.cs','HallTrial.cs','HallCapture.cs'],
+        phases:[[28,59],[39,69],[50,79],[62,89],[73,99],[84,109],[95,119]],
+        digest:'ff66fcec1b1906ee2b5f1cfbaa166ddee7a56efb6bda7c9e74a535578f7e761b'},
+    soundstage:{checks:70,count:278,key:'Hall',title:'Soundstage',
+        clients:['SoundstageTrial.cs','HallTrial.cs','HallCapture.cs'],
+        phases:[[16,21],[19,37],[23,53],[26,69],[29,85],[32,101],[35,117],[38,133],[41,149],[44,165],[48,181],[51,197],[54,213],[57,229],[60,245],[64,261],[69,278],[70,278]],
+        digest:'5c3e9315cefd6c700addf699e179f03ceba6f93a853dcd89d137717b0b3eddd4'},
+    stash:{checks:43,count:660,key:'Hall',title:'Stash',
+        clients:['StashTrial.cs','HallTrial.cs','HallCapture.cs'],
+        phases:[[2,33],[4,66],[6,99],[8,132],[10,165],[12,198],[14,231],[16,264],[18,297],[20,330],[22,363],[24,396],[26,429],[28,462],[30,495],[32,528],[34,561],[36,594],[38,627],[40,660],[43,660]],
+        digest:'12f23255cd872b90cc5f9c323d1ef549111d9db4c88fe7608858286be1d19087'},
+    swatch:{checks:14,count:198,key:'Hall',title:'Swatch',
+        clients:['SwatchTrial.cs','HallTrial.cs','HallCapture.cs'],
+        phases:[[6,22],[7,44],[8,66],[9,88],[10,110],[11,132],[12,154],[13,176],[14,198],[14,198]],
+        digest:'e4f754f5db396b9ca38d9140e7ebe11d0ec79165ab11449a47629114d8c4da06'},
+    theatre:{checks:163,count:304,key:'Hall',title:'Theatre',
+        clients:['TheatreTrial.cs','HallTrial.cs','HallCapture.cs'],
+        phases:[[12,7],[19,21],[26,35],[33,49],[40,63],[47,77],[54,91],[61,105],[68,119],[76,133],[83,147],[90,161],[97,175],[104,189],[111,203],[118,217],[125,231],[132,245],[139,259],[146,273],[153,287],[160,301],[161,301],[163,304]],
+        digest:'ed1458b64e224dfbc0f662146c7e296df8ae9c8daa161fe88a57e5a216a00159'},
     acoustics:{checks:84,count:666,key:'Rigs',title:'Acoustics',
         clients:['RoomTrial.cs','RigCapture.cs'],fixture:'Ridge.mixer',
         phases:[[17,109],[21,114],[30,124],[35,129],[39,134],[43,139],[68,556],[68,557],[73,557],[76,557],[84,666]],
@@ -79,10 +131,17 @@ const specs={
         clients:['FrameTrial.cs','ClockCapture.cs']}
 };
 const resultLine=({title,checks,count})=>title+' | '+checks+' checks, '+count+' measurements PASS';
-const driver=s=>s.key==='Rigs'?'RigTrace.js':s.key==='Cells'?'CellTrace.js':s.key==='Selection'?'GrabSelectionTrace.js':s.key==='Skin'?'SkinTrace.js':s.key==='Clock'?'FrameSeriesTrace.js':'TreeTrace.js';
-const exporter=s=>s.key==='Rigs'?'RigTrials.cs':s.key==='Cells'?'CellTrials.cs':s.key==='Selection'?'GrabSelectionTrials.cs':s.title+'Trials.cs';
+const driver=s=>s.key==='Hall'?'HallTrace.js':s.key==='Rigs'?'RigTrace.js':s.key==='Cells'?'CellTrace.js':s.key==='Selection'?'GrabSelectionTrace.js':s.key==='Skin'?'SkinTrace.js':s.key==='Clock'?'FrameSeriesTrace.js':'TreeTrace.js';
+const exporter=s=>s.key==='Hall'?'HallTrials.cs':s.key==='Rigs'?'RigTrials.cs':s.key==='Cells'?'CellTrials.cs':s.key==='Selection'?'GrabSelectionTrials.cs':s.title+'Trials.cs';
 const hash=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
 const read=file=>readFileSync(file,'utf8');
+// The isolated controls use fixed public digests. Return copies so a host
+// script cannot change the reference used by a later receipt comparison.
+export function hallControls(){
+    return Object.fromEntries(Object.entries(specs).filter(([,s])=>s.key==='Hall')
+        .map(([key,{checks,count,phases,digest}])=>[key,{checks,count,phases:phases.map(row=>row.slice()),digest}]));
+}
+
 function sources(s){
     const files=[...s.clients.map(x=>'Runtime/'+x),'Editor/'+exporter(s),'Interop/'+driver(s)];
     if(s.fixture)files.push('Fixtures/'+s.fixture);

@@ -101,7 +101,7 @@ namespace PolySpecs.Editor
             }
             return ms.ToArray();
         }
-        string Store(string name,Vector3[] p,Vector3[] n,Vector2[] uv,ushort[] ix,JObject skin=null,JObject morph=null,byte[] tangent=null,byte[] colors=null)
+        string Store(string name,Vector3[] p,Vector3[] n,Vector2[] uv,ushort[] ix,JObject skin=null,JObject morph=null,byte[] tangent=null,byte[] colors=null,byte[] secondary=null)
         {
             if(ix.Length==0 || ix.Length%3!=0 || ix.Any(x=>x>=p.Length))throw new InvalidDataException("Invalid triangle indices.");
             var vertices=Pack(p,n,uv);
@@ -118,10 +118,15 @@ namespace PolySpecs.Editor
                 if(colors.Length!=p.Length*4)throw new InvalidDataException("Color count does not match positions.");
                 id+="C"+Hash(colors).Substring(0,16);
             }
+            if(secondary!=null){
+                if(secondary.Length!=p.Length*8)throw new InvalidDataException("UV1 count does not match positions.");
+                id+="U"+Hash(secondary).Substring(0,16);
+            }
             if(meshes[id]==null)
             {
                 meshes[id]=new JObject{{"v",Convert.ToBase64String(vertices)},{"i",Convert.ToBase64String(bytes)}};
                 if(skin!=null)meshes[id]["skin"]=skin;
+                if(secondary!=null)meshes[id]["uv1"]=Convert.ToBase64String(secondary);
                 if(colors!=null)meshes[id]["color32"]=Convert.ToBase64String(colors);
                 if(tangent!=null)meshes[id]["tangent"]=Convert.ToBase64String(tangent);
                 if(morph!=null){
@@ -130,7 +135,7 @@ namespace PolySpecs.Editor
                 }
                 report.meshes++;
                 report.triangles+=ix.Length/3;
-                report.assets["mesh/"+name+"/"+id.Substring(0,8)+id.Substring(16,8)]=vertices.Length+bytes.Length+(tangent?.Length??0)+(colors?.Length??0)+(skin==null?0:p.Length*12+((JArray)skin["inverse"]).Count*64);
+                report.assets["mesh/"+name+"/"+id.Substring(0,8)+id.Substring(16,8)]=vertices.Length+bytes.Length+(tangent?.Length??0)+(colors?.Length??0)+(secondary?.Length??0)+(skin==null?0:p.Length*12+((JArray)skin["inverse"]).Count*64);
             }
             return id;
         }
@@ -174,6 +179,11 @@ namespace PolySpecs.Editor
             using var positions=new NativeArray<Vector3>(m.vertexCount,Allocator.Temp);
             using var normals=new NativeArray<Vector3>(m.vertexCount,Allocator.Temp);
             using var uvs=new NativeArray<Vector2>(m.vertexCount,Allocator.Temp);
+            // Keep the secondary channel independent of material tiling and
+            // per-renderer atlas transforms. Preserve it after submesh remaps.
+            bool uv1=m.HasVertexAttribute(VertexAttribute.TexCoord1);
+            using var lightUV=new NativeArray<Vector2>(uv1?m.vertexCount:0,Allocator.Temp);
+            if(uv1)m.GetUVs(1,lightUV);
             bool hasTangent=withTangent&&m.HasVertexAttribute(VertexAttribute.Tangent);
             using var tangents=new NativeArray<Vector4>(hasTangent?m.vertexCount:0,Allocator.Temp);
             if(hasTangent)m.GetTangents(tangents);
@@ -214,7 +224,17 @@ namespace PolySpecs.Editor
                             tint[i*4]=c.r;tint[i*4+1]=c.g;tint[i*4+2]=c.b;tint[i*4+3]=c.a;
                         }
                     }
-                    string id=Store(mesh.name+"-"+sub,p.ToArray(),n.ToArray(),uv.ToArray(),ix.ToArray(),skin?.Slice(source),morph?.Slice(source),tangent,tint);
+                    byte[] secondary=null;
+                    if(uv1){
+                        secondary=new byte[source.Count*8];
+                        for(int i=0;i<source.Count;i++){
+                            var v=lightUV[source[i]];
+                            Check(v.x);Check(v.y);
+                            System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(secondary.AsSpan(i*8),BitConverter.SingleToInt32Bits(v.x));
+                            System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(secondary.AsSpan(i*8+4),BitConverter.SingleToInt32Bits(v.y));
+                        }
+                    }
+                    string id=Store(mesh.name+"-"+sub,p.ToArray(),n.ToArray(),uv.ToArray(),ix.ToArray(),skin?.Slice(source),morph?.Slice(source),tangent,tint,secondary);
                     if(clothChunks!=null)clothChunks.Add(source.ToArray());
                     chunks.Add((sub,id));
                     p.Clear();n.Clear();uv.Clear();ix.Clear();map.Clear();source.Clear();
@@ -226,7 +246,7 @@ namespace PolySpecs.Editor
                     if(!map.TryGetValue(idx,out var local))
                     {
                         local=(ushort)p.Count;map[idx]=local;
-                        if(skin!=null||morph!=null||withTangent||withColor||clothVertices!=null)source.Add(idx);
+                        if(uv1||skin!=null||morph!=null||withTangent||withColor||clothVertices!=null)source.Add(idx);
                         p.Add(positions[idx]);n.Add(normals[idx]);uv.Add(uvs[idx]);
                     }
                     ix.Add(local);

@@ -211,3 +211,29 @@ test('a corrupt final triangle or influence cannot publish even the first batch'
     assert.throws(fixture.build,/Invalid joint index/);
     assert.deepEqual(fixture.calls,[]);
 });
+
+// A mesh Shader Graph owns its texture scale and offset. The material
+// writes null, while the same absent value on a plain part is undefined.
+for(const skinned of [false,true])for(const blend of [false,true]){
+    test(`unchanged Shader Graph UVs keep the native buffer (skin ${skinned}, morph ${blend})`,()=>{
+        const {frame,n,builders}=backend(skinned);
+        if(blend)n.morph={version:0,weights:[2]};
+        const first=frame(null).mesh;
+        const count=builders.length,updates=first.updates;
+        for(let i=0;i<120;i++){
+            const next=frame(i%3?null:undefined);
+            assert.equal(next.mesh,first);
+            assert.equal(next.bind,false);
+        }
+        assert.equal(builders.length,count);
+        assert.equal(first.updates,updates);
+        const moved=frame([2,1,.25,.5]).mesh;
+        assert.equal(moved.data[6],1.25);
+        const reset=frame(null).mesh;
+        assert.equal(reset.data[6],.5);
+        const stable=reset.updates;
+        assert.equal(frame(null).mesh,reset);
+        assert.equal(frame().mesh,reset);
+        assert.equal(reset.updates,stable);
+    });
+}

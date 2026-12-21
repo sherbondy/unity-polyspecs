@@ -228,10 +228,14 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/projects/#compare-a-game-input');
+        assert.equal(await feature.getAttribute('href'),'/renderer-features/#compare-camera-passes');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
+        await one('#compare-camera-passes').waitFor();
+        assert.equal(page.url(),origin+'/renderer-features/#compare-camera-passes');
+        assert(await one('[data-pass-reader]').isVisible());
+        await go('/projects/#compare-a-game-input');
         {
             const root=one('[data-run-lab]'),part=name=>root.locator('[data-run-'+name+']');
             await part('plot').locator('circle.run-unity').waitFor();
@@ -1452,6 +1456,45 @@ async function render(browser,width,height){
         assert.deepEqual(errors,[]);
     }
     await go('/renderer-features/');
+    {
+        const lab=one('[data-pass-reader]'),feature=lab.locator('[data-pass-feature]');
+        const phase=lab.locator('[data-pass-phase]'),buttons=lab.locator('[data-pass-strip] button');
+        const selected=lab.locator('[aria-pressed=true]');
+        const key=name=>lab.locator('[data-pass-'+name+']');
+        await lab.scrollIntoViewIfNeeded();
+        await snap('depth-pass',lab);
+        for(const [item,label,columns,area] of [[0,'occlusion',9,2],[1,'inversion',8,1]]){
+            await feature.selectOption({index:item});
+            assert.equal(await buttons.count(),columns);
+            assert.equal(await key('link').getAttribute('href'),'/reports/'+label+'.json');
+            assert.equal(await phase.locator('option').count(),5);
+            const {comparison}=JSON.parse(readFileSync('Validation/simulator/'+label+'.json'));
+            const colors=[comparison.reference,comparison.simulator].map(text=>Buffer.from(text,'base64'));
+            if(item)await snap('color-pass',lab);
+            await buttons.last().click();
+            await selected.press('ArrowRight');
+            assert.equal(await buttons.first().getAttribute('aria-pressed'),'true');
+            await selected.press('End');
+            assert.equal(await buttons.last().getAttribute('aria-pressed'),'true');
+            await selected.press('Home');
+            assert.equal(await buttons.first().getAttribute('aria-pressed'),'true');
+            await selected.press('ArrowLeft');
+            for(let frame=0;frame<5;frame++){
+                await phase.selectOption(String(frame));
+                const [unity,lens]=colors.map(buffer=>{
+                    const at=((frame+1)*columns-1)*area*16;
+                    return '#'+Array.from({length:4},(_,channel)=>
+                        Math.round(buffer.readFloatLE(at+channel*4)*255).toString(16).padStart(2,'0')).join('').toUpperCase();
+                });
+                assert.equal(await key('sample').textContent(),item?'White':'Always');
+                assert.equal(await key('unity').textContent(),unity);
+                assert.equal(await key('lens').textContent(),lens);
+                assert.equal(await selected.count(),1);
+            }
+            assert(await lab.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+        }
+        assert.deepEqual(errors,[]);
+    }
     {
         const lab=one('[data-color-grid]'),chips=lab.getByRole('radio');
         const chart=lab.locator('canvas'),sample=lab.locator('[data-swatch]');

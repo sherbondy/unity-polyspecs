@@ -36,7 +36,7 @@ function polyMaterialOps(M,doc,S){
         // those names visible to scripts, but a straight-line surface has
         // no keyword branches and must never request extra texture passes.
         m.basicForward=doc.forwardShaders?.[m.shader.name]===true;
-        const on=k=>!m.basicForward&&m.keywords.has(k);
+        const on=k=>!m.basicForward&&(m.keywords.has(k)||!!S.shaderKeys?.active(m,k));
         let mask=0;
         if(on('_NORMALMAP'))mask|=1;
         if(on('_EMISSION'))mask|=2;
@@ -185,5 +185,5 @@ function polyMaterialOps(M,doc,S){
         if(m.lit)features(m);
         return true;
     }
-    return {init,edit,field,shader,query,disabled};
+    return {init,edit,field,shader,query,disabled,features};
 }

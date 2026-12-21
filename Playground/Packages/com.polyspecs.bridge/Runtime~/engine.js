@@ -55,6 +55,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     const toSingle=Math.fround;
     const S={nodes,map,requireCapacity,world,move,turn,active,hook,invoke,component,input,time,realtime,native,doc,adapter,
+        serviceMethod:(service,receiver,name)=>hooks.$services?.[service]?.[receiver?.$type]?.[name],
         v,v2,q,color,vectorValue,vectorField,setVector,setMember,
         rotationProduct:M.rotationProduct,rotationBetween:M.rotationBetween,
         rotation:M.rotation,vectorOps:M.vectorOps,writeAxes,writePosition,writeRotation,writePose,
@@ -164,6 +165,7 @@ function polyScene(doc,program,adapter={},native=null) {
     const materials2D=(doc.materials2D||[]).map(physics.material);
     S.physics=physics;
     if(doc.queries2D)S.queries2D=polyQueries2D(M,S);
+    if(doc.keywordSpace)S.shaderKeys=polyShaderKeywords(M,S);
     S.visual=polyVisual(M,S);
     if(doc.spriteAPI)S.spriteAssets=polySpriteAssets(M,S);
     if(doc.spriteBlend)S.spriteBlend=polySpriteBlend(M,S);
@@ -191,6 +193,8 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.graphicsFormats)S.formats=polyGraphicsFormats(M,S);
     if(doc.fog)S.fog={...doc.fog,color:M.color(...doc.fog.color)};
     if(typeof polyHarmonics==='function'&&(doc.illumination||doc.harmonics))S.harmonics=polyHarmonics(M,S);
+    if(doc.lightmapAccess||doc.forward?.baked)S.lightmaps=polyLightmaps(M,S);
+    if(doc.volumeLighting)S.lightProbes=polyLightProbes(M,S);
     S.cameras=polyCameras(M,S);
     if(typeof polyValues==='function')S.values=polyValues(M,S);
     if(typeof polyCurves==='function')S.curves=polyCurves(M,S);
@@ -455,6 +459,7 @@ function polyScene(doc,program,adapter={},native=null) {
         run(id,[obj].concat(args));return obj;
     }
     function zero(type) {
+        if(S.shaderKeys?.handles(type))return S.shaderKeys.zero(type);
         if(type==='TransformHandle'||type==='Unity.Loading.LoadableSceneId')return {$type:type,$struct:true,key:0};
         if(type==='SceneManagement.Scene')return S.scenes?.invalid()||{$type:type,handle:0};
         if(type==='RenderingLayerMask'||type==='LayerMask')return 0;
@@ -700,7 +705,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.actions?.disposable(x))return S.actions.release(x);
         if(x?.$gpuBuffer)return S.compute.storage.release(x);
         if(x?.$type==='Rendering.VolumeStack')return S.post.dispose(x);
-        if(x?.$type==='Rendering.ProfilingScope'||x?.$graphBuilder||x?.$feature)return S.features.dispose(x);
+        if(x?.$type==='Rendering.RTHandleSystem'||x?.$type==='Rendering.ProfilingScope'||x?.$graphBuilder||x?.$feature)return S.features.dispose(x);
         if(x?.$event&&x.$type?.startsWith('UIElements.'))return S.toolkit.call('UIElements.EventBase','Dispose',x,[]);
         if(x?.$type==='UIElements.Painter2D'||x?.$type?.startsWith('UIElements.VisualElementReference')||
             x?.$type?.startsWith('UIElements.VisualElementAssetReferenceTable'))return S.toolkit.call(x.$type,'Dispose',x,[]);
@@ -1029,6 +1034,10 @@ function polyScene(doc,program,adapter={},native=null) {
     S.listeners=listeners;
     function decode(value,remap,refs,prior) {
         if(value===null||typeof value!=='object')return value;
+        // Nested assets in a loaded VisualTreeAsset (including the USS
+        // on a managed element) already hold live object references.
+        // A second decode must preserve the object, not index by true.
+        if(value.$asset===true)return value;
         if(value.$infinite===1||value.$infinite===-1)return value.$infinite*Infinity;
         if(value.$local!==undefined){
             const item=refs?.[value.$local];
@@ -1850,6 +1859,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.poseRig&&raw.animator)raw.animator.skeleton={
             ...n.raw.animator.skeleton,sockets:n.poseRig.sockets
                 .filter(e=>!e.socket.dead&&e.socket.parent===n.id).map(e=>[e.slot,e.socket.id])};
+        if(n.probeAnchor!==undefined)raw.probeAnchor=n.probeAnchor?.id||0;
         if(n.skin)raw.skin=n.skin.optimized?
             {...n.raw.skin,skeleton:n.skin.owner,root:n.skin.publicRoot}:n.skin;
         if(n.kind==='SkinnedMeshRenderer'){
@@ -2963,6 +2973,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.trails)S.trails.tick();
         if(S.pixelCameras)for(const n of S.pixelCameras)if(!n.prefab)S.cameras.grid(n);
         if(S.probes)S.probes.tick();
+        if(S.lightProbes)S.lightProbes.tick();
         if(S.doc.renderHooks)S.targets.finishFrame();
         else if(S.doc.aoSamples||S.post)S.cameras.prepareViews();
         if(S.doc.animationCull&&S.animation)S.animation.visibility();
@@ -3003,6 +3014,7 @@ function polyScene(doc,program,adapter={},native=null) {
         nodes.length=write;removed=false;
     }
     function remapVisuals(n,remap){
+        if(n.raw.probeAnchor&&remap[n.raw.probeAnchor])n.raw={...n.raw,probeAnchor:remap[n.raw.probeAnchor]};
         if(n.raw.clip)n.raw.clip=Object.assign({},n.raw.clip,{tracks:n.raw.clip.tracks.map(t=>Object.assign({},t,{id:remap[t.id]||t.id}))});
         if(n.terrain)n.terrain.neighbors=n.terrain.neighbors.map(id=>remap[id]||id);
         if(n.spriteRig){

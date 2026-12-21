@@ -170,7 +170,7 @@ function polyHarmonics(M,S){
         if(k.startsWith('ambient')||k==='reflectionIntensity')update();
     }
     use(null);
-    return {empty,equal,hash,call,setting,use,get sky(){return sky},get explicitSun(){return sun()},
+    return {empty,equal,hash,call,setting,use,keys,packed,get sky(){return sky},get explicitSun(){return sun()},
         get skyFaces(){
             if(!current?.skyFaces)return null;
             return !('bakedSkybox' in current)||current.skybox&&current.skybox===current.bakedSkybox?current.skyFaces:null;

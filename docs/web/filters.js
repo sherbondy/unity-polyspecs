@@ -1,3 +1,4 @@
+import './pass-readback.js';
 import {unpackRGB} from '../../tools/rgb-rows.mjs';
 
 const root=document.querySelector('[data-color-grid]');

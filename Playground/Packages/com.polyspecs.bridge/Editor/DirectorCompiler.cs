@@ -119,11 +119,29 @@ namespace PolySpecs.Editor
                 fields["retroactive"]=TimelineValue(asset,"retroactive") is true;
                 return true;
             }
+            // The optional Timeline package defines IMarker. A marker can
+            // implement it directly or inherit its clock and parent from
+            // Marker. Only notifications have a dispatch phase.
+            var markerInterface=type.GetInterface(TimelinePrefix+"IMarker");
+            if(markerInterface!=null){
+                scripts.RequireDirector();
+                scripts.Register(type);
+                var boundary=TimelineBase(type,"Marker")??typeof(ScriptableObject);
+                fields.Merge(CaptureFields(asset,boundary,path));
+                var init=type.GetMethod("OnInitialize",new[]{markerInterface.GetProperty("parent").PropertyType});
+                if(init!=null&&init.DeclaringType!=boundary)fields["$initialize"]=scripts.RegisterCallback(init);
+                fields["$marker"]=true;
+                fields["$notification"]=asset is INotification;
+                fields["time"]=Convert.ToDouble(markerInterface.GetProperty("time").GetValue(asset));
+                fields["parent"]=Reference(markerInterface.GetProperty("parent").GetValue(asset) as Object,path);
+                return true;
+            }
             if(!(asset is PlayableAsset playable))return false;
             scripts.RequireDirector();
             var label=type.FullName;
             if(label==TimelinePrefix+"TimelineAsset"){
                 fields["$timeline"]=true;
+                if(TimelineName(asset,"durationMode")=="FixedLength")fields["fixedDuration"]=true;
                 fields["duration"]=playable.duration;
                 fields["tracks"]=new JArray(TimelineItems(asset,"GetOutputTracks").OfType<Object>().Select(t=>Reference(t,path)));
                 fields["roots"]=new JArray(TimelineItems(asset,"GetRootTracks").OfType<Object>().Select(t=>Reference(t,path)));
@@ -137,6 +155,27 @@ namespace PolySpecs.Editor
             else if(label==TimelinePrefix+"AnimationPlayableAsset"){
                 scripts.RequireDirector(true);
                 fields["clip"]=Reference(TimelineValue(asset,"clip") as AnimationClip,path);
+                return true;
+            }
+            else if(label==TimelinePrefix+"AudioPlayableAsset"){
+                scripts.RequireAudioPlayables();
+                fields["$audio"]=true;
+                fields["clip"]=ClipToken(TimelineValue(asset,"clip") as AudioClip);
+                fields["loop"]=TimelineValue(asset,"loop") is true;
+                fields["duration"]=TimeValue(asset,"duration");
+                AudioProperties(asset,fields,false);
+            }
+            else if(label==TimelinePrefix+"ControlPlayableAsset"){
+                fields["$control"]=true;
+                fields["sourceGameObject"]=CaptureExposed(TimelineValue(asset,"sourceGameObject"),path);
+                fields["prefabGameObject"]=Reference(TimelineValue(asset,"prefabGameObject") as GameObject,path);
+                foreach(string key in new[]{"updateDirector","updateParticle","updateITimeControl","searchHierarchy","active"})
+                    fields[key]=TimelineValue(asset,key) is true;
+                fields["particleRandomSeed"]=Convert.ToUInt32(TimelineValue(asset,"particleRandomSeed",0));
+                fields["postPlayback"]=Convert.ToInt32(TimelineValue(asset,"postPlayback",2));
+                fields["directorOnClipEnd"]=Convert.ToInt32(TimelineValue(asset,"directorOnClipEnd",0));
+                fields["duration"]=TimeValue(asset,"duration");
+                fields["clipCaps"]=Convert.ToInt32(TimelineValue(asset,"clipCaps",0));
                 return true;
             }
             else if(label==TimelinePrefix+"ActivationPlayableAsset"){
@@ -187,10 +226,17 @@ namespace PolySpecs.Editor
                 }
 
             }
+            else if(kind==TimelinePrefix+"AudioTrack"){
+                scripts.RequireAudioPlayables();
+                mode="audio";
+                AudioProperties(track,fields,true);
+                AudioCurves(track,fields,label,true);
+            }
             else if(kind==TimelinePrefix+"ActivationTrack"){
                 mode="activation";fields["post"]=Convert.ToInt32(TimelineValue(track,"postPlaybackState",3));
             }
             else if(kind==TimelinePrefix+"SignalTrack"||kind==TimelinePrefix+"MarkerTrack")mode="signals";
+            else if(kind==TimelinePrefix+"ControlTrack")mode="control";
             else if(kind==TimelinePrefix+"GroupTrack")mode="group";
             else if(!kind.StartsWith(TimelinePrefix,StringComparison.Ordinal)){
                 var mixer=type.GetMethod("CreateTrackMixer",new[]{typeof(PlayableGraph),typeof(GameObject),typeof(int)});
@@ -207,18 +253,19 @@ namespace PolySpecs.Editor
             if(TimelineValue(track,"parent") is Object parent&&parent)fields["parent"]=Reference(parent,label);
             fields["start"]=TimeValue(track,"start");fields["end"]=TimeValue(track,"end");
             fields["duration"]=TimeValue(track,"duration");
-            if(mode=="script"||mode=="motion"||mode=="activation"){
+            if(mode=="script"||mode=="motion"||mode=="activation"||mode=="control"||mode=="audio"){
                 foreach(var item in TimelineItems(track,"GetClips").OrderBy(c=>TimeValue(c,"start"))){
                     if(clips.Count>=2048)throw new NotSupportedException("A track supports at most 2,048 clips.");
                     var clip=TimelineValue(item,"asset") as Object;
                     if(!clip){report.Warn("PS175",label,"A Timeline clip is missing its asset.");continue;}
-                    if(TimelineValue(item,"hasCurves") is true)
+                    if(mode!="audio"&&TimelineValue(item,"hasCurves") is true)
                         report.Warn("PS175",label,"Timeline parameter curves require explicit script updates.");
                     double duration=TimeValue(item,"duration");
                     var data=new JObject{{"$type","Timeline.TimelineClip"},{"asset",Reference(clip,label)},{"duration",duration},
                         {"start",TimeValue(item,"start")},{"end",TimeValue(item,"end")},{"name",TimelineName(item,"displayName","")},
                         {"timeScale",TimeValue(item,"timeScale",1)},{"clipIn",TimeValue(item,"clipIn")},
                         {"pre",TimelineName(item,"preExtrapolationMode")},{"post",TimelineName(item,"postExtrapolationMode")}};
+                    if(mode=="audio")AudioCurves(item,data,label,false);
                     if(mode=="motion"){
                         CaptureOffsets(data,clip);
                         if(TimelineValue(clip,"removeStartOffset") is true)data["removeStart"]=true;
@@ -238,13 +285,39 @@ namespace PolySpecs.Editor
                 }
             }
             foreach(var marker in TimelineItems(track,"GetMarkers")){
-                if(TimelineBase(marker.GetType(),"SignalEmitter")==null){
-                    report.Warn("PS175",label,"A custom Timeline marker requires a notification adapter.");
-                    continue;
-                }
-                markers.Add(Reference((Object)marker,label));
+                if(marker is Object value)markers.Add(Reference(value,label));
+                else report.Warn("PS175",label,"Timeline markers must be ScriptableObject assets.");
             }
             fields["clips"]=clips;fields["markers"]=markers;
+        }
+
+        // Timeline's AudioTrack inspector stores the mixer and clip
+        // parameters in two serializable records. Read the public serialized
+        // representation without requiring the Timeline package at compile time.
+        static void AudioProperties(Object asset,JObject data,bool track)
+        {
+            using var source=new UnityEditor.SerializedObject(asset);
+            var values=source.FindProperty(track?"m_TrackProperties":"m_ClipProperties");
+            data["volume"]=values?.FindPropertyRelative("volume")?.floatValue??1;
+            if(track){
+                data["pan"]=values?.FindPropertyRelative("stereoPan")?.floatValue??0;
+                data["blend"]=values?.FindPropertyRelative("spatialBlend")?.floatValue??0;
+            }
+            else data["buffer"]=source.FindProperty("m_bufferingTime")?.floatValue??.1f;
+        }
+
+        void AudioCurves(object owner,JObject data,string path,bool track)
+        {
+            if(!(TimelineValue(owner,"curves") is AnimationClip curves)||!curves)return;
+            foreach(var binding in UnityEditor.AnimationUtility.GetCurveBindings(curves)){
+                string key=binding.propertyName.Split('.').Last();
+                if(key!="volume"&&(!track||key!="stereoPan"&&key!="spatialBlend")){
+                    report.Warn("PS175",path,"Unsupported audio curve "+binding.propertyName);
+                    continue;
+                }
+                var curve=UnityEditor.AnimationUtility.GetEditorCurve(curves,binding);
+                if(curve!=null&&curve.length!=0)data[key+"Curve"]=CurveData.Curve(curve);
+            }
         }
 
         static void CaptureOffsets(JObject data,object value,string prefix="")

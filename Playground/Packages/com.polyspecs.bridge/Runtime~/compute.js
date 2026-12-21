@@ -19,7 +19,8 @@ function polyCompute(M,S){
         const data=S.doc.compute.shaders[id];
         if(!data)error('Missing compute shader '+id);
         const x={$type:'ComputeShader',$asset:true,name:data.name,id,values:new Map(),keys:new Set(data.enabled),
-            keywords:data.keywords,kernels:new Map(),lookup:new Map()};
+            keywords:data.keywords,kernels:new Map(),lookup:new Map(),
+            local:new Set((data.keywordInfo||[]).filter(k=>!(k[2]&1)).map(k=>k[0]))};
         for(const key of Object.keys(data.kernels)){
             const k=data.kernels[key];
             x.kernels.set(+key,{...k,bound:new Map()});
@@ -34,7 +35,7 @@ function polyCompute(M,S){
         return k;
     }
     function variant(x,k){
-        const name=x.keywords.filter(key=>x.keys.has(key)||S.visual.call('Shader','IsKeywordEnabled',null,[key])).join(' ');
+        const name=x.keywords.filter(key=>x.keys.has(key)||!x.local.has(key)&&S.visual.keyword(key)).join(' ');
         const v=k.variants[name];
         if(!v)invalid('Invalid keyword combination for '+k.name+': '+name);
         return metal?v.metal:v.vulkan;

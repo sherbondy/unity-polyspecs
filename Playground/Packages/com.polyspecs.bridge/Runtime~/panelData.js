@@ -522,7 +522,13 @@ function polyPanelData(M,S){
     }
     function detach(e){
         if(e.parts)for(const slot of e.parts.values())pending.delete(slot);
-        if(e.bindings)for(const r of e.bindings.values()){bindings.delete(r);stop(r)}
+        if(e.bindings)for(const r of e.bindings.values()){
+            bindings.delete(r);
+            stop(r);
+            // A binding survives removal from a visual tree. The last
+            // update result belongs to the panel that performed it.
+            r.toUI=r.toSource=null;
+        }
     }
     function clear(e,id){
         const r=e.bindings?.get(id);

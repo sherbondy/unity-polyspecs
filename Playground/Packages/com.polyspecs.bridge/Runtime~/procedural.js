@@ -407,7 +407,7 @@ function polyProcedural(M,S){
         }
         return result;
     }
-    function interleaved(draw,tangent=false,extended=false,requireColors=false){
+    function interleaved(draw,tangent=false,extended=false,requireColors=false,secondary=false){
         const {mesh:m,part,data}=draw,uv=part.uv||[1,1,0,0],tint=requireColors||m.colors.length!==0;
         const authored=tangent&&m.tangents.length===m.vertexCount;
         const count=data.source?data.source.length:m.vertexCount;
@@ -436,7 +436,13 @@ function polyProcedural(M,S){
                 const c=m.colors[i]||{r:1,g:1,b:1,a:1};
                 out[k++]=c.r;out[k++]=c.g;out[k++]=c.b;out[k++]=c.a;
             }
-            if(extended){out[k++]=t?.z||0;out[k++]=t?.w||0}
+            if(extended){
+                // Distance fields use the upper UV0 pair. Mesh lightmaps
+                // read the independent UV1 stream in the same GPU slot.
+                const u=secondary?m.uv2[i]:null;
+                out[k++]=(secondary?u?.x:t?.z)||0;
+                out[k++]=(secondary?u?.y:t?.w)||0;
+            }
             if(authored){
                 const u=m.tangents[i];
                 out[k++]=u.x;out[k++]=u.y;out[k++]=-u.z;out[k++]=-u.w;

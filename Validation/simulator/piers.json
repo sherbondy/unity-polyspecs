@@ -1,0 +1,96 @@
+{
+  "label": "piers",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.piers",
+  "packageSha256": "f66859f6a3cc97718fa938c66c1b178a5ab0e8143e93445b3b5da2a82073a880",
+  "scriptSha256": "d57ab7b0932e64bfd94f54ed36d36653ca12f8849665cc48ee5306f07f0614e0",
+  "packageBytes": 1394992,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 844,
+  "textures": 2,
+  "nativeBytes": 98056,
+  "objects": 7,
+  "scripts": 1,
+  "methods": 17,
+  "diagnostics": [
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "piers ready | 7 objects | 2 meshes | 17 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 7 objects",
+    "Piers | 130 checks, 109 measurements PASS"
+  ],
+  "usage": {
+    "id": "658ce7d8c76a270b6e9d427401d3b01d985db7e62c92afe9efcf306154c4cf6c",
+    "slots": 171,
+    "methods": 17,
+    "bits": "/+///////////////6fO//////////0P",
+    "siteDeclarations": 171,
+    "reached": 164,
+    "emittedMethods": 17,
+    "entered": 16,
+    "enteredPublicDeclarations": 1
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/PiersTrial.cs": "8708be40840d6eb57e3109766d03460af699b1c811fdbacbdfc899c2b533203c",
+      "Runtime/HallTrial.cs": "9de559c84b363892d2839e515d2f1d997186fce51aba3cd1ce612379af05ff45",
+      "Runtime/HallCapture.cs": "ff8fba820e678b4b981f68e8ed110f0e1772cd38ec4acd8dde015c05f7e15d4b",
+      "Editor/HallTrials.cs": "362da7322f564a6de152620d3ce3cf45c616d307dae1d7aaff99b24cc17616b9",
+      "Interop/HallTrace.js": "31d3ed57a381c4a4bbe089af2cfcf6efb2839ca33076536953aa0c9cefac5312"
+    },
+    "checks": 130,
+    "count": 109,
+    "phases": [
+      [
+        21,
+        7
+      ],
+      [
+        36,
+        28
+      ],
+      [
+        48,
+        30
+      ],
+      [
+        60,
+        48
+      ],
+      [
+        76,
+        73
+      ],
+      [
+        89,
+        91
+      ],
+      [
+        106,
+        93
+      ],
+      [
+        117,
+        107
+      ],
+      [
+        123,
+        108
+      ],
+      [
+        130,
+        109
+      ]
+    ],
+    "player": "StandaloneOSX",
+    "reference": "AAAAPwAAAEAAAEA/AAA0QgAAIEAVroFCAADgQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAQCAwMzMTD0AAAAAAACAQMzMTD0AAAAAAQCAwMzMTD0AAAAAAABAwMzMTD0AACBAmJmZPgAAcEIAAOBAAACAPwAAgMDMzEw9AAAAAAAAwL/MzEw9AAAAAAAAwL/MzEw9AAAAADEIIEAAAIDAzMxMPQAAAAAAAEDAzMxMPQAAIECYmZk+AAAAwAAAAAAAAAAAAAAAQAAAAAAAAAAAAADAPwAAAAAAAIDAzMxMPQAAAAAAAIBAzMxMPQAAAAAAAMC/zMxMPQAAAAAxCCBAAACAwMzMTD0AAAAAAABAwMzMTD0AACBAmJmZPgAAgD8AAIDAzMxMPQAAAAAAAMC/zMxMPQAAAAAAAMC/zMxMPQAAAAAxCCBAAACAwMzMTD0AAAAAAABAwMzMTD0AACBAmJmZPhWugUIAAOBAAAAAAAEAgMDMzEw9AAAAAAAAgEDMzEw9AAAAAAEAgMDMzEw9AAAAAAAAQMDMzEw9AAAgQJiZmT4AAIBAAACAPw==",
+    "simulator": "AAAAPwAAAEAAAEA/AAA0QgAAIEAVroFCAADgQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAACAwM3MTD0AAAAAAACAQM3MTD0AAAAAAACAwM3MTD0AAAAAAABAwM3MTD0AACBAmJmZPgAAcEIAAOBAAACAPwAAgMDNzEw9AAAAAP//v7/NzEw9AAAAAP//v7/NzEw9AAAAADEIIEAAAIDAzcxMPQAAAAAAAEDAzcxMPQAAIECYmZk+AAAAwAAAAAAAAAAAAAAAQAAAAAAAAAAAAADAPwAAAAAAAIDAzcxMPQAAAAAAAIBAzcxMPQAAAAD//7+/zcxMPQAAAAAxCCBAAACAwM3MTD0AAAAAAABAwM3MTD0AACBAmJmZPgAAgD8AAIDAzcxMPQAAAAD//7+/zcxMPQAAAAD//7+/zcxMPQAAAAAxCCBAAACAwM3MTD0AAAAAAABAwM3MTD0AACBAmJmZPhWugUIAAOBAAAAAAAAAgMDNzEw9AAAAAAAAgEDNzEw9AAAAAAAAgMDNzEw9AAAAAAAAQMDNzEw9AAAgQJiZmT4AAIBAAACAPw=="
+  }
+}
