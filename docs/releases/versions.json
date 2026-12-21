@@ -296,9 +296,14 @@
   },
   "0.60.0": {
     "title": "Jobs101, native streams and collection storage",
-    "source": "81686f234477a39b37ced367c5afe45452011c17"
+    "source": "81686f234477a39b37ced367c5afe45452011c17",
+    "archive": "5f481921065298e33ee569dfcf66c8fd089b4023"
   },
   "0.61.0": {
-    "title": "UI Toolkit grids, custom controls and localization"
+    "title": "UI Toolkit grids, custom controls and localization",
+    "source": "5f481921065298e33ee569dfcf66c8fd089b4023"
+  },
+  "0.62.0": {
+    "title": "2D contacts, tilemap games and Unity design patterns"
   }
 }

@@ -1,0 +1,5495 @@
+Unity 6000.7.1f1 0.01
+Pair 0 0 False False 0 0 False
+State 0 0.96 False 0 0
+State 1 0.96 False 0 0
+State 2 0.96 False 0 0
+Pair 1 0 False False 0 1 False
+State 0 0.979999959 False 0 0
+State 1 0.919999957 False 0 0
+State 2 0.859999955 False 0 0
+Pair 2 0 False False 0 2 False
+State 0 1.006 False 0 0
+State 1 1.006 False 0 0
+State 2 1.006 False 0 0
+Pair 3 0 False False 0 3 False
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 4 0 False False 0 4 False
+State 0 0.96 False 0 0
+Event 1 Move E True 1 0 0
+Impact 22 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Floor E True 1 0 0
+Impact 22 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 22 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Move X True 0 0 0
+Event 2 Floor X True 0 0 0
+State 2 0.96 False 0 0
+Pair 5 0 False False 0 5 False
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 6 0 False False 0 6 False
+State 0 0.96 False 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 7 0 False False 0 7 False
+State 0 0.96 False 0 0
+State 1 0.96 False 0 0
+State 2 0.96 False 0 0
+Pair 8 0 False False 1 0 False
+State 0 0.96 False 0 0
+State 1 0.96 False 0 0
+State 2 0.96 False 0 0
+Pair 9 0 False False 1 1 False
+State 0 0.979999959 False 0 0
+State 1 0.919999957 False 0 0
+State 2 0.859999955 False 0 0
+Pair 10 0 False False 1 2 False
+State 0 1.006 False 0 0
+State 1 1.006 False 0 0
+State 2 1.006 False 0 0
+Pair 11 0 False False 1 3 False
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 12 0 False False 1 4 False
+State 0 0.96 False 0 0
+Event 1 Move E True 2 0 0
+Impact 45.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 46.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 1 Floor E True 2 0 0
+Impact 45.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 46.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+State 1 0.96 True 1 2
+Point 45.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Point 46.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 2 Move X True 0 0 0
+Event 2 Floor X True 0 0 0
+State 2 0.96 False 0 0
+Pair 13 0 False False 1 5 False
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 14 0 False False 1 6 False
+State 0 0.96 False 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 15 0 False False 1 7 False
+State 0 0.96 False 0 0
+State 1 0.96 False 0 0
+State 2 0.96 False 0 0
+Pair 16 0 False False 2 0 False
+State 0 0.96 False 0 0
+State 1 0.96 False 0 0
+State 2 0.96 False 0 0
+Pair 17 0 False False 2 1 False
+State 0 0.979999959 False 0 0
+State 1 0.919999957 False 0 0
+State 2 0.859999955 False 0 0
+Pair 18 0 False False 2 2 False
+State 0 1.006 False 0 0
+State 1 1.006 False 0 0
+State 2 1.006 False 0 0
+Pair 19 0 False False 2 3 False
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 20 0 False False 2 4 False
+State 0 0.96 False 0 0
+Event 1 Move E True 1 0 0
+Impact 70 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Floor E True 1 0 0
+Impact 70 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 70 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Move X True 0 0 0
+Event 2 Floor X True 0 0 0
+State 2 0.96 False 0 0
+Pair 21 0 False False 2 5 False
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 22 0 False False 2 6 False
+State 0 0.96 False 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 23 0 False False 2 7 False
+State 0 0.96 False 0 0
+State 1 0.96 False 0 0
+State 2 0.96 False 0 0
+Pair 24 0 False True 0 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 25 0 False True 0 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 26 0 False True 0 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 27 0 False True 0 3 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 28 0 False True 0 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 29 0 False True 0 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 30 0 False True 0 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 31 0 False True 0 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 32 0 False True 1 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 33 0 False True 1 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 34 0 False True 1 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 35 0 False True 1 3 False
+Event 0 Floor T
+Event 0 Move T
+State 0 1.02 True 1 0
+Event 1 Floor V
+Event 1 Move V
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 36 0 False True 1 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 37 0 False True 1 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 38 0 False True 1 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 39 0 False True 1 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 40 0 False True 2 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 41 0 False True 2 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 42 0 False True 2 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 43 0 False True 2 3 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 44 0 False True 2 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 45 0 False True 2 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 46 0 False True 2 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 47 0 False True 2 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 48 0 True False 0 0 False
+Event 0 Move E True 1 0 0
+Impact 154 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 0
+Impact 154 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 154 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 0 0
+Impact 154 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Floor S True 1 0 0
+Impact 154 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 154 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Move S True 1 0 0
+Impact 154 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Floor S True 1 0 0
+Impact 154 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 154 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 49 0 True False 0 1 False
+State 0 0.979999959 False 0 0
+Event 1 Move E True 1 0 3
+Impact 157 0.494999975 0 1 0 3 -0.030000031 0 0 0.4 0 True
+Event 1 Floor E True 1 0 -3
+Impact 157 0.494999975 0 -1 0 -3 -0.030000031 0 0 0.4 0 True
+State 1 0.919999957 True 1 1
+Point 157 0.494999975 0 1 0 3 -0.030000031 0 0 0.4 0 True
+Event 2 Move S True 1 0 3
+Impact 157 0.464999974 0 1 0 3 -0.09000003 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -3
+Impact 157 0.464999974 0 -1 0 -3 -0.09000003 0 0 0.4 0 True
+State 2 0.859999955 True 1 1
+Point 157 0.464999974 0 1 0 3 -0.09000003 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 50 0 True False 0 2 False
+Event 0 Move E True 1 0 0
+Impact 160 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 0 Floor E True 1 0 0
+Impact 160 0.508 0 -1 0 0 -0.0039999485 0 0 0.4 0 True
+State 0 1.006 True 1 1
+Point 160 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 1 Move S True 1 0 0
+Impact 160 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 1 Floor S True 1 0 0
+Impact 160 0.508 0 -1 0 0 -0.0039999485 0 0 0.4 0 True
+State 1 1.006 True 1 1
+Point 160 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 2 Move S True 1 0 0
+Impact 160 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 2 Floor S True 1 0 0
+Impact 160 0.508 0 -1 0 0 -0.0039999485 0 0 0.4 0 True
+State 2 1.006 True 1 1
+Point 160 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 51 0 True False 0 3 False
+Event 0 Move E True 1 0 -3
+Impact 163 0.484999985 0 1 0 -3 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 3
+Impact 163 0.484999985 0 -1 0 3 -0.0500000119 0 0 0.4 0 True
+State 0 1.02 True 1 1
+Point 163 0.484999985 0 1 0 -3 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 52 0 True False 0 4 False
+Event 0 Move E True 1 0 0
+Impact 166 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 0
+Impact 166 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 166 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 0.96 False 0 0
+Event 2 Move E True 1 0 0
+Impact 166 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Floor E True 1 0 0
+Impact 166 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 166 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 53 0 True False 0 5 False
+Event 0 Move E True 1 0 -9.999999
+Impact 169 0.484999985 0 1 0 -9.999999 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 9.999999
+Impact 169 0.484999985 0 -1 0 9.999999 -0.0500000119 0 0 0.4 0 True
+State 0 1.16 True 1 1
+Point 169 0.484999985 0 1 0 -9.999999 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 54 0 True False 0 6 False
+Event 0 Move E True 1 0 0
+Impact 172 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 0
+Impact 172 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 172 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 55 0 True False 0 7 False
+Event 0 Move E True 1 -0.3481932 0
+Impact 175 0.484999985 0 1 -0.3481932 0 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0.3481932 0
+Impact 175 0.484999985 0 -1 0.3481932 0 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 175 0.484999985 0 1 -0.3481932 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 -0.3481932 0
+Impact 175 0.484999985 0 1 -0.3481932 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Floor S True 1 0.3481932 0
+Impact 175 0.484999985 0 -1 0.3481932 0 -0.0500000119 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 175 0.484999985 0 1 -0.3481932 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Move S True 1 -0.3481932 0
+Impact 175 0.484999985 0 1 -0.3481932 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Floor S True 1 0.3481932 0
+Impact 175 0.484999985 0 -1 0.3481932 0 -0.0500000119 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 175 0.484999985 0 1 -0.3481932 0 -0.0500000119 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 56 0 True False 1 0 False
+Event 0 Move E True 2 0 0
+Impact 177.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 178.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 0
+Impact 177.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 178.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 177.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Point 178.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 1 Move S True 2 0 0
+Impact 177.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 178.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 1 Floor S True 2 0 0
+Impact 177.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 178.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+State 1 0.96 True 1 2
+Point 177.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Point 178.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 2 Move S True 2 0 0
+Impact 177.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 178.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 2 Floor S True 2 0 0
+Impact 177.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 178.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+State 2 0.96 True 1 2
+Point 177.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Point 178.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 57 0 True False 1 1 False
+State 0 0.979999959 False 0 0
+Event 1 Move E True 2 0 3
+Impact 180.5 0.48999998 0 1 0 3 -0.04000002 0 0 0.4 0 True
+Impact 181.5 0.48999998 0 1 0 3 -0.04000002 0 0 0.4 0 True
+Event 1 Floor E True 2 0 -3
+Impact 180.5 0.48999998 0 -1 0 -3 -0.04000002 0 0 0.4 0 True
+Impact 181.5 0.48999998 0 -1 0 -3 -0.04000002 0 0 0.4 0 True
+State 1 0.919999957 True 1 2
+Point 180.5 0.48999998 0 1 0 3 -0.04000002 0 0 0.4 0 True
+Point 181.5 0.48999998 0 1 0 3 -0.04000002 0 0 0.4 0 True
+Event 2 Move S True 2 0 3
+Impact 180.5 0.459999979 0 1 0 3 -0.100000024 0 0 0.4 0 True
+Impact 181.5 0.459999979 0 1 0 3 -0.100000024 0 0 0.4 0 True
+Event 2 Floor S True 2 0 -3
+Impact 180.5 0.459999979 0 -1 0 -3 -0.100000024 0 0 0.4 0 True
+Impact 181.5 0.459999979 0 -1 0 -3 -0.100000024 0 0 0.4 0 True
+State 2 0.859999955 True 1 2
+Point 180.5 0.459999979 0 1 0 3 -0.100000024 0 0 0.4 0 True
+Point 181.5 0.459999979 0 1 0 3 -0.100000024 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 58 0 True False 1 2 False
+Event 0 Move E True 2 0 0
+Impact 183.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Impact 184.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Event 0 Floor E True 2 0 0
+Impact 183.5 0.503 0 -1 0 0 -0.013999939 0 0 0.4 0 True
+Impact 184.5 0.503 0 -1 0 0 -0.013999939 0 0 0.4 0 True
+State 0 1.006 True 1 2
+Point 183.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Point 184.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Event 1 Move S True 2 0 0
+Impact 183.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Impact 184.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Event 1 Floor S True 2 0 0
+Impact 183.5 0.503 0 -1 0 0 -0.013999939 0 0 0.4 0 True
+Impact 184.5 0.503 0 -1 0 0 -0.013999939 0 0 0.4 0 True
+State 1 1.006 True 1 2
+Point 183.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Point 184.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Event 2 Move S True 2 0 0
+Impact 183.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Impact 184.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Event 2 Floor S True 2 0 0
+Impact 183.5 0.503 0 -1 0 0 -0.013999939 0 0 0.4 0 True
+Impact 184.5 0.503 0 -1 0 0 -0.013999939 0 0 0.4 0 True
+State 2 1.006 True 1 2
+Point 183.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Point 184.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 59 0 True False 1 3 False
+Event 0 Move E True 2 0 -3
+Impact 186.5 0.48 0 1 0 -3 -0.0600000024 0 0 0.4 0 True
+Impact 187.5 0.48 0 1 0 -3 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 3
+Impact 186.5 0.48 0 -1 0 3 -0.0600000024 0 0 0.4 0 True
+Impact 187.5 0.48 0 -1 0 3 -0.0600000024 0 0 0.4 0 True
+State 0 1.02 True 1 2
+Point 186.5 0.48 0 1 0 -3 -0.0600000024 0 0 0.4 0 True
+Point 187.5 0.48 0 1 0 -3 -0.0600000024 0 0 0.4 0 True
+Event 1 Move S True 2 0 -3
+Impact 186.5 0.51 0 1 0 -3 0 0 0 0.4 0 True
+Impact 187.5 0.51 0 1 0 -3 0 0 0 0.4 0 True
+Event 1 Floor S True 2 0 3
+Impact 186.5 0.51 0 -1 0 3 0 0 0 0.4 0 True
+Impact 187.5 0.51 0 -1 0 3 0 0 0 0.4 0 True
+State 1 1.07999992 True 1 2
+Point 186.5 0.51 0 1 0 -3 0 0 0 0.4 0 True
+Point 187.5 0.51 0 1 0 -3 0 0 0 0.4 0 True
+Event 2 Move X True 0 0 0
+Event 2 Floor X True 0 0 0
+State 2 1.13999987 False 0 0
+Pair 60 0 True False 1 4 False
+Event 0 Move E True 2 0 0
+Impact 9.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 10.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 0
+Impact 9.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 10.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 9.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Point 10.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 0.96 False 0 0
+Event 2 Move E True 2 0 0
+Impact 9.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 10.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 2 Floor E True 2 0 0
+Impact 9.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 10.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+State 2 0.96 True 1 2
+Point 9.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Point 10.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 61 0 True False 1 5 False
+Event 0 Move E True 2 0 -9.999999
+Impact 12.5 0.48 0 1 0 -9.999999 -0.0600000024 0 0 0.4 0 True
+Impact 13.5 0.48 0 1 0 -9.999999 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 9.999999
+Impact 12.5 0.48 0 -1 0 9.999999 -0.0600000024 0 0 0.4 0 True
+Impact 13.5 0.48 0 -1 0 9.999999 -0.0600000024 0 0 0.4 0 True
+State 0 1.16 True 1 2
+Point 12.5 0.48 0 1 0 -9.999999 -0.0600000024 0 0 0.4 0 True
+Point 13.5 0.48 0 1 0 -9.999999 -0.0600000024 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 62 0 True False 1 6 False
+Event 0 Move E True 2 0 0
+Impact 15.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 16.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 0
+Impact 15.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 16.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 15.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Point 16.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 63 0 True False 1 7 False
+Event 0 Move E True 2 -0.351858377 0.366519153
+Impact 18.5 0.48 0 1 -0.351858377 0.366519153 -0.0600000024 0 0 0.4 0 True
+Impact 19.5 0.48 0 1 -0.351858377 -0.366519153 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0.351858377 -0.366519153
+Impact 18.5 0.48 0 -1 0.351858377 -0.366519153 -0.0600000024 0 0 0.4 0 True
+Impact 19.5 0.48 0 -1 0.351858377 0.366519153 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 18.5 0.48 0 1 -0.351858377 0.366519153 -0.0600000024 0 0 0.4 0 True
+Point 19.5 0.48 0 1 -0.351858377 -0.366519153 -0.0600000024 0 0 0.4 0 True
+Event 1 Move S True 2 -0.354525328 0.361106873
+Impact 18.5073833 0.476361781 0 1 -0.354525328 0.361106873 -0.06727642 0 0 0.4 0 True
+Impact 19.5072765 0.483691931 0 1 -0.349152058 -0.371853143 -0.05261615 0 0 0.4 0 True
+Event 1 Floor S True 2 0.354525328 -0.361106873
+Impact 18.5073833 0.476361781 0 -1 0.354525328 -0.361106873 -0.06727642 0 0 0.4 0 True
+Impact 19.5072765 0.483691931 0 -1 0.349152058 0.371853143 -0.05261615 0 0 0.4 0 True
+State 1 0.96 True 1 2
+Point 18.5073833 0.476361781 0 1 -0.354525328 0.361106873 -0.06727642 0 0 0.4 0 True
+Point 19.5072765 0.483691931 0 1 -0.349152058 -0.371853143 -0.05261615 0 0 0.4 0 True
+Event 2 Move S True 2 -0.357152283 0.3556163
+Impact 18.5148735 0.4727781 0 1 -0.357152283 0.3556163 -0.07444376 0 0 0.4 0 True
+Impact 19.5144444 0.4874368 0 1 -0.3464069 -0.3771074 -0.04512638 0 0 0.4 0 True
+Event 2 Floor S True 2 0.357152283 -0.3556163
+Impact 18.5148735 0.4727781 0 -1 0.357152283 -0.3556163 -0.07444376 0 0 0.4 0 True
+Impact 19.5144444 0.4874368 0 -1 0.3464069 0.3771074 -0.04512638 0 0 0.4 0 True
+State 2 0.96 True 1 2
+Point 18.5148735 0.4727781 0 1 -0.357152283 0.3556163 -0.07444376 0 0 0.4 0 True
+Point 19.5144444 0.4874368 0 1 -0.3464069 -0.3771074 -0.04512638 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 64 0 True False 2 0 False
+Event 0 Move E True 1 0 0
+Impact 22 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 0
+Impact 22 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 22 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 0 0
+Impact 22 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Floor S True 1 0 0
+Impact 22 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 22 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Move S True 1 0 0
+Impact 22 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Floor S True 1 0 0
+Impact 22 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 22 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 65 0 True False 2 1 False
+State 0 0.979999959 False 0 0
+Event 1 Move E True 1 0 3
+Impact 25 0.494999975 0 1 0 3 -0.030000031 0 0 0.4 0 True
+Event 1 Floor E True 1 0 -3
+Impact 25 0.494999975 0 -1 0 -3 -0.030000031 0 0 0.4 0 True
+State 1 0.919999957 True 1 1
+Point 25 0.494999975 0 1 0 3 -0.030000031 0 0 0.4 0 True
+Event 2 Move S True 1 0 3
+Impact 25 0.464999974 0 1 0 3 -0.09000003 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -3
+Impact 25 0.464999974 0 -1 0 -3 -0.09000003 0 0 0.4 0 True
+State 2 0.859999955 True 1 1
+Point 25 0.464999974 0 1 0 3 -0.09000003 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 66 0 True False 2 2 False
+Event 0 Move E True 1 0 0
+Impact 28 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 0 Floor E True 1 0 0
+Impact 28 0.508 0 -1 0 0 -0.0039999485 0 0 0.4 0 True
+State 0 1.006 True 1 1
+Point 28 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 1 Move S True 1 0 0
+Impact 28 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 1 Floor S True 1 0 0
+Impact 28 0.508 0 -1 0 0 -0.0039999485 0 0 0.4 0 True
+State 1 1.006 True 1 1
+Point 28 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 2 Move S True 1 0 0
+Impact 28 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 2 Floor S True 1 0 0
+Impact 28 0.508 0 -1 0 0 -0.0039999485 0 0 0.4 0 True
+State 2 1.006 True 1 1
+Point 28 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 67 0 True False 2 3 False
+Event 0 Move E True 1 0 -3
+Impact 31 0.484999985 0 1 0 -3 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 3
+Impact 31 0.484999985 0 -1 0 3 -0.0500000119 0 0 0.4 0 True
+State 0 1.02 True 1 1
+Point 31 0.484999985 0 1 0 -3 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 68 0 True False 2 4 False
+Event 0 Move E True 1 0 0
+Impact 34 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 0
+Impact 34 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 34 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 0.96 False 0 0
+Event 2 Move E True 1 0 0
+Impact 34 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Floor E True 1 0 0
+Impact 34 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 34 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 69 0 True False 2 5 False
+Event 0 Move E True 1 0 -9.999999
+Impact 37 0.484999985 0 1 0 -9.999999 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 9.999999
+Impact 37 0.484999985 0 -1 0 9.999999 -0.0500000119 0 0 0.4 0 True
+State 0 1.16 True 1 1
+Point 37 0.484999985 0 1 0 -9.999999 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 70 0 True False 2 6 False
+Event 0 Move E True 1 0 0
+Impact 40 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 0
+Impact 40 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 40 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 71 0 True False 2 7 False
+Event 0 Move E True 1 -0.3481932 0
+Impact 43 0.484999985 0 1 -0.3481932 0 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0.3481932 0
+Impact 43 0.484999985 0 -1 0.3481932 0 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 43 0.484999985 0 1 -0.3481932 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 -0.348183334 -0.00268726284
+Impact 43.0036659 0.485013425 0 1 -0.348183334 -0.00268726284 -0.04997313 0 0 0.4 0 True
+Event 1 Floor S True 1 0.348183334 0.00268726284
+Impact 43.0036659 0.485013425 0 -1 0.348183334 0.00268726284 -0.04997313 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 43.0036659 0.485013425 0 1 -0.348183334 -0.00268726284 -0.04997313 0 0 0.4 0 True
+Event 2 Move S True 1 -0.3481538 -0.00537172938
+Impact 43.007328 0.485053718 0 1 -0.3481538 -0.00537172938 -0.0498925447 0 0 0.4 0 True
+Event 2 Floor S True 1 0.3481538 0.00537172938
+Impact 43.007328 0.485053718 0 -1 0.3481538 0.00537172938 -0.0498925447 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 43.007328 0.485053718 0 1 -0.3481538 -0.00537172938 -0.0498925447 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 72 0 True True 0 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 73 0 True True 0 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 74 0 True True 0 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 75 0 True True 0 3 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 76 0 True True 0 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 77 0 True True 0 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 78 0 True True 0 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 79 0 True True 0 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 80 0 True True 1 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 81 0 True True 1 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 82 0 True True 1 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 83 0 True True 1 3 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.02 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 84 0 True True 1 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 85 0 True True 1 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 86 0 True True 1 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 87 0 True True 1 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 88 0 True True 2 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 89 0 True True 2 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 90 0 True True 2 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 91 0 True True 2 3 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 92 0 True True 2 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 93 0 True True 2 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 94 0 True True 2 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 95 0 True True 2 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 96 1 False False 0 0 False
+State 0 0.96 False 0 0
+State 1 0.96 False 0 0
+State 2 0.96 False 0 0
+Pair 97 1 False False 0 1 False
+State 0 0.979999959 False 0 0
+State 1 0.919999957 False 0 0
+State 2 0.859999955 False 0 0
+Pair 98 1 False False 0 2 False
+State 0 1.006 False 0 0
+State 1 1.006 False 0 0
+State 2 1.006 False 0 0
+Pair 99 1 False False 0 3 False
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 100 1 False False 0 4 False
+State 0 0.96 False 0 0
+Event 1 Move E True 1 0 0
+Impact 130 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Floor E True 1 0 0
+Impact 130 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 130 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Move X True 0 0 0
+Event 2 Floor X True 0 0 0
+State 2 0.96 False 0 0
+Pair 101 1 False False 0 5 False
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 102 1 False False 0 6 False
+State 0 0.96 False 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 103 1 False False 0 7 False
+State 0 0.96 False 0 0
+State 1 0.96 False 0 0
+State 2 0.96 False 0 0
+Pair 104 1 False False 1 0 False
+State 0 0.96 False 0 0
+State 1 0.96 False 0 0
+State 2 0.96 False 0 0
+Pair 105 1 False False 1 1 False
+State 0 0.979999959 False 0 0
+State 1 0.919999957 False 0 0
+State 2 0.859999955 False 0 0
+Pair 106 1 False False 1 2 False
+State 0 1.006 False 0 0
+State 1 1.006 False 0 0
+State 2 1.006 False 0 0
+Pair 107 1 False False 1 3 False
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 108 1 False False 1 4 False
+State 0 0.96 False 0 0
+Event 1 Move E True 2 0 0
+Impact 153.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 154.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 1 Floor E True 2 0 0
+Impact 153.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 154.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+State 1 0.96 True 1 2
+Point 153.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Point 154.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 2 Move X True 0 0 0
+Event 2 Floor X True 0 0 0
+State 2 0.96 False 0 0
+Pair 109 1 False False 1 5 False
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 110 1 False False 1 6 False
+State 0 0.96 False 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 111 1 False False 1 7 False
+State 0 0.96 False 0 0
+State 1 0.96 False 0 0
+State 2 0.96 False 0 0
+Pair 112 1 False False 2 0 False
+State 0 0.96 False 0 0
+State 1 0.96 False 0 0
+State 2 0.96 False 0 0
+Pair 113 1 False False 2 1 False
+State 0 0.979999959 False 0 0
+State 1 0.919999957 False 0 0
+State 2 0.859999955 False 0 0
+Pair 114 1 False False 2 2 False
+State 0 1.006 False 0 0
+State 1 1.006 False 0 0
+State 2 1.006 False 0 0
+Pair 115 1 False False 2 3 False
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 116 1 False False 2 4 False
+State 0 0.96 False 0 0
+Event 1 Move E True 1 0 0
+Impact 178 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Floor E True 1 0 0
+Impact 178 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 178 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Move X True 0 0 0
+Event 2 Floor X True 0 0 0
+State 2 0.96 False 0 0
+Pair 117 1 False False 2 5 False
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 118 1 False False 2 6 False
+State 0 0.96 False 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 119 1 False False 2 7 False
+State 0 0.96 False 0 0
+State 1 0.96 False 0 0
+State 2 0.96 False 0 0
+Pair 120 1 False True 0 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 121 1 False True 0 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 122 1 False True 0 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 123 1 False True 0 3 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 124 1 False True 0 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 125 1 False True 0 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 126 1 False True 0 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 127 1 False True 0 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 128 1 False True 1 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 129 1 False True 1 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 130 1 False True 1 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 131 1 False True 1 3 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.02 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 132 1 False True 1 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 133 1 False True 1 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 134 1 False True 1 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 135 1 False True 1 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 136 1 False True 2 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 137 1 False True 2 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 138 1 False True 2 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 139 1 False True 2 3 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 140 1 False True 2 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 141 1 False True 2 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 142 1 False True 2 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 143 1 False True 2 7 False
+Event 0 Floor T
+Event 0 Move T
+State 0 0.96 True 1 0
+Event 1 Floor U
+Event 1 Move U
+State 1 0.96 True 1 0
+Event 2 Floor U
+Event 2 Move U
+State 2 0.96 True 1 0
+Event 3 Floor V
+Event 3 Move V
+Pair 144 1 True False 0 0 False
+Event 0 Move E True 1 0 0
+Impact 82 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 0
+Impact 82 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 82 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 0 0
+Impact 82 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Floor S True 1 0 0
+Impact 82 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 82 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Move S True 1 0 0
+Impact 82 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Floor S True 1 0 0
+Impact 82 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 82 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 145 1 True False 0 1 False
+State 0 0.979999959 False 0 0
+Event 1 Move E True 1 0 3
+Impact 85 0.494999975 0 1 0 3 -0.030000031 0 0 0.4 0 True
+Event 1 Floor E True 1 0 -3
+Impact 85 0.494999975 0 -1 0 -3 -0.030000031 0 0 0.4 0 True
+State 1 0.919999957 True 1 1
+Point 85 0.494999975 0 1 0 3 -0.030000031 0 0 0.4 0 True
+Event 2 Move S True 1 0 3
+Impact 85 0.464999974 0 1 0 3 -0.09000003 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -3
+Impact 85 0.464999974 0 -1 0 -3 -0.09000003 0 0 0.4 0 True
+State 2 0.859999955 True 1 1
+Point 85 0.464999974 0 1 0 3 -0.09000003 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 146 1 True False 0 2 False
+Event 0 Move E True 1 0 0
+Impact 88 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 0 Floor E True 1 0 0
+Impact 88 0.508 0 -1 0 0 -0.0039999485 0 0 0.4 0 True
+State 0 1.006 True 1 1
+Point 88 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 1 Move S True 1 0 0
+Impact 88 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 1 Floor S True 1 0 0
+Impact 88 0.508 0 -1 0 0 -0.0039999485 0 0 0.4 0 True
+State 1 1.006 True 1 1
+Point 88 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 2 Move S True 1 0 0
+Impact 88 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 2 Floor S True 1 0 0
+Impact 88 0.508 0 -1 0 0 -0.0039999485 0 0 0.4 0 True
+State 2 1.006 True 1 1
+Point 88 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 147 1 True False 0 3 False
+Event 0 Move E True 1 0 -3
+Impact 91 0.484999985 0 1 0 -3 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 3
+Impact 91 0.484999985 0 -1 0 3 -0.0500000119 0 0 0.4 0 True
+State 0 1.02 True 1 1
+Point 91 0.484999985 0 1 0 -3 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 148 1 True False 0 4 False
+Event 0 Move E True 1 0 0
+Impact 94 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 0
+Impact 94 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 94 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 0.96 False 0 0
+Event 2 Move E True 1 0 0
+Impact 94 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Floor E True 1 0 0
+Impact 94 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 94 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 149 1 True False 0 5 False
+Event 0 Move E True 1 0 -9.999999
+Impact 97 0.484999985 0 1 0 -9.999999 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 9.999999
+Impact 97 0.484999985 0 -1 0 9.999999 -0.0500000119 0 0 0.4 0 True
+State 0 1.16 True 1 1
+Point 97 0.484999985 0 1 0 -9.999999 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 150 1 True False 0 6 False
+Event 0 Move E True 1 0 0
+Impact 100 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 0
+Impact 100 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 100 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 151 1 True False 0 7 False
+Event 0 Move E True 1 -0.3481932 0
+Impact 103 0.484999985 0 1 -0.3481932 0 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0.3481932 0
+Impact 103 0.484999985 0 -1 0.3481932 0 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 103 0.484999985 0 1 -0.3481932 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 -0.3481932 0
+Impact 103 0.484999985 0 1 -0.3481932 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Floor S True 1 0.3481932 0
+Impact 103 0.484999985 0 -1 0.3481932 0 -0.0500000119 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 103 0.484999985 0 1 -0.3481932 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Move S True 1 -0.3481932 0
+Impact 103 0.484999985 0 1 -0.3481932 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Floor S True 1 0.3481932 0
+Impact 103 0.484999985 0 -1 0.3481932 0 -0.0500000119 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 103 0.484999985 0 1 -0.3481932 0 -0.0500000119 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 152 1 True False 1 0 False
+Event 0 Move E True 2 0 0
+Impact 105.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 106.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 0
+Impact 105.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 106.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 105.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Point 106.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 1 Move S True 2 0 0
+Impact 105.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 106.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 1 Floor S True 2 0 0
+Impact 105.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 106.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+State 1 0.96 True 1 2
+Point 105.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Point 106.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 2 Move S True 2 0 0
+Impact 105.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 106.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 2 Floor S True 2 0 0
+Impact 105.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 106.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+State 2 0.96 True 1 2
+Point 105.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Point 106.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 153 1 True False 1 1 False
+State 0 0.979999959 False 0 0
+Event 1 Move E True 2 0 3
+Impact 108.5 0.48999998 0 1 0 3 -0.04000002 0 0 0.4 0 True
+Impact 109.5 0.48999998 0 1 0 3 -0.04000002 0 0 0.4 0 True
+Event 1 Floor E True 2 0 -3
+Impact 108.5 0.48999998 0 -1 0 -3 -0.04000002 0 0 0.4 0 True
+Impact 109.5 0.48999998 0 -1 0 -3 -0.04000002 0 0 0.4 0 True
+State 1 0.919999957 True 1 2
+Point 108.5 0.48999998 0 1 0 3 -0.04000002 0 0 0.4 0 True
+Point 109.5 0.48999998 0 1 0 3 -0.04000002 0 0 0.4 0 True
+Event 2 Move S True 2 0 3
+Impact 108.5 0.459999979 0 1 0 3 -0.100000024 0 0 0.4 0 True
+Impact 109.5 0.459999979 0 1 0 3 -0.100000024 0 0 0.4 0 True
+Event 2 Floor S True 2 0 -3
+Impact 108.5 0.459999979 0 -1 0 -3 -0.100000024 0 0 0.4 0 True
+Impact 109.5 0.459999979 0 -1 0 -3 -0.100000024 0 0 0.4 0 True
+State 2 0.859999955 True 1 2
+Point 108.5 0.459999979 0 1 0 3 -0.100000024 0 0 0.4 0 True
+Point 109.5 0.459999979 0 1 0 3 -0.100000024 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 154 1 True False 1 2 False
+Event 0 Move E True 2 0 0
+Impact 111.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Impact 112.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Event 0 Floor E True 2 0 0
+Impact 111.5 0.503 0 -1 0 0 -0.013999939 0 0 0.4 0 True
+Impact 112.5 0.503 0 -1 0 0 -0.013999939 0 0 0.4 0 True
+State 0 1.006 True 1 2
+Point 111.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Point 112.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Event 1 Move S True 2 0 0
+Impact 111.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Impact 112.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Event 1 Floor S True 2 0 0
+Impact 111.5 0.503 0 -1 0 0 -0.013999939 0 0 0.4 0 True
+Impact 112.5 0.503 0 -1 0 0 -0.013999939 0 0 0.4 0 True
+State 1 1.006 True 1 2
+Point 111.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Point 112.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Event 2 Move S True 2 0 0
+Impact 111.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Impact 112.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Event 2 Floor S True 2 0 0
+Impact 111.5 0.503 0 -1 0 0 -0.013999939 0 0 0.4 0 True
+Impact 112.5 0.503 0 -1 0 0 -0.013999939 0 0 0.4 0 True
+State 2 1.006 True 1 2
+Point 111.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Point 112.5 0.503 0 1 0 0 -0.013999939 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 155 1 True False 1 3 False
+Event 0 Move E True 2 0 -3
+Impact 114.5 0.48 0 1 0 -3 -0.0600000024 0 0 0.4 0 True
+Impact 115.5 0.48 0 1 0 -3 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 3
+Impact 114.5 0.48 0 -1 0 3 -0.0600000024 0 0 0.4 0 True
+Impact 115.5 0.48 0 -1 0 3 -0.0600000024 0 0 0.4 0 True
+State 0 1.02 True 1 2
+Point 114.5 0.48 0 1 0 -3 -0.0600000024 0 0 0.4 0 True
+Point 115.5 0.48 0 1 0 -3 -0.0600000024 0 0 0.4 0 True
+Event 1 Move S True 2 0 -3
+Impact 114.5 0.51 0 1 0 -3 0 0 0 0.4 0 True
+Impact 115.5 0.51 0 1 0 -3 0 0 0 0.4 0 True
+Event 1 Floor S True 2 0 3
+Impact 114.5 0.51 0 -1 0 3 0 0 0 0.4 0 True
+Impact 115.5 0.51 0 -1 0 3 0 0 0 0.4 0 True
+State 1 1.07999992 True 1 2
+Point 114.5 0.51 0 1 0 -3 0 0 0 0.4 0 True
+Point 115.5 0.51 0 1 0 -3 0 0 0 0.4 0 True
+Event 2 Move X True 0 0 0
+Event 2 Floor X True 0 0 0
+State 2 1.13999987 False 0 0
+Pair 156 1 True False 1 4 False
+Event 0 Move E True 2 0 0
+Impact 117.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 118.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 0
+Impact 117.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 118.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 117.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Point 118.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 0.96 False 0 0
+Event 2 Move E True 2 0 0
+Impact 117.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 118.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 2 Floor E True 2 0 0
+Impact 117.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 118.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+State 2 0.96 True 1 2
+Point 117.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Point 118.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 157 1 True False 1 5 False
+Event 0 Move E True 2 0 -9.999999
+Impact 120.5 0.48 0 1 0 -9.999999 -0.0600000024 0 0 0.4 0 True
+Impact 121.5 0.48 0 1 0 -9.999999 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 9.999999
+Impact 120.5 0.48 0 -1 0 9.999999 -0.0600000024 0 0 0.4 0 True
+Impact 121.5 0.48 0 -1 0 9.999999 -0.0600000024 0 0 0.4 0 True
+State 0 1.16 True 1 2
+Point 120.5 0.48 0 1 0 -9.999999 -0.0600000024 0 0 0.4 0 True
+Point 121.5 0.48 0 1 0 -9.999999 -0.0600000024 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 158 1 True False 1 6 False
+Event 0 Move E True 2 0 0
+Impact 123.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 124.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 0
+Impact 123.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+Impact 124.5 0.48 0 -1 0 0 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 123.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Point 124.5 0.48 0 1 0 0 -0.0600000024 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 159 1 True False 1 7 False
+Event 0 Move E True 2 -0.351858377 0.366519153
+Impact 126.5 0.48 0 1 -0.351858377 0.366519153 -0.0600000024 0 0 0.4 0 True
+Impact 127.5 0.48 0 1 -0.351858377 -0.366519153 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0.351858377 -0.366519153
+Impact 126.5 0.48 0 -1 0.351858377 -0.366519153 -0.0600000024 0 0 0.4 0 True
+Impact 127.5 0.48 0 -1 0.351858377 0.366519153 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 126.5 0.48 0 1 -0.351858377 0.366519153 -0.0600000024 0 0 0.4 0 True
+Point 127.5 0.48 0 1 -0.351858377 -0.366519153 -0.0600000024 0 0 0.4 0 True
+Event 1 Move S True 2 -0.3545253 0.361105472
+Impact 126.507385 0.4763618 0 1 -0.3545253 0.361105472 -0.06727636 0 0 0.4 0 True
+Impact 127.507278 0.4836919 0 1 -0.349152058 -0.371854544 -0.05261618 0 0 0.4 0 True
+Event 1 Floor S True 2 0.3545253 -0.361105472
+Impact 126.507385 0.4763618 0 -1 0.3545253 -0.361105472 -0.06727636 0 0 0.4 0 True
+Impact 127.507278 0.4836919 0 -1 0.349152058 0.371854544 -0.05261618 0 0 0.4 0 True
+State 1 0.96 True 1 2
+Point 126.507385 0.4763618 0 1 -0.3545253 0.361105472 -0.06727636 0 0 0.4 0 True
+Point 127.507278 0.4836919 0 1 -0.349152058 -0.371854544 -0.05261618 0 0 0.4 0 True
+Event 2 Move S True 2 -0.357152283 0.3556135
+Impact 126.514877 0.4727781 0 1 -0.357152283 0.3556135 -0.07444376 0 0 0.4 0 True
+Impact 127.514442 0.487436771 0 1 -0.346406937 -0.377106 -0.04512641 0 0 0.4 0 True
+Event 2 Floor S True 2 0.357152283 -0.3556135
+Impact 126.514877 0.4727781 0 -1 0.357152283 -0.3556135 -0.07444376 0 0 0.4 0 True
+Impact 127.514442 0.487436771 0 -1 0.346406937 0.377106 -0.04512641 0 0 0.4 0 True
+State 2 0.96 True 1 2
+Point 126.514877 0.4727781 0 1 -0.357152283 0.3556135 -0.07444376 0 0 0.4 0 True
+Point 127.514442 0.487436771 0 1 -0.346406937 -0.377106 -0.04512641 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 160 1 True False 2 0 False
+Event 0 Move E True 1 0 0
+Impact 130 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 0
+Impact 130 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 130 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 0 0
+Impact 130 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Floor S True 1 0 0
+Impact 130 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 130 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Move S True 1 0 0
+Impact 130 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Floor S True 1 0 0
+Impact 130 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 130 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 161 1 True False 2 1 False
+State 0 0.979999959 False 0 0
+Event 1 Move E True 1 0 3
+Impact 133 0.494999975 0 1 0 3 -0.030000031 0 0 0.4 0 True
+Event 1 Floor E True 1 0 -3
+Impact 133 0.494999975 0 -1 0 -3 -0.030000031 0 0 0.4 0 True
+State 1 0.919999957 True 1 1
+Point 133 0.494999975 0 1 0 3 -0.030000031 0 0 0.4 0 True
+Event 2 Move S True 1 0 3
+Impact 133 0.464999974 0 1 0 3 -0.09000003 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -3
+Impact 133 0.464999974 0 -1 0 -3 -0.09000003 0 0 0.4 0 True
+State 2 0.859999955 True 1 1
+Point 133 0.464999974 0 1 0 3 -0.09000003 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 162 1 True False 2 2 False
+Event 0 Move E True 1 0 0
+Impact 136 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 0 Floor E True 1 0 0
+Impact 136 0.508 0 -1 0 0 -0.0039999485 0 0 0.4 0 True
+State 0 1.006 True 1 1
+Point 136 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 1 Move S True 1 0 0
+Impact 136 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 1 Floor S True 1 0 0
+Impact 136 0.508 0 -1 0 0 -0.0039999485 0 0 0.4 0 True
+State 1 1.006 True 1 1
+Point 136 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 2 Move S True 1 0 0
+Impact 136 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 2 Floor S True 1 0 0
+Impact 136 0.508 0 -1 0 0 -0.0039999485 0 0 0.4 0 True
+State 2 1.006 True 1 1
+Point 136 0.508 0 1 0 0 -0.0039999485 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 163 1 True False 2 3 False
+Event 0 Move E True 1 0 -3
+Impact 139 0.484999985 0 1 0 -3 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 3
+Impact 139 0.484999985 0 -1 0 3 -0.0500000119 0 0 0.4 0 True
+State 0 1.02 True 1 1
+Point 139 0.484999985 0 1 0 -3 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 164 1 True False 2 4 False
+Event 0 Move E True 1 0 0
+Impact 142 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 0
+Impact 142 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 142 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 0.96 False 0 0
+Event 2 Move E True 1 0 0
+Impact 142 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 2 Floor E True 1 0 0
+Impact 142 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 142 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 165 1 True False 2 5 False
+Event 0 Move E True 1 0 -9.999999
+Impact 145 0.484999985 0 1 0 -9.999999 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 9.999999
+Impact 145 0.484999985 0 -1 0 9.999999 -0.0500000119 0 0 0.4 0 True
+State 0 1.16 True 1 1
+Point 145 0.484999985 0 1 0 -9.999999 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 166 1 True False 2 6 False
+Event 0 Move E True 1 0 0
+Impact 148 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 0
+Impact 148 0.484999985 0 -1 0 0 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 148 0.484999985 0 1 0 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 167 1 True False 2 7 False
+Event 0 Move E True 1 -0.3481932 0
+Impact 151 0.484999985 0 1 -0.3481932 0 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0.3481932 0
+Impact 151 0.484999985 0 -1 0.3481932 0 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 151 0.484999985 0 1 -0.3481932 0 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 -0.348183334 -0.00268446654
+Impact 151.003662 0.485013425 0 1 -0.348183334 -0.00268446654 -0.04997313 0 0 0.4 0 True
+Event 1 Floor S True 1 0.348183334 0.00268446654
+Impact 151.003662 0.485013425 0 -1 0.348183334 0.00268446654 -0.04997313 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 151.003662 0.485013425 0 1 -0.348183334 -0.00268446654 -0.04997313 0 0 0.4 0 True
+Event 2 Move S True 1 -0.3481538 -0.005368933
+Impact 151.007324 0.485053718 0 1 -0.3481538 -0.005368933 -0.0498925447 0 0 0.4 0 True
+Event 2 Floor S True 1 0.3481538 0.005368933
+Impact 151.007324 0.485053718 0 -1 0.3481538 0.005368933 -0.0498925447 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 151.007324 0.485053718 0 1 -0.3481538 -0.005368933 -0.0498925447 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 168 1 True True 0 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 169 1 True True 0 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 170 1 True True 0 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 171 1 True True 0 3 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 172 1 True True 0 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 173 1 True True 0 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 174 1 True True 0 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 175 1 True True 0 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 176 1 True True 1 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 177 1 True True 1 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 178 1 True True 1 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 179 1 True True 1 3 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.02 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 180 1 True True 1 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 181 1 True True 1 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 182 1 True True 1 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 183 1 True True 1 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 184 1 True True 2 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 185 1 True True 2 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 186 1 True True 2 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 187 1 True True 2 3 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 188 1 True True 2 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 189 1 True True 2 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 190 1 True True 2 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 191 1 True True 2 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 192 2 False False 0 0 False
+State 0 0.96 False 0 0
+State 1 0.96 False 0 0
+State 2 0.96 False 0 0
+Pair 193 2 False False 0 1 False
+State 0 0.979999959 False 0 0
+State 1 0.919999957 False 0 0
+State 2 0.859999955 False 0 0
+Pair 194 2 False False 0 2 False
+State 0 1.006 False 0 0
+State 1 1.006 False 0 0
+State 2 1.006 False 0 0
+Pair 195 2 False False 0 3 False
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 196 2 False False 0 4 False
+State 0 0.96 False 0 0
+Event 1 Move E True 1 0 0.1
+Impact 58 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 1 Floor E True 1 0 -0.1
+Impact 58 0.485999972 0 -1 0 -0.1 -0.0519999862 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 58 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 2 Move X True 0 0 0
+Event 2 Floor X True 0 0 0
+State 2 0.96 False 0 0
+Pair 197 2 False False 0 5 False
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 198 2 False False 0 6 False
+State 0 0.96 False 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 199 2 False False 0 7 False
+State 0 0.96 False 0 0
+State 1 0.96 False 0 0
+State 2 0.96 False 0 0
+Pair 200 2 False False 1 0 False
+State 0 0.96 False 0 0
+State 1 0.96 False 0 0
+State 2 0.96 False 0 0
+Pair 201 2 False False 1 1 False
+State 0 0.979999959 False 0 0
+State 1 0.919999957 False 0 0
+State 2 0.859999955 False 0 0
+Pair 202 2 False False 1 2 False
+State 0 1.006 False 0 0
+State 1 1.006 False 0 0
+State 2 1.006 False 0 0
+Pair 203 2 False False 1 3 False
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 204 2 False False 1 4 False
+State 0 0.96 False 0 0
+Event 1 Move E True 2 0 0.1
+Impact 81.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Impact 82.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Event 1 Floor E True 2 0 -0.1
+Impact 81.5 0.480999976 0 -1 0 -0.1 -0.0619999766 0 0 0.4 0 True
+Impact 82.5 0.480999976 0 -1 0 -0.1 -0.0619999766 0 0 0.4 0 True
+State 1 0.96 True 1 2
+Point 81.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Point 82.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Event 2 Move X True 0 0 0
+Event 2 Floor X True 0 0 0
+State 2 0.96 False 0 0
+Pair 205 2 False False 1 5 False
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 206 2 False False 1 6 False
+State 0 0.96 False 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 207 2 False False 1 7 False
+State 0 0.96 False 0 0
+State 1 0.96 False 0 0
+State 2 0.96 False 0 0
+Pair 208 2 False False 2 0 False
+State 0 0.96 False 0 0
+State 1 0.96 False 0 0
+State 2 0.96 False 0 0
+Pair 209 2 False False 2 1 False
+State 0 0.979999959 False 0 0
+State 1 0.919999957 False 0 0
+State 2 0.859999955 False 0 0
+Pair 210 2 False False 2 2 False
+State 0 1.006 False 0 0
+State 1 1.006 False 0 0
+State 2 1.006 False 0 0
+Pair 211 2 False False 2 3 False
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 212 2 False False 2 4 False
+State 0 0.96 False 0 0
+Event 1 Move E True 1 0 0.1
+Impact 106 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 1 Floor E True 1 0 -0.1
+Impact 106 0.485999972 0 -1 0 -0.1 -0.0519999862 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 106 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 2 Move X True 0 0 0
+Event 2 Floor X True 0 0 0
+State 2 0.96 False 0 0
+Pair 213 2 False False 2 5 False
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 214 2 False False 2 6 False
+State 0 0.96 False 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 215 2 False False 2 7 False
+State 0 0.96 False 0 0
+State 1 0.96 False 0 0
+State 2 0.96 False 0 0
+Pair 216 2 False True 0 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 217 2 False True 0 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 218 2 False True 0 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 219 2 False True 0 3 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 220 2 False True 0 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 221 2 False True 0 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 222 2 False True 0 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 223 2 False True 0 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 224 2 False True 1 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 225 2 False True 1 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 226 2 False True 1 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 227 2 False True 1 3 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.02 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 228 2 False True 1 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 229 2 False True 1 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 230 2 False True 1 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 231 2 False True 1 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 232 2 False True 2 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 233 2 False True 2 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 234 2 False True 2 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 235 2 False True 2 3 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 236 2 False True 2 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 237 2 False True 2 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 238 2 False True 2 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 239 2 False True 2 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 240 2 True False 0 0 False
+Event 0 Move E True 1 0 0.1
+Impact 10 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 10 0.484999985 0 -1 0 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 10 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 0 0.1
+Impact 10 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 1 Floor S True 1 0 -0.1
+Impact 10 0.485999972 0 -1 0 -0.1 -0.0519999862 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 10 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 2 Move S True 1 0 0.1
+Impact 10 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -0.1
+Impact 10 0.487 0 -1 0 -0.1 -0.05400002 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 10 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 241 2 True False 0 1 False
+State 0 0.979999959 False 0 0
+Event 1 Move E True 1 0 3.1
+Impact 13 0.495999962 0 1 0 3.1 -0.0320000052 0 0 0.4 0 True
+Event 1 Floor E True 1 0 -3.1
+Impact 13 0.495999962 0 -1 0 -3.1 -0.0320000052 0 0 0.4 0 True
+State 1 0.919999957 True 1 1
+Point 13 0.495999962 0 1 0 3.1 -0.0320000052 0 0 0.4 0 True
+Event 2 Move S True 1 0 3.1
+Impact 13 0.466999978 0 1 0 3.1 -0.09400004 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -3.1
+Impact 13 0.466999978 0 -1 0 -3.1 -0.09400004 0 0 0.4 0 True
+State 2 0.859999955 True 1 1
+Point 13 0.466999978 0 1 0 3.1 -0.09400004 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 242 2 True False 0 2 False
+Event 0 Move E True 1 0 0.1
+Impact 16 0.508 0 1 0 0.1 -0.0039999485 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 16 0.508 0 -1 0 -0.1 -0.0039999485 0 0 0.4 0 True
+State 0 1.006 True 1 1
+Point 16 0.508 0 1 0 0.1 -0.0039999485 0 0 0.4 0 True
+Event 1 Move S True 1 0 0.1
+Impact 16 0.509 0 1 0 0.1 -0.00599992275 0 0 0.4 0 True
+Event 1 Floor S True 1 0 -0.1
+Impact 16 0.509 0 -1 0 -0.1 -0.00599992275 0 0 0.4 0 True
+State 1 1.006 True 1 1
+Point 16 0.509 0 1 0 0.1 -0.00599992275 0 0 0.4 0 True
+Event 2 Move S True 1 0 0.1
+Impact 16 0.51 0 1 0 0.1 -0.007999957 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -0.1
+Impact 16 0.51 0 -1 0 -0.1 -0.007999957 0 0 0.4 0 True
+State 2 1.006 True 1 1
+Point 16 0.51 0 1 0 0.1 -0.007999957 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 243 2 True False 0 3 False
+Event 0 Move E True 1 0 -2.9
+Impact 19 0.484999985 0 1 0 -2.9 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 2.9
+Impact 19 0.484999985 0 -1 0 2.9 -0.0500000119 0 0 0.4 0 True
+State 0 1.02 True 1 1
+Point 19 0.484999985 0 1 0 -2.9 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 244 2 True False 0 4 False
+Event 0 Move E True 1 0 0.1
+Impact 22 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 22 0.484999985 0 -1 0 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 22 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 0.96 False 0 0
+Event 2 Move E True 1 0 0.1
+Impact 22 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 2 Floor E True 1 0 -0.1
+Impact 22 0.487 0 -1 0 -0.1 -0.05400002 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 22 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 245 2 True False 0 5 False
+Event 0 Floor E True 1 0 9.899999
+Impact 25 0.484999985 0 -1 0 9.899999 -0.0500000119 0 0 0.4 0 True
+Event 0 Move E True 1 0 -9.899999
+Impact 25 0.484999985 0 1 0 -9.899999 -0.0500000119 0 0 0.4 0 True
+State 0 1.16 True 1 1
+Point 25 0.484999985 0 1 0 -9.899999 -0.0500000119 0 0 0.4 0 True
+Event 1 Floor X True 0 0 0
+Event 1 Move X True 0 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 246 2 True False 0 6 False
+Event 0 Move E True 1 0 0.1
+Impact 28 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 28 0.484999985 0 -1 0 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 28 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 247 2 True False 0 7 False
+Event 0 Move E True 1 -0.3481932 0.1
+Impact 31 0.484999985 0 1 -0.3481932 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0.3481932 -0.1
+Impact 31 0.484999985 0 -1 0.3481932 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 31 0.484999985 0 1 -0.3481932 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 -0.347460151 0.1
+Impact 31 0.485999972 0 1 -0.347460151 0.1 -0.0519999862 0 0 0.4 0 True
+Event 1 Floor S True 1 0.347460151 -0.1
+Impact 31 0.485999972 0 -1 0.347460151 -0.1 -0.0519999862 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 31 0.485999972 0 1 -0.347460151 0.1 -0.0519999862 0 0 0.4 0 True
+Event 2 Move S True 1 -0.3467271 0.1
+Impact 31 0.487 0 1 -0.3467271 0.1 -0.05400002 0 0 0.4 0 True
+Event 2 Floor S True 1 0.3467271 -0.1
+Impact 31 0.487 0 -1 0.3467271 -0.1 -0.05400002 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 31 0.487 0 1 -0.3467271 0.1 -0.05400002 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 248 2 True False 1 0 False
+Event 0 Move E True 2 0 0.1
+Impact 33.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Impact 34.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 -0.1
+Impact 33.5 0.48 0 -1 0 -0.1 -0.0600000024 0 0 0.4 0 True
+Impact 34.5 0.48 0 -1 0 -0.1 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 33.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Point 34.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Event 1 Move S True 2 0 0.1
+Impact 33.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Impact 34.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Event 1 Floor S True 2 0 -0.1
+Impact 33.5 0.480999976 0 -1 0 -0.1 -0.0619999766 0 0 0.4 0 True
+Impact 34.5 0.480999976 0 -1 0 -0.1 -0.0619999766 0 0 0.4 0 True
+State 1 0.96 True 1 2
+Point 33.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Point 34.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Event 2 Move S True 2 0 0.1
+Impact 33.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Impact 34.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Event 2 Floor S True 2 0 -0.1
+Impact 33.5 0.482 0 -1 0 -0.1 -0.06400001 0 0 0.4 0 True
+Impact 34.5 0.482 0 -1 0 -0.1 -0.06400001 0 0 0.4 0 True
+State 2 0.96 True 1 2
+Point 33.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Point 34.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 249 2 True False 1 1 False
+State 0 0.979999959 False 0 0
+Event 1 Move E True 2 0 3.1
+Impact 36.5 0.490999967 0 1 0 3.1 -0.0419999957 0 0 0.4 0 True
+Impact 37.5 0.490999967 0 1 0 3.1 -0.0419999957 0 0 0.4 0 True
+Event 1 Floor E True 2 0 -3.1
+Impact 36.5 0.490999967 0 -1 0 -3.1 -0.0419999957 0 0 0.4 0 True
+Impact 37.5 0.490999967 0 -1 0 -3.1 -0.0419999957 0 0 0.4 0 True
+State 1 0.919999957 True 1 2
+Point 36.5 0.490999967 0 1 0 3.1 -0.0419999957 0 0 0.4 0 True
+Point 37.5 0.490999967 0 1 0 3.1 -0.0419999957 0 0 0.4 0 True
+Event 2 Move S True 2 0 3.1
+Impact 36.5 0.461999983 0 1 0 3.1 -0.104000032 0 0 0.4 0 True
+Impact 37.5 0.461999983 0 1 0 3.1 -0.104000032 0 0 0.4 0 True
+Event 2 Floor S True 2 0 -3.1
+Impact 36.5 0.461999983 0 -1 0 -3.1 -0.104000032 0 0 0.4 0 True
+Impact 37.5 0.461999983 0 -1 0 -3.1 -0.104000032 0 0 0.4 0 True
+State 2 0.859999955 True 1 2
+Point 36.5 0.461999983 0 1 0 3.1 -0.104000032 0 0 0.4 0 True
+Point 37.5 0.461999983 0 1 0 3.1 -0.104000032 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 250 2 True False 1 2 False
+Event 0 Move E True 2 0 0.1
+Impact 39.5 0.503 0 1 0 0.1 -0.013999939 0 0 0.4 0 True
+Impact 40.5 0.503 0 1 0 0.1 -0.013999939 0 0 0.4 0 True
+Event 0 Floor E True 2 0 -0.1
+Impact 39.5 0.503 0 -1 0 -0.1 -0.013999939 0 0 0.4 0 True
+Impact 40.5 0.503 0 -1 0 -0.1 -0.013999939 0 0 0.4 0 True
+State 0 1.006 True 1 2
+Point 39.5 0.503 0 1 0 0.1 -0.013999939 0 0 0.4 0 True
+Point 40.5 0.503 0 1 0 0.1 -0.013999939 0 0 0.4 0 True
+Event 1 Move S True 2 0 0.1
+Impact 39.5 0.504 0 1 0 0.1 -0.0159999132 0 0 0.4 0 True
+Impact 40.5 0.504 0 1 0 0.1 -0.0159999132 0 0 0.4 0 True
+Event 1 Floor S True 2 0 -0.1
+Impact 39.5 0.504 0 -1 0 -0.1 -0.0159999132 0 0 0.4 0 True
+Impact 40.5 0.504 0 -1 0 -0.1 -0.0159999132 0 0 0.4 0 True
+State 1 1.006 True 1 2
+Point 39.5 0.504 0 1 0 0.1 -0.0159999132 0 0 0.4 0 True
+Point 40.5 0.504 0 1 0 0.1 -0.0159999132 0 0 0.4 0 True
+Event 2 Move S True 2 0 0.1
+Impact 39.5 0.505 0 1 0 0.1 -0.0179999471 0 0 0.4 0 True
+Impact 40.5 0.505 0 1 0 0.1 -0.0179999471 0 0 0.4 0 True
+Event 2 Floor S True 2 0 -0.1
+Impact 39.5 0.505 0 -1 0 -0.1 -0.0179999471 0 0 0.4 0 True
+Impact 40.5 0.505 0 -1 0 -0.1 -0.0179999471 0 0 0.4 0 True
+State 2 1.006 True 1 2
+Point 39.5 0.505 0 1 0 0.1 -0.0179999471 0 0 0.4 0 True
+Point 40.5 0.505 0 1 0 0.1 -0.0179999471 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 251 2 True False 1 3 False
+Event 0 Move E True 2 0 -2.9
+Impact 42.5 0.48 0 1 0 -2.9 -0.0600000024 0 0 0.4 0 True
+Impact 43.5 0.48 0 1 0 -2.9 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 2.9
+Impact 42.5 0.48 0 -1 0 2.9 -0.0600000024 0 0 0.4 0 True
+Impact 43.5 0.48 0 -1 0 2.9 -0.0600000024 0 0 0.4 0 True
+State 0 1.02 True 1 2
+Point 42.5 0.48 0 1 0 -2.9 -0.0600000024 0 0 0.4 0 True
+Point 43.5 0.48 0 1 0 -2.9 -0.0600000024 0 0 0.4 0 True
+Event 1 Move S True 2 0 -2.9
+Impact 42.5 0.511 0 1 0 -2.9 -0.00199997425 0 0 0.4 0 True
+Impact 43.5 0.511 0 1 0 -2.9 -0.00199997425 0 0 0.4 0 True
+Event 1 Floor S True 2 0 2.9
+Impact 42.5 0.511 0 -1 0 2.9 -0.00199997425 0 0 0.4 0 True
+Impact 43.5 0.511 0 -1 0 2.9 -0.00199997425 0 0 0.4 0 True
+State 1 1.07999992 True 1 2
+Point 42.5 0.511 0 1 0 -2.9 -0.00199997425 0 0 0.4 0 True
+Point 43.5 0.511 0 1 0 -2.9 -0.00199997425 0 0 0.4 0 True
+Event 2 Move X True 0 0 0
+Event 2 Floor X True 0 0 0
+State 2 1.13999987 False 0 0
+Pair 252 2 True False 1 4 False
+Event 0 Move E True 2 0 0.1
+Impact 45.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Impact 46.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 -0.1
+Impact 45.5 0.48 0 -1 0 -0.1 -0.0600000024 0 0 0.4 0 True
+Impact 46.5 0.48 0 -1 0 -0.1 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 45.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Point 46.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 0.96 False 0 0
+Event 2 Move E True 2 0 0.1
+Impact 45.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Impact 46.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Event 2 Floor E True 2 0 -0.1
+Impact 45.5 0.482 0 -1 0 -0.1 -0.06400001 0 0 0.4 0 True
+Impact 46.5 0.482 0 -1 0 -0.1 -0.06400001 0 0 0.4 0 True
+State 2 0.96 True 1 2
+Point 45.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Point 46.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 253 2 True False 1 5 False
+Event 0 Move E True 2 0 -9.899999
+Impact 48.5 0.48 0 1 0 -9.899999 -0.0600000024 0 0 0.4 0 True
+Impact 49.5 0.48 0 1 0 -9.899999 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 9.899999
+Impact 48.5 0.48 0 -1 0 9.899999 -0.0600000024 0 0 0.4 0 True
+Impact 49.5 0.48 0 -1 0 9.899999 -0.0600000024 0 0 0.4 0 True
+State 0 1.16 True 1 2
+Point 48.5 0.48 0 1 0 -9.899999 -0.0600000024 0 0 0.4 0 True
+Point 49.5 0.48 0 1 0 -9.899999 -0.0600000024 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 254 2 True False 1 6 False
+Event 0 Move E True 2 0 0.1
+Impact 51.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Impact 52.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 -0.1
+Impact 51.5 0.48 0 -1 0 -0.1 -0.0600000024 0 0 0.4 0 True
+Impact 52.5 0.48 0 -1 0 -0.1 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 51.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Point 52.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 255 2 True False 1 7 False
+Event 0 Move E True 2 -0.351858377 0.466519147
+Impact 54.5 0.48 0 1 -0.351858377 0.466519147 -0.0600000024 0 0 0.4 0 True
+Impact 55.5 0.48 0 1 -0.351858377 -0.266519159 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0.351858377 -0.466519147
+Impact 54.5 0.48 0 -1 0.351858377 -0.466519147 -0.0600000024 0 0 0.4 0 True
+Impact 55.5 0.48 0 -1 0.351858377 0.266519159 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 54.5 0.48 0 1 -0.351858377 0.466519147 -0.0600000024 0 0 0.4 0 True
+Point 55.5 0.48 0 1 -0.351858377 -0.266519159 -0.0600000024 0 0 0.4 0 True
+Event 1 Move S True 2 -0.35379228 0.461105466
+Impact 54.5073853 0.4773618 0 1 -0.35379228 0.461105466 -0.06927633 0 0 0.4 0 True
+Impact 55.5072746 0.4846919 0 1 -0.34841904 -0.271851748 -0.0546161532 0 0 0.4 0 True
+Event 1 Floor S True 2 0.35379228 -0.461105466
+Impact 54.5073853 0.4773618 0 -1 0.35379228 -0.461105466 -0.06927633 0 0 0.4 0 True
+Impact 55.5072746 0.4846919 0 -1 0.34841904 0.271851748 -0.0546161532 0 0 0.4 0 True
+State 1 0.96 True 1 2
+Point 54.5073853 0.4773618 0 1 -0.35379228 0.461105466 -0.06927633 0 0 0.4 0 True
+Point 55.5072746 0.4846919 0 1 -0.34841904 -0.271851748 -0.0546161532 0 0 0.4 0 True
+Event 2 Move S True 2 -0.355686218 0.4556163
+Impact 54.5148735 0.474778116 0 1 -0.355686218 0.4556163 -0.0784437656 0 0 0.4 0 True
+Impact 55.5144424 0.4894368 0 1 -0.344940841 -0.277106017 -0.0491264164 0 0 0.4 0 True
+Event 2 Floor S True 2 0.355686218 -0.4556163
+Impact 54.5148735 0.474778116 0 -1 0.355686218 -0.4556163 -0.0784437656 0 0 0.4 0 True
+Impact 55.5144424 0.4894368 0 -1 0.344940841 0.277106017 -0.0491264164 0 0 0.4 0 True
+State 2 0.96 True 1 2
+Point 54.5148735 0.474778116 0 1 -0.355686218 0.4556163 -0.0784437656 0 0 0.4 0 True
+Point 55.5144424 0.4894368 0 1 -0.344940841 -0.277106017 -0.0491264164 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 256 2 True False 2 0 False
+Event 0 Move E True 1 0 0.1
+Impact 58 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 58 0.484999985 0 -1 0 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 58 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 0 0.1
+Impact 58 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 1 Floor S True 1 0 -0.1
+Impact 58 0.485999972 0 -1 0 -0.1 -0.0519999862 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 58 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 2 Move S True 1 0 0.1
+Impact 58 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -0.1
+Impact 58 0.487 0 -1 0 -0.1 -0.05400002 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 58 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 257 2 True False 2 1 False
+State 0 0.979999959 False 0 0
+Event 1 Move E True 1 0 3.1
+Impact 61 0.495999962 0 1 0 3.1 -0.0320000052 0 0 0.4 0 True
+Event 1 Floor E True 1 0 -3.1
+Impact 61 0.495999962 0 -1 0 -3.1 -0.0320000052 0 0 0.4 0 True
+State 1 0.919999957 True 1 1
+Point 61 0.495999962 0 1 0 3.1 -0.0320000052 0 0 0.4 0 True
+Event 2 Move S True 1 0 3.1
+Impact 61 0.466999978 0 1 0 3.1 -0.09400004 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -3.1
+Impact 61 0.466999978 0 -1 0 -3.1 -0.09400004 0 0 0.4 0 True
+State 2 0.859999955 True 1 1
+Point 61 0.466999978 0 1 0 3.1 -0.09400004 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 258 2 True False 2 2 False
+Event 0 Move E True 1 0 0.1
+Impact 64 0.508 0 1 0 0.1 -0.0039999485 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 64 0.508 0 -1 0 -0.1 -0.0039999485 0 0 0.4 0 True
+State 0 1.006 True 1 1
+Point 64 0.508 0 1 0 0.1 -0.0039999485 0 0 0.4 0 True
+Event 1 Move S True 1 0 0.1
+Impact 64 0.509 0 1 0 0.1 -0.00599992275 0 0 0.4 0 True
+Event 1 Floor S True 1 0 -0.1
+Impact 64 0.509 0 -1 0 -0.1 -0.00599992275 0 0 0.4 0 True
+State 1 1.006 True 1 1
+Point 64 0.509 0 1 0 0.1 -0.00599992275 0 0 0.4 0 True
+Event 2 Move S True 1 0 0.1
+Impact 64 0.51 0 1 0 0.1 -0.007999957 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -0.1
+Impact 64 0.51 0 -1 0 -0.1 -0.007999957 0 0 0.4 0 True
+State 2 1.006 True 1 1
+Point 64 0.51 0 1 0 0.1 -0.007999957 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 259 2 True False 2 3 False
+Event 0 Move E True 1 0 -2.9
+Impact 67 0.484999985 0 1 0 -2.9 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 2.9
+Impact 67 0.484999985 0 -1 0 2.9 -0.0500000119 0 0 0.4 0 True
+State 0 1.02 True 1 1
+Point 67 0.484999985 0 1 0 -2.9 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 260 2 True False 2 4 False
+Event 0 Move E True 1 0 0.1
+Impact 70 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 70 0.484999985 0 -1 0 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 70 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 0.96 False 0 0
+Event 2 Move E True 1 0 0.1
+Impact 70 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 2 Floor E True 1 0 -0.1
+Impact 70 0.487 0 -1 0 -0.1 -0.05400002 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 70 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 261 2 True False 2 5 False
+Event 0 Move E True 1 0 -9.899999
+Impact 73 0.484999985 0 1 0 -9.899999 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 9.899999
+Impact 73 0.484999985 0 -1 0 9.899999 -0.0500000119 0 0 0.4 0 True
+State 0 1.16 True 1 1
+Point 73 0.484999985 0 1 0 -9.899999 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 262 2 True False 2 6 False
+Event 0 Move E True 1 0 0.1
+Impact 76 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 76 0.484999985 0 -1 0 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 76 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 263 2 True False 2 7 False
+Event 0 Move E True 1 -0.3481932 0.1
+Impact 79 0.484999985 0 1 -0.3481932 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0.3481932 -0.1
+Impact 79 0.484999985 0 -1 0.3481932 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 79 0.484999985 0 1 -0.3481932 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 -0.347450316 0.0973155349
+Impact 79.00366 0.4860134 0 1 -0.347450316 0.0973155349 -0.0519731045 0 0 0.4 0 True
+Event 1 Floor S True 1 0.347450316 -0.0973155349
+Impact 79.00366 0.4860134 0 -1 0.347450316 -0.0973155349 -0.0519731045 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 79.00366 0.4860134 0 1 -0.347450316 0.0973155349 -0.0519731045 0 0 0.4 0 True
+Event 2 Move S True 1 -0.346687734 0.09462547
+Impact 79.00733 0.487053722 0 1 -0.346687734 0.09462547 -0.0538925529 0 0 0.4 0 True
+Event 2 Floor S True 1 0.346687734 -0.09462547
+Impact 79.00733 0.487053722 0 -1 0.346687734 -0.09462547 -0.0538925529 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 79.00733 0.487053722 0 1 -0.346687734 0.09462547 -0.0538925529 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 264 2 True True 0 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 265 2 True True 0 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 266 2 True True 0 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 267 2 True True 0 3 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 268 2 True True 0 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 269 2 True True 0 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 270 2 True True 0 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 271 2 True True 0 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 272 2 True True 1 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 273 2 True True 1 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 274 2 True True 1 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 275 2 True True 1 3 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.02 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 276 2 True True 1 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 277 2 True True 1 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 278 2 True True 1 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 279 2 True True 1 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 280 2 True True 2 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 281 2 True True 2 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 282 2 True True 2 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 283 2 True True 2 3 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 284 2 True True 2 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 285 2 True True 2 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 286 2 True True 2 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 287 2 True True 2 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 288 3 False False 0 0 False
+Event 0 Move E True 1 0 0.1
+Impact 154 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 154 0.484999985 0 -1 0 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 154 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 0 0.1
+Impact 154 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 1 Floor S True 1 0 -0.1
+Impact 154 0.485999972 0 -1 0 -0.1 -0.0519999862 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 154 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 2 Move S True 1 0 0.1
+Impact 154 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -0.1
+Impact 154 0.487 0 -1 0 -0.1 -0.05400002 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 154 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 289 3 False False 0 1 False
+State 0 0.979999959 False 0 0
+Event 1 Move E True 1 0 3.1
+Impact 157 0.495999962 0 1 0 3.1 -0.0320000052 0 0 0.4 0 True
+Event 1 Floor E True 1 0 -3.1
+Impact 157 0.495999962 0 -1 0 -3.1 -0.0320000052 0 0 0.4 0 True
+State 1 0.919999957 True 1 1
+Point 157 0.495999962 0 1 0 3.1 -0.0320000052 0 0 0.4 0 True
+Event 2 Move S True 1 0 3.1
+Impact 157 0.466999978 0 1 0 3.1 -0.09400004 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -3.1
+Impact 157 0.466999978 0 -1 0 -3.1 -0.09400004 0 0 0.4 0 True
+State 2 0.859999955 True 1 1
+Point 157 0.466999978 0 1 0 3.1 -0.09400004 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 290 3 False False 0 2 False
+Event 0 Move E True 1 0 0.1
+Impact 160 0.508 0 1 0 0.1 -0.0039999485 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 160 0.508 0 -1 0 -0.1 -0.0039999485 0 0 0.4 0 True
+State 0 1.006 True 1 1
+Point 160 0.508 0 1 0 0.1 -0.0039999485 0 0 0.4 0 True
+Event 1 Move S True 1 0 0.1
+Impact 160 0.509 0 1 0 0.1 -0.00599992275 0 0 0.4 0 True
+Event 1 Floor S True 1 0 -0.1
+Impact 160 0.509 0 -1 0 -0.1 -0.00599992275 0 0 0.4 0 True
+State 1 1.006 True 1 1
+Point 160 0.509 0 1 0 0.1 -0.00599992275 0 0 0.4 0 True
+Event 2 Move S True 1 0 0.1
+Impact 160 0.51 0 1 0 0.1 -0.007999957 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -0.1
+Impact 160 0.51 0 -1 0 -0.1 -0.007999957 0 0 0.4 0 True
+State 2 1.006 True 1 1
+Point 160 0.51 0 1 0 0.1 -0.007999957 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 291 3 False False 0 3 False
+Event 0 Move E True 1 0 -2.9
+Impact 163 0.484999985 0 1 0 -2.9 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 2.9
+Impact 163 0.484999985 0 -1 0 2.9 -0.0500000119 0 0 0.4 0 True
+State 0 1.02 True 1 1
+Point 163 0.484999985 0 1 0 -2.9 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 292 3 False False 0 4 False
+Event 0 Move E True 1 0 0.1
+Impact 166 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 166 0.484999985 0 -1 0 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 166 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 0 0.1
+Impact 166 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 1 Floor S True 1 0 -0.1
+Impact 166 0.485999972 0 -1 0 -0.1 -0.0519999862 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 166 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 2 Move S True 1 0 0.1
+Impact 166 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -0.1
+Impact 166 0.487 0 -1 0 -0.1 -0.05400002 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 166 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 293 3 False False 0 5 False
+Event 0 Move E True 1 0 -9.899999
+Impact 169 0.484999985 0 1 0 -9.899999 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 9.899999
+Impact 169 0.484999985 0 -1 0 9.899999 -0.0500000119 0 0 0.4 0 True
+State 0 1.16 True 1 1
+Point 169 0.484999985 0 1 0 -9.899999 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 294 3 False False 0 6 False
+Event 0 Move E True 1 0 0.1
+Impact 172 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 172 0.484999985 0 -1 0 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 172 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 295 3 False False 0 7 False
+Event 0 Move E True 1 -0.3481932 0.1
+Impact 175 0.484999985 0 1 -0.3481932 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0.3481932 -0.1
+Impact 175 0.484999985 0 -1 0.3481932 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 175 0.484999985 0 1 -0.3481932 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 -0.347460151 0.1
+Impact 175 0.485999972 0 1 -0.347460151 0.1 -0.0519999862 0 0 0.4 0 True
+Event 1 Floor S True 1 0.347460151 -0.1
+Impact 175 0.485999972 0 -1 0.347460151 -0.1 -0.0519999862 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 175 0.485999972 0 1 -0.347460151 0.1 -0.0519999862 0 0 0.4 0 True
+Event 2 Move S True 1 -0.3467271 0.1
+Impact 175 0.487 0 1 -0.3467271 0.1 -0.05400002 0 0 0.4 0 True
+Event 2 Floor S True 1 0.3467271 -0.1
+Impact 175 0.487 0 -1 0.3467271 -0.1 -0.05400002 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 175 0.487 0 1 -0.3467271 0.1 -0.05400002 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 296 3 False False 1 0 False
+Event 0 Move E True 2 0 0.1
+Impact 177.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Impact 178.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 -0.1
+Impact 177.5 0.48 0 -1 0 -0.1 -0.0600000024 0 0 0.4 0 True
+Impact 178.5 0.48 0 -1 0 -0.1 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 177.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Point 178.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Event 1 Move S True 2 0 0.1
+Impact 177.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Impact 178.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Event 1 Floor S True 2 0 -0.1
+Impact 177.5 0.480999976 0 -1 0 -0.1 -0.0619999766 0 0 0.4 0 True
+Impact 178.5 0.480999976 0 -1 0 -0.1 -0.0619999766 0 0 0.4 0 True
+State 1 0.96 True 1 2
+Point 177.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Point 178.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Event 2 Move S True 2 0 0.1
+Impact 177.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Impact 178.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Event 2 Floor S True 2 0 -0.1
+Impact 177.5 0.482 0 -1 0 -0.1 -0.06400001 0 0 0.4 0 True
+Impact 178.5 0.482 0 -1 0 -0.1 -0.06400001 0 0 0.4 0 True
+State 2 0.96 True 1 2
+Point 177.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Point 178.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 297 3 False False 1 1 False
+State 0 0.979999959 False 0 0
+Event 1 Move E True 2 0 3.1
+Impact 180.5 0.490999967 0 1 0 3.1 -0.0419999957 0 0 0.4 0 True
+Impact 181.5 0.490999967 0 1 0 3.1 -0.0419999957 0 0 0.4 0 True
+Event 1 Floor E True 2 0 -3.1
+Impact 180.5 0.490999967 0 -1 0 -3.1 -0.0419999957 0 0 0.4 0 True
+Impact 181.5 0.490999967 0 -1 0 -3.1 -0.0419999957 0 0 0.4 0 True
+State 1 0.919999957 True 1 2
+Point 180.5 0.490999967 0 1 0 3.1 -0.0419999957 0 0 0.4 0 True
+Point 181.5 0.490999967 0 1 0 3.1 -0.0419999957 0 0 0.4 0 True
+Event 2 Move S True 2 0 3.1
+Impact 180.5 0.461999983 0 1 0 3.1 -0.104000032 0 0 0.4 0 True
+Impact 181.5 0.461999983 0 1 0 3.1 -0.104000032 0 0 0.4 0 True
+Event 2 Floor S True 2 0 -3.1
+Impact 180.5 0.461999983 0 -1 0 -3.1 -0.104000032 0 0 0.4 0 True
+Impact 181.5 0.461999983 0 -1 0 -3.1 -0.104000032 0 0 0.4 0 True
+State 2 0.859999955 True 1 2
+Point 180.5 0.461999983 0 1 0 3.1 -0.104000032 0 0 0.4 0 True
+Point 181.5 0.461999983 0 1 0 3.1 -0.104000032 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 298 3 False False 1 2 False
+Event 0 Move E True 2 0 0.1
+Impact 183.5 0.503 0 1 0 0.1 -0.013999939 0 0 0.4 0 True
+Impact 184.5 0.503 0 1 0 0.1 -0.013999939 0 0 0.4 0 True
+Event 0 Floor E True 2 0 -0.1
+Impact 183.5 0.503 0 -1 0 -0.1 -0.013999939 0 0 0.4 0 True
+Impact 184.5 0.503 0 -1 0 -0.1 -0.013999939 0 0 0.4 0 True
+State 0 1.006 True 1 2
+Point 183.5 0.503 0 1 0 0.1 -0.013999939 0 0 0.4 0 True
+Point 184.5 0.503 0 1 0 0.1 -0.013999939 0 0 0.4 0 True
+Event 1 Move S True 2 0 0.1
+Impact 183.5 0.504 0 1 0 0.1 -0.0159999132 0 0 0.4 0 True
+Impact 184.5 0.504 0 1 0 0.1 -0.0159999132 0 0 0.4 0 True
+Event 1 Floor S True 2 0 -0.1
+Impact 183.5 0.504 0 -1 0 -0.1 -0.0159999132 0 0 0.4 0 True
+Impact 184.5 0.504 0 -1 0 -0.1 -0.0159999132 0 0 0.4 0 True
+State 1 1.006 True 1 2
+Point 183.5 0.504 0 1 0 0.1 -0.0159999132 0 0 0.4 0 True
+Point 184.5 0.504 0 1 0 0.1 -0.0159999132 0 0 0.4 0 True
+Event 2 Move S True 2 0 0.1
+Impact 183.5 0.505 0 1 0 0.1 -0.0179999471 0 0 0.4 0 True
+Impact 184.5 0.505 0 1 0 0.1 -0.0179999471 0 0 0.4 0 True
+Event 2 Floor S True 2 0 -0.1
+Impact 183.5 0.505 0 -1 0 -0.1 -0.0179999471 0 0 0.4 0 True
+Impact 184.5 0.505 0 -1 0 -0.1 -0.0179999471 0 0 0.4 0 True
+State 2 1.006 True 1 2
+Point 183.5 0.505 0 1 0 0.1 -0.0179999471 0 0 0.4 0 True
+Point 184.5 0.505 0 1 0 0.1 -0.0179999471 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 299 3 False False 1 3 False
+Event 0 Move E True 2 0 -2.9
+Impact 186.5 0.48 0 1 0 -2.9 -0.0600000024 0 0 0.4 0 True
+Impact 187.5 0.48 0 1 0 -2.9 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 2.9
+Impact 186.5 0.48 0 -1 0 2.9 -0.0600000024 0 0 0.4 0 True
+Impact 187.5 0.48 0 -1 0 2.9 -0.0600000024 0 0 0.4 0 True
+State 0 1.02 True 1 2
+Point 186.5 0.48 0 1 0 -2.9 -0.0600000024 0 0 0.4 0 True
+Point 187.5 0.48 0 1 0 -2.9 -0.0600000024 0 0 0.4 0 True
+Event 1 Move S True 2 0 -2.9
+Impact 186.5 0.511 0 1 0 -2.9 -0.00199997425 0 0 0.4 0 True
+Impact 187.5 0.511 0 1 0 -2.9 -0.00199997425 0 0 0.4 0 True
+Event 1 Floor S True 2 0 2.9
+Impact 186.5 0.511 0 -1 0 2.9 -0.00199997425 0 0 0.4 0 True
+Impact 187.5 0.511 0 -1 0 2.9 -0.00199997425 0 0 0.4 0 True
+State 1 1.07999992 True 1 2
+Point 186.5 0.511 0 1 0 -2.9 -0.00199997425 0 0 0.4 0 True
+Point 187.5 0.511 0 1 0 -2.9 -0.00199997425 0 0 0.4 0 True
+Event 2 Move X True 0 0 0
+Event 2 Floor X True 0 0 0
+State 2 1.13999987 False 0 0
+Pair 300 3 False False 1 4 False
+Event 0 Move E True 2 0 0.1
+Impact 9.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Impact 10.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 -0.1
+Impact 9.5 0.48 0 -1 0 -0.1 -0.0600000024 0 0 0.4 0 True
+Impact 10.5 0.48 0 -1 0 -0.1 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 9.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Point 10.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Event 1 Move S True 2 0 0.1
+Impact 9.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Impact 10.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Event 1 Floor S True 2 0 -0.1
+Impact 9.5 0.480999976 0 -1 0 -0.1 -0.0619999766 0 0 0.4 0 True
+Impact 10.5 0.480999976 0 -1 0 -0.1 -0.0619999766 0 0 0.4 0 True
+State 1 0.96 True 1 2
+Point 9.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Point 10.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Event 2 Move S True 2 0 0.1
+Impact 9.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Impact 10.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Event 2 Floor S True 2 0 -0.1
+Impact 9.5 0.482 0 -1 0 -0.1 -0.06400001 0 0 0.4 0 True
+Impact 10.5 0.482 0 -1 0 -0.1 -0.06400001 0 0 0.4 0 True
+State 2 0.96 True 1 2
+Point 9.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Point 10.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 301 3 False False 1 5 False
+Event 0 Move E True 2 0 -9.899999
+Impact 12.5 0.48 0 1 0 -9.899999 -0.0600000024 0 0 0.4 0 True
+Impact 13.5 0.48 0 1 0 -9.899999 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 9.899999
+Impact 12.5 0.48 0 -1 0 9.899999 -0.0600000024 0 0 0.4 0 True
+Impact 13.5 0.48 0 -1 0 9.899999 -0.0600000024 0 0 0.4 0 True
+State 0 1.16 True 1 2
+Point 12.5 0.48 0 1 0 -9.899999 -0.0600000024 0 0 0.4 0 True
+Point 13.5 0.48 0 1 0 -9.899999 -0.0600000024 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 302 3 False False 1 6 False
+Event 0 Move E True 2 0 0.1
+Impact 15.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Impact 16.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 -0.1
+Impact 15.5 0.48 0 -1 0 -0.1 -0.0600000024 0 0 0.4 0 True
+Impact 16.5 0.48 0 -1 0 -0.1 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 15.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Point 16.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 303 3 False False 1 7 False
+Event 0 Move E True 2 -0.351858377 0.466519147
+Impact 18.5 0.48 0 1 -0.351858377 0.466519147 -0.0600000024 0 0 0.4 0 True
+Impact 19.5 0.48 0 1 -0.351858377 -0.266519159 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0.351858377 -0.466519147
+Impact 18.5 0.48 0 -1 0.351858377 -0.466519147 -0.0600000024 0 0 0.4 0 True
+Impact 19.5 0.48 0 -1 0.351858377 0.266519159 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 18.5 0.48 0 1 -0.351858377 0.466519147 -0.0600000024 0 0 0.4 0 True
+Point 19.5 0.48 0 1 -0.351858377 -0.266519159 -0.0600000024 0 0 0.4 0 True
+Event 1 Move S True 2 -0.3537923 0.461106867
+Impact 18.5073833 0.477361768 0 1 -0.3537923 0.461106867 -0.06927639 0 0 0.4 0 True
+Impact 19.5072765 0.484691918 0 1 -0.348419 -0.271853149 -0.0546161234 0 0 0.4 0 True
+Event 1 Floor S True 2 0.3537923 -0.461106867
+Impact 18.5073833 0.477361768 0 -1 0.3537923 -0.461106867 -0.06927639 0 0 0.4 0 True
+Impact 19.5072765 0.484691918 0 -1 0.348419 0.271853149 -0.0546161234 0 0 0.4 0 True
+State 1 0.96 True 1 2
+Point 18.5073833 0.477361768 0 1 -0.3537923 0.461106867 -0.06927639 0 0 0.4 0 True
+Point 19.5072765 0.484691918 0 1 -0.348419 -0.271853149 -0.0546161234 0 0 0.4 0 True
+Event 2 Move S True 2 -0.355686218 0.4556163
+Impact 18.5148735 0.474778116 0 1 -0.355686218 0.4556163 -0.0784437656 0 0 0.4 0 True
+Impact 19.5144444 0.4894368 0 1 -0.344940841 -0.277107418 -0.0491263866 0 0 0.4 0 True
+Event 2 Floor S True 2 0.355686218 -0.4556163
+Impact 18.5148735 0.474778116 0 -1 0.355686218 -0.4556163 -0.0784437656 0 0 0.4 0 True
+Impact 19.5144444 0.4894368 0 -1 0.344940841 0.277107418 -0.0491263866 0 0 0.4 0 True
+State 2 0.96 True 1 2
+Point 18.5148735 0.474778116 0 1 -0.355686218 0.4556163 -0.0784437656 0 0 0.4 0 True
+Point 19.5144444 0.4894368 0 1 -0.344940841 -0.277107418 -0.0491263866 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 304 3 False False 2 0 False
+Event 0 Move E True 1 0 0.1
+Impact 22 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 22 0.484999985 0 -1 0 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 22 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 0 0.1
+Impact 22 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 1 Floor S True 1 0 -0.1
+Impact 22 0.485999972 0 -1 0 -0.1 -0.0519999862 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 22 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 2 Move S True 1 0 0.1
+Impact 22 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -0.1
+Impact 22 0.487 0 -1 0 -0.1 -0.05400002 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 22 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 305 3 False False 2 1 False
+State 0 0.979999959 False 0 0
+Event 1 Move E True 1 0 3.1
+Impact 25 0.495999962 0 1 0 3.1 -0.0320000052 0 0 0.4 0 True
+Event 1 Floor E True 1 0 -3.1
+Impact 25 0.495999962 0 -1 0 -3.1 -0.0320000052 0 0 0.4 0 True
+State 1 0.919999957 True 1 1
+Point 25 0.495999962 0 1 0 3.1 -0.0320000052 0 0 0.4 0 True
+Event 2 Move S True 1 0 3.1
+Impact 25 0.466999978 0 1 0 3.1 -0.09400004 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -3.1
+Impact 25 0.466999978 0 -1 0 -3.1 -0.09400004 0 0 0.4 0 True
+State 2 0.859999955 True 1 1
+Point 25 0.466999978 0 1 0 3.1 -0.09400004 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 306 3 False False 2 2 False
+Event 0 Move E True 1 0 0.1
+Impact 28 0.508 0 1 0 0.1 -0.0039999485 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 28 0.508 0 -1 0 -0.1 -0.0039999485 0 0 0.4 0 True
+State 0 1.006 True 1 1
+Point 28 0.508 0 1 0 0.1 -0.0039999485 0 0 0.4 0 True
+Event 1 Move S True 1 0 0.1
+Impact 28 0.509 0 1 0 0.1 -0.00599992275 0 0 0.4 0 True
+Event 1 Floor S True 1 0 -0.1
+Impact 28 0.509 0 -1 0 -0.1 -0.00599992275 0 0 0.4 0 True
+State 1 1.006 True 1 1
+Point 28 0.509 0 1 0 0.1 -0.00599992275 0 0 0.4 0 True
+Event 2 Move S True 1 0 0.1
+Impact 28 0.51 0 1 0 0.1 -0.007999957 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -0.1
+Impact 28 0.51 0 -1 0 -0.1 -0.007999957 0 0 0.4 0 True
+State 2 1.006 True 1 1
+Point 28 0.51 0 1 0 0.1 -0.007999957 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 307 3 False False 2 3 False
+Event 0 Move E True 1 0 -2.9
+Impact 31 0.484999985 0 1 0 -2.9 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 2.9
+Impact 31 0.484999985 0 -1 0 2.9 -0.0500000119 0 0 0.4 0 True
+State 0 1.02 True 1 1
+Point 31 0.484999985 0 1 0 -2.9 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 308 3 False False 2 4 False
+Event 0 Move E True 1 0 0.1
+Impact 34 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 34 0.484999985 0 -1 0 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 34 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 0 0.1
+Impact 34 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 1 Floor S True 1 0 -0.1
+Impact 34 0.485999972 0 -1 0 -0.1 -0.0519999862 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 34 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 2 Move S True 1 0 0.1
+Impact 34 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -0.1
+Impact 34 0.487 0 -1 0 -0.1 -0.05400002 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 34 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 309 3 False False 2 5 False
+Event 0 Move E True 1 0 -9.899999
+Impact 37 0.484999985 0 1 0 -9.899999 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 9.899999
+Impact 37 0.484999985 0 -1 0 9.899999 -0.0500000119 0 0 0.4 0 True
+State 0 1.16 True 1 1
+Point 37 0.484999985 0 1 0 -9.899999 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 310 3 False False 2 6 False
+Event 0 Move E True 1 0 0.1
+Impact 40 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 40 0.484999985 0 -1 0 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 40 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 311 3 False False 2 7 False
+Event 0 Move E True 1 -0.3481932 0.1
+Impact 43 0.484999985 0 1 -0.3481932 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0.3481932 -0.1
+Impact 43 0.484999985 0 -1 0.3481932 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 43 0.484999985 0 1 -0.3481932 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 -0.347450316 0.09731274
+Impact 43.0036659 0.4860134 0 1 -0.347450316 0.09731274 -0.0519731045 0 0 0.4 0 True
+Event 1 Floor S True 1 0.347450316 -0.09731274
+Impact 43.0036659 0.4860134 0 -1 0.347450316 -0.09731274 -0.0519731045 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 43.0036659 0.4860134 0 1 -0.347450316 0.09731274 -0.0519731045 0 0 0.4 0 True
+Event 2 Move S True 1 -0.346687734 0.0946282744
+Impact 43.007328 0.487053722 0 1 -0.346687734 0.0946282744 -0.0538925529 0 0 0.4 0 True
+Event 2 Floor S True 1 0.346687734 -0.0946282744
+Impact 43.007328 0.487053722 0 -1 0.346687734 -0.0946282744 -0.0538925529 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 43.007328 0.487053722 0 1 -0.346687734 0.0946282744 -0.0538925529 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 312 3 False True 0 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 313 3 False True 0 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 314 3 False True 0 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 315 3 False True 0 3 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 316 3 False True 0 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 317 3 False True 0 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 318 3 False True 0 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 319 3 False True 0 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 320 3 False True 1 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 321 3 False True 1 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 322 3 False True 1 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 323 3 False True 1 3 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.02 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 324 3 False True 1 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 325 3 False True 1 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 326 3 False True 1 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 327 3 False True 1 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 328 3 False True 2 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 329 3 False True 2 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 330 3 False True 2 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 331 3 False True 2 3 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 332 3 False True 2 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 333 3 False True 2 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 334 3 False True 2 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 335 3 False True 2 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 336 3 True False 0 0 False
+Event 0 Move E True 1 0 0.1
+Impact 118 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 118 0.484999985 0 -1 0 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 118 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 0 0.1
+Impact 118 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 1 Floor S True 1 0 -0.1
+Impact 118 0.485999972 0 -1 0 -0.1 -0.0519999862 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 118 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 2 Move S True 1 0 0.1
+Impact 118 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -0.1
+Impact 118 0.487 0 -1 0 -0.1 -0.05400002 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 118 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 337 3 True False 0 1 False
+State 0 0.979999959 False 0 0
+Event 1 Move E True 1 0 3.1
+Impact 121 0.495999962 0 1 0 3.1 -0.0320000052 0 0 0.4 0 True
+Event 1 Floor E True 1 0 -3.1
+Impact 121 0.495999962 0 -1 0 -3.1 -0.0320000052 0 0 0.4 0 True
+State 1 0.919999957 True 1 1
+Point 121 0.495999962 0 1 0 3.1 -0.0320000052 0 0 0.4 0 True
+Event 2 Move S True 1 0 3.1
+Impact 121 0.466999978 0 1 0 3.1 -0.09400004 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -3.1
+Impact 121 0.466999978 0 -1 0 -3.1 -0.09400004 0 0 0.4 0 True
+State 2 0.859999955 True 1 1
+Point 121 0.466999978 0 1 0 3.1 -0.09400004 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 338 3 True False 0 2 False
+Event 0 Move E True 1 0 0.1
+Impact 124 0.508 0 1 0 0.1 -0.0039999485 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 124 0.508 0 -1 0 -0.1 -0.0039999485 0 0 0.4 0 True
+State 0 1.006 True 1 1
+Point 124 0.508 0 1 0 0.1 -0.0039999485 0 0 0.4 0 True
+Event 1 Move S True 1 0 0.1
+Impact 124 0.509 0 1 0 0.1 -0.00599992275 0 0 0.4 0 True
+Event 1 Floor S True 1 0 -0.1
+Impact 124 0.509 0 -1 0 -0.1 -0.00599992275 0 0 0.4 0 True
+State 1 1.006 True 1 1
+Point 124 0.509 0 1 0 0.1 -0.00599992275 0 0 0.4 0 True
+Event 2 Move S True 1 0 0.1
+Impact 124 0.51 0 1 0 0.1 -0.007999957 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -0.1
+Impact 124 0.51 0 -1 0 -0.1 -0.007999957 0 0 0.4 0 True
+State 2 1.006 True 1 1
+Point 124 0.51 0 1 0 0.1 -0.007999957 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 339 3 True False 0 3 False
+Event 0 Move E True 1 0 -2.9
+Impact 127 0.484999985 0 1 0 -2.9 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 2.9
+Impact 127 0.484999985 0 -1 0 2.9 -0.0500000119 0 0 0.4 0 True
+State 0 1.02 True 1 1
+Point 127 0.484999985 0 1 0 -2.9 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 340 3 True False 0 4 False
+Event 0 Move E True 1 0 0.1
+Impact 130 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 130 0.484999985 0 -1 0 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 130 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 0 0.1
+Impact 130 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 1 Floor S True 1 0 -0.1
+Impact 130 0.485999972 0 -1 0 -0.1 -0.0519999862 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 130 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 2 Move S True 1 0 0.1
+Impact 130 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -0.1
+Impact 130 0.487 0 -1 0 -0.1 -0.05400002 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 130 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 341 3 True False 0 5 False
+Event 0 Move E True 1 0 -9.899999
+Impact 133 0.484999985 0 1 0 -9.899999 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 9.899999
+Impact 133 0.484999985 0 -1 0 9.899999 -0.0500000119 0 0 0.4 0 True
+State 0 1.16 True 1 1
+Point 133 0.484999985 0 1 0 -9.899999 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 342 3 True False 0 6 False
+Event 0 Move E True 1 0 0.1
+Impact 136 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 136 0.484999985 0 -1 0 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 136 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 343 3 True False 0 7 False
+Event 0 Move E True 1 -0.3481932 0.1
+Impact 139 0.484999985 0 1 -0.3481932 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0.3481932 -0.1
+Impact 139 0.484999985 0 -1 0.3481932 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 139 0.484999985 0 1 -0.3481932 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 -0.347460151 0.1
+Impact 139 0.485999972 0 1 -0.347460151 0.1 -0.0519999862 0 0 0.4 0 True
+Event 1 Floor S True 1 0.347460151 -0.1
+Impact 139 0.485999972 0 -1 0.347460151 -0.1 -0.0519999862 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 139 0.485999972 0 1 -0.347460151 0.1 -0.0519999862 0 0 0.4 0 True
+Event 2 Move S True 1 -0.3467271 0.1
+Impact 139 0.487 0 1 -0.3467271 0.1 -0.05400002 0 0 0.4 0 True
+Event 2 Floor S True 1 0.3467271 -0.1
+Impact 139 0.487 0 -1 0.3467271 -0.1 -0.05400002 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 139 0.487 0 1 -0.3467271 0.1 -0.05400002 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 344 3 True False 1 0 False
+Event 0 Move E True 2 0 0.1
+Impact 141.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Impact 142.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 -0.1
+Impact 141.5 0.48 0 -1 0 -0.1 -0.0600000024 0 0 0.4 0 True
+Impact 142.5 0.48 0 -1 0 -0.1 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 141.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Point 142.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Event 1 Move S True 2 0 0.1
+Impact 141.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Impact 142.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Event 1 Floor S True 2 0 -0.1
+Impact 141.5 0.480999976 0 -1 0 -0.1 -0.0619999766 0 0 0.4 0 True
+Impact 142.5 0.480999976 0 -1 0 -0.1 -0.0619999766 0 0 0.4 0 True
+State 1 0.96 True 1 2
+Point 141.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Point 142.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Event 2 Move S True 2 0 0.1
+Impact 141.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Impact 142.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Event 2 Floor S True 2 0 -0.1
+Impact 141.5 0.482 0 -1 0 -0.1 -0.06400001 0 0 0.4 0 True
+Impact 142.5 0.482 0 -1 0 -0.1 -0.06400001 0 0 0.4 0 True
+State 2 0.96 True 1 2
+Point 141.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Point 142.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 345 3 True False 1 1 False
+State 0 0.979999959 False 0 0
+Event 1 Move E True 2 0 3.1
+Impact 144.5 0.490999967 0 1 0 3.1 -0.0419999957 0 0 0.4 0 True
+Impact 145.5 0.490999967 0 1 0 3.1 -0.0419999957 0 0 0.4 0 True
+Event 1 Floor E True 2 0 -3.1
+Impact 144.5 0.490999967 0 -1 0 -3.1 -0.0419999957 0 0 0.4 0 True
+Impact 145.5 0.490999967 0 -1 0 -3.1 -0.0419999957 0 0 0.4 0 True
+State 1 0.919999957 True 1 2
+Point 144.5 0.490999967 0 1 0 3.1 -0.0419999957 0 0 0.4 0 True
+Point 145.5 0.490999967 0 1 0 3.1 -0.0419999957 0 0 0.4 0 True
+Event 2 Move S True 2 0 3.1
+Impact 144.5 0.461999983 0 1 0 3.1 -0.104000032 0 0 0.4 0 True
+Impact 145.5 0.461999983 0 1 0 3.1 -0.104000032 0 0 0.4 0 True
+Event 2 Floor S True 2 0 -3.1
+Impact 144.5 0.461999983 0 -1 0 -3.1 -0.104000032 0 0 0.4 0 True
+Impact 145.5 0.461999983 0 -1 0 -3.1 -0.104000032 0 0 0.4 0 True
+State 2 0.859999955 True 1 2
+Point 144.5 0.461999983 0 1 0 3.1 -0.104000032 0 0 0.4 0 True
+Point 145.5 0.461999983 0 1 0 3.1 -0.104000032 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 346 3 True False 1 2 False
+Event 0 Move E True 2 0 0.1
+Impact 147.5 0.503 0 1 0 0.1 -0.013999939 0 0 0.4 0 True
+Impact 148.5 0.503 0 1 0 0.1 -0.013999939 0 0 0.4 0 True
+Event 0 Floor E True 2 0 -0.1
+Impact 147.5 0.503 0 -1 0 -0.1 -0.013999939 0 0 0.4 0 True
+Impact 148.5 0.503 0 -1 0 -0.1 -0.013999939 0 0 0.4 0 True
+State 0 1.006 True 1 2
+Point 147.5 0.503 0 1 0 0.1 -0.013999939 0 0 0.4 0 True
+Point 148.5 0.503 0 1 0 0.1 -0.013999939 0 0 0.4 0 True
+Event 1 Move S True 2 0 0.1
+Impact 147.5 0.504 0 1 0 0.1 -0.0159999132 0 0 0.4 0 True
+Impact 148.5 0.504 0 1 0 0.1 -0.0159999132 0 0 0.4 0 True
+Event 1 Floor S True 2 0 -0.1
+Impact 147.5 0.504 0 -1 0 -0.1 -0.0159999132 0 0 0.4 0 True
+Impact 148.5 0.504 0 -1 0 -0.1 -0.0159999132 0 0 0.4 0 True
+State 1 1.006 True 1 2
+Point 147.5 0.504 0 1 0 0.1 -0.0159999132 0 0 0.4 0 True
+Point 148.5 0.504 0 1 0 0.1 -0.0159999132 0 0 0.4 0 True
+Event 2 Move S True 2 0 0.1
+Impact 147.5 0.505 0 1 0 0.1 -0.0179999471 0 0 0.4 0 True
+Impact 148.5 0.505 0 1 0 0.1 -0.0179999471 0 0 0.4 0 True
+Event 2 Floor S True 2 0 -0.1
+Impact 147.5 0.505 0 -1 0 -0.1 -0.0179999471 0 0 0.4 0 True
+Impact 148.5 0.505 0 -1 0 -0.1 -0.0179999471 0 0 0.4 0 True
+State 2 1.006 True 1 2
+Point 147.5 0.505 0 1 0 0.1 -0.0179999471 0 0 0.4 0 True
+Point 148.5 0.505 0 1 0 0.1 -0.0179999471 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 347 3 True False 1 3 False
+Event 0 Move E True 2 0 -2.9
+Impact 150.5 0.48 0 1 0 -2.9 -0.0600000024 0 0 0.4 0 True
+Impact 151.5 0.48 0 1 0 -2.9 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 2.9
+Impact 150.5 0.48 0 -1 0 2.9 -0.0600000024 0 0 0.4 0 True
+Impact 151.5 0.48 0 -1 0 2.9 -0.0600000024 0 0 0.4 0 True
+State 0 1.02 True 1 2
+Point 150.5 0.48 0 1 0 -2.9 -0.0600000024 0 0 0.4 0 True
+Point 151.5 0.48 0 1 0 -2.9 -0.0600000024 0 0 0.4 0 True
+Event 1 Move S True 2 0 -2.9
+Impact 150.5 0.511 0 1 0 -2.9 -0.00199997425 0 0 0.4 0 True
+Impact 151.5 0.511 0 1 0 -2.9 -0.00199997425 0 0 0.4 0 True
+Event 1 Floor S True 2 0 2.9
+Impact 150.5 0.511 0 -1 0 2.9 -0.00199997425 0 0 0.4 0 True
+Impact 151.5 0.511 0 -1 0 2.9 -0.00199997425 0 0 0.4 0 True
+State 1 1.07999992 True 1 2
+Point 150.5 0.511 0 1 0 -2.9 -0.00199997425 0 0 0.4 0 True
+Point 151.5 0.511 0 1 0 -2.9 -0.00199997425 0 0 0.4 0 True
+Event 2 Move X True 0 0 0
+Event 2 Floor X True 0 0 0
+State 2 1.13999987 False 0 0
+Pair 348 3 True False 1 4 False
+Event 0 Move E True 2 0 0.1
+Impact 153.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Impact 154.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 -0.1
+Impact 153.5 0.48 0 -1 0 -0.1 -0.0600000024 0 0 0.4 0 True
+Impact 154.5 0.48 0 -1 0 -0.1 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 153.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Point 154.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Event 1 Move S True 2 0 0.1
+Impact 153.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Impact 154.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Event 1 Floor S True 2 0 -0.1
+Impact 153.5 0.480999976 0 -1 0 -0.1 -0.0619999766 0 0 0.4 0 True
+Impact 154.5 0.480999976 0 -1 0 -0.1 -0.0619999766 0 0 0.4 0 True
+State 1 0.96 True 1 2
+Point 153.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Point 154.5 0.480999976 0 1 0 0.1 -0.0619999766 0 0 0.4 0 True
+Event 2 Move S True 2 0 0.1
+Impact 153.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Impact 154.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Event 2 Floor S True 2 0 -0.1
+Impact 153.5 0.482 0 -1 0 -0.1 -0.06400001 0 0 0.4 0 True
+Impact 154.5 0.482 0 -1 0 -0.1 -0.06400001 0 0 0.4 0 True
+State 2 0.96 True 1 2
+Point 153.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Point 154.5 0.482 0 1 0 0.1 -0.06400001 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 349 3 True False 1 5 False
+Event 0 Move E True 2 0 -9.899999
+Impact 156.5 0.48 0 1 0 -9.899999 -0.0600000024 0 0 0.4 0 True
+Impact 157.5 0.48 0 1 0 -9.899999 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 9.899999
+Impact 156.5 0.48 0 -1 0 9.899999 -0.0600000024 0 0 0.4 0 True
+Impact 157.5 0.48 0 -1 0 9.899999 -0.0600000024 0 0 0.4 0 True
+State 0 1.16 True 1 2
+Point 156.5 0.48 0 1 0 -9.899999 -0.0600000024 0 0 0.4 0 True
+Point 157.5 0.48 0 1 0 -9.899999 -0.0600000024 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 350 3 True False 1 6 False
+Event 0 Move E True 2 0 0.1
+Impact 159.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Impact 160.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0 -0.1
+Impact 159.5 0.48 0 -1 0 -0.1 -0.0600000024 0 0 0.4 0 True
+Impact 160.5 0.48 0 -1 0 -0.1 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 159.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Point 160.5 0.48 0 1 0 0.1 -0.0600000024 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 351 3 True False 1 7 False
+Event 0 Move E True 2 -0.351858377 0.466519147
+Impact 162.5 0.48 0 1 -0.351858377 0.466519147 -0.0600000024 0 0 0.4 0 True
+Impact 163.5 0.48 0 1 -0.351858377 -0.266519159 -0.0600000024 0 0 0.4 0 True
+Event 0 Floor E True 2 0.351858377 -0.466519147
+Impact 162.5 0.48 0 -1 0.351858377 -0.466519147 -0.0600000024 0 0 0.4 0 True
+Impact 163.5 0.48 0 -1 0.351858377 0.266519159 -0.0600000024 0 0 0.4 0 True
+State 0 0.96 True 1 2
+Point 162.5 0.48 0 1 -0.351858377 0.466519147 -0.0600000024 0 0 0.4 0 True
+Point 163.5 0.48 0 1 -0.351858377 -0.266519159 -0.0600000024 0 0 0.4 0 True
+Event 1 Move S True 2 -0.35379228 0.461105466
+Impact 162.507385 0.4773618 0 1 -0.35379228 0.461105466 -0.06927633 0 0 0.4 0 True
+Impact 163.507278 0.4846919 0 1 -0.34841904 -0.27185455 -0.0546161532 0 0 0.4 0 True
+Event 1 Floor S True 2 0.35379228 -0.461105466
+Impact 162.507385 0.4773618 0 -1 0.35379228 -0.461105466 -0.06927633 0 0 0.4 0 True
+Impact 163.507278 0.4846919 0 -1 0.34841904 0.27185455 -0.0546161532 0 0 0.4 0 True
+State 1 0.96 True 1 2
+Point 162.507385 0.4773618 0 1 -0.35379228 0.461105466 -0.06927633 0 0 0.4 0 True
+Point 163.507278 0.4846919 0 1 -0.34841904 -0.27185455 -0.0546161532 0 0 0.4 0 True
+Event 2 Move S True 2 -0.355686218 0.4556135
+Impact 162.514877 0.474778116 0 1 -0.355686218 0.4556135 -0.0784437656 0 0 0.4 0 True
+Impact 163.51445 0.4894368 0 1 -0.344940841 -0.27711162 -0.0491264164 0 0 0.4 0 True
+Event 2 Floor S True 2 0.355686218 -0.4556135
+Impact 162.514877 0.474778116 0 -1 0.355686218 -0.4556135 -0.0784437656 0 0 0.4 0 True
+Impact 163.51445 0.4894368 0 -1 0.344940841 0.27711162 -0.0491264164 0 0 0.4 0 True
+State 2 0.96 True 1 2
+Point 162.514877 0.474778116 0 1 -0.355686218 0.4556135 -0.0784437656 0 0 0.4 0 True
+Point 163.51445 0.4894368 0 1 -0.344940841 -0.27711162 -0.0491264164 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 352 3 True False 2 0 False
+Event 0 Move E True 1 0 0.1
+Impact 166 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 166 0.484999985 0 -1 0 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 166 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 0 0.1
+Impact 166 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 1 Floor S True 1 0 -0.1
+Impact 166 0.485999972 0 -1 0 -0.1 -0.0519999862 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 166 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 2 Move S True 1 0 0.1
+Impact 166 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -0.1
+Impact 166 0.487 0 -1 0 -0.1 -0.05400002 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 166 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 353 3 True False 2 1 False
+State 0 0.979999959 False 0 0
+Event 1 Move E True 1 0 3.1
+Impact 169 0.495999962 0 1 0 3.1 -0.0320000052 0 0 0.4 0 True
+Event 1 Floor E True 1 0 -3.1
+Impact 169 0.495999962 0 -1 0 -3.1 -0.0320000052 0 0 0.4 0 True
+State 1 0.919999957 True 1 1
+Point 169 0.495999962 0 1 0 3.1 -0.0320000052 0 0 0.4 0 True
+Event 2 Move S True 1 0 3.1
+Impact 169 0.466999978 0 1 0 3.1 -0.09400004 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -3.1
+Impact 169 0.466999978 0 -1 0 -3.1 -0.09400004 0 0 0.4 0 True
+State 2 0.859999955 True 1 1
+Point 169 0.466999978 0 1 0 3.1 -0.09400004 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 354 3 True False 2 2 False
+Event 0 Move E True 1 0 0.1
+Impact 172 0.508 0 1 0 0.1 -0.0039999485 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 172 0.508 0 -1 0 -0.1 -0.0039999485 0 0 0.4 0 True
+State 0 1.006 True 1 1
+Point 172 0.508 0 1 0 0.1 -0.0039999485 0 0 0.4 0 True
+Event 1 Move S True 1 0 0.1
+Impact 172 0.509 0 1 0 0.1 -0.00599992275 0 0 0.4 0 True
+Event 1 Floor S True 1 0 -0.1
+Impact 172 0.509 0 -1 0 -0.1 -0.00599992275 0 0 0.4 0 True
+State 1 1.006 True 1 1
+Point 172 0.509 0 1 0 0.1 -0.00599992275 0 0 0.4 0 True
+Event 2 Move S True 1 0 0.1
+Impact 172 0.51 0 1 0 0.1 -0.007999957 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -0.1
+Impact 172 0.51 0 -1 0 -0.1 -0.007999957 0 0 0.4 0 True
+State 2 1.006 True 1 1
+Point 172 0.51 0 1 0 0.1 -0.007999957 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 355 3 True False 2 3 False
+Event 0 Move E True 1 0 -2.9
+Impact 175 0.484999985 0 1 0 -2.9 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 2.9
+Impact 175 0.484999985 0 -1 0 2.9 -0.0500000119 0 0 0.4 0 True
+State 0 1.02 True 1 1
+Point 175 0.484999985 0 1 0 -2.9 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 356 3 True False 2 4 False
+Event 0 Move E True 1 0 0.1
+Impact 178 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 178 0.484999985 0 -1 0 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 178 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 0 0.1
+Impact 178 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 1 Floor S True 1 0 -0.1
+Impact 178 0.485999972 0 -1 0 -0.1 -0.0519999862 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 178 0.485999972 0 1 0 0.1 -0.0519999862 0 0 0.4 0 True
+Event 2 Move S True 1 0 0.1
+Impact 178 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 2 Floor S True 1 0 -0.1
+Impact 178 0.487 0 -1 0 -0.1 -0.05400002 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 178 0.487 0 1 0 0.1 -0.05400002 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 357 3 True False 2 5 False
+Event 0 Move E True 1 0 -9.899999
+Impact 181 0.484999985 0 1 0 -9.899999 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 9.899999
+Impact 181 0.484999985 0 -1 0 9.899999 -0.0500000119 0 0 0.4 0 True
+State 0 1.16 True 1 1
+Point 181 0.484999985 0 1 0 -9.899999 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.06 False 0 0
+State 2 0.9599999 False 0 0
+Pair 358 3 True False 2 6 False
+Event 0 Move E True 1 0 0.1
+Impact 184 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0 -0.1
+Impact 184 0.484999985 0 -1 0 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 184 0.484999985 0 1 0 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move X True 0 0 0
+Event 1 Floor X True 0 0 0
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 359 3 True False 2 7 False
+Event 0 Move E True 1 -0.3481932 0.1
+Impact 187 0.484999985 0 1 -0.3481932 0.1 -0.0500000119 0 0 0.4 0 True
+Event 0 Floor E True 1 0.3481932 -0.1
+Impact 187 0.484999985 0 -1 0.3481932 -0.1 -0.0500000119 0 0 0.4 0 True
+State 0 0.96 True 1 1
+Point 187 0.484999985 0 1 -0.3481932 0.1 -0.0500000119 0 0 0.4 0 True
+Event 1 Move S True 1 -0.347450316 0.0973155349
+Impact 187.003662 0.4860134 0 1 -0.347450316 0.0973155349 -0.0519731045 0 0 0.4 0 True
+Event 1 Floor S True 1 0.347450316 -0.0973155349
+Impact 187.003662 0.4860134 0 -1 0.347450316 -0.0973155349 -0.0519731045 0 0 0.4 0 True
+State 1 0.96 True 1 1
+Point 187.003662 0.4860134 0 1 -0.347450316 0.0973155349 -0.0519731045 0 0 0.4 0 True
+Event 2 Move S True 1 -0.346687734 0.09463107
+Impact 187.007324 0.487053722 0 1 -0.346687734 0.09463107 -0.0538925529 0 0 0.4 0 True
+Event 2 Floor S True 1 0.346687734 -0.09463107
+Impact 187.007324 0.487053722 0 -1 0.346687734 -0.09463107 -0.0538925529 0 0 0.4 0 True
+State 2 0.96 True 1 1
+Point 187.007324 0.487053722 0 1 -0.346687734 0.09463107 -0.0538925529 0 0 0.4 0 True
+Event 3 Move X True 0 0 0
+Event 3 Floor X True 0 0 0
+Pair 360 3 True True 0 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 361 3 True True 0 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 362 3 True True 0 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 363 3 True True 0 3 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 364 3 True True 0 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 365 3 True True 0 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 366 3 True True 0 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 367 3 True True 0 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 368 3 True True 1 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 369 3 True True 1 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 370 3 True True 1 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 371 3 True True 1 3 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.02 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 372 3 True True 1 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 373 3 True True 1 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 374 3 True True 1 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 375 3 True True 1 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 376 3 True True 2 0 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 377 3 True True 2 1 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 378 3 True True 2 2 False
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 379 3 True True 2 3 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 380 3 True True 2 4 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 381 3 True True 2 5 False
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 382 3 True True 2 6 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 383 3 True True 2 7 False
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 384 0 False True 0 0 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 385 0 False True 0 1 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 386 0 False True 0 2 True
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 387 0 False True 0 3 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 388 0 False True 0 5 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 389 0 False True 0 6 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 390 0 False True 1 0 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 391 0 False True 1 1 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 392 0 False True 1 2 True
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 393 0 False True 1 3 True
+Event 0 Move T
+Event 0 Floor T
+State 0 1.02 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 394 0 False True 1 5 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 395 0 False True 1 6 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 396 0 False True 2 0 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 397 0 False True 2 1 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 398 0 False True 2 2 True
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 399 0 False True 2 3 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 400 0 False True 2 5 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 401 0 False True 2 6 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 402 1 False True 0 0 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 403 1 False True 0 1 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 404 1 False True 0 2 True
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 405 1 False True 0 3 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 406 1 False True 0 5 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 407 1 False True 0 6 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 408 1 False True 1 0 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 409 1 False True 1 1 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 410 1 False True 1 2 True
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 411 1 False True 1 3 True
+Event 0 Move T
+Event 0 Floor T
+State 0 1.02 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 412 1 False True 1 5 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 413 1 False True 1 6 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 414 1 False True 2 0 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 415 1 False True 2 1 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 416 1 False True 2 2 True
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 417 1 False True 2 3 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 418 1 False True 2 5 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 419 1 False True 2 6 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 420 2 False True 0 0 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 421 2 False True 0 1 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 422 2 False True 0 2 True
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 423 2 False True 0 3 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 424 2 False True 0 5 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 425 2 False True 0 6 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 426 2 False True 1 0 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 427 2 False True 1 1 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 428 2 False True 1 2 True
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 429 2 False True 1 3 True
+Event 0 Move T
+Event 0 Floor T
+State 0 1.02 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 430 2 False True 1 5 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 431 2 False True 1 6 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 432 2 False True 2 0 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 433 2 False True 2 1 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 434 2 False True 2 2 True
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 435 2 False True 2 3 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 436 2 False True 2 5 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 437 2 False True 2 6 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 438 3 False True 0 0 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 439 3 False True 0 1 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 440 3 False True 0 2 True
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 441 3 False True 0 3 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 442 3 False True 0 5 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 443 3 False True 0 6 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 444 3 False True 1 0 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 445 3 False True 1 1 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 446 3 False True 1 2 True
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 447 3 False True 1 3 True
+Event 0 Move T
+Event 0 Floor T
+State 0 1.02 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 448 3 False True 1 5 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 449 3 False True 1 6 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0
+Pair 450 3 False True 2 0 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.96 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.96 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 451 3 False True 2 1 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.979999959 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 0.919999957 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 0.859999955 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 452 3 False True 2 2 True
+Event 0 Move T
+Event 0 Floor T
+State 0 1.006 True 1 0
+Event 1 Move U
+Event 1 Floor U
+State 1 1.006 True 1 0
+Event 2 Move U
+Event 2 Floor U
+State 2 1.006 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 453 3 False True 2 3 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.02 False 0 0
+State 1 1.07999992 False 0 0
+State 2 1.13999987 False 0 0
+Pair 454 3 False True 2 5 True
+Event 0 Move T
+Event 0 Floor T
+Event 0 Move V
+Event 0 Floor V
+State 0 1.16 False 0 0
+State 1 1.06 False 0 0
+Event 2 Move T
+Event 2 Floor T
+State 2 0.9599999 True 1 0
+Event 3 Move V
+Event 3 Floor V
+Pair 455 3 False True 2 6 True
+Event 0 Move T
+Event 0 Floor T
+State 0 0.96 True 1 0
+Event 1 Move V
+Event 1 Floor V
+State 1 1.16 False 0 0
+State 2 1.16 False 0 0

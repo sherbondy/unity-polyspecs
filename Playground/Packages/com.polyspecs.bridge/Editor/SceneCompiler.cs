@@ -293,7 +293,22 @@ namespace PolySpecs.Editor
                 scripts.IncludeRenderers=()=>{CaptureRendererCatalog();CapturePending();};
                 scripts.IncludeSpriteObjects=()=>{assets.SpriteObjects(ScriptableReference);CapturePending();};
                 scripts.SliceSceneLoads=Standalone&&Bundled;
-                program=scripts.Compile();
+                // Binding an action asset can retain player methods (press,
+                // tap, hold and registered interaction chains). Let those
+                // callbacks participate in the same work list as scripts.
+                program=scripts.Compile(()=>{
+                    CompileUIActions();
+                    if(scripts.UsesProjectActions||inputs.data.Count!=0){
+                        var project=UnityEngine.InputSystem.InputSystem.actions;
+                        if(scripts.UsesProjectActions||inputs.References(project))
+                            data["projectActions"]=inputs.Asset(project);
+                    }
+                    if(playerMaps.Count!=0||scripts.UsesInputUsers)data["inputUsers"]=true;
+                    if(scripts.UsesBindingDetails||playerMaps.Count!=0||data["moduleInput"]!=null){
+                        inputs.Details();
+                        data["bindingDetails"]=true;
+                    }
+                });
                 // A fixed or manually processed action must retain short presses
                 // across render frames, including when it never calls QueueEvent.
                 if((scripts.UsesInput||scripts.UsesBindingDetails||inputs.data.Count!=0||data["moduleInput"]!=null||
@@ -471,6 +486,7 @@ namespace PolySpecs.Editor
                 if((scripts.UsesVideo||data["video"]!=null)&&!options.includeAudio)data["movieMute"]=true;
                 if(scripts.UsesFiles&&data["textAssets"]==null)data["textAssets"]=new JArray();
                 if(scripts.UsesHierarchy)data["hierarchy"]=true;
+                if(scripts.UsesSortedQueries)data["orderedEntities"]=true;
                 if(scripts.QueriesHierarchyStorage)data["hierarchyCapacity"]=true;
                 if(scripts.UsesResourceIndex)data["resourceIndex"]=true;
                 if(scripts.UsesAddressables&&data["addresses"]==null)data["addresses"]=new JArray();
@@ -570,6 +586,9 @@ namespace PolySpecs.Editor
                 if(scripts.UsesLayoutCallbacks||scripts.MeasuresLayout||program.Contains("\"RectTransform\"")||
                     program.Contains("\"RectOffset\"")||program.Contains("\"UI.Layout"))
                     data["layout"]=true;
+                if(scripts.Creates("PolygonCollider2D")||program.Contains("\"PolygonCollider2D\"")||
+                    program.Contains("_autoTiling\"")||scripts.BundleUsesClass(60))
+                    data["polygonEdits"]=true;
                 bool noise2=program.Contains("\"PerlinNoise\"");
                 if(noise2||program.Contains("\"PerlinNoise1D\""))data["noise"]=SampleNoise(noise2);
                 if(scripts.BundleUsesClass(60)||scripts.BundleUsesClass(68)||scripts.BundleUsesClass(61)||
@@ -635,17 +654,6 @@ namespace PolySpecs.Editor
                 }
                 if(scripts.UsesPlayerManager)data["playerManager"]=true;
                 if(playerMaps.Count!=0||scripts.UsesPlayers||scripts.Creates("InputSystem.PlayerInput"))data["players"]=true;
-                CompileUIActions();
-                if(scripts.UsesProjectActions||inputs.data.Count!=0){
-                    var project=UnityEngine.InputSystem.InputSystem.actions;
-                    if(scripts.UsesProjectActions||inputs.References(project))
-                        data["projectActions"]=inputs.Asset(project);
-                }
-                if(playerMaps.Count!=0||scripts.UsesInputUsers)data["inputUsers"]=true;
-                if(scripts.UsesBindingDetails||playerMaps.Count!=0||data["moduleInput"]!=null){
-                    inputs.Details();
-                    data["bindingDetails"]=true;
-                }
                 // Project actions and UI modules may add bindings at the end
                 // of collection. Only request device metadata after that point.
                 bool controlLookup=scripts.UsesInputPaths||scripts.UsesActionSetup||scripts.UsesRebinding||inputs.lookups;
@@ -772,7 +780,7 @@ namespace PolySpecs.Editor
             if(Standalone&&(program.Contains("drawMode")||program.Contains("tileMode")||program.Contains("adaptiveModeThreshold")||
                 program.Contains("\"get_border\"")||program.Contains("\"SpriteRenderer\"")&&program.Contains("_size\"")))
                 data["slices"]=true;
-            if(data["tileCollision"]!=null)CaptureCellShapes(program.Contains("\"set_sprite\""));
+            if(data["tileCollision"]!=null)CaptureCellShapes(program.Contains("\"set_sprite\""),needsAlternateCells||program.Contains("\"set_useDelaunayMesh\""));
             if(assets.HasSpriteBlend||Standalone&&scripts.UsesSpriteBlend){
                 data["spriteBlend"]=true;
                 data["morphs"]=true;
@@ -848,6 +856,7 @@ namespace PolySpecs.Editor
                 report.Warn("PS329",scene.name,"URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview.");
             if(Standalone)FinishKernels();
             if(data["pixels"]!=null)assets.CapturePixelBlocks(data,scripts.UsesTextureReadback);
+            if(scripts.ReadsSpriteMasks)assets.CaptureSpriteMasks(data);
             if(assets.cubeAtlases!=0){
                 report.textures+=assets.cubeAtlases;
                 report.Warn("PS452",scene.name,assets.cubeAtlases+(assets.cubeAtlases==1?" lighting atlas uses":" lighting atlases use")+" RGBM up to 32. Face size is capped at one quarter of the texture edge budget (16–256 pixels), and at 64 for the built-in environment. Readable cubemaps and GPU copy or readback paths keep separate face data.");
@@ -1552,6 +1561,7 @@ namespace PolySpecs.Editor
                 bool tiled=c is BoxCollider2D tiledBox&&tiledBox.autoTiling||
                     c is PolygonCollider2D tiledPolygon&&tiledPolygon.autoTiling;
                 if(tiled)shape["autoTiling"]=true;
+                if(tiled&&c is PolygonCollider2D)data["polygonEdits"]=true;
                 if(tiled||c is CustomCollider2D||c is PolygonCollider2D||c is EdgeCollider2D||c is CompositeCollider2D||c is UnityEngine.Tilemaps.TilemapCollider2D)
                     CapturePaths(shape,c,path);
                 if(c is BoxCollider2D rounded&&rounded.edgeRadius>0){

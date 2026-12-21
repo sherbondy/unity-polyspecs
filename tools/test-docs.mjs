@@ -228,10 +228,43 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/elements/#inspect-the-grid');
+        assert.equal(await feature.getAttribute('href'),'/projects/#compare-a-game-input');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
+        {
+            const root=one('[data-run-lab]'),part=name=>root.locator('[data-run-'+name+']');
+            await part('plot').locator('circle.run-unity').waitFor();
+            assert.equal(page.url(),origin+'/projects/#compare-a-game-input');
+            assert.equal(await part('title').textContent(),'Frame 60');
+            assert.equal(await part('status').textContent(),'126');
+            assert.equal(await part('count').textContent(),'13 / 44');
+            const source=await root.evaluate(el=>JSON.parse(el.dataset.runLab));
+            assert.deepEqual(source.map(x=>x.length),[44,28,26]);
+            await part('frame').focus();
+            await page.keyboard.press('End');
+            assert.equal(await part('title').textContent(),'Frame 215');
+            assert.equal(await part('next').isDisabled(),true);
+            assert.equal(await part('player').textContent(),'8.28596, 4.90000');
+            await part('tab').nth(1).click();
+            assert.equal(await part('title').textContent(),'Undo');
+            assert.equal(await part('count').textContent(),'11 / 28');
+            const steps=Number(await part('compare').textContent());
+            await part('prev').click();
+            assert.equal(Number(await part('compare').textContent()),steps+1);
+            await part('next').click();
+            assert.equal(await part('status').textContent(),'Yes');
+            await part('tab').nth(2).click();
+            assert.equal(await part('compare').textContent(),'Match');
+            await part('frame').focus();
+            await page.keyboard.press('End');
+            assert.equal(await part('lens').textContent(),'100 / 100');
+            assert.equal(await part('title').textContent(),'Reset');
+            assert(await root.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+            await part('tab').first().click();
+            await snap('game-input');
+        }
+        await go('/elements/#inspect-the-grid');
         {
             const grid=one('[data-card-lab]'),part=name=>grid.locator('[data-card-'+name+']');
             await part('map').locator('g').first().waitFor();

@@ -6,6 +6,65 @@ For a project with third-party dependencies, compare the [library and scene resu
 
 For a small project with two hand controls, start with [Football or PaddleGameSO](Games.md).
 
+## Compare a game input
+
+Follow a ball through a tilemap or step through movement and health changes in Unity’s design patterns sample. Compare the same observation in Unity’s macOS player and the SPECS 27 Simulator.
+
+### Try a tilemap
+
+1. Open a copy of Unity’s [2D Tech Demos](https://github.com/Unity-Technologies/2d-techdemos/tree/6593d544df2ea598e51f5cf1d7165d5ed42ceba7) with Unity 6.7. Install the [bridge](Install.md). Start with **Assets / Tilemap / Brick / Brick**.
+2. Play a round in Unity. Track the ball, the first brick it hits and the state after the bottom boundary. Save the scene and choose **Standalone game** with [Game View](Panels.md). Build and preview the Lens.
+3. For an input test, open **PaletteSwap** or **Destructible** under **Assets / Tilemap**. Map a [hand ray to the panel](Panels.md#map-a-hand-ray). Change the palette or remove a section of the map. Compare the affected cells as well as the visible sprites.
+4. Open **Tiles / Animated Tile**. Watch the waterfall through several loops. To inspect a custom tile, [record the calls](Usage.md) and look for its `GetTileAnimationData` and `GetTileData` methods.
+
+The four exports use all 18 original C# files in the Tilemap folder without edits. The first three comparisons check a digest of the occupied coordinates, tile identities and sprite names on every recorded layer. The waterfall compares eight cells for 180 frames. These checks leave pixel appearance, audio quality and live hand control for visual and device testing.
+
+### Try the design patterns menu
+
+Use [Unity’s Game Programming Patterns demo](https://github.com/Unity-Technologies/game-programming-patterns-demo/tree/edbd64fd5635e567d99cf0cfd4f2f7f37ef9dc97). Keep the enabled scenes in the project’s build order and export **Boot** with [scene changes](Panels.md#ship-more-than-one-scene). The test copy adds conditional compilation around Editor references in three of 177 C# files for a standalone Unity player. It keeps the runtime game logic.
+
+Open **Design patterns** and choose **Command**. The first forward move is blocked. Move right, then forward, then left. Undo twice, redo once, move again and try redo. Check that the new move replaces the undone branch. Return to the menu, choose **MVP**, take damage and reset. Compare the model, label, color and health bar.
+
+The [menu recording](../Validation/simulator/patterns.json) uses 34 pointer presses across 15 example scenes and the menu in a 32-scene build. It skips the duplicate Dirty Flag route. A second recording compares 65 actions. The two health screens exercise the presenter used by this project. A successful comparison here does not establish support for arbitrary MVVM bindings or all features of every screen.
+
+### Try the controls by hand
+
+In **Build and Preview**, turn on **Game view on screen** and **Screen poke**. Set **Screen distance (m)** to `0.55` to put the panel within reach. You can also point and pinch. Use these settings for a standalone build without the replay driver.
+
+| Scene | Screen controls | Screen keys | Try this |
+| --- | --- | --- | --- |
+| Brick | Movement | Leave empty | Hold a left pinch and move sideways to steer the paddle. |
+| Palette Swap | Adaptive | `1 2 Space` | Select 2 and then 1 to switch palettes. |
+| Destructible | Pointer Only | Hidden | Press two different areas of the map. |
+| Animated Tile | Pointer Only | Hidden | Watch the waterfall. This scene runs on its own. |
+| Design patterns | Movement | `Comma Period Space R T` | Tap **Command**, move with a left pinch and try undo and redo. |
+
+### Read the measurements
+
+The first table uses a 30 fps preview limit. The Simulator rates include stalls in each recorded interval. Late means a frame took longer than 1/30 second. The recordings use scripted input. They do not measure SPECS hardware.
+
+| Scene | Lens size | Simulator fps | Frame p95 | Late intervals |
+| --- | ---: | ---: | ---: | ---: |
+| [Brick](../Validation/simulator/bricktiles.json) | 1.31 MB | 29.07 | 38.99 ms | 90 / 216 |
+| [Palette Swap](../Validation/simulator/tilepalette.json) | 1.40 MB | 29.24 | 36.62 ms | 107 / 216 |
+| [Destructible](../Validation/simulator/digtiles.json) | 1.25 MB | 28.75 | 38.43 ms | 53 / 216 |
+| [Animated Tile](../Validation/simulator/cascade.json) | 0.94 MB | 29.13 | 37.60 ms | 110 / 180 |
+| [Design patterns](../Validation/simulator/patterns.json) | 13.98 MB | 29.63 | 39.00 ms | 709 / 2,124 |
+
+### Check the preview limit
+
+A preview limited to 30 fps leaves no headroom for a late frame. To separate that effect from game work, repeat the same input with a 60 fps preview limit. Keep the signed package, resolution and scene unchanged. Restore the normal limit afterward.
+
+The [second recording](../Validation/preview-cadence.json) uses the same signed packages as the first table. Each game produced the same recorded state and actions at both settings. The frame intervals include stalls. Scripted steps advance the game independently of the preview rate. Neither run measures physical SPECS frame times.
+
+| Scene | 60 fps limit | Frame p95 | Late intervals | Slowest frame |
+| --- | ---: | ---: | ---: | ---: |
+| Brick | 56.58 fps | 21.38 ms | 3 / 216 | 124.66 ms |
+| Palette Swap | 57.61 fps | 18.33 ms | 3 / 216 | 99.01 ms |
+| Destructible | 51.41 fps | 21.85 ms | 6 / 216 | 211.82 ms |
+| Animated Tile | 57.57 fps | 18.51 ms | 2 / 180 | 69.87 ms |
+| Design patterns | 55.62 fps | 22.18 ms | 25 / 2,124 | 472.76 ms |
+
 ## Prepare a baseline
 
 1. Play the scene in Unity. Record the starting camera, a meaningful action, an observable result and how to restart. For a board game, record the move counter before and after one valid swipe.

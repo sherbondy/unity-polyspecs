@@ -13,6 +13,8 @@ For release, [Snap’s SPECS performance guide](https://docs.lensstudio.com/publ
 3. Sort the intervals between consecutive frames from shortest to longest. At least 95% should take at most 33.3 ms at the 30 fps target. An average can hide stalls during a pinch or a scene change.
 4. If a short run misses the budget, profile that action before attempting a long replay. Compare the same build configuration, camera, resolution and input after each change.
 
+Check the preview frame limit before profiling. If it matches your target, [repeat the same recording at a higher limit](Projects.md#check-the-preview-limit). Keep the original measurement so you can tell how much the preview setting affects the result.
+
 ## Read the frame meter
 
 1. Open [Updraft](https://polyspecs.dev/samples/updraft/) from the [starter](Arcade.md). Open **Tools / PolySpecs / Build and Preview** and select **Standalone game**.
@@ -112,7 +114,7 @@ Choose a recording and a stage. The blue bars show complete frame intervals. The
 | [Dusk Rally with native Box2D](../Validation/simulator/rally-native.json) | Drive and park | 30.05 fps | 35.55 ms | 2.71 ms | Average only |
 | [Dusk Rally with script Box2D](../Validation/simulator/rally-script.json) | Drive and park | 29.79 fps | 36.80 ms | 5.67 ms | Neither |
 | [Gem Hunter Match](../Validation/simulator/gem-pace.json) | Play the first move | 30.02 fps | 38.57 ms | 14.68 ms | Average only |
-| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 29.99 fps | 35.62 ms | 2.35 ms | Neither |
+| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.05 fps | 35.05 ms | 2.15 ms | Average only |
 | [Rebinding UI](../Validation/simulator/remapping.json) | Remap, reset and play | 30.03 fps | 36.08 ms | 6.53 ms | Average only |
 | [Input parameters](../Validation/simulator/parameters.json) | Check 70 values | 29.99 fps | 34.98 ms | 0.28 ms | Neither |
 | [IME Input](../Validation/simulator/composition.json) | Compose and commit | 29.92 fps | 36.64 ms | 0.86 ms | Neither |

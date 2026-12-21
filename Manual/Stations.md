@@ -49,7 +49,7 @@ Choose a station and step through the recorded input. The positions show where t
 
 ## What the checks cover
 
-The [replay](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Interop/StationTrace.js) feeds generated hand poses through the spatial input path with a 30 Hz game clock. The [verifier](https://github.com/sherbondy/unity-polyspecs/blob/main/tools/station-measures.mjs) checks the order, values and outcomes and reads elapsed Simulator frame times separately. All 62 outcome checks passed across six isolated scenes. Simulator averages ranged from 25.18 to 29.58 fps. Each run fell below the 30 fps target. Reserve a separate pass for the combined room, controller actions, material appearance, real hand tracking and device timing.
+The [replay](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Interop/StationTrace.js) feeds generated hand poses through the spatial input path with a 30 Hz game clock. The [verifier](https://github.com/sherbondy/unity-polyspecs/blob/main/tools/station-measures.mjs) checks the order, values and outcomes and reads elapsed Simulator frame times separately. All 62 outcome checks passed across six isolated scenes. Simulator averages ranged from 25.41 to 29.64 fps. Each run fell below the 30 fps target. Reserve a separate pass for the combined room, controller actions, material appearance, real hand tracking and device timing.
 
 Eye gaze needs a pose source. Hand tracking alone has no vibration output. The grab scene contains missing event receivers in Unity. Some Fresnel shading, particles, bloom and lighting use approximations. Check the build report before relying on those effects.
 

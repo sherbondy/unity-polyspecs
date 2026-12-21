@@ -172,25 +172,39 @@ function polyPhysics(M,S) {
     }
     function destroy(c){
         const n=c.$node;
-        if(!n||n.dead||c.$dead)return;
+        if(!n||n.dead||c.$dead||c.$dying)return;
         if(c.shape){
-            const i=n.shapes.indexOf(c.shape);
-            if(i<0)return;
-            if(!c.shape.d2){
+            const fixture=c.shape;
+            if(!n.shapes?.includes(fixture))return;
+            if(!fixture.d2){
                 const attached=owner(n,false);
                 if(attached)attached.body.massDirty=true;
             }
-            if(c.shape.d2)dropPairs(c.shape);
-            c.$enabled=c.shape.enabled=false;
-            n.shapes.splice(i,1);
+            c.$enabled=fixture.enabled=false;
+            c.$dying=true;
+            clearQueries();
+            dropPairs(fixture);
+            // Exit events can destroy another collider, the GameObject, or
+            // this same component. Recheck membership after the callbacks.
+            if(fixture.d2)detach2D(fixture);
+            const i=n.shapes.indexOf(fixture);
+            if(i>=0)n.shapes.splice(i,1);
             if(n.character===c)n.character=null;
-            if(c.shape.d2&&c.shape.merged)S.composites?.changed(c.shape);
+            if(!n.dead){
+                if(fixture.d2)S.composites?.remove(fixture);
+                if(fixture.data?.$type==='TerrainData')S.terrain.release(fixture);
+                if(fixture.cooked)S.cooking.release(fixture);
+            }
+            c.$dying=false;
         }else if(c.$type==='Rigidbody2D'){
             if(n.joints2D?.some(j=>!j.$dead)||n.effectors2D?.some(f=>f.$type==='ConstantForce2D'&&!f.$dead))return;
+            detach2D(null,n,true);
+            smooth.delete(n);
             delete n.components.Rigidbody2D;
             n.body=null;track(n);
         }else if(c.$type==='Rigidbody'){
             if(n.joints3D?.some(j=>!j.$dead))return;
+            smooth.delete(n);
             delete n.components.Rigidbody;
             n.body=null;track(n);
         }else return;
@@ -199,35 +213,38 @@ function polyPhysics(M,S) {
         if(!n.body&&!n.shapes?.length)S.physical.delete(n);
     }
     function attached(c){return owner(c.$node,!!c.shape.d2)}
-    function attached2D(n){
+    function attached2D(n,findTriggers=true){
         const hits=[];
         for(const node of S.physical)if(node.shapes&&S.active(node)&&owner(node,true)===n)
-            for(const sh of node.shapes)if(sh.d2&&sh.enabled&&!sh.merged)hits.push(sh.component);
+            for(const sh of node.shapes)if(sh.d2&&sh.enabled&&!sh.merged&&(findTriggers||!sh.trigger))hits.push(sh.component);
         if(hits.length>1)hits.sort((a,b)=>(a.shape.attachment??Infinity)-(b.shape.attachment??Infinity));
         return hits;
     }
     const mobile=b=>b.source.kind==='CharacterController'||b.owner&&!(b.d2&&b.owner.body.bodyType===2);
     function invMass(n){return n&&!n.body.kinematic?1/Math.max(.0001,n.body.mass):0}
     function velocity(n){return n?n.body.velocity:v()}
-    let reusable=null;
-    function notify(a,b,phase,normal,relative,point,contacts) {
+    let reusable=null,reusable2D=null;
+    function notify(a,b,phase,normal,relative,point,contacts,enabled=true,sensor=a.source.trigger||b.source.trigger) {
         if(a.d2&&(!captured(a,b)||!((a.source.callbacks??-1)&(1<<b.n.layer))))return;
         const two=a.d2?'2D':'';
         const c=b.source.component;
         const targets=a.owner&&a.owner!==a.n?[a.n,a.owner]:[a.n];
         const target=b.owner||b.n;
-        if(a.source.trigger||b.source.trigger){
-            for(const n of targets)S.hook(n,'OnTrigger'+phase+two,[c]);
+        if(sensor){
+            for(const n of targets)S.hook(n,'OnTrigger'+phase+two,[c],true);
         }else{
             if(!a.d2&&!spatialSettings.invokeCollisionCallbacks)return;
-            const payload=Object.assign(a.d2||!spatialSettings.reuseCollisionCallbacks?{}:(reusable||(reusable={})),{
+            // The two worlds have independent reuse switches and payload types.
+            const buffer=a.d2?(simulation.reuseCollisionCallbacks?(reusable2D||(reusable2D={})):{}):
+                spatialSettings.reuseCollisionCallbacks?(reusable||(reusable={})):{};
+            const payload=Object.assign(buffer,{
                 $type:'Collision'+two,contacts:undefined,impulse:undefined,
                 gameObject:S.component(target,'GameObject'),transform:S.component(target,'Transform'),collider:c,
                 rigidbody:S.component(b.owner,'Rigidbody'+two),relativeVelocity:M.single(a.d2?v2(relative.x,relative.y):relative),
                 contactCount:phase==='Exit'?0:1,normal:M.single(a.d2?v2(normal.x,normal.y):normal),point:M.single(a.d2?v2(point.x,point.y):point)
             });
             if(a.d2){
-                const other={otherCollider:a.source.component,otherRigidbody:S.component(a.owner,'Rigidbody2D'),enabled:1};
+                const other={otherCollider:a.source.component,otherRigidbody:S.component(a.owner,'Rigidbody2D'),enabled:+enabled};
                 Object.assign(payload,other);
                 if(contacts){
                     payload.contactCount=contacts.length;
@@ -239,7 +256,7 @@ function polyPhysics(M,S) {
                 payload.contacts=contacts.map(p=>({...p,thisCollider:a.source.component,otherCollider:c}));
                 payload.impulse=contacts.reduce((sum,p)=>add(sum,p.impulse),v());
             }
-            for(const n of targets)S.hook(n,'OnCollision'+phase+two,[payload]);
+            for(const n of targets)S.hook(n,'OnCollision'+phase+two,[payload],true);
         }
     }
     // A 16-bit index is unsigned. Multiplication preserves the complete
@@ -425,9 +442,9 @@ function polyPhysics(M,S) {
                 if(ia)respond(a.owner,normal,hit.penetration*ia/sum,impulse*ia);
                 if(ib)respond(b.owner,normal,-hit.penetration*ib/sum,-impulse*ib);
             }
+            const incoming=a.d2?scale(rel,-1):rel;
             const key=a.n.instance+'_'+a.source.index+'_'+b.n.instance+'_'+b.source.index;
             if(current[key])return;
-            const incoming=a.d2?scale(rel,-1):rel;
             current[key]={a,b,normal,point:hit.point,relative:incoming};
             const phase=previous[key]?'Stay':'Enter';
             const opposite=scale(normal,-1),outgoing=scale(incoming,-1);
@@ -464,11 +481,25 @@ function polyPhysics(M,S) {
         ignored.delete(c);
         refilter();
     }
+    function detach2D(shape,owner=null,silent=false){
+        // Removal changes all contact queries now, even when the exit
+        // callback has to wait for the current dispatch to finish.
+        if(planar)for(const local of planarWorlds.values())
+            local.world.detach(shape,owner,!silent&&simulation.callbacksOnDisable);
+    }
+    function disableShape(c){
+        if(!c.enabled)return;
+        c.enabled=c.component.$enabled=false;
+        clearQueries();
+        detach2D(c);
+        if(c.merged||c.bodyPaths)S.composites?.changed(c);
+    }
     function deactivate2D(n){
         // Unity keeps IgnoreCollision across simulated and enabled changes,
         // but drops a GameObject's pair exceptions on deactivation.
         if(n.shapes)for(const c of n.shapes)if(c.d2){
             dropPairs(c);
+            detach2D(c);
             c.filterGeneration=(c.filterGeneration||0)+1;
         }
     }
@@ -580,7 +611,7 @@ function polyPhysics(M,S) {
         for(const world of spatialWorlds.values())world.retire(model);
     }
     const simulation={simulationLayers:-1,simulationMode:0,velocityIterations:8,positionIterations:3,
-        callbacksOnDisable:true,useSubStepping:false,useSubStepContacts:false,minSubStepFPS:30,maxSubStepCount:4,
+        callbacksOnDisable:true,contactThreshold:0,reuseCollisionCallbacks:false,useSubStepping:false,useSubStepContacts:false,minSubStepFPS:30,maxSubStepCount:4,
         maxLinearCorrection:.2,maxAngularCorrection:8,defaultContactOffset:S.doc.skin2D??.01,
         bounceThreshold:1,baumgarteScale:.2,baumgarteTOIScale:.75,maxTranslation:100,maxRotation:360,
         timeToSleep:.5,linearSleepTolerance:.01,angularSleepTolerance:2,...S.doc.world2D,subStepCount:0,subStepLostTime:0};
@@ -588,8 +619,8 @@ function polyPhysics(M,S) {
         let local=planarWorlds.get(key);
         if(!local){
             const settings=key?{...simulation,subStepCount:0,subStepLostTime:0}:simulation;
-            const world=S.doc.world2D?polyWorld2D(M,S,{...scope(key),owner,allowed,notify,layers2D,ignored,combineMaterial,simulation:settings},steps):null;
-            local={world,settings,passive:Object.create(null)};
+            const world=S.doc.world2D?polyWorld2D(M,S,{...scope(key),owner,allowed,notify,candidates,layers2D,ignored,combineMaterial,simulation:settings},steps):null;
+            local={world,settings};
             planarWorlds.set(key,local);
         }
         return local;
@@ -618,8 +649,6 @@ function polyPhysics(M,S) {
             Object.assign(settings,simulation,{subStepCount,subStepLostTime});
         }
         busy=true;
-        const current=Object.create(null),before=previous;
-        previous=local.passive;
         try{
             let count=1,elapsed=dt;
             if(simulation.useSubStepping&&simulation.simulationMode!==0){
@@ -633,16 +662,8 @@ function polyPhysics(M,S) {
             settings.subStepCount=count;
             settings.subStepLostTime=Math.max(0,dt-elapsed);
             sync(true,true,key);
-            const kinematics=local.world.step(elapsed,layers,settings);
-            // Box2D omits pairs with no dynamic body. Unity also sends
-            // kinematic sensor events and optional full kinematic contacts.
-            if(kinematics){
-                solve(current,kinematics,true);
-                solve(current,kinematics,false);
-            }
-            separated(current);
-            local.passive=current;
-        }finally{previous=before;busy=false}
+            local.world.step(elapsed,layers,settings);
+        }finally{busy=false}
         return 1;
     }
     // Physics and Rigidbody APIs always use the authoritative pose. After
@@ -1071,8 +1092,9 @@ function polyPhysics(M,S) {
     function pairs2D(){
         if(!planar)return Object.values(previous).filter(p=>p.a.d2);
         const local=planarSolver(queryKey);
-        return [...local.world.pairs(),...Object.values(local.passive)].filter(p=>domain(p.a.n,true)===queryKey&&domain(p.b.n,true)===queryKey);
+        const live=c=>domain(c.n,true)===queryKey;
+        return [...local.world.pairs()].filter(p=>live(p.a)&&live(p.b));
     }
-    return {indexed,subset,layerPair,moved,domain,query,spatial,substeps,release,close,retire,prune,clearQueries,endRead,interpolate,pose,assign,sync,prime,publish,moments,angular,constrain,world3D,wheels,joints3D,destroy,track,present,smooth,prepare,local,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,deactivate2D,retireActor,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,replaceScene,get planar(){return planar},owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
+    return {indexed,subset,layerPair,moved,domain,query,spatial,substeps,release,close,retire,prune,clearQueries,endRead,interpolate,pose,assign,sync,prime,publish,moments,angular,constrain,world3D,wheels,joints3D,destroy,track,present,smooth,prepare,local,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,disableShape,detach2D,deactivate2D,retireActor,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,replaceScene,get planar(){return planar},owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
         clearance:G.clearance,capsule:G.build};
 }

@@ -4,7 +4,7 @@
 function polyWorld2D(M,S,api,steps={native:0,script:0}){
     const B=polyBox2D,{v,v2,rad,deg,euler,clamp}=M;
     const cfg=api.simulation,world=B.b2World.Create(S.gravity2);
-    const ground=world.CreateBody(),bodies=new Map();
+    const ground=world.CreateBody(),bodies=new Map(),owners=new WeakMap();
     function motion(body){
         body.polyTranslation=cfg.maxTranslation??100;
         body.polyRotation=(cfg.maxRotation??360)*rad;
@@ -90,6 +90,26 @@ function polyWorld2D(M,S,api,steps={native:0,script:0}){
             incoming.set(contact,data);
         }
         contact.GetWorldManifold(data.ws);
+        // A disabled shallow CCD contact still participates in 2D callback
+        // lifetime. Preserve the manifold for collision and contact readers.
+        data.shallow=false;
+        if(cfg.contactThreshold>0&&contact.IsEnabled()){
+            // Unity 6.7 projects the depth onto the direction of motion
+            // against a static surface. Resting, separating and glancing
+            // contacts cannot be classified by penetration depth alone.
+            const A=fa.GetBody(),Bdy=fb.GetBody(),fixed=B.b2BodyType.b2_staticBody;
+            const moving=A.GetType()===fixed?Bdy:Bdy.GetType()===fixed?A:null;
+            if(moving?.IsBullet()){
+                const u=moving.GetLinearVelocity(),n=data.ws.normal;
+                const length=Math.sqrt(u.x*u.x+u.y*u.y);
+                if(length>=1.1920928955078125e-7){
+                    const depth=(u.x*n.x+u.y*n.y)*(moving===A?1:-1)*cfg.contactThreshold/length;
+                    const count=contact.GetManifold().pointCount,gaps=data.ws.separations;
+                    data.shallow=count>0&&depth>0&&gaps[0]>-depth&&(count===1||gaps[1]>-depth);
+                    if(data.shallow)contact.SetEnabled(false);
+                }
+            }
+        }
         // The same contact may run both the ordinary and a continuous
         // solve this tick. Sum impulses by feature, even if clipping has
         // reordered the pair or replaced one of the points.
@@ -217,10 +237,11 @@ function polyWorld2D(M,S,api,steps={native:0,script:0}){
             make(capsule(local(b.a),local(b.b),b.r));
         }else box(center,b.half.x,b.half.y,Math.atan2(b.axis[0].y,b.axis[0].x)-body.GetAngle());
     }
-    function clear(r,slot){
-        if(fast){r.rebuildPlanar=true;fast.forget(slot)}
+    function clear(r,slot,removed=false){
+        if(fast){r.rebuildPlanar=true;fast.forget(slot,removed)}
         for(const f of slot.fixtures)r.body.DestroyFixture(f);
         r.fixtureCount-=slot.fixtures.length;r.dirty=true;
+        if(owners.get(slot.shape.source)===r)owners.delete(slot.shape.source);
         r.slots.delete(slot.shape.source);
     }
     function syncShape(r,b){
@@ -269,6 +290,7 @@ function polyWorld2D(M,S,api,steps={native:0,script:0}){
             slot.send=c.send;slot.receive=c.receive;
             slot.frictionCombine=c.frictionCombine;slot.bounceCombine=c.bounceCombine;
         }
+        owners.set(c,r);
         r.slots.set(c,slot);
         if(fast)r.rebuildPlanar=true;
         if(!r.fixtureCount)r.proxySeq=++proxySeq;
@@ -409,69 +431,172 @@ function polyWorld2D(M,S,api,steps={native:0,script:0}){
         if(n.character)r.pose=S.world(n);
     }
     const neg=p=>v(-p.x,-p.y);
-    function events(dt){
-        const current=new Map();
-        for(let c=world.GetContactList();c;c=c.GetNext()){
-            if(!c.IsEnabled())continue;
-            const fa=c.GetFixtureA(),fb=c.GetFixtureB(),sensor=fa.IsSensor()||fb.IsSensor();
-            // Unity evaluates triggers at the integrated pose. Box2D's
-            // touching flag still describes the beginning of this step.
-            // Reuse its filtered broad phase, including newly adjacent pairs.
-            if(sensor?!B.b2TestOverlap(fa.GetShape(),c.GetChildIndexA(),fb.GetShape(),c.GetChildIndexB(),
-                fa.GetBody().GetTransform(),fb.GetBody().GetTransform()):!c.IsTouching())continue;
-            const left=pair(fa),right=pair(fb);
-            const swapped=left.n.instance>right.n.instance;
-            const a=swapped?right:left,b=swapped?left:right;
-            const key=a.n.instance+'_'+a.source.index+'_'+b.n.instance+'_'+b.source.index;
-            const data=incoming.get(c);
-            let pairInfo=current.get(key);
-            if(!pairInfo){
-                const vel=data?.velocity[0]||v();
-                pairInfo={a,b,normal:v(),point:v(),relative:swapped?neg(vel):v(vel.x,vel.y),contacts:[]};
-                current.set(key,pairInfo);
-            }
-            if(sensor)continue;
-            const manifold=c.GetManifold(),ws=new B.b2WorldManifold();
-            c.GetWorldManifold(ws);
-            const normal=swapped?v(ws.normal.x,ws.normal.y):neg(ws.normal);
-            for(let i=0;i<manifold.pointCount&&pairInfo.contacts.length<64;i++){
-                const saved=data?.ws||ws,pt=saved.points[i],local=manifold.points[i];
-                const point=v2(pt.x,pt.y);
-                if(!pairInfo.contacts.length){
-                    pairInfo.normal=normal;pairInfo.point=point;
-                    if(fields)pairInfo.solvedPoint=v2(ws.points[i].x,ws.points[i].y);
-                }
-                const speed=data?.velocity[i]||v2();
-                pairInfo.contacts.push({point,normal:v2(normal.x,normal.y),separation:saved.separations[i],
-                    relativeVelocity:swapped?v2(-speed.x,-speed.y):v2(speed.x,speed.y),
-                    friction:c.GetFriction(),bounciness:c.GetRestitution(),
-                    normalImpulse:data?.normal[i]??local.normalImpulse,tangentImpulse:data?.tangent[i]??local.tangentImpulse});
-            }
+    function append(current,c,fa,fb){
+        const enabled=c.IsEnabled();
+        const left=pair(fa),right=pair(fb);
+        const swapped=left.n.instance>right.n.instance;
+        const a=swapped?right:left,b=swapped?left:right;
+        const key=a.n.instance+'_'+a.source.index+'_'+b.n.instance+'_'+b.source.index;
+        const data=incoming.get(c);
+        let pairInfo=current.get(key);
+        if(!pairInfo){
+            const vel=data?.velocity[0]||v();
+            pairInfo={a,b,enabled,sensor:false,normal:v(),point:v(),relative:swapped?neg(vel):v(vel.x,vel.y),contacts:[]};
+            current.set(key,pairInfo);
         }
-        dispatch(current,dt);
+        if(enabled)pairInfo.enabled=true;
+        const manifold=c.GetManifold(),ws=new B.b2WorldManifold();
+        c.GetWorldManifold(ws);
+        const normal=swapped?v(ws.normal.x,ws.normal.y):neg(ws.normal);
+        for(let i=0;i<manifold.pointCount&&pairInfo.contacts.length<64;i++){
+            const saved=data?.ws||ws,pt=saved.points[i],local=manifold.points[i];
+            const point=v2(pt.x,pt.y);
+            if(!pairInfo.contacts.length){
+                pairInfo.normal=normal;pairInfo.point=point;
+                if(fields)pairInfo.solvedPoint=v2(ws.points[i].x,ws.points[i].y);
+            }
+            const speed=data?.velocity[i]||v2();
+            pairInfo.contacts.push({point,enabled:+enabled,normal:v2(normal.x,normal.y),separation:saved.separations[i],
+                relativeVelocity:swapped?v2(-speed.x,-speed.y):v2(speed.x,speed.y),
+                friction:c.GetFriction(),bounciness:c.GetRestitution(),
+                normalImpulse:enabled?(data?.normal[i]??local.normalImpulse):0,tangentImpulse:enabled?(data?.tangent[i]??local.tangentImpulse):0});
+        }
     }
-    function dispatch(current,dt){
-        function unobserved(c){
-            const n=c.n,parent=c.owner;
-            return !n.scripts.length&&!n.triggers&&!n.element&&(!parent||parent===n||
-                !parent.scripts.length&&!parent.triggers&&!parent.element);
+    // Box2D leaves pairs without a dynamic body out of its contact graph.
+    // Test real fixtures at the same poses as the solver. A visual bounds
+    // check misses skin contacts, rotated edges and the final trigger pose.
+    // The native solver mirrors its body transforms on these same fixtures.
+    const scratch=new B.b2AABB();
+    let factory=null;
+    function region(slot){
+        const fixtures=slot.fixtures,xf=fixtures[0].GetBody().GetTransform();
+        const {p,q}=xf;
+        let box=slot.region;
+        if(box&&box.x===p.x&&box.y===p.y&&box.c===q.c&&box.s===q.s)return box;
+        if(!box)slot.region=box={slot,source:slot.shape.source,owner:slot.shape.owner,min:v(),max:v()};
+        box.x=p.x;box.y=p.y;box.c=q.c;box.s=q.s;
+        const lo=box.min,hi=box.max;
+        lo.x=lo.y=Infinity;hi.x=hi.y=-Infinity;
+        for(const f of fixtures){
+            f.GetShape().ComputeAABB(scratch,xf,0);
+            lo.x=Math.min(lo.x,scratch.lowerBound.x);lo.y=Math.min(lo.y,scratch.lowerBound.y);
+            hi.x=Math.max(hi.x,scratch.upperBound.x);hi.y=Math.max(hi.y,scratch.upperBound.y);
         }
-        function deliver(p,phase){
-            const {a,b,normal,point}=p;
-            if(unobserved(a)&&unobserved(b))return;
-            if(a.n.dead||b.n.dead)return;
-            if(phase==='Exit'&&!cfg.callbacksOnDisable&&(!a.source.enabled||!b.source.enabled||
-                !S.active(a.n)||!S.active(b.n)||a.owner?.body.simulated===false||b.owner?.body.simulated===false))return;
-            const hits=phase==='Exit'?[]:p.contacts,rel=phase==='Exit'?v():p.relative;
-            api.notify(a,b,phase,normal,rel,point,hits);
-            const other=hits.map(h=>({...h,normal:v2(-h.normal.x,-h.normal.y),
-                relativeVelocity:v2(-h.relativeVelocity.x,-h.relativeVelocity.y)}));
-            api.notify(b,a,phase,neg(normal),neg(rel),point,other);
+        // TestOverlap accepts two touching support points within 10 epsilon.
+        lo.x-=1.2e-6;lo.y-=1.2e-6;hi.x+=1.2e-6;hi.y+=1.2e-6;
+        return box;
+    }
+    function passive(shapes,solids,sensors){
+        const boxes=[];
+        for(const b of shapes){
+            const slot=owners.get(b.source)?.slots.get(b.source);
+            if(slot?.fixtures.length)boxes.push(region(slot));
         }
+        api.candidates(boxes,({slot:left},{slot:right})=>{
+            const a=left.shape,b=right.shape,sensor=a.source.trigger||b.source.trigger;
+            if(!sensor&&(!solids||!a.owner?.body.fullKinematic&&!b.owner?.body.fullKinematic))return;
+            if(!api.allowed(a,b))return;
+            for(const fa of left.fixtures)for(const fb of right.fixtures){
+                const xa=fa.GetBody().GetTransform(),xb=fb.GetBody().GetTransform();
+                if(sensor){
+                    if(!B.b2TestOverlap(fa.GetShape(),0,fb.GetShape(),0,xa,xb))continue;
+                    addSensor(sensors,a,b);
+                    return;
+                }
+                if(!factory)factory=new B.b2ContactFactory();
+                const c=factory.Create(fa,0,fb,0);
+                if(!c)continue;
+                // No island, mass change or response. Use the same contact
+                // material, incoming velocity and manifold representation.
+                const A=c.GetFixtureA(),D=c.GetFixtureB(),m=c.GetManifold();
+                const x=A.GetBody().GetTransform(),y=D.GetBody().GetTransform();
+                const first=A.GetShape(),second=D.GetShape(),custom=first.polyContact||second.polyContact;
+                if(custom)custom(m,first,x,second,y);
+                else c.Evaluate(m,x,y);
+                if(m.pointCount){
+                    listener.BeginContact(c);
+                    listener.PreSolve(c);
+                    if(c.IsEnabled()||incoming.get(c)?.shallow)append(solids,c,A,D);
+                }
+                factory.Destroy(c);
+            }
+        });
+    }
+    function addSensor(target,a,b){
+        if(a.n.instance>b.n.instance){const swap=a;a=b;b=swap}
+        const key=a.n.instance+'_'+a.source.index+'_'+b.n.instance+'_'+b.source.index;
+        if(!target.has(key))target.set(key,{a,b,enabled:true,sensor:true,normal:v(),point:v(),relative:v(),contacts:[]});
+    }
+    function events(current,started){
+        for(let c=world.GetContactList();c;c=c.GetNext()){
+            if(!c.IsEnabled()&&!incoming.get(c)?.shallow)continue;
+            const fa=c.GetFixtureA(),fb=c.GetFixtureB();
+            if(fa.IsSensor()||fb.IsSensor()){
+                const end=B.b2TestOverlap(fa.GetShape(),c.GetChildIndexA(),fb.GetShape(),c.GetChildIndexB(),
+                    fa.GetBody().GetTransform(),fb.GetBody().GetTransform());
+                if(end)addSensor(current,pair(fa),pair(fb));
+                else if(c.IsTouching())addSensor(started,pair(fa),pair(fb));
+            }else if(c.IsTouching())append(current,c,fa,fb);
+        }
+    }
+    function unobserved(c){
+        const n=c.n,parent=c.owner;
+        return !n.scripts.length&&!n.triggers&&!n.element&&(!parent||parent===n||
+            !parent.scripts.length&&!parent.triggers&&!parent.element);
+    }
+    function deliver(p,phase){
+        const {a,b,normal,point}=p;
+        if(a.n.dead||b.n.dead||unobserved(a)&&unobserved(b))return;
+        const hits=phase==='Exit'?[]:p.contacts,rel=phase==='Exit'?v():p.relative;
+        const sensor=p.sensor;
+        const other=hits.map(h=>({...h,normal:v2(-h.normal.x,-h.normal.y),
+            relativeVelocity:v2(-h.relativeVelocity.x,-h.relativeVelocity.y)}));
+        // Keep the pair identity independent of which receiver runs first.
+        api.notify(b,a,phase,neg(normal),neg(rel),point,other,p.enabled,sensor);
+        api.notify(a,b,phase,normal,rel,point,hits,p.enabled,sensor);
+    }
+    // Unity updates contact queries immediately on disable. A change from
+    // inside Enter/Stay must finish notifying both receivers before Exit
+    // can reuse their Collision2D. Exit handlers can retire more pairs.
+    let delivering=false;
+    const exits=[];
+    function flush(){
+        if(delivering||!exits.length)return;
+        delivering=true;
+        try{for(let i=0;i<exits.length;i++)deliver(exits[i],'Exit')}
+        finally{exits.length=0;delivering=false}
+    }
+    function detach(shape,owner,notify){
+        if(pending)pairs();
+        // Drop the old proxy in component removal order, even if a pool
+        // re-enables it before the next tick. Notifications run after Step
+        // and hold snapshots, so the solver is unlocked here.
+        const r=shape?owners.get(shape):bodies.get(owner);
+        if(r){
+            if(shape)clear(r,r.slots.get(shape),true);
+            else for(const slot of r.slots.values())clear(r,slot,true);
+        }
+        for(const [key,p] of previous){
+            if(shape?p.a.source!==shape&&p.b.source!==shape:p.a.owner!==owner&&p.b.owner!==owner)continue;
+            previous.delete(key);
+            if(notify)exits.push(p);
+        }
+        flush();
+    }
+    function dispatch(current,dt,started){
         if(fields)fields.finish(current,dt);
         const prior=previous;previous=current;
-        for(const [key,p] of current)deliver(p,prior.has(key)?'Stay':'Enter');
-        for(const [key,p] of prior)if(!current.has(key))deliver(p,'Exit');
+        for(const [key,p] of prior)if(!current.has(key))exits.push(p);
+        delivering=true;
+        try{
+            // A new trigger can start in overlap and leave on its first
+            // step. Publish both transitions without retaining a stale pair.
+            if(started)for(const [key,p] of started)if(!prior.has(key)&&!current.has(key)){
+                deliver(p,'Enter');exits.push(p);
+            }
+            for(const [key,p] of current)deliver(p,prior.has(key)?'Stay':'Enter');
+        }
+        finally{delivering=false;flush()}
     }
     // A fixture is expressed in body space. Its world bounds change on
     // every solver step but the fixture itself moves with the actor. Reuse
@@ -535,7 +660,10 @@ function polyWorld2D(M,S,api,steps={native:0,script:0}){
         // constraints automatically and scene components may return later.
         joints.prepare(bodies);
         for(const r of stale){
-            if(fast)for(const slot of r.slots.values())fast.forget(slot);
+            for(const slot of r.slots.values()){
+                if(owners.get(slot.shape.source)===r)owners.delete(slot.shape.source);
+                if(fast)fast.forget(slot);
+            }
             world.DestroyBody(r.body);
         }
         iterations.velocityIterations=clamp(settings.velocityIterations|0,1,128);
@@ -549,13 +677,16 @@ function polyWorld2D(M,S,api,steps={native:0,script:0}){
         iterations.sleepTime=settings.timeToSleep;
         syncFilters();
         if(fields)fields.prepare();
+        const solids=kinematicShapes?new Map():null;
+        const started=sensors?new Map():null;
+        if(kinematicShapes)passive(kinematicShapes,solids,started);
         const count=settings.subStepCount;
         // A force acts for the entire simulation call, not just its first
         // substep. A MovePosition target uses that same total duration.
         world.SetAutoClearForces(false);
         try{
             if(fast){
-                const reason=fast.solve(dt,settings,iterations);
+                const reason=fast.solve(dt,settings,iterations,sensors);
                 if(reason)disable(reason);
             }
             if(!fast)for(let i=0;i<count;i++){
@@ -566,13 +697,19 @@ function polyWorld2D(M,S,api,steps={native:0,script:0}){
         }finally{world.ClearForces()}
         for(const [n,r] of bodies)read(r,planar(n));
         api.remember(true,bodies);
-        if(fast&&deferred){
+        if(fast&&deferred&&!kinematicShapes){
             pending=true;
             if(previous.size)previous=new Map();
-        }else if(fast)dispatch(fast.collect(),dt);
-        else events(dt);
+        }else{
+            const current=fast?fast.collect(started):new Map();
+            if(!fast)events(current,started);
+            if(kinematicShapes){
+                for(const [key,p] of solids)current.set(key,p);
+                passive(kinematicShapes,null,current);
+            }
+            dispatch(current,dt,started);
+        }
         joints.finish(dt);
-        return kinematicShapes;
     }
-    return {refilter,step,joints,fields,pairs,steps};
+    return {refilter,step,joints,fields,pairs,detach,steps};
 }

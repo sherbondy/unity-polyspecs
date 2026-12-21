@@ -1,16 +1,19 @@
 // Read alpha from the CPU base mip. Merge identical runs on adjacent
 // scanlines and triangulate exactly once per rectangle. Shared boundaries
 // disappear from the physics outline, including holes and disjoint islands.
-function polySpriteOutline(S,texture,r,extrude,wantPhysics,cutoff=1){
+function polySpriteOutline(S,texture,r,extrude,wantPhysics,cutoff=1,sample=null,strict=false){
     const [x,y,w,h]=r,W=texture.sourceWidth??texture.width,H=texture.sourceHeight??texture.height;
     const full=()=>({rects:[[0,0,w,h]],paths:wantPhysics?[[0,0,0,h,w,h,w,0]]:[]});
     if(!w||!h)return {rects:full().rects,paths:[]};
-    if(!S.pixels?.readable(texture)||!r.every(Number.isInteger)||x<0||y<0||x+w>W||y+h>H)return full();
+    if(!sample&&!S.pixels?.readable(texture)||!r.every(Number.isInteger)||x<0||y<0||x+w>W||y+h>H){
+        if(strict)throw S.exception('Sprite collision requires a pixel-aligned rect within its texture');
+        return full();
+    }
     // Decode only the selected region. Scanning a packed icon must not
     // allocate or transcode an entire 4K atlas.
-    const pixel=S.pixels.prepare(texture),base=pixel.levels[0],{data,format}=pixel;
-    const alpha=i=>format===4||format===14?data[base.offset+4*i+3]:format===5?data[base.offset+4*i]:
-        format===1?data[base.offset+i]:S.pixels.fmt.q8(S.pixels.fmt.read(pixel,base,i).a);
+    const pixel=sample?null:S.pixels.prepare(texture),base=pixel?.levels[0],{data,format}=pixel||{};
+    const alpha=sample||(i=>format===4||format===14?data[base.offset+4*i+3]:format===5?data[base.offset+4*i]:
+        format===1?data[base.offset+i]:S.pixels.fmt.q8(S.pixels.fmt.read(pixel,base,i).a));
     let faint=false;
     const rects=[];
     // A difference array dilates runs without a second copy of the texture.
@@ -40,7 +43,10 @@ function polySpriteOutline(S,texture,r,extrude,wantPhysics,cutoff=1){
             let rect=old.get(key);
             if(rect)rect[3]=j+1;
             else{
-                if(rects.length>=16383)return full();
+                if(rects.length>=16383){
+                    if(strict)throw S.exception('Sprite silhouette exceeds 16383 scan rectangles');
+                    return full();
+                }
                 rect=[left,j,i,j+1];rects.push(rect);
             }
             row.set(key,rect);
@@ -178,6 +184,104 @@ function polySpriteAssets(M,S){
     }
     function local(s,p){
         return p.map((x,i)=>f((x-s.pivot[i&1])/s.ppu));
+    }
+    function simplifyMask(p,tolerance){
+        // Split a closed path at its farthest point, then simplify each
+        // chain separately. Keep winding and discard no complete island.
+        const n=p.length/2;
+        if(n<=4||tolerance<=0)return p;
+        const x=i=>p[i%n*2],y=i=>p[i%n*2+1];
+        let far=0,peak=0;
+        for(let i=1;i<n;i++){
+            const d=(x(i)-x(0))**2+(y(i)-y(0))**2;
+            if(d>peak){peak=d;far=i}
+        }
+        if(!far)return p;
+        const stack=[0,far,far,n],keep=new Uint8Array(n);
+        keep[0]=keep[far]=1;
+        let visits=0;
+        while(stack.length){
+            const b=stack.pop(),a=stack.pop(),u=x(a),v=y(a),dx=x(b)-u,dy=y(b)-v;
+            const scale=dx*dx+dy*dy;
+            let index=0,best=tolerance*tolerance;
+            for(let j=a+1;j<b;j++){
+                if(++visits>1000000)return p;
+                const h=x(j)-u,k=y(j)-v;
+                const t=scale?Math.max(0,Math.min(1,(dx*h+dy*k)/scale)):0;
+                const d=(h-t*dx)**2+(k-t*dy)**2;
+                if(d>best){index=j;best=d}
+            }
+            if(index){keep[index]=1;stack.push(a,index,index,b)}
+        }
+        const out=[];
+        for(let i=0;i<n;i++)if(keep[i])out.push(x(i),y(i));
+        return out.length>=6?out:p;
+    }
+    function colliderPaths(s,detail=.25,tolerance=200,holes=true,useOutlines=true){
+        required(valid(s),'Sprite');
+        if(useOutlines&&s.outlines?.length)return s.outlines.map(p=>p.slice());
+        const tex=required(valid(texture(s.texture)),'Sprite texture');
+        if(!Number.isFinite(detail))fail('Invalid sprite detail');
+        let sample,source=tex;
+        const alpha=tex.spriteAlpha;
+        if(alpha&&!tex.data){
+            source={sourceWidth:alpha.width,sourceHeight:alpha.height};
+            if(alpha.block){
+                const block=S.doc.pixelBlocks?.[alpha.block];
+                if(!block)fail('Missing sprite alpha block');
+                let bytes=new Uint8Array(S.adapter.bytes(block));
+                const n=alpha.width*alpha.height;
+                if(bytes.length!==n)bytes=polyInflate(bytes,n);
+                sample=i=>bytes[i];
+            }else sample=()=>alpha.fill;
+        }else if(!S.pixels?.readable(tex)){
+            fail('Sprite outline generation requires an exported alpha mask or readable pixels','UnityException');
+        }
+        const cutoff=Math.max(1,Math.min(255,tolerance+1));
+        const outline=polySpriteOutline(S,source,s.rect,0,true,cutoff,sample,true);
+        const paths=[],error=(1-Math.min(1,Math.max(0,detail)))*Math.min(2,Math.max(s.rect[2],s.rect[3])/48);
+        function area(path){
+            let sum=0;
+            for(let j=0,k=path.length-2;j<path.length;k=j,j+=2)
+                sum+=path[k]*path[j+1]-path[k+1]*path[j];
+            return sum;
+        }
+        function contains(path,x,y){
+            let inside=false;
+            for(let j=0,k=path.length-2;j<path.length;k=j,j+=2){
+                const a=path[k+1],b=path[j+1];
+                if((a>y)!==(b>y)&&x<path[k]+(y-a)/(b-a)*(path[j]-path[k]))inside=!inside;
+            }
+            return inside;
+        }
+        function append(contour){
+            const path=simplifyMask(contour,error),p=[];
+            for(let j=path.length-2;j>=0;j-=2)p.push(path[j],path[j+1]);
+            paths.push(local(s,p));
+        }
+        const inner=[];
+        for(const contour of outline.paths){
+            if(area(contour)<0)append(contour);
+            else if(holes)inner.push(contour);
+        }
+        // Unity's inner silhouette follows the inside of the transparent
+        // border pixels. Dilate opaque runs one texel, and keep only holes
+        // that were already enclosed. Closing a narrow gap must not cut a
+        // new, spurious island out of the polygon.
+        if(inner.length){
+            const inset=polySpriteOutline(S,source,s.rect,1,true,cutoff,sample,true);
+            for(const path of inset.paths){
+                if(area(path)<=0)continue;
+                let left=Infinity,right=-Infinity,low=Infinity,high=-Infinity;
+                for(let i=0;i<path.length;i+=2){
+                    left=Math.min(left,path[i]);right=Math.max(right,path[i]);
+                    low=Math.min(low,path[i+1]);high=Math.max(high,path[i+1]);
+                }
+                if(right-left<2||high-low<2)continue;
+                if(inner.some(p=>contains(p,path[0],path[1])))append(path);
+            }
+        }
+        return paths;
     }
     function geometry(s){
         const def=meshes[s.mesh];
@@ -409,7 +513,9 @@ function polySpriteAssets(M,S){
                     // and span reads return pivot-relative sprite units.
                     return local(s,flatten(row));
                 });
-                s.outlines=paths;return;
+                s.outlines=paths;
+                delete s.collision;delete s.collisionDelaunay;
+                return;
             }
             case 'GetSecondaryTextureCount':return s.secondary?.length||0;
             case 'GetSecondaryTextures':return copy(a,s.secondary||[],([name,id])=>({
@@ -436,5 +542,5 @@ function polySpriteAssets(M,S){
             default:throw S.exception('Unknown sprite operation '+name);
         }
     }
-    return {call,clone,dispose,observe,change,secondary,geometry,install,users};
+    return {call,clone,dispose,observe,change,secondary,geometry,install,users,colliderPaths};
 }

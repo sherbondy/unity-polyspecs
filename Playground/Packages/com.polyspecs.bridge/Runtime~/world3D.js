@@ -445,7 +445,11 @@ function polyWorld3D(M,S,api) {
         // PhysX supplies found/lost pairs for triggers. Synthesize one
         // Unity OnTriggerStay every overlapping step, including sleeping pairs.
         for(const [key,value] of pairs){
-            if(!byId.has(value.a.id)||!byId.has(value.b.id)||lost.has(key)){
+            // In Unity, removing a 3D shape or disabling its owner retires
+            // this pair silently. A separation between two live shapes
+            // still delivers Exit, including when the solver puts one to sleep.
+            if(!byId.has(value.a.id)||!byId.has(value.b.id))pairs.delete(key);
+            else if(lost.has(key)){
                 report(value,'Exit');pairs.delete(key);
             }else if(value.trigger&&!changed.has(key))report(value,'Stay');
         }

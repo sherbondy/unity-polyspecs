@@ -87,6 +87,8 @@ To spawn a prefab or read bundled files, [load local assets](Manual/LocalAssets.
 
 ## Check compatibility
 
+[Compare Unity’s tilemap games and design patterns](Manual/Projects.md#compare-a-game-input). Follow a moving ball through a changing map and try undo, redo and reset. The [recordings](https://polyspecs.dev/projects/#compare-a-game-input) pair the same inputs in Unity and Lens Studio.
+
 For a short check with an existing game, [try Gem Hunter Match](Manual/Projects.md#gem-hunter-match). Compare the board, remaining moves and goal counters before and after a swipe. The [Arcade projects](Manual/Arcade.md) include their own assets and are ready to open in Unity.
 
 [Analyze a complete 3D project](Manual/Projects.md#test-a-large-3d-project) to check scripts and assets across scene transitions. [Choose extra source packages](Manual/Packages.md#choose-additional-source-packages) when you need the player code from packages such as Cinemachine and Splines.

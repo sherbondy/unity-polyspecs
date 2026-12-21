@@ -365,7 +365,7 @@ function polyCameras(M,S){
     const fields={orthographic:'ortho',orthographicSize:'size',fieldOfView:'fov',nearClipPlane:'near',
         farClipPlane:'far',backgroundColor:'clear',targetTexture:'target',cullingMask:'mask',
         transparencySortMode:'sortMode',transparencySortAxis:'sortAxis',usePhysicalProperties:'physical'};
-    const defaults={cameraType:1,targetDisplay:0,depth:0,allowHDR:true,allowMSAA:true,allowDynamicResolution:false,
+    const defaults={cameraType:1,forceIntoRenderTexture:false,targetDisplay:0,depth:0,allowHDR:true,allowMSAA:true,allowDynamicResolution:false,
         opaqueSortMode:0,renderingPath:-1,eventMask:-1,useOcclusionCulling:true,layerCullSpherical:false,
         stereoTargetEye:3,stereoSeparation:.022,stereoConvergence:10,stereoEnabled:false,depthTextureMode:0,
         sortMode:0,sortAxis:[0,0,1],focalLength:50,sensorSize:[36,24],lensShift:[0,0],gateFit:2,
@@ -422,6 +422,17 @@ function polyCameras(M,S){
         l.rect=[.5*(1-cw),.5*(1-ch),cw,ch];p.owns=true;
         if(!p.cine)l.size=p.orthographicSize;
         adjust(l);
+    }
+    // Snap the sprite pivot in world space, then return an offset for
+    // its render child. Physics, nested children and C# transforms stay exact.
+    function spriteOffset(n,camera){
+        const p=camera?.pixel;
+        const spacing=p?.owns&&p.gridSnapping===1?p.units:camera?.pixelSnapSpacing??S.pixelSnapSpacing;
+        if(!(spacing>0)||!Number.isFinite(spacing))return null;
+        const w=S.unityWorld(n).p;
+        const point=snap(w,spacing);
+        const delta=v(point.x-w.x,point.y-w.y,0);
+        return S.unityProject(n,delta,true,true);
     }
     function gridCall(n,name,a){
         const p=n.pixel,field=name.slice(4);
@@ -790,5 +801,5 @@ function polyCameras(M,S){
         if(name.startsWith('get_'))return x[name.slice(4)]||0;
         x[name.slice(4)]=args[0];
     }
-    return {grid,attachGrid,gridCall,call,init,all,adjust,invalidate,enabled,xr,scaleCall,scales,obscurance,prepareViews,extension,additional,automatic,hydrate,snapshot,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels,screenPlane,screenCamera,cameraAt,screenRay,screenViews,isOverlay,separateOverlay};
+    return {grid,attachGrid,gridCall,spriteOffset,call,init,all,adjust,invalidate,enabled,xr,scaleCall,scales,obscurance,prepareViews,extension,additional,automatic,hydrate,snapshot,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels,screenPlane,screenCamera,cameraAt,screenRay,screenViews,isOverlay,separateOverlay};
 }

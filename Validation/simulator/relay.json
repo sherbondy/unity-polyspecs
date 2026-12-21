@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.relay",
-  "packageSha256": "47701c6bfc6472bc3a16b6ad709742334fbfb2f781d57b59da5b8095ac5ee3c2",
-  "scriptSha256": "7d1204c4321df2b593abac105326a4af5431dcf3e84ca624bf77d0e06c56087c",
-  "packageBytes": 4600270,
+  "packageSha256": "b2edc6ffb68c8ff63179a7988bdee40447e234bd34e3f5cdc0da8c9713bf44cb",
+  "scriptSha256": "73b0f53d854309d6bbbee1797c9902f3c5cca8583f19fc6df7505607ce2e967b",
+  "packageBytes": 4638146,
   "signatureVerified": true,
   "meshCount": 24,
   "triangles": 3731,
@@ -56,14 +56,14 @@
     "Views | 20 levels, 69 camera samples PASS"
   ],
   "usage": {
-    "id": "0f17c479793fdb2b953acc8b15f8f8ee2a494eb54964ff2ed65a30aec8eb59f4",
+    "id": "3370b0211a843b0efcaf9b18d861d497583b0996901e6e6ccdfdce4536a5a1dc",
     "slots": 1571,
     "methods": 1562,
-    "bits": "v///////8/7/wf///////78e9f7////////n//////v//+d//////////+/f/////z////n///+3//bjH7f/Evxf/P///3////v/un/x+3///c/t+f//H33ShP///4BhfP//3X8BTjfafgAATcH//0MAsAD/+7+d+tD+7//xDwAugf+HD2H//38BwDdOxP2XBf7/////f2Z4zcHp4zeA49///////29d8PD/+/kIvMfvB3z8PyBAJyDnVgAAYAAAAAAAAPj////f////vv8fIJf//ff/zfff//z//3/zCMff8ff9/8PnP/id/W//P/42/t+f8Pe/4R/AL/7X//7a5+Haf//1jwvgBCA4/38YxH8Y+MP3////f8A3Rj8g/r5//H4AAH/g/v/Pe18SaP3v9/98YAD6H+NAOP/9v29vFwDkdweY9//7/xf7oDD0EfP/P9/xOgf68cf//x8n/gH////jH/G/aP5v/v8MnL/5/5z//ab++f/vD2kL4D8AAMgDAAAAAIA8AAI=",
+    "bits": "v///////8/7/wf///////78e9f7////////n//////v//+d//////////+/f/////z////n///+3//bjH7f/Evxf/P///3////v/un/x+3///c/t+f//H33ShP///4BhfP//3X8BTjfafgAATcH//0MAsAD/+7+d+tD+7//xDwAugf+HD2H//38BwDdOxP2XBf7/////f2Z4zcHp4zeA49///////29d8PD/+/kIvMfvB3z8PyBAJyDnVgAAYAAAAAAAAPj////f/////v8fIJf//ff/zfff//z//3/zCMff8ff9/8PnP/id/W//P/42/t+f8Pe/4R/AL/7X//7a5+Haf//1jwvgBCA4/38YxH8Y+MP3////f8A3Rj8g/r5//H4AAH/g/v/Pe18SaP3v9/98YAD6H+NAOP/9v29vFwDkdweY9//7/xf7oDD0EfP/P9/xOgf68cf//x8n/gH////jH/G/aP5v/v8MnL/5/5z//ab++f/vD2kL4D8AAMgDAAAAAIA8AAI=",
     "siteDeclarations": 1571,
     "reached": 1125,
     "emittedMethods": 1562,
-    "entered": 1029,
+    "entered": 1030,
     "enteredPublicDeclarations": 337
   },
   "comparison": {

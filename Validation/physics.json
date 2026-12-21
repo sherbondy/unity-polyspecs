@@ -82,7 +82,7 @@
       "matches": 360,
       "hits": 227,
       "distancesWithin1mm": 226,
-      "maxDistanceErrorMm": 4.7935,
+      "maxDistanceErrorMm": 4.7936,
       "pointsWithin5mm": 227,
       "normalsWithin3deg": 227,
       "centresWithin3mm": 226
@@ -102,7 +102,7 @@
       "matches": 360,
       "hits": 235,
       "distancesWithin1mm": 235,
-      "maxDistanceErrorMm": 0.0161,
+      "maxDistanceErrorMm": 0.016,
       "pointsWithin5mm": 231,
       "normalsWithin3deg": 233,
       "centresWithin3mm": 235

@@ -76,16 +76,28 @@ function polyComposites(M,S){
         snapshots.set(c,{world:S.world(n),local:localPath(n,root),active:S.active(n),enabled:c.enabled,paths:c.paths,pieces:c.pieces,
             sx:c.size.x,sy:c.size.y,cx:c.center.x,cy:c.center.y,axis:c.capsule});
     }
-    function detach(n){
-        for(const c of n.shapes){
-            if(c.bodyPaths)bodies.delete(c);
-            const body=owners.get(c),row=bodies.get(body);
-            if(row){
-                row.members.delete(c);
-                if(c.merged)row.dirty=true;
+    function remove(c,refresh=true){
+        const own=bodies.get(c);
+        if(own){
+            for(const member of own.members){
+                member.merged=false;
+                member.compositeId=0;
+                owners.delete(member);snapshots.delete(member);
             }
-            owners.delete(c);snapshots.delete(c);
+            bodies.delete(c);
         }
+        const body=owners.get(c),row=bodies.get(body);
+        if(row){
+            row.members.delete(c);
+            if(c.merged){
+                row.dirty=true;
+                if(refresh)changed(body);
+            }
+        }
+        owners.delete(c);snapshots.delete(c);
+    }
+    function detach(n){
+        for(const c of n.shapes)remove(c,false);
     }
     function members(row){
         return Array.from(row.members).filter(c=>c.merged&&c.enabled&&S.active(c.component.$node))
@@ -352,7 +364,8 @@ function polyComposites(M,S){
         if(!S.active(root)||!body.enabled)return;
         const sources=members(row);
         const rounded=sources.some(c=>c.sphere||c.capsule!==undefined);
-        const groups=sources.map(c=>({rounded,op:c.compositeOperation,paths:paths(c,root,body)}));
+        const groups=sources.map(c=>({rounded,op:c.compositeOperation,
+            evenOdd:c.kind==='PolygonCollider2D'&&!c.autoTiling,paths:paths(c,root,body)}));
         // A single disc already has one closed contour. Save two sweeps
         // and preserve its very short closing arc at zero offset.
         const solo=rounded&&sources.length===1;
@@ -381,6 +394,7 @@ function polyComposites(M,S){
             // Preserve holes when splitting cleaned rings into contact pieces.
             result.pieces=polyContourUnion([{op:1,oriented:true,rounded:true,paths:result.paths}],0,0,false).pieces;
         }
+        if(!body.lines&&body.useDelaunayMesh)result.pieces=polyImproveContacts(result.pieces);
         body.paths=body.lines?result.paths.map(r=>weldNotches(r,body.offsetDistance)):result.paths;
         body.empty=!body.paths.length;
         body.pieces=body.lines?body.paths.map(path=>path.concat(path[0],path[1])):result.pieces;
@@ -449,5 +463,5 @@ function polyComposites(M,S){
             }
         }
     }
-    return {link,detach,tick,changed,call};
+    return {link,detach,remove,tick,changed,call};
 }

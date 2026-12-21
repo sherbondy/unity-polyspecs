@@ -71,6 +71,16 @@ function measure(instantiated){
             };
             const button=position(g.release);
             s.spatial.update({slot:0,x:.5,y:.5,held:true,ray:[0,0,-2.15,button.x,button.y,button.z+2.15]});
+            // PortCaptureChecks calls Drop and yields one frame before
+            // simulating. Dispatch the same XRI button without advancing
+            // the fixed clock, then verify the deferred joint was removed.
+            const released=g.latch,clock=g.clock;
+            assert(released&&!released.$dead);
+            app.tick(1,0);
+            assert.equal(g.clock,clock);
+            assert.equal(g.attempts,1);
+            assert.equal(g.latch,null);
+            assert(released.$dead);
             const actual=[];
             while(!g.loading&&path.length<48){
                 app.tick(1,1/hz);

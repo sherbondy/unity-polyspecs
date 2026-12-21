@@ -79,18 +79,35 @@ function polyBindings(M,S) {
     let sceneRandom,frameRate=-1;
     // Instance IDs live only for one scene session. They are intentionally
     // independent of scene document IDs (components share a GameObject).
+    // Reserve handles when a scene object or clone is registered. With
+    // ordered searches, inspecting a component's hash or querying another
+    // type first must never change which matching object sorts first.
     let serial=0;
+    function nextId(){
+        if(serial>=0x7fffffff)throw Error('Entity ID capacity exceeded');
+        return ++serial;
+    }
     const identities=new WeakMap(),resources=Object.create(null),emptyArrays=new Map();
     const index=doc.resourceIndex?polyResourceIndex(S,resources,lookup,identity):null;
     if(index)S.resources=index;
+    if(doc.orderedEntities)S.reserveIdentities=node=>{
+        const reserve=c=>{
+            // A negative entry is reserved but is not yet in the resource
+            // or transform index. No weak reference is needed until read.
+            if(c&&!identities.has(c))identities.set(c,-nextId());
+        };
+        reserve(node.components.GameObject);
+        for(const c of S.candidates(node,'Component',true)||[])reserve(c);
+    };
     function identity(o){
         if(o===null||typeof o!=='object')throw S.exception('Null reference at GetInstanceID','System.NullReferenceException');
-        if(!identities.has(o)){
-            identities.set(o,++serial);
-            if(index)index.track(o,serial);
-            if(S.transformJobs)S.transformJobs.identity(o,serial);
-        }
-        return identities.get(o);
+        let key=identities.get(o);
+        if(key>0)return key;
+        key=key<0?-key:nextId();
+        identities.set(o,key);
+        if(index)index.track(o,key);
+        if(S.transformJobs)S.transformJobs.identity(o,key);
+        return key;
     }
     // The per-session handle stays exact. User-supplied EntityId values
     // retain all 64 bits via the same managed field and the CLI i8 operations.
@@ -186,7 +203,15 @@ function polyBindings(M,S) {
     function lookup(n,type,under,above,includeInactive=false) {
         const result=[];
         function visit(node){
-            if(!node||node.dead||node!==n&&!includeInactive&&!active(node))return;
+            if(!node||node.dead)return;
+            if(!includeInactive){
+                // Children are searched relative to the supplied root. The
+                // root may be inactive, including a prefab asset. A disabled
+                // descendant prunes its branch. Parent searches instead skip
+                // each inactive node but continue up to active ancestors.
+                if(under&&node!==n&&!node.active)return;
+                if(above&&!active(node))return visit(map[node.parent]);
+            }
             const all=doc.types?.$queries&&S.candidates(node,type);
             if(all)result.push(...all);
             else if(node.volumes&&type==='Rendering.Volume')result.push(...node.volumes);
@@ -414,7 +439,7 @@ function polyBindings(M,S) {
                 return v2(b.velocity.x-z*(pt.y-k.y),b.velocity.y+z*(pt.x-k.x));
             }
             case 'GetAttachedColliders':case 'get_attachedColliderCount':{
-                const hits=S.physics.attached2D(n);
+                const hits=S.physics.attached2D(n,args.length<2||!!p);
                 if(name==='get_attachedColliderCount')return hits.length;
                 if(second){a.length=0;for(const hit of hits)a.push(hit);return a.length}
                 return writeHits(a,hits);
@@ -750,6 +775,8 @@ function polyBindings(M,S) {
             if(x===n.document&&x.renderer){x.$enabled=n.visible;S.toolkit.notifyPanel(x)}
         }
         else if(x.shape&&typeof x.shape==="object"){
+            if(x.shape.d2&&!a)return S.physics.disableShape(x.shape);
+            if(x.shape.enabled!==!!a)S.physics.clearQueries();
             x.shape.enabled=x.$enabled=!!a;
             if(a&&x.shape.tileChanges)S.tileCollision.flush(x.$node.tilemap);
             if(x.shape.merged||x.shape.bodyPaths)S.composites?.changed(x.shape);
@@ -841,6 +868,8 @@ function polyBindings(M,S) {
         return +!!hit;
     }
     function call(type,name,target,args,generic,param,second) {
+        if(second?.result2D)return S.queries2D.collect(type,name,target,args,second,call);
+        if(type==='ColliderArray2D')return S.buffers.fixed(type,name,S.get(target),args[0],args[1]);
         const x=S.get(target),n=x&&x.$node,[a,b,c]=args;
         if(type==='System.IFormatProvider'){
             if(!x)S.nullCall();
@@ -1623,10 +1652,13 @@ function polyBindings(M,S) {
             type==='Rigidbody2D'&&(name==='GetShapes'||name==='get_localToWorldMatrix')||
             type==='Collider2D'&&['GetShapes','get_localToWorldMatrix','GetShapeBounds','GetShapeHash','CreateMesh'].includes(name)))
             return S.shapes2D.call(type,name,x,args);
+        // Static overlap overloads use the world of the source collider,
+        // including the version with an explicit position and angle.
+        if(type==='PhysicsScene2D'&&name==='OverlapCollider'&&!x)type='Physics2D';
         if(S.scenePhysics&&(type.startsWith('PhysicsScene')||name==='get_defaultPhysicsScene'))
             return S.scenePhysics.call(type,name,x,args,second||0,call);
         if(S.queries2D&&S.queries2D.handles(type,name,args)){
-            const source=n||(type==='Physics2D'&&a?.$node);
+            const source=n||(type==='Physics2D'&&(name==='OverlapCollider'?(a?.shape?a:c):a)?.$node);
             if(source&&S.scenePhysics)return S.physics.query(S.physics.domain(source,true),
                 ()=>S.queries2D.call(type,name,target,args,second||0));
             return S.queries2D.call(type,name,target,args,second||0);
@@ -1988,6 +2020,10 @@ function polyBindings(M,S) {
         }
         if(type==='XR.XRSettings')return S.cameras.xr(name);
         if(type==='ScalableBufferManager')return S.cameras.scaleCall(name,a,b);
+        if(type==='U2D.PixelPerfectRendering'){
+            if(name==='get_pixelSnapSpacing')return S.pixelSnapSpacing||0;
+            S.pixelSnapSpacing=a;return;
+        }
         if(type==='Camera')return S.cameras.call(name,n,args);
         if(type==='GeometryUtility')return S.cameras.geometry(name,args);
         if(type==='Unity.XR.CoreUtils.TransformExtensions'){
@@ -2137,6 +2173,7 @@ function polyBindings(M,S) {
                         case 'positionIterations':case 'velocityIterations':settings[key]=clamp(a,1,128);break;
                         case 'defaultContactOffset':settings[key]=clamp(a,.0001,1);break;
                         case 'bounceThreshold':settings[key]=Math.max(0,a);break;
+                        case 'contactThreshold':settings[key]=clamp(a,0,1);break;
                         default:settings[key]=Math.max(.0001,a);
                     }
                     return;
@@ -2193,7 +2230,11 @@ function polyBindings(M,S) {
             if(second){a.length=0;for(const item of list)a.push(item);return a.length}
             return writeHits(a,list);
         }
-        if(name==='GetContact')return x.contacts?.[a]||x;
+        if((type==='Collision2D'||type==='Collision')&&name==='GetContact'){
+            if(!Number.isInteger(a)||a<0||a>=x.contactCount)
+                throw S.exception('Contact index is out of range','System.ArgumentOutOfRangeException');
+            return x.contacts?.[a]||x;
+        }
         if(type==='Resources'){
             if(name==='GetBuiltinResource'){
                 const kind=generic||(args.length===1?'Font':a),path=args.length===1?a:b;
@@ -2273,10 +2314,6 @@ function polyBindings(M,S) {
                     if(a.$type==='Material'||a.$type==='PhysicsMaterial2D'||a.$type==='PhysicsMaterial'){
                         a.$dead=true;return;
                     }
-                    if(a.$effector)return S.physics.planar.fields.remove(a);
-                    if(a.$type==='Rigidbody'||a.$type==='Rigidbody2D'||a.shape)return S.physics.destroy(a);
-                    if(a.$joint3D)return S.physics.joints3D.remove(a);
-                    if(a.$joint)return S.physics.planar.joints.remove(a);
                     if(a.$type==='RenderTexture'&&S.targets)return S.targets.release(a,true);
                     if(a.$volume)return S.compute.images.release(a);
                     if(S.pixels?.pool[a.id]===a)return S.pixels.destroy(a);
@@ -2443,7 +2480,7 @@ function polyBindings(M,S) {
                 }
                 default:
                     if(type==='WheelCollider')return S.physics.wheels.call(x,name,a,b,c);
-                    if(raw.paths&&type!=='Component'&&type!=='Object'&&type!=='Behaviour')return polyPathMember(S,raw,name,a,b,second);
+                    if(raw.paths&&type!=='Component'&&type!=='Object'&&type!=='Behaviour')return polyPathMember(S,raw,name,a,b,second,args);
             }
         }
         if(type==='MonoBehaviour'&&name==='print')return call('Debug','Log',null,args);
@@ -2864,6 +2901,11 @@ function polyBindings(M,S) {
         }
         if(S.curves&&(type==='AnimationCurve'||type==='Keyframe'||type==='Gradient'||type==='GradientColorKey'||type==='GradientAlphaKey'))
             return S.curves.call(type,name,target,args);
+        if(name==='AddComponent'&&type==='GameObject'&&S.reserveIdentities){
+            const node=S.get(target)?.$node;
+            try{return call(type,name,target,args,generic,param,second)}
+            finally{if(node&&!node.dead)S.reserveIdentities(node)}
+        }
         return call(type,name,target,args,generic,param,second);
     }
     return dispatch;

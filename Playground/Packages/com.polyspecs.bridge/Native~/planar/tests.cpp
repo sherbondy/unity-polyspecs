@@ -106,6 +106,68 @@ int main(){
     assert(std::abs(sink[19])>.99&&sink[22]==2);
     assert(sink[25]<0&&sink[28]+sink[35]>0);
     auto saved=sink;
+    // Removal order is a transaction, even when the bad field is later
+    // in the same packet. Replaying the previous world must still work.
+    for(int fields=0;fields<2;fields++){
+        World pool;
+        List before=initial;
+        std::vector<float> out(256);
+        assert(run(pool,before,out)==37);
+        auto discard=settings();discard[0]=7+fields;
+        discard.insert(discard.end(),{0,2,2,1});
+        if(fields)discard.insert(discard.end(),{0,0});
+        for(double invalid:{-1.,0.,1.,2.5,53.,16777216.}){
+            auto bad=discard;bad[23]=invalid;
+            assert(run(pool,bad,out)<0);
+        }
+        for(size_t end=21;end<discard.size();end++){
+            List partial(discard.begin(),discard.begin()+end);
+            assert(run(pool,partial,out)<0);
+        }
+        auto bad=discard;bad.push_back(1);
+        assert(run(pool,bad,out)<0);
+        List keep=settings();keep[0]=discard[0];
+        actor(keep,1,0,0,-.5,-1);
+        keep.insert(keep.end(),discard.begin()+21,discard.end());
+        assert(run(pool,keep,out)<0);
+        assert(run(pool,discard,out)==2&&out[0]==0);
+        assert(run(pool,discard,out)<0);
+        assert(run(pool,before,out)==37);
+    }
+    // The threshold only suppresses shallow continuous contacts. They
+    // stay visible to callbacks, with a signed manifold size, no impulse
+    // and no change of velocity. Exercise both layouts and recovery.
+    for(int fields=0;fields<2;fields++)for(int bullet=0;bullet<2;bullet++){
+        World pass;
+        List packet=settings();
+        packet[0]=5+fields;packet[5]=0;
+        actor(packet,1,0,0,0);box(packet,1,.5,.5);
+        const int move=int(packet.size());
+        actor(packet,2,2+8*bullet,0,1.006);box(packet,2,.5,.5);
+        packet[move+6]=-.75;
+        const int depth=int(packet.size());
+        packet.push_back(.03);
+        if(fields)packet.insert(packet.end(),{0,0});
+        std::vector<float> out(64,0);
+        for(double invalid : {-1.,1.01,double(NAN),double(INFINITY)}){
+            auto bad=packet;
+            bad[depth]=invalid;
+            assert(run(pass,bad,out)<0);
+        }
+        for(int i=depth;i<int(packet.size());i++){
+            List shortPacket(packet.begin(),packet.begin()+i);
+            assert(run(pass,shortPacket,out)<0);
+        }
+        assert(run(pass,packet,out)==37+fields*2);
+        assert(out[22]==(bullet?-2:2));
+        if(bullet){
+            assert(std::abs(out[10]-.991)<1e-5&&std::abs(out[13]+.75)<1e-5);
+            assert(out[28+2*fields]==0&&out[35+2*fields]==0);
+        }
+        packet[depth]=0;
+        assert(run(pass,packet,out)==37+fields*2);
+        assert(out[22]==2&&out[10]>.991&&out[13]>-.01);
+    }
     World retry;
     std::vector<float> limited(1,-1);
     assert(run(retry,initial,limited)==words&&limited[0]==-1);

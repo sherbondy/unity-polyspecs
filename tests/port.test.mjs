@@ -63,6 +63,12 @@ test('A tilt across the gap scores by the first simulation step, independent of 
             app.tick(fixedSteps-1,.02);
             const press=s.world(g.release.$node).p;
             s.spatial.update({slot:0,x:.5,y:.5,held:true,ray:[0,0,-2.15,press.x,press.y,press.z+2.15]});
+            // Unity's captured release frame ends before the next step.
+            // The real-time test above also covers steps in the input frame.
+            const latch=g.latch;
+            app.tick(1,0);
+            assert(latch.$dead);
+            assert.equal(g.attempts,1);
             const original=s.hook,contacts=[];
             s.hook=(node,name,args)=>{
                 if(node===g.cargo.$node&&name==='OnCollisionEnter')contacts.push([s.time.frameCount,g.docks.indexOf(args[0].collider)]);

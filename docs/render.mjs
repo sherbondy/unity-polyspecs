@@ -20,6 +20,14 @@ export const exampleNames=JSON.parse(readFileSync(new URL('./examples.json',impo
 if(!Array.isArray(exampleNames)||new Set(exampleNames).size!==exampleNames.length||
     !exampleNames.every(name=>typeof name==='string'&&/^[A-Z][A-Za-z0-9]*$/.test(name)))
     throw Error('Expected unique C# example names');
+// The downloadable manual keeps the checks and the Unity traces it cites
+// together. Only these reviewed sources are published as plain text.
+export const comparisonFiles=[
+    ['Validation/PlayMode/ContactChecks.cs','examples/ContactChecks.cs.txt'],
+    ['Validation/Fixtures/dispatch.txt','reports/dispatch.txt'],
+    ...['contact-lifetime','kinematic-contacts','contact-receivers'].map(name=>
+        ['tests/'+name+'.test.mjs','examples/'+name+'.test.mjs.txt'])
+];
 const sources=new Map(exampleNames.map(name=>['../Validation/Runtime/'+name+'.cs','/examples/'+name+'.cs.txt']));
 const routes={...manual,'../Validation/README':'/validation/','../Validation/device':'/validation/device/'};
 export function route(href){
@@ -38,6 +46,8 @@ export function route(href){
     if(href==='../Validation/playthrough.lock.json')return '/reports/playthrough.lock.json';
     if(href==='../Validation/ribbon-flight.json')return '/reports/ribbon-flight-reference.json';
     if(sources.has(href))return sources.get(href);
+    const comparison=comparisonFiles.find(([path])=>href==='../'+path);
+    if(comparison)return '/'+comparison[1];
     if(href==='../Validation/remapping.json')return '/reports/remapping-reference.json';
     if(href==='../Validation/parameters.json')return '/reports/parameters-reference.json';
     if(href==='../Validation/composition.json')return '/reports/composition-reference.json';

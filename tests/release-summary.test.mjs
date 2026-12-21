@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {editorOf} from '../tools/unity-version.mjs';
-import {replayCoverage,boardGuide,installedMotion,inventorySummary,checkSummary,releaseSummary,usageSummary,targetSummary} from '../tools/release-summary.mjs';
+import {exampleGuide,replayCoverage,boardGuide,installedMotion,inventorySummary,checkSummary,releaseSummary,usageSummary,targetSummary} from '../tools/release-summary.mjs';
 
 const load=p=>JSON.parse(readFileSync(p,'utf8'));
 test('signed call evidence counts distinct names across both routes and validates the denominator',()=>{
@@ -129,4 +129,17 @@ test('the current Unity target, test counts and signed Arcade sizes must agree',
         change(next);
         assert.throws(()=>targetSummary(editor,...next));
     }
+});
+
+test('sample project timing rows require signed comparisons with their own identities',()=>{
+    const read=id=>JSON.parse(readFileSync('Validation/simulator/'+id+'.json','utf8'));
+    const samples=readFileSync('Manual/Projects.md','utf8');
+    assert.equal(exampleGuide(samples,read),samples);
+    assert.throws(()=>exampleGuide(samples,()=>read('patterns')));
+    assert.throws(()=>exampleGuide(samples,id=>{
+        const row=read(id);
+        if(id==='tilepalette')row.comparison.simulator[0][2][0][1]++;
+        return row;
+    }));
+    assert.throws(()=>exampleGuide(samples+samples,read));
 });

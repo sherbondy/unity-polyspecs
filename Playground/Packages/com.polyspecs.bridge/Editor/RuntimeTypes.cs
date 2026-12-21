@@ -188,6 +188,11 @@ namespace PolySpecs.Editor
             MeasuresText=UsesTypography=UsesSoftInput=true;
         }
 
+        // Retain engine-owned scriptable assets through all three Unity
+        // construction paths (generic, reflected type and string name).
+        static bool NativeAssetFactory(Type t)=>t==typeof(GUISkin)||t==typeof(UnityEngine.InputSystem.InputActionAsset)||
+            t==typeof(UnityEngine.Tilemaps.Tile)||TypeKey(t) is "UIElements.VectorImage" or "TextCore.Text.TextSettings" or "TextCore.Text.TextStyleSheet";
+
         internal void FactoryType(Type t,bool asset=false)
         {
             if(asset&&PipelineAsset(t)){RequireVolumeStack();return;}
@@ -199,6 +204,11 @@ namespace PolySpecs.Editor
             var key=TypeKey(t);
             if(types["$factory"]==null)types["$factory"]=new JObject();
             var table=(JObject)types["$factory"];
+            if(asset&&key=="Tilemaps.Tile"){
+                UsesTiles=true;
+                table[key]=new JObject{{"kind","asset"}};
+                return;
+            }
             if(asset&&key=="UIElements.VectorImage"){
                 UsesPainter=UsesToolkit=true;
                 table[key]=new JObject{{"kind","asset"}};
@@ -396,8 +406,8 @@ namespace PolySpecs.Editor
             LinkBundleLayouts();
             if(dynamicAssetFactory){
                 foreach(var t in sceneTypes.Concat(typeLiterals).Concat(receivers).Concat(reflectedTypes)
-                    .Select(PlayerType).Where(t=>scripts.Contains(t.Assembly)&&typeof(ScriptableObject).IsAssignableFrom(t)
-                        &&!t.IsAbstract&&!t.IsGenericType).Distinct().OrderBy(TypeKey,StringComparer.Ordinal).ToArray()){
+                    .Select(PlayerType).Where(t=>typeof(ScriptableObject).IsAssignableFrom(t)&&!t.IsAbstract&&!t.IsGenericType&&
+                        (scripts.Contains(t.Assembly)||NativeAssetFactory(t))).Distinct().OrderBy(TypeKey,StringComparer.Ordinal).ToArray()){
                     if(!assetFactories.Add(t)||Creates(TypeKey(t)))continue;
                     try{FactoryType(t,true);}
                     catch(NotSupportedException ex){report.Error("PS210",TypeKey(t),ex.Message);}
@@ -443,8 +453,8 @@ namespace PolySpecs.Editor
                     }else FactoryType(LiteralType(il,index),asset);
                 }
                 else if(asset&&index>0&&il[index-1].code=="ldstr"&&il[index-1].operand is string text){
-                    var hits=TypeCache.GetTypesDerivedFrom<ScriptableObject>().Where(t=>scripts.Contains(t.Assembly)&&
-                        (t.Name==text||t.FullName==text)).Take(2).ToArray();
+                    var hits=TypeCache.GetTypesDerivedFrom<ScriptableObject>().Where(t=>(t.Name==text||t.FullName==text)&&
+                        (scripts.Contains(t.Assembly)||NativeAssetFactory(t))).Take(2).ToArray();
                     if(hits.Length!=1)throw new NotSupportedException("Ambiguous or missing ScriptableObject type "+text+".");
                     FactoryType(hits[0],true);
                     if(types["$assetNames"]==null)types["$assetNames"]=new JObject();

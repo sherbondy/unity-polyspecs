@@ -234,6 +234,8 @@ function polyRenderTargets(M,S){
                 S.hook(n,'OnWillRenderObject');
             }
             S.hook(camera,'OnPreRender');
+            // Capture the value for this pass before OnPostRender resets it.
+            camera.pixelSnapSpacing=S.pixelSnapSpacing||0;
             if(S.features)S.features.before();
             if(S.doc.aoSamples)S.cameras.obscurance(camera);
             if(S.commands)S.commands.runEvent(camera,false);

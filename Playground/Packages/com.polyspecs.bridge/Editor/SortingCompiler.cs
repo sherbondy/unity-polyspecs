@@ -23,13 +23,8 @@ namespace PolySpecs.Editor
         }
         // Renderer2DData keeps the distance settings on its renderer asset.
         // Use the camera's selected renderer without taking a URP dependency.
-        internal static Object RendererData(Camera camera)
+        static int RendererSlot(Camera camera)
         {
-            var pipeline=GraphicsSettings.currentRenderPipeline;
-            if(!pipeline)return null;
-            using var settings=new SerializedObject(pipeline);
-            var renderers=settings.FindProperty("m_RendererDataList");
-            if(renderers==null||!renderers.isArray||renderers.arraySize==0)return null;
             var extra=camera?camera.GetComponents<Behaviour>().FirstOrDefault(c=>c&&c.GetType().FullName=="UnityEngine.Rendering.Universal.UniversalAdditionalCameraData"):null;
             int index=-1;
             if(extra)
@@ -37,6 +32,16 @@ namespace PolySpecs.Editor
                 using var state=new SerializedObject(extra);
                 index=state.FindProperty("m_RendererIndex")?.intValue??-1;
             }
+            return index;
+        }
+        internal static Object RendererData(Camera camera)
+        {
+            var pipeline=GraphicsSettings.currentRenderPipeline;
+            if(!pipeline)return null;
+            using var settings=new SerializedObject(pipeline);
+            var renderers=settings.FindProperty("m_RendererDataList");
+            if(renderers==null||!renderers.isArray||renderers.arraySize==0)return null;
+            int index=RendererSlot(camera);
             if(index<0||index>=renderers.arraySize)index=settings.FindProperty("m_DefaultRendererIndex")?.intValue??0;
             return index>=0&&index<renderers.arraySize?renderers.GetArrayElementAtIndex(index).objectReferenceValue:null;
         }
@@ -50,24 +55,46 @@ namespace PolySpecs.Editor
             if(!id.HasValue||!SortingLayer.IsValid(id.Value))return null;
             return SortingLayer.GetLayerValueFromID(id.Value);
         }
+        // The 2D renderer builds its own SortingSettings. Even Default
+        // means camera projection here, independent of the camera's stored
+        // transparencySortMode. Preserve slots for SetRenderer at runtime.
+        static JObject RendererSorting(RenderPipelineAsset pipeline)
+        {
+            if(!pipeline)return null;
+            using var settings=new SerializedObject(pipeline);
+            var renderers=settings.FindProperty("m_RendererDataList");
+            if(renderers==null||!renderers.isArray||renderers.arraySize==0)return null;
+            var slots=new JArray();
+            bool found=false;
+            for(int i=0;i<renderers.arraySize;i++){
+                var asset=renderers.GetArrayElementAtIndex(i).objectReferenceValue;
+                if(!asset){slots.Add(JValue.CreateNull());continue;}
+                using var renderer=new SerializedObject(asset);
+                var mode=renderer.FindProperty("m_TransparencySortMode");
+                if(mode==null){slots.Add(JValue.CreateNull());continue;}
+                var entry=new JObject{{"mode",mode.intValue}};
+                if(mode.intValue==(int)TransparencySortMode.CustomAxis)
+                    entry["axis"]=V(renderer.FindProperty("m_TransparencySortAxis")?.vector3Value??Vector3.up);
+                slots.Add(entry);
+                found=true;
+            }
+            return found?new JObject{{"index",settings.FindProperty("m_DefaultRendererIndex")?.intValue??0},{"slots",slots}}:null;
+        }
+
         static void SortDistance(Camera camera,JObject projection)
         {
-            var mode=camera.transparencySortMode;
-            var axis=camera.transparencySortAxis;
-            var asset=RendererData(camera);
-            if(asset&&mode==TransparencySortMode.Default)
-            {
-                using var renderer=new SerializedObject(asset);
-                mode=(TransparencySortMode)(renderer.FindProperty("m_TransparencySortMode")?.intValue??0);
-                axis=renderer.FindProperty("m_TransparencySortAxis")?.vector3Value??axis;
+            var sorting=RendererSorting(GraphicsSettings.currentRenderPipeline);
+            if(sorting!=null)projection["rendererSorting"]=sorting;
+            var index=RendererSlot(camera);
+            if(index>=0)projection["rendererIndex"]=index;
+            if(camera.transparencySortMode!=TransparencySortMode.Default)
+                projection["sortMode"]=(int)camera.transparencySortMode;
+            if(camera.transparencySortAxis!=Vector3.forward)projection["sortAxis"]=V(camera.transparencySortAxis);
+            if(GraphicsSettings.transparencySortMode!=TransparencySortMode.Default){
+                projection["graphicsSortMode"]=(int)GraphicsSettings.transparencySortMode;
+                if(GraphicsSettings.transparencySortMode==TransparencySortMode.CustomAxis)
+                    projection["graphicsSortAxis"]=V(GraphicsSettings.transparencySortAxis);
             }
-            if(mode==TransparencySortMode.Default&&GraphicsSettings.transparencySortMode!=TransparencySortMode.Default)
-            {
-                mode=GraphicsSettings.transparencySortMode;
-                axis=GraphicsSettings.transparencySortAxis;
-            }
-            if(mode!=TransparencySortMode.Default)projection["sortMode"]=(int)mode;
-            if(mode==TransparencySortMode.CustomAxis||axis!=Vector3.forward)projection["sortAxis"]=V(axis);
         }
     }
 }

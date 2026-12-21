@@ -18,6 +18,10 @@ if (not isinstance(_names, list) or not all(isinstance(n, str) and re.fullmatch(
     raise ValueError('Expected unique C# example names')
 TEXT_FILES = {f'examples/{n}.cs.txt': ROOT / 'Validation/Runtime' / f'{n}.cs' for n in _names}
 TEXT_FILES['reports/sensor-timing.ndjson.txt'] = ROOT / 'Validation/Fixtures/sensor-timing.ndjson'
+TEXT_FILES['reports/dispatch.txt'] = ROOT / 'Validation/Fixtures/dispatch.txt'
+TEXT_FILES['examples/ContactChecks.cs.txt'] = ROOT / 'Validation/PlayMode/ContactChecks.cs'
+for _test in ('contact-lifetime', 'kinematic-contacts', 'contact-receivers'):
+    TEXT_FILES[f'examples/{_test}.test.mjs.txt'] = ROOT / 'tests' / f'{_test}.test.mjs'
 
 
 def require(ok, message):

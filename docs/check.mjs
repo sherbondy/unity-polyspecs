@@ -272,7 +272,9 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/elements/#inspect-the-grid" aria-label="Compare Unity and Lens Studio layouts"'));
+    assert(get('/index.html').includes('href="/projects/#compare-a-game-input" aria-label="Compare Unity and Lens Studio gameplay"'));
+    const pane=get('/projects/index.html');
+    assert(pane.includes('data-run-lab=')&&pane.includes('data-run-plot'));
     const elements=get('/elements/index.html');
     assert(elements.includes('data-card-lab=')&&elements.includes('data-card-map'));
     assert(elements.includes('href="/reports/accessor.json"')&&elements.includes('href="/examples/AccessorTrial.cs.txt"'));

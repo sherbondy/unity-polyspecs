@@ -92,12 +92,13 @@ function polyPlanar(M,S,api,world,bodies,joints,fields){
         buffer[start+1]=count;
         return true;
     }
-    function forget(slot){
+    const retired=[];
+    function forget(slot,removed=false){
         if(api.ignored.has(slot.shape.source))dirty=true;
         owners.delete(slot.shape.source);
         for(const fixture of slot.fixtures){
             const number=ids.get(fixture);
-            if(number)entries.delete(number);
+            if(number&&entries.delete(number)&&removed)retired.push(number);
         }
     }
     function put(slot,f,compound){
@@ -208,7 +209,7 @@ function polyPlanar(M,S,api,world,bodies,joints,fields){
         buffer[at++]=+!!k.polyAngularOnly;
         return true;
     }
-    function solve(dt,settings,it){
+    function solve(dt,settings,it,sensors){
         const links=world.GetJointCount();
         if(links>4096||bodies.size>4096)return 'joint or body count';
         at=stride;
@@ -229,6 +230,20 @@ function polyPlanar(M,S,api,world,bodies,joints,fields){
         }
         buffer[19]=links;buffer[20]=it.maxAngular;
         if(links)for(const joint of joints.links())if(!packJoint(joint))return 'joint';
+        // Protocols 5/6 keep the 3/4 layout up to the end of the joints.
+        if(settings.contactThreshold>0||retired.length||sensors){
+            reserve(2+retired.length);
+            buffer[0]+=2;
+            buffer[at++]=settings.contactThreshold??0;
+            // Versions 7/8 add an ordered list of removed proxies. Reusing
+            // pooled objects can remove and create fixtures in one tick.
+            if(retired.length){
+                buffer[0]+=2;
+                buffer[at++]=retired.length;
+                for(const id of retired)buffer[at++]=id;
+                retired.length=0;
+            }
+        }
         if(fields&&!surfaces())return 'effector count';
         if(!filters())return 'filter count';
         buffer[1]=at;
@@ -274,7 +289,7 @@ function polyPlanar(M,S,api,world,bodies,joints,fields){
             r.body.SetEnabled(true);
         }
     }
-    function collect(){
+    function collect(started=null){
         const current=new Map();
         let i=firstContact;
         for(let n=reply[1];n>0;n--){
@@ -283,20 +298,29 @@ function polyPlanar(M,S,api,world,bodies,joints,fields){
             const a=swapped?right:left,b=swapped?left:right;
             const key=a.n.instance+'_'+a.source.index+'_'+b.n.instance+'_'+b.source.index;
             const sign=swapped?1:-1,normal=v(reply[i+2]*sign,reply[i+3]*sign);
-            const friction=reply[i+4],bounciness=reply[i+5],count=reply[i+6];
+            // A negative count is a disabled contact with an intact manifold.
+            const friction=reply[i+4],bounciness=reply[i+5],signed=reply[i+6],enabled=signed>=0;
+            const count=Math.abs(signed);
+            if(!Number.isInteger(count)||count>2||!enabled&&buffer[0]<5)throw Error('Invalid planar manifold');
             i+=7;
             const resolved=i;
             if(fields&&count)i+=2;
-            let pair=current.get(key);
+            // For a sensor the unused normal.x word marks overlap at
+            // the start only. Omit transient pairs from deferred queries.
+            const early=!count&&buffer[0]>=5&&reply[resolved-5]===1;
+            const target=early?started:current;
+            if(!target)continue;
+            let pair=target.get(key);
             if(!pair){
-                pair={a,b,normal,point:count?v2(reply[i],reply[i+1]):v(),
+                pair={a,b,enabled,sensor:!count,normal:count?normal:v(),point:count?v2(reply[i],reply[i+1]):v(),
                     relative:count?v(-sign*reply[i+3],-sign*reply[i+4]):v(),contacts:[]};
                 if(fields&&count)pair.solvedPoint=v2(reply[resolved],reply[resolved+1]);
-                current.set(key,pair);
+                target.set(key,pair);
             }
+            if(enabled)pair.enabled=true;
             for(let j=0;j<count;j++,i+=7)if(pair.contacts.length<64){
                 const point=v2(reply[i],reply[i+1]);
-                pair.contacts.push({point,normal:v2(normal.x,normal.y),separation:reply[i+2],
+                pair.contacts.push({point,enabled:+enabled,normal:v2(normal.x,normal.y),separation:reply[i+2],
                     relativeVelocity:v2(-sign*reply[i+3],-sign*reply[i+4]),
                     friction,bounciness,normalImpulse:reply[i+5],tangentImpulse:reply[i+6]});
             }

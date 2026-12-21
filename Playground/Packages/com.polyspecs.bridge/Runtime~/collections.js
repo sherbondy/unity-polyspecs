@@ -665,6 +665,15 @@ function polyCollections(M,S) {
             if(args.length&&cmpIndex!==0&&a==null)throw S.exception('Collection must not be null','System.ArgumentNullException');
             const collection=create(kind,cmpIndex===0?null:a,false,keyType,cmp);
             if(comparison?.[4])collection.$shapes=comparison[4];
+            // A base constructor initializes the existing subclass instance.
+            // Returning another Map here loses the comparer and all buckets
+            // before ISerializationCallbackReceiver.OnAfterDeserialize runs.
+            if(x?.$type&&S.doc.types?.$bases?.[x.$type]?.includes(type)){
+                if(Array.isArray(collection)&&!Array.isArray(x))
+                    throw S.exception('Expected list storage for '+x.$type,'System.InvalidOperationException');
+                Object.assign(x,collection);
+                return x;
+            }
             return collection;
         }
         // A concrete List<T>.Enumerator (and its peers) is a mutable

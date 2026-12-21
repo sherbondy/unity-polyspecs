@@ -83,8 +83,13 @@ test('Runtime construction, masks, enable, removal and cloning respect independe
     assert.notEqual(c,copy);assert.equal(copy.$enabled,false);
     s.call('Behaviour','set_enabled',copy,[1]);step();
     assert.equal(body.totalForce.x,10);
-    s.call('Object','Destroy',null,[copy]);step();
-    assert.equal(body.totalForce,null);assert.equal(s.component(other,'Effector2D'),null);
+    s.call('Object','Destroy',null,[copy]);
+    assert.equal(s.component(other,'Effector2D'),copy);
+    assert.equal(s.call('Behaviour','get_enabled',copy,[]),0);
+    step();
+    assert.equal(body.totalForce,null);
+    s.tick(.02);
+    assert.equal(s.component(other,'Effector2D'),null);
     assert(!other.dead);
 });
 test('ConstantForce2D applies at fixed ticks, including relative channels and a mass change',()=>{

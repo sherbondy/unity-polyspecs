@@ -87,7 +87,8 @@ namespace PolySpecs.Editor
                 if(name is "Likely" or "Unlikely")return args[0];
                 if(name=="Assume")return "void ("+args[0]+")";
             }
-            if(type!="Unity.Burst.SharedStatic`1"&&type!="Unity.Burst.BurstRuntime"&&type!="Unity.Burst.BurstCompiler")
+            if(type!="Unity.Burst.SharedStatic`1"&&type!="Unity.Burst.BurstRuntime"&&type!="Unity.Burst.BurstCompiler"&&
+               type!="Unity.Burst.BurstCompilerOptions")
                 return null;
             var module=EditorType(owner).Assembly.GetName().Name;
             if(module!="Unity.Burst"&&module!="UnityEngine.BurstModule")return null;
@@ -95,6 +96,18 @@ namespace PolySpecs.Editor
             // present on the Lens. A feature probe selects normal C# code.
             if(type=="Unity.Burst.BurstCompiler"){
                 if(name is "get_IsEnabled" or "IsLoadAdditionalLibrarySupported")return "0";
+                return null;
+            }
+            if(type=="Unity.Burst.BurstCompilerOptions"){
+                if(name is "get_IsEnabled" or "get_EnableBurstCompilation" or "get_DisableOptimizations")return "0";
+                if(name=="get_EnableFastMath")return "1";
+                if(name is "set_EnableBurstCompilation" or "set_DisableOptimizations" or "set_EnableFastMath")return "void ("+args[0]+")";
+                if(name.Length<=4)return null;
+                var option=name.Substring(4);
+                if(option is not ("EnableBurstCompileSynchronously" or "EnableBurstSafetyChecks" or
+                    "ForceEnableBurstSafetyChecks" or "EnableBurstDebug"))return null;
+                if(name.StartsWith("get_",StringComparison.Ordinal))return "(("+self+")."+option+"||0)";
+                if(name.StartsWith("set_",StringComparison.Ordinal))return "(("+self+")."+option+"=+!!("+args[0]+"))";
                 return null;
             }
             if(type=="Unity.Burst.BurstRuntime"&&name=="LoadAdditionalLibrary")return "0";

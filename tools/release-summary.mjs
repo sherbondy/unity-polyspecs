@@ -9,6 +9,8 @@ import {cameraNote} from './rig-evidence.mjs';
 import {verifyViews} from './view-measures.mjs';
 import {verifyStation} from './station-measures.mjs';
 import {verifySamples} from './player-measures.mjs';
+import {compareCadence} from './preview-cadence.mjs';
+import {verifyExample} from './example-measures.mjs';
 import {verifyWarriors} from './warrior-measures.mjs';
 import {verifySequence} from './sequence-evidence.mjs';
 import {verifySceneOrder} from './scene-order.mjs';
@@ -243,6 +245,32 @@ export function inventorySummary(text,programs,packages){
 
 // The guide, release page and frame-time inspector must describe the same
 // game. The observer changes the binary, so each run has its own identity.
+export function exampleGuide(text,readCase){
+    const header='| Scene | Lens size | Simulator fps | Frame p95 | Late intervals |',
+        start=text.indexOf(header),end=text.indexOf('\n\n',start);
+    assert(start>0&&end>start&&start===text.lastIndexOf(header),'Expected one sample game comparison');
+    const rows=[header,'| --- | ---: | ---: | ---: | ---: |'];
+    for(const [id,title] of [['bricktiles','Brick'],['tilepalette','Palette Swap'],['digtiles','Destructible'],
+        ['cascade','Animated Tile'],['patterns','Design patterns']]){
+        const proof=readCase(id);
+        assert.equal(proof.label,id);
+        const {timing:t}=verifyExample(proof);
+        rows.push('| ['+title+'](../Validation/simulator/'+id+'.json) | '+(proof.packageBytes/1e6).toFixed(2)+' MB | '+
+            t.fps.toFixed(2)+' | '+t.p95.toFixed(2)+' ms | '+number(t.late)+' / '+number(t.intervals)+' |');
+    }
+    const first=text.slice(0,start)+rows.join('\n')+text.slice(end);
+    const repeated='| Scene | 60 fps limit | Frame p95 | Late intervals | Slowest frame |';
+    const from=first.indexOf(repeated),to=first.indexOf('\n\n',from);
+    assert(from>start&&to>from&&from===first.lastIndexOf(repeated),'Expected one repeated measurement');
+    const titles={bricktiles:'Brick',tilepalette:'Palette Swap',digtiles:'Destructible',cascade:'Animated Tile',patterns:'Design patterns'};
+    const second=[repeated,'| --- | ---: | ---: | ---: | ---: |'];
+    for(const {label,repeat:t} of compareCadence(read('Validation/preview-cadence.json'))){
+        second.push('| '+titles[label]+' | '+t.fps.toFixed(2)+' fps | '+t.p95.toFixed(2)+' ms | '+
+            number(t.late)+' / '+number(t.intervals)+' | '+t.worst.toFixed(2)+' ms |');
+    }
+    return first.slice(0,from)+second.join('\n')+first.slice(to);
+}
+
 export function boardGuide(text,board,full,swipe,pace,effects){
     assert.equal(board.signatureVerified,true);
     assert.equal(board.sha256,full.packageSha256);
@@ -315,7 +343,8 @@ export function checkSummary(write=false){
     assert(manual.slice(0,start).includes('PolySpecs '+version+' '),'Check the SDK version in the introduction');
     const current=manual.slice(0,start)+expected+'\n'+manual.slice(end);
     const projectsPath='Manual/Projects.md',projects=readFileSync(projectsPath,'utf8');
-    const board=boardGuide(projects,read('Validation/board.json'),read('Validation/simulator/gem-scenes.json'),
+    const examples=exampleGuide(projects,id=>read('Validation/simulator/'+id+'.json'));
+    const board=boardGuide(examples,read('Validation/board.json'),read('Validation/simulator/gem-scenes.json'),
         read('Validation/simulator/gem-swipe.json'),boardResult(),read('Validation/gem-effects.json'));
     const perfPath='Manual/Performance.md',guide=readFileSync(perfPath,'utf8');
     const first=guide.indexOf('| Recording | Interaction |'),last=guide.indexOf('\n\n',first);

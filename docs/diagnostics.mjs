@@ -42,7 +42,6 @@ PS139:'The state has time but no usable tracks or events. Bind the clip to expor
 PS140:'Split the Line Renderer into segments with at most 16,384 points each.',
 PS142:'Inspect the affected module and compare with Unity Play Mode. Use up to 1,024 primary slots, one material and triangle meshes within the particle budget.',
 PS141:'Check SpriteSkin bone transforms, root and inverse bind poses. Weight every vertex and include each bone in the exported hierarchy.',
-PS148:'Changed RuleTile cells choose random variants with a stable cell hash. Use explicit tiles when the exact image matters.',
 PS149:'Use Standalone to include editable tile assets, rule logic and tile prefabs. Geometry mode captures one frame.',
 PS150:'Set an explicit scale with PolyVolume if automatic camera fitting moves the content too close.',
 PS151:'Check solver references, bone order and whether every joint of the IK chain is exported.',

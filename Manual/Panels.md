@@ -78,11 +78,17 @@ To [create a sprite at runtime](Sprites.md), load image bytes, pack an atlas and
 
 Keep the original sprite pivot, pixels per unit, sorting layers and SortingGroup hierarchy. The bridge carries atlas coordinates, flips, tiled and sliced sprites, Sprite Library changes and SpriteSkin rigs. Nine-slice borders use the sprite border in pixels. Test narrow panels, especially if a border is larger than half the target size. Check nested groups and transparency sort axes while moving behind objects. See [Unity sorting groups](https://docs.unity3d.com/6000.7/Documentation/Manual/class-SortingGroup.html).
 
-Each tilemap keeps logical cells separately from its render batches. The renderer groups nearby tiles by texture. `SetTile`, block edits, fills and matrix changes rebuild affected chunks. A changed RuleTile can refresh its neighbors. Random artwork choices for edited cells use a stable cell hash. The original choice is preserved on import. Large empty bounds can make the Unity scan costly. Compress sparse maps before exporting.
+Each tilemap keeps logical cells separately from its render batches. The renderer groups nearby tiles by texture. `SetTile`, block edits, fills and matrix changes rebuild affected chunks. Imported cells retain their original artwork until scripts request a refresh. Check randomized choices again after editing a map. Large empty bounds can make the Unity scan costly. Compress sparse maps before exporting.
 
 ![Lens Studio Preview of an editable tilemap. One amber tile and gaps mark changes made by a C# script.](../docs/public/images/tiles-panel.jpg)
 
 For automatic tiling, enable **Auto Tiling** on a BoxCollider2D or PolygonCollider2D and test the SpriteRenderer’s draw mode, border and dimensions together. A [36-case tiling test](../Validation/simulator/tiling.json) compares changes across sliced and tiled sprites. See [Physics and casts](Physics.md) for solver selection, contact filters and moving mechanisms.
+
+### Check a tile script
+
+Keep `TileBase` subclasses and their referenced tiles in the build. PolySpecs compiles the reachable C# methods for `RefreshTile`, `GetTileData` and `GetTileAnimationData`. This also applies to RuleTile and AnimatedTile in 2D Tilemap Extras. When one cell changes, request a refresh for each affected neighbor with `ITilemap.RefreshTile`. Read the final cell state after the batch completes.
+
+Start with [the tile editing client](../Validation/Runtime/BoardTrial.cs). It changes the same cell more than once, creates tile assets at runtime and checks colors, transforms, chunk settings and callbacks. Its [Simulator recording](../Validation/simulator/tileedits.json) matches 5,268 Unity player readings. To try a complete scene, [compare the brick game](Projects.md#compare-a-game-input). Test a large or sparse map separately. The Lens groups draw calls differently from Unity and has its own memory limits.
 
 ### Update collisions after a tile edit
 

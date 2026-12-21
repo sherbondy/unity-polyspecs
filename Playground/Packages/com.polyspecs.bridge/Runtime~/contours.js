@@ -18,15 +18,16 @@ function polyContourUnion(groups,offset=0,minimum=0,compare=true){
         return e;
     }
     let count=0;
-    const mergeOnly=groups.every(g=>g.op===1);
+    const mergeOnly=groups.every(g=>g.op===1&&!g.evenOdd);
+    const covered=i=>groups[i].evenOdd?(counts[i]&1)!==0:counts[i]!==0;
     const counts=new Int32Array(mergeOnly?1:groups.length);
     function inside(){
         if(mergeOnly)return counts[0]!==0;
         // Unity uses the first participant as the initial shape,
         // including when it was assigned Difference or Intersect.
-        let filled=counts[0]!==0;
+        let filled=covered(0);
         for(let j=1;j<groups.length;j++){
-            const hit=counts[j]!==0;
+            const hit=covered(j);
             switch(groups[j].op){
                 case 1:filled=filled||hit;break;
                 case 2:filled=filled&&hit;break;
@@ -43,7 +44,9 @@ function polyContourUnion(groups,offset=0,minimum=0,compare=true){
         let area=0;
         for(let j=0,k=path.length-2;j<path.length;k=j,j+=2)area+=path[k]*path[j+1]-path[j]*path[k+1];
         if(!Number.isFinite(area))throw Error('Non-finite composite path');
-        if(Math.abs(area)<1e-14)continue;
+        // The signed area can vanish at an hourglass crossing. A
+        // polygon still fills the lobes on either side of the crossing.
+        if(Math.abs(area)<1e-14&&!groups[i].evenOdd)continue;
         for(let j=0,k=path.length-2;j<path.length;k=j,j+=2){
             const y=snap(path[k+1]),y2=snap(path[j+1]);
             if(y===y2)continue;
@@ -283,4 +286,139 @@ function polyContourUnion(groups,offset=0,minimum=0,compare=true){
         if(other.length<hulls.length)return {paths:loops.map(x=>x.path),pieces:other.map(p=>quarter(p,-1))};
     }
     return {paths:loops.map(x=>x.path),pieces:hulls};
+}
+
+// Lawson flips preserve constrained boundary edges and holes. Test the
+// angle across each diagonal using unnormalised cotangents. Rebuild
+// adjacency between passes, never using an already flipped triangle.
+function polyImprove2D(vertices,indices){
+    const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+    const cot=(a,b,c)=>((a.x-c.x)*(b.x-c.x)+(a.y-c.y)*(b.y-c.y))/Math.abs(cross(a,b,c));
+    const put=(i,a,b,c)=>{indices[i]=a;indices[i+1]=b;indices[i+2]=c};
+    for(let k=0;k<32;k++){
+        let changed=false;
+        const edges=new Map(),used=new Set(),stride=vertices.length;
+        for(let i=0;i<indices.length;i+=3){
+            for(let j=0;j<3;j++){
+                const a=indices[i+j],b=indices[i+(j+1)%3],c=indices[i+(j+2)%3];
+                const other=edges.get(b*stride+a);
+                if(!other){edges.set(a*stride+b,{i,c});continue}
+                if(used.has(other.i))continue;
+                const d=other.c,A=vertices[a],B=vertices[b],C=vertices[c],D=vertices[d];
+                if(cross(C,D,B)>=-1e-12||cross(D,C,A)>=-1e-12||cot(A,B,C)+cot(A,B,D)>=-1e-8)continue;
+                put(i,c,d,b);put(other.i,d,c,a);
+                used.add(i);used.add(other.i);
+                changed=true;break;
+            }
+        }
+        if(!changed)break;
+    }
+}
+
+// Contact polygons and Collider2D.CreateMesh share the same constrained
+// edge flips. Only edges shared by two triangles are candidates. Outer
+// boundaries, holes and separate islands are never bridged.
+function polyImproveContacts(pieces){
+    if(pieces.length<2&&(!pieces.length||pieces[0].length<=16))return pieces;
+    const vertices=[],ids=new Map(),indices=[];
+    const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+    function index(x,y){
+        const key=x+','+y;
+        if(ids.has(key))return ids.get(key);
+        const i=vertices.length;
+        vertices.push({x,y});ids.set(key,i);
+        return i;
+    }
+    // The sweep gives convex cells. Retain their exact coordinates and
+    // wind triangles clockwise, as in CreateMesh.
+    for(const p of pieces){
+        if(p.length<6)continue;
+        const a=index(p[0],p[1]);
+        let b=index(p[2],p[3]);
+        for(let j=4;j<p.length;j+=2){
+            const c=index(p[j],p[j+1]),area=cross(vertices[a],vertices[b],vertices[c]);
+            if(area>1e-12)indices.push(a,c,b);
+            if(area< -1e-12)indices.push(a,b,c);
+            b=c;
+        }
+    }
+    polyImprove2D(vertices,indices);
+    // Greedily remove a shared diagonal whenever the new polygon stays
+    // convex and fits the 8-vertex PhysicsShape2D limit. Reject duplicate
+    // vertices at touching contours. Keep the output counterclockwise.
+    const groups=[],edges=new Map(),stride=vertices.length;
+    function link(row){
+        const ids=row.ids;
+        for(let i=0;i<ids.length;i++)edges.set(ids[i]*stride+ids[(i+1)%ids.length],row);
+    }
+    function unlink(row){
+        const ids=row.ids;
+        for(let i=0;i<ids.length;i++)edges.delete(ids[i]*stride+ids[(i+1)%ids.length]);
+    }
+    function join(p,i,q){
+        const n=p.length,m=q.length;
+        if(n+m-2>8)return;
+        const j=q.indexOf(p[i]);
+        if(j<0||q[(j+m-1)%m]!==p[(i+1)%n])return;
+        const ids=[];
+        for(let k=1;k<=n;k++)ids.push(p[(i+k)%n]);
+        for(let k=1;k<m-1;k++)ids.push(q[(j+k)%m]);
+        const size=ids.length;
+        for(let k=0;k<size;k++){
+            const a=vertices[ids[k]],b=vertices[ids[(k+1)%size]],c=vertices[ids[(k+2)%size]];
+            if(cross(a,b,c)<=1e-12||ids.indexOf(ids[k])!==k)return;
+        }
+        return ids;
+    }
+    for(let j=0;j<indices.length;j+=3){
+        const next={ids:[indices[j],indices[j+2],indices[j+1]]};
+        groups.push(next);
+        for(let i=0;i<next.ids.length;i++){
+            const p=next.ids;
+            const candidate=edges.get(p[(i+1)%p.length]*stride+p[i]);
+            if(!candidate)continue;
+            const ids=join(p,i,candidate.ids);
+            if(!ids)continue;
+            unlink(candidate);candidate.ids=null;
+            next.ids=ids;i=-1;
+        }
+        link(next);
+    }
+    const result=[];
+    for(const row of groups)if(row.ids){
+        const p=[];
+        for(const id of row.ids){const q=vertices[id];p.push(q.x,q.y)}
+        result.push(p);
+    }
+    return result;
+}
+
+// A PolygonCollider2D combines all its paths with the even-odd fill
+// rule, including when two paths have identical winding or cross.
+function polyContactPaths(paths,delaunay){
+    if(!paths?.length)return [];
+    if(paths.length===1&&paths[0].length<=16){
+        const p=paths[0],n=p.length;
+        if(n<6)return [];
+        // A consistently turning star is not convex. Check the whole
+        // half-plane before sending a path directly to the solver.
+        let winding=0,convex=true;
+        for(let j=n-2,i=0;i<n&&convex;j=i,i+=2){
+            const dx=p[i]-p[j],dy=p[i+1]-p[j+1];
+            for(let k=0;k<n;k+=2){
+                if(k===i||k===j)continue;
+                const turn=dx*(p[k+1]-p[j+1])-dy*(p[k]-p[j]);
+                if(Math.abs(turn)<1e-12||winding&&turn*winding<0){convex=false;break}
+                winding=Math.sign(turn);
+            }
+        }
+        if(convex){
+            if(winding>0)return paths;
+            const reversed=[];
+            for(let i=n-2;i>=0;i-=2)reversed.push(p[i],p[i+1]);
+            return [reversed];
+        }
+    }
+    const cells=polyContourUnion([{op:1,evenOdd:true,rounded:true,paths}],0,0,false).pieces;
+    return delaunay?polyImproveContacts(cells):cells;
 }

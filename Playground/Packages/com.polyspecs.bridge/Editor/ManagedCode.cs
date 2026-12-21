@@ -80,6 +80,16 @@ namespace PolySpecs.Editor
             return false;
         }
         bool ScriptBody(Type t)=>scripts.Contains(t.Assembly)||Implements(t);
+        internal void IncludeTileHierarchy(Type tile)
+        {
+            // A custom tile may inherit a rule implementation in a different
+            // player image. Keep the native base classes at the API boundary.
+            for(var t=tile;t!=null&&t!=typeof(UnityEngine.Tilemaps.TileBase)&&t!=typeof(UnityEngine.Tilemaps.Tile);t=t.BaseType){
+                IncludeModule(t.Assembly);
+                scripts.Add(t.Assembly);
+                scripts.Add(PlayerType(t).Assembly);
+            }
+        }
         internal bool Compiles(Type type)
         {
             if(ScriptBody(type))return true;

@@ -109,6 +109,8 @@ namespace PolySpecs.Editor
                     var value=PropertyOrField(asset,key);
                     if(value!=null)row[key]=JToken.FromObject(value);
                 }
+                var sorting=RendererSorting(asset);
+                if(sorting!=null)row["rendererSorting"]=sorting;
                 pipelines.Add(row);indices.Add(asset,index);
                 return index;
             }

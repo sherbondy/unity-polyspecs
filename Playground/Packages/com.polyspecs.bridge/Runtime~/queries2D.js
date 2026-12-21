@@ -96,7 +96,7 @@ function polyQueries2D(M,S){
             t=speed<=1e-8?best:Math.min(best,t+gap/speed);
             hit=separation(h,point(offset,dir,t),a,b);
         }
-        return {distance:t,point:at(hit.pointA,hit.pointB,.5),normal:hit.axis};
+        return {distance:t,pointA:hit.pointA,pointB:hit.pointB,normal:hit.axis};
     }
     function within(x,lo,hi,outside){
         const inside=x>=Math.min(lo,hi)&&x<=Math.max(lo,hi);
@@ -190,8 +190,26 @@ function polyQueries2D(M,S){
                     const h=sweep(a,target,offset,dir,closest?closest.distance:limit);
                     if(!h||filterName(f,'NormalAngle',h.normal)||slide&&dot(dir,h.normal)>=-1e-8)continue;
                     if(!closest||h.distance<closest.distance){
-                        closest={$type:'RaycastHit2D',$struct:true,...h,centroid:point(point(b.center,offset),dir,h.distance),
-                            fraction:limit===Infinity?h.distance:limit>0?h.distance/limit:0,collider:item,rigidbody:S.component(box.owner,'Rigidbody2D'),
+                        // The public hit reports travel between the two
+                        // single-precision centroids. Keep the sweep and
+                        // slide solver in their original precision.
+                        const start=point(b.center,offset),fraction=limit===Infinity?h.distance:limit>0?h.distance/limit:0;
+                        const center=point(start,dir,h.distance),round=Math.fround;
+                        let centroid=center,distance=h.distance,witness=at(h.pointA,h.pointB,.5);
+                        if(!slide){
+                            // Interpolate between the original sweep endpoints.
+                            // Converting distance to a direction offset first
+                            // loses the rounding of each weighted endpoint.
+                            const f=round(fraction),u=round(1-f);
+                            const weighted=(p,d,x)=>limit<3e38?
+                                round(round(round(p)*u)+round(round(p+round(d*limit))*f)):round(x);
+                            centroid=v2(weighted(start.x,dir.x,center.x),weighted(start.y,dir.y,center.y));
+                            distance=round(Math.hypot(centroid.x-round(start.x),centroid.y-round(start.y)));
+                            const contact=(a,b,x,y)=>round(.5*(round(a+(x-y))+round(b)));
+                            witness=v2(contact(h.pointA.x,h.pointB.x,centroid.x,center.x),contact(h.pointA.y,h.pointB.y,centroid.y,center.y));
+                        }
+                        closest={$type:'RaycastHit2D',$struct:true,normal:h.normal,point:witness,centroid,distance,
+                            fraction,collider:item,rigidbody:S.component(box.owner,'Rigidbody2D'),
                             transform:S.component(box.owner||box.n,'Transform')};
                     }
                 }
@@ -247,6 +265,11 @@ function polyQueries2D(M,S){
         if(ray){
             hits=P.cast({origin:p,direction},distance,mask(check),check.useTriggers?2:1,true)
                 .filter(h=>accepted(h.collider,check)&&!filterName(check,'NormalAngle',h.normal));
+            if(line)for(const hit of hits){
+                const f=Math.fround,t=f(hit.fraction);
+                const x=f(p.x+direction.x*t),y=f(p.y+direction.y*t);
+                hit.point=v2(x,y);hit.centroid=v2(x,y);
+            }
         }else if(pt){
             // Point queries exclude the contact margin, including the
             // ContactFilter2D overload that writes into a supplied buffer.
@@ -267,6 +290,10 @@ function polyQueries2D(M,S){
         const matches=(b,c)=>c.shape?b.source.component===c:b.owner===c.$node;
         const hits=[];
         for(const pair of P.pairs2D()){
+            // Single-body GetContacts returns the manifold even if CCD
+            // suppresses resolution. IsTouching and the explicit collider
+            // pair only count contacts participating in the solve.
+            if(pair.enabled===false&&(name!=='GetContacts'||other))continue;
             const invert=matches(pair.b,obj);
             if(!invert&&!matches(pair.a,obj))continue;
             const a=invert?pair.b:pair.a,b=invert?pair.a:pair.b;
@@ -274,13 +301,23 @@ function polyQueries2D(M,S){
             if(other&&!matches(b,other)||!accepted(collider,k)||!P.captured(a,b))continue;
             const sign=invert?-1:1,normal=scale(pair.normal,sign);
             if(filterName(k,'NormalAngle',normal))continue;
-            if(name!=='GetContacts')return 1;
+            // A paused body is no longer touching. A trigger's cached
+            // collider list survives until the next simulation. Non-trigger
+            // manifolds are invalidated on body or sensor mode changes.
+            const paused=a.owner?.body?.simulated===false||b.owner?.body?.simulated===false;
+            if(name!=='GetContacts'){if(!paused)return 1;continue}
+            const sensor=pair.sensor??(a.source.trigger||b.source.trigger);
+            if(!sensor&&(paused||a.source.trigger||b.source.trigger||
+                (!a.owner||a.owner.body?.kinematic&&!a.owner.body?.fullKinematic)&&
+                (!b.owner||b.owner.body?.kinematic&&!b.owner.body?.fullKinematic)))continue;
             if(flags&2){if(!hits.includes(collider))hits.push(collider);continue}
-            if(a.source.trigger||b.source.trigger)continue;
-            for(const hit of pair.contacts||[{point:pair.point,normal:pair.normal}])
+            if(sensor)continue;
+            for(const hit of pair.contacts||[{point:pair.point,normal:pair.normal}]){
+                if(other&&hit.enabled===0)continue;
                 hits.push({...hit,normal:scale(hit.normal,sign),collider,otherCollider:a.source.component,
                     enabled:1,relativeVelocity:scale(hit.relativeVelocity||pair.relative||v2(),sign),
                     rigidbody:S.component(b.owner,'Rigidbody2D'),otherRigidbody:S.component(a.owner,'Rigidbody2D')});
+            }
         }
         return name==='GetContacts'?output(args.find(Array.isArray),hits,flags):0;
     }
@@ -413,9 +450,41 @@ function polyQueries2D(M,S){
             distance(sources(a,b,c),sources(args[3],args[4],args[5]));
         if(name==='ClosestPoint')return attached(b,name,[a],flags);
         if(name==='OverlapCollider')return overlapCollider(args,flags);
+        // The pair overload returns collider1 in ContactPoint2D.collider.
+        // A single-source query instead returns the collider touching it.
+        if(name==='GetContacts'&&b?.shape)return contacts(b,name,[a,...args.slice(2)],flags);
         if(name==='GetContacts'||name.startsWith('IsTouching'))
             return attached(a,name,args.slice(1),flags);
         return query(name,args,flags);
     }
-    return {call,handles,scan,slide,distance,pieces,sources,movement,filter};
+    // The compiler marks only the overloads whose last parameter is an
+    // Allocator. Populate a private list through the existing managed path
+    // to preserve scene filtering, contact orientation and hit ordering.
+    function collect(type,name,target,args,descriptor,dispatch){
+        const a=args.slice(),allocator=a.pop(),list=[];
+        const filter=a.findIndex(x=>x?.$type==='ContactFilter2D');
+        let flags=1;
+        const results=list;
+        if(name==='GetContactColliders'){name='GetContacts';flags|=2}
+        if(name==='GetAttachedColliders'){
+            dispatch(type,name,target,[list,a[0]],null,null,flags);
+        }else{
+            // PhysicsScene2D puts distance before ContactFilter2D. Physics2D
+            // puts it after the output. GetRayIntersection uses a layer mask.
+            const slot=name==='GetRayIntersection'?2:filter<0?a.length:filter+1;
+            a.splice(slot,0,list);
+            if(name==='GetPath')flags=0; // A fixed output array would truncate.
+            dispatch(type,name,target,a,null,null,flags);
+        }
+        const valueType=descriptor.result2D;
+        const collection=valueType==='Collider2D'?'ColliderArray2D':'Unity.Collections.NativeArray`1';
+        if(!results.length&&valueType!=='Collider2D'){
+            if(allocator!==2&&allocator!==3&&allocator!==4)throw S.exception('Expected a built-in allocator');
+            // An empty physical query returns default(NativeArray<T>).
+            return {$type:collection,$struct:true,$buffer:true,block:null,start:0,size:0};
+        }
+        const zero=valueType==='Collider2D'?null:S.zero(valueType);
+        return S.buffers.fromValues(collection,results.length,allocator,zero,descriptor.stride,results);
+    }
+    return {collect,call,handles,scan,slide,distance,pieces,sources,movement,filter};
 }

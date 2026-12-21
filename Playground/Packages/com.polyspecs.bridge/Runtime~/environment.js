@@ -336,6 +336,7 @@ function polyEnvironment(M,S){
             if((directional?pipeline.supportsMainLightShadows:pipeline.supportsAdditionalLightShadows)===false)return 0;
             return pipeline.shadowDistance;
         },
+        get rendererSorting(){return q?active()?.rendererSorting||null:undefined},
         get level(){return levels[index]},get quit(){return quitting},debug:!!p.measure,
         focus(value){if(events.focusChanged)S.broadcast(events.focusChanged,[+value])},
         before(){if(events.onBeforeRender)S.broadcast(events.onBeforeRender,[])}};

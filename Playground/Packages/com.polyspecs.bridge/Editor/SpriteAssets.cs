@@ -12,7 +12,7 @@ namespace PolySpecs.Editor
     {
         internal Action IncludeSpriteObjects;
         internal bool UsesSpriteApi, ReadsSpriteVertices, ReadsSpriteCoordinates, ReadsSpritePhysics, ReadsSpriteTextures;
-        internal bool ReadsSpritePacking, UsesSpriteBlend, UsesSpriteStreams;
+        internal bool ReadsSpritePacking, UsesSpriteBlend, UsesSpriteStreams, ReadsSpriteMasks;
 
         void SpriteOperation(string type,string name)
         {
@@ -30,6 +30,8 @@ namespace PolySpecs.Editor
                 if(name=="AddBlendShapeFrame"||name=="UpdateBlendShapeFrame"||name=="GetBlendShapeFrame")
                     UsesValues=UsesBuffers=true;
             }
+            if(type=="PolygonCollider2D"&&name=="CreateFromSprite")
+                UsesSpriteApi=ReadsSpritePhysics=ReadsSpriteMasks=true;
             if(type!="Sprite")return;
             switch(name){
                 // These properties are already in the compact material record.

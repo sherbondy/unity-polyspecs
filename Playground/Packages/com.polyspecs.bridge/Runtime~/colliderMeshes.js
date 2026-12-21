@@ -61,32 +61,7 @@ function polyColliderMesh(M,records,frame,[position,rotation,delaunay]){
             b=c;
         }
     }
-    if(delaunay)improve();
+    if(delaunay)polyImprove2D(vertices,indices);
     return {vertices,indices};
 
-    // Lawson flips preserve constrained boundary edges and holes. Test the
-    // angle across each diagonal using unnormalised cotangents. Rebuild
-    // adjacency between passes, never using an already flipped triangle.
-    function improve(){
-        const cot=(a,b,c)=>((a.x-c.x)*(b.x-c.x)+(a.y-c.y)*(b.y-c.y))/Math.abs(cross(a,b,c));
-        const put=(i,a,b,c)=>{indices[i]=a;indices[i+1]=b;indices[i+2]=c};
-        for(let k=0;k<32;k++){
-            let changed=false;
-            const edges=new Map(),used=new Set(),stride=vertices.length;
-            for(let i=0;i<indices.length;i+=3){
-                for(let j=0;j<3;j++){
-                    const a=indices[i+j],b=indices[i+(j+1)%3],c=indices[i+(j+2)%3];
-                    const other=edges.get(b*stride+a);
-                    if(!other){edges.set(a*stride+b,{i,c});continue}
-                    if(used.has(other.i))continue;
-                    const d=other.c,A=vertices[a],B=vertices[b],C=vertices[c],D=vertices[d];
-                    if(cross(C,D,B)>=-1e-12||cross(D,C,A)>=-1e-12||cot(A,B,C)+cot(A,B,D)>=-1e-8)continue;
-                    put(i,c,d,b);put(other.i,d,c,a);
-                    used.add(i);used.add(other.i);
-                    changed=true;break;
-                }
-            }
-            if(!changed)break;
-        }
-    }
 }

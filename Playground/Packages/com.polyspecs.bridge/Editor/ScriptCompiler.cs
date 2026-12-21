@@ -64,6 +64,7 @@ namespace PolySpecs.Editor
         internal bool UsesLocalPhysics {get;private set;}
         internal bool UsesSpatialScene {get;private set;}
         internal bool UsesHierarchy {get;private set;}
+        internal bool UsesSortedQueries {get;private set;}
         internal bool QueriesHierarchyStorage {get;private set;}
         internal bool QueriesSceneIdentifier {get;private set;}
         internal bool UsesScenes {get;private set;}
@@ -341,10 +342,13 @@ namespace PolySpecs.Editor
             this.report=report;
             DiscoverPlayerCode(managedPackages);
         }
+        bool programSealed;
         int Id(MethodBase m)
         {
             m=PlayerMethod(m);
             if(ids.TryGetValue(m,out var index)) return index;
+            if(programSealed)throw new InvalidOperationException("Player code discovered after linking: "+m.DeclaringType+"."+m.Name+
+                ". Its asset must participate in method discovery.");
             if(methods.Count>=65536) throw new NotSupportedException("More than 65,536 reachable methods. Check for unbounded generic recursion.");
             var owner=ModuleName(m.DeclaringType.Assembly);
             RecordLibrary(m.DeclaringType.Assembly,methods.Count);
@@ -466,7 +470,7 @@ namespace PolySpecs.Editor
             AfterDeserialize(t,hooks);
             if(typeof(UnityEngine.Tilemaps.TileBase).IsAssignableFrom(t)){
                 foreach(var m in t.GetMethods(Instance)){
-                    if((m.Name=="GetTileData"||m.Name=="StartUp")&&m.GetBaseDefinition().DeclaringType==typeof(UnityEngine.Tilemaps.TileBase)&&
+                    if((m.Name is "GetTileData" or "GetTileAnimationData" or "RefreshTile" or "StartUp")&&m.GetBaseDefinition().DeclaringType==typeof(UnityEngine.Tilemaps.TileBase)&&
                        scripts.Contains(m.DeclaringType.Assembly))hooks["$"+m.Name]=Id(m);
                 }
             }
@@ -558,7 +562,7 @@ namespace PolySpecs.Editor
             t=PlayerType(t);
             if(t.TypeInitializer!=null && initializers[TypeKey(t)]==null) initializers[TypeKey(t)]=Id(t.TypeInitializer);
         }
-        internal string Compile()
+        internal string Compile(Action discoverAssets=null)
         {
             protectedMethods.Clear();
             loadRoutines.Clear();
@@ -577,7 +581,9 @@ namespace PolySpecs.Editor
                     LinkComponentFactories();
                     LinkMissingOverrides();
                     LinkMemberFacts();
-                    if(i==methods.Count){FinishFunctionPointers();break;}
+                    if(i==methods.Count)discoverAssets?.Invoke();
+                    if(i==methods.Count)FinishFunctionPointers();
+                    if(i==methods.Count){programSealed=true;break;}
                 }
                 var method=methods[i];
                 // Keep each executable literal below the Lens array
@@ -1299,6 +1305,15 @@ namespace PolySpecs.Editor
                             Push(TypeTag(item.MakeArrayType(),"R.call(\"System.Array\",\"Empty\",null,[],"+Quote(TypeKey(item))+")"));
                             break;
                         }
+                        if(field.IsStatic&&field.IsInitOnly&&field.Name=="Options"&&field.DeclaringType.FullName=="Unity.Burst.BurstCompiler"&&
+                           field.FieldType.FullName=="Unity.Burst.BurstCompilerOptions"&&(op=="ldsfld"||op=="ldsflda")&&
+                           ModuleName(field.DeclaringType.Assembly) is "Unity.Burst" or "UnityEngine.BurstModule"){
+                            // Burst's startup code reads a global options object even on
+                            // targets that execute the original managed code exclusively.
+                            const string options="(R.burstOptions||(R.burstOptions={$type:'Unity.Burst.BurstCompilerOptions',EnableBurstSafetyChecks:1}))";
+                            Push(op=="ldsflda"?"("+options+",R.ref(R,'burstOptions'))":options);
+                            break;
+                        }
                         if(field.IsStatic&&field.DeclaringType==typeof(string)&&field.Name=="Empty"&&(op=="ldsfld"||op=="ldsflda")){
                             Push(op=="ldsflda"?"R.ref(["+Quote("")+"],0)":Quote(""));break;
                         }
@@ -1915,11 +1930,22 @@ namespace PolySpecs.Editor
             }
             if(type.StartsWith("Animations.",StringComparison.Ordinal)&&!type.EndsWith("Playable",StringComparison.Ordinal)&&type!="Animations.AnimationPlayableOutput")UsesConstraints=true;
             if(type=="Grid"||type=="GridLayout")UsesGrid=true;
-            if(type.StartsWith("Tilemaps.",StringComparison.Ordinal))UsesTiles=true;
+            if(type.StartsWith("Tilemaps.",StringComparison.Ordinal)){
+                UsesTiles=true;
+                if(type.StartsWith("Tilemaps.Tilemap+",StringComparison.Ordinal)||
+                   type=="Tilemaps.Tilemap"&&name is "GetTiles" or "GetUsedSprites" or "GetUsedTiles" or
+                       "add_tilemapPositionsChanged" or "add_loopEndedForTileAnimation" or "GetTileEntityIdsFromOffsets" or "GetTileEntityIdsFromBlockOffset"||
+                   type=="Tilemaps.ITilemap"&&name=="RefreshTiles"||
+                   type=="Tilemaps.TileAnimationEntityIdData"&&name=="set_animatedSpritesEntityIds")UsesBuffers=true;
+                if(type=="Tilemaps.TileData"&&name.EndsWith("EntityId",StringComparison.Ordinal))
+                    UsesResourceIndex=UsesFiles=true;
+            }
             bool handle=type=="TransformHandle"||type.StartsWith("TransformHandle+",StringComparison.Ordinal)||
                 (type is "GameObject" or "Component")&&name=="get_transformHandle";
             bool entities=type=="GameObject"&&(name is "SetGameObjectsActive" or "InstantiateGameObjects" or "GetScene");
             if(handle||entities)UsesFiles=UsesResourceIndex=UsesHierarchy=true;
+            if(type=="Object"&&(name is "FindFirstObjectByType" or "FindObjectsByType" or
+                "FindObjectOfType" or "FindObjectsOfType"))UsesSortedQueries=true;
             if(type=="SceneManagement.SceneManager"&&name=="MoveGameObjectsToScene")UsesFiles=UsesResourceIndex=true;
             if(type=="Transform"||handle){
                 if(name is "get_localToWorldMatrix" or "get_worldToLocalMatrix")UsesValues=true;
@@ -2417,9 +2443,10 @@ namespace PolySpecs.Editor
                 throw new NotSupportedException("Use GL.Clear with a single color.");
             if(type=="Shader"&&name.Contains("Global")&&name.EndsWith("Texture",StringComparison.Ordinal)&&pars.Length>2)
                 throw new NotSupportedException("Use the whole texture for scene globals.");
-            if(type=="Tilemaps.Tilemap"&&(name=="SetTile"||name=="SetTiles")&&pars[0].ParameterType!=typeof(Vector3Int)&&
-               pars[0].ParameterType!=typeof(Vector3Int[]))
-                throw new NotSupportedException("Use SetTile(position, tile) or SetTiles(positions, tiles) for a portable update.");
+            if(type=="Tilemaps.Tilemap"&&name=="SetTiles"&&pars[0].ParameterType!=typeof(Vector3Int[])&&
+               pars[0].ParameterType!=typeof(UnityEngine.Tilemaps.TileChangeData[])&&
+               pars[0].ParameterType!=typeof(Unity.Collections.NativeArray<Vector3Int>))
+                throw new NotSupportedException("SetTiles requires cell positions and tiles or TileChangeData.");
             if(type=="XR.Hands.Gestures.XRFingerShapeMath"&&pars.Length!=3)
                 throw new NotSupportedException("Only the provider's default finger calibration is exported.");
             if(type=="Animation"&&name=="Play"&&pars.Length>0&&pars[0].ParameterType!=typeof(string))
@@ -2509,7 +2536,7 @@ namespace PolySpecs.Editor
                type=="Rigidbody2D"&&(name=="GetShapes"||name=="get_localToWorldMatrix")||
                type=="Collider2D"&&(name=="GetShapes"||name=="get_localToWorldMatrix"||name=="GetShapeBounds"||name=="GetShapeHash"||name=="CreateMesh")){
                 if(pars.Any(p=>p.ParameterType.Name.StartsWith("NativeArray",StringComparison.Ordinal)))
-                    throw new NotSupportedException("Use PhysicsShapeGroup2D and managed vertex lists for portable geometry.");
+                    UsesBuffers=true;
                 UsesShapes2D=true;
             }
             bool planar=type=="PhysicsScene2D"||type=="Physics2D"||type=="Collider2D"||type=="Rigidbody2D";
@@ -2650,7 +2677,23 @@ namespace PolySpecs.Editor
                     second=","+StorageLayout(m.GetGenericArguments()[0]);
                 else if(flags!=0)second=","+flags;
             }
-            if(queryBuffer)
+            // A final Allocator selects an owned result. Preserve this
+            // distinction in the call site even when its value matches a
+            // distance, mask or other integral parameter at runtime.
+            if(type=="ColliderArray2D")UsesBuffers=true;
+            if((planar||type=="PolygonCollider2D"||type=="CompositeCollider2D")&&
+                pars.Length>0&&pars[pars.Length-1].ParameterType==typeof(Unity.Collections.Allocator)&&m is MethodInfo allocated)
+            {
+                var result=allocated.ReturnType;
+                bool colliders=TypeKey(result)=="ColliderArray2D";
+                if(!colliders&&(!result.IsGenericType||result.GetGenericTypeDefinition()!=typeof(Unity.Collections.NativeArray<>)))
+                    throw new NotSupportedException("Unknown allocated 2D result type "+result);
+                Type element=colliders?typeof(Collider2D):result.GetGenericArguments()[0];
+                int stride=colliders?8:Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf(element);
+                second=",{result2D:"+Quote(TypeKey(element))+",stride:"+stride+"}";
+                UsesQueries2D=UsesBuffers=true;
+            }
+            else if(queryBuffer)
             {
                 int flags=pars.Any(p=>p.ParameterType.IsGenericType)?1:0;
                 if(name=="GetContacts"&&pars.Any(p=>p.ParameterType==typeof(Collider2D[])||p.ParameterType==typeof(List<Collider2D>)))flags|=2;

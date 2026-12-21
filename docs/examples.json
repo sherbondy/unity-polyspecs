@@ -8,5 +8,8 @@
     "DigitizerTrial",
     "StreamTrial",
     "AccessorTrial",
-    "ToneGenerator"
+    "ToneGenerator",
+    "QueryTrial",
+    "ContoursTrial",
+    "BoardTrial"
 ]

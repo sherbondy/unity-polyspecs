@@ -112,8 +112,14 @@ test('Removing a 2D body or a single delayed collider keeps the object and its o
     assert(alive(circle)&&alive(old)&&alive(go));
     assert.equal(s.physics.pairs2D().length,1);
     remove(old);step(s);
+    // A simulation boundary alone does not finalize a queued Destroy.
+    assert(alive(old));
+    assert.equal(s.call('Collider2D','get_attachedRigidbody',circle,[]),old);
+    s.tick(.02);
     assert(alive(circle)&&!alive(old)&&alive(go));
     assert.equal(s.call('Collider2D','get_attachedRigidbody',circle,[]),null);
+    assert.equal(s.physics.pairs2D().length,0);
+    step(s);
     assert.equal(s.physics.pairs2D().length,1);
     const body=add('Rigidbody2D');
     assert.notEqual(old,body);
@@ -122,7 +128,10 @@ test('Removing a 2D body or a single delayed collider keeps the object and its o
     step(s);assert.equal(s.call('Collider2D','get_attachedRigidbody',circle,[]),body);
     remove(circle);step(s);
     assert.equal(s.physics.pairs2D().length,0);
-    assert(alive(go)&&alive(body));
+    assert(alive(circle));
+    assert.equal(s.call('Collider2D','get_enabled',circle,[]),0);
+    s.tick(.02);
+    assert(!alive(circle)&&alive(go)&&alive(body));
 });
 
 test('Unity 6.7 joint limits preserve the public fields and report the boundary at solve time',()=>{

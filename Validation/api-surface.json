@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "c38b51be841a4ac6010774dee128013e81afa58dbcd344639dbab0f3650c91c5",
+  "sourcesSha256": "5ae50fd484942edb2cadae08ea4083a8df89e395366b17b9f19654eae5bbc937",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 11832,
-      "matchingNameUnused": 9871
+      "matchingName": 11919,
+      "matchingNameUnused": 9958
     },
     "Unity packages": {
       "methods": 35861,
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 15083,
-      "matchingNameUnused": 14696
+      "matchingName": 15098,
+      "matchingNameUnused": 14711
     },
     ".NET": {
       "methods": 24194,
@@ -9173,6 +9173,11 @@
           0,
           0
         ],
+        "get_forceIntoRenderTexture": [
+          1,
+          0,
+          0
+        ],
         "get_gateFit": [
           1,
           0,
@@ -9439,6 +9444,11 @@
           0
         ],
         "set_focusDistance": [
+          1,
+          0,
+          0
+        ],
+        "set_forceIntoRenderTexture": [
           1,
           0,
           0
@@ -13871,6 +13881,11 @@
       ],
       "members": {
         "GetPoints": [
+          1,
+          0,
+          0
+        ],
+        "Reset": [
           1,
           0,
           0
@@ -35072,6 +35087,11 @@
           0,
           0
         ],
+        "get_contactThreshold": [
+          1,
+          0,
+          0
+        ],
         "get_defaultContactOffset": [
           1,
           0,
@@ -35137,6 +35157,11 @@
           0,
           0
         ],
+        "get_reuseCollisionCallbacks": [
+          1,
+          0,
+          0
+        ],
         "get_simulationLayers": [
           1,
           0,
@@ -35197,6 +35222,11 @@
           0,
           0
         ],
+        "set_contactThreshold": [
+          1,
+          0,
+          0
+        ],
         "set_defaultContactOffset": [
           1,
           0,
@@ -35253,6 +35283,11 @@
           0
         ],
         "set_queriesStartInColliders": [
+          1,
+          0,
+          0
+        ],
+        "set_reuseCollisionCallbacks": [
           1,
           0,
           0
@@ -37185,6 +37220,16 @@
         0
       ],
       "members": {
+        "CreateFromSprite": [
+          1,
+          0,
+          0
+        ],
+        "CreatePrimitive": [
+          3,
+          0,
+          0
+        ],
         "GetPath": [
           2,
           0,
@@ -37215,6 +37260,11 @@
           0,
           0
         ],
+        "get_useDelaunayMesh": [
+          1,
+          0,
+          0
+        ],
         "set_autoTiling": [
           1,
           0,
@@ -37226,6 +37276,11 @@
           0
         ],
         "set_points": [
+          1,
+          0,
+          0
+        ],
+        "set_useDelaunayMesh": [
           1,
           0,
           0
@@ -65544,6 +65599,11 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "GetColor": [
           1,
           0,
@@ -65598,6 +65658,11 @@
           1,
           0,
           0
+        ],
+        "op_Implicit": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -65608,6 +65673,16 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "GetTileData": [
+          1,
+          0,
+          0
+        ],
         "get_colliderType": [
           1,
           0,
@@ -65670,6 +65745,55 @@
         ]
       }
     },
+    "Tilemaps.TileAnimationData": {
+      "totals": [
+        8,
+        0,
+        0
+      ],
+      "members": {
+        "get_animatedSprites": [
+          1,
+          0,
+          0
+        ],
+        "get_animationSpeed": [
+          1,
+          0,
+          0
+        ],
+        "get_animationStartTime": [
+          1,
+          0,
+          0
+        ],
+        "get_flags": [
+          1,
+          0,
+          0
+        ],
+        "set_animatedSprites": [
+          1,
+          0,
+          0
+        ],
+        "set_animationSpeed": [
+          1,
+          0,
+          0
+        ],
+        "set_animationStartTime": [
+          1,
+          0,
+          0
+        ],
+        "set_flags": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Tilemaps.TileBase": {
       "totals": [
         4,
@@ -65677,6 +65801,11 @@
         0
       ],
       "members": {
+        "GetTileAnimationData": [
+          1,
+          0,
+          0
+        ],
         "GetTileData": [
           1,
           0,
@@ -65688,6 +65817,60 @@
           0
         ],
         "StartUp": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Tilemaps.TileChangeData": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "get_color": [
+          1,
+          0,
+          0
+        ],
+        "get_position": [
+          1,
+          0,
+          0
+        ],
+        "get_tile": [
+          1,
+          0,
+          0
+        ],
+        "get_transform": [
+          1,
+          0,
+          0
+        ],
+        "set_color": [
+          1,
+          0,
+          0
+        ],
+        "set_position": [
+          1,
+          0,
+          0
+        ],
+        "set_tile": [
+          1,
+          0,
+          0
+        ],
+        "set_transform": [
           1,
           0,
           0
@@ -65770,6 +65953,11 @@
         0
       ],
       "members": {
+        "AddTileAnimationFlags": [
+          1,
+          0,
+          0
+        ],
         "AddTileFlags": [
           1,
           0,
@@ -65795,7 +65983,27 @@
           0,
           0
         ],
+        "DeleteCells": [
+          2,
+          0,
+          0
+        ],
         "FloodFill": [
+          1,
+          0,
+          0
+        ],
+        "GetAnimationFrame": [
+          1,
+          0,
+          0
+        ],
+        "GetAnimationFrameCount": [
+          1,
+          0,
+          0
+        ],
+        "GetAnimationTime": [
           1,
           0,
           0
@@ -65840,12 +66048,32 @@
           0,
           0
         ],
+        "GetTileAnimationFlags": [
+          1,
+          0,
+          0
+        ],
         "GetTileFlags": [
           1,
           0,
           0
         ],
         "GetTilesBlock": [
+          1,
+          0,
+          0
+        ],
+        "GetTilesBlockNonAlloc": [
+          1,
+          0,
+          0
+        ],
+        "GetTilesRangeCount": [
+          1,
+          0,
+          0
+        ],
+        "GetTilesRangeNonAlloc": [
           1,
           0,
           0
@@ -65880,6 +66108,11 @@
           0,
           0
         ],
+        "InsertCells": [
+          2,
+          0,
+          0
+        ],
         "RefreshAllTiles": [
           1,
           0,
@@ -65890,7 +66123,27 @@
           0,
           0
         ],
+        "RemoveTileAnimationFlags": [
+          1,
+          0,
+          0
+        ],
         "RemoveTileFlags": [
+          1,
+          0,
+          0
+        ],
+        "ResizeBounds": [
+          1,
+          0,
+          0
+        ],
+        "SetAnimationFrame": [
+          1,
+          0,
+          0
+        ],
+        "SetAnimationTime": [
           1,
           0,
           0
@@ -65907,6 +66160,11 @@
         ],
         "SetTile": [
           2,
+          0,
+          0
+        ],
+        "SetTileAnimationFlags": [
+          1,
           0,
           0
         ],
@@ -65931,6 +66189,21 @@
           0
         ],
         "SwapTile": [
+          1,
+          0,
+          0
+        ],
+        "add_loopEndedForTileAnimation": [
+          1,
+          0,
+          0
+        ],
+        "add_tilemapPositionsChanged": [
+          1,
+          0,
+          0
+        ],
+        "add_tilemapTileChanged": [
           1,
           0,
           0
@@ -65960,6 +66233,16 @@
           0,
           0
         ],
+        "get_orientation": [
+          1,
+          0,
+          0
+        ],
+        "get_orientationMatrix": [
+          1,
+          0,
+          0
+        ],
         "get_origin": [
           1,
           0,
@@ -65975,6 +66258,21 @@
           0,
           0
         ],
+        "remove_loopEndedForTileAnimation": [
+          1,
+          0,
+          0
+        ],
+        "remove_tilemapPositionsChanged": [
+          1,
+          0,
+          0
+        ],
+        "remove_tilemapTileChanged": [
+          1,
+          0,
+          0
+        ],
         "set_animationFrameRate": [
           1,
           0,
@@ -65985,7 +66283,51 @@
           0,
           0
         ],
+        "set_orientation": [
+          1,
+          0,
+          0
+        ],
+        "set_orientationMatrix": [
+          1,
+          0,
+          0
+        ],
+        "set_origin": [
+          1,
+          0,
+          0
+        ],
+        "set_size": [
+          1,
+          0,
+          0
+        ],
         "set_tileAnchor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Tilemaps.Tilemap+SyncTile": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "get_position": [
+          1,
+          0,
+          0
+        ],
+        "get_tile": [
+          1,
+          0,
+          0
+        ],
+        "get_tileData": [
           1,
           0,
           0
@@ -66019,12 +66361,111 @@
           0,
           0
         ],
+        "get_useDelaunayMesh": [
+          1,
+          0,
+          0
+        ],
         "set_extrusionFactor": [
           1,
           0,
           0
         ],
         "set_maximumTileChangeCount": [
+          1,
+          0,
+          0
+        ],
+        "set_useDelaunayMesh": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Tilemaps.TilemapRenderer": {
+      "totals": [
+        17,
+        0,
+        0
+      ],
+      "members": {
+        "get_chunkCullingBounds": [
+          1,
+          0,
+          0
+        ],
+        "get_chunkSize": [
+          1,
+          0,
+          0
+        ],
+        "get_detectChunkCullingBounds": [
+          1,
+          0,
+          0
+        ],
+        "get_maskInteraction": [
+          1,
+          0,
+          0
+        ],
+        "get_maxChunkCount": [
+          1,
+          0,
+          0
+        ],
+        "get_maxFrameAge": [
+          1,
+          0,
+          0
+        ],
+        "get_mode": [
+          1,
+          0,
+          0
+        ],
+        "get_sortOrder": [
+          1,
+          0,
+          0
+        ],
+        "set_chunkCullingBounds": [
+          1,
+          0,
+          0
+        ],
+        "set_chunkSize": [
+          1,
+          0,
+          0
+        ],
+        "set_detectChunkCullingBounds": [
+          1,
+          0,
+          0
+        ],
+        "set_maskInteraction": [
+          1,
+          0,
+          0
+        ],
+        "set_maxChunkCount": [
+          1,
+          0,
+          0
+        ],
+        "set_maxFrameAge": [
+          1,
+          0,
+          0
+        ],
+        "set_mode": [
+          1,
+          0,
+          0
+        ],
+        "set_sortOrder": [
           1,
           0,
           0
@@ -67490,6 +67931,25 @@
           1
         ],
         "set_up": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "U2D.PixelPerfectRendering": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "get_pixelSnapSpacing": [
+          1,
+          0,
+          0
+        ],
+        "set_pixelSnapSpacing": [
           1,
           0,
           0
@@ -80223,6 +80683,90 @@
           0
         ],
         "get_IsEnabled": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Burst.BurstCompilerOptions": {
+      "totals": [
+        15,
+        0,
+        0
+      ],
+      "members": {
+        "get_DisableOptimizations": [
+          1,
+          0,
+          0
+        ],
+        "get_EnableBurstCompilation": [
+          1,
+          0,
+          0
+        ],
+        "get_EnableBurstCompileSynchronously": [
+          1,
+          0,
+          0
+        ],
+        "get_EnableBurstDebug": [
+          1,
+          0,
+          0
+        ],
+        "get_EnableBurstSafetyChecks": [
+          1,
+          0,
+          0
+        ],
+        "get_EnableFastMath": [
+          1,
+          0,
+          0
+        ],
+        "get_ForceEnableBurstSafetyChecks": [
+          1,
+          0,
+          0
+        ],
+        "get_IsEnabled": [
+          1,
+          0,
+          0
+        ],
+        "set_DisableOptimizations": [
+          1,
+          0,
+          0
+        ],
+        "set_EnableBurstCompilation": [
+          1,
+          0,
+          0
+        ],
+        "set_EnableBurstCompileSynchronously": [
+          1,
+          0,
+          0
+        ],
+        "set_EnableBurstDebug": [
+          1,
+          0,
+          0
+        ],
+        "set_EnableBurstSafetyChecks": [
+          1,
+          0,
+          0
+        ],
+        "set_EnableFastMath": [
+          1,
+          0,
+          0
+        ],
+        "set_ForceEnableBurstSafetyChecks": [
           1,
           0,
           0

@@ -58,21 +58,21 @@ function polySlices(M,S){
     // Clip each authored convex cell against the same source bands used
     // to draw the sprite. Partial repetitions keep their own bounds and
     // never fill the gaps left by an inset box or polygon.
-    let polygons;
     function retile(n,shape){
         const box=shape.kind==='BoxCollider2D';
         const sprite=n.sprite,d=n.parts?.[0]?.slice;
         shape.empty=false;
         if(!shape.autoTiling||!sprite||!d){
-            shape.pieces=null;
+            shape.pieces=box?null:polyContactPaths(shape.paths,shape.useDelaunayMesh!==false);
             if(box)shape.paths=null;
+            else shape.empty=!shape.pieces.length;
             if(shape.merged)S.composites?.changed(shape);
             return;
         }
         if(box)shape.paths=[];
         const paths=shape.pieces=[],center=shape.center;
         const hx=shape.size.x*.5,hy=shape.size.y*.5;
-        const source=box?[[-hx,-hy,hx,-hy,hx,hy,-hx,hy]]:shape.paths.flatMap(p=>(polygons||(polygons=polyPolygons(M))).slice(p));
+        const source=box?[[-hx,-hy,hx,-hy,hx,hy,-hx,hy]]:polyContactPaths(shape.paths,shape.useDelaunayMesh!==false);
         const [cx,cy]=limits(d.x.count,d.y.count),cols=bands(d.x,cx),rows=bands(d.y,cy);
         const w=sprite.rect[2],h=sprite.rect[3],ppu=sprite.ppu;
         const ux=sprite.pivot[0]/w,uy=sprite.pivot[1]/h;

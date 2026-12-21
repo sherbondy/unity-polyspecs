@@ -97,7 +97,7 @@ The [Unity Input System release](https://github.com/Unity-Technologies/InputSyst
 | Swiping | Swipe a falling object toward the matching bin. Release before the bin. | The object disappears and the score increases by one. |
 | Tapping | Tap the target as the timing ring reaches it. | The score increases and releasing clears the press. |
 
-The [five-scene replay](../Validation/simulator/contact.json) compares 31 checks and 39 readings in Play Mode and the Simulator. The Editor supplies touch and keyboard events. The Lens receives two scripted hand rays. The drawing test also reads the result back from the render target. See the [source file checks](../Validation/touch-samples.json) for the exact sample inputs.
+The [five-scene replay](../Validation/simulator/contact.json) compares 31 checks and 39 readings in Play Mode and the Simulator. The Editor supplies touch and keyboard events. The [Play Mode test](../Validation/PlayMode/ContactChecks.cs) seeds the random generator before opening Swiping and restores the original state after the run. When testing manually, watch for another object landing in the gutter. It subtracts a point even if your swipe succeeds. The Lens receives two scripted hand rays. The drawing test also reads the result back from the render target. See the [source file checks](../Validation/touch-samples.json) for the exact sample inputs.
 
 ### Inspect the replay
 

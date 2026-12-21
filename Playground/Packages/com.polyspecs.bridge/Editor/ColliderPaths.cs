@@ -214,8 +214,10 @@ namespace PolySpecs.Editor
                 if(shapes==0)output["empty"]=true;
                 return;
             }
-            if(c is PolygonCollider2D polygon)
+            if(c is PolygonCollider2D polygon){
+                output["useDelaunayMesh"]=polygon.useDelaunayMesh;
                 for(int i=0;i<polygon.pathCount;i++)paths.Add(Pack(polygon.GetPath(i)));
+            }
             if(c is EdgeCollider2D edge){
                 paths.Add(Pack(edge.points));
                 output["lines"]=true;
@@ -261,6 +263,7 @@ namespace PolySpecs.Editor
             {
                 output["maximumTileChangeCount"]=map.maximumTileChangeCount;
                 output["extrusionFactor"]=map.extrusionFactor;
+                if(map.useDelaunayMesh){output["useDelaunayMesh"]=true;needsAlternateCells=true;}
                 if(Standalone)
                 {
                     data["tileCollision"]=true;

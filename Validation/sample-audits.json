@@ -1,7 +1,7 @@
 {
   "unity": "6000.7.1f1",
-  "release": "0.61.0",
-  "bindings": "fbf3555ff76f9cce20c9151c409c142cfa52997f305f54544836dfa706a4584e",
+  "release": "0.62.0",
+  "bindings": "b055aee758237ca369ddf3d3b7835fb786fcfce8ad63fd28f3b02fe4cf75fd4c",
   "mode": "Standalone",
   "urp": "17.7.0",
   "scope": "Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.",
@@ -276,7 +276,7 @@
       "scene": "Loader",
       "missing": 0,
       "objects": 74,
-      "methods": 137,
+      "methods": 185,
       "errors": 0,
       "warnings": 12,
       "diagnostics": {
@@ -295,9 +295,9 @@
       "scene": "Farm_Outdoor",
       "missing": 1,
       "objects": 2169,
-      "methods": 236,
+      "methods": 378,
       "errors": 1,
-      "warnings": 46,
+      "warnings": 47,
       "diagnostics": {
         "PS003": 1,
         "PS118": 1,
@@ -311,6 +311,7 @@
         "PS173": 1,
         "PS200": 1,
         "PS228": 1,
+        "PS343": 1,
         "PS448": 1
       },
       "failures": {
@@ -322,9 +323,9 @@
       "scene": "House_Interior",
       "missing": 0,
       "objects": 503,
-      "methods": 188,
+      "methods": 331,
       "errors": 0,
-      "warnings": 15,
+      "warnings": 16,
       "diagnostics": {
         "PS003": 1,
         "PS152": 1,
@@ -332,6 +333,7 @@
         "PS160": 1,
         "PS170": 2,
         "PS228": 1,
+        "PS343": 1,
         "PS448": 1
       },
       "failures": {}

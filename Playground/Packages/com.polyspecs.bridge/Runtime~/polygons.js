@@ -260,11 +260,11 @@ function polyPolygons(M){
     return {build,closest,contact,ray,slice};
 }
 
-function polyPathMember(S,shape,method,a,b,buffer){
+function polyPathMember(S,shape,method,a,b,buffer,args){
     const paths=shape.paths;
     function get(i){
         const path=paths[i];
-        if(!path)throw S.exception('Collider path index out of bounds');
+        if(!path)throw S.exception('Collider path index out of bounds','System.ArgumentOutOfRangeException');
         const result=[];
         for(let j=0;j<path.length;j+=2)result.push(S.v2(path[j],path[j+1]));
         return result;
@@ -277,19 +277,42 @@ function polyPathMember(S,shape,method,a,b,buffer){
         if(!fixed)target.$version=(target.$version||0)+1;
         return n;
     }
-    function put(i,items){
-        if(!Number.isInteger(i)||i<0||i>2047||!Array.isArray(items)||items.length>2048)throw S.exception('Invalid collider path');
+    function update(next,delaunay=shape.useDelaunayMesh!==false){
+        // Compute before publishing. A malformed path cannot partially
+        // replace geometry still in use by queries or a composite.
+        const pieces=shape.lines?null:polyContactPaths(next,delaunay);
+        shape.paths=next;shape.pieces=pieces;
+        if(!shape.lines)shape.useDelaunayMesh=delaunay;
+        shape.empty=shape.lines?!next.some(p=>p.length>=4):!pieces.length;
+        if(shape.autoTiling)S.slices?.retile(shape.component.$node,shape);
+        else if(shape.merged)S.composites?.changed(shape);
+    }
+    function primitive(n,scale,offset){
+        if(!Number.isInteger(n)||n<3||n>2048||!scale||!offset||
+            scale.x<=0||scale.y<=0||!Number.isFinite(scale.x+scale.y+offset.x+offset.y))
+            throw S.exception('Expected 3 to 2048 sides, a positive scale and a finite offset','System.ArgumentException');
+        const points=[],f=Math.fround,step=f(2*f(Math.PI)/n);
+        // Unity increments a single-precision angle for each vertex.
+        // Multiplying by the index changes later vertices on long paths.
+        for(let i=0,t=0;i<n;i++,t=f(t+step))
+            points.push(f(offset.x-f(f(Math.sin(t))*scale.x)),f(offset.y+f(f(Math.cos(t))*scale.y)));
+        update([points]);
+    }
+    function put(i,items,single=false){
+        if(!Number.isInteger(i)||i<0)throw S.exception('Collider path index out of bounds','System.ArgumentOutOfRangeException');
+        if(i>2047||!Array.isArray(items)||items.length>2048)throw S.exception('Invalid collider path');
         const values=[];
         for(const p of items){
             if(!p||!Number.isFinite(p.x+p.y))throw S.exception('Non-finite collider vertex');
             values.push(p.x,p.y);
         }
-        const next=shape.paths=paths.slice();
-        while(next.length<i)next.push([]);
+        if(i>0&&i>=paths.length){
+            S.adapter.log?.('Failed setting path. Index is out of bounds.');
+            return;
+        }
+        const next=single?[]:paths.slice();
         next[i]=values;
-        shape.pieces=null;shape.empty=false;
-        if(shape.autoTiling)S.slices?.retile(shape.component.$node,shape);
-        if(shape.merged)S.composites?.changed(shape);
+        update(next);
     }
     function adjacent(k,value){
         shape[k]=value;
@@ -297,6 +320,28 @@ function polyPathMember(S,shape,method,a,b,buffer){
         shape.paths=paths.slice();
     }
     switch(method){
+        case 'get_useDelaunayMesh':return +(shape.useDelaunayMesh!==false);
+        case 'set_useDelaunayMesh':
+            if(!!a!==(shape.useDelaunayMesh!==false))update(paths,!!a);
+            return;
+        case 'CreatePrimitive':primitive(a,b,args[2]);return;
+        case 'CreateFromSprite':{
+            const outlines=S.spriteAssets.colliderPaths(...args);
+            if(outlines.length){update(outlines);return 1}
+            primitive(5,S.v2(1,1),S.v2());
+            return 0;
+        }
+        case 'Reset':
+            // Reset the collider, preserving its identity and enabled state.
+            // Clear the composite before changing its member geometry.
+            if(shape.merged)S.composites.call(shape,'set_compositeOperation',0);
+            if(shape.compositeOperation!==undefined){shape.compositeOperation=0;shape.compositeOrder=0}
+            Object.assign(shape,{center:S.zero('Vector3'),edge:0,start:[0,0],end:[0,0],useStart:false,useEnd:false,
+                material2D:null,density:1,trigger:false,effector:false,include:0,exclude:0,priority:0,
+                send:-1,receive:-1,capture:-1,callbacks:-1});
+            update([[-.5,0,.5,0]]);
+            S.physics.refilter();
+            return;
         case 'get_useAdjacentStartPoint':return +!!shape.useStart;
         case 'get_useAdjacentEndPoint':return +!!shape.useEnd;
         case 'get_adjacentStartPoint':return S.v2(...(shape.start||[]));
@@ -311,19 +356,18 @@ function polyPathMember(S,shape,method,a,b,buffer){
         case 'get_pathCount':return paths.length;
         case 'set_pathCount':{
             if(a<0||a>2048)throw S.exception('Invalid path count');
-            shape.paths=paths.slice(0,a);shape.pieces=null;
-            while(shape.paths.length<a)shape.paths.push([]);
-            if(shape.autoTiling)S.slices?.retile(shape.component.$node,shape);
-            if(shape.merged)S.composites?.changed(shape);
+            const next=paths.slice(0,a);
+            while(next.length<a)next.push([]);
+            update(next);
             return;
         }
         case 'get_pointCount':case 'GetTotalPointCount':return paths.reduce((n,r)=>n+r.length/2,0);
         case 'get_edgeCount':return Math.max(0,(paths[0]?.length||0)/2-1);
         case 'GetPathPointCount':return get(a).length;
         case 'GetPath':return b===undefined?get(a):fill(get(a),b,buffer);
-        case 'SetPath':put(a,b);return;
+        case 'SetPath':put(a,b?.$type==='System.ReadOnlySpan`1'?S.spans(b.$type,'ToArray',b,[],'Vector2'):b);return;
         case 'get_points':return paths.length?get(0):[];
-        case 'set_points':put(0,a);return;
+        case 'set_points':put(0,a,true);return;
         case 'GetPoints':return fill(get(0),a,false);
         case 'SetPoints':if(a.length<2)return 0;put(0,a);return 1;
         default:throw Error('Unsupported collider member '+method);

@@ -31,6 +31,59 @@ function polyShapes2D(M,S){
         group.matrix=matrix;
         return n;
     }
+    // Native outputs use fixed, exact capacities. Validate both buffers
+    // before writing either so a bad vertex range leaves no partial copy.
+    function invalid(text){throw S.exception(text,'System.ArgumentException')}
+    function writeBuffers(records,shapes,vertices){
+        const B=S.buffers;
+        B.check(shapes,true);B.check(vertices,true);
+        if(B.count(shapes)!==records.length||B.count(vertices)!==count(records))
+            invalid('Output lengths must match both shape and vertex counts');
+        let base=0;
+        for(let i=0;i<records.length;i++){
+            const s=records[i];
+            B.put(shapes,i,describe(s,base));
+            for(let j=0;j<s.p.length/2;j++)B.put(vertices,base++,vertex(s,j));
+        }
+        return records.length;
+    }
+    function readBuffers(shapes,vertices,only){
+        const B=S.buffers;
+        B.check(shapes);B.check(vertices);
+        const n=B.count(shapes),m=B.count(vertices),all=only===undefined;
+        if(!all&&(!Number.isInteger(only)||only<0||only>=n))invalid('Invalid source shape index');
+        const result=[];
+        let total=0;
+        const valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
+        for(let i=all?0:only;i<(all?n:only+1);i++){
+            const s=B.get(shapes,i),type=s.shapeType??0,r=s.radius??0,k=s.vertexCount??0,start=s.vertexStartIndex??0;
+            if(!Number.isInteger(type)||type<0||type>3||!Number.isFinite(r)||r<0||type<2&&r===0||
+                !Number.isInteger(start)||!Number.isInteger(k)||start<0||start+k>m||
+                (type===0?k!==1:type===1?k!==2:type===2?k<3||k>8:k<2))
+                invalid('Invalid shape type, radius or vertex range');
+            total+=k;
+            if(total>262144)invalid('CustomCollider2D vertex limit exceeded');
+            const p=[];
+            for(let j=0;j<k;j++){
+                const q=B.get(vertices,start+j);
+                if(!valid(q))invalid('Non-finite shape vertex');
+                p.push(q.x,q.y);
+            }
+            const entry={type,r,p};
+            if(type===3){
+                if(s.useAdjacentStart){
+                    if(!valid(s.adjacentStart))invalid('Invalid adjacent start');
+                    entry.start=pack(s.adjacentStart);
+                }
+                if(s.useAdjacentEnd){
+                    if(!valid(s.adjacentEnd))invalid('Invalid adjacent end');
+                    entry.end=pack(s.adjacentEnd);
+                }
+            }
+            result.push(entry);
+        }
+        return result;
+    }
     function change(c,next){
         if(count(next)>262144)throw S.exception('CustomCollider2D vertex limit exceeded');
         c.custom=next;c.empty=!next.length;
@@ -118,11 +171,14 @@ function polyShapes2D(M,S){
             switch(name){
                 case 'get_customShapeCount':return records.length;
                 case 'get_customVertexCount':return count(records);
-                case 'GetCustomShapes':return replace(a,records,b,c);
-                case 'SetCustomShapes':return change(raw,a.records.map(clone));
+                case 'GetCustomShapes':return a?.$buffer?writeBuffers(records,a,b):replace(a,records,b,c);
+                case 'SetCustomShapes':return change(raw,a?.$buffer?readBuffers(a,b):a.records.map(clone));
                 case 'SetCustomShape':{
-                    check(records,c);
-                    const next=records.slice();next[c]=clone(check(a.records,b));return change(raw,next);
+                    const index=a?.$buffer?d:c;
+                    check(records,index);
+                    const next=records.slice();
+                    next[index]=a?.$buffer?readBuffers(a,b,c)[0]:clone(check(a.records,b));
+                    return change(raw,next);
                 }
                 case 'ClearCustomShapes':{
                     if(!args.length)return change(raw,[]);
@@ -183,6 +239,7 @@ function polyShapes2D(M,S){
             }
             case 'DeleteShape':check(list,a);list.splice(a,1);return;
             case 'GetShapeData':{
+                if(a?.$buffer){writeBuffers(list,a,b);return}
                 let offset=0;
                 for(const s of list){a.push(describe(s,offset));append(b,s);offset+=s.p.length/2}
                 a.$version=(a.$version||0)+1;return;

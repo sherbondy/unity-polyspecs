@@ -234,6 +234,7 @@ function polyEffectors2D(M,S,B){
     }
     function finish(current,dt){
         for(const row of current.values()){
+            if(row.enabled===false)continue;
             // row.normal points towards A. Surface velocity follows the
             // clockwise tangent of the outward normal on the effector.
             deliver(row.a,row.b,row,-1,dt);

@@ -949,7 +949,9 @@ namespace PolySpecs.Editor
             if(scene?.data["tileCollision"]!=null)js.AppendLine(Source("tileCollision.js"));
             if(scene?.data["shadow2D"]!=null)js.AppendLine(Source("shadows.js"));
             if(scene?.data["turbulence"]!=null)js.AppendLine(Source("turbulence.js"));
-            if(scene?.data["composites"]!=null||scene?.data["colliderMeshes"]!=null)js.AppendLine(Source("contours.js"));
+            if(scene?.data["composites"]!=null||scene?.data["colliderMeshes"]!=null||
+                scene?.data["polygonEdits"]!=null||scene?.data["tileCollision"]!=null&&scene?.data["spriteAPI"]!=null)
+                js.AppendLine(Source("contours.js"));
             if(scene?.data["composites"]!=null)js.AppendLine(Source("composites.js"));
             if(scene?.data["colliderMeshes"]!=null)js.AppendLine(Source("colliderMeshes.js"));
             if(scene?.data["shapes2D"]!=null)js.AppendLine(Source("shapes2D.js"));

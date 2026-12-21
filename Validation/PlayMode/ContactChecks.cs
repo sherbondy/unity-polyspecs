@@ -236,6 +236,7 @@ namespace PolySpecs.Measurements
         public IEnumerator OriginalScenes()
         {
             var saved=Time.captureDeltaTime;
+            var random=UnityEngine.Random.state;
             try
             {
                 Time.captureDeltaTime=1f/60;
@@ -259,6 +260,11 @@ namespace PolySpecs.Measurements
                         ": ["+string.Join(", ", items.Select(c=>Field<Text>(c,"nameText").text))+
                         "] from "+SceneManager.sceneCountInBuildSettings+" scenes");
                     var item=items.Single(c=>Field<Text>(c,"nameText").text==name);
+                    // Swiping randomizes the spawn point, velocity and timing.
+                    // A second object reaching the gutter during this swipe
+                    // subtracts a point from the same counter. Reproduce the
+                    // initial conditions without changing the scoring rule.
+                    if(name=="Swiping")UnityEngine.Random.InitState(0);
                     yield return ChangeScene(item,name);
                     var back=One("SceneLoadButton");
                     BackPosition(back);
@@ -289,6 +295,7 @@ namespace PolySpecs.Measurements
             }
             finally
             {
+                UnityEngine.Random.state=random;
                 Time.captureDeltaTime=saved;
                 if(keys!=null&&keys.added)InputSystem.RemoveDevice(keys);
                 if(panel!=null&&panel.added)InputSystem.RemoveDevice(panel);

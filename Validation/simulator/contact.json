@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.contact",
-  "packageSha256": "0df3fd377d66a23544fbd182627dd7f2e2c9e87c8e6d1a25dda6a13301175877",
-  "scriptSha256": "de6b7374f8b7ffaf558c539696a2ed3bf5e5666f5ec14b1faf9d83dce685c2b1",
-  "packageBytes": 3713450,
+  "packageSha256": "2abb1484c5c87313831fbe6fc359bab544927467494dbe78d3f18b7d45c5e7b2",
+  "scriptSha256": "bdc98aa6e7f71a25eec62df49d1e2f4a231945f36f9678632f592cceb5270069",
+  "packageBytes": 3724515,
   "signatureVerified": true,
   "meshCount": 24,
   "triangles": 1220,
@@ -47,7 +47,7 @@
     "Contact | 31 checks, 39 measurements PASS"
   ],
   "usage": {
-    "id": "e08a0c24a68aa23f4671e970d369947018af829e43d708846430f03e6079435f",
+    "id": "395b427cfa4a3e166b431ad81ce45e5ddf5e587cb744bbf844e29a46e7ab78f2",
     "slots": 1152,
     "methods": 1017,
     "bits": "//////9/7v/////B//////////v////fP////x8AgP/v///95////3////z//3+fP/5g5//5////DwKA////Do+fP9337h8AAAD8/3vuAAD+Bwf3HwCA/v8AAAAImPcBAAD/AID/TQAATI+BIDIAAASAMgAAAAAAAAAABAAwIAAAAAAAAOz/GwBAAAAAAAAA/7/++/////////4//P//+7v//8////+fL378////HwAAAPj7bv9ff7s9HP8/eA8A4C/85DsM4r7Q/w8AAIBPAAAAAP8ne+z6fwoAAAADAPg+AOAdAQAAAADADzgIzjkAAAAIAAAKYAAAAAAAAgIAAAAAAAAAAAAAAAAA/mcvDwE=",
@@ -66,38 +66,38 @@
     {
       "scene": "Menu",
       "intervals": 60,
-      "ms": 2259.542,
-      "p95": 44.162
+      "ms": 2044.974,
+      "p95": 38.297
     },
     {
       "scene": "Drawing",
       "intervals": 72,
-      "ms": 2509.041,
-      "p95": 41.849
+      "ms": 2397.014,
+      "p95": 36.344
     },
     {
       "scene": "Rolling",
       "intervals": 120,
-      "ms": 4147.902,
-      "p95": 39.095
+      "ms": 4013.925,
+      "p95": 35.687
     },
     {
       "scene": "Swiping",
       "intervals": 90,
-      "ms": 3003.803,
-      "p95": 39.545
+      "ms": 2998.457,
+      "p95": 35.461
     },
     {
       "scene": "Tapping",
       "intervals": 117,
-      "ms": 3831.648,
-      "p95": 37.126
+      "ms": 3919.534,
+      "p95": 36.18
     }
   ],
   "comparison": {
     "sources": {
       "Editor/ContactTrials.cs": "83129901a3afcfa14354a78c9849dfb915757bde1d2bbd4b62ed777c3fdc94ac",
-      "PlayMode/ContactChecks.cs": "6c0297b8f00e6993d48fee3cbcba72c7fa05298cbd346c60b498a51d19426756",
+      "PlayMode/ContactChecks.cs": "d8238d865f4b18bf3602e3857dc30793c81983a971a220d1fe3a6b46cedde305",
       "Interop/ContactTrace.js": "7abf3f5a87a010de28864804525edd79bff1ed59df4fc22f69ae56adabb6f77f",
       "PlayMode/PolySpecs.ContactTests.asmdef": "90fc1a6c6a765cc64158acd83a6d11065af0772ec065e36adf4e9a6f36ff02a8"
     },

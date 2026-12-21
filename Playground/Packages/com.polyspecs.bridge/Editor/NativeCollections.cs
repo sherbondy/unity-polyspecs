@@ -211,6 +211,7 @@ namespace PolySpecs.Editor
 
         static bool BufferElement(Type t)
         {
+            if(t==typeof(PhysicsShape2D)||t==typeof(ContactPoint2D)||t==typeof(RaycastHit2D))return true;
             if(t.FullName is "UnityEngine.MeshLodRange" or "UnityEngine.Mesh+LodSelectionCurve")return true;
             if(t==typeof(UnityEngine.Rendering.VertexAttributeDescriptor)||t==typeof(UnityEngine.Rendering.SubMeshDescriptor)||
                t==typeof(UnityEngine.Rendering.RenderStateBlock)||t==typeof(UnityEngine.Rendering.ShaderTagId)||
@@ -234,6 +235,14 @@ namespace PolySpecs.Editor
             if(t.IsByRef)t=t.GetElementType();
             var element=t.GetGenericArguments()[0];
             var key=TypeKey(element);
+            if((owner==typeof(PhysicsShapeGroup2D)&&name=="GetShapeData"||
+                owner==typeof(CustomCollider2D)&&(name=="GetCustomShapes"||name=="SetCustomShapes"||name=="SetCustomShape"))&&
+                (element==typeof(PhysicsShape2D)||element==typeof(Vector2))){
+                // These overloads are bidirectional. Passing a managed copy
+                // here would lose writes to the caller's native allocation.
+                UsesBuffers=UsesShapes2D=true;
+                return "R.get("+value+")";
+            }
             if(owner.Namespace=="UnityEngine.XR.ARSubsystems"){
                 if(owner.Name=="XRPlaneSubsystem"&&name=="GetBoundary"&&element==typeof(Vector2)&&p.ParameterType.IsByRef){
                     UsesBuffers=true;
@@ -255,6 +264,12 @@ namespace PolySpecs.Editor
                owner==typeof(Sprite)&&(name=="GetBlendShapeFrame"||name=="UpdateBlendShapeFrame"||name=="AddBlendShapeFrame")||
                TypeKey(owner)=="ImageConversion"&&name.StartsWith("EncodeNativeArrayTo",StringComparison.Ordinal)||
                ComputeAPI(TypeKey(owner),name)||owner==typeof(Texture2D)&&(name=="SetPixelData"||name=="LoadRawTextureData")||
+               owner==typeof(UnityEngine.Tilemaps.Tilemap)&&(
+                   name=="SetTiles"&&(element==typeof(Vector3Int)||element==typeof(Color)||element==typeof(Matrix4x4))||
+                   (name is "GetTileEntityIdsFromOffsets" or "GetTileEntityIdsFromBlockOffset")&&
+                   (element==typeof(Vector3Int)||element.FullName=="UnityEngine.EntityId"))||
+               owner==typeof(UnityEngine.Tilemaps.ITilemap)&&name=="RefreshTiles"&&element==typeof(Vector3Int)||
+               TypeKey(owner)=="Tilemaps.TileAnimationEntityIdData"&&name=="set_animatedSpritesEntityIds"&&element.FullName=="UnityEngine.EntityId"||
                owner==typeof(Resources)&&(name is "InstanceIDsToValidArray" or "EntityIdsToValidArray" or "InstanceIDToObjectList" or "EntityIdsToObjectList")||
                (owner==typeof(UnityEngine.SceneManagement.SceneManager)&&name=="MoveGameObjectsToScene"||
                 owner==typeof(GameObject)&&(name is "SetGameObjectsActive" or "InstantiateGameObjects"))&&

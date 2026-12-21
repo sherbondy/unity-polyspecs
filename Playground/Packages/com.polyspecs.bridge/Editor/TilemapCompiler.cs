@@ -1,8 +1,6 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -28,7 +26,8 @@ namespace PolySpecs.Editor
         // Let Unity generate convex pieces once per distinct tile image. The
         // physics silhouette may differ from the mesh, contain holes or use
         // the engine's automatic fallback. Never change the user's tile assets.
-        void CaptureCellShapes(bool runtimeSprites)
+        bool needsAlternateCells;
+        void CaptureCellShapes(bool runtimeSprites,bool dual)
         {
             if(assets.spriteCache.Count==0)return;
             var scene=EditorSceneManager.NewPreviewScene();
@@ -55,18 +54,29 @@ namespace PolySpecs.Editor
                     cells.ClearAllTiles();
                     tile.sprite=pair.Key;
                     cells.SetTile(Vector3Int.zero,tile);
-                    collider.ProcessTilemapChanges();
-                    int count=ReadColliderShapes(collider,group);
-                    if(group.vertexCount>262144)throw new NotSupportedException("Tile sprite exceeds the collider vertex limit.");
-                    var pieces=new JArray();
-                    for(int i=0;i<count;i++)
+                    JArray Capture(bool delaunay)
                     {
-                        group.GetShapeVertices(i,vertices);
-                        var xy=new JArray();
-                        foreach(var p in vertices){xy.Add(p.x);xy.Add(p.y);}
-                        pieces.Add(xy);
+                        collider.useDelaunayMesh=delaunay;
+                        collider.ProcessTilemapChanges();
+                        int count=ReadColliderShapes(collider,group);
+                        if(group.vertexCount>262144)throw new NotSupportedException("Tile sprite exceeds the collider vertex limit.");
+                        var pieces=new JArray();
+                        for(int i=0;i<count;i++)
+                        {
+                            group.GetShapeVertices(i,vertices);
+                            var xy=new JArray();
+                            foreach(var p in vertices){xy.Add(p.x);xy.Add(p.y);}
+                            pieces.Add(xy);
+                        }
+                        return pieces;
                     }
-                    assets.sprites[pair.Value]["collision"]=pieces;
+                    var image=assets.sprites[pair.Value];
+                    var plain=Capture(false);
+                    image["collision"]=plain;
+                    if(dual){
+                        var extra=Capture(true);
+                        if(!JToken.DeepEquals(extra,plain))image["collisionDelaunay"]=extra;
+                    }
                 }
             }
             finally
@@ -84,7 +94,7 @@ namespace PolySpecs.Editor
         {
             if(asset is not TileBase)return false;
             Tiles();
-            if(asset is Tile t){
+            if(asset.GetType()==typeof(Tile)&&asset is Tile t){
                 fields["sprite"]=TileImage(t.sprite);
                 fields["color"]=TileColor(t.color);
                 fields["matrix"]=TileMatrix(t.transform);
@@ -93,62 +103,10 @@ namespace PolySpecs.Editor
                 fields["prefab"]=Reference(t.gameObject,path);
                 return true;
             }
-            // Tilemap Extras is optional. Serialize the declarative rule
-            // records, never the package's authoring callbacks or cache.
-            object Field(object obj,string name)=>obj?.GetType().GetField(name,BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance)?.GetValue(obj);
-            var type=asset.GetType().FullName;
-            if(type=="UnityEngine.Tilemaps.RuleOverrideTile"||type=="UnityEngine.Tilemaps.AdvancedRuleOverrideTile"){
-                if(Field(asset,"m_InstanceTile") is not ScriptableObject instance||!instance)
-                    throw new NotSupportedException("The override has no resolved RuleTile. Reimport it in Unity before building.");
-                return TileAsset(instance,fields,path);
-            }
-            if(type=="UnityEngine.Tilemaps.AnimatedTile"){
-                var frames=Field(asset,"m_AnimatedSprites") as Sprite[]??Array.Empty<Sprite>();
-                fields["frames"]=new JArray(frames.Select(TileImage));
-                fields["sprite"]=TileImage(frames.FirstOrDefault());
-                fields["speed"]=Convert.ToSingle(Field(asset,"m_MinSpeed"));
-                fields["collider"]=Convert.ToInt32(Field(asset,"m_TileColliderType"));
-                return true;
-            }
-            if(type!="UnityEngine.RuleTile")return false;
-            fields["sprite"]=TileImage(Field(asset,"m_DefaultSprite") as Sprite);
-            fields["prefab"]=Reference(Field(asset,"m_DefaultGameObject") as GameObject,path);
-            fields["collider"]=Convert.ToInt32(Field(asset,"m_DefaultColliderType"));
-            fields["flags"]=(int)TileFlags.LockTransform;
-            var rules=new JArray();
-            int radius=0;bool approximate=false;
-            if(Field(asset,"m_TilingRules") is not IEnumerable source)
-                throw new NotSupportedException("Unknown RuleTile layout in the installed 2D Tilemap Extras package.");
-            foreach(var rule in source){
-                var offsets=(IList)Field(rule,"m_NeighborPositions");
-                var expected=(IList)Field(rule,"m_Neighbors");
-                var check=new JArray();
-                for(int i=0;i<Math.Min(offsets.Count,expected.Count);i++){
-                    var value=(int)expected[i];
-                    if(value==0)continue;
-                    if(value!=1&&value!=2)throw new NotSupportedException("Custom RuleTile neighbor predicates need a tile adapter.");
-                    var offset=(Vector3Int)offsets[i];
-                    if(offset.z!=0)throw new NotSupportedException("Use planar RuleTile neighborhoods.");
-                    radius=Math.Max(radius,Math.Max(Math.Abs(offset.x),Math.Abs(offset.y)));
-                    check.Add(offset.x);check.Add(offset.y);check.Add(value);
-                }
-                var sprites=Field(rule,"m_Sprites") as Sprite[]??Array.Empty<Sprite>();
-                string output=Field(rule,"m_Output").ToString();
-                if(output=="Random")approximate=true;
-                var item=new JObject{{"test",check},{"mode",Field(rule,"m_RuleTransform").ToString()},
-                    {"sprite",TileImage(sprites.FirstOrDefault())},
-                    {"collider",Convert.ToInt32(Field(rule,"m_ColliderType"))},
-                    {"prefab",Reference(Field(rule,"m_GameObject") as GameObject,path)}};
-                if(output=="Animation"||output=="Random"){
-                    item[output=="Random"?"variants":"frames"]=new JArray(sprites.Select(TileImage));
-                    item["speed"]=Convert.ToSingle(Field(rule,"m_MinAnimationSpeed"));
-                }
-                rules.Add(item);
-            }
-            if(radius>8)throw new NotSupportedException("RuleTile neighborhoods are limited to eight cells in each direction.");
-            if(approximate)report.Warn("PS148",path,"Random RuleTile variants use stable cell hashes for changed cells. Initial art uses Unity's resolved choice.");
-            fields["rules"]=rules;fields["radius"]=radius;
-            return true;
+            // A custom tile is a normal ScriptableObject. Let the package's
+            // player code select neighbours, shapes, transforms and animation.
+            scripts.IncludeTileHierarchy(asset.GetType());
+            return false;
         }
 
         void CaptureTiles(JObject n,Tilemap t,TilemapRenderer renderer,string path)
@@ -184,12 +142,23 @@ namespace PolySpecs.Editor
                 else{run=new JArray(p.x,p.y,p.z,1,id);runs.Add(run);}
             }
             if(renderer){
+                SortingCatalog();
                 n["kind"]="Tilemaps.TilemapRenderer";
+                if(renderer.maskInteraction!=SpriteMaskInteraction.None){
+                    data["spriteMasks"]=true;
+                    n["maskInteraction"]=(int)renderer.maskInteraction;
+                }
+                n["tileRenderer"]=new JObject{
+                    {"chunkSize",Cell(renderer.chunkSize)},{"chunkCullingBounds",V(renderer.chunkCullingBounds)},
+                    {"maxChunkCount",renderer.maxChunkCount},{"maxFrameAge",renderer.maxFrameAge},
+                    {"mode",(int)renderer.mode},{"detectChunkCullingBounds",(int)renderer.detectChunkCullingBounds},
+                    {"maskInteraction",(int)renderer.maskInteraction},{"shaderUserValue",renderer.GetShaderUserValue()}
+                };
                 n["bounds"]=new JObject{{"center",V(renderer.localBounds.center)},{"size",V(renderer.localBounds.size)}};
             }
             n["tiles"]=new JObject{{"origin",Cell(t.origin)},{"size",Cell(t.size)},{"anchor",V(t.tileAnchor)},
                 {"color",V(t.color)},{"palette",palette},{"runs",runs},{"cells",cells},{"enabled",t.enabled},
-                {"frameRate",t.animationFrameRate},{"orientation",TileMatrix(t.orientationMatrix)},
+                {"frameRate",t.animationFrameRate},{"orientation",TileMatrix(t.orientationMatrix)},{"orientationMode",(int)t.orientation},
                 {"sort",renderer?(int)renderer.sortOrder:0}};
             if(!Standalone)report.Warn("PS149",path,"Tilemap art uses the current frame. Standalone builds also include tile assets, prefabs and rule updates.");
         }

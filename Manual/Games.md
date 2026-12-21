@@ -51,9 +51,11 @@ For **MazeLevel0**, include **MazeLevel1** in the build. Export the other games 
 
 Choose a game to inspect the recorded inputs and the difference between Unity and Lens Studio. Each point is a checkpoint. The time between points can vary.
 
-**Separate games** starts each game in Unity Play Mode and in its own signed Lens. **All seven levels** starts in an empty scene and loads the games in sequence in one Unity 6.7 macOS player and one signed Lens. Both runs use the same input plan. The Lens receives hand rays at a fixed simulation rate of 30 Hz.
+**Separate games** loads the games one after another in one Unity Play Mode session. Each game starts in a fresh signed Lens. **All seven levels** starts in an empty scene and loads the games in sequence in one Unity 6.7 macOS player and one signed Lens. Both runs use the same input plan. The Lens receives hand rays at a fixed simulation rate of 30 Hz.
 
-The continuous run preserves the player’s opening clock and scene schedule. It supplies no expected poses or scores to the Lens. In Defender, the separate Editor run has three points at checkpoint four. The player has two. Each Lens matches its corresponding reference. Always compare the same launch path when investigating a mismatch.
+The continuous run preserves the player’s opening clock and scene schedule. It supplies no expected poses or scores to the Lens. In Defender, the separate Editor run has three points at checkpoint four. The player has two. Each Lens matches its corresponding reference. Use the same launch path when investigating a mismatch.
+
+Try **Roguelike** and select **Adventurer**. The [separate Lens](../Validation/simulator/merchant.json) agrees on the trade, the door and the treasure. Four of 14 position checks exceed 4 cm. Loading other scenes first in Unity can change the order of contacts during a collision. In **All seven levels**, both sides load the preceding games and all 14 position checks pass. For a reproduction, record the scenes loaded before the collision along with the clock and input events.
 
 [Check the input plan](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Fixtures/playthrough.json) and [inspect the continuous run](../Validation/simulator/sequence.json). The comparison checks the active scene, score, win and loss panels and relevant object counts. It also checks each watched object’s position within **4 cm** and angle within **0.25°**. In a 2D game the distance is measured in Unity world units, with one unit treated as one metre.
 

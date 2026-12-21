@@ -8,8 +8,9 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
     const raw=readFileSync('Validation/bindings67.json','utf8');
     assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
     const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
-    assert.equal(Object.keys(latest.programs).length,287);
-    for(const id of ['replay-forms','replay-ownership','replay-surface']){
+    assert.equal(Object.keys(latest.programs).length,295);
+    for(const id of ['replay-forms','replay-ownership','replay-surface','queryarrays','polygonpaths','tileedits',
+        'bricktiles','tilepalette','digtiles','cascade','patterns']){
         const proof=JSON.parse(readFileSync('Validation/simulator/'+id+'.json'));
         assert.equal(proof.packageSha256,latest.programs[id].packageSha256);
     }
@@ -27,7 +28,8 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
     assert.equal(latest.inputs.Events.unity,'6000.7.1f1');
     assert.equal(latest.inputs.Films.unity,'6000.7.1f1');
     assert.equal(latest.inputs.ContactGame.unity,'6000.7.1f1');
-    for(const [profile,assemblies,expected] of [['Warriors',260,36],['Stations',269,47],['Streams',251,27],['Accessors',251,27]]){
+    for(const [profile,assemblies,expected] of [['Warriors',260,36],['Stations',269,47],['Streams',251,27],['Accessors',251,27],
+        ['Tiles',255,31],['Patterns',259,35]]){
         assert.equal(latest.inputs[profile].assemblies,assemblies);
         assert.equal(latest.inputs[profile].unity,'6000.7.1f1');
         assert.equal(latest.inputs[profile].compiled,expected);

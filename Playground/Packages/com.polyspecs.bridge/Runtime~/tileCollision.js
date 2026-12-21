@@ -39,12 +39,22 @@ function polyTileCollision(M,S){
         const anchor=S.grid.local(g,hex?a:v(a.x*ratio(size.x,gap.x),a.y*ratio(size.y,gap.y),a.z*ratio(size.z,gap.z)));
         return {g,hull:[hull],anchor};
     }
-    function collect(cells,b){
+    function spritePieces(s,delaunay){
+        if(!s)return;
+        if(s.outlines?.length&&s.collision===undefined){
+            // A script can generate a sprite or override its outline
+            // after export. Split the new contours just once per mode.
+            s.collision=polyContactPaths(s.outlines,false);
+            s.collisionDelaunay=polyImproveContacts(s.collision);
+        }
+        return delaunay?s.collisionDelaunay??s.collision:s.collision;
+    }
+    function collect(cells,b,delaunay){
         const parts=[];
         for(const cell of cells){
             const entry=cell.entry;
             if(!entry?.collider)continue;
-            const source=entry.collider===2?b.hull:S.visual.sprites[entry.sprite]?.collision;
+            const source=entry.collider===2?b.hull:spritePieces(S.visual.sprites[(entry.animationFlags&4)?entry.image??entry.sprite:entry.sprite],delaunay);
             if(!source?.length)continue;
             const base=add(S.grid.local(b.g,cell.p),b.anchor),mat=entry.matrix;
             const x=base.x+(mat?mat[12]:0),y=base.y+(mat?mat[13]:0);
@@ -70,7 +80,7 @@ function polyTileCollision(M,S){
         for(const key of all?m.groups.keys():edits){
             const cells=m.groups.get(key);
             if(!cells)groups.delete(key);
-            else groups.set(key,collect(cells,b));
+            else groups.set(key,collect(cells,b,c.useDelaunayMesh));
         }
         // Publish atomically. A fresh buffer also invalidates cached contact
         // trees. Clones can share the old pieces without seeing later edits.

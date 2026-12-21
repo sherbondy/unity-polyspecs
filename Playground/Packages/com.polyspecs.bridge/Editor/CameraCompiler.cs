@@ -217,6 +217,7 @@ namespace PolySpecs.Editor
             if(cam.renderingPath!=RenderingPath.UsePlayerSettings)settings["renderingPath"]=(int)cam.renderingPath;
             settings["clearFlags"]=(int)cam.clearFlags;
             if(cam.targetDisplay!=0)settings["targetDisplay"]=cam.targetDisplay;
+            if(cam.forceIntoRenderTexture)settings["forceIntoRenderTexture"]=true;
             if(cam.cameraType!=CameraType.Game)settings["cameraType"]=(int)cam.cameraType;
             if(cam.usePhysicalProperties||cam.focusDistance!=10||cam.iso!=200||cam.shutterSpeed!=.005f||
                cam.aperture!=16||cam.bladeCount!=5||cam.curvature!=new Vector2(2,11)||

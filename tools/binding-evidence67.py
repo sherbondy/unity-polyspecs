@@ -33,10 +33,14 @@ GAMES = ('stars', 'barrage', 'pitch', 'descent', 'labyrinth', 'merchant')
 PADDLE = ('matchroom',)
 STREAMS = ('stream', 'seek1', 'seek2', 'seek3', 'seek4')
 STATIONS = tuple('station' + n for n in ('01', '02', '03', '04', '08', '09'))
+CELLS = ('queryarrays', 'polygonpaths', 'tileedits')
+TILES = ('bricktiles', 'tilepalette', 'digtiles', 'cascade')
+PATTERNS = ('patterns',)
 CLIENTS = {'SampleLab': PLAYGROUND + SAMPLE, 'Catalog': CATALOG, 'Levels': LEVELS,
            'Events': EVENTS, 'Films': FILMS, 'ContactGame': CONTACT, 'Rigs': RIGS,
            'Playroom': GAMES + ('sequence',), 'Paddle': PADDLE, 'Warriors': ('warriors', 'deformation'),
-           'Stations': ('xr-selection',) + STATIONS, 'Streams': STREAMS, 'Accessors': ('accessor',)}
+           'Stations': ('xr-selection',) + STATIONS, 'Streams': STREAMS, 'Accessors': ('accessor',),
+           'Tiles': TILES + CELLS, 'Patterns': PATTERNS}
 PROBES = tuple(name for labels in CLIENTS.values() for name in labels)
 check(len(PROBES) == len(set(PROBES)), 'Duplicate simulator client')
 PROFILES = {name: profile for profile, labels in CLIENTS.items() for name in labels}
@@ -81,6 +85,11 @@ def report_for_input(testing, name):
     build = Path(directory.read_text().strip())
     report = build / 'report.json'
     expected = folder / "Tests" if name.startswith("ui-") else folder
+    if name in CELLS + TILES + PATTERNS:
+        suite = 'Cells' if name in CELLS else 'Examples'
+        check(build.parent.parent == folder and re.fullmatch(suite + r'-[a-f0-9]{32}', build.parent.name)
+              and build.name == name, 'Unexpected game comparison ' + name)
+        expected = build.parent
     if name == 'accessor':
         check(re.fullmatch(r'AccessorCase-[a-f0-9]{32}', build.name), 'Unexpected control suite')
     if name in STREAMS:

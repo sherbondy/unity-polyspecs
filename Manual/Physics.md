@@ -30,6 +30,8 @@ Pick **Two docks** and press **Replay drop**. The faded crate marks the release 
 
 At 2.36 s the tilted crate touches both docks. The recording shows dock 01 and dock 02 reporting on the same step. Port Shift collects both contacts before scoring, so the order of the callbacks does not decide the delivery. Its centre is 9.6 cm from the target, so dock 01 counts. Move one tick earlier to 2.34 s. The crate still contacts both docks, but its centre lands outside the scoring margin.
 
+The comparison dispatches the button press, lets the frame finish and then steps the solver. With manual simulation, calling `Physics.Simulate` in the same frame as `Destroy(joint)` still constrains a 3D load. Wait for the next frame to simulate a free load. In 2D, `Destroy` disables the joint immediately and removes its component at the end of the frame.
+
 Switch between **Saved scene** and **Clone** at the same release time. Each starts a fresh world, presses the same XRI button and shows the fall at one-sixth speed. The blue outline marks Unity’s pose at first contact. Dock offset measures the crate’s distance from the centre of dock 01. Position and angle gaps use the unrounded poses.
 
 Loading the saved scene and calling `Instantiate` gave different landing poses on 24 of the 240 drops in Unity. At 2.36 s, the order of the two dock callbacks also reverses in the bridge. Compare each run with its own Unity recording. In both runs PolySpecs matched Unity on the first contact step, guide colour and score for all 240 releases. All 37 mint guides predicted a delivery. Three amber releases also scored.
@@ -144,6 +146,30 @@ In the [Unity 6.7 recording](../Validation/Fixtures/sensor-timing.ndjson), a 0.5
 
 If a player crosses a thin item entirely between steps, check a cast along the path. If a callback teleports the player, check the new pose immediately and watch for Exit on the next step. For a level-wide test, [collect the stars in Adventure](Games.md#try-unity-playground).
 
+### Keep a contact after the callback
+
+A `Collision2D` can be reused when [reuseCollisionCallbacks](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Physics2D-reuseCollisionCallbacks.html) is enabled. Copy the fields you need during the callback. Keep the owning component’s state independent of which object receives the first message.
+
+```csharp
+Vector2 lastImpact;
+
+void OnCollisionEnter2D(Collision2D hit)
+{
+    if (hit.contactCount > 0)
+        lastImpact = hit.GetContact(0).point;
+}
+```
+
+If you pool an object during a hit, check `Physics2D.callbacksOnDisable` and clear the gameplay state on disable. A callback can disable a collider while another callback is still running. To detect a kinematic platform touching static scenery, set the platform’s `Rigidbody2D.useFullKinematicContacts` and check the layer mask.
+
+Both the script and native solvers run against [1,184 Unity player cases](../tests/contact-lifetime.test.mjs) for movement, glancing impacts and changes during callbacks. A separate [456-case suite](../tests/kinematic-contacts.test.mjs) compares moving surfaces and triggers. Per-object event sequences match. Delivery order between objects can differ, including 16 of 2,744 deliveries in the movement test and three moving-surface cases. These are host comparisons with a Unity 6.7 macOS player.
+
+### Remove a collider during a hit
+
+`Destroy` queues final removal until the end of the frame. A 2D collider stops answering queries immediately. A 3D collider stays queryable through the current frame. In either case, the callback that started the hit can still reach the other object and its sibling scripts. If only one script should award points or consume an item, put that decision in a single place. To ignore duplicate hits in the same frame, set a flag before requesting destruction.
+
+The [receiver tests](../tests/contact-receivers.test.mjs) compare [44 callback sequences, 40 collider observations and 16 joint releases](../Validation/Fixtures/dispatch.txt) with a Unity 6.7 player. Each object has two scripts. The first receiver can disable a script, deactivate the object, or remove an object, component or collider. The tests compare both sides of each contact and check collider availability before and after the frame ends.
+
 ### Test native 2D physics
 
 1. Enable **Include native module** and choose **Accelerated** for **2D physics**, or pass `-polyPhysics2D Accelerated`. A build without native modules reports PS462.
@@ -179,7 +205,7 @@ The [replay recording](../Validation/rally-motion.json) comes from the translate
 
 If you rebuild the sample with **Tools / PolySpecs / Samples**, record Unity again on that saved scene. Recreating a hierarchy can give the physics objects different local file IDs and change the order in which Unity resolves contacts. In one test, two independently generated copies disagreed on the braking zone at one step in Unity itself.
 
-The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. The largest tire position gap was 0.006 mm for the loaded course and 2.721 mm for its clone. The [crane comparison](../Validation/installed-port.json) matched the guide color, first contact step and score for all 240 drops in each setup. The crate landed within 1 mm of Unity on 240 drops in the loaded course and 229 in its clone.
+The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. The largest tire position gap was 0.006 mm for the loaded course and 2.721 mm for its clone. The [crane comparison](../Validation/installed-port.json) matched the guide color, first contact step and score for all 240 drops in each setup. The crate landed within 1 mm of Unity on 239 drops in the loaded course and 229 in its clone.
 
 ### Wire a wheel motor
 
@@ -231,6 +257,32 @@ int Nearby(Vector2 point, LayerMask mask)
 ```
 
 A full buffer can mean more objects are in range. Give it room for the busiest group in the scene. Existing scripts can also call the legacy `NonAlloc` overloads. The [Basins trial](../Validation/simulator/basin.json) exercises 47 overloads, including casts, overlaps, layer and depth filters and null buffers. These checks cover the query results. They do not measure dynamic contact or joint accuracy.
+
+### Allocate results for one query
+
+Use an [allocator overload](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Physics2D.Raycast.html) for an exact-length result. Add `using Unity.Collections;` and dispose the returned data before the allocator expires. Casts return `NativeArray<RaycastHit2D>`. Overlaps return `ColliderArray2D`. Copy the values you need before disposing the container.
+
+```csharp
+int CountWalls(Vector2 start, float distance, LayerMask layers)
+{
+    var filter = ContactFilter2D.noFilter;
+    filter.SetLayerMask(layers);
+    filter.useTriggers = false;
+    using var hits = Physics2D.Raycast(
+        start, Vector2.right, filter, distance, Allocator.Temp);
+    return hits.Length;
+}
+```
+
+The [query client](../Validation/Runtime/QueryTrial.cs) exercises 46 allocator forms. Unity 6000.7.1f1 rejected path zero on the allocator overloads of `PolygonCollider2D.GetPath` and `CompositeCollider2D.GetPath` in this test. For those two calls, the player reads the same points into a list. The Lens uses the allocator overload. The other 44 use matching signatures on both sides.
+
+The [query recording](../Validation/simulator/queryarrays.json) includes result order, filtering, contacts and lifetimes. For colliders attached to a body, compare identities before relying on indices. Unity’s registration order varied between two runs. Every collider and the ordering shared by the list and allocator results must agree within each run.
+
+### Edit a polygon
+
+Use `SetPath` with a `ReadOnlySpan<Vector2>` to read one contour from a larger array. Keep the path in local space. To submit a group of shapes, keep the vertices and shape descriptors together and check each start index after removing a shape. See [the polygon client](../Validation/Runtime/ContoursTrial.cs) and its [1,223 measurements](../Validation/simulator/polygonpaths.json).
+
+Prefer an authored sprite physics shape for a precise collision edge. The generated outline uses a texture alpha mask. Thin details, holes near the resolution limit and smoothing can change the resulting paths. Delaunay triangulation can give different diagonals on equal candidates. Compare the covered region and ray hits as well as vertex order.
 
 ## Move against a wall
 

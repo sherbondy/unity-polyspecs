@@ -1012,7 +1012,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         e.buffer=buffer;
         if(!e.batches)e.batches=new Map();
         for(const [id,item] of e.batches)if(!parts||!parts.has(id)){
-            if(n.tilemap&&parts){
+            if(n.tilemap){
                 item.visual.getSceneObject().destroy();e.batches.delete(id);
             }else{item.visual.enabled=false;item.visible=false}
         }
@@ -1056,7 +1056,12 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 item.visual.enabled=false;item.visible=false;
                 continue;
             }
-            if(item.order!==drawOrder(n)){item.order=drawOrder(n);item.visual.setRenderOrder(item.order)}
+            const order=data.order??drawOrder(n);
+            if(item.order!==order){item.order=order;item.visual.setRenderOrder(order)}
+            if(n.tilemap&&(n.maskInteraction||item.tested)){
+                item.pass||=item.mat.mainPass;
+                stencil(item,n);
+            }
             if(!n.tilemap||item.culled||item.visible!==true){
                 item.visual.enabled=true;item.visible=true;item.culled=false;
             }
@@ -1172,6 +1177,11 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         const sx=s.x,sy=s.y;
         // SpriteRenderer flips affect rendered pixels alone. Keep attached
         // objects, colliders and the bone hierarchy in the authored space.
+        if(e.sprite&&state.cameras){
+            const offset=state.cameras.spriteOffset(n,state.map[doc.camera]);
+            if(offset||e.snapped)e.sprite.getTransform().setLocalPosition(offset?xyz(offset):new vec3(0,0,0));
+            e.snapped=!!offset;
+        }
         if(e.sprite&&(l[20]!==n.flipX||l[21]!==n.flipY)){
             e.sprite.getTransform().setLocalScale(new vec3(n.flipX?-1:1,n.flipY?-1:1,1));
             l[20]=n.flipX;l[21]=n.flipY;
@@ -1415,9 +1425,11 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             if(n.tilemap&&n.kind==='Tilemaps.TilemapRenderer'){
                 const m=n.tilemap;
                 const tileView=state.visibility?.revision,tilePose=state.world(n);
-                if(e.tileView!==tileView||e.tilePose!==tilePose||m.dirty.size||e.buffer!==lightPass?.buffer(n)||e.tileRev!==m.revision||e.tileVisible!==n.visible||e.tileOrder!==drawOrder(n)||n.raw.shader){
-                    batches(e,state.doc,n,n.visible?state.tiles.geometry(m,id=>vertices(state.doc,id,null,true)):null,state.visibility);
+                if(m.expiry<=state.time.frameCount||e.tileView!==tileView||e.tilePose!==tilePose||m.dirty.size||e.buffer!==lightPass?.buffer(n)||e.tileRev!==m.revision||e.tileVisible!==n.visible||e.tileOrder!==drawOrder(n)||
+                    e.tileTest!==n.maskInteraction||e.tileMask!==n.stencilRead||n.raw.shader){
+                    batches(e,state.doc,n,n.visible?state.tiles.geometry(m,id=>vertices(state.doc,id,null,true)):state.tiles.hide(m),state.visibility);
                     e.tileView=tileView;e.tilePose=tilePose;
+                    e.tileTest=n.maskInteraction;e.tileMask=n.stencilRead;
                     e.tileRev=m.revision;e.tileVisible=n.visible;e.tileOrder=drawOrder(n);
                 }
             }

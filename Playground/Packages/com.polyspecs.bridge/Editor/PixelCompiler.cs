@@ -122,6 +122,70 @@ namespace PolySpecs.Editor
             return stream.ToArray();
         }
 
+        void StorePixels(JObject blocks,Texture2D t,JObject info,byte[] raw)
+        {
+            int length=raw.Length;
+            info["byteCount"]=length;
+            if(length==0)return;
+            bool same=true;
+            for(int i=1;i<length;i++)if(raw[i]!=raw[0]){same=false;break;}
+            if(same){info["fill"]=(int)raw[0];return;}
+            var id=Hash(raw).Substring(0,24);
+            info["block"]=id;
+            if(blocks[id]!=null)return;
+            using var output=new MemoryStream();
+            using(var zip=new DeflateStream(output,System.IO.Compression.CompressionLevel.Optimal,true))
+                zip.Write(raw,0,length);
+            var bytes=output.ToArray();
+            if(bytes.Length>=length)bytes=raw;
+            blocks[id]=Convert.ToBase64String(bytes);
+            report.assets["pixels/"+t.name+"/"+id.Substring(0,8)]=bytes.Length;
+        }
+
+        // PolygonCollider2D.CreateFromSprite can request any alpha threshold,
+        // including on a texture that game scripts cannot read. Capture only
+        // the base mip's alpha and share it across all sprites on an atlas.
+        internal void CaptureSpriteMasks(JObject doc)
+        {
+            var blocks=doc["pixelBlocks"] as JObject??new JObject();
+            foreach(var pair in spriteCache){
+                var sprite=pair.Key;
+                if(!sprite||!sprite.texture)continue;
+                var id=(string)sprites[pair.Value]["texture"];
+                if(string.IsNullOrEmpty(id)||!(textureInfo[id] is JObject info)||info["spriteAlpha"]!=null)continue;
+                var source=sprite.texture;
+                try{
+                    if(source.width>4096||source.height>4096)throw new InvalidDataException("Sprite masks support up to 4096 pixels per edge.");
+                    int size=checked(source.width*source.height);
+                    var alpha=new JObject{{"width",source.width},{"height",source.height}};
+                    if(!GraphicsFormatUtility.HasAlphaChannel(source.graphicsFormat)){
+                        alpha["fill"]=255;
+                    }else{
+                        var raw=new byte[size];
+                        if(source.isReadable){
+                            var pixels=source.GetPixels32(0);
+                            if(pixels.Length!=size)throw new InvalidDataException("Unexpected base mip dimensions.");
+                            for(int i=0;i<size;i++)raw[i]=pixels[i].a;
+                        }else{
+                            if(!SystemInfo.supportsAsyncGPUReadback)
+                                throw new InvalidDataException("Enable Read/Write on the sprite texture or export with a graphics device.");
+                            var request=UnityEngine.Rendering.AsyncGPUReadback.Request(source,0,TextureFormat.RGBA32);
+                            request.WaitForCompletion();
+                            if(request.hasError||request.width!=source.width||request.height!=source.height)
+                                throw new InvalidDataException("Cannot read base mip. Check texture streaming and the active mip limit.");
+                            var pixels=request.GetData<Color32>();
+                            for(int i=0;i<size;i++)raw[i]=pixels[i].a;
+                        }
+                        StorePixels(blocks,source,alpha,raw);
+                    }
+                    info["spriteAlpha"]=alpha;
+                }catch(Exception e){
+                    report.Error("PS342",source.name,"Cannot preserve sprite collision alpha. "+e.GetBaseException().Message);
+                }
+            }
+            if(blocks.Count>0)doc["pixelBlocks"]=blocks;
+        }
+
         // Keep the exact CPU byte layout independently of the resized
         // display image. Do this only after reachability analysis. Reading
         // the authoring texture must never change the importer or asset.
@@ -149,22 +213,7 @@ namespace PolySpecs.Editor
                         continue;
                     }
                     byte[] raw=t.isReadable?t.GetRawTextureData():CaptureUpload(t,info);
-                    int length=raw.Length;
-                    info["byteCount"]=length;
-                    if(length==0)continue;
-                    bool same=true;
-                    for(int i=1;i<length;i++)if(raw[i]!=raw[0]){same=false;break;}
-                    if(same){info["fill"]=(int)raw[0];continue;}
-                    var id=Hash(raw).Substring(0,24);
-                    info["block"]=id;
-                    if(blocks[id]!=null)continue;
-                    using var output=new MemoryStream();
-                    using(var zip=new DeflateStream(output,System.IO.Compression.CompressionLevel.Optimal,true))
-                        zip.Write(raw,0,length);
-                    var bytes=output.ToArray();
-                    if(bytes.Length>=length)bytes=raw;
-                    blocks[id]=Convert.ToBase64String(bytes);
-                    report.assets["pixels/"+t.name+"/"+id.Substring(0,8)]=bytes.Length;
+                    StorePixels(blocks,t,info,raw);
                 }catch(Exception ex){
                     report.Error("PS342",t.name,"Could not preserve texture storage. "+ex.GetBaseException().Message);
                 }

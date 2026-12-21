@@ -33,6 +33,10 @@ function polySorting(M,S){
     }
     const top=[];
     let pass=0,camera,axis,eye,out;
+    function tileDistance(n,point){
+        const p=S.project(n,point);
+        return axis?dot(axis,p):(p.x-eye.x)**2+(p.y-eye.y)**2+(p.z-eye.z)**2;
+    }
     function distance(n,group){
         const pose=S.world(n);
         let p=pose.p;
@@ -66,13 +70,19 @@ function polySorting(M,S){
         return n.container=group.drawList;
     }
     function compare(a,b){
-        return a.sortLayer-b.sortLayer||a.order-b.order||b.dist-a.dist||a.instance-b.instance;
+        // For equal layer, order and depth, Unity draws the individual
+        // tile pass over the sprite pass in both creation orders. Order
+        // by pass before instance so comparisons stay transitive.
+        const rank=a.sortLayer-b.sortLayer||a.order-b.order||b.dist-a.dist||
+            (+!!a.board-+!!b.board)||a.instance-b.instance;
+        return rank||((a.board&&a.board===b.board)?S.tiles.cellOrder(a.board,a.cell.p,b.cell.p):0);
     }
     function emit(list,outer){
         list.sort(compare);
         for(const item of list){
             const effective=outer===undefined?item.sortLayer:outer;
-            if(item.drawList)emit(item.drawList,effective);
+            if(item.board)S.tiles.ordered(item,out++,effective);
+            else if(item.drawList)emit(item.drawList,effective);
             else{item.drawOrder=out++;item.lightLayer=effective}
         }
     }
@@ -80,13 +90,24 @@ function polySorting(M,S){
         pass++;out=0;top.length=0;
         camera=S.map[S.doc.camera];
         const info=camera?.projection,w=camera&&S.world(camera);
-        const mode=info?.sortMode||(info?.ortho?2:1);
-        axis=mode===3?vec(info.sortAxis||[0,0,1]):mode===2?rotate(w.q,v(0,0,1)):null;
+        // When no quality controls were linked, the exported camera holds
+        // the static pipeline. A runtime switch to a 3D renderer clears it.
+        const selected=S.host?.rendererSorting;
+        const config=selected===undefined?info?.rendererSorting:selected;
+        const slot=camera?.universal?.rendererIndex??info?.rendererIndex??-1;
+        const two=config&&config.slots[slot>=0&&slot<config.slots.length?slot:config.index];
+        const mode=(two?two.mode:info?.sortMode||info?.graphicsSortMode)||(info?.ortho?2:1);
+        const custom=two?two.axis:info?.sortMode?info.sortAxis:info?.graphicsSortAxis;
+        axis=mode===3?vec(custom||[0,0,1]):mode===2?rotate(w.q,v(0,0,1)):null;
         eye=w?.p||v();
         for(const n of S.visible){
             if(n.ui||!n.kind||n.culled||!n.visible||n.sprite===null)continue;
             if(!n.kind.endsWith('Renderer')&&n.kind!=='TextMesh')continue;
             const list=container(n);
+            if(n.tilemap?.renderer.mode===1){
+                S.tiles.enqueue(n.tilemap,list,list===top?tileDistance:null);
+                continue;
+            }
             n.dist=list===top?distance(n,false):0;
             list.push(n);
         }

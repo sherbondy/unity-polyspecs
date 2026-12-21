@@ -275,7 +275,9 @@ function polyBuffers(M,S){
                 const items=type===list?view(array,x):copy(x);
                 return {$type:items.$type+'+Enumerator',$struct:true,$enumerator:true,items,index:-1};
             }
-            case 'MoveNext':check(x.items);return +(++x.index<count(x.items));
+            case 'MoveNext':
+                if(!x.items.block&&!x.items.size)return 0;
+                check(x.items);return +(++x.index<count(x.items));
             case 'get_Current':return get(x.items,x.index);
             case 'Reset':x.index=-1;return;
         }
@@ -309,5 +311,33 @@ function polyBuffers(M,S){
         if(a.storeItem)a.storeItem(at,value);
         else a[at]=value;
     }
-    return {call,equal,dispose,endFrame,toArray,exchange,borrow,make,check,get,put,count,length,numeric,writeNumeric};
+    // Tilemap and physics collection values own the same kind of allocation
+    // as NativeArray. The struct is copied, never the allocation it points at.
+    function fromValues(type,n,allocator,zero,stride,values){
+        if(values&&values.length!==n)bad('result length changed during allocation');
+        const x=make(type,n,allocator,zero,stride);
+        try{
+            if(values)for(let i=0;i<n;i++)put(x,i,values[i]);
+            return x;
+        }catch(e){dispose(x);throw e}
+    }
+    function fixed(type,name,x,a,b){
+        switch(name){
+            case 'Dispose':return dispose(x);
+            case 'get_Length':return x.block?(check(x),count(x)):0;
+            case 'get_Item':return get(x,a);
+            case 'set_Item':return put(x,a,b);
+            case 'GetEnumerator':{
+                const storage=copy(x),it={$enumerator:true,index:-1,strict:true};
+                it.$hostNext=()=>{
+                    check(storage);
+                    if(++it.index>=count(storage)){delete it.current;return false}
+                    it.current=get(storage,it.index);return true;
+                };
+                return it;
+            }
+        }
+        throw Error(type+'.'+name);
+    }
+    return {fromValues,fixed,call,equal,dispose,endFrame,toArray,exchange,borrow,make,check,get,put,count,length,numeric,writeNumeric};
 }

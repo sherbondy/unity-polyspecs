@@ -16,7 +16,7 @@ import {blendExplorer} from './animation.mjs';
 import {spriteStudy} from './sprite-study.mjs';
 import {guideGroups,samples} from './content.mjs';
 import {layout,mark,home,esc,pill,icon,figure} from './design.mjs';
-import {manual,markdown,headings,code,bytes,table,exampleNames} from './render.mjs';
+import {manual,markdown,headings,code,bytes,table,exampleNames,comparisonFiles} from './render.mjs';
 import {clothViewer} from './cloth.mjs';
 import {castViewer,portViewer,rallyViewer} from './physics.mjs';
 import {picker} from './picker.mjs';
@@ -36,6 +36,7 @@ import {planarViewer} from './planar.mjs';
 import {stationViewer} from './xr-examples.mjs';
 import {jobsViewer} from './jobs.mjs';
 import {elementViewer} from './elements.mjs';
+import {exampleViewer} from './game-input.mjs';
 import {gameViewer,scoreCard} from './game-runs.mjs';
 import {playthroughs} from '../tools/playthroughs.mjs';
 import {cameraLab} from './camera-lab.mjs';
@@ -194,6 +195,7 @@ for(const [name,path] of Object.entries(manual)){
         .replace(/(<h2>Follow a drag through uGUI<\/h2>\s*<p>.*?<\/p>)/s,match=>match+pointerViewer());
     if(path==='/generation/')body=body.replace(/(<h2>Check a string before storing it<\/h2>\s*<p>.*?<\/p>)/s,match=>match+inlineTool());
     if(path==='/projects/'){
+        body=body.replace(/(<h2>Compare a game input<\/h2>\s*<p>.*?<\/p>)/s,match=>match+exampleViewer());
         const {runs}=JSON.parse(read('Validation/gem-effects.json'));
         const span=(rows,key)=>{
             const lo=Math.min(...rows.map(r=>r[key])),hi=Math.max(...rows.map(r=>r[key]));
@@ -233,6 +235,7 @@ for(const example of exampleNames)
 copy('Validation/remapping.json','reports/remapping-reference.json');
 copy('Validation/parameters.json','reports/parameters-reference.json');
 copy('Validation/composition.json','reports/composition-reference.json');
+for(const [source,out] of comparisonFiles)copy(source,out);
 copy('Validation/Fixtures/sensor-timing.ndjson','reports/sensor-timing.ndjson.txt');
 copy('docs/unity-links.json','reports/unity-links.json');
 const deviceMD=read('Validation/device.md').replace('simulator/world-hands.json','/reports/world-hands.json')
@@ -274,6 +277,8 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
     ...['30','50','60','90','api'].map(x=>'simulator/cloth-'+x),
     ...['http-direct','http-adapter','transfer','localfiles','requests'].map(name=>'simulator/transport-'+name),
     'simulator/accessor',
+    'preview-cadence','simulator/queryarrays','simulator/polygonpaths','simulator/tileedits',
+    'simulator/patterns','simulator/bricktiles','simulator/tilepalette','simulator/digtiles','simulator/cascade',
     'jobs101',...['stream','seek1','seek2','seek3','seek4'].map(name=>'simulator/'+name),
     'stations.lock','warriors.lock',...['xr-selection','warriors','deformation','station01','station02','station03','station04','station08','station09'].map(name=>'simulator/'+name),
     'scene-order',...['hierarchy','duration','relay','sequence','bodies-native','bodies-script'].map(name=>'simulator/'+name),

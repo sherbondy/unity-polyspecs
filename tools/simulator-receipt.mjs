@@ -40,6 +40,15 @@ export function requireSimulation(proof,label,packageId,entry='MonoBehaviour'){
         assert.match(m.samplesSha256,/^[a-f0-9]{64}$/);
         assert.match(m.observerSha256,/^[a-f0-9]{64}$/);
         assert.equal(proof.checkpoints.filter(x=>x==='Bodies | 54 scenes, 5400 steps PASS').length,1);
+    }else if(entry==='TileBase'){
+        // A TileBase has managed callbacks without a scene MonoBehaviour.
+        assert.equal(proof.label,'cascade');
+        assert.equal(proof.packageId,'dev.polyspecs.tests.cascade');
+        assert.equal(proof.scripts,0);
+        assert.equal(proof.methods,4);
+        assert.equal(proof.usage.entered,proof.methods);
+        for(const method of ['GetTileData','GetTileAnimationData'])
+            assert(proof.comparison.entered.some(name=>name.startsWith('UnityEngine.Tilemaps.AnimatedTile::'+method+'(')));
     }else if(entry==='ScriptableRendererFeature'){
         assert(proof.methods);
         // Standalone renderer tests have no scene MonoBehaviours. Retain

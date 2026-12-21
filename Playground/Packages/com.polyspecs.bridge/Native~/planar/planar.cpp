@@ -14,7 +14,7 @@ using Id=uint32_t;
 constexpr int maxActors=4096, maxFixtures=16384, maxPairs=65536;
 constexpr int actorWidth=20, fixtureWidth=21, header=21, jointWidth=30;
 constexpr Id maxId=0xffffff;
-constexpr size_t maxWords=header+maxActors*(actorWidth+jointWidth)+maxFixtures*(fixtureWidth+16+11)+4+11*maxPairs;
+constexpr size_t maxWords=header+2+maxFixtures+maxActors*(actorWidth+jointWidth)+maxFixtures*(fixtureWidth+16+11)+4+11*maxPairs;
 constexpr int badInput=-1, invalidGeometry=-2, exhausted=-3, unstable=-4;
 using Bytes=std::span<std::uint8_t>;
 
@@ -85,7 +85,7 @@ struct Point {
 struct Snapshot {
     int born=0;
     uint64_t generation=0;
-    bool through=false;
+    bool through=false,shallow=false;
     Point points[2];
     unsigned update=0;
     int count=0;
@@ -93,7 +93,7 @@ struct Snapshot {
 uint64_t pairKey(Id a,Id b){return (uint64_t(std::min(a,b))<<32)|std::max(a,b);}
 struct ContactData : b2ContactFilter, b2ContactListener {
     unsigned stamp=0;
-    float threshold=1;
+    float threshold=1,contactThreshold=0;
     std::unordered_set<uint64_t> ignored;
     std::unordered_map<b2Contact*,Snapshot> reports;
     bool ShouldCollide(b2Fixture* a,b2Fixture* b) override {
@@ -189,6 +189,23 @@ struct ContactData : b2ContactFilter, b2ContactListener {
             effect(c,info,y,a,ws.normal,-1);
         }
         const auto* m=c->GetManifold();
+        info.shallow=false;
+        if(contactThreshold>0&&c->IsEnabled()&&m->pointCount>0){
+            // Only an approaching continuous body against static geometry
+            // uses this threshold. Project it onto the contact normal.
+            const auto* bodyA=a->GetBody();
+            const auto* bodyB=b->GetBody();
+            const auto* moving=bodyA->GetType()==b2_staticBody?bodyB:
+                               bodyB->GetType()==b2_staticBody?bodyA:nullptr;
+            if(moving&&moving->IsBullet()){
+                auto direction=moving->GetLinearVelocity();
+                if(direction.Normalize()>0){
+                    const float depth=contactThreshold*b2Dot(direction,ws.normal)*(moving==bodyA?1.f:-1.f);
+                    info.shallow=depth>0&&ws.separations[0]>-depth&&(m->pointCount==1||ws.separations[1]>-depth);
+                    if(info.shallow)c->SetEnabled(false);
+                }
+            }
+        }
         info.update=stamp;
         info.count=m->pointCount;
         for(int i=0;i<m->pointCount;i++){
@@ -276,6 +293,7 @@ struct World::Impl {
     std::unordered_set<Id> seen;
     std::unordered_map<Id,Actor> actors;
     std::vector<b2Body*> order;
+    std::vector<b2Fixture*> retired;
     ContactData contacts;
     b2World world{{0,-9.81f}};
 
@@ -288,7 +306,7 @@ struct World::Impl {
     }
 
     bool parse(const double* h,size_t capacity){
-        if(capacity<header||(h[0]!=3&&h[0]!=4)||!integer(h[1],header,int(capacity))||
+        if(capacity<header||!integer(h[0],3,8)||!integer(h[1],header,int(capacity))||
            !integer(h[2],0,maxActors)||!scalar(h[3],1e-8,1)||!finitePair(h+4)||
            !integer(h[6],1,128)||!integer(h[7],1,128)||!integer(h[8],1,128)||
            !integer(h[9],0,1))return false;
@@ -347,10 +365,20 @@ struct World::Impl {
     // block. Parse separately so a partial message cannot affect a later step.
     ContactData::Rules nextRules;
     int revision=0;
+    float nextThreshold=0;
     bool parseFields(int offset,int size){
         nextRules.clear();
         revision=0;
-        if(input[0]==4){
+        // Versions 5 and 6 extend 3 and 4 with the CCD depth, after
+        // the joint block. Validate the entire packet before applying it.
+        nextThreshold=0;
+        if(input[0]>=5){
+            if(offset>=size||!scalar(input[offset],0,1))return false;
+            nextThreshold=float(input[offset++]);
+        }
+        retired.clear();
+        if(input[0]>=7&&!parseRemovals(offset,size))return false;
+        if(!(int(input[0])&1)){
             if(size-offset<2||!integer(input[offset],0,INT32_MAX)||!integer(input[offset+1],0,maxPairs))return false;
             revision=int(input[offset]);
             const int count=int(input[offset+1]);
@@ -374,6 +402,36 @@ struct World::Impl {
     std::unordered_map<Id,const double*> edits;
     std::unordered_set<uint64_t> exclusions;
     bool filters=false;
+    // A pooled collider can disappear and return between packets. The
+    // order of proxy release determines subsequent broad-phase pair order.
+    // Only fixtures of departing or explicitly rebuilt actors may retire.
+    // Resolve all ids before any mutation, including validation of the
+    // remaining effector and filter blocks.
+    bool parseRemovals(int& offset,int size){
+        if(offset>=size||!integer(input[offset],1,maxFixtures))return false;
+        const int count=int(input[offset++]);
+        if(size-offset<count)return false;
+        std::unordered_map<Id,b2Fixture*> eligible;
+        auto index=[&](const Actor& actor){
+            for(auto* f=actor.body->GetFixtureList();f;f=f->GetNext())
+                if(!eligible.emplace(get(f).id,f).second)return false;
+            return true;
+        };
+        for(const auto& [id,actor]:actors)if(!seen.count(id)&&!index(actor))return false;
+        for(const auto* row:rows)if(row[18]>=0){
+            auto it=actors.find(Id(row[0]));
+            if(it!=actors.end()&&!index(it->second))return false;
+        }
+        for(int i=0;i<count;i++){
+            const double id=input[offset++];
+            if(!integer(id,1,maxId))return false;
+            const auto it=eligible.find(Id(id));
+            if(it==eligible.end())return false;
+            retired.push_back(it->second);
+            eligible.erase(it);
+        }
+        return true;
+    }
     bool parseFilters(int offset,int size){
         filters=offset<size;
         if(!filters)return offset==size;
@@ -618,7 +676,7 @@ struct World::Impl {
         s.translation=float(h[13]);s.rotation=float(h[14]);
         s.linearSleep=float(h[15]);s.angularSleep=float(h[16]);s.sleepTime=float(h[17]);
         s.maxAngular=float(h[20]);
-        contacts.threshold=float(h[18]);contacts.stamp++;
+        contacts.threshold=float(h[18]);contacts.contactThreshold=nextThreshold;contacts.stamp++;
         contacts.groups.clear();
         contacts.rules.swap(nextRules);
         contacts.revision=revision;
@@ -630,6 +688,8 @@ struct World::Impl {
             world.DestroyJoint(it->second.joint);
             it=links.erase(it);
         }
+        for(auto* f:retired)f->GetBody()->DestroyFixture(f);
+        retired.clear();
         for(auto it=actors.begin();it!=actors.end();){
             if(seen.count(it->first)){++it;continue;}
             world.DestroyBody(it->second.body);
@@ -658,7 +718,7 @@ struct World::Impl {
         }
         world.ClearForces();
         result.clear();
-        const bool fields=h[0]==4;
+        const bool fields=!(int(h[0])&1);
         result.reserve(2+7*order.size()+links.size()*4+size_t(world.GetContactCount())*(fields?23:21));
         result.push_back(float(order.size()));result.push_back(0);
         for(const auto* b:order){
@@ -670,24 +730,27 @@ struct World::Impl {
         reactions();
         int pairs=0;
         for(auto* c=world.GetContactList();c;c=c->GetNext()){
-            if(!c->IsEnabled())continue;
-            auto* a=c->GetFixtureA();auto* b=c->GetFixtureB();
-            const bool sensor=a->IsSensor()||b->IsSensor();
-            // Trigger callbacks and queries use the end of the simulation
-            // interval. Keep the solver's own manifolds for solid contacts.
-            if(sensor){
-                if(!b2TestOverlap(a->GetShape(),c->GetChildIndexA(),b->GetShape(),c->GetChildIndexB(),
-                                  a->GetBody()->GetTransform(),b->GetBody()->GetTransform()))continue;
-            }else if(!c->IsTouching())continue;
             const auto it=contacts.reports.find(c);
             const Snapshot* data=it!=contacts.reports.end()?&it->second:nullptr;
+            const bool disabled=!c->IsEnabled();
+            if(disabled&&(!data||!data->shallow||h[0]<5))continue;
+            auto* a=c->GetFixtureA();auto* b=c->GetFixtureB();
+            const bool sensor=a->IsSensor()||b->IsSensor();
+            // Queries use the final pose. Protocol 5+ can also report a
+            // transient initial overlap in the unused sensor normal.x.
+            bool early=false;
+            if(sensor){
+                early=!b2TestOverlap(a->GetShape(),c->GetChildIndexA(),b->GetShape(),c->GetChildIndexB(),
+                                    a->GetBody()->GetTransform(),b->GetBody()->GetTransform());
+                if(early&&(h[0]<5||!c->IsTouching()))continue;
+            }else if(!c->IsTouching())continue;
             const int n=sensor?0:c->GetManifold()->pointCount;
             b2WorldManifold m{};
             m.normal.SetZero();
             if(n)c->GetWorldManifold(&m);
             ++pairs;
-            result.insert(result.end(),{float(get(a).id),float(get(b).id),m.normal.x,m.normal.y,
-                                         c->GetFriction(),c->GetRestitution(),float(n)});
+            result.insert(result.end(),{float(get(a).id),float(get(b).id),early?1.f:m.normal.x,m.normal.y,
+                                         c->GetFriction(),c->GetRestitution(),float(disabled?-n:n)});
             if(fields&&n)result.insert(result.end(),{m.points[0].x,m.points[0].y});
             for(int j=0;j<n;j++){
                 const auto& raw=c->GetManifold()->points[j];
@@ -695,7 +758,8 @@ struct World::Impl {
                 const auto pt=point?point->p:m.points[j];
                 const b2Vec2 vel=point?point->velocity:b2Vec2{0,0};
                 result.insert(result.end(),{pt.x,pt.y,point?point->gap:m.separations[j],vel.x,vel.y,
-                                             point?point->normal:raw.normalImpulse,point?point->tangent:raw.tangentImpulse});
+                                             disabled?0.f:(point?point->normal:raw.normalImpulse),
+                                             disabled?0.f:(point?point->tangent:raw.tangentImpulse)});
             }
         }
         result[1]=float(pairs);

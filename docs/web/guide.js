@@ -19,6 +19,7 @@ import './game-runs.js';
 import './xr-examples.js';
 import './jobs.js';
 import './elements.js';
+import './game-input.js';
 const $=(s,root=document)=>root.querySelector(s);
 const $$=(s,root=document)=>Array.from(root.querySelectorAll(s));
 const show=d=>{if(!d.open)d.showModal()};

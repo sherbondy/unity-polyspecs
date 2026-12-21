@@ -437,8 +437,11 @@ function polyScene(doc,program,adapter={},native=null) {
         if(!Number.isInteger(id))throw Error('Unresolved dispatch slot '+slot+' for '+obj.$type);
         return id;
     }
+    function allocate(type){
+        return type&&hooks.$bases?.[type]?.includes('System.Collections.Generic.List`1')?[]:Object.create(null);
+    }
     function make(type,id,args,next,current,reset) {
-        const obj=hooks.$bases?.[type]?.includes('System.Exception')?exception('',type):Object.create(null);
+        const obj=hooks.$bases?.[type]?.includes('System.Exception')?exception('',type):allocate(type);
         obj.$type=type;obj.$next=next;
         if(current>=0){obj.$current=current;obj.$reset=reset}
         if(hooks.$structs?.[type]){
@@ -499,9 +502,14 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='Random+State')return {$type:type,$struct:true,s0:0,s1:0,s2:0,s3:0};
         if(type==='RaycastHit')return {$type:type,$struct:true,normal:v(),point:v(),distance:0,collider:null,transform:null,
             rigidbody:null,triangleIndex:0,barycentricCoordinate:v(1),textureCoord:v2(),textureCoord2:v2()};
+        if(type==='PhysicsShape2D')return {$type:type,$struct:true,shapeType:0,radius:0,vertexStartIndex:0,vertexCount:0,
+            useAdjacentStart:0,useAdjacentEnd:0,adjacentStart:v2(),adjacentEnd:v2()};
+        if(type==='ContactPoint2D')return {$type:type,$struct:true,normal:v2(),point:v2(),relativeVelocity:v2(),
+            collider:null,otherCollider:null,rigidbody:null,otherRigidbody:null,enabled:0,separation:0,
+            normalImpulse:0,tangentImpulse:0,friction:0,bounciness:0};
         if(type==='RaycastHit2D')return {$type:type,$struct:true,normal:v2(),point:v2(),centroid:v2(),distance:0,fraction:0,transform:null,rigidbody:null,collider:null};
         if(type==='PhysicsScene'||type==='SceneManagement.LoadSceneParameters'||type==='SceneManagement.CreateSceneParameters'||
-            type==='PhysicsScene2D'||type==='PhysicsShape2D'||type==='ContactFilter2D'||type.startsWith('Rigidbody2D+Slide')||type==='ColliderDistance2D')return {$type:type,$struct:true};
+            type==='PhysicsScene2D'||type==='ContactFilter2D'||type.startsWith('Rigidbody2D+Slide')||type==='ColliderDistance2D')return {$type:type,$struct:true};
         if(type==='JointMotor')return {$type:type,$struct:true,targetVelocity:0,force:0,freeSpin:0};
         if(type==='JointLimits')return {$type:type,$struct:true,min:0,max:0,bounciness:0,bounceMinVelocity:0,contactDistance:0};
         if(type==='WheelFrictionCurve')return {$type:type,$struct:true,extremumSlip:0,extremumValue:0,asymptoteSlip:0,asymptoteValue:0,stiffness:0};
@@ -868,7 +876,7 @@ function polyScene(doc,program,adapter={},native=null) {
             return;
         }
         const refs=records.map(record=>{
-            const entry=Object.assign(Object.create(null),{$type:record.$type});
+            const entry=Object.assign(allocate(record.$type),{$type:record.$type});
             const schema=hooks.$data?.[entry.$type];
             managedRefs.add(entry);
             if(schema?.ctor!=null)run(schema.ctor,[entry]);
@@ -907,14 +915,14 @@ function polyScene(doc,program,adapter={},native=null) {
             if(depth>64)throw exception('Serialized clone depth exceeded');
             const schema=item.$type&&hooks.$data?.[item.$type];
             if(item.$type&&!schema&&!item.$struct&&!item.signals)return item;
-            if(Array.isArray(item)){
+            if(Array.isArray(item)&&!schema){
                 const list=[];visited.set(item,list);
                 for(const entry of item)list.push(value(entry,depth+1));
                 if(S.rectArrays)S.rectArrays.inherit(item,list);
                 if(integerArrays.has(item))integerArrays.set(list,integerArrays.get(item));
                 return list;
             }
-            if(item.$dictionaryPacket||item.isSet===false&&item.map instanceof Map){
+            if(item.$dictionaryPacket||!schema&&item.isSet===false&&item.map instanceof Map){
                 // An async Instantiate snapshot retains pairs only. Never copy
                 // a live Map or comparer closure into a cloned behaviour.
                 const packet={$dictionaryPacket:[],keyType:item.keyType||item.$index?.type};
@@ -933,7 +941,7 @@ function polyScene(doc,program,adapter={},native=null) {
                 }));
                 return {$type:item.$type,signals:{Invoke:list},key:'Invoke'};
             }
-            const result=Object.create(null);visited.set(item,result);
+            const result=allocate(item.$type);visited.set(item,result);
             if(schema){
                 if(!item.$captured&&schema.$before!=null)run(schema.$before,[item]);
                 if(capturing)result.$captured=true;
@@ -969,6 +977,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(original&&type==='TerrainData')return S.terrain.clone(original);
         if(original)invoke(original,'$before');
         const clone=Object.assign(Object.create(null),{$asset:true,$type:type,$clone:true,name:original?original.name+'(Clone)':''});
+        if(type==='Tilemaps.Tile')S.tiles.call(type,'.ctor',clone,[]);
         invoke(clone,'$init');
         if(original){
             const fields=hooks[type]?.$fields||Object.keys(original).filter(k=>!k.startsWith('$')&&k!=='name');
@@ -1081,7 +1090,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value.$texture)return S.visual.texture(value.$texture);
         if(value.$sound!==undefined)return S.sounds?S.sounds.clips[value.$sound]||null:value.$sound;
         if(Array.isArray(value))return value.map(x=>decode(x,remap,refs));
-        const result=Object.create(null);
+        const result=allocate(value.$type);
         const schema=value.$type&&hooks.$data?.[value.$type];
         if(schema?.ctor!=null){
             result.$type=value.$type;
@@ -1361,11 +1370,11 @@ function polyScene(doc,program,adapter={},native=null) {
     // Native adapters, siblings of the same script, and collider shapes
     // occupy separate stores. A component can have several interface keys.
     // Return each reference once, in editor order, then runtime additions.
-    function candidates(n,type){
-        if(!hooks.$queries||!own(hooks.$queries,type))return null;
+    function candidates(n,type,inventory=false){
+        if(!inventory&&(!hooks.$queries||!own(hooks.$queries,type)))return null;
         const list=[];
         const add=c=>{
-            if(c&&!c.$dead&&matches(c,type)&&!list.includes(c))list.push(c);
+            if(c&&!c.$dead&&(inventory||matches(c,type))&&!list.includes(c))list.push(c);
         };
         for(const key of Object.keys(n.components))if(key!=='GameObject')add(n.components[key]);
         if(n.navParts)for(const part of n.navParts)add(part);
@@ -1399,6 +1408,7 @@ function polyScene(doc,program,adapter={},native=null) {
         const all=candidates(n,'Component')||[];
         if(!n.componentSlots){n.componentSlots=new WeakMap();n.nextSlot=0}
         for(const c of all)if(!n.componentSlots.has(c))n.componentSlots.set(c,n.nextSlot++);
+        if(S.reserveIdentities)S.reserveIdentities(n);
     };
     // For a visibility check the existence of a concrete renderer is
     // sufficient. Avoid constructing and sorting interface query results
@@ -1683,6 +1693,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(raw.responses)S.affordances.attach(n,raw.responses);
         if(raw.document)S.toolkit.attach(n,raw);
         if(raw.scripts)for(const record of raw.scripts)addBehaviour(n,record);
+        if(S.reserveIdentities)S.reserveIdentities(n);
         if(!loading&&!deferVisibility)indexVisibility(n,active(n));
         return n;
     }
@@ -2052,15 +2063,18 @@ function polyScene(doc,program,adapter={},native=null) {
         if(name==='Start'&&isRoutine(result))coroutine(script,result);
         return result;
     }
-    function hook(n,name,args) {
+    function hook(n,name,args,contactMessage=false) {
         if(n.element&&S.toolkit&&active(n))S.toolkit.pointer(n.element,name,args?.[0]);
-        if((!n.scripts.length&&!n.triggers)||!active(n))return;
+        // The solver has already selected both receivers. A callback can
+        // disable a GameObject or queue its destruction before its sibling
+        // or the other object receives this same message.
+        if(n.dead||(!n.scripts.length&&!n.triggers)||(!contactMessage&&!active(n)))return;
         if(n.triggers)for(const c of n.triggers)if(c.$enabled)signal(c,name,args);
-        // Physics can wake a disabled behaviour on an active GameObject.
-        // It must still skip retired scripts and inactive hierarchies.
         const contact=name.startsWith('OnTrigger')||name.startsWith('OnCollision');
-        for(const s of n.scripts.slice())
-            if(!s.$dead&&!s.$retiring&&!n.retiring&&(s.$running||contact&&s.$awake))invoke(s,name,args);
+        for(const s of n.scripts.slice()){
+            if(s.$dead||s.$dying||(!contactMessage&&(s.$retiring||n.retiring)))continue;
+            if(s.$running||contact&&s.$awake)invoke(s,name,args);
+        }
     }
     function activateGroup(group){
         physics.prime(group);
@@ -2218,6 +2232,11 @@ function polyScene(doc,program,adapter={},native=null) {
         n.retiring=true;
         for(const child of childNodes(n))if(child.parent===n.id)disableTree(child);
         for(const s of n.scripts.slice())disableScript(s);
+        // Unity disables Collider2D immediately, even though the object
+        // remains addressable and active until the destruction queue drains.
+        if(n.joints2D)for(const joint of n.joints2D)joint.$enabled=false;
+        if(n.effectors2D)for(const field of n.effectors2D)field.$enabled=false;
+        if(n.shapes)for(const c of n.shapes.slice())if(c.d2)physics.disableShape(c);
     }
     function releaseScript(s,detach){
         if(s.$dead||s.$dying)return;
@@ -2248,22 +2267,32 @@ function polyScene(doc,program,adapter={},native=null) {
         const script=!!item.$record,animator=(item.$type==='Animator'||item.$type==='Animation')&&item===n?.animator;
         const speaker=n?.speakers?.includes(item),volume=n?.volumes?.includes(item);
         const fabric=!!n?.cloth&&item===n.cloth;
+        const physicalPart=!script&&n&&(item.$effector||item.$joint3D||item.$joint||item.shape||
+            item.$type==='Rigidbody'||item.$type==='Rigidbody2D');
         const interaction=!script&&n&&S.interaction&&(n.reticleVisual===item||n.manager===item||
             n.pointer===item||n.target===item||n.targetFilter===item||n.snapVolume===item||n.interactionGroup===item);
         const worldLabel=!!n?.worldText&&item===n.components.TextMesh;
         const navigation=n?.navParts?.includes(item),levels=item===n?.lod;
         const arComponent=n?.ar?.includes(item),player=n?.videoPlayers?.includes(item);
-        if(!interaction&&!player&&!arComponent&&!item.$asset&&!script&&!speaker&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel&&item.$type!=='GameObject')
+        if(!physicalPart&&!interaction&&!player&&!arComponent&&!item.$asset&&!script&&!speaker&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel&&item.$type!=='GameObject')
             throw exception('Cannot remove '+item.$type+' independently');
         if(!now){
             if(destruction.has(item))return;
             destruction.add(item);
             if(interaction){item.$retiring=true;S.interaction.deactivate(n,item)}
             else if(script){item.$retiring=true;disableScript(item)}
-            else if(n&&!player&&!arComponent&&!speaker&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel)disableTree(n);
+            else if(physicalPart&&item.shape?.d2)physics.disableShape(item.shape);
+            else if(physicalPart&&(item.$effector||item.$joint))item.$enabled=false;
+            else if(n&&item.$type==='GameObject')disableTree(n);
             return;
         }
         destruction.delete(item);
+        if(physicalPart){
+            if(item.$joint3D)return physics.joints3D.remove(item);
+            if(item.$joint)return physics.planar.joints.remove(item);
+            if(item.$effector)return physics.planar.fields.remove(item);
+            return physics.destroy(item);
+        }
         if(interaction){
             item.$dying=true;
             S.interaction.detach(item);
@@ -2722,6 +2751,7 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         if(S.rig){S.rig.modalitiesChanged();S.rig.poses()}
         if(S.ar){S.locomotion?.align();S.ar.tick()}
+        if(S.tiles)S.tiles.advance();
         if(S.video)S.video.tick();
         if(S.requests)S.requests.tick();
         if(S.softInput)S.softInput.tick();

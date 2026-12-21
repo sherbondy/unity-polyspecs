@@ -195,10 +195,12 @@ namespace PolySpecs.Editor
             bool joints=joints2D||scripts.CreatesEnding("Joint2D")||program.Contains("Joint2D\"");
             bool effectors=data["effectors2D"]!=null||scripts.CreatesEnding("Effector2D")||scripts.Creates("ConstantForce2D")||program.Contains("Effector2D\"")||program.Contains("\"ConstantForce2D\"");
             if(effectors)data["effectors2D"]=true;
+            bool contactSettings=program.Contains("\"Physics2D\"")&&
+                (program.Contains("contactThreshold")||program.Contains("reuseCollisionCallbacks"));
             bool manual=(program.Contains("\"Physics2D\"")||program.Contains("\"PhysicsScene2D\""))&&(program.Contains("imulationMode")||program.Contains("imulationLayers")||program.Contains("\"Simulate\""));
             if(options.physics2D==PhysicsBackend2D.Compact)
             {
-                if(joints||manual||effectors)report.Error("PS119","Build","Joint2D, 2D effectors and manual simulation require Adaptive, Box2D or Accelerated under 2D physics.");
+                if(joints||manual||effectors||contactSettings)report.Error("PS119","Build","Joint2D, 2D effectors, collision settings and manual simulation require Adaptive, Box2D or Accelerated under 2D physics.");
                 return;
             }
             bool accelerate=options.physics2D==PhysicsBackend2D.Accelerated;
@@ -206,13 +208,15 @@ namespace PolySpecs.Editor
                 report.Error("PS462","Build","Accelerated 2D physics needs native modules. Enable native modules or use Box2D.");
                 return;
             }
-            if(!accelerate&&options.physics2D!=PhysicsBackend2D.Box2D&&!joints&&!manual&&!effectors&&!dynamic2D&&!scripts.BundleUsesClass(50)&&!scripts.Creates("Rigidbody2D")&&!program.Contains("\"Rigidbody2D\""))return;
+            if(!accelerate&&options.physics2D!=PhysicsBackend2D.Box2D&&!joints&&!manual&&!effectors&&!contactSettings&&!dynamic2D&&!scripts.BundleUsesClass(50)&&!scripts.Creates("Rigidbody2D")&&!program.Contains("\"Rigidbody2D\""))return;
             data["world2D"]=new JObject{
                 {"autoSyncTransforms",LegacySceneSettings.AutoSync2D},{"simulationMode",(int)Physics2D.simulationMode},
                 {"simulationLayers",Physics2D.simulationLayers.value},
                 {"velocityIterations",Physics2D.velocityIterations},
                 {"positionIterations",Physics2D.positionIterations},
                 {"callbacksOnDisable",Physics2D.callbacksOnDisable},
+                {"reuseCollisionCallbacks",Physics2D.reuseCollisionCallbacks},
+                {"contactThreshold",Physics2D.contactThreshold},
                 {"useSubStepping",Physics2D.useSubStepping},
                 {"useSubStepContacts",Physics2D.useSubStepContacts},
                 {"minSubStepFPS",Physics2D.minSubStepFPS},

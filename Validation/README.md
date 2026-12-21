@@ -140,7 +140,7 @@ Review [the results](unity67-library/results.json) before retiring any private b
 
 ### Verify binding evidence in Unity 6.7
 
-The [6.7 test set](bindings67.json) uses the 194 signed package replays above and 87 [engine and gameplay tests](../tools/binding-evidence67.py) in separate Unity 6000.7.1f1 projects. Keep the private report for every measured build. Use a `UNITY67` directory containing `Playground`, `SampleLab`, `Catalog`, `Levels`, `Events`, `Films`, `ContactGame`, `Rigs`, `Playroom`, `Paddle`, `Stations` and `Warriors`. Run [ApiInventory](Editor/ApiInventory.cs) in `SampleLab`, `Catalog`, `Levels`, `Events`, `Films`, `ContactGame`, `Rigs`, `Playroom`, `Paddle`, `Stations` and `Warriors` with its reader path set to the repository’s [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target in all twelve inventory projects, including `CompatLab`.
+The [6.7 test set](bindings67.json) covers 194 signed package replays and 101 [engine and gameplay tests](../tools/binding-evidence67.py). Keep the private report for every build. Use `Playground` and the projects listed under `CLIENTS` in the recording script inside `UNITY67`. Run [ApiInventory](Editor/ApiInventory.cs) for each of those client profiles, plus `CompatLab`, with its reader path set to [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target and Unity 6000.7.1f1 for every inventory.
 
 ```sh
 python3 -B tools/binding-evidence67.py --record LAB UNITY67
@@ -648,6 +648,40 @@ Open `$BUILD/Project/PolySpecs.esproj` in Lens Studio. Run the following for eac
 ```bash
 node tools/accept.mjs "$BUILD/Project" "$LABEL" "$REQUIRED" "$WAIT_FOR" 105000
 node --test tests/scene-evidence.test.mjs
+```
+
+## Tilemaps, 2D contacts and game controls
+
+Read the [project guide](../Manual/Projects.md#compare-a-game-input) for links to the source commits. Use private copies at `.work/Unity67/Tiles` and `.work/Unity67/Patterns`. Install the packaged bridge into both. Open each project with Unity 6000.7.1f1, use the macOS target and wait for import to finish before running Editor scripts through Unity Pipeline in batch mode. Keep the game assets and player builds outside Git.
+
+### Compare query and collider APIs
+
+1. Create `Assets/BoardValidation` in Tiles. Copy [QueryTrial](Runtime/QueryTrial.cs), [ContoursTrial](Runtime/ContoursTrial.cs), [BoardTrial](Runtime/BoardTrial.cs), [ContactWitness](Runtime/ContactWitness.cs), [TickerTile](Runtime/TickerTile.cs) and [CellCapture](Runtime/CellCapture.cs) into `Assets/BoardValidation`. Put [CellTrace](Interop/CellTrace.js) in `Inputs`.
+2. Copy [CellTrials](Editor/CellTrials.cs) to `AgentScripts/CellExport.cs` and run it. Open the resulting `Cells.app` in batch mode. It saves each phase boundary and the original float stream next to its Lens.
+3. Open the corresponding Lens projects individually. Use [the recorder](../tools/accept.mjs) with the exact completion line and label from each report. The [reader](../tools/player-measures.mjs) checks both streams, source hashes, all phases and the Unity control digest. Compare [query arrays](simulator/queryarrays.json), [polygon paths](simulator/polygonpaths.json) and [tile edits](simulator/tileedits.json). The two path allocator controls use Unity’s list overloads as described in the [physics guide](../Manual/Physics.md#allocate-results-for-one-query).
+4. For contact regression tests, add [ContactStudy](Runtime/ContactStudy.cs) and [KinematicStudy](Runtime/KinematicStudy.cs) to the same project. Run [ContactStudyTrials](Editor/ContactStudyTrials.cs) and [KinematicTrials](Editor/KinematicTrials.cs) separately. Compare the two batch players’ `states.txt` files to [the contact capture](Fixtures/contact-study.txt) and [the kinematic capture](Fixtures/kinematic-study.txt). Run the two host tests with the native planar driver available to exercise both backends. They compare events per receiver and report order differences between receivers.
+5. To check message delivery, put [DispatchStudy](Runtime/DispatchStudy.cs) in the private Room project under `Assets` and run [ContactReceivers](Editor/ContactReceivers.cs) from `AgentScripts` in batch mode. Launch the generated `Study.app` player with `-batchmode`. Compare its `states.txt` with the [Unity capture](Fixtures/dispatch.txt). The last 16 rows compare a fixed joint left alone, queued for destruction, removed immediately or released after a frame. The player repeats each case with and without a warm-up step in 2D and 3D. Receiver order may vary between GameObjects. The [host tests](../tests/contact-receivers.test.mjs) preserve the order within each pair after matching the first receiver. Install the native planar and PhysX host drivers to exercise all three backends.
+
+### Compare complete projects
+
+- **Tiles** uses [TileGameControl](Runtime/TileGameControl.cs) and [TileClock](Runtime/TileClock.cs) in `Assets`. Place [TileReplay](Interop/TileReplay.js) and [TileClockTrace](Interop/TileClockTrace.js) in `Inputs`.
+- **Patterns** uses [MenuRead](Runtime/MenuRead.cs) in `Assets` and [PatternRoute](Interop/PatternRoute.js) in `Inputs`. In the Unity player copy, guard the Editor imports in `SceneLoader.cs`, `LoadSceneState.cs` and `HealthModel.cs` with `#if UNITY_EDITOR`. Guard the menu command in SceneLoader and the editor initialization method in HealthModel. Keep gameplay, the build profile and input assets intact.
+
+Copy [ExampleTrials](Editor/ExampleTrials.cs) to `AgentScripts/ExampleTrials.cs` in each project and run it. Launch each `Control.app` with `-batchmode -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -force-metal -noaudio` and write the log to `player.log` beside it. For Tiles, also launch `Clock.app` with `-polyspecs-tile-clock -screen-width 384 -screen-height 288 -screen-fullscreen 0 -force-metal -noaudio` and save `clock.log`. The waterfall needs a rendered window.
+
+Record the five Simulator runs using the labels and completion lines in [example-measures.mjs](../tools/example-measures.mjs). Store the private path to each build in `Builds/latest-<label>.txt` for the method inventory. The table in [Projects](../Manual/Projects.md#read-the-measurements) is generated by `npm run release:summary`.
+
+```sh
+node --test tests/cell-measures.test.mjs tests/example-measures.test.mjs
+node --test tests/contact-lifetime.test.mjs tests/kinematic-contacts.test.mjs
+```
+
+For a paired comparison, keep the first five reports at a **30 fps** preview limit. Repeat with the same five signed packages at **60 fps** using one muted Simulator. Save the second reports in a separate folder under the same filenames. Restore the preview limit. Pass the folder to [preview-cadence.mjs](../tools/preview-cadence.mjs). The capture requires identical build hashes, usage, Unity controls and gameplay observations. Only wall clock intervals can change. The [paired recordings](preview-cadence.json) store those intervals and both report digests.
+
+```sh
+node tools/preview-cadence.mjs "$SECOND_RECORDINGS" > preview-candidate.json
+node tools/preview-cadence.mjs
+node --test tests/preview-cadence.test.mjs
 ```
 
 ## UI Toolkit and managed code
