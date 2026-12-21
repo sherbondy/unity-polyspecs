@@ -14,6 +14,7 @@ function polyProcedural(M,S){
     }
     const buffers=S.doc.meshBuffers?polyMeshBuffers(M,S,{bad,channels,bounds,dirty,part,fill}):null;
     const skins=S.doc.skinSources?polySkinSources(M,S,{channels,dirty,fill,bounds}):null;
+    const assembly=S.doc.meshAssembly?polyMeshAssembly(M,S,{bad,channels,create,measure,dirty,buffers,skins}):null;
     function create(name=''){
         const item={$type:'Mesh',$asset:true,$clone:true,name,readable:1,vertexCount:0,format:0,
             parts:[empty()],bounds:bounds(),names:[],frames:[],revision:1,topology:1,users:new Set(),streamUsers:new Set()};
@@ -69,6 +70,7 @@ function polyProcedural(M,S){
         const result=create(m.name+suffix);
         for(const c of channels)result[c]=m[c].map(copy);
         result.parts=m.parts.map(part=>({...part,indices:part.indices.slice(),meta:part.meta&&{...part.meta,bounds:copy(part.meta.bounds)}}));
+        result.distribution=m.distribution?.slice();
         result.lodCount=m.lodCount;result.lodCurve=copy(m.lodCurve);
         for(let i=0;i<m.parts.length;i++)if(m.parts[i].lods)result.parts[i].lods=m.parts[i].lods.map(copy);
         result.layout=m.layout?.map(row=>row.slice());
@@ -275,7 +277,7 @@ function polyProcedural(M,S){
         dirty(m,layout);
     }
     function call(type,name,m,args,flags=0){
-        if(type==='Mesh'&&S.meshData&&(name.includes('MeshData')||name.includes('Lod')||name.includes('_lod')))
+        if(type==='Mesh'&&S.meshData&&name!=='UploadMeshData'&&(name.includes('MeshData')||name.includes('Lod')||name.includes('_lod')))
             return S.meshData.call(type,name,m,args,flags);
         const [a,b,c,d,e,f,g,h]=args;
         if(type==='MeshRenderer'){
@@ -306,6 +308,7 @@ function polyProcedural(M,S){
             case 'MarkModified':return dirty(m);
             case 'UploadMeshData':if(a)m.readable=0;return;
         }
+        if(assembly?.operations.has(name))return assembly.call(m,name,args);
         if(buffers&&(name.includes('VertexBuffer')||name.includes('VertexAttribute')||name.includes('IndexBuffer')||name.startsWith('SetSubMesh')||
             name==='GetSubMesh'||name==='get_vertexAttributeCount'||name==='get_vertexBufferCount'||name.endsWith('BufferTarget')))
             return buffers.call(m,name,args,flags);
@@ -504,5 +507,5 @@ function polyProcedural(M,S){
         for(const n of m.streamUsers)setStream(n,null);
         pool[i]=null;
     }
-    return {skins,buffers,load,decode,call,clone,setIndices,pool,unload,getMesh,addComponent,attach,release,destroy,setStream,renderMesh,draws,interleaved,collider,create,assign,dirty,measure,triangles,bounds};
+    return {skins,buffers,assembly,load,decode,call,clone,setIndices,pool,unload,getMesh,addComponent,attach,release,destroy,setStream,renderMesh,draws,interleaved,collider,create,assign,dirty,measure,triangles,bounds};
 }

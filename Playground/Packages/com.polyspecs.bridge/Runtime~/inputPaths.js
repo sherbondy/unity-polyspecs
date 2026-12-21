@@ -515,5 +515,10 @@ function polyInputPaths(M,S,h){
         }
         return root.leaves;
     }
-    return {call,pass,bindingPath,expand,depends,block,owner,children,leaves,isButton:c=>!!(description(c)?.row[9]&8),roots:d=>tree(d).children,instance,valueType:c=>description(c)?.row[11]};
+    function install(name,base,rows,items){
+        const key=lower(name);
+        if(!rows){parents.delete(key);entries.delete(key);definitions.delete(key);return}
+        parents.set(key,base);entries.set(key,rows);definitions.set(key,items);
+    }
+    return {call,pass,install,bindingPath,expand,depends,block,profile:c=>description(c)?.row[13],owner,children,leaves,isButton:c=>!!(description(c)?.row[9]&8),roots:d=>tree(d).children,instance,valueType:c=>description(c)?.row[11]};
 }

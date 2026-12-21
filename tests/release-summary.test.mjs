@@ -2,9 +2,24 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {editorOf} from '../tools/unity-version.mjs';
-import {exampleGuide,replayCoverage,boardGuide,installedMotion,inventorySummary,checkSummary,releaseSummary,usageSummary,targetSummary} from '../tools/release-summary.mjs';
+import {exampleGuide,replayCoverage,reachByArea,boardGuide,installedMotion,inventorySummary,checkSummary,releaseSummary,usageSummary,targetSummary} from '../tools/release-summary.mjs';
 
 const load=p=>JSON.parse(readFileSync(p,'utf8'));
+test('replay areas count each name once across overloads and rank unseen calls by project breadth',()=>{
+    const data={survey:{'XR.Hand.Read':[2,1,1,1,1],'Unity.XR.Rig.Run':[1,0,0,1,1],
+        'UIElements.Slider.get_value':[3,0,0,0,0],'UIElements.Button.Click':[2,2,0,0,0],
+        'Unity.Mathematics.math.abs':[1,1,1,0,0],'AudioSource.Play':[1,1,0,0,0]}};
+    const members=Object.keys(data.survey).map(k=>[k,1,k.includes('Slider')?50:3,k.includes('Button')?[3,4]:[3]]);
+    const report=reachByArea(data,{members});
+    assert.match(report,/XR \| 2 \/ 2 \| 100\.0% \| All observed/);
+    assert.match(report,/UI Toolkit \| 0 \/ 2 .*replay=none&member=UIElements.Button.Click/);
+    assert.match(report,/Unity Mathematics \| 1 \/ 1/);
+    assert.match(report,/Core and other APIs \| 0 \/ 1/);
+    assert.doesNotMatch(report,/Slider|undefined/);
+    assert.throws(()=>reachByArea(data,{members:members.slice(1)}));
+    assert.throws(()=>reachByArea(data,{members:[...members,members[0]]}));
+});
+
 test('signed call evidence counts distinct names across both routes and validates the denominator',()=>{
     const sample={survey:{first:[4,2,1,0,0],both:[3,1,1,1,1],silent:[1,0,0,1,0]},programs:{one:{},two:{}}};
     const parity={scope:{names:3}};

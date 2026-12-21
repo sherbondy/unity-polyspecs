@@ -1169,6 +1169,11 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             e.parent=n.parent;e.last=[];
         }
         const l=e.last,t=e.t,p=n.p,r=n.q,s=n.s;
+        if(e.light&&!n.light){
+            if(!isNull(e.light))e.light.destroy();
+            e.light=e.lightKind=e.boundLayers=e.shadow=e.lampColor=null;
+            l[13]=l[14]=undefined;
+        }
         if(changed(l,0,enabled))e.obj.enabled=enabled;
         if(n.speakers||n.movieVoices)polyLensSounds(e,n,state,tracks,enabled);
         if(!enabled)return;
@@ -1343,7 +1348,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             polySyncLight(e,n.light,state.shadowSource===n,doc.scale);
             if(changed(l,13,n.light.enabled))e.light.enabled=n.light.enabled;
             if(changed(l,14,n.light.intensity))e.light.intensity=n.light.intensity;
-            if(colorChanged(e.color||(e.color=[]),c))e.light.color=new vec3(c.r,c.g,c.b);
+            if(colorChanged(e.lampColor||(e.lampColor=[]),c))e.light.color=new vec3(c.r,c.g,c.b);
         }
         if(e.audio){n.sound.playing=e.audio.isPlaying();if(n.sound.playing)mix(n,e)}
     }
@@ -1571,6 +1576,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             unloadClip:id=>{if(tracks[id]?.decoded)tracks[id].decoded=null},
             webAudio:doc.webDecoders&&doc.voices?polyLensWebAudio:null,
             online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,openPlanar,openCloth,bakeNavigation,openFace,compute,archive,images,openPlugins,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:decodeBytes,log,sync,destroy,audio:doc.voices?null:audio,upload,readTexture,releaseCube,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
+            hapticAvailable:side=>extension?.haptic?extension.hapticAvailable?.(side)===true:!!pad?.connected(),
             shadowMesh:id=>vertices(doc,id,null,true),openMovie,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
         if(layoutOnly){
             log(doc.name+' | Layout only. Choose Run Simulator to load required native libraries.');

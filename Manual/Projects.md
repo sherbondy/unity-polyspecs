@@ -8,7 +8,29 @@ For a small project with two hand controls, start with [Football or PaddleGameSO
 
 ## Compare a game input
 
-Follow a ball through a tilemap or step through movement and health changes in Unity’s design patterns sample. Compare the same observation in Unity’s macOS player and the SPECS 27 Simulator.
+Select **Match 3** to follow a round from the first swap to the last move. You can also trace a ball through a tilemap or step through movement and health changes in Unity’s design patterns sample. Compare the same observation in Unity’s macOS player and the SPECS 27 Simulator.
+
+### Play Match 3
+
+1. Make a working copy of Unity’s [Game Simulation Match 3 sample](https://github.com/Unity-Technologies/Game-Simulation-Match-3-Sample/tree/7a77506428e699f5bce8ab5e2c1bc3d1f3a966a7). The tested copy uses the original 29 game scripts and both levels. To migrate the project, use a Unity 6.7 project with 2D Sprite and Unity UI including TextMesh Pro. Keep the sample’s asset metadata. The local game needs no cloud simulation service.
+2. [Install PolySpecs](Install.md). Enable legacy mouse input or **Both** under Active Input Handling. Open `Assets/Match3/GameScene_Match3.unity` and save a copy. Disable **Match3Bot** in the Hierarchy to take control.
+3. On **Match3**, leave **Level SO** at **Level_A** to play for 10,000 points. Assign **Level_B** from **Assets / Match3 / Levels** to clear twelve glass tiles. Each level gives you ten moves.
+4. In **Tools / PolySpecs / Build and Preview**, select **Standalone game**, **Game view on screen** and **Pointer Only**. Turn on **Screen poke** and use a screen distance of `0.55` meters. Open the generated project in Lens Studio.
+5. Aim at a gem, pinch, move one square and release. For direct touch, slide your fingertip across the same distance and lift it away. An invalid swap costs nothing. A match spends one move, even when falling gems trigger more matches. Wait for the board to settle between swaps.
+
+#### Compare a round
+
+The two automated rounds use Unity’s bot. The hand recording alternates a simulated pinch ray and fingertip drag. Unity’s macOS player checks the same eleven attempted swaps through the game’s own rules. The Lens receives the hand positions through the screen input path. The first swap should leave all ten moves available.
+
+| Round | Moves used | Score | Glass left | Result | Simulator fps | Frame p95 | Slowest frame |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |
+| [Score](../Validation/simulator/matchmoves.json) | 4 | 10,200 | — | win | 28.99 | 37.55 ms | 1294.34 ms |
+| [Glass](../Validation/simulator/matchglass.json) | 9 | 6,000 | 0 | win | 24.72 | 32.11 ms | 1402.16 ms |
+| [Glass with hands](../Validation/simulator/matchtouch.json) | 10 | 5,600 | 10 | loss | 43.41 | 31.37 ms | 425.28 ms |
+
+For a hands-on timing check, use **Glass with hands**. In both automated rounds, every pause longer than half a second coincided with a bot move. The bot checks possible swaps across the grid. The slowest frame column keeps those pauses visible even when they affect fewer than 5% of frames.
+
+The comparison covers the board, HUD text, visible gem positions, scale and opacity at selected frames. It also checks which effects are active. It does not compare pixels or individual particles. The replay uses a fixed random seed and a 1/32 second game step. Frame times use the Simulator clock with a 60 fps preview limit. Your board can refill differently when you play.
 
 ### Try a tilemap
 
@@ -45,11 +67,11 @@ The first table uses a 30 fps preview limit. The Simulator rates include stalls 
 
 | Scene | Lens size | Simulator fps | Frame p95 | Late intervals |
 | --- | ---: | ---: | ---: | ---: |
-| [Brick](../Validation/simulator/bricktiles.json) | 1.31 MB | 29.07 | 38.99 ms | 90 / 216 |
-| [Palette Swap](../Validation/simulator/tilepalette.json) | 1.40 MB | 29.24 | 36.62 ms | 107 / 216 |
-| [Destructible](../Validation/simulator/digtiles.json) | 1.25 MB | 28.75 | 38.43 ms | 53 / 216 |
-| [Animated Tile](../Validation/simulator/cascade.json) | 0.94 MB | 29.13 | 37.60 ms | 110 / 180 |
-| [Design patterns](../Validation/simulator/patterns.json) | 13.98 MB | 29.63 | 39.00 ms | 709 / 2,124 |
+| [Brick](../Validation/simulator/bricktiles.json) | 1.32 MB | 28.95 | 40.63 ms | 98 / 216 |
+| [Palette Swap](../Validation/simulator/tilepalette.json) | 1.41 MB | 29.16 | 37.22 ms | 116 / 216 |
+| [Destructible](../Validation/simulator/digtiles.json) | 1.26 MB | 28.15 | 41.54 ms | 85 / 216 |
+| [Animated Tile](../Validation/simulator/cascade.json) | 0.94 MB | 29.17 | 37.45 ms | 95 / 180 |
+| [Design patterns](../Validation/simulator/patterns.json) | 14.00 MB | 29.63 | 38.89 ms | 872 / 2,124 |
 
 ### Check the preview limit
 
@@ -59,11 +81,11 @@ The [second recording](../Validation/preview-cadence.json) uses the same signed 
 
 | Scene | 60 fps limit | Frame p95 | Late intervals | Slowest frame |
 | --- | ---: | ---: | ---: | ---: |
-| Brick | 56.58 fps | 21.38 ms | 3 / 216 | 124.66 ms |
-| Palette Swap | 57.61 fps | 18.33 ms | 3 / 216 | 99.01 ms |
-| Destructible | 51.41 fps | 21.85 ms | 6 / 216 | 211.82 ms |
-| Animated Tile | 57.57 fps | 18.51 ms | 2 / 180 | 69.87 ms |
-| Design patterns | 55.62 fps | 22.18 ms | 25 / 2,124 | 472.76 ms |
+| Brick | 56.25 fps | 22.12 ms | 3 / 216 | 148.76 ms |
+| Palette Swap | 56.83 fps | 18.40 ms | 3 / 216 | 139.45 ms |
+| Destructible | 50.05 fps | 22.73 ms | 6 / 216 | 236.38 ms |
+| Animated Tile | 57.36 fps | 18.95 ms | 2 / 180 | 76.39 ms |
+| Design patterns | 52.94 fps | 24.09 ms | 28 / 2,124 | 541.60 ms |
 
 ## Prepare a baseline
 

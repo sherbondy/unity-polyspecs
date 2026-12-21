@@ -301,9 +301,14 @@
   },
   "0.61.0": {
     "title": "UI Toolkit grids, custom controls and localization",
-    "source": "5f481921065298e33ee569dfcf66c8fd089b4023"
+    "source": "5f481921065298e33ee569dfcf66c8fd089b4023",
+    "archive": "891080562eb7fd983e9e0d1e5639caf1703b14c2"
   },
   "0.62.0": {
-    "title": "2D contacts, tilemap games and Unity design patterns"
+    "title": "2D contacts, tilemap games and Unity design patterns",
+    "source": "891080562eb7fd983e9e0d1e5639caf1703b14c2"
+  },
+  "0.63.0": {
+    "title": "Match 3, tracked hands and Unity Mathematics"
   }
 }

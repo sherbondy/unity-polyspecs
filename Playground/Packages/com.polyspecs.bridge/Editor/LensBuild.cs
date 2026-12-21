@@ -872,6 +872,7 @@ namespace PolySpecs.Editor
                 if(scene.data["webDecoders"]!=null)js.AppendLine(Source("webAssets.js"));
             }
             if(scene?.data["jobs"]!=null)js.AppendLine(Source("jobs.js"));
+            if(scene?.data["physicsCommands"]!=null)js.AppendLine(Source("physicsCommands.js"));
             if(scene?.data["jobProducers"]!=null)js.AppendLine(Source("jobProducers.js"));
             if(scene?.data["transformJobs"]!=null)js.AppendLine(Source("transformJobs.js"));
             if(scene?.data["particleJobs"]!=null)js.AppendLine(Source("particleJobs.js"));
@@ -930,6 +931,8 @@ namespace PolySpecs.Editor
             bool effects=scene?.data["voices"]?["effects"]!=null;
             bool streams=StreamAudio(scene);
             if(scene?.data["voices"]?["generators"]!=null)js.AppendLine(Source("generators.js"));
+            if(scene?.data["voices"]?["filters"]!=null)js.AppendLine(Source("audioFilters.js"));
+            if(scene?.data["voices"]?["environment"]!=null)js.AppendLine(Source("acoustics.js"));
             if(scene?.data["voices"]!=null)js.AppendLine(Source("sounds.js"));
             if(scene?.data["voices"]?["sampleData"]!=null)js.AppendLine(Source("pcm.js"));
             if(scene?.data["voices"]?["analysis"]!=null)js.AppendLine(Source("audioAnalysis.js"));
@@ -957,6 +960,7 @@ namespace PolySpecs.Editor
             if(scene?.data["shapes2D"]!=null)js.AppendLine(Source("shapes2D.js"));
             if(scene?.data["meshBuffers"]!=null)js.AppendLine(Source("meshBuffers.js"));
             if(scene?.data["meshData"]!=null)js.AppendLine(Source("meshData.js"));
+            if(scene?.data["meshAssembly"]!=null)js.AppendLine(Source("meshAssembly.js"));
             if(scene?.data["meshResiduals"]!=null)js.AppendLine(Source("meshResiduals.js"));
             if(live||scene?.data["mutableMeshes"]!=null)js.AppendLine(Source("procedural.js"));
             if(scene?.data["skinSources"]!=null)js.AppendLine(Source("skinSources.js"));
@@ -1009,6 +1013,7 @@ namespace PolySpecs.Editor
             if(scene?.data["rebind"]!=null)js.AppendLine(Source("rebinding.js"));
             if(scene?.data["inputValues"]!=null)js.AppendLine(Source("inputValues.js"));
             if(scene?.data["inputLayouts"]!=null)js.AppendLine(Source("inputLayouts.js"));
+            if(scene?.data["inputLibrary"]!=null)js.AppendLine(Source("inputLibrary.js"));
             if(scene?.data["inputPaths"]!=null)js.AppendLine(Source("inputPaths.js"));
             if(scene?.data["actionParameters"]!=null)js.AppendLine(Source("actionParameters.js"));
             if(scene?.data["playerManager"]!=null)js.AppendLine(Source("playerManager.js"));
@@ -1032,6 +1037,7 @@ namespace PolySpecs.Editor
             bool tracking=live||scene?.data["xr"]!=null;
             if(tracking){
                 Copy(Path.Combine(source,"XR~","Tracking"),Path.Combine(assets,"Tracking"));
+                if(!live&&scene?.data["xr"]?["devices"]!=null)js.AppendLine(Source("trackedDevices.js"));
                 if(!live&&scene?.data["xr"]?["haptics"]!=null)js.AppendLine(Source("haptics.js"));
                 if(!live&&scene?.data["xr"]?["grabs"]!=null)js.AppendLine(Source("xrGrabs.js"));
                 if(!live&&scene?.data["xr"]?["follow"]!=null)js.AppendLine(Source("xrFollow.js"));

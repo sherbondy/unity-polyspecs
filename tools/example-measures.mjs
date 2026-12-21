@@ -47,7 +47,7 @@ function checkCheckout(project,dir,p,s){
         assert.equal(hash(readFileSync(join(project,path))),sha,path);
     }
 }
-function periods(lines){
+export function periods(lines){
     const frames=[];
     for(const row of lines.filter(x=>x.startsWith('Periods '))){
         const values=row.slice(8).split(' ');
@@ -59,7 +59,7 @@ function periods(lines){
     }
     return frames;
 }
-function timing(values,count){
+export function timing(values,count){
     assert.equal(values.length,count);
     assert(values.every(x=>Number.isSafeInteger(x)&&x>0&&x<100000000));
     const dt=values.slice().sort((a,b)=>a-b);

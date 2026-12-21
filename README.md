@@ -51,6 +51,8 @@ For projectiles and streamers, [inspect Ribbon Flight](Manual/RibbonFlight.md). 
 
 [Run Unity’s Jobs101 scenes](Manual/Jobs.md). Follow one seeker in all four implementations. [Compare its nearest target](https://polyspecs.dev/jobs/#find-the-nearest-target), then use a stream to collect results from a job.
 
+[Play Unity’s Match 3 sample](Manual/Projects.md#play-match-3) with a pinch ray or a fingertip. Disable the bot, try both levels and [compare moves and score](Manual/Projects.md#compare-a-game-input) against the macOS player.
+
 [Try Unity Playground](Manual/Games.md) with two hand controls. Play both sides in Football or keep moving as Maze changes levels. [Compare the paths](https://polyspecs.dev/games/#compare-the-runs) from separate Editor launches and one continuous seven-level run in a Unity 6.7 player.
 
 [Move an optimized character](Manual/Animation.md#test-an-optimized-character) with Unity’s Warriors project. Check a weapon attachment and a pause menu, then compare a captured mesh to the live pose.

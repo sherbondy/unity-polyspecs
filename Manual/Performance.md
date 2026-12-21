@@ -114,7 +114,7 @@ Choose a recording and a stage. The blue bars show complete frame intervals. The
 | [Dusk Rally with native Box2D](../Validation/simulator/rally-native.json) | Drive and park | 30.05 fps | 35.55 ms | 2.71 ms | Average only |
 | [Dusk Rally with script Box2D](../Validation/simulator/rally-script.json) | Drive and park | 29.79 fps | 36.80 ms | 5.67 ms | Neither |
 | [Gem Hunter Match](../Validation/simulator/gem-pace.json) | Play the first move | 30.02 fps | 38.57 ms | 14.68 ms | Average only |
-| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.05 fps | 35.05 ms | 2.15 ms | Average only |
+| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 29.99 fps | 35.04 ms | 2.19 ms | Neither |
 | [Rebinding UI](../Validation/simulator/remapping.json) | Remap, reset and play | 30.03 fps | 36.08 ms | 6.53 ms | Average only |
 | [Input parameters](../Validation/simulator/parameters.json) | Check 70 values | 29.99 fps | 34.98 ms | 0.28 ms | Neither |
 | [IME Input](../Validation/simulator/composition.json) | Compose and commit | 29.92 fps | 36.64 ms | 0.86 ms | Neither |
@@ -183,6 +183,26 @@ This table compares **bridge p95**. Baseline and candidate show the median of th
 **DNP_UI** spawned a different mix of objects in every pair. Treat its small timing change as inconclusive.
 
 Matching activity counts pairs with the same number of active objects and running scripts at frames 60, 180 and 301. A match at three frames cannot establish equal work on every frame. Use the [complete recordings](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/library-pairs.json) to check variation in the full frame time. [Repeat the comparison](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#time-the-library-scenes) with input and rendering representative of your own game. These Simulator measurements exclude hand interaction and device thermals.
+
+## Check a Unity API
+
+Find a call your game makes in the [binding explorer](Usage.md#explore-member-names). To compare its behavior, choose a recording below. Each pair uses the same C# test in the Unity 6.7 macOS player and a signed Simulator Lens. The links include the recorded values and hashes of the test sources.
+
+| Unity API check | Checks | Exact values | Largest difference |
+| --- | ---: | ---: | ---: |
+| [Mixer snapshots and source curves](../Validation/simulator/acoustics.json) | 84 | 651 / 666 | 5.960e-8 |
+| [Filters and reverb](../Validation/simulator/filters.json) | 79 | 1,069 / 1,069 | 0 |
+| [Ray, shape and overlap batches](../Validation/simulator/batchqueries.json) | 262 | 781 / 781 | 0 |
+| [Mesh combination and tags](../Validation/simulator/geometry.json) | 296 | 3,113 / 3,189 | 5.960e-8 |
+| [Input System layouts](../Validation/simulator/devices.json) | 132 | 562 / 566 | 2.980e-8 |
+| [JSON and object references](../Validation/simulator/savegraph.json) | 299 | 1,150 / 1,198 | 5.960e-8 |
+| [IMGUI layout and scrolling](../Validation/simulator/sheetgui.json) | 61 | 233 / 254 | 4.292e-5 |
+| [Formation math](../Validation/simulator/formation.json) | 666 | 2,959 / 3,138 | 4.768e-7 |
+| [Noise and terrain math](../Validation/simulator/valley.json) | 204 | 1,140 / 1,167 | 4.768e-7 |
+
+An exact value has zero numerical difference after conversion to a 32-bit float. The allowed absolute difference is 0.00001, or 0.0001 for the panel coordinates that Unity rounds to the window pixel grid. A successful check covers the recorded inputs. For example, a match on audio filter parameters cannot establish that two speakers sound alike.
+
+The [XR device recording](../Validation/simulator/trackednodes.json) uses a different comparison. It checks the Lens against known hand poses, including when tracking stops and resumes. See [how to read the devices](Input.md#read-an-xr-hand).
 
 ## Instrument one operation
 

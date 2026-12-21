@@ -1,4 +1,4 @@
-// One portable pass per OnGUI callback. Keep a per-behaviour control pool
+// Pair a layout pass with input and repaint. Keep a per-behaviour control pool
 // so ray/poke capture, text focus and fade survive the immediate API.
 function polyIMGUI(M,S){
     const {v,v2,q,ar,color,copy,add,rotate,clamp}=M;
@@ -27,6 +27,7 @@ function polyIMGUI(M,S){
     function newSkin(){
         const s={$type:'GUISkin',customStyles:[],settings:settings(),font:null,byName:null};
         for(const key of keys)s[key]=style(key.toLowerCase());
+        Object.assign(s.window.padding,{left:10,right:10,top:20,bottom:10});
         return s;
     }
     const standard=newSkin();
@@ -117,63 +118,663 @@ function polyIMGUI(M,S){
         root.p=frame?.p||add(origin,rotate(orientation,v(0,0,distance)));
         root.s=v(unit,unit,unit);root.q=frame?.q||copy(orientation);
     }
-    function measure(name,content,style,options){
-        const parent=stack[stack.length-1],hint=size(style,content);
-        let w=style.fixedWidth||(parent.horizontal?Math.max(55,hint.x):parent.r.width);
-        let h=style.fixedHeight||(name==='VerticalSlider'?120:Math.max(26,hint.y));
-        if(name==='HorizontalSlider')w=Math.max(130,w);
-        if(name==='VerticalSlider')w=28;
-        for(const option of options||[]){
-            switch(option?.name){
-                case 'Width':w=option.value;break;
-                case 'Height':h=option.value;break;
-                case 'MinWidth':w=Math.max(w,option.value);break;
-                case 'MaxWidth':w=Math.min(w,option.value);break;
-                case 'MinHeight':h=Math.max(h,option.value);break;
-                case 'MaxHeight':h=Math.min(h,option.value);break;
-                case 'ExpandWidth':if(!option.value)w=hint.x;break;
-                case 'ExpandHeight':if(option.value)h=parent.r.height-parent.y;break;
+    // Per-player focus, per-script identity. An explicit hint distinguishes
+    // custom controls from one another. A repeated hint is legal even when
+    // two controls occupy the same rectangle.
+    let nextID=1,hot=0,keyboard=0,modal=null,window=null;
+    const persistent=new Map(),windowStack=[],windows=new Map();
+    function enterScript(row){
+        if(!row.ids){row.ids=new Map();row.scopes=[];row.scroll=[]}
+        row.seen=new Map();row.live=new Set();row.used=0;row.scrolled=0;
+    }
+    function identify(hint){
+        const label=(window?'w'+window.key+':':'')+hint;
+        const count=current.seen.get(label)||0;
+        current.seen.set(label,count+1);
+        const key=label+':'+count;
+        if(!current.ids.has(key))current.ids.set(key,nextID++);
+        current.live.add(key);
+        return current.ids.get(key);
+    }
+    function forget(row,all){
+        for(const [key,id] of row.ids)if(all||!row.live.has(key)){
+            row.ids.delete(key);
+            persistent.delete(id);
+            if(keyboard===id)keyboard=0;
+            if(hot===id)hot=0;
+        }
+        if(all)row.used=row.scrolled=0;
+        while(row.scopes.length>row.used){
+            const item=row.scopes.pop();
+            if(!item.dead)S.dispose(item);
+        }
+        row.scroll.length=row.scrolled;
+    }
+    function utility(name,args){
+        const [a,b,c]=args;
+        switch(name){
+            case 'get_hotControl':return hot;
+            case 'set_hotControl':hot=a;return;
+            case 'get_keyboardControl':return keyboard;
+            case 'set_keyboardControl':keyboard=a;return;
+            case 'get_hasModalWindow':return +(modal!=null);
+            case 'GetControlID':{
+                if(!current)throw S.exception('Request a control ID in OnGUI');
+                const hinted=typeof b==='number';
+                const hint=hinted?(typeof a==='number'?a:text(a)):0;
+                return identify('user:'+String(hint)+':'+(hinted?b:a));
+            }
+            case 'GetStateObject':case 'QueryStateObject':{
+                const entry=persistent.get(b);
+                if(entry&&entry.type===a)return entry.value;
+                if(name==='QueryStateObject'){
+                    if(!entry)throw S.exception('No control state for '+b,'System.Collections.Generic.KeyNotFoundException');
+                    return a==='System.Object'||S.matches(entry.value,a)?entry.value:null;
+                }
+                const value=S.call('System.Activator','CreateInstance',null,[a]);
+                persistent.set(b,{type:a,value});
+                return value;
+            }
+            case 'ExitGUI':{
+                // A private unwind signal reaches the script boundary even
+                // when a handler uses try/finally around its GUI group.
+                const exit=new Error('ExitGUI');
+                exit.endImmediatePass=true;throw exit;
             }
         }
-        const result=rect(parent.x,parent.y,w,h);
-        advance(parent,w,h);
-        return result;
+        return geometry(name,args);
     }
-    function advance(parent,w,h){
-        if(parent.horizontal){parent.x+=w+4;parent.cross=Math.max(parent.cross,h)}
-        else{parent.y+=h+4;parent.cross=Math.max(parent.cross,w)}
+    // GUI coordinates are in top-left pixels. Group origins live in the
+    // untransformed space. GUI.matrix survives an EndGroup and is reset
+    // only at the next callback.
+    const mat=(op,x,...args)=>S.values.call('Matrix4x4',op,x,args);
+    const transform=()=>gui.matrix||(gui.matrix=mat('get_identity',null));
+    const concat=(a,b)=>mat('op_Multiply',null,a,b);
+    const translate=(x,y)=>mat('Translate',null,v(x,y,0));
+    const top=()=>stack[stack.length-1];
+    function screenPoint(x,y){
+        const m=gui.matrix;
+        if(!m)return v2(x,y);
+        return v2(m.m00*x+m.m01*y+m.m03,m.m10*x+m.m11*y+m.m13);
     }
-    function begin(r,horizontal=false,group=false){
-        stack.push({r,horizontal,group,cross:0,x:0,y:0});
+    function localPoint(x,y){
+        const m=gui.matrix,g=top().r;
+        if(!m)return v2(x-g.x,y-g.y);
+        const det=m.m00*m.m11-m.m01*m.m10;
+        if(!det)return v2();
+        x-=m.m03;y-=m.m13;
+        return v2((x*m.m11-y*m.m01)/det-g.x,(y*m.m00-x*m.m10)/det-g.y);
+    }
+    function syncPointer(){
+        const p=localPoint(event.screen.x,event.screen.y);
+        event.mousePosition=p;
+    }
+    function setMatrix(m){
+        gui.matrix=copy(m);syncPointer();
+    }
+    function geometry(name,[p,b,c]){
+        if(!current)throw S.exception('Use GUIUtility.'+name+' in OnGUI');
+        if(name==='AlignRectToDevice'){
+            // Snap origin and size separately in device pixels. For rotated
+            // controls the edge from min to max may have negative components.
+            const m=transform(),det=m.m00*m.m11-m.m01*m.m10;
+            const pair=(x,y)=>{
+                const a=Math.round(m.m00*x+m.m01*y),d=Math.round(m.m10*x+m.m11*y);
+                return det?[v2((m.m11*a-m.m01*d)/det,(m.m00*d-m.m10*a)/det),a,d]:[v2(),0,0];
+            };
+            const [origin]=pair(p.x,p.y),[size,w,h]=pair(p.width,p.height);
+            if(b)S.write(b,Math.abs(w));
+            if(c)S.write(c,Math.abs(h));
+            return rect(origin.x,origin.y,size.x,size.y);
+        }
+        const g=top().r;
+        if(name==='GUIToScreenPoint'||name==='GUIToScreenRect'){
+            // Unity transforms the local point before adding the current clip.
+            const a=screenPoint(p.x,p.y);
+            a.x+=g.x;a.y+=g.y;
+            return name.endsWith('Rect')?rect(a.x,a.y,p.width,p.height):a;
+        }
+        if(name==='ScreenToGUIPoint'||name==='ScreenToGUIRect'){
+            const a=localPoint(p.x,p.y);
+            return name.endsWith('Rect')?rect(a.x,a.y,p.width,p.height):a;
+        }
+        if(name==='RotateAroundPivot'||name==='ScaleAroundPivot'){
+            const old=transform(),scale=name==='ScaleAroundPivot';
+            const a=scale?screenPoint(b.x,b.y):copy(b);
+            a.x+=g.x;a.y+=g.y;
+            const half=scale?0:p*Math.PI/360;
+            const step=name==='ScaleAroundPivot'?mat('Scale',null,v(p.x,p.y,1)):
+                mat('Rotate',null,q(0,0,Math.sin(half),Math.cos(half)));
+            setMatrix(concat(concat(translate(a.x,a.y),step),concat(translate(-a.x,-a.y),old)));
+            return;
+        }
+        throw Error('Unknown GUIUtility.'+name);
+    }
+    // Convert the transformed rectangle to the local frame of its clip.
+    // Rotation about Z changes sign going from pixel space to the canvas.
+    function position(n,r,frame){
+        const m=gui.matrix;
+        const p=screenPoint(r.x+r.width*.5,r.y+r.height*.5);
+        const basis={x:p.x,y:p.y,a:m?.m00??1,b:m?.m01??0,c:m?.m10??0,d:m?.m11??1};
+        const t=frame||{x:width*.5,y:height*.5,a:1,b:0,c:0,d:1};
+        const det=t.a*t.d-t.b*t.c;
+        const inv=det?1/det:0;
+        const dx=p.x-t.x,dy=p.y-t.y;
+        n.p=v((t.d*dx-t.b*dy)*inv,(t.c*dx-t.a*dy)*inv,0);
+        const a=(t.d*basis.a-t.b*basis.c)*inv,b=(t.d*basis.b-t.b*basis.d)*inv;
+        const c=(t.a*basis.c-t.c*basis.a)*inv,d=(t.a*basis.d-t.c*basis.b)*inv;
+        const length=Math.hypot(a,c),sy=length?(a*d-b*c)/length:0;
+        const angle=Math.atan2(-c,a)*.5;
+        n.q=q(0,0,Math.sin(angle),Math.cos(angle));
+        n.s=v(length,sy,1);
+        if(!(length&&sy))n.visible=false;
+        return basis;
+    }
+    function offset(r){
+        const g=top().r;
+        return rect(g.x+r.x,g.y+r.y,r.width,r.height);
+    }
+    function openClip(r,kind,scroll=v2(),reset=false){
+        const parent=top(),box=offset(r),w=Math.max(0,box.width),h=Math.max(0,box.height);
+        const host=parent.view||root;
+        let node,basis;
+        if(!planning&&S.ui.clipping){
+            const at=current.used++;
+            node=current.scopes[at];
+            if(!node||node.dead||node.parent!==host.id){
+                if(node&&!node.dead)S.dispose(node);
+                node=current.scopes[at]=S.makeNode({generated:true,parent:host.id,name:'IMGUI '+kind,
+                    rect:[0,0,1,1],ui:{toolkit:true,ray:false,mask:{rectOnly:true}}});
+                S.ui.hydrate(node);
+            }
+            place(node,0,0,w,h,host.order||0);
+            basis=position(node,box,parent.basis);
+        }
+        if(reset)scroll=v2();
+        const x=box.x,y=box.y;
+        begin(rect(x+scroll.x,y+scroll.y,w,h),false,true);
+        const entry=top();
+        entry.kind=kind;entry.view=node;entry.basis=basis;
+        syncPointer();
+        return entry;
+    }
+    function closeClip(kind){
+        if(stack.length<2||top().kind!==kind)throw S.exception('Unmatched GUI.End'+kind);
+        const entry=stack.pop();syncPointer();
+        return entry;
+    }
+    // Layout first collects a tree. Resolve widths, then measure wrapped
+    // text and aspect boxes, then distribute heights. A horizontal row
+    // divides leftover width between its flexible children and rounds the
+    // boundaries once, so adjacent hit areas share the same pixel.
+    let planning=false;
+    const blank=()=>rect(0,0,1,1);
+    function entry(kind,w,h,opts,growX,growY){
+        const e={kind,w,h,minW:0,minH:0,maxW:Infinity,maxH:Infinity,growX,growY};
+        for(const t of opts||[])if(t)switch(t.name){
+            case 'Width':e.w=e.minW=e.maxW=t.value;e.growX=false;break;
+            case 'Height':e.h=e.minH=e.maxH=t.value;e.growY=false;break;
+            case 'MinWidth':e.minW=t.value;break;
+            case 'MinHeight':e.minH=t.value;break;
+            case 'MaxWidth':e.maxW=t.value;break;
+            case 'MaxHeight':e.maxH=t.value;break;
+            case 'ExpandWidth':e.growX=!!t.value;break;
+            case 'ExpandHeight':e.growY=!!t.value;break;
+        }
+        return e;
+    }
+    function addEntry(e,independent=false){
+        const group=top().layout;
+        if(planning){
+            if(independent)e.detached=true;
+            group.children.push(e);
+            return e;
+        }
+        const prior=group.children?.[top().cursor++];
+        // A user can remove or insert controls during a mouse event.
+        // Do not apply a different control's pending selection in that pass.
+        if(prior&&prior.kind===e.kind)return prior;
+        return {...e,r:blank(),children:[]};
+    }
+    function bound(e,axis,len){
+        return Math.max(0,clamp(len,axis?e.minH:e.minW,axis?e.maxH:e.maxW));
+    }
+    function natural(e,axis){
+        let n=axis?e.h:e.w;
+        if(axis&&e.aspect)n=e.r.width/e.aspect;
+        if(axis&&e.wrap)n=screenSize(e.wrap,0,lines(e.wrap,e.content,e.r.width).length*lineHeight(e.wrap)).y;
+        if(e.children){
+            let extent=0,along=axis?!e.horizontal:e.horizontal;
+            for(const child of e.children){
+                const k=natural(child,axis);
+                if(!child.detached)extent=along?extent+k:Math.max(extent,k);
+            }
+            if(!e.independent)n=Math.max(n,extent);
+            if(e.scroll)e.r[axis?'height':'width']=Math.max(e.r[axis?'height':'width'],extent);
+        }
+        return e.desired[axis]=bound(e,axis,n);
+    }
+    function assignFlow(e,axis){
+        if(!e.children)return;
+        const start=axis?'y':'x',length=axis?'height':'width',key=axis?'growY':'growX';
+        const edges=e.insets,lo=edges?(axis?edges.top:edges.left):0,hi=edges?(axis?edges.bottom:edges.right):0;
+        const along=axis?!e.horizontal:e.horizontal,space=Math.max(0,e.r[length]-lo-hi);
+        const items=e.children.filter(child=>!child.detached);
+        let total=0;
+        for(const i of items){i.span=i.desired[axis];total+=i.span}
+        if(along&&total<space){
+            let extra=space-total;
+            for(const flex of [true,false]){
+                let open=items.filter(i=>!!i.flex===flex&&i[key]);
+                while(extra>.0001&&open.length){
+                    const part=extra/open.length,again=[];
+                    for(const i of open){
+                        const next=bound(i,axis,i.span+part);
+                        extra-=next-i.span;
+                        if(next>=i.span+part)again.push(i);
+                        i.span=next;
+                    }
+                    if(open.length===again.length)break;
+                    open=again;
+                }
+            }
+        }
+        let pos=e.independent?lo:e.r[start];
+        for(const i of items){
+            const extent=along?i.span:bound(i,axis,i[key]?Math.max(i.span,space):i.span);
+            i.r[start]=Math.round(pos);
+            i.r[length]=Math.round(pos+extent)-i.r[start];
+            if(along)pos+=extent;
+        }
+        if(e.scroll){
+            const extent=along?pos:items.reduce((n,i)=>Math.max(n,i.desired[axis]),0);
+            e.scroll[length]=extent;
+        }
+        for(const child of e.children)assignFlow(child,axis);
+    }
+    function arrange(e){
+        function prepare(n){
+            n.desired=[0,0];n.r=n.detached?copy(n.frame):rect();
+            if(n.children)for(const child of n.children)prepare(child);
+        }
+        prepare(e);
+        e.r=rect(0,0,width,height);
+        for(let axis=0;axis<2;axis++){
+            natural(e,axis);
+            assignFlow(e,axis);
+        }
+    }
+    function begin(r,horizontal=false,group=false,layout=null){
+        const parent=stack[stack.length-1];
+        stack.push({r,horizontal,group,layout:layout||parent?.layout,cursor:0,
+            view:parent?.view,basis:parent?.basis});
+    }
+    function region(kind,r){
+        const e=entry(kind,r.width,r.height,[],false,false);
+        e.children=[];e.frame=rect(0,0,r.width,r.height);e.independent=true;
+        return addEntry(e,true);
+    }
+    function reserve(name,args){
+        if(name==='GetLastRect')return planning?blank():copy(last||rect());
+        if(!current)throw S.exception('Reserve layout space in OnGUI');
+        const s=args.find(x=>x?.$type==='GUIStyle')||none;
+        const [a,b,c,d]=args,opts=optionsFor(args);
+        let e;
+        if(name==='GetAspectRect'){
+            e=entry(name,s.fixedWidth||0,s.fixedHeight||0,opts,!s.fixedWidth,false);
+            if(!s.fixedHeight&&a>0)e.aspect=a;
+        }else if(name==='GetRect'){
+            if(typeof a!=='number')return measure(name,a,s,opts);
+            if(typeof d==='number'){
+                e=entry(name,a,c,[
+                    {name:'MinWidth',value:a},{name:'MaxWidth',value:b},
+                    {name:'MinHeight',value:c},{name:'MaxHeight',value:d},...opts],b>a,d>c&&!!s.stretchHeight);
+            }else e=entry(name,s.fixedWidth||a,s.fixedHeight||b,opts,!s.fixedWidth,false);
+        }else throw Error('Unknown GUILayoutUtility.'+name);
+        const item=addEntry(e);
+        last=planning?blank():item.r;
+        return copy(last);
+    }
+    function optionsFor(args){
+        const end=args[args.length-1];
+        return Array.isArray(end)?end:[];
+    }
+    function measure(name,content,s,options){
+        const hint=size(s,content),vertical=name.startsWith('Vertical');
+        const tall=vertical||name==='ScrollView';
+        let w=hint.x,h=hint.y;
+        if(tall||name.startsWith('Horizontal')){
+            w=vertical?16:name==='ScrollView'?32:120;
+            h=vertical?120:name==='ScrollView'?32:16;
+        }
+        const e=entry(name,s.fixedWidth||w,s.fixedHeight||h,options,
+            !s.fixedWidth&&(name==='GetRect'?s.stretchWidth:!vertical),!s.fixedHeight&&(s.stretchHeight||tall));
+        if(s.wordWrap&&!s.fixedHeight){e.wrap=s;e.content=content}
+        const item=addEntry(e);
+        last=planning?blank():item.r;
+        return copy(last);
     }
     function automatic(name,args,options){
-        const parent=stack[stack.length-1];
+        const parent=top();
         switch(name){
             case 'Space':case 'FlexibleSpace':{
-                const n=name==='Space'?args[0]:4;
-                if(parent.horizontal)parent.x+=n;else parent.y+=n;
-                return true;
+                const flex=name==='FlexibleSpace',n=flex?0:args[0];
+                const e=entry(name,parent.horizontal?n:0,parent.horizontal?0:n,[],
+                    flex&&parent.horizontal,flex&&!parent.horizontal);
+                e.flex=flex;addEntry(e);return true;
             }
             case 'BeginHorizontal':case 'BeginVertical':{
                 const horizontal=name==='BeginHorizontal';
-                const r=rect(parent.r.x+parent.x,parent.r.y+parent.y,parent.r.width-parent.x,parent.r.height-parent.y);
-                for(const item of options||[]){
-                    if(item?.name==='Width')r.width=item.value;
-                    if(item?.name==='Height')r.height=item.value;
-                }
-                begin(r,horizontal);return true;
+                const e=entry(name,0,0,options,true,false);
+                e.horizontal=horizontal;e.children=[];
+                const item=addEntry(e);
+                const s=args.find(x=>x?.$type==='GUIStyle');
+                if(s&&s!==none&&!planning)render('Box',offset(item.r),s,args[0]);
+                begin(parent.r,horizontal,false,item);
+                top().kind=name.slice(5);
+                return true;
             }
             case 'BeginGroup':case 'BeginArea':{
-                const r=args[0];begin(rect(r.x+parent.r.x,r.y+parent.r.y,r.width,r.height),false,true);return true;
-            }
-            case 'EndHorizontal':case 'EndVertical':case 'EndGroup':case 'EndArea':{
-                if(stack.length<2)throw S.exception('Unmatched '+name);
-                const prev=stack.pop();
-                if(!prev.group)advance(stack[stack.length-1],prev.horizontal?prev.x-4:prev.cross,prev.horizontal?prev.cross:prev.y-4);
+                const r=args[0],tag=name.slice(5),a=args[1];
+                const s=args.find(x=>x?.$type==='GUIStyle');
+                if(a!=null&&a!==s||s&&s!==none)render(s?'Box':'Label',offset(r),s||skin.label,a===s?'':a);
+                const layout=region(tag,r);
+                openClip(r,tag).layout=layout;
                 return true;
+            }
+            case 'BeginClip':{
+                const r=args[0],layout=region('Clip',r);
+                openClip(r,'Clip',args[1],args[3]).layout=layout;return true;
+            }
+            case 'EndHorizontal':case 'EndVertical':case 'EndGroup':case 'EndArea':case 'EndClip':{
+                closeClip(name.slice(3));return true;
             }
         }
         return false;
+    }
+    function bar(r,vertical,style,value,page,start,end,thumbStyle=null,id=0){
+        const span=Math.abs(end-start);
+        const size=clamp(page,0,span);
+        const last=end-(end<start?-size:size);
+        const name=vertical?'VerticalSlider':'HorizontalSlider';
+        const next=render(name,r,style,null,value,start,last,false,null,{fraction:span?size/span:1,thumbStyle,id});
+        if(next!==value)gui.changed=1;
+        return next;
+    }
+    function scrolling(scope,area,delta){
+        const view=scope.viewRect,span=scope.visible,pos=scope.next||scope.value;
+        function move(a,length,lo,breadth){
+            const pad=Math.max(0,(length-breadth)*.5);
+            const first=a+pad,last=a+length-pad;
+            return last>lo+breadth?last-lo-breadth:Math.min(0,first-lo);
+        }
+        let dx=move(area.x,area.width,view.x+pos.x,span.x),dy=move(area.y,area.height,view.y+pos.y,span.y);
+        dx=clamp(pos.x+dx,view.x,view.x+scope.max.x)-pos.x;
+        dy=clamp(pos.y+dy,view.y,view.y+scope.max.y)-pos.y;
+        const length=Math.hypot(dx,dy);
+        if(length<.01)return 0;
+        if(delta>0){
+            const t=Math.min(1,delta/length);
+            scope.next=v2(pos.x+dx*t,pos.y+dy*t);
+        }
+        return 1;
+    }
+    function showScroll(auto,args){
+        const options=optionsFor(args),at=current.scrolled++;
+        const prior=current.scroll[at];
+        const record=prior&&prior.auto===auto?prior:(current.scroll[at]={});
+        const input=auto?args[0]:args[1];
+        const styles=args.filter(x=>x?.$type==='GUIStyle');
+        const [horizontal,vertical]=styles.length>1?styles:[skin.horizontalScrollbar,skin.verticalScrollbar];
+        const [alwaysX,alwaysY]=args.slice(auto?1:3);
+        const fixedX=typeof alwaysX==='number'||typeof alwaysX==='boolean';
+        const r=auto?measure('ScrollView','',styles.length===1?styles[0]:skin.scrollView,options):args[0];
+        last=copy(r);
+        const box=offset(r),view=auto?rect(0,0,record.width||0,record.height||0):args[2];
+        const gx=planning||horizontal===none?0:horizontal.fixedHeight||16;
+        const gy=planning||vertical===none?0:vertical.fixedWidth||16;
+        let needX=fixedX&&alwaysX||view.width>r.width;
+        const needY=fixedX&&alwaysY||view.height>r.height-(needX?gx:0);
+        needX=needX||view.width>r.width-(needY?gy:0);
+        const w=Math.max(0,r.width-(needY?gy:0)),h=Math.max(0,r.height-(needX?gx:0));
+        const layout=region('ScrollView',rect(0,0,w,h));
+        if(auto&&planning)layout.scroll=record;
+        const max=v2(Math.max(0,view.width-w),Math.max(0,view.height-h));
+        const raw=record.next||input;
+        let x=horizontal===none?raw.x:clamp(raw.x,0,max.x);
+        let y=vertical===none?raw.y:clamp(raw.y,0,max.y);
+        if(needX&&gx>0)x=bar(rect(box.x,box.y+h,w,gx),false,horizontal,x,w,0,view.width);
+        if(needY&&gy>0)y=bar(rect(box.x+w,box.y,gy,h),true,vertical,y,h,0,view.height);
+        record.next=null;
+        record.value=v2(x,y);record.max=max;record.visible=v2(w,h);record.viewRect=view;
+        record.bounds=r;record.auto=auto;
+        const entry=openClip(rect(r.x,r.y,w,h),'ScrollView',v2(-Math.round(x+view.x),-Math.round(y+view.y)));
+        entry.layout=layout;entry.scroller=record;
+        if(auto)entry.r.width=Math.max(w,view.width);
+        return copy(record.value);
+    }
+    function endScroll(handle){
+        const entry=closeClip('ScrollView'),sc=entry.scroller;
+        if(handle&&event.type===6&&inside(sc.bounds,event.mousePosition)){
+            const pos=sc.next||sc.value;
+            sc.next=v2(clamp(pos.x+event.delta.x*20,0,sc.max.x),clamp(pos.y+event.delta.y*20,0,sc.max.y));
+            event.type=12;
+        }
+    }
+    function inside(r,p){
+        return p.x>=r.x&&p.x<r.x+r.width&&p.y>=r.y&&p.y<r.y+r.height;
+    }
+    function scrollAction(name,args){
+        for(let i=stack.length-1;i>=0;i--)if(stack[i].scroller){
+            const ok=scrolling(stack[i].scroller,args[0],name==='ScrollTowards'?args[1]:Infinity);
+            return name==='ScrollTowards'?ok:undefined;
+        }
+        return name==='ScrollTowards'?0:undefined;
+    }
+    let focusedWindow=null;
+    function orderWindow(id,front){
+        const i=windowStack.indexOf(id);
+        if(i>=0)windowStack.splice(i,1);
+        if(front)windowStack.push(id);
+        else windowStack.unshift(id);
+    }
+    function moveWindow(r){
+        if(!window||planning||!gui.enabled||modal!=null&&window.key!==modal)return;
+        const p=event.mousePosition;
+        if(event.type===0&&(!r||inside(r,p))&&!hot){
+            window.drag={x:p.x,y:p.y};hot=window.id;
+            orderWindow(window.key,true);
+            event.type=12;
+        }else if(window.drag&&hot===window.id){
+            if(event.type===3){
+                window.rect.x+=p.x-window.drag.x;
+                window.rect.y+=p.y-window.drag.y;
+                gui.changed=1;event.type=12;
+            }else if(event.type===1){
+                window.drag=null;hot=0;event.type=12;
+            }
+        }
+    }
+    function showWindow(name,args,auto){
+        const [key,bounds,fn,content]=args,prior=window;
+        const style=args.find(x=>x?.$type==='GUIStyle')||skin.window;
+        const r=copy(bounds),id=identify('window:'+key);
+        let item=windows.get(key);
+        if(!item){
+            windows.set(key,item={key,id});
+            orderWindow(key,true);
+        }
+        item.stamp=S.time.frameCount;item.rect=r;
+        if(name==='ModalWindow'){modal=key;orderWindow(key,true)}
+        const layout=region(name,r);
+        const options=optionsFor(args);
+        if(planning){
+            if(auto)layout.insets=style.padding;
+        }else{
+            for(const opt of options)switch(opt.name){
+                case 'Width':r.width=opt.value;break;
+                case 'Height':r.height=opt.value;break;
+                case 'MinWidth':r.width=Math.max(r.width,opt.value);break;
+                case 'MinHeight':r.height=Math.max(r.height,opt.value);break;
+                case 'MaxWidth':r.width=Math.min(r.width,opt.value);break;
+                case 'MaxHeight':r.height=Math.min(r.height,opt.value);break;
+            }
+            if(auto&&!layout.children.length){
+                r.width=style.padding.left+style.padding.right;
+                r.height=style.padding.top+style.padding.bottom;
+            }
+            if(event.type===0&&inside(r,event.mousePosition)&&(modal==null||modal===key)){
+                focusedWindow=key;orderWindow(key,true);
+            }
+        }
+        window=item;
+        const prev=stack.length,old=last;
+        try{
+            render('Box',offset(r),style,'',undefined,undefined,undefined,focusedWindow===key);
+            const frame=openClip(r,name);
+            frame.layout=layout;
+            const title=rect(0,0,r.width,Math.min(24,r.height));
+            render('Label',offset(title),skin.label,content);
+            S.broadcast(fn,[key]);
+        }finally{
+            stack.length=prev;syncPointer();window=prior;last=old;
+        }
+        return copy(r);
+    }
+    function finishWindows(stamp){
+        for(const [key,item] of windows)if(item.stamp!==stamp){
+            windows.delete(key);windowStack.splice(windowStack.indexOf(key),1);
+            if(modal===key)modal=null;
+            if(focusedWindow===key)focusedWindow=null;
+            if(hot===item.id)hot=0;
+        }
+        for(const row of rows.values())for(const item of row.pool){
+            const n=item.node;
+            if(n.dead)continue;
+            let order=item.base;
+            if(item.window!=null){
+                const rank=modal===item.window?windowStack.length:windowStack.indexOf(item.window);
+                order=14500000+Math.max(0,rank)*8192+item.sequence*3;
+            }
+            n.order=n.ui.order=order;
+            if(item.thumb)item.thumb.order=item.thumb.ui.order=order+1;
+            if(n.control)n.control.interactable=item.enabled&&(modal==null||modal===item.window);
+        }
+    }
+    function paint(r,tint){
+        if(r.width<=0||r.height<=0)return;
+        render('DrawTexture',offset(r),none,null);
+        current.pool[current.index-1].node.parts[0].color=tint;
+    }
+    function drawStyle(style,name,args){
+        if(!current)throw S.exception('Use GUIStyle.'+name+' inside OnGUI');
+        if(planning||event.type!==7)return;
+        const [r,content,id,start,end]=args;
+        if(name==='Draw'){
+            const plain=args.length===5&&(typeof content==='number'||typeof content==='boolean');
+            const explicit=plain||args.length===6;
+            const [hover,held,on,focused]=explicit?args.slice(-4):[
+                args.length===5?end:inside(r,event.mousePosition),hot===id,start,keyboard===id];
+            let key=held?'active':hover?'hover':focused?'focused':'normal';
+            if(on)key='on'+key[0].toUpperCase()+key.slice(1);
+            return render('Label',offset(r),style,plain?'':content,undefined,undefined,undefined,on,null,{state:style[key]});
+        }
+        if(name==='DrawWithTextSelection'){
+            const a=Math.min(start,end),b=Math.max(start,end);
+            if(a!==b){
+                for(const row of lines(style,content,r.width)){
+                    const first=Math.max(row.start,a),last=Math.min(row.end,b);
+                    if(first>=last)continue;
+                    const p=cursor(style,r,content,first,false);
+                    paint(rect(p.x,p.y,(last-first)*fontStep(style),lineHeight(style)),skin.settings.selectionColor);
+                }
+            }
+            render('Label',offset(r),style,content);
+        }
+        if(keyboard===id){
+            const caret=cursor(style,r,content,end??start,false);
+            paint(rect(caret.x,caret.y,1,lineHeight(style)),skin.settings.cursorColor);
+        }
+    }
+    // The compiler can emit either the concrete scope's Dispose or
+    // IDisposable.Dispose through a finally block. Close the exact frame once.
+    function scope(type,name,x,args){
+        if(name==='.ctor'){
+            const [api,suffix]=type.split('+'),kind=suffix.slice(0,-5);
+            const position=call(api,'Begin'+kind,null,args);
+            return {$type:type,$guiScope:true,api,kind,entry:top(),scrollPosition:position,
+                handleScrollWheel:1};
+        }
+        if(name==='Dispose'){
+            if(!x.entry)return;
+            if(top()!==x.entry)throw S.exception('Close GUI scopes in reverse order');
+            call(x.api,'End'+x.kind,null,x.kind==='ScrollView'?[x.handleScrollWheel]:[]);
+            x.entry=null;
+            return;
+        }
+        if(name==='set_handleScrollWheel'){x.handleScrollWheel=+!!args[0];return}
+        if(name==='get_handleScrollWheel')return x.handleScrollWheel;
+        if(name==='get_scrollPosition')return copy(x.scrollPosition);
+        throw Error('Immediate GUI scope '+type+'.'+name);
+    }
+    function edges(value){
+        if(typeof value==='number')return Array(4).fill(Math.max(0,value));
+        return [value.x,value.y,value.z,value.w].map(n=>Math.max(0,n||0));
+    }
+    function textureGeometry(item,w,h,uv,widths,radii){
+        const n=item.node,part=n.parts[0];
+        const [left,top,right,bottom]=edges(widths);
+        const border=left+top+right+bottom>0;
+        const corners=edges(radii).map(r=>Math.min(w*.5,h*.5,r));
+        const stamp=[w,h,...uv,...corners,top,right,bottom,left];
+        if(item.shape&&stamp.every((v,i)=>item.shape[i]===v))return;
+        const {outer,inner,which}=S.ui.outline(w,h,[top,right,bottom,left],corners);
+        const mesh={stride:8,vertices:[],indices:[]};
+        const vertex=([px,py])=>{
+            mesh.vertices.push(px-w*.5,h*.5-py,0,0,0,1,uv[2]+uv[0]*px/w,uv[3]+uv[1]*(1-py/h));
+        };
+        for(const p of outer)vertex(p);
+        const center=outer.length;
+        if(border)for(const p of inner)vertex(p);
+        else vertex([w*.5,h*.5]);
+        const sides=[top,right,bottom,left];
+        for(let i=0;i<center;i++){
+            const j=(i+1)%center;
+            if(!border)S.ui.triangle(mesh,center,i,j);
+            else if(sides[which[i]]>0){
+                S.ui.triangle(mesh,i,j,center+j);
+                S.ui.triangle(mesh,i,center+j,center+i);
+            }
+        }
+        n.ui.painted=true;item.shape=stamp;part.picture=mesh;
+    }
+    function drawImage(name,r,style,data){
+        if(planning||!data[0])return;
+        const coords=name==='DrawTextureWithTexCoords';
+        const [image,mode=0,blend=true,aspect=0,tone=gui.color,widths=0,radii=0]=data;
+        let uv=coords?mode:null;
+        if(!coords&&r.width>0&&r.height>0&&mode!==0){
+            const source=aspect||((image.sourceWidth||image.width||1)/(image.sourceHeight||image.height||1));
+            const factor=source/(r.width/r.height);
+            if(factor>0&&mode===1){
+                const u=Math.min(1,1/factor),v=Math.min(1,factor);
+                uv=rect((1-u)*.5,(1-v)*.5,u,v);
+            }else if(factor>0&&mode===2){
+                const w=r.width*Math.min(1,factor),h=r.height*Math.min(1,1/factor);
+                r=rect(r.x+(r.width-w)*.5,r.y+(r.height-h)*.5,w,h);
+            }
+        }
+        render(name,r,style,image,undefined,undefined,undefined,false,uv,{texture:true});
+        const item=current.pool[current.index-1],part=item.node.parts[0];
+        part.transparent=!!blend;
+        part.color=copy(tone);
+        if((widths||radii)&&r.width>0&&r.height>0)
+            textureGeometry(item,r.width,r.height,part.uv||[1,1,0,0],widths,radii);
+        else resetPicture(item);
+    }
+    function resetPicture(item){
+        if(!item.shape)return;
+        item.shape=null;item.node.ui.painted=false;item.node.parts[0].picture=null;
     }
     function graphic(parent,name,control,style,label,order){
         const n=S.makeNode({generated:true,parent:parent.id,name,kind:'UI.Image',rect:[-.5,-.5,1,1],order,
@@ -195,34 +796,46 @@ function polyIMGUI(M,S){
     function dispose(item){
         if(!item.node.dead)S.dispose(item.node);
     }
-    function render(name,r,style,content,value,low,high,active=false,coords=null){
+    function render(name,r,style,content,value,low,high,active=false,coords=null,settings={}){
+        if(planning)return value;
         const slider=name==='HorizontalSlider'||name==='VerticalSlider',vertical=name==='VerticalSlider';
         const toggle=name==='Toggle',press=name==='Button'||name==='RepeatButton';
-        const edit=name==='TextField'||name==='TextArea';
+        const edit=name==='TextField'||name==='TextArea'||name==='PasswordField';
         const plain=name==='Label'||name.startsWith('DrawTexture');
         const label=!slider&&!name.startsWith('DrawTexture');
+        const host=top().view||root;
         const id=current.index++,key=gui.next||String(id);gui.next='';
+        const controlID=settings.id||identify('item:'+name+':'+key);
         if(id>=2048)throw S.exception('Too many immediate controls per behaviour');
         const order=12000000-Math.round(clamp(gui.depth,-500,500))*4096+(ordinal++)*3;
         let item=current.pool[id];
-        if(!item||item.node.dead||item.key!==key||item.name!==name){
+        if(!item||item.node.dead||item.node.parent!==host.id||item.key!==key||item.name!==name){
             if(item)dispose(item);
             const config=!(press||slider||toggle||edit)?null:{type:slider?'UI.Slider':toggle?'UI.Toggle':edit?'UI.InputField':'UI.Button',
                 colors:tints,fade:.085,value,min:0,max:1,direction:0};
-            if(edit)config.edit={text:value||'',limit:low||0,validation:'None',selectAll:true};
-            const node=graphic(root,name,config,style,label,order);
+            if(edit)config.edit={text:value||'',limit:low||0,validation:'None',selectAll:true,
+                mask:name==='PasswordField'?String.fromCharCode(settings.mask):''};
+            const node=graphic(host,name,config,style,label,order);
             item=current.pool[id]={name,key,node};
             if(node.control)node.control.immediate=item;
             if(slider)item.thumb=graphic(node,'Thumb',null,style,false,order+1);
         }
         const n=item.node,c=n.control;
         const w=Math.max(0,r.width),h=Math.max(0,r.height);
-        place(n,r.x+w*.5-width*.5,height*.5-r.y-h*.5,w,h,order);
+        place(n,0,0,w,h,order);
+        position(n,r,top().basis);
+        item.window=window?.key??null;
+        item.base=order;item.sequence=id;item.enabled=!!gui.enabled;
+        const enabled=item.enabled&&(modal==null||item.window===modal);
         let result=value;
         if(c){
-            c.interactable=!!gui.enabled;
+            c.interactable=enabled;
+            if(!enabled){item.click=false;item.pending=undefined}
+            if(hot===controlID&&!S.ui.slots.some(p=>p.capture===c))hot=0;
+            if(enabled&&S.ui.slots.some(p=>p.capture===c))hot=controlID;
+            if(gui.focus===key||item.click)keyboard=controlID;
             if(press){
-                result=+(!!item.click||name==='RepeatButton'&&S.ui.slots.some(p=>p.capture===c&&p.hover===c));
+                result=+(!!item.click||enabled&&name==='RepeatButton'&&event.type===7&&S.ui.slots.some(p=>p.capture===c&&p.hover===c));
                 item.click=false;
             }else if(item.pending!==undefined){
                 result=item.pending;item.pending=undefined;
@@ -231,9 +844,14 @@ function polyIMGUI(M,S){
             if(toggle){active=!!result;c.value=+active}
             if(edit){
                 c.edit.limit=low||0;
+                if(name==='PasswordField'){
+                    c.edit.asteriskChar=settings.mask;
+                    c.edit.mask=String.fromCharCode(settings.mask);
+                }
                 if(c.value!==result)S.ui.call(c.$type,'SetTextWithoutNotify',c,[result??'']);
                 if(gui.focus===key)S.ui.call(c.$type,'ActivateInputField',c,[]);
-                if(S.ui.call(c.$type,'get_isFocused',c,[]))focus=key;
+                if(S.ui.call(c.$type,'get_isFocused',c,[])){focus=key;keyboard=controlID}
+                if(keyboard===controlID)focus=key;
             }
             const hover=S.ui.slots.some(p=>p.hover===c);
             if(hover&&content?.tooltip)gui.tooltip=content.tooltip;
@@ -242,14 +860,19 @@ function polyIMGUI(M,S){
                 c.direction=vertical?(low>high?2:3):(low>high?1:0);
                 c.value=result=clamp(result,c.min,c.max);
                 const t=low===high?0:(result-low)/(high-low);
-                const size=Math.max(8,Math.min(24,vertical?w:h));
+                const length=vertical?h:w;
+                const size=Math.min(length,Math.max(8,(settings.fraction||0)*length,
+                    vertical?settings.thumbStyle?.fixedHeight||0:settings.thumbStyle?.fixedWidth||0,Math.min(24,vertical?w:h)));
                 const x=vertical?0:(t-.5)*Math.max(0,w-size);
                 const y=vertical?(.5-t)*Math.max(0,h-size):0;
                 place(item.thumb,x,y,vertical?w:size,vertical?size:h,order+1);
-                item.thumb.parts[0].color=tint(gui.color,color(.97,.98,.46,1));
+                const image=settings.thumbStyle?.normal?.background;
+                item.thumb.parts[0].texture=image?.id||null;
+                item.thumb.parts[0].color=tint(gui.color,image?color():color(.97,.98,.46,1));
             }
         }
-        const state=visualState(style,c,active,!!c&&focus===key),part=n.parts[0];
+        const state=settings.state||visualState(style,c,active,!!c&&focus===key),part=n.parts[0];
+        if(!settings.texture&&name.startsWith('DrawTexture')){resetPicture(item);part.transparent=true}
         const source=image(content)||state.background||style.normal.background;
         part.texture=source?.id||null;
         if(coords){
@@ -284,9 +907,12 @@ function polyIMGUI(M,S){
             case 'Button':case 'RepeatButton':return render(name,r,style,a,0);
             case 'Toggle':return render(name,r,style,b,+!!a);
             case 'HorizontalSlider':case 'VerticalSlider':return render(name,r,style,null,a,b,c);
+            case 'PasswordField':return render(name,r,style,null,a,typeof c==='number'?c:0,null,false,null,{mask:b});
+            case 'VerticalScrollbar':case 'HorizontalScrollbar':
+                return bar(r,name==='VerticalScrollbar',style,a,b,c,data[3]);
+            case 'Slider':return bar(r,!data[6],style,a,b,c,data[3],data[5],data[7]);
             case 'TextArea':case 'TextField':return render(name,r,style,null,a,typeof b==='number'?b:0);
-            case 'DrawTextureWithTexCoords':return render(name,r,style,a,null,null,null,false,b);
-            case 'DrawTexture':return render(name,r,style,a);
+            case 'DrawTextureWithTexCoords':case 'DrawTexture':return drawImage(name,r,style,data);
             case 'Toolbar':case 'SelectionGrid':{
                 const columns=Math.max(1,name==='Toolbar'?b.length:c);
                 const w=r.width/columns,h=r.height/Math.max(1,Math.ceil(b.length/columns));
@@ -385,7 +1011,12 @@ function polyIMGUI(M,S){
         if(name==='get_isMouse')return +mouse;
         if(name==='get_isKey')return +key;
         if(name==='get_isScrollWheel')return +(x.type===6);
-        if(name==='GetTypeForControl')return x.type;
+        if(name==='GetTypeForControl'){
+            if(x!==event&&x!==activeEvent)return x.type;
+            if(mouse&&hot!==0&&hot!==a)return 11;
+            if(key&&keyboard!==a)return 11;
+            return x.type;
+        }
         if(name==='GetHashCode'){
             const code=key?x.keyCode:mouse?M.floatHash(x.mousePosition.x)^(M.floatHash(x.mousePosition.y)<<2):1;
             return Math.imul(code,37)|(key||mouse?x.modifiers:0);
@@ -407,6 +1038,7 @@ function polyIMGUI(M,S){
     }
     function call(type,name,x,args){
         const [a,b]=args,k=name.slice(4);
+        if(type.endsWith('Scope'))return scope(type,name,x,args);
         if(type==='GUIStyle'&&name==='.ctor')return style(a?.name||'',a);
         if(type==='GUIStyleState'&&name==='.ctor')return state();
         if(type==='GUIContent'){
@@ -419,6 +1051,7 @@ function polyIMGUI(M,S){
             if(name==='ToString')return x.text;
         }
         if(type==='GUIStyle'){
+            if(name==='Draw'||name==='DrawCursor'||name==='DrawWithTextSelection')return drawStyle(x,name,args);
             if(name==='op_Implicit')return find(a)||error;
             if(name==='get_none')return none;
             if(name==='get_lineHeight')return lineHeight(x);
@@ -442,16 +1075,29 @@ function polyIMGUI(M,S){
             if(name.startsWith('get_'))return S.clipboard||'';
             S.clipboard=String(a??'');return;
         }
-        if(type==='GUILayoutUtility')return copy(last||rect());
+        if(type==='GUIUtility')return utility(name,args);
+        if(type==='GUILayoutUtility')return reserve(name,args);
         if(type==='GUILayout'&&['Width','MinWidth','MaxWidth','Height','MinHeight','MaxHeight','ExpandWidth','ExpandHeight'].includes(name))
             return {$type:'GUILayoutOption',name,value:a};
         if(type==='GUI'||type==='GUILayout'){
             if(name==='get_skin')return skin;
             if(name==='set_skin'){skin=a||standard;return}
             if(!current)throw S.exception('Call '+type+'.'+name+' inside OnGUI');
-            if(name==='SetNextControlName'){gui.next=a;return}
-            if(name==='GetNameOfFocusedControl')return focus;
-            if(name==='FocusControl'){gui.focus=a;return}
+            switch(name){
+                case 'get_matrix':return copy(transform());
+                case 'set_matrix':setMatrix(a);return;
+                case 'SetNextControlName':gui.next=a;return;
+                case 'GetNameOfFocusedControl':return focus;
+                case 'FocusControl':gui.focus=a;return;
+                case 'BeginScrollView':return showScroll(type==='GUILayout',args);
+                case 'EndScrollView':return endScroll(a===undefined||a);
+                case 'ScrollTo':case 'ScrollTowards':return scrollAction(name,args);
+                case 'Window':case 'ModalWindow':return showWindow(name,args,type==='GUILayout');
+                case 'DragWindow':return moveWindow(a);
+                case 'FocusWindow':focusedWindow=a;orderWindow(a,true);return;
+                case 'UnfocusWindow':focusedWindow=null;return;
+                case 'BringWindowToBack':case 'BringWindowToFront':orderWindow(a,name==='BringWindowToFront');return;
+            }
             if(!name.includes('_'))return draw(type,name,args);
             x=gui;
         }
@@ -459,29 +1105,59 @@ function polyIMGUI(M,S){
         if(name.startsWith('set_')){x[k]=copy(a);return}
         throw Error('Immediate UI '+type+'.'+name);
     }
+    function pass(script,invoke,source,build){
+        planning=build;
+        const row=current;
+        enterScript(row);
+        row.index=0;stack=[];last=null;skin=standard;window=null;
+        gui={enabled:1,changed:0,depth:0,tooltip:'',color:color(),backgroundColor:color(),contentColor:color()};
+        event=createEvent(source);event.screen=copy(event.mousePosition);activeEvent=null;
+        if(build){
+            event.type=event.rawType=8;
+            row.layout={children:[]};
+        }
+        begin(rect(0,0,width,height),false,false,row.layout||{children:[]});
+        try{
+            invoke(script,'OnGUI');
+        }catch(error){
+            if(!error.endImmediatePass)throw error;
+        }finally{activeEvent=null}
+        if(build)arrange(row.layout);
+    }
     function frame(scripts,invoke){
         const id=S.time.frameCount,input=S.input;
         width=S.screen.width;height=Math.round(width/(S.doc.aspect||1.5));
         const point=v2(input.point.x*width,(1-input.point.y)*height);
-        const type=input.down?0:input.up?1:input.held?3:7;
-        event=createEvent({type,mousePosition:point,delta:v2(point.x-prev.x,point.y-prev.y),clickCount:input.down?1:0});
+        const delta=v2(point.x-prev.x,point.y-prev.y),scroll=S.screen.mouse?.scroll;
+        const wheel=!!(scroll?.x||scroll?.y);
+        const type=input.down?0:input.up?1:input.held?3:wheel?6:7;
+        const mouse={type,mousePosition:point,delta:wheel?copy(scroll):delta,clickCount:input.down?1:0};
+        const paint={type:7,mousePosition:point};
         prev=point;ordinal=0;focus='';
         let started=false;
         for(const s of scripts)if(s.$enabled&&S.active(s.$node)){
             if(!started){panel();started=true}
             current=rows.get(s);
             if(!current){current={pool:[]};rows.set(s,current)}
-            current.stamp=id;current.index=0;stack=[];last=null;skin=standard;
-            gui={enabled:1,changed:0,depth:0,tooltip:'',color:color(),backgroundColor:color(),contentColor:color()};
-            begin(rect(0,0,width,height));
-            invoke(s,'OnGUI');
-            while(current.pool.length>current.index)dispose(current.pool.pop());
-            current=null;
+            current.stamp=id;
+            try{
+                const send=source=>{
+                    if(s.$gui!==false)pass(s,invoke,source,true);
+                    if(s.$enabled&&S.active(s.$node))pass(s,invoke,source,false);
+                };
+                for(const e of events)if(e.type===4||e.type===5)send(e);
+                if(type!==7)send(mouse);
+                if(s.$enabled&&S.active(s.$node))send(paint);
+                while(current.pool.length>current.index)dispose(current.pool.pop());
+                forget(current,false);
+            }finally{current=null;planning=false;window=null}
         }
         for(const [script,row] of rows)if(row.stamp!==id){
             for(const item of row.pool)dispose(item);
+            forget(row,true);
             rows.delete(script);
         }
+        finishWindows(id);
         if(!started&&root){if(!root.dead)S.dispose(root);root=null}
     }
     return {frame,beginFrame,post,signal:controlSignal,call};

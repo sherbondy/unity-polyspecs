@@ -12,8 +12,8 @@ const hash=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
 const lock='playthrough.lock.json',inputs='Fixtures/playthrough.json';
 const pins=fixture(lock),plans=fixture(inputs);
 const modes=['Classic','Hockey','Foosball'];
-export const playthroughs=[...plans.games.map(g=>g.label),'matchroom'];
-const isMatch=id=>id==='matchroom';
+export const playthroughs=[...plans.games.map(g=>g.label),'matchroom','matchclock'];
+const isMatch=id=>id==='matchroom'||id==='matchclock';
 const plan=id=>plans.games.find(g=>g.label===id);
 const baseline=id=>'Fixtures/playthroughs/'+id+'.json';
 const trace=id=>'Interop/'+(isMatch(id)?'Match':'Route')+'Trace.js';
@@ -111,8 +111,8 @@ function matchRun(rows,lens){
     return results;
 }
 
-function matches(rows){
-    const original=matchRun(fixture(baseline('matchroom')).rows,false);
+function matches(id,rows){
+    const original=matchRun(fixture(baseline(id)).rows,false);
     return matchRun(rows,true).map(({mode,game,goals,resume},i)=>{
         const other=original[i];
         const timings=({goals,resume})=>goals.map((g,k)=>g.frame-(goals[k-1]||resume).frame);
@@ -136,9 +136,46 @@ function matches(rows){
     });
 }
 
+
+// Keep game time and goal intervals comparable while actual loading
+// duration stays in the wall-clock samples. The input cannot read a
+// reference clock, pose or score from the native runs.
+function verifyLoadClock(id,rows){
+    const {rows:first,repeats,unpaused}=fixture(baseline(id));
+    assert.equal(repeats.length,2);
+    const trials=[first,...repeats];
+    const runs=trials.map(r=>matchRun(r,false));
+    const lens=matchRun(rows,true);
+    const startFrames=r=>r.map(({game})=>game[0].frame);
+    const peak=(values,value)=>Math.max(values,Math.abs(value));
+    let maxMotion=0,maxTime=0,checkpoints=0,goals=0;
+    for(const native of runs){
+        for(const [m,actual] of lens.entries()){
+            const expected=native[m];
+            assert.equal(actual.game.length,expected.game.length);
+            const origin=actual.game[0].frame,base=expected.game[0].frame;
+            for(const [i,row] of actual.game.entries()){
+                const other=expected.game[i];
+                for(const k of ['stage','scene','won','paused','points','text'])assert.deepEqual(row[k],other[k],actual.mode+' '+i+' '+k);
+                assert.equal(row.frame-origin,other.frame-base,actual.mode+' offset at '+row.stage);
+                for(const k of ['time','fixedTime'])maxTime=peak(maxTime,row[k]-other[k]);
+                for(const k of ['ball','paddles'])for(let j=0;j<2;j++)maxMotion=peak(maxMotion,row[k][j]-other[k][j]);
+            }
+        }
+    }
+    for(const {game,goals:g} of lens){checkpoints+=game.length;goals+=g.length}
+    assert(maxMotion<=.001,'Over 1 mm with loading paused');
+    assert(maxTime<=.00001,'Divergent scaled clocks with loading paused');
+    const raw=matchRun(unpaused,false);
+    return {checkpoints,goals,players:runs.length,maxMotion,maxTime,
+        unityStarts:runs.map(startFrames),simulatorStarts:startFrames(lens),
+        unpausedScores:raw.map(m=>m.goals.map(r=>r.points))};
+}
+
 export function compareRun(id,rows,intervals){
     assert(playthroughs.includes(id));
-    const comparison=isMatch(id)?{modes:matches(rows)}:{steps:motion(id,rows)};
+    const comparison=isMatch(id)?{modes:matches(id,rows)}:{steps:motion(id,rows)};
+    if(id==='matchclock')comparison.clock=verifyLoadClock(id,rows);
     // Elapsed real time between successive beforeTick calls, excluding
     // the first five startup ticks. Keep stalls during level changes.
     assert.equal(intervals.length,rows.at(-1).frame-5);
@@ -183,7 +220,8 @@ export function playthroughNote(){
     const games=all.filter(q=>q.steps),steps=games.flatMap(q=>q.steps);
     const within=rows=>rows.filter(row=>!row.missed.length).length;
     const complete=games.filter(q=>within(q.steps)===q.steps.length).length;
-    const {modes}=all.find(q=>q.modes);
+    const {modes}=all.find(q=>q.modes&&!q.clock);
+    const clock=all.find(q=>q.clock).clock;
     const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
     const results=modes.filter(m=>same(m.unity.flat(),m.simulator.flat()));
     const timing=results.filter(m=>same(m.unityFrames,m.simulatorFrames));
@@ -193,7 +231,9 @@ export function playthroughNote(){
         ' checkpoints and throughout '+complete+' games. In [PaddleGameSO](Games.md#try-paddlegameso), '+
         results.length+' of '+modes.length+' modes matched the recorded scores. '+
         (timing.length?timing.length+' matched both scores and goal timing. ':
-            'No mode matched both scores and goal timing. ')+'The '+all.length+' signed runs averaged '+
+            'No mode matched both scores and goal timing. ')+'With the clock paused during loading, '+
+        clock.goals+' goals and '+clock.checkpoints+' gameplay checkpoints matched '+clock.players+' Unity player runs. '+
+        'The '+all.length+' signed runs averaged '+
         Math.min(...fps).toFixed(2)+' to '+Math.max(...fps).toFixed(2)+' fps in the Simulator.';
 }
 
@@ -219,6 +259,7 @@ export function captureRun(lines,proof,folder){
     for(const [name,sha] of Object.entries(project.files))assert.equal(hash(join(root,name)),sha,name);
     const script=read(join(folder,'Assets/Bridge.js'));
     assert(script.includes(read('Validation/'+trace(id)).trim()),'Observer differs');
+    if(isMatch(id))assert.equal(script.includes('const polyHoldLoadClock=true;'),id==='matchclock','Loading clock mode differs');
     const {file,clock}=fixture(baseline(id));
     if(!isMatch(id)){
         const input={...plan(id),rate:plans.rate,seed:plans.seed,clock};

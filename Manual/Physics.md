@@ -205,7 +205,7 @@ The [replay recording](../Validation/rally-motion.json) comes from the translate
 
 If you rebuild the sample with **Tools / PolySpecs / Samples**, record Unity again on that saved scene. Recreating a hierarchy can give the physics objects different local file IDs and change the order in which Unity resolves contacts. In one test, two independently generated copies disagreed on the braking zone at one step in Unity itself.
 
-The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. The largest tire position gap was 0.006 mm for the loaded course and 2.721 mm for its clone. The [crane comparison](../Validation/installed-port.json) matched the guide color, first contact step and score for all 240 drops in each setup. The crate landed within 1 mm of Unity on 239 drops in the loaded course and 229 in its clone.
+The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. The largest tire position gap was 0.003 mm for the loaded course and 2.721 mm for its clone. The [crane comparison](../Validation/installed-port.json) matched the guide color, first contact step and score for all 240 drops in each setup. The crate landed within 1 mm of Unity on 240 drops in the loaded course and 229 in its clone.
 
 ### Wire a wheel motor
 
@@ -239,6 +239,38 @@ With this layout, −440 degrees per second drives forward. A speed of zero brak
 Choose a collider in purple and a shape in mint. The solid segment ends at Unity’s centroid. The yellow mark shows its contact point and outward normal. Each grid square spans 0.5 m. Adjust height relative to the target’s centre. Each preset selects a recorded combination of origin, direction, size and rotation. The two distances below the drawing come from the same inputs.
 
 The [cast records](https://polyspecs.dev/reports/casts.json) cover 1,080 queries from Unity 6000.2.6f2 and the portable JavaScript runtime. Both identified the same target or clear path every time. Of 720 hits, 719 distances agreed within 1 mm. Select **Largest difference** for a circle grazing a polygon corner. The gap there was 4.79 mm. Test grazing contacts if a small change in distance could let a character slip through a gate.
+
+## Batch 3D queries
+
+Use [RaycastCommand.ScheduleBatch](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/RaycastCommand.ScheduleBatch.html) to test several lines of sight. Allocate one result per command for the nearest hit. For multiple hits, reserve `commands.Length * maxHits` entries. Read command `i` from `i * maxHits` and stop at the first null collider. Later entries in that range can hold data from a previous frame.
+
+```csharp
+using Unity.Collections;
+using UnityEngine;
+
+public static class Sight
+{
+    public static int CountBlocked(Vector3[] eyes, Vector3 target, int mask)
+    {
+        if (eyes.Length == 0) return 0;
+        using var rays = new NativeArray<RaycastCommand>(eyes.Length, Allocator.TempJob);
+        using var hits = new NativeArray<RaycastHit>(eyes.Length, Allocator.TempJob);
+        var options = new QueryParameters(mask, false, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < eyes.Length; ++i)
+        {
+            Vector3 delta = target - eyes[i];
+            rays[i] = new RaycastCommand(eyes[i], delta.normalized, options, delta.magnitude);
+        }
+        RaycastCommand.ScheduleBatch(rays, hits, 1, 1).Complete();
+        int count = 0;
+        for (int i = 0; i < hits.Length; ++i)
+            if (hits[i].collider != null) ++count;
+        return count;
+    }
+}
+```
+
+The [batch recording](../Validation/simulator/batchqueries.json) also exercises sphere, capsule and box casts and the three overlap commands. Each query uses its physics scene, layer mask and trigger policy. A Lens completes the batch on the calling thread. Reuse persistent buffers in a hot loop and dispose them when the owner is destroyed. A job handle here does not imply worker threads.
 
 ## Reuse a 2D query buffer
 

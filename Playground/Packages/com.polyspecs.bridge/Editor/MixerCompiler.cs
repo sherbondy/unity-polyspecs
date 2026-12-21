@@ -54,6 +54,14 @@ namespace PolySpecs.Editor
         {
             if(data["voices"]==null)return;
             var config=EnableVoices();
+            if(Standalone){
+                config["environment"]=true;
+                AudioFilters(config);
+                if(scripts.ReadsSound)config["audioCallbacks"]=true;
+                data["curves"]=true;
+                if(scripts.UsesAudioPlugins)
+                    report.Warn("PS372","AudioSource","The Lens host has no Unity spatializer or ambisonic plug-in. Parameter calls return false.");
+            }
             bool read=Standalone&&scripts.ReadsAudioData;
             bool downloaded=Standalone&&scripts.SendsRequests&&scripts.UsesWebAudio;
             if(Standalone&&scripts.UsesGenerators)config["generators"]=true;
@@ -84,7 +92,7 @@ namespace PolySpecs.Editor
                     if(node["speakers"] is JArray speakers)count+=speakers.Count;
                 if(count==1)config["primeEffect"]=true;
             }
-            if(Standalone&&(read||scripts.CreatesAudioClips||scripts.UsesGenerators||downloaded&&options.native)){
+            if(Standalone&&(read||scripts.CreatesAudioClips||scripts.UsesGenerators||scripts.ReadsSound||downloaded&&options.native)){
                 config["sampleData"]=true;
                 if(options.includeAudio){
                     if(!options.native)
@@ -120,8 +128,22 @@ namespace PolySpecs.Editor
                     {"loop",source.loop},{"playOnAwake",source.playOnAwake},
                     {"ignoreListenerPause",source.ignoreListenerPause},{"ignoreListenerVolume",source.ignoreListenerVolume},
                     {"mute",source.mute},{"spatialBlend",source.spatialBlend},
-                    {"minDistance",source.minDistance},{"maxDistance",source.maxDistance}
+                    {"minDistance",source.minDistance},{"maxDistance",source.maxDistance},
+                    {"rolloffMode",(int)source.rolloffMode},{"dopplerLevel",source.dopplerLevel},
+                    {"spread",source.spread},
+                    {"bypassEffects",source.bypassEffects},{"bypassListenerEffects",source.bypassListenerEffects},
+                    {"bypassReverbZones",source.bypassReverbZones},{"reverbZoneMix",source.reverbZoneMix},
+                    {"spatialize",source.spatialize},{"spatializePostEffects",source.spatializePostEffects}
                 };
+                foreach(UnityEngine.AudioSourceCurveType kind in Enum.GetValues(typeof(UnityEngine.AudioSourceCurveType))){
+                    var curve=source.GetCustomCurve(kind);
+                    if(curve==null||curve.length==0)continue;
+                    if(curve.length==1&&kind!=UnityEngine.AudioSourceCurveType.CustomRolloff&&curve[0].time==0&&
+                        curve[0].inTangent==0&&curve[0].outTangent==0)continue;
+                    var curves=(JObject)(config["distanceCurves"]??(config["distanceCurves"]=new JObject()));
+                    curves[((int)kind).ToString()]=CurveData.Curve(curve);
+                }
+                if(source.spatialBlend!=0&&source.dopplerLevel!=0&&options.includeAudio)CheckSoundEffects(path);
 #if UNITY_6000_7_OR_NEWER
                 if(Standalone&&source.generator is UnityEngine.ScriptableObject generator&&generator){
                     scripts.GeneratorSupport();
@@ -136,8 +158,24 @@ namespace PolySpecs.Editor
             n["speakers"]=entries;
         }
 
-        // The native mixer is not serializable as a ScriptableObject. Capture
-        // its control values and the volume parameters traversed by each source.
+        readonly Dictionary<AudioMixerSnapshot,(int mixer,int slot)> snapshotIds=new Dictionary<AudioMixerSnapshot,(int,int)>();
+
+        // Unity keys every property in a mixer by a GUID. Resolve those GUIDs
+        // to small indices at export. Names are optional and non-exposed
+        // parameters still take part in the gain and pitch of every voice.
+        static string AudioId(SerializedProperty value)
+        {
+            if(value==null||value.type!="GUID")throw new NotSupportedException("Unknown AudioMixer parameter layout.");
+            using var cursor=value.Copy();
+            var words=new uint[4];
+            for(int i=0;i<words.Length;i++){
+                if(!cursor.Next(i==0)||cursor.depth!=value.depth+1||cursor.propertyType!=SerializedPropertyType.Integer)
+                    throw new NotSupportedException("Unknown AudioMixer GUID layout.");
+                words[i]=unchecked((uint)cursor.longValue);
+            }
+            return string.Join(".",words);
+        }
+
         JToken Mixer(AudioMixer mixer,string path)
         {
             if(mixerIds.TryGetValue(mixer,out var index))return new JObject{{"$mixer",index}};
@@ -145,36 +183,95 @@ namespace PolySpecs.Editor
             index=catalog.Count;
             mixerIds.Add(mixer,index);
             var defaults=new JObject();
-            catalog.Add(new JObject{{"name",mixer.name},{"values",defaults}});
+            var names=new JObject();
+            var initial=new JArray();
+            var presets=new JArray();
+            var row=new JObject{{"name",mixer.name},{"values",defaults},{"parameters",names},{"controls",initial},
+                {"snapshots",presets},{"updateMode",(int)mixer.updateMode}};
+            catalog.Add(row);
+            var keys=new Dictionary<string,int>();
+            int Register(SerializedProperty value,float fallback)
+            {
+                string id=AudioId(value);
+                if(keys.TryGetValue(id,out int k))return k;
+                k=initial.Count;
+                keys.Add(id,k);
+                initial.Add(fallback);
+                return k;
+            }
             using var obj=new SerializedObject(mixer);
+            var groups=(JArray)EnableVoices()["groups"];
+            bool dsp=false;
+            void Route(AudioMixerGroup group,int parent,string prefix)
+            {
+                if(!group||groupIds.ContainsKey(group))throw new NotSupportedException("Invalid AudioMixer group tree.");
+                using var item=new SerializedObject(group);
+                int volume=Register(item.FindProperty("m_Volume"),0);
+                int pitch=Register(item.FindProperty("m_Pitch"),1);
+                string groupPath=prefix+group.name;
+                int id=groups.Count;
+                groupIds.Add(group,id);
+                groups.Add(new JObject{{"mixer",index},{"name",group.name},{"path",groupPath},{"parent",parent},
+                    {"volume",volume},{"pitch",pitch},{"mute",item.FindProperty("m_Mute")?.boolValue??false},
+                    {"solo",item.FindProperty("m_Solo")?.boolValue??false}});
+                var effects=item.FindProperty("m_Effects");
+                if(effects!=null&&effects.arraySize>1)dsp=true;
+                var children=item.FindProperty("m_Children");
+                if(children!=null)for(int i=0;i<children.arraySize;i++)
+                    Route(children.GetArrayElementAtIndex(i).objectReferenceValue as AudioMixerGroup,id,groupPath+"/");
+            }
+            Route(obj.FindProperty("m_MasterGroup")?.objectReferenceValue as AudioMixerGroup,-1,"");
             var list=obj.FindProperty("m_ExposedParameters");
-            var names=new List<(string name,SerializedProperty id)>();
             if(list!=null)for(int i=0;i<list.arraySize;i++){
                 var item=list.GetArrayElementAtIndex(i);
                 var name=item.FindPropertyRelative("name")?.stringValue;
                 if(string.IsNullOrEmpty(name))continue;
-                defaults[name]=mixer.GetFloat(name,out float value)&&float.IsFinite(value)?value:0;
-                names.Add((name,item.FindPropertyRelative("guid")));
+                float current=mixer.GetFloat(name,out float value)&&float.IsFinite(value)?value:0;
+                defaults[name]=current;
+                names[name]=Register(item.FindPropertyRelative("guid"),current);
             }
-            var groups=(JArray)EnableVoices()["groups"];
-            void Route(AudioMixerGroup group,JArray parents,string prefix)
-            {
-                if(!group||groupIds.ContainsKey(group))return;
-                using var snapshot=new SerializedObject(group);
-                var volume=snapshot.FindProperty("m_Volume");
-                var route=new JArray(parents);
-                foreach(var pair in names)
-                    if(pair.id!=null&&volume!=null&&SerializedProperty.DataEquals(pair.id,volume))route.Add(pair.name);
-                string groupPath=prefix+group.name;
-                groupIds.Add(group,groups.Count);
-                groups.Add(new JObject{{"mixer",index},{"name",group.name},{"path",groupPath},{"route",route}});
-                var children=snapshot.FindProperty("m_Children");
-                if(children!=null)for(int i=0;i<children.arraySize;i++)
-                    Route(children.GetArrayElementAtIndex(i).objectReferenceValue as AudioMixerGroup,route,groupPath+"/");
+            var start=obj.FindProperty("m_StartSnapshot")?.objectReferenceValue;
+            var snapshots=obj.FindProperty("m_Snapshots");
+            if(snapshots==null||snapshots.arraySize==0)throw new NotSupportedException("AudioMixer snapshot list is empty.");
+            for(int i=0;i<snapshots.arraySize;i++){
+                var snapshot=snapshots.GetArrayElementAtIndex(i).objectReferenceValue as AudioMixerSnapshot;
+                if(!snapshot)throw new NotSupportedException("AudioMixer has a missing snapshot.");
+                snapshotIds.Add(snapshot,(index,i));
+                if(snapshot==start)row["start"]=i;
+                var changes=new JArray();
+                var easing=new JArray();
+                using var state=new SerializedObject(snapshot);
+                void Read(string field,JArray target,bool modes)
+                {
+                    var pairs=state.FindProperty(field);
+                    if(pairs==null||!pairs.isArray)throw new NotSupportedException("Unknown AudioMixer field "+field+".");
+                    for(int j=0;j<pairs.arraySize;j++){
+                        var pair=pairs.GetArrayElementAtIndex(j);
+                        if(!keys.TryGetValue(AudioId(pair.FindPropertyRelative("first")),out var key))continue;
+                        var item=pair.FindPropertyRelative("second");
+                        target.Add(key);
+                        if(modes)target.Add(item.intValue);
+                        else if(float.IsFinite(item.floatValue))target.Add(item.floatValue);
+                        else throw new NotSupportedException("Non-finite AudioMixer parameter.");
+                    }
+                }
+                Read("m_FloatValues",changes,false);
+                Read("m_TransitionOverrides",easing,true);
+                presets.Add(new JObject{{"name",snapshot.name},{"changes",changes},{"easing",easing}});
             }
-            Route(obj.FindProperty("m_MasterGroup")?.objectReferenceValue as AudioMixerGroup,new JArray(),"");
-            report.Warn("PS152",path,"Exposed mixer volume controls drive source gain. DSP effects, snapshots and continuous spatial blends are not reproduced.");
+            if(row["start"]==null)throw new NotSupportedException("AudioMixer has no starting snapshot.");
+            if(mixer.outputAudioMixerGroup)row["output"]=MixerGroup(mixer.outputAudioMixerGroup,path);
+            if(options.includeAudio)CheckSoundEffects(path);
+            if(dsp)report.Warn("PS152",path,"AudioMixer routes, volumes, pitch and snapshots are exported. Additional mixer DSP effects are bypassed.");
             return new JObject{{"$mixer",index}};
+        }
+
+        JToken SnapshotReference(AudioMixerSnapshot snapshot,string path)
+        {
+            Mixer(snapshot.audioMixer,path);
+            if(!snapshotIds.TryGetValue(snapshot,out var item))
+                throw new NotSupportedException("Could not resolve mixer snapshot "+snapshot.name+".");
+            return new JObject{{"$snapshot",new JArray(item.mixer,item.slot)}};
         }
         JToken MixerGroup(AudioMixerGroup group,string path)
         {

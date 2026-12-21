@@ -62,6 +62,8 @@ namespace PolySpecs.Editor
         internal bool UsesJson {get;private set;}
         bool jsonByType;
         readonly HashSet<Type> jsonSeen=new HashSet<Type>();
+        readonly HashSet<Type> jsonReferences=new HashSet<Type>();
+        readonly HashSet<Type> jsonLinked=new HashSet<Type>();
 
         void StorageCall(MethodBase m)
         {
@@ -109,10 +111,23 @@ namespace PolySpecs.Editor
             var hierarchy=new Stack<Type>();
             for(;t!=null&&t!=typeof(object)&&t!=typeof(ValueType);t=t.BaseType)hierarchy.Push(t);
             return hierarchy.SelectMany(parent=>parent.GetFields(Instance|BindingFlags.DeclaredOnly).OrderBy(f=>f.MetadataToken))
-                .Where(f=>!f.IsNotSerialized&&!f.IsInitOnly&&!DelegateField(f.FieldType)&&(f.IsPublic||f.IsDefined(typeof(SerializeField),false)));
+                .Where(f=>!f.IsNotSerialized&&!f.IsInitOnly&&!DelegateField(f.FieldType)&&(f.IsPublic||f.IsDefined(typeof(SerializeField),false)||f.IsDefined(typeof(SerializeReference),false)));
         }
-        string JsonField(Type t,bool collection=true,bool root=false)
+        string JsonField(Type t,bool collection=true,bool root=false,bool reference=false)
         {
+            // SerializeReference on a container applies to each element.
+            if(collection&&(t.IsArray&&t.GetArrayRank()==1||t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(List<>))){
+                var child=JsonField(t.IsArray?t.GetElementType():t.GetGenericArguments()[0],false,reference:reference);
+                return child==null?null:(t.IsArray?"[":"+")+child;
+            }
+            if(!root&&typeof(UnityEngine.Object).IsAssignableFrom(t)){
+                UsesResourceIndex=UsesFiles=true;
+                return "&"+TypeKey(t);
+            }
+            if(reference&&!t.IsValueType&&t!=typeof(string)&&!t.IsArray&&!t.IsGenericType){
+                jsonReferences.Add(t);
+                return "@"+TypeKey(t);
+            }
             if(t==typeof(string))return "str";
             if(t==typeof(bool))return "bool";
             if(t.IsEnum)t=Enum.GetUnderlyingType(t);
@@ -124,10 +139,12 @@ namespace PolySpecs.Editor
                 TrackValue(t);
                 return t.Name;
             }
-            if(collection&&(t.IsArray&&t.GetArrayRank()==1||t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(List<>))){
-                var child=JsonField(t.IsArray?t.GetElementType():t.GetGenericArguments()[0],false);
-                return child==null?null:(t.IsArray?"[":"+")+child;
-            }
+            if(t==typeof(Pose)||t==typeof(RectOffset))return t.Name;
+            if(t==typeof(Hash128)){UsesHashes=UsesInt64=true;return t.Name;}
+            if(t==typeof(Gradient)||t==typeof(AnimationCurve)){UsesCurves=true;return t.Name;}
+            // Gradient key pairs have public data as roots. Unity skips
+            // them as members, along with Keyframe, Ray and Plane.
+            if(root&&(t==typeof(GradientColorKey)||t==typeof(GradientAlphaKey)))return t.Name;
             // JsonUtility takes a managed root regardless of the Serializable
             // marker. A field of that same type still needs the marker.
             if(t.ContainsGenericParameters||t.IsGenericType&&!scripts.Contains(t.Assembly)||
@@ -149,7 +166,7 @@ namespace PolySpecs.Editor
                 }
             }
             foreach(var field in JsonFields(t)){
-                var child=JsonField(field.FieldType);
+                var child=JsonField(field.FieldType,reference:field.IsDefined(typeof(SerializeReference),false));
                 if(child!=null)fields.Add(new JArray(field.Name,child));
             }
             return name;
@@ -172,6 +189,29 @@ namespace PolySpecs.Editor
                     if(JsonField(t,root:true)!=null)JsonConstructors(t,new HashSet<Type>());
                 }
             }
+            // A reference can only select a serializable concrete class
+            // compiled for this program. Do not scan assemblies or resolve
+            // arbitrary type names at run time. Limit each reference to the
+            // declared contract, including for interface-typed fields.
+            if(jsonReferences.Count==0)return;
+            int linked;
+            do{
+                linked=jsonLinked.Count;
+                var targets=receivers.Concat(typeLiterals).Concat(jsonReferences).Distinct()
+                    .Where(t=>t.IsClass&&!t.IsGenericType&&!t.IsAbstract&&t.IsSerializable&&
+                        scripts.Contains(t.Assembly)&&!typeof(UnityEngine.Object).IsAssignableFrom(t)&&
+                        !typeof(Delegate).IsAssignableFrom(t)&&!jsonLinked.Contains(t)&&jsonReferences.Any(c=>c.IsAssignableFrom(t)))
+                    .OrderBy(TypeKey,StringComparer.Ordinal).ToArray();
+                foreach(var target in targets){
+                    jsonLinked.Add(target);
+                    var key=JsonField(target);
+                    if(key==null||Storage[key] is not JObject record)continue;
+                    var ns=target.Namespace??"";
+                    var relative=target.FullName.Substring(ns.Length>0?ns.Length+1:0);
+                    record["managed"]=new JArray(relative.Replace('+','/'),ns,target.Assembly.GetName().Name);
+                    JsonConstructors(target,new HashSet<Type>());
+                }
+            }while(linked!=jsonLinked.Count);
         }
     }
 }

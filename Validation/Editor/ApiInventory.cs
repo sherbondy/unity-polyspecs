@@ -13,7 +13,7 @@ using Process = System.Diagnostics.Process;
 using ProcessStartInfo = System.Diagnostics.ProcessStartInfo;
 
 var lab = Directory.GetParent(Application.dataPath).Name;
-if (!Application.isBatchMode || Application.isPlaying || (lab != "CompatLab" && lab != "SampleLab" && lab != "Catalog" && lab != "Levels" && lab != "Events" && lab != "Films" && lab != "ContactGame" && lab != "Rigs" && lab != "Playroom" && lab != "Paddle" && lab != "Warriors" && lab != "Stations" && lab != "Streams" && lab != "Accessors" && lab != "Patterns" && lab != "Tiles"))
+if (!Application.isBatchMode || Application.isPlaying || (lab != "CompatLab" && lab != "SampleLab" && lab != "Catalog" && lab != "Levels" && lab != "Events" && lab != "Films" && lab != "ContactGame" && lab != "Rigs" && lab != "Playroom" && lab != "Paddle" && lab != "Warriors" && lab != "Stations" && lab != "Streams" && lab != "Accessors" && lab != "Patterns" && lab != "Tiles" && lab != "Room" && lab != "Match"))
     throw new InvalidOperationException("Use an isolated verification project.");
 string project=Path.GetDirectoryName(Application.dataPath);
 string contents=EditorApplication.applicationContentsPath;

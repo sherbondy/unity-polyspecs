@@ -391,6 +391,6 @@ function polyMeshBuffers(M,S,api){
             default:bad('unknown buffer operation '+name);
         }
     }
-    return {descriptor,call,channel,layout,indexStart,graphics,invalidate,
+    return {descriptor,call,channel,layout,summary,indexStart,graphics,invalidate,
         vertexData,indexData,unpack,decode,channels,fill};
 }

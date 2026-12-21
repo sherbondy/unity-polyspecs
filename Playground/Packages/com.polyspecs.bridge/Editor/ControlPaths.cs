@@ -24,19 +24,19 @@ namespace PolySpecs.Editor
         // child named in GamepadState (e.g. OpenXR DPad and Input System
         // Dpad). Resolve both layers without registering or removing a
         // layout, rebuilding a user's devices, or changing active bindings.
-        internal static JObject ControlCatalog(bool includeState=false)
+        internal static JObject ControlCatalog(bool includeState=false,bool includeSensors=false)
         {
             var current=InputSystem.LoadLayout("Dpad");
             if(current?.type==null||!typeof(InputDevice).IsAssignableFrom(current.type))
-                return CollectLayouts(includeState,null);
-            return GamepadCatalog(includeState);
+                return CollectLayouts(includeState,null,includeSensors);
+            return GamepadCatalog(includeState,includeSensors);
         }
 
-        internal static JObject GamepadCatalog(bool includeState)
+        internal static JObject GamepadCatalog(bool includeState,bool includeSensors=false)
         {
             var pad=InputControlLayout.FromType("Dpad",typeof(UnityEngine.InputSystem.Controls.DpadControl));
             pad.MergeLayout(InputSystem.LoadLayout("Vector2"));
-            return WithChildLayout(pad,()=>CollectLayouts(includeState,pad));
+            return WithChildLayout(pad,()=>CollectLayouts(includeState,pad,includeSensors));
         }
 
         // InputDevice.Build resolves children through a ref-counted cache.
@@ -70,7 +70,7 @@ namespace PolySpecs.Editor
             }
         }
 
-        static JObject CollectLayouts(bool includeState,InputControlLayout pad)
+        static JObject CollectLayouts(bool includeState,InputControlLayout pad,bool includeSensors)
         {
             var controlFlags=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
             var linked=typeof(InputControl).GetProperty("usesStateFromOtherControl",controlFlags);
@@ -83,7 +83,7 @@ namespace PolySpecs.Editor
             if(build==null)throw new NotSupportedException("Cannot construct detached controls in the installed Input System.");
             var create=build.MakeGenericMethod(typeof(InputDevice));
             var layouts=new JObject();
-            foreach(string label in ControlDevices){
+            foreach(string label in includeSensors?ControlDevices.Concat(SensorLayouts):ControlDevices){
                 if(!available.Contains(label))continue;
                 var device=(InputDevice)create.Invoke(null,new object[]{label,null,null,false});
                 if(device==null||device.added)throw new InvalidOperationException("Expected a detached "+label+" layout.");
@@ -142,7 +142,9 @@ namespace PolySpecs.Editor
         void CollectControlPaths(bool includeState)
         {
             try{
-                data["inputPaths"]=ControlCatalog(includeState);
+                var paths=ControlCatalog(includeState,scripts.UsesSensors);
+                data["inputPaths"]=paths;
+                if(scripts.UsesLayoutLibrary)data["inputLibrary"]=LayoutLibrary(paths,scripts.RequestedLayouts,scripts.DeviceLayouts);
             }catch(Exception ex){
                 report.Error("PS481","Input control paths","Cannot read the installed control layouts. "+
                     ex.GetBaseException().Message+" Check the Input System package and registered layout overrides.");

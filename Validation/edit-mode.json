@@ -679,6 +679,38 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.RuntimeFeatureChecks.MathematicsUsesTheInstalledImplementation(\"Face\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.RuntimeFeatureChecks.MathematicsUsesTheInstalledImplementation(\"Pack\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.RuntimeFeatureChecks.MathematicsUsesTheInstalledImplementation(\"Terrain\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.RuntimeFeatureChecks.OnlySelectedFeaturesPullInTheirRuntimeDependencies(\"Cast\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.RuntimeFeatureChecks.OnlySelectedFeaturesPullInTheirRuntimeDependencies(\"Echo\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.RuntimeFeatureChecks.OnlySelectedFeaturesPullInTheirRuntimeDependencies(\"Register\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.RuntimeFeatureChecks.OnlySelectedFeaturesPullInTheirRuntimeDependencies(\"Stick\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.RuntimeFeatureChecks.OnlySelectedFeaturesPullInTheirRuntimeDependencies(\"Value\")",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.SavedOrderChecks.PlanarAndRootOrderSurviveTwoNestedPrefabInstancesAndRejectNewComponents",
       "result": "Passed"
     },

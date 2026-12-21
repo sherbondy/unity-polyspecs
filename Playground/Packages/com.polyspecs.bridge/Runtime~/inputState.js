@@ -193,11 +193,61 @@ function polyInputState(M,S,P,h){
         const view=data(event.payload);
         return {format:view.getInt32(0,true),offset:off===8?view.getUint32(4,true):0,bytes:event.payload.subarray(off)};
     }
+    // Keep event bytes independent from processed values. Deltas carry
+    // uninterpreted bytes. A typed WriteValueIntoEvent follows the control's
+    // storage conversion, including integer normalization for an axis.
+    function bitValue(bytes,base,shift,size){
+        let v=0;
+        for(let i=0;i<size;i++)v|=((bytes[base+((shift+i)>>>3)]>>>((shift+i)&7))&1)<<i;
+        return v>>>0;
+    }
+    function packed(control){
+        return control.$type==='InputSystem.Controls.AxisControl'||control.$type==='InputSystem.Controls.ButtonControl';
+    }
+    function normalized(n,size,fmt){
+        const f=Math.fround,max=Math.pow(2,size)-1;
+        if(fmt==='SBIT')return f(f(n/max)*2-1);
+        if(fmt==='SBYT'||fmt==='SHRT'||fmt==='INT ')return f(f((n+Math.pow(2,size-1))/max)*2-1);
+        return f(n/max);
+    }
+    function discrete(n,size,fmt){
+        const signed=fmt==='SBYT'||fmt==='SHRT'||fmt==='INT ';
+        const x=signed||fmt==='SBIT'?Math.fround(n*.5+.5):n;
+        const offset=signed?Math.pow(2,size-1):0;
+        return Math.trunc(Math.max(0,Math.min(1,x))*(Math.pow(2,size)-1)-offset);
+    }
+    function defaults(d){
+        if(!d.defaultState){
+            const bytes=new Uint8Array(describe(d).stateSizeInBytes);
+            h.library?.init(d,bytes,store);
+            d.defaultState=bytes;
+        }
+        return d.defaultState;
+    }
+    function resetInEvent(c,e){
+        const p=payload(e),block=h.block(c);
+        if(!block||!accepts(c,p))return 0;
+        const bytes=defaults(h.owner(c));
+        const start=block[0]*8+block[1],end=start+block[2];
+        if(start<p.offset*8||end>(p.offset+p.bytes.length)*8)return 0;
+        for(let i=start;i<end;i++){
+            const to=(i>>>3)-p.offset;
+            p.bytes[to]=bit(p.bytes[to],i&7,bytes[i>>>3]&(1<<(i&7)));
+        }
+        return 1;
+    }
     function store(block,value,bytes,offset){
         const [start,shift,size,format]=block,pos=start-offset;
         if(pos<0||pos+Math.ceil((size+shift)/8)>bytes.length)fault('Control is outside the event');
         const view=data(bytes);
-        if(format==='BIT '&&size===1){
+        if((format==='BIT '||format==='SBIT')&&size>1&&size<=32){
+            for(let i=0;i<size;i++){
+                const to=pos+((shift+i)>>>3);
+                bytes[to]=bit(bytes[to],(shift+i)&7,(value>>>i)&1);
+            }
+            return;
+        }
+        if((format==='BIT '||format==='SBIT')&&size===1){
             const at=pos+(shift>>>3);
             bytes[at]=bit(bytes[at],shift&7,value>0);return;
         }
@@ -226,7 +276,11 @@ function polyInputState(M,S,P,h){
         let raw;
         // A state block's bit offset can span the entire keyboard and
         // is not necessarily normalized to the first byte of the control.
-        if((format==='BIT '||format==='SBIT')&&size!==4){
+        const profile=h.library&&h.profile(control);
+        if(profile&&(format==='BIT '||format==='SBIT')&&size<=32){
+            raw=bitValue(bytes,pos,shift,size);
+            if(format==='SBIT'&&!packed(control))raw=size===1?(raw?1:-1):raw-Math.pow(2,size-1);
+        }else if((format==='BIT '||format==='SBIT')&&size!==4){
             raw=0;
             for(let i=0;i<size;i++)if(bytes[pos+((shift+i)>>>3)]>>((shift+i)&7)&1){raw=1;break}
         }else if(/^dpad($|\/[xy]$)/.test(name)&&size===4){
@@ -252,12 +306,18 @@ function polyInputState(M,S,P,h){
         else if(format==='BYTE')raw=bytes[pos];
         else if(format==='SBYT')raw=view.getInt8(pos);
         else return null;
+        if(profile){
+            if(typeof raw==='number'&&packed(control)&&format!=='FLT '&&format!=='DBL ')
+                raw=normalized(raw,size,format);
+            return h.library.sample(control,raw,profile);
+        }
         const part=name.split('/').pop();
         if(typeof raw==='number'&&name.includes('/')&&format==='FLT '){
             if(part==='left'||part==='down')raw=Math.max(0,-raw);
             if(part==='right'||part==='up')raw=Math.max(0,raw);
         }
-        if(control.device!=='gamepad'||!/^((left|right)stick)(\/|$)/.test(name))return {raw,value:raw};
+        const joystick=control.device==='joystick'&&name==='stick';
+        if(!joystick&&(control.device!=='gamepad'||!/^((left|right)stick)(\/|$)/.test(name)))return {raw,value:raw};
         if(processed&(name.startsWith('leftstick')?1:2))return {raw,value:raw};
         const lo=h.settings.defaultDeadzoneMin,hi=h.settings.defaultDeadzoneMax;
         const magnitude=typeof raw==='number'?Math.abs(raw):Math.hypot(raw.x,raw.y);
@@ -298,7 +358,11 @@ function polyInputState(M,S,P,h){
     function toEvent(c,e,value){
         const p=payload(e),block=h.block(c);
         if(!block||!accepts(c,p))fault('Wrong state event format');
+        if(h.library&&h.profile(c)){
+            value=h.library.encode(value,h.profile(c).p);
+            if(packed(c)&&block[3]!=='FLT '&&block[3]!=='DBL ')value=discrete(value,block[2],block[3]);
+        }
         store(block,value,p.bytes,p.offset);
     }
-    return {putTouch,takeTouch,zero,four,fourCall,structure,unpack,describe,full,part,payload,fromEvent,toEvent,sample,statePacket,store,neutral,same};
+    return {putTouch,takeTouch,zero,four,fourCall,structure,unpack,describe,full,part,payload,fromEvent,toEvent,sample,statePacket,store,neutral,same,defaults,resetInEvent};
 }

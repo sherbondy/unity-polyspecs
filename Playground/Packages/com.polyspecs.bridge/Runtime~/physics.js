@@ -203,7 +203,7 @@ function polyPhysics(M,S) {
             delete n.components.Rigidbody2D;
             n.body=null;track(n);
         }else if(c.$type==='Rigidbody'){
-            if(n.joints3D?.some(j=>!j.$dead))return;
+            if(n.components.ConstantForce||n.joints3D?.some(j=>!j.$dead))return;
             smooth.delete(n);
             delete n.components.Rigidbody;
             n.body=null;track(n);
@@ -1004,7 +1004,7 @@ function polyPhysics(M,S) {
     function rayCandidates(origin,dir,maxDistance,mask){
         return subset(indexed(mask),origin,dir,maxDistance);
     }
-    function cast(ray,maxDistance=Infinity,mask=-5,trigger=0,two=false,low=-Infinity,high=Infinity,boxes=null,includeOrigin=S.doc.queriesStartInColliders!==false){
+    function cast(ray,maxDistance=Infinity,mask=-5,trigger=0,two=false,low=-Infinity,high=Infinity,boxes=null,includeOrigin=S.doc.queriesStartInColliders!==false,faceLimit=1){
         const origin=v3(ray.origin),raw=v3(ray.direction),hits=[];
         if(!(maxDistance>=0)||!Number.isFinite(origin.x)||!Number.isFinite(origin.y)||!Number.isFinite(origin.z))return hits;
         // PhysicsScene.Raycast divides by the managed float magnitude.
@@ -1017,17 +1017,26 @@ function polyPhysics(M,S) {
             dir=M.single(v(input.x/d,input.y/d,input.z/d));
         }
         if(!(len(dir)>=.5))return hits;
-        for(const b of boxes||(two?all(true,mask):rayCandidates(origin,dir,maxDistance,mask))){
-            if(!matches(b,two,mask,trigger,low,high))continue;
-            let hit;
-            if(!two&&world3D)hit=spatial(b.n).raycast(b,origin,dir,maxDistance);
-            if(hit===undefined)hit=G.ray(b,origin,dir,maxDistance,two&&includeOrigin);
-            if(!hit)continue;
+        function append(b,hit){
             const point=hit.point||add(origin,scale(dir,hit.distance)),normal=hit.normal;
             hits.push({$type:two?'RaycastHit2D':'RaycastHit',$struct:true,triangleIndex:-1,barycentricCoordinate:v(1),textureCoord:v2(),textureCoord2:v2(),...hit,distance:hit.distance,fraction:two&&maxDistance===Infinity?hit.distance:maxDistance>0?hit.distance/maxDistance:0,
                 point:two?v2(point.x,point.y):point,centroid:two?v2(point.x,point.y):point,
                 normal:two?v2(normal.x,normal.y):normal,collider:b.source.component,
                 transform:S.component(b.owner||b.n,'Transform'),rigidbody:S.component(b.owner,two?'Rigidbody2D':'Rigidbody')});
+        }
+        for(const b of boxes||(two?all(true,mask):rayCandidates(origin,dir,maxDistance,mask))){
+            if(!matches(b,two,mask,trigger,low,high))continue;
+            if(!two&&faceLimit>1&&b.surface&&!b.surface.model.convex&&!b.surface.model.terrain){
+                const faces=[];
+                G.surfaces.ray(b,origin,dir,maxDistance,faces,faceLimit);
+                for(const value of faces)append(b,value);
+                continue;
+            }
+            let hit;
+            if(!two&&world3D)hit=spatial(b.n).raycast(b,origin,dir,maxDistance);
+            if(hit===undefined)hit=G.ray(b,origin,dir,maxDistance,two&&includeOrigin);
+            if(!hit)continue;
+            append(b,hit);
         }
         return hits.sort((a,b)=>a.distance-b.distance);
     }

@@ -1,0 +1,2769 @@
+{
+  "file": "Assets/Scenes/Bootloader_Scene.unity",
+  "rows": [
+    {
+      "frame": 149,
+      "time": 4.533333333333333,
+      "fixedTime": 4.519998398526077,
+      "stage": "start",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        0,
+        0
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 158,
+      "time": 4.833333333333333,
+      "fixedTime": 4.81999829223356,
+      "stage": "move",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        2.1353394985198975,
+        -2.1353394985198975
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 177,
+      "time": 5.333333333333333,
+      "fixedTime": 5.319998115079365,
+      "stage": "pause",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        4.13810396194458,
+        -4.13810396194458
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": true,
+      "won": false
+    },
+    {
+      "frame": 193,
+      "time": 5.333333333333333,
+      "fixedTime": 5.319998115079365,
+      "stage": "hold",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        4.13810396194458,
+        -4.13810396194458
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": true,
+      "won": false
+    },
+    {
+      "frame": 202,
+      "time": 5.466666666666667,
+      "fixedTime": 5.45999806547619,
+      "stage": "resume",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        4.15388822555542,
+        -4.15388822555542
+      ],
+      "ball": [
+        0.5599995255470276,
+        -0.37089088559150696
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 359,
+      "time": 10.7,
+      "fixedTime": 10.699996208900226,
+      "stage": "goal",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        0,
+        1
+      ],
+      "text": [
+        "0",
+        "1"
+      ],
+      "paddles": [
+        4.15998649597168,
+        -4.1599884033203125
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 456,
+      "time": 13.933333333333334,
+      "fixedTime": 13.91999506802721,
+      "stage": "goal",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        1,
+        1
+      ],
+      "text": [
+        "1",
+        "1"
+      ],
+      "paddles": [
+        4.15998649597168,
+        -4.1599884033203125
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 727,
+      "time": 22.966666666666665,
+      "fixedTime": 22.959991865079363,
+      "stage": "goal",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        1,
+        2
+      ],
+      "text": [
+        "1",
+        "2"
+      ],
+      "paddles": [
+        4.1599884033203125,
+        -4.1599884033203125
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 918,
+      "time": 29.333333333333332,
+      "fixedTime": 29.319989611678004,
+      "stage": "goal",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        2,
+        2
+      ],
+      "text": [
+        "2",
+        "2"
+      ],
+      "paddles": [
+        4.1599884033203125,
+        -4.1599884033203125
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 1109,
+      "time": 35.699999999999996,
+      "fixedTime": 35.69998735119047,
+      "stage": "goal",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        2,
+        3
+      ],
+      "text": [
+        "2",
+        "3"
+      ],
+      "paddles": [
+        4.1599884033203125,
+        -4.1599884033203125
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 1453,
+      "time": 47.166666666666664,
+      "fixedTime": 47.15998329081633,
+      "stage": "goal",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        2,
+        4
+      ],
+      "text": [
+        "2",
+        "4"
+      ],
+      "paddles": [
+        4.1599884033203125,
+        -4.1599884033203125
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 1550,
+      "time": 50.4,
+      "fixedTime": 50.39998214285714,
+      "stage": "goal",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        3,
+        4
+      ],
+      "text": [
+        "3",
+        "4"
+      ],
+      "paddles": [
+        4.1599884033203125,
+        -4.1599884033203125
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 1741,
+      "time": 56.766666666666666,
+      "fixedTime": 56.75997988945578,
+      "stage": "goal",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        3,
+        5
+      ],
+      "text": [
+        "3",
+        "5"
+      ],
+      "paddles": [
+        4.1599884033203125,
+        -4.1599884033203125
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": true
+    },
+    {
+      "frame": 1765,
+      "time": 57.56666666666666,
+      "fixedTime": 57.559979606009065,
+      "stage": "restart",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        4.1599884033203125,
+        -4.1599884033203125
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 1804,
+      "time": 0,
+      "fixedTime": 0,
+      "stage": "menu",
+      "scene": "Bootloader_Scene",
+      "points": [],
+      "text": [],
+      "paddles": [],
+      "ball": [],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 1838,
+      "time": 59.266666666666666,
+      "fixedTime": 59.259979003684805,
+      "stage": "start",
+      "scene": "PaddleBallHockey_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        0,
+        0
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 1847,
+      "time": 59.56666666666666,
+      "fixedTime": 59.55997889739229,
+      "stage": "move",
+      "scene": "PaddleBallHockey_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        2.4194493293762207,
+        -2.4194493293762207
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 1866,
+      "time": 60.06666666666666,
+      "fixedTime": 60.05997872023809,
+      "stage": "pause",
+      "scene": "PaddleBallHockey_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        3.3165974617004395,
+        -3.3165974617004395
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": true,
+      "won": false
+    },
+    {
+      "frame": 1882,
+      "time": 60.06666666666666,
+      "fixedTime": 60.05997872023809,
+      "stage": "hold",
+      "scene": "PaddleBallHockey_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        3.3165974617004395,
+        -3.3165974617004395
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": true,
+      "won": false
+    },
+    {
+      "frame": 1891,
+      "time": 60.199999999999996,
+      "fixedTime": 60.19997867063492,
+      "stage": "resume",
+      "scene": "PaddleBallHockey_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        3.300546646118164,
+        -3.300546646118164
+      ],
+      "ball": [
+        -0.5599995255470276,
+        0.4974934458732605
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 2089,
+      "time": 66.8,
+      "fixedTime": 66.79997633219955,
+      "stage": "goal",
+      "scene": "PaddleBallHockey_Scene",
+      "points": [
+        1,
+        0
+      ],
+      "text": [
+        "1",
+        "0"
+      ],
+      "paddles": [
+        3.2943410873413086,
+        -3.2943410873413086
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 2128,
+      "time": 0,
+      "fixedTime": 0,
+      "stage": "menu",
+      "scene": "Bootloader_Scene",
+      "points": [],
+      "text": [],
+      "paddles": [],
+      "ball": [],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 2162,
+      "time": 68.5,
+      "fixedTime": 68.49997572987527,
+      "stage": "start",
+      "scene": "PaddleBallFoosball_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        0,
+        0
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 2171,
+      "time": 68.8,
+      "fixedTime": 68.79997562358277,
+      "stage": "move",
+      "scene": "PaddleBallFoosball_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        2.4194493293762207,
+        -2.4194493293762207
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 2190,
+      "time": 69.3,
+      "fixedTime": 69.29997544642856,
+      "stage": "pause",
+      "scene": "PaddleBallFoosball_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        4.141753196716309,
+        -4.141753196716309
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": true,
+      "won": false
+    },
+    {
+      "frame": 2206,
+      "time": 69.3,
+      "fixedTime": 69.29997544642856,
+      "stage": "hold",
+      "scene": "PaddleBallFoosball_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        4.141753196716309,
+        -4.141753196716309
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": true,
+      "won": false
+    },
+    {
+      "frame": 2215,
+      "time": 69.43333333333334,
+      "fixedTime": 69.41997540391156,
+      "stage": "resume",
+      "scene": "PaddleBallFoosball_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        4.15388822555542,
+        -4.15388822555542
+      ],
+      "ball": [
+        0.4799996018409729,
+        0.46105173230171204
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 2586,
+      "time": 81.8,
+      "fixedTime": 81.7999710175737,
+      "stage": "goal",
+      "scene": "PaddleBallFoosball_Scene",
+      "points": [
+        0,
+        1
+      ],
+      "text": [
+        "0",
+        "1"
+      ],
+      "paddles": [
+        4.685225486755371,
+        -4.15998649597168
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 2625,
+      "time": 0,
+      "fixedTime": 0,
+      "stage": "menu",
+      "scene": "Bootloader_Scene",
+      "points": [],
+      "text": [],
+      "paddles": [],
+      "ball": [],
+      "paused": false,
+      "won": false
+    }
+  ],
+  "repeats": [
+    [
+      {
+        "frame": 173,
+        "time": 4.533333333333333,
+        "fixedTime": 4.519998398526077,
+        "stage": "start",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          0,
+          0
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 182,
+        "time": 4.833333333333333,
+        "fixedTime": 4.81999829223356,
+        "stage": "move",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          2.1353394985198975,
+          -2.1353394985198975
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 201,
+        "time": 5.333333333333333,
+        "fixedTime": 5.319998115079365,
+        "stage": "pause",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          4.13810396194458,
+          -4.13810396194458
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": true,
+        "won": false
+      },
+      {
+        "frame": 217,
+        "time": 5.333333333333333,
+        "fixedTime": 5.319998115079365,
+        "stage": "hold",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          4.13810396194458,
+          -4.13810396194458
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": true,
+        "won": false
+      },
+      {
+        "frame": 226,
+        "time": 5.466666666666667,
+        "fixedTime": 5.45999806547619,
+        "stage": "resume",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          4.15388822555542,
+          -4.15388822555542
+        ],
+        "ball": [
+          0.5599995255470276,
+          -0.37089088559150696
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 383,
+        "time": 10.7,
+        "fixedTime": 10.699996208900226,
+        "stage": "goal",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          0,
+          1
+        ],
+        "text": [
+          "0",
+          "1"
+        ],
+        "paddles": [
+          4.15998649597168,
+          -4.1599884033203125
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 480,
+        "time": 13.933333333333334,
+        "fixedTime": 13.91999506802721,
+        "stage": "goal",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          1,
+          1
+        ],
+        "text": [
+          "1",
+          "1"
+        ],
+        "paddles": [
+          4.15998649597168,
+          -4.1599884033203125
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 751,
+        "time": 22.966666666666665,
+        "fixedTime": 22.959991865079363,
+        "stage": "goal",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          1,
+          2
+        ],
+        "text": [
+          "1",
+          "2"
+        ],
+        "paddles": [
+          4.1599884033203125,
+          -4.1599884033203125
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 942,
+        "time": 29.333333333333332,
+        "fixedTime": 29.319989611678004,
+        "stage": "goal",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          2,
+          2
+        ],
+        "text": [
+          "2",
+          "2"
+        ],
+        "paddles": [
+          4.1599884033203125,
+          -4.1599884033203125
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 1133,
+        "time": 35.699999999999996,
+        "fixedTime": 35.69998735119047,
+        "stage": "goal",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          2,
+          3
+        ],
+        "text": [
+          "2",
+          "3"
+        ],
+        "paddles": [
+          4.1599884033203125,
+          -4.1599884033203125
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 1477,
+        "time": 47.166666666666664,
+        "fixedTime": 47.15998329081633,
+        "stage": "goal",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          2,
+          4
+        ],
+        "text": [
+          "2",
+          "4"
+        ],
+        "paddles": [
+          4.1599884033203125,
+          -4.1599884033203125
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 1574,
+        "time": 50.4,
+        "fixedTime": 50.39998214285714,
+        "stage": "goal",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          3,
+          4
+        ],
+        "text": [
+          "3",
+          "4"
+        ],
+        "paddles": [
+          4.1599884033203125,
+          -4.1599884033203125
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 1765,
+        "time": 56.766666666666666,
+        "fixedTime": 56.75997988945578,
+        "stage": "goal",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          3,
+          5
+        ],
+        "text": [
+          "3",
+          "5"
+        ],
+        "paddles": [
+          4.1599884033203125,
+          -4.1599884033203125
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": true
+      },
+      {
+        "frame": 1789,
+        "time": 57.56666666666666,
+        "fixedTime": 57.559979606009065,
+        "stage": "restart",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          4.1599884033203125,
+          -4.1599884033203125
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 1828,
+        "time": 0,
+        "fixedTime": 0,
+        "stage": "menu",
+        "scene": "Bootloader_Scene",
+        "points": [],
+        "text": [],
+        "paddles": [],
+        "ball": [],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 1862,
+        "time": 59.266666666666666,
+        "fixedTime": 59.259979003684805,
+        "stage": "start",
+        "scene": "PaddleBallHockey_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          0,
+          0
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 1871,
+        "time": 59.56666666666666,
+        "fixedTime": 59.55997889739229,
+        "stage": "move",
+        "scene": "PaddleBallHockey_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          2.4194493293762207,
+          -2.4194493293762207
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 1890,
+        "time": 60.06666666666666,
+        "fixedTime": 60.05997872023809,
+        "stage": "pause",
+        "scene": "PaddleBallHockey_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          3.3165974617004395,
+          -3.3165974617004395
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": true,
+        "won": false
+      },
+      {
+        "frame": 1906,
+        "time": 60.06666666666666,
+        "fixedTime": 60.05997872023809,
+        "stage": "hold",
+        "scene": "PaddleBallHockey_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          3.3165974617004395,
+          -3.3165974617004395
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": true,
+        "won": false
+      },
+      {
+        "frame": 1915,
+        "time": 60.199999999999996,
+        "fixedTime": 60.19997867063492,
+        "stage": "resume",
+        "scene": "PaddleBallHockey_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          3.300546646118164,
+          -3.300546646118164
+        ],
+        "ball": [
+          -0.5599995255470276,
+          0.4974934458732605
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 2113,
+        "time": 66.8,
+        "fixedTime": 66.79997633219955,
+        "stage": "goal",
+        "scene": "PaddleBallHockey_Scene",
+        "points": [
+          1,
+          0
+        ],
+        "text": [
+          "1",
+          "0"
+        ],
+        "paddles": [
+          3.2943410873413086,
+          -3.2943410873413086
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 2152,
+        "time": 0,
+        "fixedTime": 0,
+        "stage": "menu",
+        "scene": "Bootloader_Scene",
+        "points": [],
+        "text": [],
+        "paddles": [],
+        "ball": [],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 2186,
+        "time": 68.5,
+        "fixedTime": 68.49997572987527,
+        "stage": "start",
+        "scene": "PaddleBallFoosball_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          0,
+          0
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 2195,
+        "time": 68.8,
+        "fixedTime": 68.79997562358277,
+        "stage": "move",
+        "scene": "PaddleBallFoosball_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          2.4194493293762207,
+          -2.4194493293762207
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 2214,
+        "time": 69.3,
+        "fixedTime": 69.29997544642856,
+        "stage": "pause",
+        "scene": "PaddleBallFoosball_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          4.141753196716309,
+          -4.141753196716309
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": true,
+        "won": false
+      },
+      {
+        "frame": 2230,
+        "time": 69.3,
+        "fixedTime": 69.29997544642856,
+        "stage": "hold",
+        "scene": "PaddleBallFoosball_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          4.141753196716309,
+          -4.141753196716309
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": true,
+        "won": false
+      },
+      {
+        "frame": 2239,
+        "time": 69.43333333333334,
+        "fixedTime": 69.41997540391156,
+        "stage": "resume",
+        "scene": "PaddleBallFoosball_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          4.15388822555542,
+          -4.15388822555542
+        ],
+        "ball": [
+          0.4799996018409729,
+          0.46105173230171204
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 2610,
+        "time": 81.8,
+        "fixedTime": 81.7999710175737,
+        "stage": "goal",
+        "scene": "PaddleBallFoosball_Scene",
+        "points": [
+          0,
+          1
+        ],
+        "text": [
+          "0",
+          "1"
+        ],
+        "paddles": [
+          4.685225486755371,
+          -4.15998649597168
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 2649,
+        "time": 0,
+        "fixedTime": 0,
+        "stage": "menu",
+        "scene": "Bootloader_Scene",
+        "points": [],
+        "text": [],
+        "paddles": [],
+        "ball": [],
+        "paused": false,
+        "won": false
+      }
+    ],
+    [
+      {
+        "frame": 149,
+        "time": 4.533333333333333,
+        "fixedTime": 4.519998398526077,
+        "stage": "start",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          0,
+          0
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 158,
+        "time": 4.833333333333333,
+        "fixedTime": 4.81999829223356,
+        "stage": "move",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          2.1353394985198975,
+          -2.1353394985198975
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 177,
+        "time": 5.333333333333333,
+        "fixedTime": 5.319998115079365,
+        "stage": "pause",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          4.13810396194458,
+          -4.13810396194458
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": true,
+        "won": false
+      },
+      {
+        "frame": 193,
+        "time": 5.333333333333333,
+        "fixedTime": 5.319998115079365,
+        "stage": "hold",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          4.13810396194458,
+          -4.13810396194458
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": true,
+        "won": false
+      },
+      {
+        "frame": 202,
+        "time": 5.466666666666667,
+        "fixedTime": 5.45999806547619,
+        "stage": "resume",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          4.15388822555542,
+          -4.15388822555542
+        ],
+        "ball": [
+          0.5599995255470276,
+          -0.37089088559150696
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 359,
+        "time": 10.7,
+        "fixedTime": 10.699996208900226,
+        "stage": "goal",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          0,
+          1
+        ],
+        "text": [
+          "0",
+          "1"
+        ],
+        "paddles": [
+          4.15998649597168,
+          -4.1599884033203125
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 456,
+        "time": 13.933333333333334,
+        "fixedTime": 13.91999506802721,
+        "stage": "goal",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          1,
+          1
+        ],
+        "text": [
+          "1",
+          "1"
+        ],
+        "paddles": [
+          4.15998649597168,
+          -4.1599884033203125
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 727,
+        "time": 22.966666666666665,
+        "fixedTime": 22.959991865079363,
+        "stage": "goal",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          1,
+          2
+        ],
+        "text": [
+          "1",
+          "2"
+        ],
+        "paddles": [
+          4.1599884033203125,
+          -4.1599884033203125
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 918,
+        "time": 29.333333333333332,
+        "fixedTime": 29.319989611678004,
+        "stage": "goal",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          2,
+          2
+        ],
+        "text": [
+          "2",
+          "2"
+        ],
+        "paddles": [
+          4.1599884033203125,
+          -4.1599884033203125
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 1109,
+        "time": 35.699999999999996,
+        "fixedTime": 35.69998735119047,
+        "stage": "goal",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          2,
+          3
+        ],
+        "text": [
+          "2",
+          "3"
+        ],
+        "paddles": [
+          4.1599884033203125,
+          -4.1599884033203125
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 1453,
+        "time": 47.166666666666664,
+        "fixedTime": 47.15998329081633,
+        "stage": "goal",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          2,
+          4
+        ],
+        "text": [
+          "2",
+          "4"
+        ],
+        "paddles": [
+          4.1599884033203125,
+          -4.1599884033203125
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 1550,
+        "time": 50.4,
+        "fixedTime": 50.39998214285714,
+        "stage": "goal",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          3,
+          4
+        ],
+        "text": [
+          "3",
+          "4"
+        ],
+        "paddles": [
+          4.1599884033203125,
+          -4.1599884033203125
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 1741,
+        "time": 56.766666666666666,
+        "fixedTime": 56.75997988945578,
+        "stage": "goal",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          3,
+          5
+        ],
+        "text": [
+          "3",
+          "5"
+        ],
+        "paddles": [
+          4.1599884033203125,
+          -4.1599884033203125
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": true
+      },
+      {
+        "frame": 1765,
+        "time": 57.56666666666666,
+        "fixedTime": 57.559979606009065,
+        "stage": "restart",
+        "scene": "PaddleBallClassic_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          4.1599884033203125,
+          -4.1599884033203125
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 1804,
+        "time": 0,
+        "fixedTime": 0,
+        "stage": "menu",
+        "scene": "Bootloader_Scene",
+        "points": [],
+        "text": [],
+        "paddles": [],
+        "ball": [],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 1838,
+        "time": 59.266666666666666,
+        "fixedTime": 59.259979003684805,
+        "stage": "start",
+        "scene": "PaddleBallHockey_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          0,
+          0
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 1847,
+        "time": 59.56666666666666,
+        "fixedTime": 59.55997889739229,
+        "stage": "move",
+        "scene": "PaddleBallHockey_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          2.4194493293762207,
+          -2.4194493293762207
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 1866,
+        "time": 60.06666666666666,
+        "fixedTime": 60.05997872023809,
+        "stage": "pause",
+        "scene": "PaddleBallHockey_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          3.3165974617004395,
+          -3.3165974617004395
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": true,
+        "won": false
+      },
+      {
+        "frame": 1882,
+        "time": 60.06666666666666,
+        "fixedTime": 60.05997872023809,
+        "stage": "hold",
+        "scene": "PaddleBallHockey_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          3.3165974617004395,
+          -3.3165974617004395
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": true,
+        "won": false
+      },
+      {
+        "frame": 1891,
+        "time": 60.199999999999996,
+        "fixedTime": 60.19997867063492,
+        "stage": "resume",
+        "scene": "PaddleBallHockey_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          3.300546646118164,
+          -3.300546646118164
+        ],
+        "ball": [
+          -0.5599995255470276,
+          0.4974934458732605
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 2089,
+        "time": 66.8,
+        "fixedTime": 66.79997633219955,
+        "stage": "goal",
+        "scene": "PaddleBallHockey_Scene",
+        "points": [
+          1,
+          0
+        ],
+        "text": [
+          "1",
+          "0"
+        ],
+        "paddles": [
+          3.2943410873413086,
+          -3.2943410873413086
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 2128,
+        "time": 0,
+        "fixedTime": 0,
+        "stage": "menu",
+        "scene": "Bootloader_Scene",
+        "points": [],
+        "text": [],
+        "paddles": [],
+        "ball": [],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 2162,
+        "time": 68.5,
+        "fixedTime": 68.49997572987527,
+        "stage": "start",
+        "scene": "PaddleBallFoosball_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          0,
+          0
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 2171,
+        "time": 68.8,
+        "fixedTime": 68.79997562358277,
+        "stage": "move",
+        "scene": "PaddleBallFoosball_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          2.4194493293762207,
+          -2.4194493293762207
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 2190,
+        "time": 69.3,
+        "fixedTime": 69.29997544642856,
+        "stage": "pause",
+        "scene": "PaddleBallFoosball_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          4.141753196716309,
+          -4.141753196716309
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": true,
+        "won": false
+      },
+      {
+        "frame": 2206,
+        "time": 69.3,
+        "fixedTime": 69.29997544642856,
+        "stage": "hold",
+        "scene": "PaddleBallFoosball_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          4.141753196716309,
+          -4.141753196716309
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": true,
+        "won": false
+      },
+      {
+        "frame": 2215,
+        "time": 69.43333333333334,
+        "fixedTime": 69.41997540391156,
+        "stage": "resume",
+        "scene": "PaddleBallFoosball_Scene",
+        "points": [
+          0,
+          0
+        ],
+        "text": [
+          "0",
+          "0"
+        ],
+        "paddles": [
+          4.15388822555542,
+          -4.15388822555542
+        ],
+        "ball": [
+          0.4799996018409729,
+          0.46105173230171204
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 2586,
+        "time": 81.8,
+        "fixedTime": 81.7999710175737,
+        "stage": "goal",
+        "scene": "PaddleBallFoosball_Scene",
+        "points": [
+          0,
+          1
+        ],
+        "text": [
+          "0",
+          "1"
+        ],
+        "paddles": [
+          4.685225486755371,
+          -4.15998649597168
+        ],
+        "ball": [
+          0,
+          0
+        ],
+        "paused": false,
+        "won": false
+      },
+      {
+        "frame": 2625,
+        "time": 0,
+        "fixedTime": 0,
+        "stage": "menu",
+        "scene": "Bootloader_Scene",
+        "points": [],
+        "text": [],
+        "paddles": [],
+        "ball": [],
+        "paused": false,
+        "won": false
+      }
+    ]
+  ],
+  "unpaused": [
+    {
+      "frame": 167,
+      "time": 5.566666666666666,
+      "fixedTime": 5.559998030045351,
+      "stage": "start",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        0,
+        0
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 176,
+      "time": 5.866666666666666,
+      "fixedTime": 5.859997923752834,
+      "stage": "move",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        2.4194493293762207,
+        -2.4194493293762207
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 195,
+      "time": 6.366666666666666,
+      "fixedTime": 6.359997746598639,
+      "stage": "pause",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        4.02577018737793,
+        -4.02577018737793
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": true,
+      "won": false
+    },
+    {
+      "frame": 211,
+      "time": 6.366666666666666,
+      "fixedTime": 6.359997746598639,
+      "stage": "hold",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        4.02577018737793,
+        -4.02577018737793
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": true,
+      "won": false
+    },
+    {
+      "frame": 220,
+      "time": 6.5,
+      "fixedTime": 6.4999976969954645,
+      "stage": "resume",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        4.0097198486328125,
+        -4.0097198486328125
+      ],
+      "ball": [
+        0.5599995255470276,
+        -0.37089088559150696
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 377,
+      "time": 11.733333333333333,
+      "fixedTime": 11.719995847505668,
+      "stage": "goal",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        0,
+        1
+      ],
+      "text": [
+        "0",
+        "1"
+      ],
+      "paddles": [
+        4.003517150878906,
+        -4.003515243530273
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 474,
+      "time": 14.966666666666667,
+      "fixedTime": 14.959994699546485,
+      "stage": "goal",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        1,
+        1
+      ],
+      "text": [
+        "1",
+        "1"
+      ],
+      "paddles": [
+        4.003517150878906,
+        -4.003515243530273
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 745,
+      "time": 24,
+      "fixedTime": 23.99999149659864,
+      "stage": "goal",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        1,
+        2
+      ],
+      "text": [
+        "1",
+        "2"
+      ],
+      "paddles": [
+        4.003515243530273,
+        -4.003515243530273
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 936,
+      "time": 30.366666666666667,
+      "fixedTime": 30.359989243197276,
+      "stage": "goal",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        2,
+        2
+      ],
+      "text": [
+        "2",
+        "2"
+      ],
+      "paddles": [
+        4.003515243530273,
+        -4.003515243530273
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 1127,
+      "time": 36.733333333333334,
+      "fixedTime": 36.71998698979592,
+      "stage": "goal",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        2,
+        3
+      ],
+      "text": [
+        "2",
+        "3"
+      ],
+      "paddles": [
+        4.003515243530273,
+        -4.003515243530273
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 1470,
+      "time": 48.166666666666664,
+      "fixedTime": 48.15998293650794,
+      "stage": "goal",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        2,
+        4
+      ],
+      "text": [
+        "2",
+        "4"
+      ],
+      "paddles": [
+        4.003515243530273,
+        -4.003515243530273
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 1567,
+      "time": 51.4,
+      "fixedTime": 51.39998178854875,
+      "stage": "goal",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        3,
+        4
+      ],
+      "text": [
+        "3",
+        "4"
+      ],
+      "paddles": [
+        4.003515243530273,
+        -4.003515243530273
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 1758,
+      "time": 57.766666666666666,
+      "fixedTime": 57.75997953514739,
+      "stage": "goal",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        3,
+        5
+      ],
+      "text": [
+        "3",
+        "5"
+      ],
+      "paddles": [
+        4.003515243530273,
+        -4.003515243530273
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": true
+    },
+    {
+      "frame": 1782,
+      "time": 58.56666666666666,
+      "fixedTime": 58.559979251700675,
+      "stage": "restart",
+      "scene": "PaddleBallClassic_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        4.003515243530273,
+        -4.003515243530273
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 1821,
+      "time": 0,
+      "fixedTime": 0,
+      "stage": "menu",
+      "scene": "Bootloader_Scene",
+      "points": [],
+      "text": [],
+      "paddles": [],
+      "ball": [],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 1855,
+      "time": 60.699999999999996,
+      "fixedTime": 60.69997849348072,
+      "stage": "start",
+      "scene": "PaddleBallHockey_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        0,
+        0
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 1864,
+      "time": 61,
+      "fixedTime": 60.99997838718821,
+      "stage": "move",
+      "scene": "PaddleBallHockey_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        2.4194493293762207,
+        -2.4194493293762207
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 1883,
+      "time": 61.5,
+      "fixedTime": 61.49997821003401,
+      "stage": "pause",
+      "scene": "PaddleBallHockey_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        3.6384778022766113,
+        -3.638941764831543
+      ],
+      "ball": [
+        -0.959999144077301,
+        0.8528459072113037
+      ],
+      "paused": true,
+      "won": false
+    },
+    {
+      "frame": 1899,
+      "time": 61.5,
+      "fixedTime": 61.49997821003401,
+      "stage": "hold",
+      "scene": "PaddleBallHockey_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        3.6384778022766113,
+        -3.638941764831543
+      ],
+      "ball": [
+        -0.959999144077301,
+        0.8528459072113037
+      ],
+      "paused": true,
+      "won": false
+    },
+    {
+      "frame": 1908,
+      "time": 61.63333333333333,
+      "fixedTime": 61.619978167517004,
+      "stage": "resume",
+      "scene": "PaddleBallHockey_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        3.6263461112976074,
+        -3.626810073852539
+      ],
+      "ball": [
+        -1.439998745918274,
+        1.279268741607666
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 2342,
+      "time": 76.1,
+      "fixedTime": 76.09997303713152,
+      "stage": "goal",
+      "scene": "PaddleBallHockey_Scene",
+      "points": [
+        0,
+        1
+      ],
+      "text": [
+        "0",
+        "1"
+      ],
+      "paddles": [
+        3.6202385425567627,
+        -3.4829225540161133
+      ],
+      "ball": [
+        0.025999989360570908,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 2381,
+      "time": 0,
+      "fixedTime": 0,
+      "stage": "menu",
+      "scene": "Bootloader_Scene",
+      "points": [],
+      "text": [],
+      "paddles": [],
+      "ball": [],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 2415,
+      "time": 78.23333333333333,
+      "fixedTime": 78.21997228599773,
+      "stage": "start",
+      "scene": "PaddleBallFoosball_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        0,
+        0
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 2424,
+      "time": 78.53333333333333,
+      "fixedTime": 78.5199721797052,
+      "stage": "move",
+      "scene": "PaddleBallFoosball_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        2.1353394985198975,
+        -2.1353394985198975
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 2443,
+      "time": 79.03333333333333,
+      "fixedTime": 79.01997200255101,
+      "stage": "pause",
+      "scene": "PaddleBallFoosball_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        4.13810396194458,
+        -4.13810396194458
+      ],
+      "ball": [
+        0.6399994492530823,
+        0.6147356629371643
+      ],
+      "paused": true,
+      "won": false
+    },
+    {
+      "frame": 2459,
+      "time": 79.03333333333333,
+      "fixedTime": 79.01997200255101,
+      "stage": "hold",
+      "scene": "PaddleBallFoosball_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        4.13810396194458,
+        -4.13810396194458
+      ],
+      "ball": [
+        0.6399994492530823,
+        0.6147356629371643
+      ],
+      "paused": true,
+      "won": false
+    },
+    {
+      "frame": 2468,
+      "time": 79.16666666666666,
+      "fixedTime": 79.15997195294784,
+      "stage": "resume",
+      "scene": "PaddleBallFoosball_Scene",
+      "points": [
+        0,
+        0
+      ],
+      "text": [
+        "0",
+        "0"
+      ],
+      "paddles": [
+        4.15388822555542,
+        -4.15388822555542
+      ],
+      "ball": [
+        1.1999989748001099,
+        1.1526293754577637
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 2834,
+      "time": 91.36666666666666,
+      "fixedTime": 91.35996763038548,
+      "stage": "goal",
+      "scene": "PaddleBallFoosball_Scene",
+      "points": [
+        0,
+        1
+      ],
+      "text": [
+        "0",
+        "1"
+      ],
+      "paddles": [
+        4.685220718383789,
+        -4.15998649597168
+      ],
+      "ball": [
+        0,
+        0
+      ],
+      "paused": false,
+      "won": false
+    },
+    {
+      "frame": 2873,
+      "time": 0,
+      "fixedTime": 0,
+      "stage": "menu",
+      "scene": "Bootloader_Scene",
+      "points": [],
+      "text": [],
+      "paddles": [],
+      "ball": [],
+      "paused": false,
+      "won": false
+    }
+  ]
+}

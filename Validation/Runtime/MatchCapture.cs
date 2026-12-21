@@ -36,6 +36,11 @@ namespace PolySpecs.Measurements
         string output;
         int start;
         bool finished;
+        bool freeze;
+        int clock;
+        void Stamp(string name){
+            Debug.Log("Match stage "+name+" "+(Time.frameCount-start)+" "+Time.timeAsDouble+" "+Time.fixedTimeAsDouble);
+        }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Load()
         {
@@ -53,6 +58,8 @@ namespace PolySpecs.Measurements
         void Awake()
         {
             output=Path.GetFullPath(Path.Combine(Application.dataPath,"../..","observations.ndjson"));
+            freeze=Environment.GetCommandLineArgs().Contains("-polyLoadScreen");
+            SceneManager.sceneLoaded+=(scene,mode)=>Stamp("loaded "+scene.name);
             start=Time.frameCount;
             controls=InputSystem.AddDevice<Keyboard>();
             Application.logMessageReceived+=RecordErrors;
@@ -69,13 +76,14 @@ namespace PolySpecs.Measurements
         static readonly FieldInfo Axis=typeof(Paddle).GetField("m_inputVector",Hidden);
         void FixedUpdate()
         {
-            if(Time.frameCount-start<129||Time.frameCount-start>210)return;
+            if(Time.frameCount-start<129)return;
             var p=Find<Paddle>().OrderBy(v=>v.transform.position.x).FirstOrDefault();
             if(!p)return;
             var body=p.GetComponent<Rigidbody2D>();
             var row=new Observation{frame=Time.frameCount-start,time=Time.fixedTimeAsDouble,x=body.position.x,y=body.position.y,
                 velocity=body.linearVelocity.y,input=((Vector2)Axis.GetValue(p)).y};
-            File.AppendAllText(Path.Combine(Path.GetDirectoryName(output),"fixed.ndjson"),JsonUtility.ToJson(row)+"\n");
+            if(clock<90)File.AppendAllText(Path.Combine(Path.GetDirectoryName(output),"fixed.ndjson"),JsonUtility.ToJson(row)+"\n");
+            clock++;
         }
         void Update()
         {
@@ -121,10 +129,14 @@ namespace PolySpecs.Measurements
                 Submit("pong-menu__button-play");
                 yield return Wait(5);
                 yield return Wait(5);
+                clock=0;Stamp("before request "+mode);
+                if(freeze)Time.timeScale=0;
                 Submit("play-mode__button-"+mode);
                 yield return Wait(13);
                 int limit=180;
                 while(Find<ScoreManager>().Length==0&&--limit>0)yield return null;
+                Stamp("after request "+mode);
+                if(freeze)Time.timeScale=1;
                 yield return Wait(6);
                 var enter=Read("start");
                 Require(enter.points.Sum()==0&&!enter.won&&!enter.paused,"new match");

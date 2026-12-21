@@ -23,6 +23,46 @@ namespace PolySpecs.Editor
                 (NumericShape.IsMatch(type.Name)||type.Name is "RigidTransform" or "quaternion" or "Random" or "AffineTransform");
         }
 
+        // Unity 6.7 forwards the package types to the engine module. Resolve
+        // the implementation that actually owns the type in either layout.
+        static bool MathModule(Type type)=>type?.Namespace is "Unity.Mathematics" or "Unity.Mathematics.Geometry"&&
+            ModuleName(type.Assembly) is "Unity.Mathematics" or "UnityEngine.MathematicsModule";
+
+        static bool MathRecord(Type type)=>MathModule(type)&&type.Name is
+            "half" or "half2" or "half3" or "half4" or "noise" or "Math" or "MinMaxAABB" or "Plane";
+
+        static bool MathBody(MethodBase method)
+        {
+            var type=method.DeclaringType;
+            if(!MathModule(type))return false;
+            string name=method.Name;
+            if(type.Name=="math"){
+                if(name is "compress" or "read32_little_endian" or "hash_with_unaligned_loads" or "hash_without_unaligned_loads" or
+                    "shuffle" or "select_shuffle_component" or "half" or "half2" or "half3" or "half4" or
+                    "f16tof32" or "f32tof16" or "orthonormal_basis" or "mulScale" or "scaleMul" or "unpacklo" or
+                    "unpackhi" or "movelh" or "movehl" or "fold_to_uint" or "unitexp" or "unitlog" or "adj" or "adjInverse")
+                    return ManagedBody(method)!=null;
+                if(name=="hash"&&method.GetParameters().Any(p=>p.ParameterType.IsPointer))return ManagedBody(method)!=null;
+                if((name=="hash"||name=="hashwide")&&method.GetParameters().Any(p=>MathRecord(p.ParameterType)))
+                    return ManagedBody(method)!=null;
+            }
+            // Conversion operators can be declared on the destination type.
+            // Preserve half storage and the package's conversion at the edge.
+            if((method.IsConstructor||name is "op_Implicit" or "op_Explicit"||type.Name=="math")&&
+                method.GetParameters().Any(p=>MathRecord(p.ParameterType)))return ManagedBody(method)!=null;
+            if((type.Name=="math"&&name=="quaternion"||type.Name=="quaternion"&&method.IsConstructor)&&
+                method.GetParameters().Length==1&&method.GetParameters()[0].ParameterType.Name is "float3x3" or "float4x4")
+                return ManagedBody(method)!=null;
+            // The package's order of float operations, including its branch
+            // choices for an orthonormal basis, determines the final bits.
+            if(type.Name=="math"&&name is "dot" or "length" or "lengthsq" or "distance" or "normalizesafe" or "normalize" or
+                "lerp" or "slerp" or "nlerp" or "cross" or "rsqrt" or "mul" or "forward" or "transform" or "rotate")
+                return ManagedBody(method)!=null;
+            if((type.Name=="quaternion"||type.Name=="float3x3")&&name is "RotateX" or "RotateY" or "RotateZ" or
+                "LookRotation" or "LookRotationSafe")return ManagedBody(method)!=null;
+            return false;
+        }
+
         // Use the installed Mathematics implementation for scalar overloads
         // with 64-bit arguments or results. They must keep both words through
         // shifts, bit casts and masks, even when the result fits in an int.

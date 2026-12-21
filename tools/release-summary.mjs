@@ -11,6 +11,8 @@ import {verifyStation} from './station-measures.mjs';
 import {verifySamples} from './player-measures.mjs';
 import {compareCadence} from './preview-cadence.mjs';
 import {verifyExample} from './example-measures.mjs';
+import {verifyMatch} from './match-measures.mjs';
+import {verifyTrackedNodes} from './node-measures.mjs';
 import {verifyWarriors} from './warrior-measures.mjs';
 import {verifySequence} from './sequence-evidence.mjs';
 import {verifySceneOrder} from './scene-order.mjs';
@@ -184,6 +186,58 @@ function libraryTables(text){
     return text;
 }
 
+// Disjoint namespace groups keep the denominator fixed as new test
+// projects arrive. Counts are names in the pinned survey, not overloads.
+export function reachByArea(data,usage){
+    const groups=[
+        ['UI Toolkit',['UIElements']],
+        ['Input System',['InputSystem']],
+        ['XR',['XR','Unity.XR']],
+        ['Unity Mathematics',['Unity.Mathematics']],
+        ['Collections and jobs',['Unity.Collections','Unity.Jobs','Jobs','ParticleSystemJobs']],
+        ['Rendering',['Rendering']],
+        ['uGUI and events',['UI','EventSystems','Events']],
+        ['Navigation',['AI']],
+        ['Playables and Timeline',['Playables','Timeline']],
+        ['TextMesh Pro',['TMPro']],
+        ['Core and other APIs',[]]
+    ].map(([label,prefixes])=>({label,prefixes,seen:0,count:0,missing:[]}));
+    const names=new Set();
+    for(const [key,,uses,sources] of usage.members){
+        assert(!names.has(key)&&Object.hasOwn(data.survey,key),'Bad coverage member '+key);
+        assert(/^[A-Za-z0-9_.+`]+$/.test(key));
+        assert(Number.isSafeInteger(uses)&&uses>0&&sources.length>0);
+        names.add(key);
+        const row=data.survey[key];
+        const group=groups.find(g=>g.prefixes.some(prefix=>key.startsWith(prefix+'.')))??groups.at(-1);
+        group.count++;
+        if(row[2]||row[4])group.seen++;
+        else group.missing.push({key,uses,sources:sources.length});
+    }
+    assert.equal(names.size,Object.keys(data.survey).length);
+    const lines=['## Signed calls by area','',
+        'Each of the '+number(names.size)+' surveyed member names appears in one row. **Observed** means at least one signed replay in the [Unity 6.7 inventory](../Validation/bindings67.json) reached a binding or entered a compiled C# body. Other demonstrations and earlier Unity profiles are outside this count. The result of the call, other overloads and hardware support require separate checks.','',
+        'Select an example to inspect a name with no recorded call. Examples come from the most source projects in each row, with static uses breaking ties. Missing evidence alone does not establish an incompatibility.','',
+        '| Area | Observed | Share | Example without a recorded call |',
+        '| --- | ---: | ---: | --- |'];
+    for(const group of groups){
+        if(!group.count)continue;
+        group.missing.sort((a,b)=>b.sources-a.sources||b.uses-a.uses||(a.key<b.key?-1:1));
+        const key=group.missing[0]?.key;
+        const link=key?'['+key.replace(/`\d+/g,'').replaceAll('+','.')+'](https://polyspecs.dev/usage/?replay=none&member='+
+            encodeURIComponent(key)+'#explore-member-names)':'All observed';
+        lines.push('| '+group.label+' | '+number(group.seen)+' / '+number(group.count)+' | '+
+            (100*group.seen/group.count).toFixed(1)+'% | '+link+' |');
+    }
+    return lines.join('\n');
+}
+export function areaGuide(text,data,usage){
+    const first='## Signed calls by area\n',last='## Follow a compiled call\n';
+    const a=text.indexOf(first),b=text.indexOf(last);
+    assert(a>0&&b>a&&a===text.lastIndexOf(first)&&b===text.lastIndexOf(last),'Expected one survey table');
+    return text.slice(0,a)+reachByArea(data,usage)+'\n\n'+text.slice(b);
+}
+
 export function replayCoverage(data,parity){
     const rows=Object.values(data.survey);
     assert.equal(rows.length,parity.scope.names);
@@ -196,7 +250,7 @@ export function replayCoverage(data,parity){
     const ratio=(100*n/rows.length).toFixed(1);
     return '**'+number(n)+' of '+number(rows.length)+' survey names ('+ratio+'%)** appeared in calls observed across '+
         number(Object.keys(data.programs).length)+' signed replays. '+number(count(r=>r[4]))+' reached compiled C# bodies. '+
-        '[Inspect the evidence](Usage.md#explore-member-names) for individual names. A recorded call alone cannot verify its result.';
+        '[Compare API areas](Usage.md#signed-calls-by-area) or [inspect individual names](Usage.md#explore-member-names). A recorded call alone cannot verify its result.';
 }
 
 export function usageSummary(text,parity){
@@ -271,6 +325,49 @@ export function exampleGuide(text,readCase){
     return first.slice(0,from)+second.join('\n')+first.slice(to);
 }
 
+export function measurementGuide(text,readCase){
+    const heading='| Unity API check | Checks | Exact values | Largest difference |';
+    const start=text.indexOf(heading),end=text.indexOf('\n\n',start);
+    assert(start>0&&end>start&&text.lastIndexOf(heading)===start,'Expected one API comparison');
+    const rows=[heading,'| --- | ---: | ---: | ---: |'];
+    const titles={acoustics:'Mixer snapshots and source curves',filters:'Filters and reverb',
+        batchqueries:'Ray, shape and overlap batches',geometry:'Mesh combination and tags',
+        devices:'Input System layouts',savegraph:'JSON and object references',
+        sheetgui:'IMGUI layout and scrolling',formation:'Formation math',valley:'Noise and terrain math'};
+    for(const [id,title] of Object.entries(titles)){
+        const proof=readCase(id);
+        assert.equal(proof.label,id);
+        const {checks,count,exact,worst}=verifySamples(proof);
+        rows.push('| ['+title+'](../Validation/simulator/'+id+'.json) | '+number(checks)+' | '+
+            number(exact)+' / '+number(count)+' | '+(worst?worst.toExponential(3):'0')+' |');
+    }
+    return text.slice(0,start)+rows.join('\n')+text.slice(end);
+}
+export function matchNote(){
+    const rows=['matchmoves','matchglass','matchtouch'].map(id=>verifyMatch(read('Validation/simulator/'+id+'.json')));
+    const sum=k=>number(rows.reduce((a,b)=>a+b[k],0));
+    const nodes=verifyTrackedNodes(read('Validation/simulator/trackednodes.json'));
+    return '[Match 3](Projects.md#play-match-3) matched the Unity player at '+sum('records')+
+        ' checkpoints across three rounds. The hand run averaged '+rows[2].timing.fps.toFixed(2)+
+        ' fps in the Simulator with a 60 fps limit. The [XR device test](Input.md#read-an-xr-hand) checked '+
+        number(nodes.bones)+' bone reads across '+nodes.frames+' frames of generated input.';
+}
+
+export function matchGuide(text,readCase){
+    const heading='| Round | Moves used | Score | Glass left | Result | Simulator fps | Frame p95 | Slowest frame |';
+    const start=text.indexOf(heading),end=text.indexOf('\n\n',start);
+    assert(start>0&&end>start&&text.lastIndexOf(heading)===start,'Expected one Match 3 table');
+    const rows=[heading,'| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |'];
+    for(const [id,title] of [['matchmoves','Score'],['matchglass','Glass'],['matchtouch','Glass with hands']]){
+        const proof=readCase(id);
+        assert.equal(proof.label,id);
+        const {moves,score,glass,result,timing:t}=verifyMatch(proof);
+        rows.push('| ['+title+'](../Validation/simulator/'+id+'.json) | '+moves+' | '+number(score)+' | '+
+            (id==='matchmoves'?'—':glass)+' | '+result+' | '+t.fps.toFixed(2)+' | '+t.p95.toFixed(2)+' ms | '+number(t.worst.toFixed(2))+' ms |');
+    }
+    return text.slice(0,start)+rows.join('\n')+text.slice(end);
+}
+
 export function boardGuide(text,board,full,swipe,pace,effects){
     assert.equal(board.signatureVerified,true);
     assert.equal(board.sha256,full.packageSha256);
@@ -334,22 +431,24 @@ export function checkSummary(write=false){
     const version=read('Playground/Packages/com.polyspecs.bridge/package.json').version;
     const parity=read('Validation/parity.json');
     const target=targetSummary(editorOf(),read('Validation/edit-mode.json'),read('Validation/play-mode.json'),read('Validation/arcade.json'));
-    const expected=releaseSummary(version,parity,read('Validation/unity67-library/results.json'),target+'\n\n'+replayCoverage(read('Validation/bindings67.json'),parity)+'\n\n'+interactionNote()+'\n\n'+playerNote()+'\n\n'+playthroughNote()+'\n\n'+cameraNote()+'\n\n'+routeNote()+'\n\n'+flightNote());
+    const expected=releaseSummary(version,parity,read('Validation/unity67-library/results.json'),target+'\n\n'+replayCoverage(read('Validation/bindings67.json'),parity)+'\n\n'+matchNote()+'\n\n'+interactionNote()+'\n\n'+playerNote()+'\n\n'+playthroughNote()+'\n\n'+cameraNote()+'\n\n'+routeNote()+'\n\n'+flightNote());
     const usagePath='Manual/Usage.md',usage=readFileSync(usagePath,'utf8');
-    const survey=inventorySummary(usageSummary(usage,parity),read('Validation/bindings67.json').programs,
-        read('Validation/unity67-library/declarations.json').packages);
+    const inventory=read('Validation/bindings67.json');
+    const survey=areaGuide(inventorySummary(usageSummary(usage,parity),inventory.programs,
+        read('Validation/unity67-library/declarations.json').packages),inventory,read('Validation/usage.json'));
     const start=manual.indexOf(heading+'\n'),end=manual.indexOf(next+'\n');
     assert(start>0&&end>start&&start===manual.lastIndexOf(heading+'\n'));
     assert(manual.slice(0,start).includes('PolySpecs '+version+' '),'Check the SDK version in the introduction');
     const current=manual.slice(0,start)+expected+'\n'+manual.slice(end);
     const projectsPath='Manual/Projects.md',projects=readFileSync(projectsPath,'utf8');
-    const examples=exampleGuide(projects,id=>read('Validation/simulator/'+id+'.json'));
+    const readCase=id=>read('Validation/simulator/'+id+'.json');
+    const examples=matchGuide(exampleGuide(projects,readCase),readCase);
     const board=boardGuide(examples,read('Validation/board.json'),read('Validation/simulator/gem-scenes.json'),
         read('Validation/simulator/gem-swipe.json'),boardResult(),read('Validation/gem-effects.json'));
     const perfPath='Manual/Performance.md',guide=readFileSync(perfPath,'utf8');
     const first=guide.indexOf('| Recording | Interaction |'),last=guide.indexOf('\n\n',first);
     assert(first>0&&last>first&&guide.lastIndexOf('| Recording | Interaction |')===first);
-    const updated=libraryTables(guide.slice(0,first)+performanceTable()+guide.slice(last));
+    const updated=measurementGuide(libraryTables(guide.slice(0,first)+performanceTable()+guide.slice(last)),readCase);
     const physicsPath='Manual/Physics.md',physics=readFileSync(physicsPath,'utf8');
     const courses=installedMotion(physics,read('Validation/installed-rally.json'),read('Validation/installed-port.json'));
     if(write){

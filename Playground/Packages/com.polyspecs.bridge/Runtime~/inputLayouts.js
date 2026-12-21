@@ -1,7 +1,7 @@
 // Query the registration hierarchy exported by this Unity project. Layout
 // names need not be managed type names. Comparisons ignore casing.
 function polyInputLayouts(S){
-    const rows=S.doc.inputLayouts,bases=new Map(),declared=new Map();
+    const rows=S.doc.inputLayouts.slice(),bases=new Map(),declared=new Map();
     for(const [name,parent] of rows){
         const key=name.toLowerCase();
         bases.set(key,parent||null);declared.set(key,name);
@@ -52,5 +52,18 @@ function polyInputLayouts(S){
         if(type==='InputSystem.Gamepad'||type==='InputSystem.Haptics.IHaptics'||type==='InputSystem.Haptics.IDualMotorRumble')return true;
         return isPad(type)&&basedOn(device.layout,'DualShockGamepad');
     }
-    return {call,basedOn,gamepad,isPad,padMatches,button:k=>keys.get(k)};
+    function register(name,base,remove=false){
+        const k=title(name),i=rows.findIndex(r=>title(r[0])===k);
+        if(!remove&&base&&(title(base)===k||basedOn(base,name)))
+            throw S.exception('Cycle in input layout '+name+'.','System.InvalidOperationException');
+        if(remove){
+            if(i<0)return;
+            rows.splice(i,1);bases.delete(k);declared.delete(k);
+        }else{
+            rows[i<0?rows.length:i]=[name,base||''];bases.set(k,base||null);declared.set(k,name);
+        }
+        hierarchy.clear();
+    }
+    return {call,basedOn,gamepad,isPad,padMatches,button:k=>keys.get(k),register,
+        parent:name=>bases.get(title(name)),resolve:name=>declared.get(title(name))};
 }

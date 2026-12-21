@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "5ae50fd484942edb2cadae08ea4083a8df89e395366b17b9f19654eae5bbc937",
+  "sourcesSha256": "cfa050e1d59e65ce5ef40ad3d1c2fcc4378672d9219385fcdaa1a7b5c5c9f160",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 11919,
-      "matchingNameUnused": 9958
+      "matchingName": 12458,
+      "matchingNameUnused": 10497
     },
     "Unity packages": {
       "methods": 35861,
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 15098,
-      "matchingNameUnused": 14711
+      "matchingName": 15327,
+      "matchingNameUnused": 14940
     },
     ".NET": {
       "methods": 24194,
@@ -6880,6 +6880,11 @@
           0,
           0
         ],
+        "FindSnapshot": [
+          1,
+          0,
+          0
+        ],
         "GetFloat": [
           1,
           1,
@@ -6889,6 +6894,31 @@
           1,
           1,
           1
+        ],
+        "TransitionToSnapshots": [
+          1,
+          0,
+          0
+        ],
+        "get_outputAudioMixerGroup": [
+          1,
+          0,
+          0
+        ],
+        "get_updateMode": [
+          1,
+          0,
+          0
+        ],
+        "set_outputAudioMixerGroup": [
+          1,
+          0,
+          0
+        ],
+        "set_updateMode": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -6900,6 +6930,104 @@
       ],
       "members": {
         "get_audioMixer": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Audio.AudioMixerSnapshot": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "TransitionTo": [
+          1,
+          0,
+          0
+        ],
+        "get_audioMixer": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "AudioChorusFilter": {
+      "totals": [
+        17,
+        0,
+        0
+      ],
+      "members": {
+        "get_delay": [
+          1,
+          0,
+          0
+        ],
+        "get_depth": [
+          1,
+          0,
+          0
+        ],
+        "get_dryMix": [
+          1,
+          0,
+          0
+        ],
+        "get_rate": [
+          1,
+          0,
+          0
+        ],
+        "get_wetMix1": [
+          1,
+          0,
+          0
+        ],
+        "get_wetMix2": [
+          1,
+          0,
+          0
+        ],
+        "get_wetMix3": [
+          1,
+          0,
+          0
+        ],
+        "set_delay": [
+          1,
+          0,
+          0
+        ],
+        "set_depth": [
+          1,
+          0,
+          0
+        ],
+        "set_dryMix": [
+          1,
+          0,
+          0
+        ],
+        "set_rate": [
+          1,
+          0,
+          0
+        ],
+        "set_wetMix1": [
+          1,
+          0,
+          0
+        ],
+        "set_wetMix2": [
+          1,
+          0,
+          0
+        ],
+        "set_wetMix3": [
           1,
           0,
           0
@@ -6990,6 +7118,103 @@
         ]
       }
     },
+    "AudioDistortionFilter": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "get_distortionLevel": [
+          1,
+          0,
+          0
+        ],
+        "set_distortionLevel": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "AudioEchoFilter": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {
+        "get_decayRatio": [
+          1,
+          0,
+          0
+        ],
+        "get_delay": [
+          1,
+          0,
+          0
+        ],
+        "get_dryMix": [
+          1,
+          0,
+          0
+        ],
+        "get_wetMix": [
+          1,
+          0,
+          0
+        ],
+        "set_decayRatio": [
+          1,
+          0,
+          0
+        ],
+        "set_delay": [
+          1,
+          0,
+          0
+        ],
+        "set_dryMix": [
+          1,
+          0,
+          0
+        ],
+        "set_wetMix": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "AudioHighPassFilter": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        "get_cutoffFrequency": [
+          1,
+          0,
+          0
+        ],
+        "get_highpassResonanceQ": [
+          1,
+          0,
+          0
+        ],
+        "set_cutoffFrequency": [
+          1,
+          0,
+          0
+        ],
+        "set_highpassResonanceQ": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "AudioListener": {
       "totals": [
         11,
@@ -7012,6 +7237,11 @@
           0,
           0
         ],
+        "get_velocityUpdateMode": [
+          1,
+          0,
+          0
+        ],
         "get_volume": [
           1,
           0,
@@ -7022,7 +7252,379 @@
           0,
           0
         ],
+        "set_velocityUpdateMode": [
+          1,
+          0,
+          0
+        ],
         "set_volume": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "AudioLowPassFilter": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        "get_customCutoffCurve": [
+          1,
+          0,
+          0
+        ],
+        "get_cutoffFrequency": [
+          1,
+          0,
+          0
+        ],
+        "get_lowpassResonanceQ": [
+          1,
+          0,
+          0
+        ],
+        "set_customCutoffCurve": [
+          1,
+          0,
+          0
+        ],
+        "set_cutoffFrequency": [
+          1,
+          0,
+          0
+        ],
+        "set_lowpassResonanceQ": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "AudioReverbFilter": {
+      "totals": [
+        33,
+        0,
+        0
+      ],
+      "members": {
+        "get_decayHFRatio": [
+          1,
+          0,
+          0
+        ],
+        "get_decayTime": [
+          1,
+          0,
+          0
+        ],
+        "get_density": [
+          1,
+          0,
+          0
+        ],
+        "get_diffusion": [
+          1,
+          0,
+          0
+        ],
+        "get_dryLevel": [
+          1,
+          0,
+          0
+        ],
+        "get_hfReference": [
+          1,
+          0,
+          0
+        ],
+        "get_lfReference": [
+          1,
+          0,
+          0
+        ],
+        "get_reflectionsDelay": [
+          1,
+          0,
+          0
+        ],
+        "get_reflectionsLevel": [
+          1,
+          0,
+          0
+        ],
+        "get_reverbDelay": [
+          1,
+          0,
+          0
+        ],
+        "get_reverbLevel": [
+          1,
+          0,
+          0
+        ],
+        "get_reverbPreset": [
+          1,
+          0,
+          0
+        ],
+        "get_room": [
+          1,
+          0,
+          0
+        ],
+        "get_roomHF": [
+          1,
+          0,
+          0
+        ],
+        "get_roomLF": [
+          1,
+          0,
+          0
+        ],
+        "set_decayHFRatio": [
+          1,
+          0,
+          0
+        ],
+        "set_decayTime": [
+          1,
+          0,
+          0
+        ],
+        "set_density": [
+          1,
+          0,
+          0
+        ],
+        "set_diffusion": [
+          1,
+          0,
+          0
+        ],
+        "set_dryLevel": [
+          1,
+          0,
+          0
+        ],
+        "set_hfReference": [
+          1,
+          0,
+          0
+        ],
+        "set_lfReference": [
+          1,
+          0,
+          0
+        ],
+        "set_reflectionsDelay": [
+          1,
+          0,
+          0
+        ],
+        "set_reflectionsLevel": [
+          1,
+          0,
+          0
+        ],
+        "set_reverbDelay": [
+          1,
+          0,
+          0
+        ],
+        "set_reverbLevel": [
+          1,
+          0,
+          0
+        ],
+        "set_reverbPreset": [
+          1,
+          0,
+          0
+        ],
+        "set_room": [
+          1,
+          0,
+          0
+        ],
+        "set_roomHF": [
+          1,
+          0,
+          0
+        ],
+        "set_roomLF": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "AudioReverbZone": {
+      "totals": [
+        35,
+        0,
+        0
+      ],
+      "members": {
+        "get_HFReference": [
+          1,
+          0,
+          0
+        ],
+        "get_LFReference": [
+          1,
+          0,
+          0
+        ],
+        "get_decayHFRatio": [
+          1,
+          0,
+          0
+        ],
+        "get_decayTime": [
+          1,
+          0,
+          0
+        ],
+        "get_density": [
+          1,
+          0,
+          0
+        ],
+        "get_diffusion": [
+          1,
+          0,
+          0
+        ],
+        "get_maxDistance": [
+          1,
+          0,
+          0
+        ],
+        "get_minDistance": [
+          1,
+          0,
+          0
+        ],
+        "get_reflections": [
+          1,
+          0,
+          0
+        ],
+        "get_reflectionsDelay": [
+          1,
+          0,
+          0
+        ],
+        "get_reverb": [
+          1,
+          0,
+          0
+        ],
+        "get_reverbDelay": [
+          1,
+          0,
+          0
+        ],
+        "get_reverbPreset": [
+          1,
+          0,
+          0
+        ],
+        "get_room": [
+          1,
+          0,
+          0
+        ],
+        "get_roomHF": [
+          1,
+          0,
+          0
+        ],
+        "get_roomLF": [
+          1,
+          0,
+          0
+        ],
+        "set_HFReference": [
+          1,
+          0,
+          0
+        ],
+        "set_LFReference": [
+          1,
+          0,
+          0
+        ],
+        "set_decayHFRatio": [
+          1,
+          0,
+          0
+        ],
+        "set_decayTime": [
+          1,
+          0,
+          0
+        ],
+        "set_density": [
+          1,
+          0,
+          0
+        ],
+        "set_diffusion": [
+          1,
+          0,
+          0
+        ],
+        "set_maxDistance": [
+          1,
+          0,
+          0
+        ],
+        "set_minDistance": [
+          1,
+          0,
+          0
+        ],
+        "set_reflections": [
+          1,
+          0,
+          0
+        ],
+        "set_reflectionsDelay": [
+          1,
+          0,
+          0
+        ],
+        "set_reverb": [
+          1,
+          0,
+          0
+        ],
+        "set_reverbDelay": [
+          1,
+          0,
+          0
+        ],
+        "set_reverbPreset": [
+          1,
+          0,
+          0
+        ],
+        "set_room": [
+          1,
+          0,
+          0
+        ],
+        "set_roomHF": [
+          1,
+          0,
+          0
+        ],
+        "set_roomLF": [
           1,
           0,
           0
@@ -7075,10 +7677,25 @@
         19
       ],
       "members": {
+        "GetAmbisonicDecoderFloat": [
+          1,
+          0,
+          0
+        ],
+        "GetCustomCurve": [
+          1,
+          0,
+          0
+        ],
         "GetOutputData": [
           2,
           2,
           2
+        ],
+        "GetSpatializerFloat": [
+          1,
+          0,
+          0
         ],
         "GetSpectrumData": [
           2,
@@ -7115,12 +7732,27 @@
           0,
           0
         ],
+        "SetAmbisonicDecoderFloat": [
+          1,
+          0,
+          0
+        ],
+        "SetCustomCurve": [
+          1,
+          0,
+          0
+        ],
         "SetScheduledEndTime": [
           1,
           0,
           0
         ],
         "SetScheduledStartTime": [
+          1,
+          0,
+          0
+        ],
+        "SetSpatializerFloat": [
           1,
           0,
           0
@@ -7135,10 +7767,30 @@
           1,
           1
         ],
+        "get_bypassEffects": [
+          1,
+          0,
+          0
+        ],
+        "get_bypassListenerEffects": [
+          1,
+          0,
+          0
+        ],
+        "get_bypassReverbZones": [
+          1,
+          0,
+          0
+        ],
         "get_clip": [
           1,
           1,
           1
+        ],
+        "get_dopplerLevel": [
+          1,
+          0,
+          0
         ],
         "get_ignoreListenerPause": [
           1,
@@ -7154,6 +7806,11 @@
           1,
           1,
           1
+        ],
+        "get_isVirtual": [
+          1,
+          0,
+          0
         ],
         "get_loop": [
           1,
@@ -7205,7 +7862,32 @@
           0,
           0
         ],
+        "get_reverbZoneMix": [
+          1,
+          0,
+          0
+        ],
+        "get_rolloffMode": [
+          1,
+          0,
+          0
+        ],
         "get_spatialBlend": [
+          1,
+          0,
+          0
+        ],
+        "get_spatialize": [
+          1,
+          0,
+          0
+        ],
+        "get_spatializePostEffects": [
+          1,
+          0,
+          0
+        ],
+        "get_spread": [
           1,
           0,
           0
@@ -7220,15 +7902,40 @@
           0,
           0
         ],
+        "get_velocityUpdateMode": [
+          1,
+          0,
+          0
+        ],
         "get_volume": [
           1,
           1,
           1
         ],
+        "set_bypassEffects": [
+          1,
+          0,
+          0
+        ],
+        "set_bypassListenerEffects": [
+          1,
+          0,
+          0
+        ],
+        "set_bypassReverbZones": [
+          1,
+          0,
+          0
+        ],
         "set_clip": [
           1,
           1,
           1
+        ],
+        "set_dopplerLevel": [
+          1,
+          0,
+          0
         ],
         "set_ignoreListenerPause": [
           1,
@@ -7290,7 +7997,32 @@
           0,
           0
         ],
+        "set_reverbZoneMix": [
+          1,
+          0,
+          0
+        ],
+        "set_rolloffMode": [
+          1,
+          0,
+          0
+        ],
         "set_spatialBlend": [
+          1,
+          0,
+          0
+        ],
+        "set_spatialize": [
+          1,
+          0,
+          0
+        ],
+        "set_spatializePostEffects": [
+          1,
+          0,
+          0
+        ],
+        "set_spread": [
           1,
           0,
           0
@@ -7304,6 +8036,11 @@
           1,
           1,
           1
+        ],
+        "set_velocityUpdateMode": [
+          1,
+          0,
+          0
         ],
         "set_volume": [
           1,
@@ -8390,6 +9127,95 @@
           0
         ],
         "set_size": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "BoxcastCommand": {
+      "totals": [
+        20,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          4,
+          0,
+          0
+        ],
+        "ScheduleBatch": [
+          2,
+          0,
+          0
+        ],
+        "get_center": [
+          1,
+          0,
+          0
+        ],
+        "get_direction": [
+          1,
+          0,
+          0
+        ],
+        "get_distance": [
+          1,
+          0,
+          0
+        ],
+        "get_halfExtents": [
+          1,
+          0,
+          0
+        ],
+        "get_layerMask": [
+          1,
+          0,
+          0
+        ],
+        "get_orientation": [
+          1,
+          0,
+          0
+        ],
+        "get_physicsScene": [
+          1,
+          0,
+          0
+        ],
+        "set_center": [
+          1,
+          0,
+          0
+        ],
+        "set_direction": [
+          1,
+          0,
+          0
+        ],
+        "set_distance": [
+          1,
+          0,
+          0
+        ],
+        "set_halfExtents": [
+          1,
+          0,
+          0
+        ],
+        "set_layerMask": [
+          1,
+          0,
+          0
+        ],
+        "set_orientation": [
+          1,
+          0,
+          0
+        ],
+        "set_physicsScene": [
           1,
           0,
           0
@@ -10204,6 +11030,95 @@
         ]
       }
     },
+    "CapsulecastCommand": {
+      "totals": [
+        20,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          4,
+          0,
+          0
+        ],
+        "ScheduleBatch": [
+          2,
+          0,
+          0
+        ],
+        "get_direction": [
+          1,
+          0,
+          0
+        ],
+        "get_distance": [
+          1,
+          0,
+          0
+        ],
+        "get_layerMask": [
+          1,
+          0,
+          0
+        ],
+        "get_physicsScene": [
+          1,
+          0,
+          0
+        ],
+        "get_point1": [
+          1,
+          0,
+          0
+        ],
+        "get_point2": [
+          1,
+          0,
+          0
+        ],
+        "get_radius": [
+          1,
+          0,
+          0
+        ],
+        "set_direction": [
+          1,
+          0,
+          0
+        ],
+        "set_distance": [
+          1,
+          0,
+          0
+        ],
+        "set_layerMask": [
+          1,
+          0,
+          0
+        ],
+        "set_physicsScene": [
+          1,
+          0,
+          0
+        ],
+        "set_point1": [
+          1,
+          0,
+          0
+        ],
+        "set_point2": [
+          1,
+          0,
+          0
+        ],
+        "set_radius": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "CharacterController": {
       "totals": [
         24,
@@ -11275,6 +12190,25 @@
           0
         ],
         "set_pointB": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "ColliderHit": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "get_collider": [
+          1,
+          0,
+          0
+        ],
+        "get_instanceID": [
           1,
           0,
           0
@@ -12386,6 +13320,65 @@
         ]
       }
     },
+    "CombineInstance": {
+      "totals": [
+        10,
+        0,
+        0
+      ],
+      "members": {
+        "get_lightmapScaleOffset": [
+          1,
+          0,
+          0
+        ],
+        "get_mesh": [
+          1,
+          0,
+          0
+        ],
+        "get_realtimeLightmapScaleOffset": [
+          1,
+          0,
+          0
+        ],
+        "get_subMeshIndex": [
+          1,
+          0,
+          0
+        ],
+        "get_transform": [
+          1,
+          0,
+          0
+        ],
+        "set_lightmapScaleOffset": [
+          1,
+          0,
+          0
+        ],
+        "set_mesh": [
+          1,
+          0,
+          0
+        ],
+        "set_realtimeLightmapScaleOffset": [
+          1,
+          0,
+          0
+        ],
+        "set_subMeshIndex": [
+          1,
+          0,
+          0
+        ],
+        "set_transform": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Component": {
       "totals": [
         48,
@@ -13093,6 +14086,55 @@
           1,
           1,
           1
+        ]
+      }
+    },
+    "ConstantForce": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {
+        "get_force": [
+          1,
+          0,
+          0
+        ],
+        "get_relativeForce": [
+          1,
+          0,
+          0
+        ],
+        "get_relativeTorque": [
+          1,
+          0,
+          0
+        ],
+        "get_torque": [
+          1,
+          0,
+          0
+        ],
+        "set_force": [
+          1,
+          0,
+          0
+        ],
+        "set_relativeForce": [
+          1,
+          0,
+          0
+        ],
+        "set_relativeTorque": [
+          1,
+          0,
+          0
+        ],
+        "set_torque": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -15860,8 +16902,18 @@
         1
       ],
       "members": {
+        "BeginClip": [
+          2,
+          0,
+          0
+        ],
         "BeginGroup": [
           8,
+          0,
+          0
+        ],
+        "BeginScrollView": [
+          4,
           0,
           0
         ],
@@ -15870,8 +16922,23 @@
           0,
           0
         ],
+        "BringWindowToBack": [
+          1,
+          0,
+          0
+        ],
+        "BringWindowToFront": [
+          1,
+          0,
+          0
+        ],
         "Button": [
           6,
+          0,
+          0
+        ],
+        "DragWindow": [
+          2,
           0,
           0
         ],
@@ -15885,8 +16952,18 @@
           0,
           0
         ],
+        "EndClip": [
+          1,
+          0,
+          0
+        ],
         "EndGroup": [
           1,
+          0,
+          0
+        ],
+        "EndScrollView": [
+          2,
           0,
           0
         ],
@@ -15895,8 +16972,18 @@
           0,
           0
         ],
+        "FocusWindow": [
+          1,
+          0,
+          0
+        ],
         "GetNameOfFocusedControl": [
           1,
+          0,
+          0
+        ],
+        "HorizontalScrollbar": [
+          2,
           0,
           0
         ],
@@ -15910,8 +16997,28 @@
           0,
           0
         ],
+        "ModalWindow": [
+          6,
+          0,
+          0
+        ],
+        "PasswordField": [
+          4,
+          0,
+          0
+        ],
         "RepeatButton": [
           6,
+          0,
+          0
+        ],
+        "ScrollTo": [
+          1,
+          0,
+          0
+        ],
+        "ScrollTowards": [
+          1,
           0,
           0
         ],
@@ -15921,6 +17028,11 @@
           0
         ],
         "SetNextControlName": [
+          1,
+          0,
+          0
+        ],
+        "Slider": [
           1,
           0,
           0
@@ -15945,8 +17057,23 @@
           0,
           0
         ],
+        "UnfocusWindow": [
+          1,
+          0,
+          0
+        ],
+        "VerticalScrollbar": [
+          2,
+          0,
+          0
+        ],
         "VerticalSlider": [
           3,
+          0,
+          0
+        ],
+        "Window": [
+          6,
           0,
           0
         ],
@@ -15976,6 +17103,11 @@
           0
         ],
         "get_enabled": [
+          1,
+          0,
+          0
+        ],
+        "get_matrix": [
           1,
           0,
           0
@@ -16020,7 +17152,88 @@
           0,
           0
         ],
+        "set_matrix": [
+          1,
+          0,
+          0
+        ],
         "set_skin": [
+          1,
+          0,
+          0
+        ],
+        "set_tooltip": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "GUI+ClipScope": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "GUI+GroupScope": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          7,
+          0,
+          0
+        ]
+      }
+    },
+    "GUI+Scope": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "Dispose": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "GUI+ScrollViewScope": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          4,
+          0,
+          0
+        ],
+        "get_handleScrollWheel": [
+          1,
+          0,
+          0
+        ],
+        "get_scrollPosition": [
+          1,
+          0,
+          0
+        ],
+        "set_handleScrollWheel": [
           1,
           0,
           0
@@ -16093,6 +17306,11 @@
           1,
           1
         ],
+        "BeginScrollView": [
+          7,
+          0,
+          0
+        ],
         "BeginVertical": [
           5,
           1,
@@ -16118,6 +17336,11 @@
           1,
           1
         ],
+        "EndScrollView": [
+          1,
+          0,
+          0
+        ],
         "EndVertical": [
           1,
           1,
@@ -16140,6 +17363,11 @@
         ],
         "Height": [
           1,
+          0,
+          0
+        ],
+        "HorizontalScrollbar": [
+          2,
           0,
           0
         ],
@@ -16170,6 +17398,11 @@
         ],
         "MinWidth": [
           1,
+          0,
+          0
+        ],
+        "PasswordField": [
+          4,
           0,
           0
         ],
@@ -16208,6 +17441,11 @@
           0,
           0
         ],
+        "VerticalScrollbar": [
+          2,
+          0,
+          0
+        ],
         "VerticalSlider": [
           2,
           0,
@@ -16215,6 +17453,82 @@
         ],
         "Width": [
           1,
+          0,
+          0
+        ],
+        "Window": [
+          6,
+          0,
+          0
+        ]
+      }
+    },
+    "GUILayout+AreaScope": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          7,
+          0,
+          0
+        ]
+      }
+    },
+    "GUILayout+HorizontalScope": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          5,
+          0,
+          0
+        ]
+      }
+    },
+    "GUILayout+ScrollViewScope": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          6,
+          0,
+          0
+        ],
+        "get_handleScrollWheel": [
+          1,
+          0,
+          0
+        ],
+        "get_scrollPosition": [
+          1,
+          0,
+          0
+        ],
+        "set_handleScrollWheel": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "GUILayout+VerticalScope": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          5,
           0,
           0
         ]
@@ -16227,8 +17541,18 @@
         0
       ],
       "members": {
+        "GetAspectRect": [
+          4,
+          0,
+          0
+        ],
         "GetLastRect": [
           1,
+          0,
+          0
+        ],
+        "GetRect": [
+          10,
           0,
           0
         ]
@@ -16584,6 +17908,21 @@
           0,
           0
         ],
+        "Draw": [
+          7,
+          0,
+          0
+        ],
+        "DrawCursor": [
+          1,
+          0,
+          0
+        ],
+        "DrawWithTextSelection": [
+          1,
+          0,
+          0
+        ],
         "GetCursorPixelPosition": [
           1,
           0,
@@ -16932,9 +18271,89 @@
         0
       ],
       "members": {
+        "AlignRectToDevice": [
+          2,
+          0,
+          0
+        ],
+        "ExitGUI": [
+          1,
+          0,
+          0
+        ],
+        "GUIToScreenPoint": [
+          1,
+          0,
+          0
+        ],
+        "GUIToScreenRect": [
+          1,
+          0,
+          0
+        ],
+        "GetControlID": [
+          6,
+          0,
+          0
+        ],
+        "GetStateObject": [
+          1,
+          0,
+          0
+        ],
+        "QueryStateObject": [
+          1,
+          0,
+          0
+        ],
+        "RotateAroundPivot": [
+          1,
+          0,
+          0
+        ],
+        "ScaleAroundPivot": [
+          1,
+          0,
+          0
+        ],
+        "ScreenToGUIPoint": [
+          1,
+          0,
+          0
+        ],
+        "ScreenToGUIRect": [
+          1,
+          0,
+          0
+        ],
+        "get_hasModalWindow": [
+          1,
+          0,
+          0
+        ],
+        "get_hotControl": [
+          1,
+          0,
+          0
+        ],
+        "get_keyboardControl": [
+          1,
+          0,
+          0
+        ],
         "get_systemCopyBuffer": [
           1,
           1,
+          0
+        ],
+        "set_hotControl": [
+          1,
+          0,
+          0
+        ],
+        "set_keyboardControl": [
+          1,
+          0,
           0
         ],
         "set_systemCopyBuffer": [
@@ -18634,6 +20053,78 @@
         ]
       }
     },
+    "InputSystem.Accelerometer": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
+        "get_acceleration": [
+          1,
+          0,
+          0
+        ],
+        "get_current": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.AmbientTemperatureSensor": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
+        "get_ambientTemperature": [
+          1,
+          0,
+          0
+        ],
+        "get_current": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.AttitudeSensor": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
+        "get_attitude": [
+          1,
+          0,
+          0
+        ],
+        "get_current": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "InputSystem.Controls.ButtonControl": {
       "totals": [
         6,
@@ -19310,6 +20801,54 @@
         ]
       }
     },
+    "InputSystem.GravitySensor": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
+        "get_current": [
+          1,
+          0,
+          0
+        ],
+        "get_gravity": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.Gyroscope": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
+        "get_angularVelocity": [
+          1,
+          0,
+          0
+        ],
+        "get_current": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "InputSystem.Haptics.IDualMotorRumble": {
       "totals": [
         1,
@@ -19342,6 +20881,54 @@
           0
         ],
         "ResumeHaptics": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.HingeAngle": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
+        "get_angle": [
+          1,
+          0,
+          0
+        ],
+        "get_current": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.HumiditySensor": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
+        "get_current": [
+          1,
+          0,
+          0
+        ],
+        "get_relativeHumidity": [
           1,
           0,
           0
@@ -20916,6 +22503,16 @@
         0
       ],
       "members": {
+        "CheckStateIsAtDefault": [
+          2,
+          0,
+          0
+        ],
+        "CheckStateIsAtDefaultIgnoringNoise": [
+          2,
+          0,
+          0
+        ],
         "EnumerateChangedControls": [
           1,
           0,
@@ -20952,6 +22549,11 @@
           0
         ],
         "IsPressed": [
+          1,
+          0,
+          0
+        ],
+        "ReadDefaultValueAsObject": [
           1,
           0,
           0
@@ -21476,6 +23078,11 @@
         1
       ],
       "members": {
+        "ReadDefaultValue": [
+          1,
+          0,
+          0
+        ],
         "ReadUnprocessedValue": [
           1,
           0,
@@ -21520,6 +23127,16 @@
           0,
           0
         ],
+        "get_canRunInBackground": [
+          1,
+          0,
+          0
+        ],
+        "get_description": [
+          1,
+          0,
+          0
+        ],
         "get_deviceId": [
           1,
           0,
@@ -21531,6 +23148,21 @@
           0
         ],
         "get_lastUpdateTime": [
+          1,
+          0,
+          0
+        ],
+        "get_native": [
+          1,
+          0,
+          0
+        ],
+        "get_remote": [
+          1,
+          0,
+          0
+        ],
+        "get_updateBeforeRender": [
           1,
           0,
           0
@@ -21915,6 +23547,11 @@
           0,
           0
         ],
+        "LoadLayout": [
+          2,
+          0,
+          0
+        ],
         "QueueConfigChangeEvent": [
           1,
           0,
@@ -21950,6 +23587,26 @@
           0,
           0
         ],
+        "RegisterLayout": [
+          3,
+          0,
+          0
+        ],
+        "RegisterLayoutBuilder": [
+          1,
+          0,
+          0
+        ],
+        "RegisterLayoutMatcher": [
+          2,
+          0,
+          0
+        ],
+        "RegisterLayoutOverride": [
+          1,
+          0,
+          0
+        ],
         "RegisterProcessor": [
           2,
           0,
@@ -21965,6 +23622,11 @@
           0,
           0
         ],
+        "RemoveLayout": [
+          1,
+          0,
+          0
+        ],
         "ResetDevice": [
           1,
           0,
@@ -21972,6 +23634,11 @@
         ],
         "SetDeviceUsage": [
           2,
+          0,
+          0
+        ],
+        "TryFindMatchingLayout": [
+          1,
           0,
           0
         ],
@@ -22011,6 +23678,16 @@
           0
         ],
         "add_onDeviceChange": [
+          1,
+          0,
+          0
+        ],
+        "add_onFindLayoutForDevice": [
+          1,
+          0,
+          0
+        ],
+        "add_onLayoutChange": [
           1,
           0,
           0
@@ -22065,6 +23742,16 @@
           0,
           0
         ],
+        "remove_onFindLayoutForDevice": [
+          1,
+          0,
+          0
+        ],
+        "remove_onLayoutChange": [
+          1,
+          0,
+          0
+        ],
         "remove_onSettingsChange": [
           1,
           0,
@@ -22103,7 +23790,22 @@
         0
       ],
       "members": {
+        "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
+        "get_all": [
+          1,
+          0,
+          0
+        ],
         "get_current": [
+          1,
+          0,
+          0
+        ],
+        "get_hatswitch": [
           1,
           0,
           0
@@ -22114,6 +23816,11 @@
           0
         ],
         "get_trigger": [
+          1,
+          0,
+          0
+        ],
+        "get_twist": [
           1,
           0,
           0
@@ -22853,6 +24560,758 @@
           0
         ],
         "remove_onTextInput": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.Layouts.InputControlLayout": {
+      "totals": [
+        27,
+        0,
+        0
+      ],
+      "members": {
+        "FindControl": [
+          1,
+          0,
+          0
+        ],
+        "FindControlIncludingArrayElements": [
+          1,
+          0,
+          0
+        ],
+        "FromJson": [
+          1,
+          0,
+          0
+        ],
+        "FromType": [
+          1,
+          0,
+          0
+        ],
+        "GetValueType": [
+          1,
+          0,
+          0
+        ],
+        "MergeLayout": [
+          1,
+          0,
+          0
+        ],
+        "ToJson": [
+          1,
+          0,
+          0
+        ],
+        "get_DefaultVariant": [
+          1,
+          0,
+          0
+        ],
+        "get_Item": [
+          1,
+          0,
+          0
+        ],
+        "get_appliedOverrides": [
+          1,
+          0,
+          0
+        ],
+        "get_baseLayouts": [
+          1,
+          0,
+          0
+        ],
+        "get_canRunInBackground": [
+          1,
+          0,
+          0
+        ],
+        "get_commonUsages": [
+          1,
+          0,
+          0
+        ],
+        "get_controls": [
+          1,
+          0,
+          0
+        ],
+        "get_displayName": [
+          1,
+          0,
+          0
+        ],
+        "get_hideInUI": [
+          1,
+          0,
+          0
+        ],
+        "get_isControlLayout": [
+          1,
+          0,
+          0
+        ],
+        "get_isDeviceLayout": [
+          1,
+          0,
+          0
+        ],
+        "get_isGenericTypeOfDevice": [
+          1,
+          0,
+          0
+        ],
+        "get_isNoisy": [
+          1,
+          0,
+          0
+        ],
+        "get_isOverride": [
+          1,
+          0,
+          0
+        ],
+        "get_name": [
+          1,
+          0,
+          0
+        ],
+        "get_stateFormat": [
+          1,
+          0,
+          0
+        ],
+        "get_stateSizeInBytes": [
+          1,
+          0,
+          0
+        ],
+        "get_type": [
+          1,
+          0,
+          0
+        ],
+        "get_updateBeforeRender": [
+          1,
+          0,
+          0
+        ],
+        "get_variants": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.Layouts.InputControlLayout+Builder": {
+      "totals": [
+        25,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "AddControl": [
+          1,
+          0,
+          0
+        ],
+        "Build": [
+          1,
+          0,
+          0
+        ],
+        "Extend": [
+          1,
+          0,
+          0
+        ],
+        "WithDisplayName": [
+          1,
+          0,
+          0
+        ],
+        "WithFormat": [
+          2,
+          0,
+          0
+        ],
+        "WithName": [
+          1,
+          0,
+          0
+        ],
+        "WithSizeInBytes": [
+          1,
+          0,
+          0
+        ],
+        "WithType": [
+          1,
+          0,
+          0
+        ],
+        "get_controls": [
+          1,
+          0,
+          0
+        ],
+        "get_displayName": [
+          1,
+          0,
+          0
+        ],
+        "get_extendsLayout": [
+          1,
+          0,
+          0
+        ],
+        "get_name": [
+          1,
+          0,
+          0
+        ],
+        "get_stateFormat": [
+          1,
+          0,
+          0
+        ],
+        "get_stateSizeInBytes": [
+          1,
+          0,
+          0
+        ],
+        "get_type": [
+          1,
+          0,
+          0
+        ],
+        "get_updateBeforeRender": [
+          1,
+          0,
+          0
+        ],
+        "set_displayName": [
+          1,
+          0,
+          0
+        ],
+        "set_extendsLayout": [
+          1,
+          0,
+          0
+        ],
+        "set_name": [
+          1,
+          0,
+          0
+        ],
+        "set_stateFormat": [
+          1,
+          0,
+          0
+        ],
+        "set_stateSizeInBytes": [
+          1,
+          0,
+          0
+        ],
+        "set_type": [
+          1,
+          0,
+          0
+        ],
+        "set_updateBeforeRender": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.Layouts.InputControlLayout+Builder+ControlBuilder": {
+      "totals": [
+        19,
+        0,
+        0
+      ],
+      "members": {
+        "AsArrayOfControlsWithSize": [
+          1,
+          0,
+          0
+        ],
+        "DontReset": [
+          1,
+          0,
+          0
+        ],
+        "IsNoisy": [
+          1,
+          0,
+          0
+        ],
+        "IsSynthetic": [
+          1,
+          0,
+          0
+        ],
+        "UsingStateFrom": [
+          1,
+          0,
+          0
+        ],
+        "WithBitOffset": [
+          1,
+          0,
+          0
+        ],
+        "WithByteOffset": [
+          1,
+          0,
+          0
+        ],
+        "WithDefaultState": [
+          1,
+          0,
+          0
+        ],
+        "WithDisplayName": [
+          1,
+          0,
+          0
+        ],
+        "WithFormat": [
+          2,
+          0,
+          0
+        ],
+        "WithLayout": [
+          1,
+          0,
+          0
+        ],
+        "WithParameters": [
+          1,
+          0,
+          0
+        ],
+        "WithProcessors": [
+          1,
+          0,
+          0
+        ],
+        "WithRange": [
+          1,
+          0,
+          0
+        ],
+        "WithSizeInBits": [
+          1,
+          0,
+          0
+        ],
+        "WithUsages": [
+          3,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.Layouts.InputControlLayout+ControlItem": {
+      "totals": [
+        25,
+        0,
+        0
+      ],
+      "members": {
+        "Merge": [
+          1,
+          0,
+          0
+        ],
+        "get_aliases": [
+          1,
+          0,
+          0
+        ],
+        "get_arraySize": [
+          1,
+          0,
+          0
+        ],
+        "get_bit": [
+          1,
+          0,
+          0
+        ],
+        "get_defaultState": [
+          1,
+          0,
+          0
+        ],
+        "get_displayName": [
+          1,
+          0,
+          0
+        ],
+        "get_dontReset": [
+          1,
+          0,
+          0
+        ],
+        "get_format": [
+          1,
+          0,
+          0
+        ],
+        "get_isArray": [
+          1,
+          0,
+          0
+        ],
+        "get_isFirstDefinedInThisLayout": [
+          1,
+          0,
+          0
+        ],
+        "get_isModifyingExistingControl": [
+          1,
+          0,
+          0
+        ],
+        "get_isNoisy": [
+          1,
+          0,
+          0
+        ],
+        "get_isSynthetic": [
+          1,
+          0,
+          0
+        ],
+        "get_layout": [
+          1,
+          0,
+          0
+        ],
+        "get_maxValue": [
+          1,
+          0,
+          0
+        ],
+        "get_minValue": [
+          1,
+          0,
+          0
+        ],
+        "get_name": [
+          1,
+          0,
+          0
+        ],
+        "get_offset": [
+          1,
+          0,
+          0
+        ],
+        "get_parameters": [
+          1,
+          0,
+          0
+        ],
+        "get_processors": [
+          1,
+          0,
+          0
+        ],
+        "get_shortDisplayName": [
+          1,
+          0,
+          0
+        ],
+        "get_sizeInBits": [
+          1,
+          0,
+          0
+        ],
+        "get_usages": [
+          1,
+          0,
+          0
+        ],
+        "get_useStateFrom": [
+          1,
+          0,
+          0
+        ],
+        "get_variants": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.Layouts.InputDeviceDescription": {
+      "totals": [
+        23,
+        0,
+        0
+      ],
+      "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "FromJson": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "ToJson": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_capabilities": [
+          1,
+          0,
+          0
+        ],
+        "get_deviceClass": [
+          1,
+          0,
+          0
+        ],
+        "get_empty": [
+          1,
+          0,
+          0
+        ],
+        "get_interfaceName": [
+          1,
+          0,
+          0
+        ],
+        "get_manufacturer": [
+          1,
+          0,
+          0
+        ],
+        "get_product": [
+          1,
+          0,
+          0
+        ],
+        "get_serial": [
+          1,
+          0,
+          0
+        ],
+        "get_version": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
+        "set_capabilities": [
+          1,
+          0,
+          0
+        ],
+        "set_deviceClass": [
+          1,
+          0,
+          0
+        ],
+        "set_interfaceName": [
+          1,
+          0,
+          0
+        ],
+        "set_manufacturer": [
+          1,
+          0,
+          0
+        ],
+        "set_product": [
+          1,
+          0,
+          0
+        ],
+        "set_serial": [
+          1,
+          0,
+          0
+        ],
+        "set_version": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.Layouts.InputDeviceMatcher": {
+      "totals": [
+        17,
+        0,
+        0
+      ],
+      "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "FromDeviceDescription": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "MatchPercentage": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "WithCapability": [
+          1,
+          0,
+          0
+        ],
+        "WithDeviceClass": [
+          1,
+          0,
+          0
+        ],
+        "WithInterface": [
+          1,
+          0,
+          0
+        ],
+        "WithManufacturer": [
+          1,
+          0,
+          0
+        ],
+        "WithManufacturerContains": [
+          1,
+          0,
+          0
+        ],
+        "WithProduct": [
+          1,
+          0,
+          0
+        ],
+        "WithVersion": [
+          1,
+          0,
+          0
+        ],
+        "get_empty": [
+          1,
+          0,
+          0
+        ],
+        "get_patterns": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.LightSensor": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
+        "get_current": [
+          1,
+          0,
+          0
+        ],
+        "get_lightLevel": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.LinearAccelerationSensor": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
+        "get_acceleration": [
+          1,
+          0,
+          0
+        ],
+        "get_current": [
           1,
           0,
           0
@@ -23798,6 +26257,30 @@
         ]
       }
     },
+    "InputSystem.MagneticFieldSensor": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
+        "get_current": [
+          1,
+          0,
+          0
+        ],
+        "get_magneticField": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "InputSystem.Mouse": {
       "totals": [
         11,
@@ -24559,6 +27042,97 @@
         ]
       }
     },
+    "InputSystem.PressureSensor": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
+        "get_atmosphericPressure": [
+          1,
+          0,
+          0
+        ],
+        "get_current": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.ProximitySensor": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
+        "get_current": [
+          1,
+          0,
+          0
+        ],
+        "get_distance": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.Sensor": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "get_samplingFrequency": [
+          1,
+          0,
+          0
+        ],
+        "set_samplingFrequency": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.StepCounter": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
+        "get_current": [
+          1,
+          0,
+          0
+        ],
+        "get_stepCounter": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "InputSystem.Touchscreen": {
       "totals": [
         5,
@@ -25255,6 +27829,129 @@
           0
         ],
         "op_LessThan": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.Utilities.NameAndParameters": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        "Parse": [
+          1,
+          0,
+          0
+        ],
+        "ParseMultiple": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_name": [
+          1,
+          0,
+          0
+        ],
+        "get_parameters": [
+          1,
+          0,
+          0
+        ],
+        "set_name": [
+          1,
+          0,
+          0
+        ],
+        "set_parameters": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "InputSystem.Utilities.NamedValue": {
+      "totals": [
+        17,
+        0,
+        0
+      ],
+      "members": {
+        "ConvertTo": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "From": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "Parse": [
+          1,
+          0,
+          0
+        ],
+        "ParseMultiple": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_name": [
+          1,
+          0,
+          0
+        ],
+        "get_type": [
+          1,
+          0,
+          0
+        ],
+        "get_value": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ],
+        "set_name": [
+          1,
+          0,
+          0
+        ],
+        "set_value": [
           1,
           0,
           0
@@ -27804,6 +30501,11 @@
           1,
           0
         ],
+        "FloatToHalf": [
+          1,
+          0,
+          0
+        ],
         "Floor": [
           1,
           1,
@@ -27822,6 +30524,11 @@
         "GammaToLinearSpace": [
           1,
           1,
+          0
+        ],
+        "HalfToFloat": [
+          1,
+          0,
           0
         ],
         "InverseLerp": [
@@ -28202,6 +30909,11 @@
           0,
           0
         ],
+        "CombineMeshes": [
+          4,
+          0,
+          0
+        ],
         "GetAllBoneWeights": [
           1,
           0,
@@ -28327,6 +31039,11 @@
           0,
           0
         ],
+        "GetUVDistributionMetric": [
+          1,
+          0,
+          0
+        ],
         "GetUVs": [
           3,
           0,
@@ -28392,6 +31109,21 @@
           0,
           0
         ],
+        "Optimize": [
+          1,
+          0,
+          0
+        ],
+        "OptimizeIndexBuffers": [
+          1,
+          0,
+          0
+        ],
+        "OptimizeReorderVertexBuffer": [
+          1,
+          0,
+          0
+        ],
         "RecalculateBounds": [
           2,
           1,
@@ -28404,6 +31136,16 @@
         ],
         "RecalculateTangents": [
           2,
+          0,
+          0
+        ],
+        "RecalculateUVDistributionMetric": [
+          1,
+          0,
+          0
+        ],
+        "RecalculateUVDistributionMetrics": [
+          1,
           0,
           0
         ],
@@ -30126,6 +32868,173 @@
           1,
           1,
           1
+        ]
+      }
+    },
+    "OverlapBoxCommand": {
+      "totals": [
+        11,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "ScheduleBatch": [
+          1,
+          0,
+          0
+        ],
+        "get_center": [
+          1,
+          0,
+          0
+        ],
+        "get_halfExtents": [
+          1,
+          0,
+          0
+        ],
+        "get_orientation": [
+          1,
+          0,
+          0
+        ],
+        "get_physicsScene": [
+          1,
+          0,
+          0
+        ],
+        "set_center": [
+          1,
+          0,
+          0
+        ],
+        "set_halfExtents": [
+          1,
+          0,
+          0
+        ],
+        "set_orientation": [
+          1,
+          0,
+          0
+        ],
+        "set_physicsScene": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "OverlapCapsuleCommand": {
+      "totals": [
+        11,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "ScheduleBatch": [
+          1,
+          0,
+          0
+        ],
+        "get_physicsScene": [
+          1,
+          0,
+          0
+        ],
+        "get_point0": [
+          1,
+          0,
+          0
+        ],
+        "get_point1": [
+          1,
+          0,
+          0
+        ],
+        "get_radius": [
+          1,
+          0,
+          0
+        ],
+        "set_physicsScene": [
+          1,
+          0,
+          0
+        ],
+        "set_point0": [
+          1,
+          0,
+          0
+        ],
+        "set_point1": [
+          1,
+          0,
+          0
+        ],
+        "set_radius": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "OverlapSphereCommand": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "ScheduleBatch": [
+          1,
+          0,
+          0
+        ],
+        "get_physicsScene": [
+          1,
+          0,
+          0
+        ],
+        "get_point": [
+          1,
+          0,
+          0
+        ],
+        "get_radius": [
+          1,
+          0,
+          0
+        ],
+        "set_physicsScene": [
+          1,
+          0,
+          0
+        ],
+        "set_point": [
+          1,
+          0,
+          0
+        ],
+        "set_radius": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -38233,6 +41142,25 @@
         ]
       }
     },
+    "QueryParameters": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "get_Default": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Random": {
       "totals": [
         20,
@@ -38419,6 +41347,85 @@
         ]
       }
     },
+    "RaycastCommand": {
+      "totals": [
+        18,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          4,
+          0,
+          0
+        ],
+        "ScheduleBatch": [
+          2,
+          0,
+          0
+        ],
+        "get_direction": [
+          1,
+          0,
+          0
+        ],
+        "get_distance": [
+          1,
+          0,
+          0
+        ],
+        "get_from": [
+          1,
+          0,
+          0
+        ],
+        "get_layerMask": [
+          1,
+          0,
+          0
+        ],
+        "get_maxHits": [
+          1,
+          0,
+          0
+        ],
+        "get_physicsScene": [
+          1,
+          0,
+          0
+        ],
+        "set_direction": [
+          1,
+          0,
+          0
+        ],
+        "set_distance": [
+          1,
+          0,
+          0
+        ],
+        "set_from": [
+          1,
+          0,
+          0
+        ],
+        "set_layerMask": [
+          1,
+          0,
+          0
+        ],
+        "set_maxHits": [
+          1,
+          0,
+          0
+        ],
+        "set_physicsScene": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "RaycastHit": {
       "totals": [
         17,
@@ -38426,6 +41433,11 @@
         14
       ],
       "members": {
+        "get_articulationBody": [
+          1,
+          0,
+          0
+        ],
         "get_barycentricCoordinate": [
           1,
           1,
@@ -40675,6 +43687,11 @@
           0,
           0
         ],
+        "get_lightmapIndex": [
+          1,
+          0,
+          0
+        ],
         "get_lightmapScaleOffset": [
           1,
           0,
@@ -40699,6 +43716,16 @@
           1,
           1,
           1
+        ],
+        "get_realtimeLightmapIndex": [
+          1,
+          0,
+          0
+        ],
+        "get_realtimeLightmapScaleOffset": [
+          1,
+          0,
+          0
         ],
         "get_receiveShadows": [
           1,
@@ -40770,6 +43797,11 @@
           1,
           0
         ],
+        "set_lightmapIndex": [
+          1,
+          0,
+          0
+        ],
         "set_lightmapScaleOffset": [
           1,
           0,
@@ -40786,6 +43818,16 @@
           0
         ],
         "set_materials": [
+          1,
+          0,
+          0
+        ],
+        "set_realtimeLightmapIndex": [
+          1,
+          0,
+          0
+        ],
+        "set_realtimeLightmapScaleOffset": [
           1,
           0,
           0
@@ -49295,6 +52337,85 @@
           1,
           1,
           1
+        ]
+      }
+    },
+    "SpherecastCommand": {
+      "totals": [
+        18,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          4,
+          0,
+          0
+        ],
+        "ScheduleBatch": [
+          2,
+          0,
+          0
+        ],
+        "get_direction": [
+          1,
+          0,
+          0
+        ],
+        "get_distance": [
+          1,
+          0,
+          0
+        ],
+        "get_layerMask": [
+          1,
+          0,
+          0
+        ],
+        "get_origin": [
+          1,
+          0,
+          0
+        ],
+        "get_physicsScene": [
+          1,
+          0,
+          0
+        ],
+        "get_radius": [
+          1,
+          0,
+          0
+        ],
+        "set_direction": [
+          1,
+          0,
+          0
+        ],
+        "set_distance": [
+          1,
+          0,
+          0
+        ],
+        "set_layerMask": [
+          1,
+          0,
+          0
+        ],
+        "set_origin": [
+          1,
+          0,
+          0
+        ],
+        "set_physicsScene": [
+          1,
+          0,
+          0
+        ],
+        "set_radius": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -64213,6 +67334,25 @@
         "get_usesReversedZBuffer": [
           1,
           1,
+          0
+        ]
+      }
+    },
+    "TagHandle": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "GetExistingTag": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
           0
         ]
       }
@@ -115938,6 +119078,94 @@
         ]
       }
     },
+    "XR.Bone": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "TryGetChildBones": [
+          1,
+          0,
+          0
+        ],
+        "TryGetParentBone": [
+          1,
+          0,
+          0
+        ],
+        "TryGetPosition": [
+          1,
+          0,
+          0
+        ],
+        "TryGetRotation": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.Hand": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "TryGetFingerBones": [
+          1,
+          0,
+          0
+        ],
+        "TryGetRootBone": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "XR.Hands.Configuration.XRHandSubsystemConfiguration": {
       "totals": [
         7,
@@ -116886,6 +120114,65 @@
         ]
       }
     },
+    "XR.HapticCapabilities": {
+      "totals": [
+        11,
+        0,
+        0
+      ],
+      "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "get_bufferFrequencyHz": [
+          1,
+          0,
+          0
+        ],
+        "get_bufferMaxSize": [
+          1,
+          0,
+          0
+        ],
+        "get_bufferOptimalSize": [
+          1,
+          0,
+          0
+        ],
+        "get_numChannels": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsBuffer": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsImpulse": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "XR.InputDevice": {
       "totals": [
         35,
@@ -116893,6 +120180,46 @@
         0
       ],
       "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "SendHapticBuffer": [
+          1,
+          0,
+          0
+        ],
+        "SendHapticImpulse": [
+          1,
+          0,
+          0
+        ],
+        "StopHaptics": [
+          1,
+          0,
+          0
+        ],
+        "TryGetFeatureUsages": [
+          1,
+          0,
+          0
+        ],
+        "TryGetFeatureValue": [
+          18,
+          0,
+          0
+        ],
+        "TryGetHapticCapabilities": [
+          1,
+          0,
+          0
+        ],
         "get_characteristics": [
           1,
           1,
@@ -116903,12 +120230,32 @@
           0,
           0
         ],
+        "get_manufacturer": [
+          1,
+          0,
+          0
+        ],
         "get_name": [
           1,
           0,
           0
         ],
         "get_role": [
+          1,
+          0,
+          0
+        ],
+        "get_serialNumber": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
           1,
           0,
           0
@@ -116942,6 +120289,16 @@
           1,
           1
         ],
+        "GetDevicesWithRole": [
+          1,
+          0,
+          0
+        ],
+        "add_deviceConfigChanged": [
+          1,
+          0,
+          0
+        ],
         "add_deviceConnected": [
           1,
           1,
@@ -116952,12 +120309,174 @@
           0,
           0
         ],
+        "remove_deviceConfigChanged": [
+          1,
+          0,
+          0
+        ],
         "remove_deviceConnected": [
           1,
           1,
           0
         ],
         "remove_deviceDisconnected": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.InputFeatureUsage": {
+      "totals": [
+        8,
+        0,
+        0
+      ],
+      "members": {
+        "As": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "get_name": [
+          1,
+          0,
+          0
+        ],
+        "get_type": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.InputFeatureUsage`1": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "get_name": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Explicit": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.InputTracking": {
+      "totals": [
+        15,
+        0,
+        0
+      ],
+      "members": {
+        "GetLocalPosition": [
+          1,
+          0,
+          0
+        ],
+        "GetLocalRotation": [
+          1,
+          0,
+          0
+        ],
+        "GetNodeName": [
+          1,
+          0,
+          0
+        ],
+        "GetNodeStates": [
+          1,
+          0,
+          0
+        ],
+        "add_nodeAdded": [
+          1,
+          0,
+          0
+        ],
+        "add_nodeRemoved": [
+          1,
+          0,
+          0
+        ],
+        "add_trackingAcquired": [
+          1,
+          0,
+          0
+        ],
+        "add_trackingLost": [
+          1,
+          0,
+          0
+        ],
+        "remove_nodeAdded": [
+          1,
+          0,
+          0
+        ],
+        "remove_nodeRemoved": [
+          1,
+          0,
+          0
+        ],
+        "remove_trackingAcquired": [
+          1,
+          0,
+          0
+        ],
+        "remove_trackingLost": [
           1,
           0,
           0
@@ -123712,6 +127231,105 @@
           0
         ],
         "remove_focusLost": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.XRNodeState": {
+      "totals": [
+        18,
+        0,
+        0
+      ],
+      "members": {
+        "TryGetAcceleration": [
+          1,
+          0,
+          0
+        ],
+        "TryGetAngularAcceleration": [
+          1,
+          0,
+          0
+        ],
+        "TryGetAngularVelocity": [
+          1,
+          0,
+          0
+        ],
+        "TryGetPosition": [
+          1,
+          0,
+          0
+        ],
+        "TryGetRotation": [
+          1,
+          0,
+          0
+        ],
+        "TryGetVelocity": [
+          1,
+          0,
+          0
+        ],
+        "get_nodeType": [
+          1,
+          0,
+          0
+        ],
+        "get_tracked": [
+          1,
+          0,
+          0
+        ],
+        "get_uniqueID": [
+          1,
+          0,
+          0
+        ],
+        "set_acceleration": [
+          1,
+          0,
+          0
+        ],
+        "set_angularAcceleration": [
+          1,
+          0,
+          0
+        ],
+        "set_angularVelocity": [
+          1,
+          0,
+          0
+        ],
+        "set_nodeType": [
+          1,
+          0,
+          0
+        ],
+        "set_position": [
+          1,
+          0,
+          0
+        ],
+        "set_rotation": [
+          1,
+          0,
+          0
+        ],
+        "set_tracked": [
+          1,
+          0,
+          0
+        ],
+        "set_uniqueID": [
+          1,
+          0,
+          0
+        ],
+        "set_velocity": [
           1,
           0,
           0

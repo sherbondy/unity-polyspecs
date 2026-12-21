@@ -23,6 +23,12 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
         const lo=p.min||settings.defaultDeadzoneMin,hi=p.max||settings.defaultDeadzoneMax;
         return x<=lo?0:x>=hi?1:(x-lo)/(hi-lo);
     }
+    function normalize(value,min,max,zero){
+        zero=Math.max(zero,min);
+        if(value===min)return min<zero?-1:0;
+        if(min<zero&&value<zero)return (value-zero)/(zero-min);
+        return (value-zero)/(max-zero);
+    }
     function prepare(text){
         const chain=parse(text);
         if(processors)for(const p of chain)processors.configure(p);
@@ -37,8 +43,7 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
                     case 'clamp':value=clamp(value,p.min??0,p.max??0);break;
                     case 'invert':value=-value;break;
                     case 'normalize':{
-                        const lo=p.min??0,range=(p.max??0)-lo,percent=range?(value-lo)/range:0;
-                        value=lo<(p.zero??0)?2*percent-1:percent;break;
+                        value=normalize(value,p.min??0,p.max??0,p.zero??0);break;
                     }
                     case 'scale':value*=p.factor??1;break;
                 }
@@ -241,5 +246,5 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
         best.value=process(best.entry.pipe,best.value,best.entry.c);
         return best;
     }
-    return {sample,zero,expand,arm,compile,project:(entry,raw)=>process(entry.pipe,raw,entry.c)};
+    return {normalize,prepare,process,sample,zero,expand,arm,compile,project:(entry,raw)=>process(entry.pipe,raw,entry.c)};
 }

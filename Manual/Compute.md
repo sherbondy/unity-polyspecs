@@ -18,9 +18,15 @@ The test uses the original [VfxFollowPath and relay scripts](https://github.com/
 - [Inspect the Simulator run](../Validation/simulator/path.json). It checks the 256 four-component samples and interpolated positions at the Simulator’s own times.
 - This case uses one destination and disables path noise. The original Atrio scenes, lighting and performance on SPECS remain unverified.
 
+## Check a procedural mesh
+
+[Formation](../Validation/simulator/formation.json) exercises vector and quaternion operations while moving a set of transforms. [Valley](../Validation/simulator/valley.json) samples Unity Mathematics noise, including periodic functions. Feed both players the same coordinates and random state. Compare floats with a tolerance before using them to pick a branch or a grid cell. A last-bit change near a threshold can select another tile.
+
+To combine repeated scenery, give each `CombineInstance` the transform from its local coordinates into the destination mesh. Set it to `destination.worldToLocalMatrix * source.localToWorldMatrix`. Keep the source meshes readable. Call [Mesh.CombineMeshes](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Mesh.CombineMeshes.html) with `mergeSubMeshes` false when materials must stay separate. Verify the material slots and bounds before hiding the originals. The [geometry recording](../Validation/simulator/geometry.json) includes nonuniform scale, empty inputs and lightmap coordinates.
+
 ## Build a triangle from a list
 
-Start in a 3D project with the [bridge installed](Install.md). The checks use Collections 2.5 and Mathematics 1.3. For a custom assembly, reference `Unity.Collections` and `Unity.Mathematics` when using their types.
+Start in a 3D project with the [bridge installed](Install.md). For the Unity 6.7 API recordings use Collections 6.7 and Mathematics 1.4. For a custom assembly, reference `Unity.Collections` and `Unity.Mathematics` when using their types.
 
 1. Place an empty GameObject at the origin. Set a perspective camera at `(0, 0, -1.5)` with zero rotation.
 2. Add a **Mesh Filter** and **Mesh Renderer**. On a child named **Outline**, add a **Line Renderer**. Put the child at local position `(0, 0, -0.002)`. Assign a mint unlit material to the mesh and a yellow one to the line. Set the line width to 0.012.

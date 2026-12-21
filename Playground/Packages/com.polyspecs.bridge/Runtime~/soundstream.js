@@ -141,7 +141,7 @@ function polySoundStream(module,outputs){
         free.push(stream.output);
         stream.output=null;
     }
-    function pump(stream,slot,voice,sound,loop,paused){
+    function pump(stream,slot,voice,sound,loop,paused,filters){
         const {source,control,output,settings:p,samples,shape}=stream,a=slot.audio;
         const fresh=slot.paused===undefined;
         if(fresh){
@@ -180,6 +180,14 @@ function polySoundStream(module,outputs){
         }else count=stream.render(p.buffer,samples.buffer);
         if(count<0||count>n)throw Error('Audio decoder error '+count);
         if(!stream.output)return;
+        if(sound.azimuth){
+            const channel=sound.azimuth>0?0:1,gain=1-Math.abs(sound.azimuth);
+            for(let i=channel;i<2*count;i+=2)samples[i]*=gain;
+        }
+        if(filters){
+            filters.process(slot,samples,n,seek);
+            if(!stream.output)return;
+        }
         slot.revision=voice.revision;
         stream.queued+=count;
         stream.position=p[8];

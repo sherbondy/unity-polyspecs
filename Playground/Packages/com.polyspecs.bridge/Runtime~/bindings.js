@@ -1,6 +1,24 @@
 function polyBindings(M,S) {
     const {v,v2,v3,q,vec,ar,color,copy,mul,scale,add,sub,div,rotate,inv,product,euler,angles,unit,deg,rad,clamp,len}=M;
     const {input,time,map,nodes,doc,component,world,active}=S;
+    // Project tags are independent of which scenes are currently loaded.
+    const tags=doc.tags||['Untagged','Respawn','Finish','EditorOnly','MainCamera','Player','GameController'];
+    const tagIds=new Map(tags.map((name,i)=>[name,i]));
+    function tagId(name){
+        const k=tagIds.get(name);
+        if(k!==undefined)return k;
+        // Older scene documents did not include a tag catalogue.
+        if(!doc.tags&&name&&nodes.some(n=>n.tag===name)){
+            const id=tags.length;
+            tagIds.set(name,id);tags.push(name);return id;
+        }
+        if(!name)throw S.exception('Tag: tag name is null or empty.','System.ArgumentException');
+        throw S.exception('Tag: '+name+' is not defined.','UnityException');
+    }
+    function tagName(value){
+        if(value?.$type==='TagHandle')return tags[value.m_TagIndex];
+        return tags[tagId(value)];
+    }
     let width=S.doc.viewportWidth||1280;
     const htmlColors={
         black:'000000FF',blue:'0000FFFF',brown:'A52A2AFF',cyan:'00FFFFFF',darkblue:'00008BFF',
@@ -216,6 +234,7 @@ function polyBindings(M,S) {
             if(all)result.push(...all);
             else if(node.volumes&&type==='Rendering.Volume')result.push(...node.volumes);
             else if(node.speakers&&type==='AudioSource')result.push(...node.speakers);
+            else if(node.audioFilters&&S.sounds.filters.supports(type))result.push(...node.audioFilters.filter(c=>c.$type===type));
             else if(node.videoPlayers&&type==='Video.VideoPlayer')result.push(...node.videoPlayers);
             else if(node.scripts.length&&Object.prototype.hasOwnProperty.call(doc.types||{},type)){
                 for(const script of node.scripts)if(S.matches(script,type))result.push(script);
@@ -781,7 +800,7 @@ function polyBindings(M,S) {
             if(a&&x.shape.tileChanges)S.tileCollision.flush(x.$node.tilemap);
             if(x.shape.merged||x.shape.bodyPaths)S.composites?.changed(x.shape);
         }
-        else if(x.$type==='Light')n.light.enabled=!!a;
+        else if(x.$type==='Light')n.light.enabled=x.$enabled=!!a;
         else if(x.$type==='UI.Image'||x.$type==='UI.RawImage'||x.$type==='UI.Text'||(n.label&&x.$type===n.kind)){x.$enabled=!!a;n.visible=!!a}
         else if(x.$enabled!==!!a){
             x.$enabled=!!a;
@@ -871,6 +890,8 @@ function polyBindings(M,S) {
         if(second?.result2D)return S.queries2D.collect(type,name,target,args,second,call);
         if(type==='ColliderArray2D')return S.buffers.fixed(type,name,S.get(target),args[0],args[1]);
         const x=S.get(target),n=x&&x.$node,[a,b,c]=args;
+        if(type==='TagHandle'&&name==='GetExistingTag')return {$type:type,$struct:true,m_TagIndex:tagId(a)};
+        if(name==='ToString'&&(type==='TagHandle'||x?.$type==='TagHandle'))return tagName(x?.$box?x.value:x);
         if(type==='System.IFormatProvider'){
             if(!x)S.nullCall();
             if(x.$type==='System.Globalization.CultureInfo'||x.$type==='System.Globalization.NumberFormatInfo'||
@@ -1297,6 +1318,7 @@ function polyBindings(M,S) {
         }
         if(type==='Mesh+MeshDataArray'||type==='Mesh+MeshData')return S.meshData.call(type,name,x,args,second);
         if(type==='MeshLodRange'||type==='Mesh+LodSelectionCurve')return S.meshData.descriptor(type,name,target,args);
+        if(type==='CombineInstance')return S.meshes.assembly.instance(name,target,args);
         if(type==='Rendering.VertexAttributeDescriptor'||type==='Rendering.SubMeshDescriptor')
             return S.meshes.buffers.descriptor(type,name,target,args);
         if(type==='MeshFilter'||type==='MeshRenderer'&&name.endsWith('_additionalVertexStreams'))return S.meshes.call(type,name,x,args);
@@ -1364,9 +1386,17 @@ function polyBindings(M,S) {
             flags[key]=key===1||key===2?!!a:a;
             return;
         }
-        if(type==='Renderer'&&name==='get_lightmapScaleOffset')return q(...(n.lightmapST||n.raw.lightmapST||[1,1,0,0]));
-        if(type==='Renderer'&&name==='set_lightmapScaleOffset'){n.lightmapST=[a.x,a.y,a.z,a.w];return}
         if(type==='Renderer')switch(name){
+            case 'get_lightmapIndex':return n.lightmapIndex??n.raw.lightmapIndex??-1;
+            case 'get_realtimeLightmapIndex':return n.realtimeLightmapIndex??n.raw.realtimeLightmapIndex??-1;
+            case 'set_lightmapIndex':case 'set_realtimeLightmapIndex':{
+                n[name.slice(4)]=a>=0&&a<65535?a:-1;
+                return;
+            }
+            case 'get_lightmapScaleOffset':return q(...(n.lightmapST||n.raw.lightmapST||[1,1,0,0]));
+            case 'set_lightmapScaleOffset':n.lightmapST=[a.x,a.y,a.z,a.w];return;
+            case 'get_realtimeLightmapScaleOffset':return q(...(n.realLightmapST||n.raw.realLightmapST||[1,1,0,0]));
+            case 'set_realtimeLightmapScaleOffset':n.realLightmapST=[a.x,a.y,a.z,a.w];return;
             // Internal culling and lighting share an immutable snapshot.
             // C# receives a separate value and can mutate its copy freely.
             case 'get_localBounds':return copy(rendererBox(n,true));
@@ -1602,6 +1632,7 @@ function polyBindings(M,S) {
             return S.ui.call(type,name,x,args);
         if(S.actions&&(type.startsWith('InputSystem.')||type==='XR.Hands.XRHandDevice'||type==='XR.Hands.MetaAimHand'))
             return S.actions.call(type,name,x,args,generic,target,param);
+        if(S.xrDevices?.supports(type))return S.xrDevices.call(type,name,target,args,generic);
         if(S.spatial&&(type==='XR.InputDevice'||type==='XR.InputDevices'||type==='SubsystemManager'||type.startsWith('XR.Hands.')||type==='PolySpecs.SpatialInput'||type==='PolySpecs.SpatialPointer'||type==='PolySpecs.SpecsSurface'||type==='PolySpecs.SpecsHands'))
             return S.spatial.call(type,name,x,args);
         if(type==='XR.Interaction.Toolkit.Utilities.ComponentLocatorUtility`1'){
@@ -1655,6 +1686,7 @@ function polyBindings(M,S) {
         // Static overlap overloads use the world of the source collider,
         // including the version with an explicit position and angle.
         if(type==='PhysicsScene2D'&&name==='OverlapCollider'&&!x)type='Physics2D';
+        if(S.physicsCommands?.supports(type))return S.physicsCommands.call(type,name,target,args);
         if(S.scenePhysics&&(type.startsWith('PhysicsScene')||name==='get_defaultPhysicsScene'))
             return S.scenePhysics.call(type,name,x,args,second||0,call);
         if(S.queries2D&&S.queries2D.handles(type,name,args)){
@@ -2057,6 +2089,11 @@ function polyBindings(M,S) {
             if(value!==null)return value;
         }
         if(type==='Rigidbody2D')return body2D(n,name,args,second);
+        if(type==='ConstantForce'){
+            const key=name.slice(4);
+            if(name.startsWith('get_'))return copy(x[key]);
+            x[key]=copy(a);return;
+        }
         if(type==='Rigidbody')return spatialBody(n,name,args);
         if(type==='RenderingLayerMask'){
             const info=doc.renderingLayers;
@@ -2355,9 +2392,19 @@ function polyBindings(M,S) {
                 if(!template)call('GameObject','AddComponent',component(node,'GameObject'),[],a===0?'SphereCollider':'BoxCollider');
                 return component(node,'GameObject');
             }
-            const hits=nodes.filter(o=>active(o)&&o.tag===a).map(o=>component(o,'GameObject'));
+            const tag=tagName(a);
+            const hits=nodes.filter(o=>active(o)&&o.tag===tag).map(o=>component(o,'GameObject'));
+            if(name==='FindGameObjectsWithTag'&&args.length>1){
+                if(!b)throw S.exception('Results cannot be null','System.ArgumentNullException');
+                b.length=0;
+                for(const hit of hits)b.push(hit);
+                return;
+            }
             return name==='FindGameObjectsWithTag'?hits:hits[0]||null;
         }
+        if(x?.$filter&&x.$type===type)return S.sounds.filters.call(x,name,args);
+        if(S.sounds?.space&&(type==='Audio.AudioMixer'||type==='Audio.AudioMixerSnapshot'))
+            return S.sounds.space.mixer(name,x,args);
         if(S.sounds&&(type==='AudioSource'||type==='AudioClip'||type==='AudioListener'||type==='AudioSettings'||
             type==='Audio.AudioMixerGroup'||type==='Audio.AudioMixer'&&name==='FindMatchingGroups'))
             return S.sounds.call(type,name,x,args);
@@ -2489,10 +2536,10 @@ function polyBindings(M,S) {
             case 'get_gameObject':return component(n,'GameObject');
             case 'get_transform':return component(n,'Transform');
             case 'get_tag':return n.tag;
-            case 'set_tag':n.tag=a;return;
+            case 'set_tag':if(tagIds.has(a)||!doc.tags&&a)n.tag=a;return;
             case 'get_layer':return n.layer;
             case 'set_layer':n.layer=a;return;
-            case 'CompareTag':return +(n.tag===a);
+            case 'CompareTag':return +(n.tag===(a?.$type==='TagHandle'?tagName(a):a));
             case 'get_isStatic':return +(n.isStatic??!!n.raw.isStatic);
             case 'set_isStatic':n.isStatic=!!a;return;
             case 'get_transformHandle':return S.hierarchy.handle(n);
@@ -2516,7 +2563,7 @@ function polyBindings(M,S) {
             case 'get_activeSelf':return +n.active;
             case 'get_activeInHierarchy':return +active(n);
             case 'SetActive':return S.enable(n,a);
-            case 'get_isActiveAndEnabled':return +(active(n)&&x.$enabled);
+            case 'get_isActiveAndEnabled':return +(active(n)&&(x.$type==='Light'?n.light.enabled:x.$enabled));
             case 'get_enabled':return +(type==='Renderer'?n.visible:type==='Collider'||x.$type==='Collider2D'?n.shapes[0].enabled:x.$type==='Light'?n.light.enabled:x.$enabled);
             case 'set_enabled':return enabled(type,x,a);
             case 'get_sortingOrder':return type==='Rendering.SortingGroup'?x.order:n.order;
@@ -2593,6 +2640,8 @@ function polyBindings(M,S) {
                 if(generic==='TextMesh')return S.worldText.attach(n);
                 if(generic==='MeshFilter'||generic==='MeshRenderer'||generic==='SkinnedMeshRenderer')return S.meshes.addComponent(n,generic);
                 if(generic==='Video.VideoPlayer'&&S.video)return S.video.add(n);
+                if(S.sounds?.filters?.supports(generic))return S.sounds.filters.attach(n,generic);
+                if(generic==='AudioListener'&&S.sounds?.space)return S.sounds.space.listener(n);
                 if(generic==='AudioSource'&&S.sounds){
                     const c=S.sounds.attach(n);
                     S.sounds.enable(c,S.active(n));
@@ -2626,6 +2675,10 @@ function polyBindings(M,S) {
                 if(generic==='Animator'||generic==='Animation')return S.animation.addAnimator(n,generic==='Animation');
                 if(generic==='XR.Interaction.Toolkit.Locomotion.Comfort.TunnelingVignetteController')return S.comfort.add(n);
                 if(generic==='ParticleSystem')return S.particleApi.addEmitter(n);
+                if(generic==='ConstantForce'){
+                    if(!n.body)call('GameObject','AddComponent',x,[],'Rigidbody');
+                    return S.addConstant(n);
+                }
                 if(generic.endsWith('Effector2D')||generic==='ConstantForce2D'){
                     if(generic==='ConstantForce2D'&&!n.body)call('GameObject','AddComponent',x,[],'Rigidbody2D');
                     return S.physics.planar.fields.attach(n,{type:generic});
@@ -2886,6 +2939,9 @@ function polyBindings(M,S) {
                     }
                     return;
                 }
+                case '.ctor':{const h=S.zero('RaycastHit');if(target?.$ref)S.write(target,h);return h}
+                case 'get_colliderEntityId':return x.collider?S.entityId(x.collider):{$type:'EntityId',$struct:true,[S.doc.entityBits===64?'m_rawData':'m_Data']:0};
+                case 'get_articulationBody':return null;
                 case 'get_colliderInstanceID':return x.collider?identity(x.collider):0;
                 case 'get_lightmapCoord':{
                     if(!x.collider)throw S.exception('RaycastHit has no collider','System.NullReferenceException');

@@ -129,7 +129,7 @@ function polyHarmonics(M,S){
     }
     function sun(){
         const lamp=typeof current.sun==='number'?S.component(S.map[current.sun],'Light'):current.sun;
-        return lamp&&!lamp.$node?.dead?lamp:null;
+        return lamp&&!lamp.$dead&&!lamp.$node?.dead?lamp:null;
     }
     function setting(name,a){
         const key=name.slice(4),k=key==='ambientLight'?'ambientSkyColor':key;

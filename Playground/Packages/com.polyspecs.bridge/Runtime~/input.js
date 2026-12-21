@@ -80,6 +80,7 @@ function polyActions(M,S){
             S.broadcast(deviceChange,[d,6]);
         }
     });
+    const registry=S.doc.inputLibrary?polyInputLibrary(M,S,layouts,paths,inputValues,()=>events,pipeline):null;
     const players=S.doc.players?polyPlayers(M,S,{enable,findMap,call,get users(){return users}}):null;
     const phases=polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players,interactions);
     const touchActions=polyTouchActions(M,S,pipeline,phases,control,read,magnitude);
@@ -223,6 +224,7 @@ function polyActions(M,S){
         if(type==='InputSystem.InputControl`1'||type.startsWith(controlNS))return controlMatches(x,type);
         if(type==='InputSystem.IInputActionCollection'||type==='InputSystem.IInputActionCollection2')
             return x.$type==='InputSystem.InputActionAsset'||x.$type==='InputSystem.InputActionMap';
+        if(type==='InputSystem.Sensor')return !!x.$device&&x.layout!=='Joystick'&&!!events?.sensor(x.layout);
         if(type==='InputSystem.InputDevice')return !!x.$device;
         if(type==='InputSystem.TrackedDevice')return !!x.$device&&['xrhmd','xrcontroller','xrhanddevice','metaaimhand'].includes(x.device);
         if(type==='InputSystem.Pointer')return !!x.$device&&['mouse','touchscreen','pen'].includes(x.device);
@@ -391,7 +393,11 @@ function polyActions(M,S){
     if(parameters)parameters.attach(bindings,pipeline);
     const rebinding=S.doc.rebind?polyRebinding(M,S,hooks,bindings):null;
     if(S.doc.inputEvents)events=polyInputEvents(M,S,{
-        users,
+        users,library:registry,
+        retire(d){
+            for(const cache of [controls,inactive])
+                for(const key of Object.keys(cache))if(cache[key].sourceDevice===d)delete cache[key];
+        },
         control,device,notify:deviceEvent,step,tick,settings,clock:()=>S.time.unscaledTime,frame,paths,allocate:()=>++allocated,
         contacts,hardware,stick:sources.stick,raw:c=>sources.stick(c)?.raw??sources.raw(c,delta,magnitude),
         dirty(d){
@@ -762,6 +768,10 @@ function polyActions(M,S){
         }
     }
     function call(type,name,x,args,generic,target,param){
+        if(registry){
+            const result=registry.call(type,name,x,args,generic,target,param);
+            if(result!==registry.pass)return result;
+        }
         if(name==='ToString'){
             const label=inputText(x,x?.$type||type);
             if(label!==undefined)return label;

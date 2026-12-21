@@ -10,12 +10,17 @@ function polySounds(M,S,mixers){
         (audioMixer.groups||(audioMixer.groups=[])).push(group);
         return group;
     });
-    const maxVoices=32;
+    const space=config.environment?polyAcoustics(M,S,mixers,groups):null;
+    const filters=config.filters?polyAudioFilters(M,S,config.filters,space):null;
+    const channels=space?clamp(config.realVoices||32,1,32):32;
+    const maxVoices=space?clamp(config.virtualVoices||512,channels,512):channels;
     const memory=config.sampleData?polyClipData(S,config):null;
     const analysis=config.analysis?polyAudioAnalysis(S):null;
     let now=0,voiceCount=0,warned=false;
     const defaults={playOnAwake:true,volume:1,mute:false,pitch:1,loop:false,minDistance:1,maxDistance:500,
-        spatialBlend:0,panStereo:0,priority:128,ignoreListenerPause:false,ignoreListenerVolume:false};
+        spatialBlend:0,dopplerLevel:1,velocityUpdateMode:0,spread:0,rolloffMode:0,spatialize:false,
+        spatializePostEffects:false,bypassEffects:false,bypassListenerEffects:false,bypassReverbZones:false,
+        reverbZoneMix:1,panStereo:0,priority:128,ignoreListenerPause:false,ignoreListenerVolume:false};
     function attach(n,raw={}){
         const speakers=n.speakers||(n.speakers=[]);
         const c=S.attach(n,'AudioSource');
@@ -24,7 +29,10 @@ function polySounds(M,S,mixers){
         c.$enabled=raw.enabled!==false;
         c.sound={...defaults,clip:S.decode(raw.clip)||null,outputAudioMixerGroup:S.decode(raw.outputAudioMixerGroup)||null,
             voices:[],main:null,sample:0,playing:false,enabled:false};
-        for(const k of Object.keys(defaults))if(raw[k]!==undefined)c.sound[k]=raw[k];
+        // Velocity mode belongs to the runtime voice. Fresh components and
+        // clones select it on the first audio update after playback starts.
+        for(const k of Object.keys(defaults))if(k!=='velocityUpdateMode'&&raw[k]!==undefined)c.sound[k]=raw[k];
+        if(space)space.load(c.sound,raw);
         if(raw.generator)c.sound.generator=raw.generator.$asset===true?raw.generator:S.decode(raw.generator);
         n.sound=speakers[0].sound;
         return c;
@@ -60,7 +68,8 @@ function polySounds(M,S,mixers){
     function snapshot(n){
         return n.speakers.map(c=>{
             const z=c.sound,raw={enabled:c.$enabled};
-            for(const k of Object.keys(defaults))raw[k]=z[k];
+            for(const k of Object.keys(defaults))if(k!=='velocityUpdateMode')raw[k]=z[k];
+            if(space)space.capture(raw,z);
             if(z.generator)raw.generator=z.generator;
             if(z.clip)raw.clip=z.clip.$downloaded||z.clip.$runtime?z.clip:{$sound:z.clip.id};
             if(z.outputAudioMixerGroup)raw.outputAudioMixerGroup={$group:z.outputAudioMixerGroup.id};
@@ -96,7 +105,7 @@ function polySounds(M,S,mixers){
         if(z.enabled===on)return;
         z.enabled=on;
         if(!on)stop(c);
-        else if(z.playOnAwake&&(z.clip||z.generator)&&!z.main)play(c,z.clip);
+        else if(z.playOnAwake&&(z.clip||z.generator||filters?.generator(c))&&!z.main)play(c,z.clip);
     }
     function detach(c){
         const n=c.$node;
@@ -135,6 +144,7 @@ function polySounds(M,S,mixers){
     }
     function play(c,clip,shot=false,gain=1,delay=0){
         const z=c.sound,generated=!shot&&z.generator;
+        if(!clip&&!shot&&!generated&&filters?.generator(c))clip=filters.silence();
         if(!c.$enabled||!S.active(c.$node)||!generated&&(!clip||clip.$dead||clip.$type!=='AudioClip'||!(clip.samples>0)||!(clip.frequency>0)))return false;
         if(!shot&&z.main)end(c,z.main);
         if(!admit(c))return false;
@@ -160,13 +170,38 @@ function polySounds(M,S,mixers){
         enable(c,true);
         if(!play(c,clip))S.dispose(n);
     }
+    let allocated=false;
+    function allocate(){
+        // Virtual voices retain their sample cursor. Only audible channels
+        // reserve a decoder and Lens speaker. Prefer the most audible voice
+        // within the same priority band, preserving stable order on ties.
+        const candidates=[];
+        for(const c of active){
+            const z=c.sound,gain=level(z);
+            for(const v of z.voices)if(v.started&&!v.paused&&!pause(z))
+                candidates.push({v,priority:z.priority,weight:v.gain*gain});
+        }
+        candidates.sort((a,b)=>a.priority-b.priority||b.weight-a.weight);
+        const picked=new Set(candidates.slice(0,channels).map(row=>row.v));
+        for(const c of active)for(const v of c.sound.voices){
+            const virtual=!!(v.started&&!picked.has(v));
+            if(virtual&&!v.virtual)v.release?.(false);
+            if(!virtual&&v.virtual)v.revision++;
+            v.virtual=virtual;
+        }
+        allocated=voiceCount>channels;
+    }
     function tick(dt){
+        if(space)space.step(dt);
         S.generators?.tick();
         if(!listener.pause)now+=dt;
         for(const c of active){
             const z=c.sound;
             if(!S.active(c.$node)||!c.$enabled){stop(c);continue}
             if(pause(z))continue;
+            if(z.velocityUpdateMode===0&&z.voices.some(v=>v.started&&!v.paused))
+                z.velocityUpdateMode=c.$node.components.Rigidbody?1:2;
+            const pitch=space?space.sample(c,dt).pitch:z.pitch;
             for(let i=z.voices.length-1;i>=0;--i){
                 const v=z.voices[i];
                 if(v.paused)continue;
@@ -179,9 +214,9 @@ function polySounds(M,S,mixers){
                 }
                 start(c,v);
                 const length=v.clip.samples;
-                v.position+=elapsed*v.clip.frequency*z.pitch;
+                v.position+=elapsed*v.clip.frequency*pitch;
                 if(v.position>=length-1e-7||v.position<0){
-                    if(!v.shot&&z.loop){
+                    if(!v.shot&&(z.loop||v.clip.$silence)){
                         v.position=(v.position%length+length)%length;
                         if(length-v.position<1e-7)v.position=0;
                     }else{end(c,v,true);continue}
@@ -190,11 +225,13 @@ function polySounds(M,S,mixers){
             }
             if(z.temporary&&!z.voices.length)S.dispose(c.$node);
         }
+        if(space&&(voiceCount>channels||allocated))allocate();
     }
     function level(z){
         if(z.mute)return 0;
         let value=z.volume*(z.ignoreListenerVolume?1:listener.volume);
         const group=z.outputAudioMixerGroup;
+        if(space)return value*(z.output?.gain??1)*space.route(group);
         if(group)for(const param of group.route)value*=Math.pow(10,group.audioMixer.values[param]/20);
         return value;
     }
@@ -234,6 +271,10 @@ function polySounds(M,S,mixers){
         if(name==='GetOutputData'||name==='GetSpectrumData')
             return analysis.read(type==='AudioListener'?null:x,name==='GetSpectrumData',args);
         if(type==='AudioListener'){
+            if(k==='velocityUpdateMode'){
+                if(name==='get_velocityUpdateMode')return x.velocityUpdateMode;
+                x.velocityUpdateMode=a;return;
+            }
             if(name.startsWith('get_'))return k==='pause'?+listener.pause:listener.volume;
             listener[k]=k==='pause'?!!a:clamp(a);return;
         }
@@ -273,12 +314,23 @@ function polySounds(M,S,mixers){
                 z.generator=null;
                 if(z.main)end(x,z.main);
                 z.clip=a;z.sample=0;return;
-            case 'set_pitch':z.pitch=clamp(a,-3,3);return;
+            case 'set_pitch':z.pitch=a;return;
+            case 'get_isVirtual':return +(z.voices.length>0&&z.voices.every(v=>v.virtual));
+            case 'SetCustomCurve':return space.assign(z,a,b);
+            case 'GetCustomCurve':return space.custom(z,a);
+            case 'set_dopplerLevel':z.dopplerLevel=clamp(a,0,5);return;
+            case 'set_spread':case 'set_reverbZoneMix':return space.reset(z,k,a);
+            case 'GetSpatializerFloat':case 'GetAmbisonicDecoderFloat':
+                S.write(b,0);return 0;
+            case 'SetSpatializerFloat':case 'SetAmbisonicDecoderFloat':return 0;
             case 'set_panStereo':z.panStereo=clamp(a,-1,1);return;
             case 'set_priority':z.priority=clamp(Math.trunc(a),0,256);return;
             case 'set_minDistance':z.minDistance=clamp(a,0,z.maxDistance);return;
-            case 'set_maxDistance':z.maxDistance=Math.max(0,a);z.minDistance=Math.min(z.minDistance,z.maxDistance);return;
-            case 'set_spatialBlend':case 'set_volume':z[k]=clamp(a);return;
+            case 'set_maxDistance':z.maxDistance=Math.max(z.minDistance,a);return;
+            case 'set_spatialBlend':
+                if(space)return space.reset(z,k,a);
+                z.spatialBlend=clamp(a);return;
+            case 'set_volume':z.volume=clamp(a);return;
         }
         if(name.startsWith('get_'))return typeof z[k]==='boolean'?+z[k]:z[k];
         if(name.startsWith('set_')){z[k]=typeof z[k]==='boolean'?!!a:a;return}
@@ -307,7 +359,7 @@ function polySounds(M,S,mixers){
         }
     }
     function close(){for(const c of active)stop(c);S.generators?.close()}
-    return {close,memory,analysis,unload,trim,movie,movieClock,releaseMovie,playing:()=>Array.from(active).some(c=>c.sound.playing&&!pause(c.sound)),clips,groups,attach,snapshot,enable,detach,stop,pause,level,call,tick,releaseClip};
+    return {close,memory,analysis,space,filters,unload,trim,movie,movieClock,releaseMovie,playing:()=>Array.from(active).some(c=>c.sound.playing&&!pause(c.sound)),clips,groups,attach,snapshot,enable,detach,stop,pause,level,call,tick,releaseClip};
 }
 
 // Output reuse never changes the host-independent voice clock or source
@@ -328,7 +380,7 @@ function polyLensSounds(entry,node,state,tracks,visible){
     const manager=state.sounds;
     const channels=entry.channels||(entry.channels=new Map());
     for(const [voice,slot] of channels){
-        if(visible&&!slot.source.$dead&&slot.source.sound.voices.includes(voice))continue;
+        if(visible&&!voice.virtual&&!slot.source.$dead&&slot.source.sound.voices.includes(voice))continue;
         voice.release();
     }
     if(!visible)return;
@@ -347,7 +399,7 @@ function polyLensSounds(entry,node,state,tracks,visible){
         for(const voice of sound.voices){
             const memory=manager.memory?.track(voice.clip);
             const track=memory||(voice.clip.$downloaded?voice.clip.asset:tracks[voice.clip.track]);
-            if(!voice.started||!track)continue;
+            if(!voice.started||voice.virtual||!track)continue;
             const stream=(memory||track.encoded)&&tracks.$stream?.driver;
             if((memory||track.encoded)&&!stream)continue;
             const paused=voice.paused||manager.pause(sound);
@@ -381,21 +433,23 @@ function polyLensSounds(entry,node,state,tracks,visible){
             const a=slot.audio;
             const volume=Math.max(0,Math.min(1,voice.gain*level));
             if(slot.volume!==volume)a.volume=slot.volume=volume;
-            const spatial=sound.spatialBlend>=.5;
+            const output=sound.output;
+            const spatial=output?output.positioned:sound.spatialBlend>=.5;
             if(slot.spatial!==spatial||spatial&&(slot.min!==sound.minDistance||slot.max!==sound.maxDistance)){
                 const sa=a.spatialAudio;
                 sa.enabled=slot.spatial=spatial;
                 if(spatial){
                     slot.min=sound.minDistance;slot.max=sound.maxDistance;
                     sa.positionEffect.enabled=true;
-                    sa.distanceEffect.enabled=true;
+                    // The authored attenuation has already been included in volume.
+                    sa.distanceEffect.enabled=!output;
                     sa.distanceEffect.minDistance=Math.max(.01,slot.min)*state.doc.scale;
                     sa.distanceEffect.maxDistance=Math.max(.01,slot.min,slot.max)*state.doc.scale;
                 }
             }
-            const loop=!voice.shot&&sound.loop;
+            const loop=!voice.shot&&(sound.loop||!!voice.clip.$silence);
             if(stream){
-                const frames=stream.pump(slot.stream,slot,voice,sound,loop,paused);
+                const frames=stream.pump(slot.stream,slot,voice,output||sound,loop,paused,manager.filters);
                 if(frames)manager.analysis?.add(source,slot.stream,frames,volume);
                 continue;
             }

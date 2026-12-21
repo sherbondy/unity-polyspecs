@@ -22,8 +22,9 @@ namespace PolySpecs.Editor
             "UI.Text","UI.Toggle","UI.ToggleGroup","UI.Selectable","UI.Slider","UI.Scrollbar","UI.ScrollRect","UI.InputField","UI.Dropdown",
             "UI.LayoutElement","UI.CanvasScaler","CanvasGroup","UI.Image","UI.RawImage","UI.Button","UI.RectMask2D","UI.Mask","UI.GraphicRaycaster",
             "XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster",
-            "EventSystems.EventSystem","EventSystems.PhysicsRaycaster","EventSystems.Physics2DRaycaster","RectTransform","Renderer","CanvasRenderer","Canvas","MeshFilter","MeshRenderer","SkinnedMeshRenderer","TextMesh","Light","Camera","AudioSource","Video.VideoPlayer","LODGroup","Animator","Animation","InputSystem.PlayerInput","InputSystem.PlayerInputManager","InputSystem.UI.InputSystemUIInputModule","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
-            "PlatformEffector2D","ConstantForce2D","FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
+            "EventSystems.EventSystem","EventSystems.PhysicsRaycaster","EventSystems.Physics2DRaycaster","RectTransform","Renderer","CanvasRenderer","Canvas","MeshFilter","MeshRenderer","SkinnedMeshRenderer","TextMesh","Light","Camera","AudioSource","AudioListener","Video.VideoPlayer","LODGroup","Animator","Animation","InputSystem.PlayerInput","InputSystem.PlayerInputManager","InputSystem.UI.InputSystemUIInputModule","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
+            "AudioChorusFilter","AudioDistortionFilter","AudioEchoFilter","AudioHighPassFilter","AudioLowPassFilter","AudioReverbFilter","AudioReverbZone",
+            "PlatformEffector2D","ConstantForce2D","ConstantForce","FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
             "DistanceJoint2D","FixedJoint2D","FrictionJoint2D","HingeJoint2D","RelativeJoint2D","SliderJoint2D",
             "SpringJoint2D","TargetJoint2D","WheelJoint2D","ParticleSystem","LineRenderer","TrailRenderer",
             "XR.ARFoundation.ARAnchor","XR.ARFoundation.ARAnchorManager","XR.ARFoundation.ARPlaneManager",
@@ -249,7 +250,8 @@ namespace PolySpecs.Editor
                 if(key=="CharacterController")UsesCharacters=true;
                 if(key=="LineRenderer")UsesLines=true;
                 if(key=="TrailRenderer")UsesTrails=UsesLines=true;
-                if(key=="AudioSource")UsesVoices=true;
+                if(AudioFilters.Contains(key))UseFilter();
+                if(key is "AudioSource" or "AudioListener")UsesVoices=true;
                 if(key=="Video.VideoPlayer")UsesVideo=true;
                 if(key=="ReflectionProbe")RequireCubes(true);
                 if(key=="Rendering.Volume")RequireVolumeStack();

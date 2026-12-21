@@ -1,4 +1,4 @@
-.run-lab .run-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:16px 0}
+.run-lab .run-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:16px 0}
 .run-lab .run-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(182px,1fr);gap:19px;align-items:center}
 .run-lab .run-plane{background:#0e1422;border:1px solid #303b52;border-radius:10px;padding:4px 0 12px}
 .run-lab svg{display:block;width:100%;height:auto;overflow:visible}
@@ -30,6 +30,7 @@
 .run-lab .run-slider input{width:100%;margin:0;min-width:0;accent-color:var(--beam);height:36px;cursor:pointer}
 .run-lab .run-explainer{font-size:14px;line-height:1.5;color:#d5deef;margin:0}
 @container (max-width:490px){
+    .run-lab .run-picker{grid-template-columns:repeat(2,minmax(0,1fr))}
     .run-lab .run-grid{grid-template-columns:minmax(0,1fr);gap:14px}
     .run-lab .run-picker button{font-size:12px;line-height:1.25;padding:7px 2px;min-height:42px}
     .run-lab .run-summary{flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}

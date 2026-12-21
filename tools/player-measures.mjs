@@ -7,7 +7,56 @@ import {createHash} from 'node:crypto';
 import {requireComparison} from './simulator-receipt.mjs';
 import {readTrace} from './trace-blocks.mjs';
 
+// The window player projects between local and screen pixel grids.
+// Only these transformed positions use a subpixel bound. Matrices,
+// scalar values, dimensions and all other controls keep their own bounds.
+function windowCoordinate(s,i){
+    if(!s.window)return false;
+    const end=s.phases.findIndex(p=>i<p[1]);
+    const j=i-(end?s.phases[end-1][1]:0)-1; // skip the per-phase counter
+    if(j<0)return false;
+    if(end===10)return j<4||j>=6; // explicit scroll position at 4..5
+    if(end===11)return j>=10;
+    if(end>1)return false;
+    return [0,1,2,3,4,5,8,9].includes(j%20);
+}
 const specs={
+    acoustics:{checks:84,count:666,key:'Rigs',title:'Acoustics',
+        clients:['RoomTrial.cs','RigCapture.cs'],fixture:'Ridge.mixer',
+        phases:[[17,109],[21,114],[30,124],[35,129],[39,134],[43,139],[68,556],[68,557],[73,557],[76,557],[84,666]],
+        digest:'64e991e754b8cb564963289007dc4f11bb7c6bc26197c48b58990b86058b761f'},
+    batchqueries:{checks:262,count:781,key:'Rigs',title:'Batches',
+        clients:['CastTrial.cs','RigCapture.cs'],
+        phases:[[87,386],[204,683],[240,707],[262,781]],
+        digest:'fe27ccb44aca6a9ff142e13e82aaaae6ab2484d939f952b91eff2394e6fdfd19'},
+    devices:{checks:132,count:566,key:'Rigs',title:'Device layouts',
+        clients:['DeviceLayoutTrial.cs','RigCapture.cs'],
+        phases:[[10,6],[19,68],[26,99],[42,136],[46,167],[48,231],[58,257],[60,299],[64,325],[72,354],[75,377],[108,464],[124,551],[129,561],[131,565],[132,566]],
+        digest:'bfb998a839f6f1518011e70971862064fef8c3a3027b1aec76510037c167b124'},
+    filters:{checks:79,count:1069,key:'Rigs',title:'Filters',
+        clients:['FilterTrial.cs','RigCapture.cs'],
+        phases:[[7,58],[8,81],[14,129],[70,997],[71,1059],[74,1068],[76,1068],[79,1069]],
+        digest:'fc0d3097f91a45e1b4189f7d5367a35a1a97e9bb21e95c843eb86a6bd0e48144'},
+    formation:{checks:666,count:3138,key:'Rigs',title:'Formation',
+        clients:['FormationTrial.cs','RigCapture.cs'],
+        phases:[[9,83],[33,188],[57,293],[81,398],[105,503],[129,608],[153,713],[177,818],[201,923],[225,1028],[249,1133],[273,1238],[297,1343],[321,1448],[345,1553],[369,1658],[393,1763],[417,1868],[441,1973],[465,2078],[489,2183],[513,2288],[537,2393],[561,2498],[585,2603],[650,2818],[666,3138]],
+        digest:'f81bb85a3c0f6bf806c02273401e6ab6364f3830b896363d0211ad225ffb025e'},
+    geometry:{checks:296,count:3189,key:'Rigs',title:'Geometry',
+        clients:['GeometryTrial.cs','RigCapture.cs'],
+        phases:[[23,335],[41,642],[60,961],[78,1200],[100,1488],[131,1571],[150,1890],[169,2141],[188,2358],[213,2486],[236,2532],[259,2900],[282,3161],[296,3189]],
+        digest:'06fda42264f21d0ce6b1df20aa489caa4423039b7581be9b25b805a16f2fd060'},
+    savegraph:{checks:299,count:1198,key:'Rigs',title:'Save graph',
+        clients:['SaveTrial.cs','RigCapture.cs'],
+        phases:[[9,13],[27,43],[30,44],[40,61],[53,70],[80,107],[151,232],[221,357],[226,745],[233,1133],[235,1134],[299,1198]],
+        digest:'718a0728d72a4cc86eee2d9c68b3c92a48a29151610a16bc5ca9d808f218ccea'},
+    sheetgui:{checks:61,count:254,key:'Rigs',title:'Panel layout',window:true,
+        clients:['PanelTrial.cs','RigCapture.cs'],
+        phases:[[9,121],[15,182],[18,199],[25,204],[28,207],[32,210],[35,213],[39,218],[43,223],[47,224],[52,239],[57,252],[61,254]],
+        digest:'5c2c788ddedf39f7dd4a190cdf256ed5dcd762d3dfab6b3930e40bcae39e28ef'},
+    valley:{checks:204,count:1167,key:'Rigs',title:'Valley',
+        clients:['ValleyTrial.cs','RigCapture.cs'],
+        phases:[[2,49],[4,86],[6,123],[8,160],[10,197],[12,234],[14,271],[16,308],[18,345],[20,382],[22,419],[24,456],[29,509],[34,562],[39,615],[44,668],[92,1039],[204,1167]],
+        digest:'c8c562dad3b7090f91f5958a5c340623bb16d44425761b4533e7d2642d3adacf'},
     queryarrays:{checks:168,count:564,key:'Cells',title:'Queries',
         clients:['QueryTrial.cs','CellCapture.cs','ContactWitness.cs'],
         phases:[[12,111],[24,222],[37,235],[50,248],[75,334],[78,352],[93,390],[106,393],[112,495],[121,502],[128,509],[135,516],[142,519],[145,528],[152,540],[159,552],[161,555],[163,559],[168,564]],
@@ -30,12 +79,13 @@ const specs={
         clients:['FrameTrial.cs','ClockCapture.cs']}
 };
 const resultLine=({title,checks,count})=>title+' | '+checks+' checks, '+count+' measurements PASS';
-const driver=s=>s.key==='Cells'?'CellTrace.js':s.key==='Selection'?'GrabSelectionTrace.js':s.key==='Skin'?'SkinTrace.js':s.key==='Clock'?'FrameSeriesTrace.js':'TreeTrace.js';
-const exporter=s=>s.key==='Cells'?'CellTrials.cs':s.key==='Selection'?'GrabSelectionTrials.cs':s.title+'Trials.cs';
+const driver=s=>s.key==='Rigs'?'RigTrace.js':s.key==='Cells'?'CellTrace.js':s.key==='Selection'?'GrabSelectionTrace.js':s.key==='Skin'?'SkinTrace.js':s.key==='Clock'?'FrameSeriesTrace.js':'TreeTrace.js';
+const exporter=s=>s.key==='Rigs'?'RigTrials.cs':s.key==='Cells'?'CellTrials.cs':s.key==='Selection'?'GrabSelectionTrials.cs':s.title+'Trials.cs';
 const hash=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
 const read=file=>readFileSync(file,'utf8');
 function sources(s){
     const files=[...s.clients.map(x=>'Runtime/'+x),'Editor/'+exporter(s),'Interop/'+driver(s)];
+    if(s.fixture)files.push('Fixtures/'+s.fixture);
     return Object.fromEntries(files.map(path=>[path,hash('Validation/'+path)]));
 }
 function unpack(encoded,count){
@@ -63,7 +113,7 @@ export function verifySamples(proof){
     assert(proof.usage.entered>0&&proof.usage.entered<=proof.methods);
     assert(proof.usage.reached>0&&proof.usage.reached<=proof.usage.slots);
     const a=unpack(q.reference,count),b=unpack(q.simulator,count);
-    if(s.key==='Cells'){
+    if(s.phases){
         const bytes=Buffer.from(q.reference,'base64');
         const sha=buffer=>createHash('sha256').update(buffer).digest('hex');
         assert.deepEqual(q.phases,s.phases);
@@ -94,7 +144,7 @@ export function verifySamples(proof){
                 orderDifferences++;
                 continue;
             }
-            else assert(error<=1e-5,'Phase '+q.phases.findIndex(p=>p[1]>i)+' sample '+i+' differs by '+error);
+            else assert(error<=(windowCoordinate(s,i)?1e-4:1e-5),'Phase '+q.phases.findIndex(p=>p[1]>i)+' sample '+i+' differs by '+error);
             worst=Math.max(worst,error);
         }
         assert(orderDifferences===0||orderDifferences===4);
@@ -174,7 +224,7 @@ export function verifySamples(proof){
 }
 export function captureSamples(lines,proof,folder){
     const s=specs[proof.label],{key,title,count,checks,clients}=s;
-    if(key==='Cells')return captureCells(lines,proof,folder,s);
+    if(s.phases)return capturePhases(lines,proof,folder,s);
     const dir=resolve(folder,'..'),lab=resolve(dir,'../..');
     assert.match(basename(dir),new RegExp('^'+key+'Case-[a-f0-9]{32}$'));
     const ref=readFileSync(join(dir,key.toLowerCase()+'.values'));
@@ -194,18 +244,19 @@ export function captureSamples(lines,proof,folder){
     verifySamples(proof);
 }
 
-function captureCells(lines,proof,folder,s){
+function capturePhases(lines,proof,folder,s){
     const {label}=proof,{title,count,checks,phases,clients}=s;
     const dir=resolve(folder,'..'),project=resolve(dir,'../../..');
     assert.equal(basename(dir),label);
-    assert.match(basename(resolve(dir,'..')),/^Cells-[a-f0-9]{32}$/);
+    const titleDir=basename(resolve(dir,'..'));
+    assert(titleDir.startsWith(s.key+'-')&&/^[a-zA-Z]+-[a-f0-9]{32}$/.test(titleDir));
     const values=readFileSync(join(dir,'player.values'));
     const offsets=readFileSync(join(dir,'player.phases'));
     assert.equal(values.readInt32LE(),checks);
     assert.equal(values.length,4+count*4);
     assert.equal(offsets.length,phases.length*8);
-    const log=read(join(dir,'../capture.log')).split(/\r?\n/);
-    const marker='Cells | '+[label,phases.length,checks,count].join(' ');
+    const log=read(join(dir,s.window?'../window.log':'../capture.log')).split(/\r?\n/);
+    const marker=s.key+' | '+[label,phases.length,checks,count].join(' ');
     assert.equal(log.filter(l=>l.trim()===marker).length,1,'Unity control failed '+label);
     const stages=lines.filter(l=>l.startsWith(title+' phase '));
     assert.equal(stages.length,phases.length);
@@ -213,10 +264,11 @@ function captureCells(lines,proof,folder,s){
         assert.deepEqual([offsets.readInt32LE(8*i),offsets.readInt32LE(8*i+4)],p);
         assert.equal(stages[i],title+' phase '+i+' '+p.join(' '));
     }
-    const root=join(project,'Assets/BoardValidation');
+    const board=s.key==='Cells',root=join(project,board?'Assets/BoardValidation':'Assets');
     for(const name of clients)assert.equal(hash(join(root,name)),hash('Validation/Runtime/'+name));
-    assert.equal(hash(join(project,'AgentScripts/CellExport.cs')),hash('Validation/Editor/CellTrials.cs'));
-    assert(read(join(folder,'Assets/Bridge.js')).includes(read('Validation/Interop/CellTrace.js').trim()));
+    assert.equal(hash(join(project,'AgentScripts',board?'CellExport.cs':exporter(s))),hash('Validation/Editor/'+exporter(s)));
+    if(s.fixture)assert.equal(hash(join(root,'Resources',s.fixture)),hash('Validation/Fixtures/'+s.fixture));
+    assert(read(join(folder,'Assets/Bridge.js')).includes(read('Validation/Interop/'+driver(s)).trim()));
     const got=readTrace(lines,title,count*4);
     proof.comparison={sources:sources(s),checks,count,phases,player:'StandaloneOSX',
         reference:values.subarray(4).toString('base64'),simulator:got.toString('base64')};

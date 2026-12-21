@@ -82,6 +82,26 @@ Use a reusable power-of-two float array for `GetSpectrumData`. Echo Keys reads 5
 
 **PS369** identifies the measurement point. The runtime samples the 48 kHz output queues before Lens spatial processing. A source tap isolates one emitter. A listener tap measures the mix. The measurements can lead the sound from the glasses. Avoid using the first nonzero bin as a sample-accurate timing signal.
 
+## Change a mix during play
+
+Set up the mixer groups and snapshots in Unity. Assign an `AudioSource` to a group in its **Output** field. To fade to an indoor mix, assign that snapshot to a field and call [TransitionTo](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Audio.AudioMixerSnapshot.TransitionTo.html).
+
+```csharp
+using UnityEngine;
+using UnityEngine.Audio;
+
+public sealed class RoomSound : MonoBehaviour
+{
+    public AudioMixerSnapshot indoors, outdoors;
+    public void EnterRoom() => indoors.TransitionTo(0.25f);
+    public void LeaveRoom() => outdoors.TransitionTo(0.5f);
+}
+```
+
+For a weighted transition, use `AudioMixer.TransitionToSnapshots` with snapshots from one mixer and a matching weight for each. If a volume stays fixed, check whether code called `SetFloat` on an exposed parameter. `ClearFloat` gives control back to the snapshot.
+
+Use audio filter components on a source for low pass, high pass, echo, distortion, chorus and reverb. Enable native libraries. Keep [OnAudioFilterRead](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/MonoBehaviour.OnAudioFilterRead.html) short and avoid allocations. The Lens fills 48 kHz stereo queues on the update thread. Listener processing works per voice, so nonlinear effects and reverb tails can sound different. The [parameter comparison](Performance.md#check-a-unity-api) covers state and control values. Listen on SPECS to judge sound and latency.
+
 ## Keep timing in a silent build
 
 Turn **Include audio clips** off for a silent timing test. Imported clips keep identity, length, rate and channel count. Scripts can seek, wait for completion and advance through a sequence. Imported sample data is unavailable. Check **PS366** if gameplay depends on reading it.
@@ -93,8 +113,8 @@ Turn **Include audio clips** off for a silent timing test. Imported clips keep i
 | Start and seek | `PlayDelayed`, `PlayScheduled`, `time` and `timeSamples` follow an unscaled, frame-based clock. Allow for output buffering. |
 | Pause and stop | `Pause`, `UnPause` and `AudioListener.pause` retain position. `Stop` resets it. Test listener overrides separately. |
 | Pitch and pan | Keep native modules enabled. The bridge resamples audio for pitch changes and applies stereo pan. With native modules disabled PS196 warns that changes affect script state only. |
-| Mix | Source, listener and exposed mixer group volumes affect gain. Mixer DSP effects, filters and snapshot transitions remain outside this path. |
-| Spatial sound | A blend of 0.5 or above enables Lens spatial playback. Verify attenuation and direction on device. Intermediate Unity blends and the final room mix can differ. |
+| Mix | Source and listener volume, mixer routing, gain, pitch and snapshot transitions affect playback. Additional DSP inserts on mixer groups are bypassed (PS152). |
+| Spatial sound | Verify attenuation and direction on device. Spatializer plug-ins and ambisonic decoders cannot run here (PS372). |
 | Concurrent voices | Up to 32. Lower numeric priority wins. An equal-priority one-shot can be retired to make room. |
 
 Use Lens Studio **Simulator** to exercise native audio. Editor **Preview** may use the platform decoder and a different channel mix. Check stereo separation, spatial placement, dropouts and latency on physical SPECS.

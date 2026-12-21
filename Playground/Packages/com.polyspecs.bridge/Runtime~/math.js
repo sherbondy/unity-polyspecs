@@ -453,6 +453,29 @@ function polyMath(native=null,version=0) {
         return qnorm(q(a.x*u+b.x*w,a.y*u+b.y*w,a.z*u+b.z*w,a.w*u+b.w*w));
     }
     const qBits=new Float32Array(1),qInt=new Int32Array(qBits.buffer);
+    function unhalf(n){
+        const sign=n&32768?-1:1,exp=n>>10&31,m=n&1023;
+        if(exp===31){
+            if(!m)return sign*Infinity;
+            qInt[0]=((n&32768)<<16)|0x7fc00000|(m<<13);
+            return qBits[0];
+        }
+        return sign*(exp?(1024+m)*2**(exp-25):m*2**-24);
+    }
+    // Mesh and texture storage use IEEE ties-to-even. Unity's Mathf
+    // scalar conversion instead rounds an exact midpoint away from zero.
+    function half(n,scalarMode=false){
+        qBits[0]=n;
+        const raw=qInt[0]>>>0,sign=raw>>>16&32768,exp=raw>>>23&255,m=raw&8388607;
+        if(exp===255)return sign|31744|(m?(scalarMode?768|(m>>>13):512):0);
+        if(exp>142)return sign|31744;
+        if(exp<102)return sign;
+        const shift=exp<113?126-exp:13;
+        const value=exp<113?m+8388608:m;
+        const out=exp<113?0:(exp-112)<<10;
+        const round=(1<<(shift-1))-(scalarMode?0:1-((value>>shift)&1));
+        return sign|(out+((value+round)>>>shift));
+    }
     function floatHash(f){
         if(Number.isNaN(f))return 0x7f800000;
         if(!f)return 0;
@@ -699,6 +722,8 @@ function polyMath(native=null,version=0) {
     function scalar(name,args) {
         const [a,b,t]=args;
         switch(name) {
+            case 'HalfToFloat':return unhalf(a);
+            case 'FloatToHalf':return half(a,true);
             case 'GammaToLinearSpace':return gammaToLinear(a);
             case 'LinearToGammaSpace':return linearToGamma(a);
             case 'Gamma':return Math.abs(a)>b?a:Math.sign(a)*Math.pow(Math.abs(a)/b,t)*b;
@@ -731,5 +756,5 @@ function polyMath(native=null,version=0) {
             default:return Math[name.toLowerCase()](...(Array.isArray(a)?a:args));
         }
     }
-    return {transformBasis,transformColumn,localMatrix,composeMatrix,transformScale,matrixScale,matrixRotation,orthoNormalize,localRotation,transformProduct,transformPoint,rad,deg,axes,round,single,rotationProduct,rotationBetween,rotation,vectorOps,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,rgbToHsv,floatHash,scalar};
+    return {transformBasis,transformColumn,localMatrix,composeMatrix,transformScale,matrixScale,matrixRotation,orthoNormalize,localRotation,transformProduct,transformPoint,rad,deg,axes,round,single,rotationProduct,rotationBetween,rotation,vectorOps,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,rgbToHsv,floatHash,scalar,half,unhalf};
 }

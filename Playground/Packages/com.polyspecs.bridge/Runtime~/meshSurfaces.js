@@ -136,7 +136,7 @@ function polyMeshSurfaces(M,S,linePair){
         }
         return near;
     }
-    function ray(shape,o,d,max){
+    function ray(shape,o,d,max,faces=null,limit=1){
         const s=shape.surface,m=s.model,cells=m.cells,k=m.indices;
         const pos=local(s,o),dir=div(rotate(s.inv,d),s.w.s);
         // Unity heightfields are half-open at their positive X/Z borders.
@@ -155,6 +155,29 @@ function polyMeshSurfaces(M,S,linePair){
             for(let n=node.start*4;n<(node.start+node.n)*4;n+=4){
                 const hit=intersect(pos,dir,point(m,k[n]),point(m,k[n+1]),point(m,k[n+2]),back,max);
                 if(!hit||hit.distance<=1e-9)continue;
+                if(faces){
+                    // Keep at most the requested number of mesh faces. The
+                    // binary heap's root is the farthest retained hit.
+                    const item={hit,slot:n};
+                    if(faces.length<limit){
+                        let i=faces.length;
+                        while(i&&farther(item,faces[(i-1)>>1])){
+                            faces[i]=faces[(i-1)>>1];i=(i-1)>>1;
+                        }
+                        faces[i]=item;
+                    }else if(farther(faces[0],item)){
+                        let i=0;
+                        while(2*i+1<limit){
+                            let j=i*2+1;
+                            if(j+1<limit&&farther(faces[j+1],faces[j]))j++;
+                            if(!farther(faces[j],item))break;
+                            faces[i]=faces[j];i=j;
+                        }
+                        faces[i]=item;
+                    }
+                    if(faces.length===limit)max=faces[0].hit.distance;
+                    continue;
+                }
                 if(best&&hit.distance>=max-1e-10&&(hit.distance>max+1e-10||k[n+3]>=k[first+3]))continue;
                 max=hit.distance;best=hit;first=n;
             }
@@ -168,23 +191,34 @@ function polyMeshSurfaces(M,S,linePair){
                 max=hit.distance;best=hit;first=index;
             });
         }else if(slab(cell(cells,0),pos,dir,max)<Infinity)visit(0);
-        if(!best)return null;
-        const n=rotate(s.w.q,div(best.normal,s.w.s));
-        best.normal=scale(n,1/len(n));
-        best.triangleIndex=m.convex||m.terrain?-1:k[first+3];
-        const b=best.barycentricCoordinate;
-        if(m.terrain){
-            const p=add(pos,scale(dir,best.distance)),hi=m.extent;
-            best.textureCoord=v2(p.x/hi.x,p.z/hi.z);
-            best.textureCoord2=v2(best.textureCoord.x,best.textureCoord.y);
-            best.barycentricCoordinate=((m.grid?first:k[first+3])&1)||b.x===1?v(b.z,b.x,b.y):v(b.y,b.z,b.x);
-            return best;
+        function farther(a,b){
+            const d=a.hit.distance-b.hit.distance;
+            return d>1e-10||Math.abs(d)<=1e-10&&k[a.slot+3]>k[b.slot+3];
         }
-        if(m.convex){best.barycentricCoordinate=v(1);return best}
-        // Unity reports the cooked face's winding. A mirrored mesh swaps
-        // the final two vertices, including for a later barycentric write.
-        if(s.parity<0)best.barycentricCoordinate=v(b.x,b.z,b.y);
-        return meshHit(s,first,best);
+        if(faces){
+            for(let i=0;i<faces.length;i++)faces[i]=finish(faces[i].hit,faces[i].slot);
+            return null;
+        }
+        if(!best)return null;
+        return finish(best,first);
+        function finish(best,first){
+            const n=rotate(s.w.q,div(best.normal,s.w.s));
+            best.normal=scale(n,1/len(n));
+            best.triangleIndex=m.convex||m.terrain?-1:k[first+3];
+            const b=best.barycentricCoordinate;
+            if(m.terrain){
+                const p=add(pos,scale(dir,best.distance)),hi=m.extent;
+                best.textureCoord=v2(p.x/hi.x,p.z/hi.z);
+                best.textureCoord2=v2(best.textureCoord.x,best.textureCoord.y);
+                best.barycentricCoordinate=((m.grid?first:k[first+3])&1)||b.x===1?v(b.z,b.x,b.y):v(b.y,b.z,b.x);
+                return best;
+            }
+            if(m.convex){best.barycentricCoordinate=v(1);return best}
+            // Unity reports the cooked face's winding. A mirrored mesh swaps
+            // the final two vertices, including for a later barycentric write.
+            if(s.parity<0)best.barycentricCoordinate=v(b.x,b.z,b.y);
+            return meshHit(s,first,best);
+        }
     }
     function meshHit(s,first,hit){
         const m=s.model,k=m.indices;

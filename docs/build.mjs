@@ -278,6 +278,19 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
     ...['http-direct','http-adapter','transfer','localfiles','requests'].map(name=>'simulator/transport-'+name),
     'simulator/accessor',
     'preview-cadence','simulator/queryarrays','simulator/polygonpaths','simulator/tileedits',
+    'simulator/acoustics',
+    'simulator/batchqueries',
+    'simulator/devices',
+    'simulator/filters',
+    'simulator/formation',
+    'simulator/geometry',
+    'simulator/savegraph',
+    'simulator/sheetgui',
+    'simulator/trackednodes',
+    'simulator/valley',
+    'simulator/matchmoves',
+    'simulator/matchglass',
+    'simulator/matchtouch',
     'simulator/patterns','simulator/bricktiles','simulator/tilepalette','simulator/digtiles','simulator/cascade',
     'jobs101',...['stream','seek1','seek2','seek3','seek4'].map(name=>'simulator/'+name),
     'stations.lock','warriors.lock',...['xr-selection','warriors','deformation','station01','station02','station03','station04','station08','station09'].map(name=>'simulator/'+name),
@@ -334,6 +347,7 @@ const browserHelpers=new Map(Object.entries({
     animationEvents:'animationEvents',legacyAnimation:'legacyAnimation',clipEdits:'clipEdits',blendSpaces:'blendSpace',
     numerics:'mathematics',rotations:'rotations',affine:'affine',mathRandom:'mathRandom',numericText:'numericText',numericHashes:'numericHashes',
     managedText:'textOps',scheduling:'scheduling',valueContracts:'valueContracts',sceneRandom:'sceneRandom',
+    physicsCommands:'physicsCommands',meshAssembly:'meshAssembly',inputLibrary:'inputLibrary',
     graphicMeshes:'canvasUpdates',comparisons:'comparisons',deepLinks:'deepLinks',preferences:'preferences',storage:'storage',
     mutableMeshes:'procedural',skinSources:'skinSources',groundFeet:'groundFeet',characters:'characters',
     typography:'typography',worldText:'worldText',values:'values',collections:'collections',curves:'curves',
@@ -345,6 +359,9 @@ function browserRuntime(modules,...scenes){
         const doc=JSON.parse(text);
         for(const [flag,file] of browserHelpers)if(doc[flag]!=null)selected.add(file);
         if(doc.xr?.grabs)selected.add('xrGrabs');
+        if(doc.xr?.devices)selected.add('trackedDevices');
+        if(doc.voices?.environment)selected.add('acoustics');
+        if(doc.voices?.filters)selected.add('audioFilters');
         if(doc.characters||doc.sweeps)selected.add('sweeps');
         if(doc.graphicsFormats||doc.pixels)selected.add('pixelFormat');
         if(doc.types?.$reflection)selected.add('typeInfo');

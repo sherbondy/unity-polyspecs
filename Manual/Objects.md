@@ -239,7 +239,13 @@ public static Progress Award(string saved)
 
 For `{"level":3,"coins":2}`, the returned value has level 3 and 10 coins. A struct passed as an object is boxed. Keep that object and read the result back from it. Passing a struct variable directly would overwrite a temporary copy.
 
-The [JSON test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/ScoreProbe.cs) covers nested records, collections, value types and 64-bit integers. Keep save data within 20 nesting levels and 100,000 elements per array. For cyclic data, store IDs and reconnect them after loading. The in-memory managed reference graph and a JSON save file have different lifetimes.
+The [JSON test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/ScoreProbe.cs) covers nested records, collections, value types and 64-bit integers. Keep inline data within 20 nesting levels and 100,000 elements per array.
+
+### Save shared objects
+
+Mark a polymorphic or shared edge with `[SerializeReference]`. If two waypoints in a route share a destination, both references should still point to one instance after a round trip. For a loop, mark each edge that can close the cycle. Keep the concrete classes in the compiled player. The Lens only resolves known managed types.
+
+The [save test](../Validation/simulator/savegraph.json) round-trips a route with branches, null slots and a cycle. It also calls `FromJsonOverwrite` with only the stage field and checks that the existing graph survives. The managed reference table is local to one JSON root. Use stable application IDs for links between files or scene objects that must survive a restart.
 
 ## Send a named message
 

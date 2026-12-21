@@ -63,11 +63,12 @@ function polySpatial(M,S){
         const flags=running?(tracked(1)?3:0)|(tracked(2)?12:0):0;
         subsystem.updateSuccessFlags=flags;
         processed[1]=processed[2]=null;
-        if(!running&&!lastFlags){if(S.interaction)S.interaction.handEvents(phase,subsystem);return}
+        if(!running&&!lastFlags){if(!phase)S.xrDevices?.sampleAll();if(S.interaction)S.interaction.handEvents(phase,subsystem);return}
         if(running)for(const p of processors.slice()){
             if(p.instance.$dead||p.instance.$node?.dead){processor(false,p.instance);continue}
             if(processors.includes(p))S.run(p.run,[p.instance,subsystem,flags,phase]);
         }
+        if(!phase)S.xrDevices?.sampleAll();
         const changed=flags^lastFlags;
         lastFlags=flags;
         for(const side of [1,2])if(changed&(side===1?3:12))
@@ -436,15 +437,22 @@ function polySpatial(M,S){
             if(name==='get_handedness')return x.side;
             if(name==='get_trackingState'||name==='TryGetPose'){
                 const value=readHand(x.side)?.[x.index];
-                if(name==='get_trackingState')return value?2:0;
+                if(name==='get_trackingState'){
+                    const motion=S.doc.xr?.jointMotion&&S.xrDevices?.jointMotion(x.side,x.index);
+                    return !value?0:2|(motion?.velocity?4:0)|(motion?.angularVelocity?8:0);
+                }
                 // S.write owns the value copy for the caller's out parameter.
                 S.write(a,value||emptyPose());
                 return +!!value;
             }
-            // The provider exposes pose only. Unknown sensor properties follow
-            // XRHandJoint.TryGet* conventions, including the false return value.
+            // Tracking provides no joint radius. Velocity is available only
+            // between two valid poses in the same uninterrupted sequence.
             if(name==='TryGetRadius'){S.write(a,0);return 0}
-            if(name==='TryGetLinearVelocity'||name==='TryGetAngularVelocity'){S.write(a,v());return 0}
+            if(name==='TryGetLinearVelocity'||name==='TryGetAngularVelocity'){
+                const sample=S.xrDevices?.jointMotion(x.side,x.index);
+                const value=name==='TryGetLinearVelocity'?sample?.velocity:sample?.angularVelocity;
+                S.write(a,value||v());return +!!value;
+            }
         }
         throw Error('Unsupported spatial operation '+type+'.'+name);
     }

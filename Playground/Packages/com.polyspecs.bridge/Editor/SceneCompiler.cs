@@ -237,6 +237,8 @@ namespace PolySpecs.Editor
                 for(int j=0;j<32;j++)if(!Physics.GetIgnoreLayerCollision(i,j))allowed3D[i]|=1<<j;
             }
             data["layers"]=layers;
+            if(Standalone)
+                data["tags"]=new JArray(new[]{"Untagged"}.Concat(UnityEditorInternal.InternalEditorUtility.tags).Distinct(StringComparer.Ordinal));
 #if UNITY_6000_7_OR_NEWER
             // Rendering layers, physics layers and XRI interaction layers
             // are independent tables. Defined values are bit masks, not
@@ -414,6 +416,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesBuffers)data["buffers"]=true;
                 if(scripts.UsesMeshBuffers)data["meshBuffers"]=true;
                 if(scripts.UsesMeshData)data["meshData"]=true;
+                if(scripts.UsesMeshAssembly)data["meshAssembly"]=true;
                 if(scripts.UsesTables)data["tables"]=true;
                 if(scripts.UsesBucketViews)data["bucketViews"]=true;
                 if(scripts.UsesBitStorage)data["bitStorage"]=true;
@@ -502,6 +505,7 @@ namespace PolySpecs.Editor
                 if(scripts.NumericHashes.Count>0)data["numericHashes"]=scripts.NumericHashes;
                 if(scripts.UsesQueries2D)data["queries2D"]=true;
                 if(scripts.UsesLocalPhysics)data["scenePhysics"]=true;
+                if(scripts.UsesPhysicsCommands)data["physicsCommands"]=data["sweeps"]=true;
                 if(scripts.UsesShapes2D||program.Contains("\"CustomCollider2D\"")){
                     data["polygons"]=true;
                     data["shapes2D"]=true;
@@ -708,6 +712,12 @@ namespace PolySpecs.Editor
                     data["inputSettings"]=ActionCatalog.Settings();
                 }
                 if((scripts.UsesHands||inputs.hands)&&data["xr"]==null)data["xr"]=new JObject{{"hands",true}};
+                if(scripts.UsesXRDevices){
+                    var tracking=(JObject)data["xr"];
+                    tracking["devices"]=true;
+                    if(scripts.UsesXRHistory)tracking["history"]=true;
+                    if(scripts.UsesJointMotion)tracking["jointMotion"]=true;
+                }
                 if(scripts.UsesTextEvents)data["textEvents"]=true;
                 if(scripts.UsesSoftInput){
                     data["keyboard"]=data["ui"]=true;
@@ -729,7 +739,7 @@ namespace PolySpecs.Editor
                     }
                     if(scripts.UsesCopyBuffer)report.Warn("PS336","GUIUtility.systemCopyBuffer",
                         "The text clipboard is private to this running Lens. Other apps and the system clipboard are inaccessible.");
-                    report.Warn("PS231",scene.name,"OnGUI runs once per frame with portable controls. Pixel layout, event passes, text metrics and skin appearance can differ.");
+                    report.Warn("PS231",scene.name,"OnGUI uses portable layout, input and repaint passes. Text metrics, skin appearance, window overlap and event timing can differ.");
                 }
                 if(scripts.UsesColliderMeshes)CaptureColliderMeshes2D();
                 if(scripts.UsesTerrain||data["terrainData"]!=null)EnableTerrain();
@@ -1089,6 +1099,10 @@ namespace PolySpecs.Editor
                     CapturePanelShader(renderer,n,path);
                     CaptureSpatialShader(renderer,path);
                 }
+                if(renderer.lightmapIndex!=-1)n["lightmapIndex"]=renderer.lightmapIndex;
+                if(renderer.realtimeLightmapIndex!=-1)n["realtimeLightmapIndex"]=renderer.realtimeLightmapIndex;
+                var realtime=renderer.realtimeLightmapScaleOffset;
+                if(realtime!=new Vector4(1,1,0,0))n["realLightmapST"]=new JArray(realtime.x,realtime.y,realtime.z,realtime.w);
                 var atlas=renderer.lightmapScaleOffset;
                 if(atlas!=new Vector4(1,1,0,0))n["lightmapST"]=new JArray(atlas.x,atlas.y,atlas.z,atlas.w);
                 n["visible"]=renderer.enabled;
@@ -1265,6 +1279,8 @@ namespace PolySpecs.Editor
                     {"shadowNearPlane",light.shadowNearPlane},{"shadowBias",light.shadowBias},{"shadowNormalBias",light.shadowNormalBias},
                     {"shadowResolution",(int)light.shadowResolution},{"shadowCustomResolution",light.shadowCustomResolution},
                     {"bounce",light.bounceIntensity},{"temperature",light.colorTemperature},{"useTemperature",light.useColorTemperature}};
+            if(Standalone&&go.TryGetComponent<AudioListener>(out var listener))
+                n["listener"]=new JObject{{"enabled",listener.enabled}};
             if(go.TryGetComponent<AudioSource>(out _))
             {
                 if(live)report.Warn("PS115",path,"Live preview plays audio on the Unity host.");
@@ -1307,11 +1323,14 @@ namespace PolySpecs.Editor
                     continue;
                 }
                 var type=c.GetType();
+                if(Standalone&&c is ArticulationBody)
+                    report.Error("PS375",path,"ArticulationBody requires a reduced-coordinate solver. Use Rigidbody and supported joints in a standalone build.");
                 if(c is Cloth){
                     if(Standalone&&n["cloth"]==null)report.Error("PS358",path,"Cloth needs a valid SkinnedMeshRenderer and a triangulated mesh.");
                     else if(live)report.Warn("PS359",path,"Live preview shows skin poses. Use a standalone Simulator or device build for fabric deformation.");
                     continue;
                 }
+                if(Standalone&&CaptureFilter(c,n))continue;
                 if(Standalone&&NavigationPart(c,n,path))continue;
                 if(c is LODGroup group){
                     if(Standalone)CaptureLevels(group,n,path);
@@ -1456,6 +1475,10 @@ namespace PolySpecs.Editor
                 if(Standalone){
                     scenePhysics.Add((b,go.scene,(JObject)n["body"]));
                     CaptureJoints(n,b,path);
+                    if(go.TryGetComponent<ConstantForce>(out var push))
+                        n["constant3D"]=new JObject{{"enabled",push.enabled},{"force",V(push.force)},
+                            {"relativeForce",V(push.relativeForce)},{"torque",V(push.torque)},
+                            {"relativeTorque",V(push.relativeTorque)}};
                 }
             }
             else if(go.TryGetComponent<Rigidbody2D>(out var b2))
@@ -1587,6 +1610,7 @@ namespace PolySpecs.Editor
             if(Standalone&&o is AvatarMask mask)return AvatarReference(mask);
             if(Standalone&&o is Avatar avatar)return AvatarReference(avatar);
             if(Standalone&&o is RuntimeAnimatorController controller)return ControllerReference(controller,path);
+            if(o is UnityEngine.Audio.AudioMixerSnapshot state&&Standalone)return SnapshotReference(state,path);
             if(o is UnityEngine.Audio.AudioMixer mixer&&Standalone)return Mixer(mixer,path);
             if(o is UnityEngine.Audio.AudioMixerGroup group&&Standalone)return MixerGroup(group,path);
             if(Standalone&&o is UnityEngine.Video.VideoClip film)return MovieToken(film,path);
@@ -1630,6 +1654,7 @@ namespace PolySpecs.Editor
             }
             if(o is UnityEngine.Video.VideoPlayer player)
                 token["$player"]=Array.IndexOf(go.GetComponents<UnityEngine.Video.VideoPlayer>(),player);
+            if(FilterFields.ContainsKey(o.GetType()))token["$filter"]=Array.IndexOf(go.GetComponents<Component>().Where(c=>c&&FilterFields.ContainsKey(c.GetType())).ToArray(),o);
             if(o is AudioSource speaker)token["$source"]=Array.IndexOf(go.GetComponents<AudioSource>(),speaker);
             if(o.GetType()==typeof(UnityEngine.EventSystems.EventTrigger))
                 token["$trigger"]=Array.IndexOf(go.GetComponents(o.GetType()),o);
@@ -1716,7 +1741,8 @@ namespace PolySpecs.Editor
                 scripts.RequireNavMesh();
                 return new JObject{{"$runtimeDefault",TypeKey(value.GetType())}};
             }
-            if(value is RaycastHit||value is RaycastHit2D||value is WheelHit||value is FrameTiming)
+            if(value is RaycastHit||value is RaycastHit2D||value is WheelHit||value is FrameTiming||
+               value.GetType().Namespace=="UnityEngine"&&ScriptCompiler.PhysicsCommand(value.GetType().Name))
                 return new JObject{{"$runtimeDefault",TypeKey(value.GetType())}};
             // Native handles are process-local. Recreate them in Awake or Start.
             if(ScriptCompiler.IsGraphValue(value.GetType()))

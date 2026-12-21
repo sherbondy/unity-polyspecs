@@ -53,8 +53,9 @@ function polyLegacyInput(M,S){
     const direct=distinct(cfg.keys),buttons=[];
     let movement=false;
     const layoutKey=k=>k==='leftctrl'?'ctrl':k==='leftshift'?'shift':k==='leftalt'?'alt':k;
+    const selectKey=keys=>keys.find(k=>k==='mouse0'||stickKeys.has(k))||keys.find(k=>!k.startsWith('joystick'))||keys[0];
     function offer(keys,label){
-        const key=keys.find(k=>k==='mouse0'||stickKeys.has(k))||keys.find(k=>!k.startsWith('joystick'))||keys[0];
+        const key=selectKey(keys);
         if(!key||key==='mouse0')return;
         if(stickKeys.has(key)){movement=true;return}
         const k=layoutKey(key);
@@ -73,6 +74,37 @@ function polyLegacyInput(M,S){
     const simple=direct.length===1&&primary(direct[0])&&!cfg.pointer&&!cfg.axes.length;
     if(!simple)for(const k of direct)offer([k]);
     const profile={movement,keys:buttons,labels};
+    // Inspector-assigned KeyCodes and named binds have no literal at the
+    // call site. Feed actual player polls into the same per-script layout
+    // detector as the Input System, without generating any synthetic input.
+    const literal=new Set(direct),named=new Set(cfg.names);
+    const known=new Set([...Object.values(codes),'alt','ctrl','shift']);
+    function poll(k){
+        if(!k||k==='mouse0'||simple&&k===direct[0])return;
+        if(!known.has(k)&&!/^(?:[!-~]|mouse[1-6]|joystick[1-8]?button(?:[0-9]|1[0-9]))$/.test(k))return;
+        const key=stickKeys.has(k)&&k.length>1?k+'arrow':layoutKey(k);
+        S.panel.observeKey(key);
+    }
+    function axisKeys(group){
+        // Keep alternatives together. An axis bound to both a key and a
+        // gamepad needs only one on-screen control for each direction.
+        if(!group.displayKeys){
+            const keys=[];
+            for(const side of ['positive','negative']){
+                const alternatives=group.rows.flatMap(r=>r[side]);
+                const key=selectKey(alternatives);
+                if(key)keys.push(key);
+            }
+            if(group.analog&&!keys.some(k=>stickKeys.has(k))){
+                for(const row of group.rows)if(row.type===2&&row.joy<=1){
+                    if(row.axis===0)keys.push('a','d');
+                    else if(row.axis===1)keys.push('w','s');
+                }
+            }
+            group.displayKeys=keys;
+        }
+        for(const k of group.displayKeys)poll(k);
+    }
     const held=new Set(),down=new Set(),up=new Set();
     const pendingDown=new Set(),pendingUp=new Set();
     const devices=new Map();
@@ -242,10 +274,12 @@ function polyLegacyInput(M,S){
         if(name==='get_anyKey'||name==='get_anyKeyDown')return +(!resetNow&&(name==='get_anyKey'?held:down).size>0);
         if(name.startsWith('GetKey')||name.startsWith('GetMouseButton')){
             const key=name.startsWith('GetKey')?keyName(a):'mouse'+a;
+            if(S.panel&&S.inputReader&&(!literal.has(key)||stickKeys.has(key)))poll(key);
             return +(!resetNow&&(name.endsWith('Down')?down:name.endsWith('Up')?up:held).has(key));
         }
         const group=axes.get(a);
         if(!group)throw S.exception('Input '+a+' is not configured in the Input Manager.','UnityEngine.UnityException');
+        if(S.panel&&S.inputReader&&!named.has(a))axisKeys(group);
         if(resetNow)return 0;
         if(name==='GetAxis'||name==='GetAxisRaw')return Math.fround(name==='GetAxis'?group.value:group.raw);
         return button(group,name);

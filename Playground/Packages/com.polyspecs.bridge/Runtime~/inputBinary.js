@@ -170,7 +170,8 @@ function polyInputEventData(S,P,state,sys){
         const [start,bit,bits]=block;
         const size=Math.ceil((bits+bit)/8);
         const data=new Uint8Array(size);
-        if(!defaults){
+        if(defaults)data.set(state.defaults(d).subarray(start,start+size));
+        else{
             let current=d.state;
             if(!current){
                 const packet=hardwarePacket(d);

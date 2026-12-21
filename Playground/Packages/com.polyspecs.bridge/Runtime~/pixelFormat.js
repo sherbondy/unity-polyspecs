@@ -1,7 +1,7 @@
 // CPU texture layout, in Unity's bottom-left origin and little-endian
 // element order. Display conversion to RGBA8 happens only on upload.
 function polyPixelFormat(M,S){
-    const {color,clamp}=M;
+    const {color,clamp,half,unhalf}=M;
     const fail=message=>{throw S.exception(message)};
     // Bytes per pixel (or 4 by 4 block), linear/sRGB GraphicsFormat.
     const formats={1:[1,54],2:[2,67],3:[3,7,3],4:[4,8,4],5:[4,88,87],7:[2,69],9:[2,21],
@@ -36,24 +36,6 @@ function polyPixelFormat(M,S){
         }
         return {stride,format:f,bytes:size,levels:levelsInfo,mipmapCount:count,sRGB:!!sRGB,
             graphicsFormat:sRGB&&srgb!==undefined?srgb:linear,float:f>=15&&f<=20||f===22};
-    }
-    function unhalf(n){
-        const sign=n&32768?-1:1,exp=n>>10&31,m=n&1023;
-        if(exp===31)return m?NaN:sign*Infinity;
-        return sign*(exp?(1024+m)*2**(exp-25):m*2**-24);
-    }
-    const scratch=new DataView(new ArrayBuffer(4));
-    function half(n){
-        scratch.setFloat32(0,n,true);
-        const raw=scratch.getUint32(0,true),sign=raw>>>16&32768,exp=raw>>>23&255,m=raw&8388607;
-        if(exp===255)return sign|31744|(m?512:0);
-        if(exp>142)return sign|31744;
-        if(exp<102)return sign;
-        const shift=exp<113?126-exp:13;
-        const value=exp<113?m+8388608:m;
-        const out=exp<113?0:(exp-112)<<10;
-        const round=(1<<(shift-1))-1+((value>>shift)&1);
-        return sign|(out+((value+round)>>>shift));
     }
     const q8=x=>Math.round(Math.fround(clamp(x)*255));
     const q16=x=>Math.round(Math.fround(clamp(x)*65535));

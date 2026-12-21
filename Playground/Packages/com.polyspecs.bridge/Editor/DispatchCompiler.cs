@@ -46,6 +46,8 @@ namespace PolySpecs.Editor
         }
         void CompileContracts()
         {
+            // A DSP callback and a built-in filter share the component list.
+            if(FiltersSound||sceneTypes.Any(t=>AudioFilters.Contains(TypeKey(t))))RequestQuery(typeof(Component));
             var links=new JObject();
             foreach(var query in contracts.OrderBy(TypeKey,StringComparer.Ordinal)){
                 var names=sceneTypes.Where(type=>type!=query&&!receivers.Contains(type)&&query.IsAssignableFrom(type))

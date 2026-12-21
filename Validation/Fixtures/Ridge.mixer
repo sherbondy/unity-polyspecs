@@ -1,0 +1,216 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!241 &24100001
+AudioMixerController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Ridge
+  m_OutputGroup: {fileID: 0}
+  m_MasterGroup: {fileID: 24300001}
+  m_Snapshots:
+  - {fileID: 24500001}
+  - {fileID: 24500002}
+  - {fileID: 24500003}
+  m_StartSnapshot: {fileID: 24500001}
+  m_SuspendThreshold: -80
+  m_EnableSuspend: 1
+  m_UpdateMode: 0
+  m_ExposedParameters:
+  - guid: cafebabe00ccabee1122ff0010000001
+    name: Output
+  - guid: cafebabe00ccabee1122ff0010000012
+    name: Motor
+  - guid: cafebabe00ccabee1122ff0010000024
+    name: Rate
+  - guid: cafebabe00ccabee1122ff0010000034
+    name: Atmosphere
+  m_AudioMixerGroupViews:
+  - guids:
+    - cafebabe00ccabee1122ff0010000000
+    - cafebabe00ccabee1122ff0010000011
+    - cafebabe00ccabee1122ff0010000022
+    - cafebabe00ccabee1122ff0010000033
+    name: Scene
+  m_CurrentViewIndex: 0
+  m_TargetSnapshot: {fileID: 24500001}
+--- !u!243 &24300001
+AudioMixerGroupController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Master
+  m_AudioMixer: {fileID: 24100001}
+  m_GroupID: cafebabe00ccabee1122ff0010000000
+  m_Children:
+  - {fileID: 24300002}
+  - {fileID: 24300004}
+  m_Volume: cafebabe00ccabee1122ff0010000001
+  m_Pitch: cafebabe00ccabee1122ff0010000002
+  m_Send: 00000000000000000000000000000000
+  m_Effects:
+  - {fileID: 24400001}
+  m_UserColorIndex: 0
+  m_Mute: 0
+  m_Solo: 0
+--- !u!244 &24400001
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Attenuation
+  m_EffectID: cafebabe00ccabee1122ff0010000003
+  m_EffectName: Attenuation
+  m_MixLevel: cafebabe00ccabee1122ff0010000004
+  m_Parameters: []
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 0
+  m_Bypass: 0
+--- !u!243 &24300002
+AudioMixerGroupController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Motors
+  m_AudioMixer: {fileID: 24100001}
+  m_GroupID: cafebabe00ccabee1122ff0010000011
+  m_Children:
+  - {fileID: 24300003}
+  m_Volume: cafebabe00ccabee1122ff0010000012
+  m_Pitch: cafebabe00ccabee1122ff0010000013
+  m_Send: 00000000000000000000000000000000
+  m_Effects:
+  - {fileID: 24400002}
+  m_UserColorIndex: 0
+  m_Mute: 0
+  m_Solo: 0
+--- !u!244 &24400002
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Attenuation
+  m_EffectID: cafebabe00ccabee1122ff0010000014
+  m_EffectName: Attenuation
+  m_MixLevel: cafebabe00ccabee1122ff0010000015
+  m_Parameters: []
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 0
+  m_Bypass: 0
+--- !u!243 &24300003
+AudioMixerGroupController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Interior
+  m_AudioMixer: {fileID: 24100001}
+  m_GroupID: cafebabe00ccabee1122ff0010000022
+  m_Children: []
+  m_Volume: cafebabe00ccabee1122ff0010000023
+  m_Pitch: cafebabe00ccabee1122ff0010000024
+  m_Send: 00000000000000000000000000000000
+  m_Effects:
+  - {fileID: 24400003}
+  m_UserColorIndex: 0
+  m_Mute: 0
+  m_Solo: 0
+--- !u!244 &24400003
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Attenuation
+  m_EffectID: cafebabe00ccabee1122ff0010000025
+  m_EffectName: Attenuation
+  m_MixLevel: cafebabe00ccabee1122ff0010000026
+  m_Parameters: []
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 0
+  m_Bypass: 0
+--- !u!243 &24300004
+AudioMixerGroupController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Wind
+  m_AudioMixer: {fileID: 24100001}
+  m_GroupID: cafebabe00ccabee1122ff0010000033
+  m_Children: []
+  m_Volume: cafebabe00ccabee1122ff0010000034
+  m_Pitch: cafebabe00ccabee1122ff0010000035
+  m_Send: 00000000000000000000000000000000
+  m_Effects:
+  - {fileID: 24400004}
+  m_UserColorIndex: 0
+  m_Mute: 0
+  m_Solo: 0
+--- !u!244 &24400004
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Attenuation
+  m_EffectID: cafebabe00ccabee1122ff0010000036
+  m_EffectName: Attenuation
+  m_MixLevel: cafebabe00ccabee1122ff0010000037
+  m_Parameters: []
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 0
+  m_Bypass: 0
+--- !u!245 &24500001
+AudioMixerSnapshotController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Outside
+  m_AudioMixer: {fileID: 24100001}
+  m_SnapshotID: cafebabe00ccabee1122ff0010000005
+  m_FloatValues:
+    cafebabe00ccabee1122ff0010000001: -3
+    cafebabe00ccabee1122ff0010000012: -6
+    cafebabe00ccabee1122ff0010000023: -12
+    cafebabe00ccabee1122ff0010000034: 0
+    cafebabe00ccabee1122ff0010000024: 1
+  m_TransitionOverrides: {}
+--- !u!245 &24500002
+AudioMixerSnapshotController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Cockpit
+  m_AudioMixer: {fileID: 24100001}
+  m_SnapshotID: cafebabe00ccabee1122ff0010000016
+  m_FloatValues:
+    cafebabe00ccabee1122ff0010000001: -1
+    cafebabe00ccabee1122ff0010000012: -2
+    cafebabe00ccabee1122ff0010000023: -3
+    cafebabe00ccabee1122ff0010000034: -20
+    cafebabe00ccabee1122ff0010000024: 1.5
+  m_TransitionOverrides: {}
+--- !u!245 &24500003
+AudioMixerSnapshotController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Muted
+  m_AudioMixer: {fileID: 24100001}
+  m_SnapshotID: cafebabe00ccabee1122ff0010000027
+  m_FloatValues:
+    cafebabe00ccabee1122ff0010000001: -80
+    cafebabe00ccabee1122ff0010000012: -80
+    cafebabe00ccabee1122ff0010000023: -80
+    cafebabe00ccabee1122ff0010000034: -80
+    cafebabe00ccabee1122ff0010000024: 0.5
+  m_TransitionOverrides: {}

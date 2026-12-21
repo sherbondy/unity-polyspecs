@@ -211,6 +211,7 @@ namespace PolySpecs.Editor
 
         static bool BufferElement(Type t)
         {
+            if(t==typeof(RaycastHit)||t.Namespace=="UnityEngine"&&PhysicsCommand(t.Name))return true;
             if(t==typeof(PhysicsShape2D)||t==typeof(ContactPoint2D)||t==typeof(RaycastHit2D))return true;
             if(t.FullName is "UnityEngine.MeshLodRange" or "UnityEngine.Mesh+LodSelectionCurve")return true;
             if(t==typeof(UnityEngine.Rendering.VertexAttributeDescriptor)||t==typeof(UnityEngine.Rendering.SubMeshDescriptor)||
@@ -235,6 +236,16 @@ namespace PolySpecs.Editor
             if(t.IsByRef)t=t.GetElementType();
             var element=t.GetGenericArguments()[0];
             var key=TypeKey(element);
+            if(name=="ScheduleBatch"&&PhysicsCommand(TypeKey(owner))&&owner.Name.EndsWith("Command",StringComparison.Ordinal)){
+                // The job reads from the original view and writes into the caller's
+                // result blocks, including views with nonzero start offsets.
+                var result=owner.Name.StartsWith("Overlap",StringComparison.Ordinal)?"ColliderHit":"RaycastHit";
+                if(p.Position==0&&owner==element||p.Position==1&&key==result){
+                    RequireCommands();
+                    return "R.get("+value+")";
+                }
+                throw new NotSupportedException("Unsupported "+owner.Name+" job buffer "+key);
+            }
             if((owner==typeof(PhysicsShapeGroup2D)&&name=="GetShapeData"||
                 owner==typeof(CustomCollider2D)&&(name=="GetCustomShapes"||name=="SetCustomShapes"||name=="SetCustomShape"))&&
                 (element==typeof(PhysicsShape2D)||element==typeof(Vector2))){

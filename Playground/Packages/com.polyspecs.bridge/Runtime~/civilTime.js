@@ -645,5 +645,5 @@ function polyCivilTime(S){
         }
         return result||badFormat();
     }
-    return {call,constant,format,key,hash};
+    return {call,constant,format,key,hash,utcMillis:x=>unixTime(instant(utc(x),1),ms)};
 }

@@ -16,6 +16,36 @@ A curved ray tests consecutive straight segments. The distance in `RaycastHit.di
 
 The standalone query, pointer, UI hit test and line visual share the sampled path. The [comparison test](https://github.com/sherbondy/unity-polyspecs/blob/main/tests/xr-paths.test.mjs) checks 147 points, six first hits and three misses against Unity. The [Lens Studio trace](../Validation/simulator/rays.json) exercises the exported C# probe. Keep **Sample Frequency** at or below 128 and test fast motion against narrow colliders. A different reference transform or a missing layer mask can move a landing point.
 
+## Read an XR hand
+
+If a game already uses [UnityEngine.XR.InputDevices](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/XR.InputDevices.html), read the head or either hand by node. Check tracking on every frame before using a cached pose.
+
+```csharp
+using UnityEngine;
+using UnityEngine.XR;
+
+public static class TrackedHands
+{
+    public static bool TryRightPosition(Transform trackingOrigin, out Vector3 world)
+    {
+        var device = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+        if (device.isValid &&
+            device.TryGetFeatureValue(CommonUsages.isTracked, out bool tracked) && tracked &&
+            device.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 position))
+        {
+            world = trackingOrigin.TransformPoint(position);
+            return true;
+        }
+        world = default;
+        return false;
+    }
+}
+```
+
+Pass the tracking space transform, typically the camera offset under the XR Origin. The input is in Unity meters. Apply that transform once for world space. For individual joints request `CommonUsages.handData` and read the bones, or use XR Hands. Hide the cursor and release any pending gesture when tracking stops. Query available features before reading a thumbstick, eye data or haptics.
+
+The [device recording](../Validation/simulator/trackednodes.json) moves each hand in and out of view. It compares the XR node, hand data and XR Hands joints on the same frame. The poses are generated in the Simulator. Check the alignment with your own fingers on SPECS.
+
 ## Follow a binding
 
 1. In the Input Actions editor find the action bound to the interactor’s **Select** reader. Check the action type, device usage, binding path and interaction. Make sure the map gets enabled.
@@ -163,6 +193,10 @@ api.setJoystick(2, null)
 ```
 
 `GetJoystickNames` lists connected logical sources and can include **PolySpecs Hand Pad**. `IsJoystickPreconfigured` matches a connected name. These values describe the Lens input sources. They cannot identify a desktop operating system’s driver profiles.
+
+## Test a custom device layout
+
+Register the layout before calling `InputSystem.AddDevice`. If the layout matches a product description, test the device both before and after registering a more specific matcher. Reacquire controls after a layout change. The [layout comparison](../Validation/simulator/devices.json) includes queued values, registration, removal and device replacement. Layouts define how Unity reads data. They cannot provide a native driver for new hardware. Supply events through the input available to the Lens.
 
 ## Adapt an input source
 

@@ -88,7 +88,8 @@ namespace PolySpecs.Editor
             bool attributes=(owner==typeof(Type)||typeof(MemberInfo).IsAssignableFrom(owner)||
                 owner==typeof(Attribute)||owner==typeof(CustomAttributeExtensions))&&
                 (name=="GetCustomAttributes"||name=="GetCustomAttribute"||name=="IsDefined");
-            bool activate=owner==typeof(Activator)&&!method.IsGenericMethod&&name=="CreateInstance";
+            bool control=owner==typeof(UnityEngine.GUIUtility)&&name=="GetStateObject";
+            bool activate=control||owner==typeof(Activator)&&!method.IsGenericMethod&&name=="CreateInstance";
             bool member=owner==typeof(MemberInfo)&&(name=="get_MetadataToken"||
                 name=="get_ReflectedType"||name=="get_MemberType");
             if(owner==typeof(PropertyInfo)||owner==typeof(Type)&&(name=="GetProperties"||name=="GetProperty")){
@@ -104,7 +105,7 @@ namespace PolySpecs.Editor
                 if(args.Length==0||!typeof(MemberInfo).IsAssignableFrom(args[0].ParameterType))
                     throw new NotSupportedException("Attribute lookup requires a type or retained member.");
             }
-            if(activate){
+            if(activate&&!control){
                 var pars=method.GetParameters().Select(p=>p.ParameterType).ToArray();
                 if(pars.Length==0||pars[0]!=typeof(Type)||pars.Length>2||
                     pars.Length==2&&pars[1]!=typeof(bool)&&pars[1]!=typeof(object[]))

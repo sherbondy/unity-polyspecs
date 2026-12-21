@@ -272,9 +272,11 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/projects/#compare-a-game-input" aria-label="Compare Unity and Lens Studio gameplay"'));
+    assert(get('/index.html').includes('href="/projects/#compare-a-game-input" aria-label="Compare Match 3 in Unity and Lens Studio"'));
     const pane=get('/projects/index.html');
     assert(pane.includes('data-run-lab=')&&pane.includes('data-run-plot'));
+    assert(pane.includes('data-run-tab="3" aria-pressed="true">Match 3</button>'));
+    for(const id of ['matchmoves','matchglass','matchtouch'])assert(pane.includes('href="/reports/'+id+'.json"'));
     const elements=get('/elements/index.html');
     assert(elements.includes('data-card-lab=')&&elements.includes('data-card-map'));
     assert(elements.includes('href="/reports/accessor.json"')&&elements.includes('href="/examples/AccessorTrial.cs.txt"'));
@@ -998,6 +1000,8 @@ for(const [type,name,end] of [
     ['TextCore.Text.TextEditingService','Backspace','/TextEditingService.bindings.cs#L28'],
     ['TextCore.Text.TextSelectionService','MoveLeft','/TextSelectionService.bindings.cs#L194'],
     ['TextCore.NativeTextGenerationSettings','SetTextBuffer','/NativeTextGenerationSettings.bindings.cs#L82'],
+    ['GUI+Scope','Dispose','/GUI.cs#L6439'],
+    ['GUI+ClipScope','.ctor','/GUI.cs#L6653'],
     ['UnityException','.ctor','/StackTrace.cs#L62'],
     ['MissingComponentException','.ctor','/StackTrace.cs#L95'],
     ['ParticleSystemJobs.IParticleSystemJobExtensions','ScheduleBatch','/IJobParticleSystem.cs#L924'],

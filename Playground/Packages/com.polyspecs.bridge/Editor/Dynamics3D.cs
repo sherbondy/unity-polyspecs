@@ -139,7 +139,7 @@ namespace PolySpecs.Editor
             // and after SyncTransforms without containing any Rigidbody.
             bool reads=program.Contains("\"Physics\"");
             if(reads)data["sync3D"]=LegacySceneSettings.AutoSync3D;
-            bool precise=spatialScene||scripts.BundleUsesClass(54)||reads&&program.Contains("SyncTransforms")||data["sweeps"]!=null||scripts.Creates("Rigidbody")||program.Contains("\"ComputePenetration\"")||program.Contains("\"Rigidbody\"")||
+            bool precise=spatialScene||scripts.Creates("ConstantForce")||program.Contains("\"ConstantForce\"")||scripts.BundleUsesClass(54)||reads&&program.Contains("SyncTransforms")||data["sweeps"]!=null||scripts.Creates("Rigidbody")||program.Contains("\"ComputePenetration\"")||program.Contains("\"Rigidbody\"")||
                 program.Contains("\"Physics\"")&&(program.Contains("imulationMode")||program.Contains("\"Simulate\"")||program.Contains("\"RebuildBroadphaseRegions\"")||program.Contains("\"GetCurrentIntegrationInfo\""));
             bool joints=joints3D||scripts.CreatesEnding("Joint")||program.Contains("Joint\"")&&
                 (program.Contains("\"Joint\"")||program.Contains("\"HingeJoint\"")||program.Contains("\"FixedJoint\"")||

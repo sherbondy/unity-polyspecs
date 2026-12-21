@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cameras00",
-  "packageSha256": "060752f70aa01f1ef83bc7234039cc66bc620533fccb3d9a9c53036cbdae2fb9",
-  "scriptSha256": "f3a108ed0158a37611d602b2e7947075c092e15bac6cfc06cdd158e2fb5cc345",
-  "packageBytes": 2008134,
+  "packageSha256": "51d85423597c9827a4a31877ebefd51b8e49d27dc3690d6c3fc3b744cb40ae2a",
+  "scriptSha256": "17f2af043e55ac28c38495180b33f845478d101bec13e7c537e261b6bb842854",
+  "packageBytes": 2026358,
   "signatureVerified": true,
   "meshCount": 3,
   "triangles": 78,
@@ -14,7 +14,7 @@
   "nativeBytes": 25064,
   "objects": 17,
   "scripts": 15,
-  "methods": 670,
+  "methods": 691,
   "diagnostics": [
     "PS146",
     "PS180",
@@ -25,21 +25,21 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "2D Fighters ready | 17 objects | 2 meshes | 670 methods | NDK | 11 runtime objects",
+    "2D Fighters ready | 17 objects | 2 meshes | 691 methods | NDK | 11 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 28 objects",
     "Course | 60 frames captured"
   ],
   "usage": {
-    "id": "e58c9a028524993c25203831b4af58d9d0b4ad65c93701633a7aeb049e1a9b37",
-    "slots": 869,
-    "methods": 670,
-    "bits": "v//9/w//8r7/gf//9/83/w+D3S7+///////x/8//rwL4+PnTAUPQ/ff/vwcO9h8SAAng//8HYK+AfwDAS7D793L/iSA5Ad/9P/8H/C8EXjMeZx9//x+gR/8F4Pfzny8AQDcAAAEAAAAAAAAAYO/5/3t2+x9+R1X2v/P8/53jHwAv+p3+9vdC8Ml3GMR9GPiH/n8ne+wBAPw/4H9wwoEB0c+H/x+cBcCJ3//5FbjA0C+A/fjfAf9+nP8AHgAAkAeAAA==",
-    "siteDeclarations": 869,
-    "reached": 501,
-    "emittedMethods": 670,
-    "entered": 376,
-    "enteredPublicDeclarations": 164
+    "id": "04ca7c6769775953b6a77b418549660bc91b2365af6af822690d242dac1a1177",
+    "slots": 918,
+    "methods": 691,
+    "bits": "v//9/w//8r7/gf//9/83/w+D3b74///////H/z//vwrg4+dPBwxBf//9/++Bg/2HBEAC+P//Adgr4B8A8BLs/r3cfyJIzhd89//8H/C/kOG8eJx9/P1/4In06L9A+P/3+e//vy8AgW4AAAIAAAAAAAAAwN7z//fs9j/8jqrc/87z/3eOfwB80e/0t78Xgk++wyDuw8A/9P872WMPAOD/Af+DEw4YEP18+P/BuQFw4vd/fkWGCwz6hcD3x/8O8d+P5z+ABwAA5AEgAA==",
+    "siteDeclarations": 918,
+    "reached": 547,
+    "emittedMethods": 691,
+    "entered": 391,
+    "enteredPublicDeclarations": 179
   },
   "comparison": {
     "sources": {
@@ -208,7 +208,7 @@
             "far": 5000,
             "aspect": 1.33333337,
             "position": {
-              "x": 4.451527118682861,
+              "x": 4.451526641845703,
               "y": 8.09217643737793,
               "z": -8.019753456115723
             },
@@ -248,9 +248,9 @@
             "far": 5000,
             "aspect": 1.33333337,
             "position": {
-              "x": 3.7274112701416016,
+              "x": 3.7274110317230225,
               "y": 8.013952255249023,
-              "z": -8.030954360961914
+              "z": -8.030953407287598
             },
             "rotation": {
               "x": 2.802596928649634e-45,

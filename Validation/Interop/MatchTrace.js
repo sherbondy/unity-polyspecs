@@ -2,6 +2,10 @@
 // Button targets use the exported camera, including the UI camera after a load.
 function polyExtension(){}
 polyExtension.beforeTick=(function(){
+    // The independent player can pause scaled time during mode loads.
+    // The original run keeps the clock moving. Both use the same game,
+    // controls and pass conditions. The observer never reads expected poses.
+    const holdClock=typeof polyHoldLoadClock!=='undefined'&&polyHoldLoadClock;
     let runner,frame=0,done=false,last=null;
     const periods=[];
     function require(condition,why){
@@ -39,9 +43,13 @@ polyExtension.beforeTick=(function(){
             const [x,y,w,h]=eye.$node.projection?.rect||[0,0,1,1];
             const a=x+w*uv.x,b=y+h*uv.y;
             require(a>=0&&a<=1&&b>=0&&b<=1,'outside '+name);
+            let down=false;
             for(const pressed of [false,true,false]){
                 ray(2,(a-.5)*board.width,(b-.5)*board.height,pressed);
-                yield* wait(2);
+                yield;
+                if(pressed)down=true;
+                else if(holdClock&&down&&name.startsWith('play-mode__button-'))s.call('Time','set_timeScale',null,[0]);
+                yield;
             }
             yield* wait(delay);
         }
@@ -61,11 +69,15 @@ polyExtension.beforeTick=(function(){
                 points:values,text,glyphs,paddles,ball:[ball.x,ball.y],won:!!manager.m_IsGameOver,paused:s.time.timeScale===0};
             emit(r);return r;
         }
+        // MatchCapture.Start begins its coroutine on the first Update.
+        // The unpaused historical input includes the boot frame in its wait.
+        if(holdClock)yield;
         yield* wait(114);
         for(const mode of ['a','b','c']){
             yield* click('pong-menu__button-play',4);
             yield* click('play-mode__button-'+mode,12);
             for(let i=0;i<180&&!actors('ScoreManager').length;i++)yield;
+            if(holdClock)s.call('Time','set_timeScale',null,[1]);
             yield* wait(6);
             const enter=sample('start');
             require(enter.points.every(p=>!p)&&!enter.paused&&!enter.won&&s.panel.dual,'start');

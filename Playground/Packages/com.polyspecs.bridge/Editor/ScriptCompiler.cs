@@ -21,7 +21,7 @@ namespace PolySpecs.Editor
         static readonly string[] Hooks = {
             "OnBeforeTransformParentChanged","OnTransformParentChanged","OnTransformChildrenChanged",
             "Awake","OnEnable","Start","FixedUpdate","Update","LateUpdate","OnAnimatorMove","OnAnimatorIK","OnGUI","OnPreCull","OnPreRender","OnWillRenderObject","OnPostRender",
-            "OnRenderImage","OnBecameVisible","OnBecameInvisible","OnDisable","OnDestroy","OnMouseDown","OnMouseUp",
+            "OnAudioFilterRead","OnRenderImage","OnBecameVisible","OnBecameInvisible","OnDisable","OnDestroy","OnMouseDown","OnMouseUp",
             "OnControllerColliderHit","OnTriggerEnter","OnTriggerExit","OnTriggerStay","OnCollisionEnter","OnCollisionExit","OnCollisionStay",
             "OnJointBreak","OnJointBreak2D","OnTriggerEnter2D","OnTriggerExit2D","OnTriggerStay2D","OnCollisionEnter2D","OnCollisionExit2D","OnCollisionStay2D",
             "OnParticleSystemStopped","OnParticleCollision","OnParticleUpdateJobScheduled","OnApplicationPause","OnApplicationFocus","OnApplicationQuit","OnLensTap","OnLensMessage"
@@ -61,6 +61,20 @@ namespace PolySpecs.Editor
         internal bool WantsWireOptions {get;private set;}
         internal bool UsesDownloadScript {get;private set;}
         internal bool SetsCertificateHandler {get;private set;}
+        internal bool UsesPhysicsCommands {get;private set;}
+        internal static bool PhysicsCommand(string type)=>type is
+            "QueryParameters" or
+            "ColliderHit" or
+            "RaycastCommand" or
+            "SpherecastCommand" or
+            "CapsulecastCommand" or
+            "BoxcastCommand" or
+            "OverlapSphereCommand" or
+            "OverlapBoxCommand" or
+            "OverlapCapsuleCommand";
+        void RequireCommands(){
+            UsesBuffers=UsesJobs=UsesScenes=UsesSpatialScene=UsesLocalPhysics=UsesPhysicsCommands=true;
+        }
         internal bool UsesLocalPhysics {get;private set;}
         internal bool UsesSpatialScene {get;private set;}
         internal bool UsesHierarchy {get;private set;}
@@ -79,6 +93,7 @@ namespace PolySpecs.Editor
         internal bool UsesLists {get;private set;}
         internal bool UsesScrollers {get;private set;}
         internal bool UsesVoices {get;private set;}
+        internal bool UsesAudioPlugins {get;private set;}
         internal bool UsesVoiceEffects {get;private set;}
         internal bool PlaysOneShots {get;private set;}
         internal bool AnalyzesAudio {get;private set;}
@@ -106,6 +121,7 @@ namespace PolySpecs.Editor
         internal bool UsesMeshes {get;private set;}
         internal bool UsesMeshBuffers {get;private set;}
         internal bool UsesMeshData {get;private set;}
+        internal bool UsesMeshAssembly {get;private set;}
         internal bool UsesMeshCooking {get;private set;}
         internal bool ReadsColliderMeshes {get;private set;}
         internal bool UsesTerrain {get;private set;}
@@ -132,12 +148,14 @@ namespace PolySpecs.Editor
         internal readonly JObject EventPayloads=new JObject();
         void EventPayload(MethodBase method,string type,string member)
         {
+            if(type=="InputSystem.InputControlExtensions"&&member.StartsWith("CheckStateIsAtDefault",StringComparison.Ordinal)&&
+                method.GetParameters().Length!=1)throw new NotSupportedException("Use a control rather than a native input state pointer.");
             if(type=="InputSystem.InputSystem"&&member=="AddDevice"){
-                if(!method.IsGenericMethod&&TypeKey(method.GetParameters()[0].ParameterType)=="InputSystem.Layouts.InputDeviceDescription")
-                    throw new NotSupportedException("Device matching by native description requires the host's layout registry.");
-                if(method.IsGenericMethod&&TypeKey(method.GetGenericArguments()[0]) is not
+                if(method.IsGenericMethod&&!Compiles(method.GetGenericArguments()[0])&&
+                    !typeof(UnityEngine.InputSystem.Sensor).IsAssignableFrom(method.GetGenericArguments()[0])&&
+                    TypeKey(method.GetGenericArguments()[0]) is not
                     ("InputSystem.Keyboard" or "InputSystem.Gamepad" or "InputSystem.Mouse" or
-                     "InputSystem.Pen" or "InputSystem.Touchscreen" or
+                     "InputSystem.Pen" or "InputSystem.Touchscreen" or "InputSystem.Joystick" or
                      "XR.Hands.XRHandDevice" or "XR.Hands.MetaAimHand" or "InputSystem.XR.XRController" or "InputSystem.XR.XRHMD"))
                     throw new NotSupportedException("No standalone event layout for "+TypeKey(method.GetGenericArguments()[0]));
                 return;
@@ -228,7 +246,9 @@ namespace PolySpecs.Editor
                     "QueueDeltaStateEvent" or "QueueTextEvent" or "QueueConfigChangeEvent" or "Update" or
                     "get_onEvent" or "set_onEvent" or "add_onBeforeUpdate" or "remove_onBeforeUpdate" or
                     "add_onAfterUpdate" or "remove_onAfterUpdate"||
-                type=="InputSystem.InputControlExtensions"&&member.EndsWith("Event",StringComparison.Ordinal)||
+                type=="InputSystem.InputControlExtensions"&&(member.EndsWith("Event",StringComparison.Ordinal)||
+                    member is "CheckStateIsAtDefault" or "CheckStateIsAtDefaultIgnoringNoise" or "ReadDefaultValueAsObject")||
+                type=="InputSystem.InputControl`1"&&member=="ReadDefaultValue"||
                 type is "InputSystem.Pen" or "InputSystem.Pointer" or "InputSystem.Touchscreen" or "InputSystem.Mouse"&&member=="MakeCurrent"||
                 type=="InputSystem.InputDevice"&&member is "get_enabled" or "get_lastUpdateTime" or "get_wasUpdatedThisFrame" or "MakeCurrent"))
                 return;
@@ -292,6 +312,20 @@ namespace PolySpecs.Editor
         internal bool UsesGrid {get;private set;}
         internal bool UsesTiles {get;private set;}
         internal bool UsesFingerShapes {get;private set;}
+        internal bool UsesXRDevices {get;private set;}
+        internal bool UsesXRHistory {get;private set;}
+        internal bool UsesJointMotion {get;private set;}
+        static bool TrackedAPI(string type)=>type is
+            "XR.InputDevice" or
+            "XR.InputDevices" or
+            "XR.InputFeatureUsage" or
+            "XR.InputFeatureUsage`1" or
+            "XR.HapticCapabilities" or
+            "XR.InputTracking" or
+            "XR.XRNodeState" or
+            "XR.Hand" or
+            "XR.Bone";
+        void RequireDevices(){UsesXRDevices=UsesHands=true;}
         internal bool UsesHands {get;private set;}
         internal bool UsesLines {get;private set;}
         internal bool UsesTrails {get;private set;}
@@ -459,6 +493,7 @@ namespace PolySpecs.Editor
                     if(hooks[m.Name]==null){
                         hooks[m.Name]=Id(m);
                         if(m.Name=="OnGUI")UsesIMGUI=true;
+                        if(m.Name=="OnAudioFilterRead"){UseFilter();ReadsSound=true;}
                         if(m.Name=="OnAnimatorMove")UsesAnimator=UsesHumanMotion=true;
                         if(m.Name=="OnAnimatorIK")UsesAnimator=UsesHumanMotion=UsesHumanoidIK=true;
                         if(m.Name=="OnDrawGizmos"||m.Name=="OnDrawGizmosSelected")UsesHost=UsesDrawing=UsesValues=true;
@@ -560,6 +595,12 @@ namespace PolySpecs.Editor
         void EnsureInitializer(Type t)
         {
             t=PlayerType(t);
+            // Built-in vector, rotation and transform constants are loaded
+            // directly by the ldsfld/ldsflda lowering below. Their managed
+            // helpers can run without a second, mutable copy of identity.
+            if(t.TypeInitializer!=null&&NumericData(t)&&MathModule(t)&&
+                t.GetFields(BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic)
+                    .All(f=>f.IsLiteral||f.IsInitOnly&&f.FieldType==t&&(f.Name=="identity"||f.Name=="zero")))return;
             if(t.TypeInitializer!=null && initializers[TypeKey(t)]==null) initializers[TypeKey(t)]=Id(t.TypeInitializer);
         }
         internal string Compile(Action discoverAssets=null)
@@ -702,6 +743,8 @@ namespace PolySpecs.Editor
         }
         void TrackValue(Type t)
         {
+            if(t.Namespace=="UnityEngine"&&PhysicsCommand(t.Name))RequireCommands();
+            if(t.Namespace=="UnityEngine.XR"&&TrackedAPI(TypeKey(t)))RequireDevices();
             if(t.Namespace=="UnityEngine.AI")RequireNavMesh();
             if(t.Namespace=="Unity.Collections"){
                 if(FixedFamily(t))UsesFixedValues=true;
@@ -1194,6 +1237,15 @@ namespace PolySpecs.Editor
                             field.Name is "s_GlobalDefaultButtonPressPoint" or "s_GlobalDefaultButtonReleaseThreshold"){
                             UsesInput=true;
                             Push("R.actions.settings."+(field.Name.EndsWith("PressPoint",StringComparison.Ordinal)?"defaultButtonPressPoint":"buttonReleaseThreshold"));break;
+                        }
+                        if(field.IsStatic&&(op=="ldsfld"||op=="ldsflda")&&TypeKey(field.DeclaringType)=="XR.CommonUsages"){
+                            // Unity's native usage names are case-sensitive and can differ
+                            // from their C# field names. Preserve the installed XR module.
+                            RequireDevices();
+                            var valueType=field.FieldType.GetGenericArguments()[0];
+                            string usageName=(string)field.FieldType.GetProperty("name").GetValue(field.GetValue(null));
+                            string usage="R.xrDevices.usage("+Quote(usageName)+","+Quote(TypeKey(valueType))+")";
+                            Push(op=="ldsflda"?"R.ref(["+usage+"],0)":usage);break;
                         }
                         if(op=="ldsfld"&&field.DeclaringType==typeof(UnityEngine.Display)&&field.Name=="displays"){
                             Push("R.screen.displays");break;
@@ -2002,6 +2054,15 @@ namespace PolySpecs.Editor
                 if(name=="UnloadUnusedAssets")UsesScenes=true;
                 if(name is "InstanceIDsToValidArray" or "EntityIdsToValidArray" or "InstanceIDToObjectList" or "EntityIdsToObjectList")UsesBuffers=true;
             }
+            if(PhysicsCommand(type))RequireCommands();
+            if(TrackedAPI(type)){
+                RequireDevices();
+                if(type=="XR.InputDevice"&&name=="TryGetFeatureValue"&&m.GetParameters().Length==3)
+                    UsesXRHistory=UsesCivilTime=UsesInt64=UsesScheduling=true;
+            }
+            if(type=="XR.Hands.XRHandJoint"&&name is "TryGetLinearVelocity" or "TryGetAngularVelocity"){
+                RequireDevices();UsesJointMotion=true;
+            }
             if(type.StartsWith("PhysicsScene",StringComparison.Ordinal)||name=="get_defaultPhysicsScene"||
                type=="SceneManagement.CreateSceneParameters"||type=="SceneManagement.LoadSceneParameters"){
                 UsesScenes=UsesLocalPhysics=true;
@@ -2055,7 +2116,11 @@ namespace PolySpecs.Editor
                     TypeKey(m.GetParameters()[0].ParameterType)!="Audio.GeneratorInstance")
                     throw new NotSupportedException("Only generator processors can be processed here.");
             }
-            if(type is "AudioSource" or "AudioClip" or "AudioSettings" or "AudioListener" or "Audio.AudioMixerGroup" or "Audio.AudioMixer")UsesVoices=true;
+            if(AudioFilters.Contains(type))UseFilter();
+            if(type is "AudioSource" or "AudioClip" or "AudioSettings" or "AudioListener" or "Audio.AudioMixerGroup" or "Audio.AudioMixer" or "Audio.AudioMixerSnapshot")UsesVoices=true;
+            if(type=="AudioSource"&&name is "GetCustomCurve" or "SetCustomCurve")UsesCurves=true;
+            if(type=="AudioSource"&&name is "GetSpatializerFloat" or "SetSpatializerFloat" or "GetAmbisonicDecoderFloat" or "SetAmbisonicDecoderFloat")
+                UsesAudioPlugins=true;
             if(type=="AudioClip"){
                 if(!generatedClip&&(name is "GetData" or "SetData"))ReadsAudioData=true;
                 if(name=="Create")CreatesAudioClips=true;
@@ -2063,7 +2128,7 @@ namespace PolySpecs.Editor
             if((type=="AudioSource"||type=="AudioListener")&&(name=="GetOutputData"||name=="GetSpectrumData"))
                 UsesVoiceEffects=AnalyzesAudio=true;
             if(type=="AudioSource"&&name=="PlayOneShot")PlaysOneShots=true;
-            if(type=="AudioSource"&&(name=="set_pitch"||name=="set_panStereo"))UsesVoiceEffects=true;
+            if(type=="AudioSource"&&(name is "set_pitch" or "set_panStereo" or "set_dopplerLevel" or "set_spatialBlend" or "SetCustomCurve" or "PlayClipAtPoint"))UsesVoiceEffects=true;
             if(type is "UIElements.Slider" or "UIElements.SliderInt" or "UIElements.BaseSlider`1" or "UIElements.MinMaxSlider"){
                 UsesPanelRanges=true;
                 if(name=="set_showInputField")UsesTextFields=true;
@@ -2165,6 +2230,7 @@ namespace PolySpecs.Editor
                 UsesInputProcessors=true;
                 if(m.IsGenericMethod)InputProcessorType(m.GetGenericArguments()[0]);
             }
+            LayoutCall(m,type,name);
             if(type=="InputSystem.Utilities.PrimitiveValue"){
                 UsesInputValues=UsesInt64=UsesValueContracts=true;
                 if(name=="ToString")UsesNumbers=UsesCivilTime=UsesScheduling=needsDatePatterns=true;
@@ -2235,6 +2301,10 @@ namespace PolySpecs.Editor
             if((type=="InputSystem.InputAction"&&name==".ctor")||type=="InputSystem.InputActionSetupExtensions")UsesHands=true;
             if(type=="PolySpecs.SpatialInput"||type=="PolySpecs.SpecsHands"||type=="PolySpecs.SpecsSurface"||
                type.StartsWith("XR.",StringComparison.Ordinal)&&!ARNamespace(t)&&!type.StartsWith("XR.Interaction.Toolkit.Utilities.Tweenables.",StringComparison.Ordinal)&&!scripts.Contains(t.Assembly)||type=="SubsystemManager")UsesHands=true;
+            // The package's InputDevice hooks have empty base bodies. A
+            // virtual call still dispatches to the retained managed override.
+            if(!ctor&&!dispatch&&(type=="InputSystem.InputDevice"&&name is ".ctor" or "MakeCurrent" or "OnAdded" or "OnRemoved"||
+                type=="InputSystem.InputControl"&&name=="FinishSetup"))return "void 0";
             // The native base callbacks are empty. A managed override may call base.
             if(t==typeof(StateMachineBehaviour)&&name.StartsWith("OnState",StringComparison.Ordinal)&&!dispatch)return "void 0";
             if(!ctor&&name==".ctor"&&(type=="Rendering.Universal.ScriptableRendererFeature"||type=="Rendering.ContextItem"))return "void 0";
@@ -2261,6 +2331,10 @@ namespace PolySpecs.Editor
             if(type=="Unity.Collections.AllocatorManager"&&CollectionsModule(t))return AllocatorCall(m,args);
             if(type=="Unity.Collections.Memory+Unmanaged"&&CollectionsModule(t))return KernelAllocation(m,arguments);
             if(OwnedSubstring(m,args) is string slice)return slice;
+            if(ctor&&MathBody(m)){
+                Observe(t);
+                return "R.make("+Quote(type)+","+Id(m)+","+arguments+",-1)";
+            }
             if(EngineBody(m)&&m.IsStatic)return "R.run("+Id(m)+","+arguments+")";
             if(EngineBody(m))return "R.run("+Id(m)+",["+self+(args.Length>0?","+string.Join(",",args):"")+"])";
             if(Compiles(t)||typeof(MulticastDelegate).IsAssignableFrom(t))
@@ -2414,8 +2488,11 @@ namespace PolySpecs.Editor
                 UsesIMGUI=true;
                 if(type=="Event")UsesKeyEvents=true;
                 if(type=="GUIUtility"&&name.EndsWith("_systemCopyBuffer",StringComparison.Ordinal))UsesCopyBuffer=true;
-                if((type=="GUI"||type=="GUILayout")&&(name=="TextField"||name=="TextArea"))UsesGUIText=true;
-                if(type=="GUI"&&name=="DrawTexture"&&pars.Length>5)throw new NotSupportedException("Use DrawTexture without material borders.");
+                if((type=="GUI"||type=="GUILayout")&&(name=="TextField"||name=="TextArea"||name=="PasswordField"))UsesGUIText=true;
+                if((type=="GUI"||type=="GUILayout")&&
+                    (name=="BeginClip"||name=="BeginGroup"||name=="BeginArea"||name=="BeginScrollView"||name=="Window"||name=="ModalWindow"))
+                    UsesCanvasClipping=true;
+                if(typeof(GUI.Scope).IsAssignableFrom(t))UsesCanvasClipping=true;
             }
             if(type=="Rendering.RenderGraphModule.RenderGraph"&&
                (name=="ImportTexture"&&pars.Length!=1||name=="CreateRendererList"&&
@@ -2517,6 +2594,9 @@ namespace PolySpecs.Editor
                 UsesMeshData=UsesBuffers=UsesValues=UsesMeshBuffers=UsesMeshes=true;
             if(type=="Mesh"&&name is "GetVertexBuffer" or "GetIndexBuffer" or "get_vertexBufferTarget" or "set_vertexBufferTarget" or "get_indexBufferTarget" or "set_indexBufferTarget")
                 UsesCompute=UsesBuffers=UsesValues=UsesMeshBuffers=UsesMeshes=true;
+            if(type=="CombineInstance"||type=="Mesh"&&(name=="CombineMeshes"||name.StartsWith("Optimize",StringComparison.Ordinal)||
+                name.Contains("UVDistributionMetric")))
+                UsesMeshAssembly=UsesValues=UsesMeshBuffers=UsesMeshes=true;
             if(type=="Rendering.VertexAttributeDescriptor"||type=="Rendering.SubMeshDescriptor"||
                type=="Mesh"&&(name.StartsWith("GetVertex",StringComparison.Ordinal)||name.StartsWith("SetVertex",StringComparison.Ordinal)||
                 name is "SetIndexBufferData" or "SetIndexBufferParams" or "SetSubMesh" or "SetSubMeshes" or "GetSubMesh" or "get_vertexBufferCount" or "get_vertexAttributeCount")){
@@ -2572,6 +2652,7 @@ namespace PolySpecs.Editor
             }
             string generic=m.IsGenericMethod?TypeKey(m.GetGenericArguments()[0]):"";
             string typeArgument=AudioProcessorAPI(type)?AudioPlan(m):Quote(generic);
+            if(type=="XR.InputFeatureUsage`1")typeArgument=Quote(TypeKey(t.GetGenericArguments()[0]));
             if(t.Namespace=="System.Linq.Expressions"&&name=="Lambda")
                 typeArgument=LambdaSignature(m);
             if(m.IsGenericMethod&&type=="InputSystem.InputActionRebindingExtensions"&&name is "ApplyParameterOverride" or "GetParameterValue")

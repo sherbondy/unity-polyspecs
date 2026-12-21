@@ -206,7 +206,12 @@ function polyScreenPad(M,S){
            !c||c.device!=='keyboard'||c.sourceDevice||c.physical)return;
         const key=keyFor(c);
         if(!key||key==='anykey'||key.startsWith('imeselected'))return;
+        observeKey(key);
+    }
+    function observeKey(key){
+        if(!key||!S.doc.display||S.doc.pointerOnly||cfg.mode==='PointerOnly')return;
         const source=S.inputReader||null;
+        if(source&&(source.$running===false||source.$retiring||source.$dead))return;
         let seen=readers.get(source);
         if(!seen)readers.set(source,seen=new Set());
         if(seen.size>16||seen.has(key))return;
@@ -302,7 +307,7 @@ function polyScreenPad(M,S){
             if(key.down===frame()||key.up===frame())push(aliases[name]||name,key.down===frame(),flags);
         }
     }
-    return Object.assign(pad,{route,buttonAt,keyFor,assigned,absolute,legacy,tick,groups,observe,forget,transition,keyEvents,modifiers,
+    return Object.assign(pad,{route,buttonAt,keyFor,assigned,absolute,legacy,tick,groups,observe,observeKey,forget,transition,keyEvents,modifiers,
         // The button owns the whole pinch even if it leaves the rail.
         // Losing that capture on a miss can turn re-entry into a fresh tap.
         captured:i=>!!(states[i]?.consumed||states[i]?.suppress),

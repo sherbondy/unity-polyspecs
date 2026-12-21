@@ -4,8 +4,8 @@ import {verifySequence} from '../tools/sequence-evidence.mjs';
 import {esc} from './design.mjs';
 
 const file=path=>JSON.parse(readFileSync('Validation/'+path+'.json','utf8'));
-const names={pitch:'Football',stars:'Adventure',barrage:'Defender',descent:'Lander',merchant:'Roguelike',labyrinth:'Maze',matchroom:'PaddleGameSO'};
-const summary={pitch:'Win 3–0',stars:'Collect three stars',barrage:'Hit three targets',descent:'Land safely',merchant:'Unlock the door',labyrinth:'Finish both mazes',matchroom:'Test three modes'};
+const names={pitch:'Football',stars:'Adventure',barrage:'Defender',descent:'Lander',merchant:'Roguelike',labyrinth:'Maze',matchroom:'PaddleGameSO',matchclock:'PaddleGameSO · loading paused'};
+const summary={pitch:'Win 3–0',stars:'Collect three stars',barrage:'Hit three targets',descent:'Land safely',merchant:'Unlock the door',labyrinth:'Finish both mazes',matchroom:'Test three modes',matchclock:'Compare clocks after loading'};
 function series(items){
     const proof=file('simulator/sequence');
     const result=verifySequence(proof);
@@ -31,7 +31,7 @@ function runs(){
         const result=verifyRun(proof);
         const {microseconds,rows}=proof.comparison;
         const common={id,name:names[id],goal:summary[id],bytes:proof.packageBytes,n:microseconds.length,...result};
-        if(id==='matchroom')return common;
+        if(result.modes)return common;
         const game=games.find(x=>x.label===id);
         const original=file('Fixtures/playthroughs/'+id);
         const steps=result.steps.map((r,i)=>{
@@ -80,11 +80,22 @@ export function gameViewer(){
         <tbody>${table}</tbody></table></div>`;
 }
 export function scoreCard(){
-    const {modes}=runs().find(s=>s.id==='matchroom');
+    const all=runs(),normal=all.find(s=>s.id==='matchroom'),held=all.find(s=>s.id==='matchclock');
     const goals=values=>values.map(pair=>pair.join('–')).join(' · ');
-    const rows=modes.map(m=>`<tr><th scope="row">${m.mode}</th><td>${goals(m.unity)}</td>
-        <td>${goals(m.simulator)}</td><td>${m.unityFrames[0]} / ${m.simulatorFrames[0]}</td></tr>`).join('');
-    return `<div class="table-wrap" tabindex="0"><table><thead><tr><th>Mode</th><th>Unity scores</th><th>Simulator scores</th><th>Ticks to first point</th></tr></thead>
-        <tbody>${rows}</tbody></table></div>
-        <p>Ticks start at resume. Counts show Unity first and the Simulator second, both using a 30 Hz simulation clock.</p>`;
+    const table=run=>{
+        const rows=run.modes.map(m=>`<tr><th scope="row">${m.mode}</th><td>${goals(m.unity)}</td>
+            <td>${goals(m.simulator)}</td><td>${m.unityFrames[0]} / ${m.simulatorFrames[0]}</td></tr>`).join('');
+        return `<div class="table-wrap" tabindex="0"><table><thead><tr><th>Mode</th><th>Unity scores</th><th>Simulator scores</th><th>Ticks to first point</th></tr></thead>
+            <tbody>${rows}</tbody></table></div>`;
+    };
+    const c=held.clock;
+    const divergent=normal.modes.filter((m,i)=>goals(m.unity)!==goals(c.unpausedScores[i])).map(m=>m.mode);
+    const repeat=divergent.length?` A second Unity run also gave a different result in ${divergent.join(', ')}.`:'';
+    return `<p>Ticks count from resume at 30 Hz. Unity appears first, then the Simulator. Loading time counts toward the frame rate in both runs.</p>
+        <h3>Clock running during loading</h3>
+        <p>A different number of physics steps can elapse before the controls move.${repeat} <a href="/reports/matchroom.json">Review the ordinary run</a>.</p>
+        ${table(normal)}
+        <h3>Clock paused during loading</h3>
+        <p>With the same input timing after activation, the Simulator matched ${c.goals} goals and ${c.checkpoints} gameplay checkpoints in each of ${c.players} Unity player runs. The largest position difference along any axis was ${(1000*c.maxMotion).toFixed(3)} mm. <a href="/reports/matchclock.json">Review the controlled run</a>.</p>
+        ${table(held)}`;
 }

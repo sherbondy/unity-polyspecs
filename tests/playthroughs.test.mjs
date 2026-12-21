@@ -10,7 +10,7 @@ const clone=x=>structuredClone(x);
 const replay=(id,q)=>compareRun(id,q.rows,q.microseconds);
 
 test('Each signed hand replay checks outcomes and reports motion separately from elapsed time',()=>{
-    assert.deepEqual([...playthroughs].sort(),['barrage','descent','labyrinth','matchroom','merchant','pitch','stars']);
+    assert.deepEqual([...playthroughs].sort(),['barrage','descent','labyrinth','matchclock','matchroom','merchant','pitch','stars']);
     let count=0;
     const digests=new Set();
     for(const id of playthroughs){
@@ -24,7 +24,7 @@ test('Each signed hand replay checks outcomes and reports motion separately from
         assert.equal(check.fps,Number((q.microseconds.length*1e6/actual).toFixed(6)));
         assert.equal(check.p95Microseconds,q.microseconds.toSorted((a,b)=>a-b)[Math.ceil(.95*q.microseconds.length)-1]);
         assert.equal(check.peakMicroseconds,Math.max(...q.microseconds));
-        if(id==='matchroom')assert.deepEqual(check.modes.map(m=>m.mode),['Classic','Hockey','Foosball']);
+        if(id==='matchroom'||id==='matchclock')assert.deepEqual(check.modes.map(m=>m.mode),['Classic','Hockey','Foosball']);
         else count+=check.steps.length;
     }
     assert.equal(count,73);
@@ -85,4 +85,36 @@ test('Scoring, pause stability, movement, rendered digits, restart and return to
     cut.rows.splice(cut.rows.findIndex(r=>r.stage==='menu')+1);
     cut.microseconds.length=cut.rows.at(-1).frame-5;
     assert.throws(()=>replay('matchroom',cut));
+});
+
+test('The paused loading run matches every player capture, including ticks after restart and score text',()=>{
+    const proof=receipt('matchclock');
+    const {clock,modes}=verifyRun(proof);
+    assert.equal(clock.players,3);
+    assert.equal(clock.checkpoints,26);
+    assert.equal(clock.goals,10);
+    assert.ok(clock.maxMotion<=.001&&clock.maxTime<=.00001);
+    for(const mode of modes){
+        assert.deepEqual(mode.simulator,mode.unity);
+        assert.deepEqual(mode.simulatorFrames,mode.unityFrames);
+        assert.deepEqual(mode.missed,[]);
+    }
+    for(const change of [
+        r=>r.time+=.0001,
+        r=>r.fixedTime-=.0001,
+        r=>r.ball[0]+=.002,
+        r=>r.paddles[0]+=.002,
+        r=>r.frame++,
+        r=>{r.points.reverse();r.text.reverse()}
+    ]){
+        const q=clone(proof.comparison);
+        change(q.rows.find(r=>r.stage==='goal'));
+        assert.throws(()=>replay('matchclock',q),change.toString());
+    }
+    const shorter=clone(proof);
+    shorter.comparison.result.clock.players=1;
+    assert.throws(()=>verifyRun(shorter));
+    const swapped=clone(proof);
+    swapped.comparison.sources['Fixtures/playthroughs/matchclock.json']=receipt('matchroom').comparison.sources['Fixtures/playthroughs/matchroom.json'];
+    assert.throws(()=>verifyRun(swapped));
 });

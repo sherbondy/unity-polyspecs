@@ -358,6 +358,54 @@ function polySkinSources(M,S,api){
         decoded.set(frame,item);
         return item;
     }
+    // The same permutation must be applied to sparse blend deltas, bone
+    // influences, zero-weight padding and any retained fixed-size lanes.
+    function remap(m,used,ids){
+        const src=m.deformation,next={...src};
+        if(src.offset){
+            const offset=new Uint32Array(used.length+1);
+            let count=0;
+            for(const i of used)count+=src.offset[i+1]-src.offset[i];
+            const joints=new Uint16Array(count),weights=new Float32Array(count);
+            for(let i=0;i<used.length;i++){
+                const k=used[i],lo=src.offset[k],hi=src.offset[k+1];
+                joints.set(src.joints.subarray(lo,hi),offset[i]);
+                weights.set(src.weights.subarray(lo,hi),offset[i]);
+                offset[i+1]=offset[i]+hi-lo;
+            }
+            Object.assign(next,{offset,joints,weights});
+        }
+        if(src.fixed){
+            const {size,raw,ids:old}=src.fixed;
+            const take=rows=>{
+                const x=new rows.constructor(size*used.length);
+                for(let i=0;i<used.length;i++)x.set(rows.subarray(size*used[i],size*(used[i]+1)),i*size);
+                return x;
+            };
+            next.fixed={size,raw:take(raw),ids:take(old)};
+        }
+        if(src.padding){
+            next.padding=new Map();
+            for(const [key,n] of src.padding){
+                const i=ids[key>>2];
+                if(i>=0)next.padding.set(i*4+(key&3),n);
+            }
+        }
+        next.shapes=src.shapes.map(shape=>({...shape,frames:shape.frames.map(frame=>{
+            const buf=delta(frame,m.vertexCount),active=[];
+            for(let j=0;j<buf.ids.length;j++)if(ids[buf.ids[j]]>=0)active.push(j);
+            active.sort((a,b)=>ids[buf.ids[a]]-ids[buf.ids[b]]);
+            const names=new Uint32Array(active.length),values=new Float32Array(active.length*9);
+            active.forEach((j,i)=>{
+                names[i]=ids[buf.ids[j]];
+                values.set(buf.values.subarray(j*9,j*9+9),i*9);
+            });
+            const target=[frame[0]];
+            decoded.set(target,{ids:names,values});
+            return target;
+        })}));
+        m.deformation=next;
+    }
     function accumulate(frame,count,dst,factor){
         if(!frame||!factor)return;
         const {ids,values}=delta(frame,count);
@@ -759,5 +807,5 @@ function polySkinSources(M,S,api){
             layout:src.layout?.filter(d=>d[0]<12).map(d=>d.slice()),vertexBytes:null,indexBytes:null});
         dirty(dst,true);
     }
-    return {rows,direct,resize,retain,vertexBuffer,mesh,one,expire,clear,attributes,channel,shared:track,bake,edit,dynamic,change,touched,drawView,changedShape,palette,interleave};
+    return {rows,direct,remap,resize,retain,vertexBuffer,mesh,one,expire,clear,attributes,channel,shared:track,bake,edit,dynamic,change,touched,drawView,changedShape,palette,interleave};
 }

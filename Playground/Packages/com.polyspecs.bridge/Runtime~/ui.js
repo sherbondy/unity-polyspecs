@@ -3,6 +3,32 @@
 function polyUI(M,S){
     const {v,v2,vec,copy,color,dot,rotate,inv,sub,add,scale,clamp,div}=M;
     const graphics=new Set(),rayTargets=new Set(),controls=[],interactors=[],slots=[{},{},{}];
+    function outline(w,h,widths,radii){
+        // Walk the perimeter clockwise in the panel's top-down coordinates.
+        // The inner ellipse is inset independently on each axis. Duplicate
+        // the seam vertices to avoid interpolating adjacent border colors.
+        const sx=Math.min(1,w/(widths[1]+widths[3])),sy=Math.min(1,h/(widths[0]+widths[2]));
+        const [t,r,b,l]=[widths[0]*sy,widths[1]*sx,widths[2]*sy,widths[3]*sx];
+        const outer=[],inner=[],which=[];
+        function corner(k,cx,cy,dx,dy){
+            const radius=radii[k],rx=Math.max(0,radius-dx),ry=Math.max(0,radius-dy);
+            const count=radius?2*Math.max(1,Math.min(24,Math.ceil(Math.sqrt(radius)*.8))):0;
+            for(let j=0;j<=count;j++){
+                const angle=Math.PI*.5*(k-2+(count?j/count:0)),x=Math.cos(angle),y=Math.sin(angle);
+                outer.push([cx*(w-2*radius)+radius+radius*x,cy*(h-2*radius)+radius+radius*y]);
+                inner.push([cx?(w-r-rx)+rx*x:l+rx+rx*x,cy?(h-b-ry)+ry*y:t+ry+ry*y]);
+                which.push(j===count||j>=count*.5?k:(k+3)%4);
+            }
+        }
+        corner(0,0,0,l,t);corner(1,1,0,r,t);corner(2,1,1,r,b);corner(3,0,1,l,b);
+        return {outer,inner,which,t,r,b,l};
+    }
+    function triangle(batch,i,j,k){
+        const a=batch.vertices,s=batch.stride,p=i*s,q=j*s,r=k*s;
+        const cross=(a[q]-a[p])*(a[r+1]-a[p+1])-(a[q+1]-a[p+1])*(a[r]-a[p]);
+        if(cross< -1e-9)batch.indices.push(i,j,k);
+        else if(cross>1e-9)batch.indices.push(i,k,j);
+    }
     function visibility(n,on){
         if(n.components['UI.CanvasScaler'])S.canvasSpace.scaleActive(n,on);
         masks?.mark();
@@ -1353,5 +1379,5 @@ function polyUI(M,S){
         }
         throw Error('Unsupported Canvas API '+type+'.'+name);
     }
-    return {panelPress,text,contact,attach,attachControl,controlType,createControl,hydrate,snapshot,tick,refresh,visibility,pictures,masks,clipping,transition,target,call,dispose,slots,hit,trackedResults,navigation,raycasters,reset:()=>{touchQueue.length=0;touchPositions.clear();slots.forEach(cancel);if(text)text.reset();S.softInput?.reset()},close:()=>{if(text)text.reset(true);S.softInput?.reset()},ray:data=>{lastRay=data}};
+    return {outline,triangle,panelPress,text,contact,attach,attachControl,controlType,createControl,hydrate,snapshot,tick,refresh,visibility,pictures,masks,clipping,transition,target,call,dispose,slots,hit,trackedResults,navigation,raycasters,reset:()=>{touchQueue.length=0;touchPositions.clear();slots.forEach(cancel);if(text)text.reset();S.softInput?.reset()},close:()=>{if(text)text.reset(true);S.softInput?.reset()},ray:data=>{lastRay=data}};
 }

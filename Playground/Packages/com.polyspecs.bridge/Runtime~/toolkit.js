@@ -1282,23 +1282,7 @@ function polyToolkit(M,S){
             if(n.parts[1])n.parts[1].color.a=alpha;
             return;
         }
-        // Walk the perimeter clockwise in the panel's top-down coordinates.
-        // The inner ellipse is inset independently on each axis. Duplicate
-        // the seam vertices to avoid interpolating adjacent border colors.
-        const sx=Math.min(1,w/(widths[1]+widths[3])),sy=Math.min(1,h/(widths[0]+widths[2]));
-        const [t,r,b,l]=[widths[0]*sy,widths[1]*sx,widths[2]*sy,widths[3]*sx];
-        const outer=[],inner=[],which=[];
-        function corner(k,cx,cy,dx,dy){
-            const radius=radii[k],rx=Math.max(0,radius-dx),ry=Math.max(0,radius-dy);
-            const count=radius?2*Math.max(1,Math.min(24,Math.ceil(Math.sqrt(radius)*.8))):0;
-            for(let j=0;j<=count;j++){
-                const angle=Math.PI*.5*(k-2+(count?j/count:0)),x=Math.cos(angle),y=Math.sin(angle);
-                outer.push([cx*(w-2*radius)+radius+radius*x,cy*(h-2*radius)+radius+radius*y]);
-                inner.push([cx?(w-r-rx)+rx*x:l+rx+rx*x,cy?(h-b-ry)+ry*y:t+ry+ry*y]);
-                which.push(j===count||j>=count*.5?k:(k+3)%4);
-            }
-        }
-        corner(0,0,0,l,t);corner(1,1,0,r,t);corner(2,1,1,r,b);corner(3,0,1,l,b);
+        const {outer,inner,which,t,r,b,l}=S.ui.outline(w,h,widths,radii);
         const base={stride:8,vertices:[],indices:[]},edge={stride:12,vertices:[],indices:[]};
         function vertex(batch,p,c){
             const x=p[0]-w*.5,y=h*.5-p[1],data=batch.vertices,i=data.length/batch.stride;
@@ -1307,12 +1291,7 @@ function polyToolkit(M,S){
             if(c)data.push(c[0],c[1],c[2],c[3]);
             return i;
         }
-        function tri(batch,i,j,k){
-            const a=batch.vertices,s=batch.stride,p=i*s,q=j*s,r=k*s;
-            const cross=(a[q]-a[p])*(a[r+1]-a[p+1])-(a[q+1]-a[p+1])*(a[r]-a[p]);
-            if(cross< -1e-9)batch.indices.push(i,j,k);
-            else if(cross>1e-9)batch.indices.push(i,k,j);
-        }
+        const tri=S.ui.triangle;
         if(gradient){
             base.stride=12;
             surfaces.fill({batch:base,vertex,tri},outer,gradient,w,h,shade,tint);

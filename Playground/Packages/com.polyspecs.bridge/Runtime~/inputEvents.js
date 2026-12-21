@@ -2,10 +2,29 @@
 // physical devices. Each added device has a separate state buffer and path.
 function polyInputEvents(M,S,h){
     const P=polyInputPackets(S),paths=h.paths;
-    const state=polyInputState(M,S,P,{...h,block:paths.block,owner:paths.owner});
+    const state=polyInputState(M,S,P,{...h,block:paths.block,profile:paths.profile,owner:paths.owner});
     const pass={},ns='InputSystem.LowLevel.',trace=ns+'InputEventTrace';
     const tracked=['XRHMD','XRHandDevice','XRController','MetaAimHand'];
-    const families=['Keyboard','Mouse','Pen','Gamepad','Touchscreen',...tracked],added=[],removed=new Set(),byName=new Map(),latest=new Map();
+    const sensors={'Accelerometer':'acceleration',
+        'Gyroscope':'angularVelocity',
+        'GravitySensor':'gravity',
+        'AttitudeSensor':'attitude',
+        'LinearAccelerationSensor':'acceleration',
+        'LightSensor':'lightLevel',
+        'MagneticFieldSensor':'magneticField',
+        'PressureSensor':'atmosphericPressure',
+        'ProximitySensor':'distance',
+        'HumiditySensor':'relativeHumidity',
+        'AmbientTemperatureSensor':'ambientTemperature',
+        'StepCounter':'stepCounter',
+        BiasCorrectedGyroscope:'angularVelocity',
+        HingeAngle:'angle',
+        LocationSensor:'latitude longitude altitude horizontalAccuracy verticalAccuracy timestamp',
+        CompassSensor:'magneticHeading trueHeading headingAccuracy rawVector timestamp',
+        DeviceOrientationSensor:'orientation',
+        Joystick:'trigger stick twist hatswitch'};
+    const sensor=k=>Object.prototype.hasOwnProperty.call(sensors,k)?sensors[k]:null;
+    const families=['Keyboard','Mouse','Pen','Gamepad','Touchscreen',...tracked,...Object.keys(sensors).filter(k=>S.doc.inputPaths?.[k]?.[0]?.[12])],added=[],removed=new Set(),byName=new Map(),latest=new Map();
     const listeners={},localQueues=[],hardwareSamples=new Map();
     const codes={StateEvent:'STAT',DeltaStateEvent:'DLTA',TextEvent:'TEXT',DeviceRemoveEvent:'DREM',
         DeviceConfigurationEvent:'DCFG',DeviceResetEvent:'DRST',IMECompositionEvent:'IMES'};
@@ -27,6 +46,7 @@ function polyInputEvents(M,S,h){
     }
     const isPointer=d=>d.device==='pen'||d.device==='touchscreen'||d.device==='mouse';
     function makeCurrent(d){
+        h.library?.hook(d,'MakeCurrent');
         latest.set(d.layout,d);
         if(isPointer(d))latest.set('Pointer',d);
     }
@@ -44,37 +64,62 @@ function polyInputEvents(M,S,h){
         listeners[key]=S.combine(listeners[key],fn,!on);
     }
     function notify(name,...args){if(listeners[name])S.broadcast(listeners[name],args)}
-    function create(layout,name){
+    let revision=0;
+    function create(layout,name,description,previous){
         if(!layout)fail('Missing input device layout','ArgumentNullException');
         const labelType=String(layout).replace(/^(?:InputSystem\.(?:XR\.)?|XR\.Hands\.)/,'').toLowerCase();
-        const kind=families.find(k=>k.toLowerCase()===labelType);
-        const root=kind&&S.doc.inputPaths?.[kind]?.[0];
+        const kind=families.find(k=>k.toLowerCase()===labelType)||h.library?.device(layout);
+        const root=kind&&(h.library?.source(kind)||S.doc.inputPaths?.[kind])?.[0];
         if(tracked.includes(kind)&&!root?.[12])fail('Missing exported XR layout '+layout,'NotSupportedException');
         if(!kind)fail('Cannot create a device for '+layout,'NotSupportedException');
         const existing=new Set(devices().map(d=>d.name.toLowerCase()));
         let label=name||kind,suffix=0;
         while(existing.has(label.toLowerCase()))label=(name||kind)+(++suffix);
-        const id=h.allocate(),slot='local-'+id;
+        // Keep the public ID (and queued event routing) across a layout
+        // replacement. A fresh internal path prevents held controls from
+        // becoming aliases of the next device's controls.
+        const id=previous?previous.deviceId:h.allocate();
+        const slot='local-'+id+(previous?'-v'+(++revision):'');
         // Unity can construct internal FastKeyboard/FastMouse layouts.
         // The same public class must work for both live and replay devices.
-        const type=tracked.includes(kind)?root[7]:'InputSystem.'+kind;
+        const type=tracked.includes(kind)||!families.includes(kind)?root[7]:'InputSystem.'+kind;
         const d={$type:type,$device:true,$local:true,deviceId:id,path:'<'+slot+'>',
-            side:0,layout:kind,device:kind.toLowerCase(),name:label};
+            side:0,layout:kind,device:kind.toLowerCase(),name:label,description};
         byName.set(slot,d);
-        return add(d);
+        try{
+            h.library?.hook(d,'ctor');
+            h.library?.hook(d,'FinishSetup');
+            return add(d,previous);
+        }catch(e){
+            if(!d.added){byName.delete(slot);h.retire?.(d)}
+            throw e;
+        }
     }
-    function add(d){
+    function recreate(d,layout){
+        if(!d.$local||!present(d))return;
+        remove(d);
+        byName.delete(d.path.slice(1,-1));
+        h.retire?.(d);
+        return create(layout,null,d.description,d);
+    }
+    function add(d,previous){
         if(!d)fail('Missing device','ArgumentNullException');
         if(present(d))return d;
         if(!d.$local&&!removed.has(d))fail('Device was not initialized','InvalidOperationException');
         if(d.$local){
-            d.added=true;added.push(d);
+            if(lookup(d.deviceId))fail('Duplicate device ID','InvalidOperationException');
             if(d.device==='touchscreen'){
                 d.contacts=h.contacts().extra(d);screenState(d);
-            }else d.state=new Uint8Array(state.describe(d).stateSizeInBytes);
+            }else{
+                const buffer=new Uint8Array(state.describe(d).stateSizeInBytes);
+                h.library?.init(d,buffer,state.store);
+                d.state=buffer;
+            }
+            d.added=true;added.push(d);
         }
         if(d.device==='touchscreen'&&!d.$local)h.contacts().join();
-        removed.delete(d);d.disabled=false;
+        removed.delete(d);d.disabled=!!previous?.disabled;d.keepEvents=!!previous?.keepEvents;
+        h.library?.hook(d,'OnAdded');
         makeCurrent(d);h.notify(d,0);
         return d;
     }
@@ -89,7 +134,11 @@ function polyInputEvents(M,S,h){
         if(latest.get(d.layout)===d)latest.delete(d.layout);
         if(latest.get('Pointer')===d)latest.delete('Pointer');
         forget(d);hardwareSamples.delete(d);d.state=null;
-        h.dirty(d);h.notify(d,1);
+        h.dirty(d);
+        h.library?.hook(d,'OnRemoved');
+        h.notify(d,1);
+        const next=devices().find(other=>other.$type===d.$type);
+        if(next)makeCurrent(next);
     }
     function checked(d){
         if(!d)fail('Missing device','ArgumentNullException');
@@ -100,6 +149,7 @@ function polyInputEvents(M,S,h){
         checked(d);
         if(d.device==='touchscreen'){cancelContacts(d);h.notify(d,hard?9:8);return}
         const buffer=new Uint8Array(state.describe(d).stateSizeInBytes);
+        h.library?.init(d,buffer,state.store,hard?null:d.state);
         if(!hard&&(d.device==='mouse'||d.device==='pen')&&d.state)buffer.set(d.state.subarray(0,8));
         d.state=buffer;d.processedSticks=0;
         h.dirty(d);h.step();h.notify(d,hard?9:8);
@@ -111,7 +161,7 @@ function polyInputEvents(M,S,h){
         d.disabled=!enabled;d.keepEvents=!enabled&&keep;h.notify(d,enabled?4:5);
     }
     function read(c){
-        if(!families.some(k=>k.toLowerCase()===c.device))return;
+        if(!c.sourceDevice?.$local&&!families.some(k=>k.toLowerCase()===c.device))return;
         const d=c.sourceDevice||paths.owner(c);
         if(!d)return;
         c.eventDriven=!!d.state;
@@ -315,7 +365,7 @@ function polyInputEvents(M,S,h){
                 }
                 return false;
             }
-            if(e.type===P.code('DCFG')){h.notify(d,7);return false}
+            if(e.type===P.code('DCFG')){h.library?.hook(d,'OnConfigurationChanged');h.notify(d,7);return false}
             if(e.type===P.code('DREM')){remove(d);return false}
             if(e.type===P.code('DRST')){reset(d,binary.resetFlag(e.time));return true}
             if(e.time<d.lastInputTime&&!(d.device==='touchscreen'&&state.payload(e)?.format===contactFormat)&&
@@ -498,7 +548,7 @@ function polyInputEvents(M,S,h){
             if(!block||!(flags&8)&&attr&1||!(flags&4)&&attr&6)continue;
             const start=block[0]*8+block[1];
             if(start<offset*8||start+block[2]>(offset+bytes.length)*8)continue;
-            if(flags&1&&!changed(block,bytes,null,offset))continue;
+            if(flags&1&&!changed(block,bytes,state.defaults(d),offset))continue;
             if(flags&2&&!changed(block,bytes,current,offset))continue;
             if(presses&&buttons&&!(attr&8))continue;
             const control=paths.instance(node);
@@ -737,8 +787,41 @@ function polyInputEvents(M,S,h){
         }
         throw Error('Unknown input event operation '+name);
     }
+    function defaultValue(c){
+        if(!c)fail('Missing control','ArgumentNullException');
+        const d=paths.owner(c);
+        if(!d)fail('Missing device','InvalidOperationException');
+        const bytes=state.defaults(d);
+        return state.sample(c,bytes)?.value??state.neutral(c);
+    }
+    function atDefault(c,noisy=false){
+        if(!c)fail('Missing control','ArgumentNullException');
+        const d=paths.owner(c),block=paths.block(c);
+        if(!d||!block)return state.same(h.raw(c),state.neutral(c));
+        let current=d.state;
+        if(!current){
+            const packet=hardwarePacket(d);
+            if(!packet)return state.same(h.raw(c),state.neutral(c));
+            current=state.payload(packet).bytes;
+        }
+        const base=state.defaults(d);
+        if(!noisy)return !changed(block,current,base);
+        const lo=block[0]*8+block[1],end=lo+block[2];
+        for(const {row} of paths.leaves(d)){
+            const b=row[12],pos=b[0]*8+b[1];
+            if(row[9]&1||pos<lo||pos+b[2]>end)continue;
+            if(changed(b,current,base))return false;
+        }
+        return true;
+    }
     function extension(name,args){
         const [a,b,c]=args;
+        if(name==='CheckStateIsAtDefault'||name==='CheckStateIsAtDefaultIgnoringNoise')return +atDefault(a,name.endsWith('Noise'));
+        if(name==='ReadDefaultValueAsObject'){
+            const v=defaultValue(a);
+            return S.boxes.wrap(h.kind(a,v),v);
+        }
+        if(name==='IsActuated'&&a&&paths.block(a)&&atDefault(a))return 0;
         if(name==='EnumerateControls')return controlsInEvent(a,b,c,args[3]);
         if(name==='EnumerateChangedControls')return controlsInEvent(a,2,b,c);
         if(name==='GetFirstButtonPressOrNull'||name==='GetAllButtonPresses'||name==='HasButtonPress')
@@ -759,7 +842,7 @@ function polyInputEvents(M,S,h){
             }
             if(name==='ResetToDefaultStateInEvent'){
                 if(value===undefined)return 0;
-                state.toEvent(a,b.event,zero);return 1;
+                return state.resetInEvent(a,b.event);
             }
             if(name==='ReadValueFromEventAsObject')return value===undefined?null:S.boxes.wrap(h.kind(a,value),value);
             if(c?.$ref){S.write(c,value??zero);return +(value!==undefined)}
@@ -802,6 +885,7 @@ function polyInputEvents(M,S,h){
         switch(name){
             case 'AddDevice':
                 if(a?.$device)return add(a);
+                if(a?.$type==='InputSystem.Layouts.InputDeviceDescription')return create(h.library.match(a,true),null,{...a,$struct:true});
                 return generic?create(generic,a):create(a,b);
             case 'RemoveDevice':remove(a);return;
             case 'ResetDevice':reset(a,!!b);return;
@@ -853,6 +937,7 @@ function polyInputEvents(M,S,h){
             return value;
         }
         if(type==='InputSystem.InputSystem')return system(name,args,generic);
+        if(name==='ReadDefaultValue'&&x)return defaultValue(x);
         if(type==='InputSystem.InputControlExtensions')return extension(name,args);
         if(type==='InputSystem.InputDevice'){
             if(name==='get_enabled')return +(!x.disabled&&present(x));
@@ -860,6 +945,18 @@ function polyInputEvents(M,S,h){
             if(name==='get_wasUpdatedThisFrame')return +(x.lastInputStep===stepCount);
         }
         if(name==='MakeCurrent'&&x?.$device){makeCurrent(x);return}
+        if(type==='InputSystem.Sensor'){
+            if(name==='get_samplingFrequency')fail('A queued sensor has no hardware sample clock','NotSupportedException');
+            if(name==='set_samplingFrequency')return;
+        }
+        if(sensor(type.slice(12))){
+            const label=type.slice(12);
+            if(name==='get_current')return current(label);
+            if(name==='get_'+sensor(label))return paths.call('InputSystem.InputControl','get_Item',x,[sensor(label)]);
+            if(label==='Joystick'&&name==='get_all')return devices().filter(d=>d.layout==='Joystick');
+            if(name.startsWith('get_')&&sensor(label).split(' ').includes(name.slice(4)))
+                return paths.call('InputSystem.InputControl','TryGetChildControl',x,[name.slice(4)]);
+        }
         if(name==='get_current'&&type==='InputSystem.Pointer')return current('Pointer');
         if(name==='get_current'&&families.includes(type.slice(12)))return current(type.slice(12));
         if(type==='InputSystem.Gamepad'&&name==='get_all')return devices().filter(d=>d.device==='gamepad');
@@ -880,5 +977,5 @@ function polyInputEvents(M,S,h){
         return pass;
     }
     const suppressed=c=>!!suppressedDevice&&!!c&&(c.sourceDevice||paths.owner(c))===suppressedDevice;
-    return {capture,suspend,get deferred(){return deferred()},suppressed,get processing(){return processing},get updateCount(){return stepCount},get dispatchTime(){return dispatchTime},call,pass,zero:type=>state.zero(type)||binary.zero(type),iter,dispose,disposable,named,multiple,devices,read,update};
+    return {sensor,create,recreate,remove,capture,suspend,get deferred(){return deferred()},suppressed,get processing(){return processing},get updateCount(){return stepCount},get dispatchTime(){return dispatchTime},call,pass,zero:type=>state.zero(type)||binary.zero(type)||h.library?.zero(type),iter,dispose,disposable,named,multiple,devices,read,update};
 }

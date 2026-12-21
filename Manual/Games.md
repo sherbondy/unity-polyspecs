@@ -73,7 +73,9 @@ Use a separate copy of [Unity’s ScriptableObject demo](https://github.com/Unit
 
 Before judging the graphics, [bake the Visual Effect Graphs](Projects.md#capture-effects) and check text in Unity. The recorded build reports two graphs without a visible frame cache and a static Roboto font that Unity’s Advanced Text Generator could not shape. The score test checks the strings and vertex counts. It cannot certify the glyph shapes or menu styling.
 
-The test checks every one of those transitions. It compares the first goal in Hockey and Foosball and the full winning sequence in Classic. A working score display can still show a different winner or score at a different time. Inspect the [recorded goals and timestamps](../Validation/simulator/matchroom.json) before relying on deterministic playback.
+Compare the [ordinary run](../Validation/simulator/matchroom.json) with the [controlled run](../Validation/simulator/matchclock.json). Both compare the first goal in Hockey and Foosball and the full winning sequence in Classic. The ordinary run keeps game time moving through the menu transition. A faster load can give the ball extra physics steps before the first input. Even two Unity runs can produce different scores.
+
+For repeatable comparisons, pause scaled time when requesting the level and restore it after activation. Let the loading UI use unscaled time. The controlled replay starts its input coroutine on the first Update, matching the Unity player, then applies the same controls and checks the scaled and fixed clocks. It allows 1 mm of position error on each axis and 10 microseconds of clock error. Use the ordinary run to assess behavior without that loading policy.
 
 ## Choose when to read input
 

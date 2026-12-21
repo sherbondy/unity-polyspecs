@@ -106,7 +106,7 @@ namespace PolySpecs.Editor
             method.DeclaringType.Name=="NativeReference`1"&&CollectionsModule(method.DeclaringType)&&
             method.Name is "Equals" or "GetHashCode" or "op_Equality" or "op_Inequality";
         static bool EngineBody(MethodBase method)=>
-            WideMath(method)||LocalizedBody(method)||
+            WideMath(method)||MathBody(method)||LocalizedBody(method)||
             NativeReferenceValue(method)||
             // Let the installed package decide whether an implicit conversion
             // takes a defensive struct copy before constructing a span.
@@ -181,7 +181,7 @@ namespace PolySpecs.Editor
         bool ManagedRecord(Type type)
         {
             if(type.FullName is "UnityEngine.UIElements.AnimationIterationCount" or "UnityEngine.UIElements.StyleUIAnimationClip")return true;
-            if(AudioRecord(type)||IntegerTimeRecord(type)||CollectionImplementation(type)||EngineGuid(type)||ManagedStrings(type))return true;
+            if(MathRecord(type)||AudioRecord(type)||IntegerTimeRecord(type)||CollectionImplementation(type)||EngineGuid(type)||ManagedStrings(type))return true;
             if(type.FullName=="UnityEngine.DelegateAutoCleanup"&&ModuleName(type.Assembly)=="Unity.Scripting")return true;
             if(type.Assembly==typeof(Time).Assembly&&type.IsGenericType&&
                 (type.GetGenericTypeDefinition().FullName=="UnityEngine.Pool.GenericPool`1"||
@@ -364,7 +364,7 @@ namespace PolySpecs.Editor
                                 if (item.operand is string name && item.code=="ldstr") reflectionQueries.Add(name);
                     }
                 }
-                else if (step.operand is Type type && step.code=="ldtoken"){typeLiterals.Add(type);InputProcessorType(type);InputCompositeType(type);InputInteractionType(type);}
+                else if (step.operand is Type type && step.code=="ldtoken"){typeLiterals.Add(type);DeviceLayoutType(type);InputProcessorType(type);InputCompositeType(type);InputInteractionType(type);}
                 else if (step.operand is string s && step.code=="ldstr" && s.Length>0 && s.Length<=1024)
                     literalNames.Add(s.Split(',')[0].Trim());
             }
