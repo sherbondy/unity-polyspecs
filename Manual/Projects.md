@@ -6,6 +6,8 @@ For a project with third-party dependencies, compare the [library and scene resu
 
 For a small project with two hand controls, start with [Football or PaddleGameSO](Games.md).
 
+For a component-based 2D simulation, try [Unity Workshop](PhysicsCore.md#play-workshop). For scripted worlds, [compare the Sandbox examples](PhysicsCore.md#choose-a-test-scene).
+
 ## Compare a game input
 
 Select **Match 3** to follow a round from the first swap to the last move. You can also trace a ball through a tilemap or step through movement and health changes in Unity’s design patterns sample. Compare the same observation in Unity’s macOS player and the SPECS 27 Simulator.
@@ -22,13 +24,13 @@ Select **Match 3** to follow a round from the first swap to the last move. You c
 
 The two automated rounds use Unity’s bot. The hand recording alternates a simulated pinch ray and fingertip drag. Unity’s macOS player checks the same eleven attempted swaps through the game’s own rules. The Lens receives the hand positions through the screen input path. The first swap should leave all ten moves available.
 
-| Round | Moves used | Score | Glass left | Result | Simulator fps | Frame p95 | Slowest frame |
-| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |
-| [Score](../Validation/simulator/matchmoves.json) | 4 | 10,200 | — | win | 27.95 | 40.98 ms | 1034.74 ms |
-| [Glass](../Validation/simulator/matchglass.json) | 9 | 6,000 | 0 | win | 25.69 | 33.03 ms | 1089.20 ms |
-| [Glass with hands](../Validation/simulator/matchtouch.json) | 10 | 5,600 | 10 | loss | 39.26 | 33.01 ms | 587.25 ms |
+| Round | Moves used | Score | Glass left | Result | Simulator fps | Frame p95 | Slowest frame | Over 33.33 ms |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| [Score](../Validation/simulator/matchmoves.json) | 4 | 10,200 | — | win | 31.28 | 35.93 ms | 978.14 ms | 55 / 646 |
+| [Glass](../Validation/simulator/matchglass.json) | 9 | 6,000 | 0 | win | 27.83 | 30.78 ms | 1020.20 ms | 28 / 694 |
+| [Glass with hands](../Validation/simulator/matchtouch.json) | 10 | 5,600 | 10 | loss | 43.50 | 29.80 ms | 508.91 ms | 18 / 925 |
 
-For a hands-on timing check, use **Glass with hands**. In both automated rounds, every pause longer than half a second coincided with a bot move. The bot checks possible swaps across the grid. The slowest frame column keeps those pauses visible even when they affect fewer than 5% of frames.
+Start with **Glass with hands** to test aiming and dragging. The last column counts frames that took longer than the 30 fps budget. Watch the slowest frame as well as the average. A pause during a swap can disrupt play even when the average exceeds 30 fps.
 
 The comparison covers the board, HUD text, visible gem positions, scale and opacity at selected frames. It also checks which effects are active. It does not compare pixels or individual particles. The replay uses a fixed random seed and a 1/32 second game step. Frame times use the Simulator clock with a 60 fps preview limit. Your board can refill differently when you play.
 
@@ -67,11 +69,11 @@ The first table uses a 30 fps preview limit. The Simulator rates include stalls 
 
 | Scene | Lens size | Simulator fps | Frame p95 | Late intervals |
 | --- | ---: | ---: | ---: | ---: |
-| [Brick](../Validation/simulator/bricktiles.json) | 1.34 MB | 28.93 | 40.91 ms | 101 / 216 |
-| [Palette Swap](../Validation/simulator/tilepalette.json) | 1.46 MB | 29.00 | 37.45 ms | 121 / 216 |
-| [Destructible](../Validation/simulator/digtiles.json) | 1.28 MB | 28.06 | 42.03 ms | 96 / 216 |
-| [Animated Tile](../Validation/simulator/cascade.json) | 0.96 MB | 29.02 | 38.43 ms | 99 / 180 |
-| [Design patterns](../Validation/simulator/patterns.json) | 14.17 MB | 29.60 | 38.27 ms | 874 / 2,124 |
+| [Brick](../Validation/simulator/bricktiles.json) | 1.34 MB | 29.05 | 40.27 ms | 104 / 216 |
+| [Palette Swap](../Validation/simulator/tilepalette.json) | 1.47 MB | 29.21 | 37.74 ms | 98 / 216 |
+| [Destructible](../Validation/simulator/digtiles.json) | 1.29 MB | 28.53 | 40.33 ms | 67 / 216 |
+| [Animated Tile](../Validation/simulator/cascade.json) | 0.97 MB | 29.02 | 41.16 ms | 98 / 180 |
+| [Design patterns](../Validation/simulator/patterns.json) | 14.17 MB | 29.63 | 39.09 ms | 771 / 2,124 |
 
 ### Check the preview limit
 
@@ -81,11 +83,11 @@ The [second recording](../Validation/preview-cadence.json) uses the same signed 
 
 | Scene | 60 fps limit | Frame p95 | Late intervals | Slowest frame |
 | --- | ---: | ---: | ---: | ---: |
-| Brick | 56.31 fps | 22.43 ms | 3 / 216 | 131.10 ms |
-| Palette Swap | 57.06 fps | 18.31 ms | 3 / 216 | 121.55 ms |
-| Destructible | 50.69 fps | 22.56 ms | 6 / 216 | 218.61 ms |
-| Animated Tile | 57.35 fps | 19.36 ms | 2 / 180 | 73.15 ms |
-| Design patterns | 52.63 fps | 23.60 ms | 26 / 2,124 | 596.96 ms |
+| Brick | 55.77 fps | 23.39 ms | 3 / 216 | 112.69 ms |
+| Palette Swap | 57.12 fps | 18.34 ms | 3 / 216 | 114.18 ms |
+| Destructible | 49.70 fps | 24.89 ms | 6 / 216 | 229.43 ms |
+| Animated Tile | 57.37 fps | 19.43 ms | 2 / 180 | 79.70 ms |
+| Design patterns | 52.39 fps | 23.82 ms | 36 / 2,124 | 636.86 ms |
 
 ## Prepare a baseline
 
@@ -263,7 +265,7 @@ Unity’s [Prefab Workflows UI Demo](https://github.com/UnityTechnologies/Prefab
 
 | [Carousel recording](../Validation/simulator/carousel.json) | Values compared | Simulator fps | Frame p95 | Late intervals |
 | --- | ---: | ---: | ---: | ---: |
-| 4.81 MB | 702 / 702 | 20.80 | 68.94 ms | 95 / 192 |
+| 4.82 MB | 702 / 702 | 20.83 | 67.69 ms | 94 / 192 |
 
 The [desktop observer](../Validation/Runtime/WheelReference.cs) sends commands to the original action methods. The [Lens observer](../Validation/Interop/Carousel.js) sends key presses through the game’s Update loop. Both advance simulation at a fixed 1/30 second. The table measures actual delivery intervals for 192 updates, including stalls. Each of the 26 samples compares IDs, fingerprints of labels and icons, button color, visibility, emitter state and the carousel’s forward direction. This test checks menu behavior. Check the rendered particles and material appearance separately before using the scene on SPECS.
 

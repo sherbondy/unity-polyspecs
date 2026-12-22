@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "5b127b05a0990b4d0c829d01993a27e65e52f1cbd5eed6c01dac2732a3deb79d",
+  "sourcesSha256": "1da28c387898a95cf7e5f75cc19219f02fab8e38c03ad8c609b4606b515c33bd",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 12724,
-      "matchingNameUnused": 10763
+      "matchingName": 12725,
+      "matchingNameUnused": 10764
     },
     "Unity packages": {
       "methods": 35861,
@@ -31338,6 +31338,11 @@
           1
         ],
         "Transpose": [
+          1,
+          0,
+          0
+        ],
+        "ValidTRS": [
           1,
           0,
           0

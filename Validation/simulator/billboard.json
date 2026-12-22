@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.billboard",
-  "packageSha256": "ab1ee2bf04e95f0fa20ee4c57a4912c00bf035cecff46e2837c23503bb5437a2",
-  "scriptSha256": "2f7a93d9035a8c6f242a021ec3085669c74c3119b7ec8cce877d7425043f57c2",
-  "packageBytes": 1411291,
+  "packageSha256": "e475d8582656f119e2c7892d999fae722dabcf44a10504ca4cd2c264e237f661",
+  "scriptSha256": "3fd0003e36dceb94035a681ef03717fed4e81778f1756b19985a3464261a057c",
+  "packageBytes": 1420768,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -28,7 +28,7 @@
     "Billboard | 36 checks, 540 measurements PASS"
   ],
   "usage": {
-    "id": "4774017a7d4d6bd46b389e0d59a2e488ce74e0fa99b3e192ddb31e9548314b0a",
+    "id": "54907d2971bf7863d9da4cd50c0792501ed9c49b9cf7c7463e1290d8f6758df9",
     "slots": 98,
     "methods": 16,
     "bits": "////////5//////H/P0D",

@@ -168,6 +168,41 @@ function polyTasks(S){
         if(ms>0){t.due=now()+ms/1000;t.timeoutValue=0;timer.add(t)}
         return t;
     }
+    // Lazy<T> is evaluated synchronously on the VM thread. PublicationOnly
+    // accepts the first result (including a recursive publication) and
+    // retries failures. The other modes cache factory exceptions, but
+    // construction through the parameterless activator remains retryable.
+    function makeLazy(form,mode,input){
+        if(form==='factory'&&input==null)fail('valueFactory',nil);
+        if(!Number.isInteger(mode)||mode<0||mode>2)fail('mode',range);
+        const ready=form==='value';
+        return {$type:'System.Lazy`1',form,mode,ready,running:false,
+            factory:ready?null:input,output:ready?copy(input):undefined};
+    }
+    function readLazy(name,ref){
+        const x=S.get(ref);
+        if(!x)fail('Lazy instance is null','NullReferenceException');
+        if(name==='get_IsValueCreated')return +x.ready;
+        if(name==='ToString'){
+            if(!x.ready)return 'Value is not created.';
+            if(x.output==null)fail('Value is null','NullReferenceException');
+            return S.call('System.Object','ToString',x.output,[]);
+        }
+        if(x.ready)return copy(x.output);
+        if(x.failed)throw x.error;
+        const factory=x.form==='factory',exclusive=x.mode!==1;
+        if(!x.factory)fail('The type has no public parameterless constructor','MissingMemberException');
+        if(factory&&exclusive&&x.running)fail('ValueFactory attempted to access the Value property of this instance.');
+        x.running=true;
+        try{
+            const output=factory?S.broadcast(x.factory,[]):x.factory();
+            if(!x.ready){x.output=copy(output);x.ready=true;x.factory=null}
+            return copy(x.output);
+        }catch(error){
+            if(factory&&exclusive){x.failed=true;x.error=error;x.factory=null}
+            throw error;
+        }finally{x.running=false}
+    }
     function lazy(args,flag,create){
         const ref=args[0],existing=S.get(ref);
         if(flag?S.get(args[1]):existing!=null)return existing;
@@ -795,5 +830,5 @@ function polyTasks(S){
         const t=task(generic,null,ASYNC);
         return {task:t,resolve:value=>finish(t,DONE,generic?value:null,true)};
     }
-    return {completion,io,semaphore,cancelled,lazy,call,stream,asyncResult,advance,close,dispose,owns,value};
+    return {completion,io,semaphore,cancelled,lazy,makeLazy,readLazy,call,stream,asyncResult,advance,close,dispose,owns,value};
 }

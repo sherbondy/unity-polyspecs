@@ -150,11 +150,14 @@ namespace PolySpecs.Editor
             var names=new JObject();
             var delegates=runtimeTargets.Where(t=>typeof(Delegate).IsAssignableFrom(t)).Select(RuntimeKey).Distinct().OrderBy(x=>x,StringComparer.Ordinal).ToArray();
             if(delegates.Length>0)types["$delegates"]=new JArray(delegates);
+            var tests=ContractForms(runtimeTargets).Where(t=>t!=typeof(object)).ToArray();
             foreach(var type in runtimeSources.Concat(receivers).Concat(sceneTypes).Append(typeof(string)).Distinct().OrderBy(RuntimeKey,StringComparer.Ordinal)){
                 var id=RuntimeKey(type);
                 if(TypeKey(type)!=id)names[id]=TypeKey(type);
-                var targets=runtimeTargets.Where(t=>t!=type&&t!=typeof(object)&&t.IsAssignableFrom(type))
-                    .Select(RuntimeKey).Distinct().OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+                var targets=tests.Where(t=>t!=type&&t.IsAssignableFrom(type))
+                    .Select(RuntimeKey).Where(target=>target!=id)
+                    .Concat(links[id]?.Values<string>()??Enumerable.Empty<string>())
+                    .Distinct().OrderBy(x=>x,StringComparer.Ordinal).ToArray();
                 if(targets.Length>0)links[id]=new JArray(targets);
             }
             PanelEnumTables();

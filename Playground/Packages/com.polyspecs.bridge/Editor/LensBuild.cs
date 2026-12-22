@@ -95,7 +95,9 @@ namespace PolySpecs.Editor
                     return compiler;
                 }
             }
+            compiler.ConfigureRendererFeatures();
             compiler.scripts.CaptureTypes(()=>compiler.Capture());
+            if(!report.Failed)compiler.CheckRendererFeatures();
             if(options.warningsAsErrors&&report.issues.Any(x=>x.severity=="warning"))
                 report.Error("PS304",report.scene,"Resolve warnings or turn off Treat Warnings as Errors.");
             return compiler;
@@ -147,7 +149,7 @@ namespace PolySpecs.Editor
                                 (source,dest)=>RunStudio(chosen.lensStudio,source,dest));
                             PackageVerifier.Verify(file,chosen,report,compiler?.data["navMesh"]?["builder"]!=null,
                                 compiler?.data["fontEngine"]?["native"]!=null,
-                                (compiler?.data["compute"]?["shaders"] as JObject)?.Count>0,compiler?.plugin!=null,compiler?.data["archive"]!=null,compiler?.data["fabric"]!=null,StreamAudio(compiler),compiler?.data["world2D"]?["nativeStep"]!=null,compiler?.data["imageNative"]!=null);
+                                (compiler?.data["compute"]?["shaders"] as JObject)?.Count>0,compiler?.plugin!=null,compiler?.data["archive"]!=null,compiler?.data["fabric"]!=null,StreamAudio(compiler),compiler?.data["world2D"]?["nativeStep"]!=null,compiler?.data["imageNative"]!=null,compiler?.data["physicsCore2D"]!=null);
                             bool over=report.packageBytes>chosen.Budget;
                             bool smaller=chosen.fitTextures&&report.textureLimit>64&&report.textures>0;
                             checks.Add(new JObject{{"textureLimit",report.textureLimit},{"audio",chosen.audioEncoding.ToString()},
@@ -727,7 +729,7 @@ namespace PolySpecs.Editor
             }
             // Theme borders and rounded corners can generate colored
             // geometry even when no UXML or Painter2D call was exported.
-            if(live||litPanel||scene?.data["gizmos"]!=null||scene?.data["toolkit"]!=null||
+            if(live||litPanel||scene?.data["spriteInstances"]!=null||scene?.data["gizmos"]!=null||scene?.data["physicsCore2D"]!=null||scene?.data["toolkit"]!=null||
                 scene?.data["painter"]!=null||scene?.data["graphicEffects"]!=null||scene?.data["graphicMeshes"]!=null||scene?.data["mutableMeshes"]!=null||scene?.data["lines"]!=null||scene?.data["particles"]!=null||scene?.data["tiles"]!=null||scene?.data["comfort"]!=null)
             {
                 VertexColorMaterial(assets,presets);
@@ -770,6 +772,10 @@ namespace PolySpecs.Editor
             if(scene?.data["scenes"]!=null)js.AppendLine(Source("scenes.js"));
             if(scene?.data["i64"]!=null)js.AppendLine(Source("int64.js"));
             if(scene?.data["integerTime"]!=null)js.AppendLine(Source("integerTime.js"));
+            if(scene?.data["physicsCore2D"]!=null){
+                js.AppendLine(Source("core2dPackets.js"));
+                js.AppendLine(Source("core2d.js"));
+            }
             if(scene?.data["toolkit"]!=null){
                 if(scene.data["styleSheets"]!=null)js.AppendLine(Source("panelStyles.js"));
                 if(scene.data["panelMotion"]!=null)js.AppendLine(Source("panelMotion.js"));
@@ -938,11 +944,12 @@ namespace PolySpecs.Editor
             if(scene?.data["host"]?["recorders"]!=null)js.AppendLine(Source("profiling.js"));
             if(scene?.data["host"]!=null)js.AppendLine(Source("environment.js"));
             if(scene?.data["lodGroups"]!=null)js.AppendLine(Source("levels.js"));
-            if(scene?.data["gizmos"]!=null)js.AppendLine(Source("gizmos.js"));
+            if(scene?.data["gizmos"]!=null||scene?.data["physicsCore2D"]!=null)js.AppendLine(Source("gizmos.js"));
             if(scene?.data["spans"]!=null)js.AppendLine(Source("spans.js"));
             if(scene?.data["hierarchy"]!=null)js.AppendLine(Source("hierarchy.js"));
             if(scene?.data["rectArrays"]!=null)js.AppendLine(Source("rectArrays.js"));
             if(scene?.data["commands"]!=null)js.AppendLine(Source("drawCommands.js"));
+            if(scene?.data["spriteInstances"]!=null)js.AppendLine(Source("spriteInstances.js"));
             if(scene?.data["post"]?["classic"]!=null)js.AppendLine(Source("imageEffects.js"));
             if(scene?.data["post"]!=null)js.AppendLine(Source("postProcessing.js"));
             if(scene?.data["features"]!=null)js.AppendLine(Source("rendererFeatures.js"));
@@ -1101,6 +1108,10 @@ namespace PolySpecs.Editor
             if(bakeNav)IncludeNotice("recast","Recast Navigation");
             if(scene?.data["world3D"]!=null)IncludeNotice("physx","NVIDIA PhysX");
             if(scene?.data["world2D"]!=null)IncludeNotice("box2d","Box2D");
+            if(scene?.data["physicsCore2D"]!=null){
+                IncludeNotice("core2d","Box2D 3");
+                IncludeNotice("core2d-clipper","Clipper2 by Angus Johnson");
+            }
             if(scene?.data["world2D"]?["nativeStep"]!=null)IncludeNotice("planar","Box2D native");
             if(live&&options.encryptedLan){
                 IncludeNotice("noble-ciphers","@noble/ciphers");
@@ -1164,6 +1175,12 @@ namespace PolySpecs.Editor
                     scene.plugin.Build(dir,report);
                     pluginLibrary="requireAsset('./NativeModules/libpolyspecsplugins.so')";
                 }
+                if(scene?.data["physicsCore2D"]!=null){
+                    foreach(string file in new[]{"libpolyspecscore2d.so","libpolyspecscore2d.dylib"}){
+                        var src=Path.Combine(source,"Native~","prebuilt",file);
+                        File.Copy(src,Path.Combine(dir,file));
+                    }
+                }
                 if(scene?.data["world2D"]?["nativeStep"]!=null){
                     foreach(string file in new[]{"libpolyspecsplanar.so","libpolyspecsplanar.dylib"}){
                         var src=Path.Combine(source,"Native~","prebuilt",file);
@@ -1190,6 +1207,8 @@ namespace PolySpecs.Editor
             var pages=string.IsNullOrEmpty(options.contentBaseUrl)?null:
                 new ContentPages(Path.Combine(Path.GetDirectoryName(project),"Content"),options.contentBaseUrl.TrimEnd('/')+"/",report);
             js.AppendLine("var polyTracks={};");
+            if(scene?.data["physicsCore2D"]!=null)
+                js.AppendLine("polyTracks.$core2d=requireAsset('./NativeModules/libpolyspecscore2d.so');");
             if(scene!=null)foreach(var pair in scene.assets.videos)
             {
                 // Keep one packaged stream per clip. A player creates its own
@@ -1336,7 +1355,7 @@ namespace PolySpecs.Editor
                     Regex.IsMatch(m.Value,"^"+PartialAnalytics+"$")||
                     Regex.IsMatch(m.Value,@"^E \d\d:\d\d:\d\d\.\d{3} StudioPlugins/MyLenses/Impl/Src/UserProfileProvider\.cpp:\d+ \(@def-pool\d+\) Es::MyLenses::getProfile\] Failed to fetch user profile: failed to connect to all addresses; last error: UNAVAILABLE: Operation timed out, attempt: \d+, retrying in \d+ ms$")||
                     Regex.IsMatch(m.Value,@"^E \d\d:\d\d:\d\d\.\d{3} \(@QNetworkAccessManager thread\) connection error: GOAWAY invalid stream/error code$")||
-                    Regex.IsMatch(m.Value,@"^E \d\d:\d\d:\d\d\.\d{3} StudioKit/Analytics/Src/Blizzard/SCATokenProvider\.cpp:\d+ Es::Blizzard::SCATokenProvider::onFinished\] Failed to fetch SCA token: (?:Host us-central1-gcp\.api\.snapchat\.com not found|Connection closed)$"))){
+                    Regex.IsMatch(m.Value,@"^E \d\d:\d\d:\d\d\.\d{3} StudioKit/Analytics/Src/Blizzard/SCATokenProvider\.cpp:\d+ Es::Blizzard::SCATokenProvider::onFinished\] Failed to fetch SCA token: (?:Host us-central1-gcp\.api\.snapchat\.com not found|Connection closed|Socket operation timed out)$"))){
                     File.Copy(logFile,Path.ChangeExtension(logFile,"retry.log"),true);
                     continue;
                 }
@@ -1369,6 +1388,7 @@ namespace PolySpecs.Editor
             opts.textureLimit=int.Parse(Option("-polyTexture","512"));
             opts.native=bool.Parse(Option("-polyNative","true"));
             opts.nativePluginRoots=Option("-polyNativePluginRoots","");
+            opts.excludedRendererFeatures=Option("-polyExcludeRendererFeatures","").Split(new[]{';'},StringSplitOptions.RemoveEmptyEntries);
             opts.emojiFallback=(EmojiFallbackMode)Enum.Parse(typeof(EmojiFallbackMode),Option("-polyEmojiFallback","WhenMissing"),true);
             opts.fallbackFontPaths=Option("-polyFallbackFonts","").Split(new[]{';'},StringSplitOptions.RemoveEmptyEntries);
             opts.includeAudio=bool.Parse(Option("-polyAudio","true"));

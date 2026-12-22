@@ -39,6 +39,11 @@ jobs:
           CXX=clang++ python3 Playground/Packages/com.polyspecs.bridge/Native~/build-planar.py .work/planar-sdk --targets host --jobs 3 --node-include "$headers"
           test -f .work/planar-sdk/host/planar_driver.node
       - run: npm run test:planar
+      - name: Check Unity Physics Core 2D with pinned Box2D 3 and Clipper2
+        run: |
+          headers="$(dirname "$(dirname "$(command -v node)")")/include/node"
+          CC=clang CXX=clang++ python3 Playground/Packages/com.polyspecs.bridge/Native~/build-core2d.py .work/physics-core --targets host --jobs 3 --node-include "$headers"
+          npm run test:core2d
       - name: Round-trip multi-block UnityFS archives with the native Lens codec
         run: |
           headers="$(dirname "$(dirname "$(command -v node)")")/include/node"

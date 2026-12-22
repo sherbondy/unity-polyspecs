@@ -381,7 +381,14 @@ namespace PolySpecs.Editor
                 if(options.mode==BuildMode.Standalone||options.runUnityBuild)
                     options.assetBundleManifestPath=FileField("AssetBundle manifest",options.assetBundleManifestPath??"",
                         extension:"manifest",tooltip:"Optional top-level .manifest file produced by Unity. Keeps scripts and physics used only in bundles.");
-                if(options.mode==BuildMode.Standalone)FallbackFonts(options);
+                if(options.mode==BuildMode.Standalone){
+                    FallbackFonts(options);
+                    EditorGUILayout.LabelField(new GUIContent("Exclude URP features","Optional fully qualified renderer feature types, one per line. Excludes every instance on every camera. Leave empty to use the Unity renderer."));
+                    string types=string.Join("\n",options.excludedRendererFeatures??Array.Empty<string>());
+                    string revised=EditorGUILayout.TextArea(types,GUILayout.MinHeight(20),GUILayout.MaxHeight(96));
+                    if(revised!=types)options.excludedRendererFeatures=revised.Replace("\r\n","\n").Split('\n');
+                    if(!string.IsNullOrWhiteSpace(revised))EditorGUILayout.HelpBox("This standalone build omits the listed features on every camera. Your Unity renderer assets are unchanged.",MessageType.Warning);
+                }
                 EditorGUILayout.LabelField(new GUIContent("Additional source packages","Optional Unity package IDs, one per line. Compile their reachable player C# in standalone builds. Third-party packages are discovered automatically."));
                 string sourceIds=string.Join("\n",options.managedPackages??Array.Empty<string>());
                 string editedIds=EditorGUILayout.TextArea(sourceIds,GUILayout.MinHeight(36),GUILayout.MaxHeight(120));

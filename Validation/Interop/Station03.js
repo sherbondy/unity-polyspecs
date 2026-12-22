@@ -1,4 +1,10 @@
 const gun=find('Launcher2H');
+const animator=gun.scripts.find(x=>x.$type==='XR.Content.Interaction.InteractionAnimator');
+function reader(side){
+    const p=gun.target.selectors.find(p=>p.config.source===side);
+    return animator.m_Animating&&animator.m_ActivateInputReader&&
+        animator.m_ActivateInputReader===p?.activateInput?side:0;
+}
 let a,b,off;
 frame(5,i=>{
     if(!i)a=loc(s.map[gun.target.attach]);
@@ -8,6 +14,7 @@ frame(9,()=>pose(2,a,true));
 frame(8,(i,n)=>{
     if(!i){
         check('first grip',selected(gun)&&gun.target.selectors.length===1,loc(gun));
+        check('first activation reader',reader(2)===2,reader(2));
         b=plus(a,[0,.24,.02]);
     }
     pose(2,mix(a,b,(i+1)/n),true);
@@ -24,6 +31,7 @@ frame(3,i=>{
 frame(4,()=>both(off,true));
 frame(12,i=>{
     if(!i)check('two grips',selected(gun,1)&&selected(gun,2),gun.target.selectors.length);
+    if(!i)check('second activation reader',reader(1)===1,reader(1));
     off=plus(b,[.02*(i+1),.04,.3]);both(off,true);
 });
 frame(4,()=>both(off,true));
@@ -39,4 +47,8 @@ frame(4,i=>{
     if(!i)check('single grip restored',selected(gun)&&gun.target.selectors.length===1,loc(gun));
     pose(2,b);pose(1,off);
 });
-frame(1,()=>check('release',gun.target.selectors.length===0,loc(gun)));
+frame(1,()=>{
+    check('release',gun.target.selectors.length===0,loc(gun));
+    const busy=+!!(animator.m_Animating||animator.m_ActivateInputReader);
+    check('activation released',!busy,busy);
+});

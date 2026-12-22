@@ -181,3 +181,85 @@ test('Relative positioning adjusts the measured flex position just once',()=>{
     set(item,'position',1);tick();
     assert.equal(item.bounds.x,17);assert.equal(item.bounds.y,38);
 });
+
+
+// Layouts measured through a UI document in Unity 6000.7.1f1 by
+// Validation/Editor/PanelInsets.cs. The measured parent has both padding
+// and borders. Reflow must update the hit areas and descendants together.
+test('Absolute UI Toolkit insets follow both edges through resize and Auto',()=>{
+    const pc=value=>({unit:1,value});
+    const inset=(name,anchors,other={})=>({name,auto:3,rect:[0,0,0,0],position:1,
+        margin:[3,5,7,9],anchors,...other});
+    const full={top:0,bottom:0,left:0,right:0};
+    const {shelf,set,tick}=panel([
+        inset('stretch',{top:12,bottom:16,left:24,right:34}),
+        inset('stretchPct',{top:pc(10),bottom:pc(20),left:pc(10),right:pc(20)}),
+        inset('manual',{left:12,right:44,top:10,bottom:6},{rect:[23,19,76,26],auto:0}),
+        inset('edge',{right:30,bottom:10},{rect:[279,191,72,24],auto:0}),
+        inset('edgePct',{right:pc(25),bottom:pc(10),width:pc(25),height:pc(20)},{auto:0}),
+        inset('center',full,{justify:1,alignItems:2,
+            children:[{name:'child',position:0,rect:[139,90,92,36],auto:0}]}),
+        inset('cap',full,{maxWidth:224,minHeight:240}),
+        inset('noedge',undefined, {rect:[25,19,43,57],auto:0})
+    ],{rect:[0,0,400,240],borderTopWidth:4,borderBottomWidth:6,borderLeftWidth:8,borderRightWidth:12,padding:[14,10,6,20]});
+    const manual=shelf.children[2];
+    function compare(expected){
+        const list=[...shelf.children,shelf.children[5].children[0]];
+        const values=list.flatMap(e=>{
+            const {x,y,width,height}=e.local;
+            return [x,y,width,height];
+        });
+        assert.deepEqual(values,expected);
+    }
+    compare([35,21,312,188,49,32,256,147,23,19,76,26,279,191,72,24,191,156,95,46,11,9,370,216,11,9,214,240,25,19,43,57,139,90,92,36]);
+    function free(align,justify,direction,expected){
+        set(shelf,'alignItems',align);set(shelf,'justifyContent',justify);
+        set(shelf,'flexDirection',direction);tick();
+        const {x,y,width,height}=shelf.children[7].local;
+        assert.deepEqual([x,y,width,height].map(Math.round),expected);
+    }
+    free(2,1,0,[179,84,43,57]);
+    free(3,2,0,[332,148,43,57]);
+    free(3,2,3,[25,148,43,57]);
+    free(3,0,3,[332,148,43,57]);
+    free(4,0,0,[25,19,43,57]);
+    set(shelf,'width',300);set(shelf,'height',180);tick();
+    compare([35,21,212,128,39,26,186,105,23,19,76,26,179,131,72,24,141,114,70,34,11,9,270,156,11,9,214,240,25,19,43,57,89,60,92,36]);
+    for(const edge of ['Left','Right','Top','Bottom']){
+        set(shelf,'padding'+edge,0);set(shelf,'border'+edge+'Width',0);
+    }
+    set(manual,'width',{keyword:2});set(manual,'height',{keyword:2});tick();
+    compare([27,17,232,138,33,23,200,112,15,15,234,150,191,137,72,24,143,117,75,36,3,5,290,166,3,5,214,240,3,5,43,57,99,65,92,36]);
+});
+
+test('UI Toolkit clicks wake gameplay scripts on the following Update without a scene EventSystem',()=>{
+    const seen=[];
+    const table=[
+        ()=>seen.push('Start'),()=>seen.push('Update'),
+        (s)=>{seen.push('Click');s.enable(s.map[2],true)},
+        ()=>seen.push('OnEnable')
+    ];
+    const s=polyScene({v:1,scale:100,origin:[0,0,0],rotation:[0,0,0,1],ui:true,camera:3,
+        toolkit:{graphic:{mesh:'unit'}},aspect:1.8,ortho:1,
+        input:[{name:'Fire',type:'action',kind:1,bindings:[{path:'<Mouse>/leftButton'}]}],
+        types:{Spawn:{Start:0,Update:1,OnEnable:3}},
+        nodes:[
+            {id:3,name:'Camera',camera:true,p:[0,0,-2]},
+            {id:1,name:'Menu',document:{enabled:true,layout:{width:360,height:200,
+                root:{rect:[0,0,360,200],children:[
+                    {name:'Play',type:'UIElements.Button',rect:[120,80,120,40]}
+                ]}}}},
+            {id:2,name:'Wave',active:false,scripts:[{type:'Spawn',fields:{}}]}
+        ]},table);
+    const play=s.map[1].document.root.children[0];
+    s.call('UIElements.Button','add_clicked',play,[{id:2,args:0}]);
+    const frame=down=>{s.pointer(.5,.5,down);s.tick(1/60)};
+    frame(false);frame(true);
+    assert.deepEqual(seen,[]);
+    frame(false);
+    assert.deepEqual(seen,['Click','OnEnable','Start']);
+    frame(false);
+    assert.deepEqual(seen,['Click','OnEnable','Start','Update']);
+    frame(false);
+    assert.deepEqual(seen.slice(2),['Start','Update','Update']);
+});

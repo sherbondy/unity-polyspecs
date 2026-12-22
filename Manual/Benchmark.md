@@ -29,6 +29,10 @@ The benchmark uses the [test results](../Validation/README.md) present in each r
 
 ## API coverage
 
+The [engine inventory](https://polyspecs.dev/engine/) tracks 44,396 public method declarations across 66 built-in Unity 6.7 player modules. Overloads, constructors and property accessors have separate entries. **Observed** means a signed Simulator replay reached a bound call or entered a compiled C# body. **Compiled only** means a build contained the method and no replay reached it. **No evidence** includes APIs outside the tested projects. For any of these, run a scene that checks the behavior you need.
+
+This inventory and the survey below have different scopes. The inventory includes methods absent from the sample code and excludes separate packages. The survey measures names used by real projects. The [current release](Releases.md#compatibility-at-a-glance) reports both alongside the fixed scenario score.
+
 The [usage survey](Usage.md) uses 4,222 C# files from 41 pinned repositories. Each release’s actual bridge package is compared with the same 3,536 distinct member names and 57,125 recorded uses. The survey had compiler diagnostics in 1,808 files. It counts resolved names and groups overloads. These figures do not contribute to the behavior score.
 
 ## Reproduce the result

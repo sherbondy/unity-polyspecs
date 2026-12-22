@@ -18,6 +18,7 @@ import {guideGroups,samples} from './content.mjs';
 import {layout,mark,home,esc,pill,icon,figure} from './design.mjs';
 import {manual,markdown,headings,code,bytes,table,exampleNames,comparisonFiles} from './render.mjs';
 import {clothViewer} from './cloth.mjs';
+import {arcMap} from './arc-map.mjs';
 import {castViewer,portViewer,rallyViewer} from './physics.mjs';
 import {picker} from './picker.mjs';
 import {stride} from './stride.mjs';
@@ -140,6 +141,7 @@ for(const [name,path] of Object.entries(manual)){
         .replace(/(<h2>Compare the scenes<\/h2>\s*<p>.*?<\/p>)/s,match=>match+packageResults(projects))
         .replace(/(<h2>Check dependency coverage<\/h2>\s*<p>.*?<\/p>)/s,match=>match+references(inventory));
     if(path==='/cloth/')body=body.replace('<h2>Compare the meshes</h2>',()=>'<h2>Compare the meshes</h2>'+clothViewer(write));
+    if(path==='/physics-core-2d/')body=body.replace('<h2>Compare Pinball</h2>',()=>'<h2>Compare Pinball</h2>'+arcMap());
     if(path==='/physics/')body=body.replace('<h3>Replay a drop</h3>','<h3>Replay a drop</h3>'+portViewer())
         .replace('<h3>Test the braking window</h3>','<h3>Test the braking window</h3>'+rallyViewer(copy))
         .replace('<h2>Compare a cast</h2>','<h2>Compare a cast</h2>'+castViewer(write))
@@ -234,6 +236,7 @@ page('/validation/',vTitle,intro,'Test results',body);
 copy('Validation/ribbon-flight.json','reports/ribbon-flight-reference.json');
 for(const example of exampleNames)
     copy('Validation/Runtime/'+example+'.cs','examples/'+example+'.cs.txt');
+copy('Validation/workshop.json','reports/pinball-reference.json');
 copy('Validation/remapping.json','reports/remapping-reference.json');
 copy('Validation/parameters.json','reports/parameters-reference.json');
 copy('Validation/composition.json','reports/composition-reference.json');
@@ -267,7 +270,10 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
     'simulator/ui-choices','simulator/ui-selection','simulator/ui-keycaps',
     'tide-session','simulator/tide-bell','simulator/tide-import','simulator/surface-single','simulator/surface-multiple',
     'simulator/surface-events','simulator/surface-anchors','simulator/surface-cycle',
-    'api-surface','bindings67','package-survey','rendering-profiles','simulator/obscurance',
+    'api-surface','bindings67','engine-api67',
+    'physics-core','workshop-route','neon-shooter','sandbox-route','simulator/core2d',
+    'simulator/workshop2d','simulator/shooter','simulator/pinball','simulator/sandbox2d',
+    'package-survey','rendering-profiles','simulator/obscurance',
     'sample-imports','sample-imports67','package-imports','house-reference','house-reference67','simulator/house','simulator/house67',
     'farm-assigned','farm-stress','simulator/assigned-scenes','simulator/assigned-walk',
     ...projects.clients.map(({id,receipt})=>{
@@ -356,6 +362,7 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
 for(const sample of samples)copy('Validation/simulator/'+sample.slug+'.json','reports/arcade/'+sample.slug+'.json');
 for(const key of ['normals','shadows','pictures','pictures-layers','canvas-masks','canvas-masks-layers'])copy('Validation/simulator/'+key+'.json','reports/'+key+'-simulator.json');
 for(const face of ['geist','geist-mono'])copy(`node_modules/@fontsource-variable/${face}/files/${face}-latin-wght-normal.woff2`,`assets/${face}.woff2`);
+copy('docs/engine-links.json','reports/engine-links.json');
 write('assets/search.json',JSON.stringify(search));
 write('icon.svg',mark.replaceAll('currentColor','#a8afff'));
 write('404.html',layout({path:'/404/',title:'Page unavailable',description:'Explore the PolySpecs manual.',category:'Documentation',body:'<h1>Page unavailable</h1><p>Use search to find the current guide or <a href="/archive/">open the release archive</a> for earlier Arcade projects.</p><div class="actions">'+pill('/start/','Open the manual','primary')+'</div>'}));
@@ -408,7 +415,7 @@ function browserRuntime(modules,...scenes){
     }
     return source;
 }
-await build({entryPoints:['docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/downloads.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/tide-bell.js','docs/web/composition.js','docs/web/recording.js','docs/web/movies.js','docs/web/input-menus.js','docs/web/interactions.js','docs/web/protocol.js','docs/web/shelf.js','docs/web/ribbon-flight.js','docs/web/lightwell.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
+await build({entryPoints:['docs/web/arc-map.js','docs/web/engine.js','docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/downloads.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/tide-bell.js','docs/web/composition.js','docs/web/recording.js','docs/web/movies.js','docs/web/input-menus.js','docs/web/interactions.js','docs/web/protocol.js','docs/web/shelf.js','docs/web/ribbon-flight.js','docs/web/lightwell.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
         ctx.onResolve({filter:/^polyspecs:blends$/},()=>({path:'weights',namespace:'blends'}));

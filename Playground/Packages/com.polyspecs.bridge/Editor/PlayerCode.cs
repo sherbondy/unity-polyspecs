@@ -244,6 +244,7 @@ namespace PolySpecs.Editor
                     imageKey=null;
                     imageScope=null;
                     images.Clear();
+                    identityImages.Clear();
                     BindImages(sources,candidates,dir);
                     deferred.Clear();
                     foreach(var pair in candidates)deferred.Add(pair.Key,pair.Value);
@@ -298,6 +299,8 @@ namespace PolySpecs.Editor
 
         static bool PlayerSource(Assembly asm) => !loadedImages.Contains(asm);
         Assembly Player(Assembly source) => playerCopies.TryGetValue(source,out var image)?image:source;
+        Assembly ImageIdentity(Assembly source) => playerCopies.TryGetValue(source,out var player)?player:
+            playerReady&&identityImages.TryGetValue(source,out var peer)?peer:source;
         // The Editor's asset database only recognizes types from the loaded
         // project domain. Convert back at that boundary, never for codegen.
         internal Type EditorType(Type type)
@@ -310,7 +313,8 @@ namespace PolySpecs.Editor
             if(type.IsGenericType && !type.IsGenericTypeDefinition)
                 return EditorType(type.GetGenericTypeDefinition()).MakeGenericType(type.GetGenericArguments().Select(EditorType).ToArray());
             if(!loadedImages.Contains(type.Assembly))return type;
-            var source=playerCopies.FirstOrDefault(p=>p.Value==type.Assembly).Key;
+            var source=playerCopies.FirstOrDefault(p=>p.Value==type.Assembly).Key??
+                identityImages.FirstOrDefault(p=>p.Value==type.Assembly).Key;
             return source?.GetType(type.FullName,false)??type;
         }
         // Managed package components can bring in a player image after
@@ -320,20 +324,48 @@ namespace PolySpecs.Editor
         Type ResolveContract(Type type,Type contract)
         {
             if(contract.IsAssignableFrom(type))return contract;
-            if(!playerCopies.TryGetValue(contract.Assembly,out var copy))return null;
-            var player=copy.GetType(contract.FullName,false);
-            return player!=null&&player.IsAssignableFrom(type)?player:null;
+            // The actual base or interface can still belong to the host
+            // domain if its consumer was linked in an earlier batch. Resolve
+            // the contract on the receiver, preserving closed type arguments.
+            if(contract.IsInterface)return type.GetInterfaces().FirstOrDefault(t=>SameClosedType(t,contract));
+            for(var p=type;p!=null;p=p.BaseType)if(SameClosedType(p,contract))return p;
+            return null;
         }
-        Type PlayerType(Type type)
+        // Scene components are Editor objects. Method arguments and casts
+        // may use the corresponding private player type. Build assignment
+        // edges from the exact CLR contracts in both domains. Project the
+        // target (once), never change the type of the object being tested.
+        IEnumerable<Type> ContractForms(IEnumerable<Type> requested)
         {
-            if (type==null||type.IsGenericParameter)return type;
-            if(type.IsPointer)return PlayerType(type.GetElementType()).MakePointerType();
-            if(type.IsByRef)return PlayerType(type.GetElementType()).MakeByRefType();
-            if(type.IsArray)return type.GetArrayRank()==1?PlayerType(type.GetElementType()).MakeArrayType():
-                PlayerType(type.GetElementType()).MakeArrayType(type.GetArrayRank());
-            if (type.IsConstructedGenericType)
-                return PlayerType(type.GetGenericTypeDefinition()).MakeGenericType(type.GetGenericArguments().Select(PlayerType).ToArray());
-            if(!playerCopies.TryGetValue(type.Assembly,out var copy))return type;
+            var result=new HashSet<Type>();
+            foreach(var type in requested){
+                if(!result.Add(type)||!playerReady||identityImages.Count==0||
+                   type.IsGenericParameter||type.IsPointer||type.IsByRef)continue;
+                if(!type.IsGenericType&&!type.HasElementType&&
+                   !loadedImages.Contains(type.Assembly)&&!identityImages.ContainsKey(type.Assembly))continue;
+                Type host=null,player=null;
+                // A sibling can legitimately be absent under player defines.
+                // Generic constraints can likewise differ across domains.
+                try{host=EditorType(type);}catch(ArgumentException){}
+                try{player=PlayerType(type,true);}catch(ArgumentException){}catch(NotSupportedException){}
+                if(host!=null)result.Add(host);
+                if(player!=null)result.Add(player);
+            }
+            return result;
+        }
+        Type PlayerType(Type type)=>PlayerType(type,false);
+        Type PlayerType(Type type,bool identity)
+        {
+            if(type==null||type.IsGenericParameter)return type;
+            Type Map(Type t)=>PlayerType(t,identity);
+            if(type.IsPointer)return Map(type.GetElementType()).MakePointerType();
+            if(type.IsByRef)return Map(type.GetElementType()).MakeByRefType();
+            if(type.IsArray)return type.GetArrayRank()==1?Map(type.GetElementType()).MakeArrayType():
+                Map(type.GetElementType()).MakeArrayType(type.GetArrayRank());
+            if(type.IsConstructedGenericType)
+                return Map(type.GetGenericTypeDefinition()).MakeGenericType(type.GetGenericArguments().Select(Map).ToArray());
+            var copy=identity?ImageIdentity(type.Assembly):Player(type.Assembly);
+            if(copy==type.Assembly)return type;
             return copy.GetType(type.FullName,false) ??
                 throw new NotSupportedException("Type is absent from the Unity player build: "+type.FullName);
         }
@@ -363,14 +395,16 @@ namespace PolySpecs.Editor
 
         MethodBase PlayerMethod(MethodBase method,bool slotIdentity=false)
         {
-            if (method.DeclaringType==null || !playerCopies.ContainsKey(method.DeclaringType.Assembly))return method;
+            if(method.DeclaringType==null)return method;
+            var owner=method.DeclaringType.Assembly;
+            if((slotIdentity?ImageIdentity(owner):Player(owner))==owner)return method;
             // An engine binding is keyed by its original CLR type. Resolve
             // a native-facing base slot across images for identity checks only.
             // The engine call itself must retain its original binding.
             if(!slotIdentity&&!Compiles(method.DeclaringType)&&!EngineBody(method))
                 return method;
-            if (playerMethods.TryGetValue(method,out var retained))return retained;
-            var type=PlayerType(method.DeclaringType);
+            if(!slotIdentity&&playerMethods.TryGetValue(method,out var retained))return retained;
+            var type=PlayerType(method.DeclaringType,slotIdentity);
             const BindingFlags flags=BindingFlags.DeclaredOnly|BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Instance|BindingFlags.Static;
             var original=method is MethodInfo generic && generic.IsGenericMethod ? generic.GetGenericMethodDefinition():method;
             var parameters=original.GetParameters().Select(p=>SignatureType(p.ParameterType)).ToArray();
@@ -380,8 +414,8 @@ namespace PolySpecs.Editor
                 (item.IsGenericMethod?item.GetGenericArguments().Length:0)==arity&&
                 item.GetParameters().Select(p=>SignatureType(p.ParameterType)).SequenceEqual(parameters));
             if(result==null)throw new NotSupportedException("Method is absent from the Unity player build: "+type.FullName+"."+method.Name);
-            if(arity>0&&!method.IsGenericMethodDefinition)result=((MethodInfo)result).MakeGenericMethod(method.GetGenericArguments().Select(PlayerType).ToArray());
-            playerMethods.Add(method,result);
+            if(arity>0&&!method.IsGenericMethodDefinition)result=((MethodInfo)result).MakeGenericMethod(method.GetGenericArguments().Select(t=>PlayerType(t,slotIdentity)).ToArray());
+            if(!slotIdentity)playerMethods.Add(method,result);
             return result;
         }
     }

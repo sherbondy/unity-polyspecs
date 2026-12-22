@@ -22,7 +22,7 @@ namespace PolySpecs.Editor
             "UI.Text","UI.Toggle","UI.ToggleGroup","UI.Selectable","UI.Slider","UI.Scrollbar","UI.ScrollRect","UI.InputField","UI.Dropdown",
             "UI.LayoutElement","UI.CanvasScaler","CanvasGroup","UI.Image","UI.RawImage","UI.Button","UI.RectMask2D","UI.Mask","UI.GraphicRaycaster",
             "XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster",
-            "EventSystems.EventSystem","EventSystems.PhysicsRaycaster","EventSystems.Physics2DRaycaster","RectTransform","Renderer","CanvasRenderer","Canvas","MeshFilter","MeshRenderer","SkinnedMeshRenderer","TextMesh","Light","Camera","AudioSource","AudioListener","Video.VideoPlayer","LODGroup","Animator","Animation","InputSystem.PlayerInput","InputSystem.PlayerInputManager","InputSystem.UI.InputSystemUIInputModule","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
+            "EventSystems.EventSystem","EventSystems.PhysicsRaycaster","EventSystems.Physics2DRaycaster","RectTransform","Renderer","CanvasRenderer","Canvas","MeshFilter","MeshRenderer","SpriteRenderer","SkinnedMeshRenderer","TextMesh","Light","Camera","AudioSource","AudioListener","Video.VideoPlayer","LODGroup","Animator","Animation","InputSystem.PlayerInput","InputSystem.PlayerInputManager","InputSystem.UI.InputSystemUIInputModule","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
             "AudioChorusFilter","AudioDistortionFilter","AudioEchoFilter","AudioHighPassFilter","AudioLowPassFilter","AudioReverbFilter","AudioReverbZone",
             "PlatformEffector2D","ConstantForce2D","ConstantForce","FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
             "DistanceJoint2D","FixedJoint2D","FrictionJoint2D","HingeJoint2D","RelativeJoint2D","SliderJoint2D",
@@ -222,6 +222,7 @@ namespace PolySpecs.Editor
             }
             if(!asset&&CreatableComponents.Contains(key)){
                 if(key=="MeshFilter"||key=="MeshRenderer"||key=="Renderer")UsesMeshes=true;
+                if(key=="SpriteRenderer")UsesSpriteApi=true;
                 if(key=="SkinnedMeshRenderer")skinValues=UsesMeshes=true;
                 t=EditorType(t);
                 if(key=="TextMesh")UsesWorldText=UsesTypography=true;
@@ -416,7 +417,7 @@ namespace PolySpecs.Editor
                 }
             }
             if(factoryBounds.Count==0)return;
-            foreach(var t in sceneTypes.Concat(typeLiterals).Concat(receivers).Concat(discoveredTypes)
+            foreach(var t in sceneTypes.Concat(typeLiterals).Concat(receivers).Concat(discoveredTypes).Concat(namedTypes)
                 .Where(t=>typeof(Component).IsAssignableFrom(t)&&!t.IsAbstract&&!t.ContainsGenericParameters&&
                     factoryBounds.Any(b=>b.IsAssignableFrom(t)||EditorType(b).IsAssignableFrom(EditorType(t))))
                 .Distinct().OrderBy(TypeKey,StringComparer.Ordinal).ToArray()){
@@ -450,7 +451,7 @@ namespace PolySpecs.Editor
                             return;
                         }
                         if(factoryBounds.Count==0)report.Warn("PS335","AddComponent(Type)",
-                            "Runtime component creation retains supported native and player components reachable through scenes, component types and typeof expressions. External type names cannot load new code.");
+                            "Runtime component creation retains supported native and player components reachable through scenes, stored assembly-qualified names and type expressions. External type names cannot load new code.");
                         factoryBounds.Add(ComponentBound(il,index,ownerMethod,body,targets));
                     }else FactoryType(LiteralType(il,index),asset);
                 }
@@ -580,6 +581,21 @@ namespace PolySpecs.Editor
 #endif
         }
 
+        // The exporter and Instantiate must agree on which live fields to
+        // persist. This includes inline records compiled from engine modules
+        // and managed types within a package that also exposes native APIs.
+        internal static bool SerializedMember(FieldInfo field)
+        {
+            var type=field.FieldType;
+            if(field.IsLiteral||field.IsInitOnly||field.IsNotSerialized||DelegateField(type)||!DictionaryField(field))return false;
+            if(!field.IsPublic&&!field.IsDefined(typeof(SerializeField),false)&&!field.IsDefined(typeof(SerializeReference),false))return false;
+            // Arrays and lists may claim IsSerializable even for runtime-only
+            // types. Leave their initializer state intact on the destination.
+            while(type.IsArray||type.IsGenericType&&type.GetGenericTypeDefinition()==typeof(List<>))
+                type=type.IsArray?type.GetElementType():type.GetGenericArguments()[0];
+            return type!=typeof(Ray)&&type!=typeof(Ray2D);
+        }
+
         internal string SerializedKey(Type key)
         {
             key=PlayerType(key);
@@ -595,7 +611,7 @@ namespace PolySpecs.Editor
                 foreach(var part in parts)CopyDictionaryTypes(part);
             }else if(t.IsArray)CopyDictionaryTypes(t.GetElementType());
             else if(ClosedFamily(t,typeof(List<>)))CopyDictionaryTypes(t.GetGenericArguments()[0]);
-            else if(t.IsSerializable&&scripts.Contains(t.Assembly)&&!typeof(UnityEngine.Object).IsAssignableFrom(t)&&Serialized(t))
+            else if(t.IsSerializable&&!typeof(UnityEngine.Object).IsAssignableFrom(t)&&Compiles(t)&&Serialized(t))
                 CopyShape(t,(JObject)types["$data"][TypeKey(t)]);
         }
 
@@ -606,23 +622,20 @@ namespace PolySpecs.Editor
                 var callbacks=type.GetInterfaceMap(typeof(ISerializationCallbackReceiver));
                 for(int i=0;i<callbacks.InterfaceMethods.Length;i++){
                     var target=callbacks.TargetMethods[i];
-                    if(callbacks.InterfaceMethods[i].Name=="OnBeforeSerialize"&&scripts.Contains(target.DeclaringType.Assembly))
+                    if(callbacks.InterfaceMethods[i].Name=="OnBeforeSerialize"&&ScriptBody(target.DeclaringType))
                         entry["$before"]=Id(target);
                 }
             }
             var fields=new JArray();
             entry["$fields"]=fields;
-            for(var owner=type;owner!=null&&scripts.Contains(owner.Assembly);owner=owner.BaseType){
+            for(var owner=type;owner!=null&&owner!=typeof(object)&&owner!=typeof(ValueType)&&Compiles(owner);owner=owner.BaseType){
                 foreach(var f in owner.GetFields(Instance|BindingFlags.DeclaredOnly).OrderBy(f=>f.MetadataToken)){
-                    if(f.IsLiteral||f.IsInitOnly||f.IsNotSerialized)continue;
+                    if(!SerializedMember(f))continue;
                     bool reference=f.IsDefined(typeof(SerializeReference),false);
-                    if(!reference&&!f.IsPublic&&!f.IsDefined(typeof(SerializeField),false))continue;
                     var t=f.FieldType;
                     if(ClosedFamily(t,typeof(Dictionary<,>))){
-                        if(DictionaryField(f)){
-                            CopyDictionaryTypes(t);
-                            fields.Add(f.Name);
-                        }
+                        CopyDictionaryTypes(t);
+                        fields.Add(f.Name);
                         continue;
                     }
                     if(t.IsArray){
@@ -633,7 +646,7 @@ namespace PolySpecs.Editor
                     if(!reference&&!typeof(UnityEngine.Object).IsAssignableFrom(t)&&
                        !t.IsPrimitive&&!t.IsEnum&&t!=typeof(string)){
                         if(t.IsGenericType&&!typeof(UnityEngine.Events.UnityEventBase).IsAssignableFrom(t))continue;
-                        if(scripts.Contains(t.Assembly)){
+                        if(Compiles(t)){
                             if(!t.IsSerializable)continue;
                             if(Serialized(t))CopyShape(t,(JObject)types["$data"][TypeKey(t)]);
                         }

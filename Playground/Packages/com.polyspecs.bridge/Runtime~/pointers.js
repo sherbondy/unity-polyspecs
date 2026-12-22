@@ -258,12 +258,18 @@ function polyPointers(S){
             set value(x){store(p,shape,x)}},'value');
         ref.$pointer=p;ref.shape=shape;return ref;
     }
-    function receiver(p,shape){
+    function receiver(p,shape,fieldAddress=false){
         if(p?.region?.header&&p.offset===0&&p.region.header.$type===shape?.[1]){check(p);return p.region.header}
         if(!p?.$ptr&&typeof p!=='number'){
             const obj=S.get(p);
-            if(!shape[3])return obj;
-            if(p?.$pointer)p=p.$pointer;
+            // A reference to the first field of sequential storage may
+            // back a span over its siblings. Retain the containing record's
+            // bounds and write back through the original checked location.
+            if(!shape[3]){
+                if(!fieldAddress||obj==null||obj.$fields)return obj;
+                if(p?.$ref)p=local(p,shape);
+                else p=typed(obj,0,1,shape,()=>obj,(_,x)=>Object.assign(obj,x));
+            }else if(p?.$pointer)p=p.$pointer;
             else {
                 const bytes=obj.$inline??=new Uint8Array(size(shape[0]));
                 p=pointer({key:bytes,begin:0,end:bytes.length,bytes});

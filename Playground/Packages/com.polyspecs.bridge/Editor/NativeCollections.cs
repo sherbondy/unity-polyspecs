@@ -198,10 +198,20 @@ namespace PolySpecs.Editor
             // Keep opaque handles, pointers, overlapping storage and hidden
             // implementation fields out of this path, including in nested records.
             if(!scripts.Contains(element.Assembly)){
-                if(element.IsGenericType||!element.IsVisible||!element.IsLayoutSequential||
-                   fields.Length==0||fields.Any(f=>!f.IsPublic||f.Name=="__proto__"||f.Name.StartsWith("$",StringComparison.Ordinal)))
+                // The compiler executes these value types' property and method
+                // bodies. Preserve their actual storage, including internal
+                // handles. Validate every field recursively, as for user code.
+                bool managed=Core2DRecord(element)&&element.IsValueType;
+                if(element.IsGenericType||!managed&&!element.IsVisible||!element.IsLayoutSequential||
+                   fields.Length==0||fields.Any(f=>!managed&&!f.IsPublic||f.Name=="__proto__"||f.Name.StartsWith("$",StringComparison.Ordinal)))
                     throw new NotSupportedException("Unsupported native element "+TypeKey(element)+".");
-                foreach(var field in fields)CheckNativeElement(field.FieldType);
+                foreach(var field in fields){
+                    // Typed engine records may borrow existing storage. The
+                    // underlying handles cannot be reinterpreted as bytes.
+                    if(managed&&(field.FieldType==typeof(IntPtr)||
+                        field.FieldType.FullName=="Unity.Collections.LowLevel.Unsafe.AtomicSafetyHandle"))continue;
+                    CheckNativeElement(field.FieldType);
+                }
                 if(types["$structs"]==null)types["$structs"]=new Newtonsoft.Json.Linq.JObject();
                 types["$structs"][TypeKey(element)]=true;
                 return;

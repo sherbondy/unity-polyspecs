@@ -12,7 +12,7 @@ for(const [name,f] of Object.entries({csharp,javascript,bash,json}))hljs.registe
 const md=new MarkdownIt({html:false,linkify:false});
 export const slug=x=>x.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 export const manual={
-    Start:'/start/',Arcade:'/arcade/',Lightwell:'/lightwell/',Tabletop:'/tabletop/',Install:'/install/',Author:'/author/',Objects:'/objects/',LocalAssets:'/local-assets/',AssetBundles:'/asset-bundles/',Compute:'/compute/',Jobs:'/jobs/',Async:'/async/',GPU:'/gpu/',Generation:'/generation/',Workflow:'/workflow/',Hands:'/hands/',UI:'/ui/',Toolkit:'/toolkit/',Forms:'/forms/',Elements:'/elements/',Animation:'/animation/',Humanoid:'/humanoid/',Playables:'/playables/',Navigation:'/navigation/',Terrain:'/terrain/',Cameras:'/cameras/',Games:'/games/',Multiplayer:'/multiplayer/',Volumes:'/volumes/',RendererFeatures:'/renderer-features/',Text:'/text-input/',Composition:'/composition/',Rendering:'/rendering/',Movies:'/video/',Effects:'/effects/',RibbonFlight:'/trails/',Physics:'/physics/',Cloth:'/cloth/',Panels:'/2d/',Sprites:'/sprites/',Projects:'/projects/',Rig:'/rigs/',Stations:'/xr-examples/',Controls:'/controls/',Performance:'/performance/',Input:'/input/',Interactions:'/interactions/',InputRecording:'/input-recording/',InputMenus:'/input-menus/',Rebinding:'/rebinding/',Touch:'/touch/',Usage:'/usage/',
+    Start:'/start/',Arcade:'/arcade/',Lightwell:'/lightwell/',Tabletop:'/tabletop/',Install:'/install/',Author:'/author/',Objects:'/objects/',LocalAssets:'/local-assets/',AssetBundles:'/asset-bundles/',Compute:'/compute/',Jobs:'/jobs/',Async:'/async/',GPU:'/gpu/',Generation:'/generation/',Workflow:'/workflow/',Hands:'/hands/',UI:'/ui/',Toolkit:'/toolkit/',Forms:'/forms/',Elements:'/elements/',Animation:'/animation/',Humanoid:'/humanoid/',Playables:'/playables/',Navigation:'/navigation/',Terrain:'/terrain/',Cameras:'/cameras/',Games:'/games/',Multiplayer:'/multiplayer/',Volumes:'/volumes/',RendererFeatures:'/renderer-features/',Text:'/text-input/',Composition:'/composition/',Rendering:'/rendering/',Movies:'/video/',Effects:'/effects/',RibbonFlight:'/trails/',Physics:'/physics/',PhysicsCore:'/physics-core-2d/',Cloth:'/cloth/',Panels:'/2d/',Sprites:'/sprites/',Projects:'/projects/',Rig:'/rigs/',Stations:'/xr-examples/',Controls:'/controls/',Performance:'/performance/',Input:'/input/',Interactions:'/interactions/',InputRecording:'/input-recording/',InputMenus:'/input-menus/',Rebinding:'/rebinding/',Touch:'/touch/',Usage:'/usage/',
     Audio:'/audio/',Packages:'/packages/',NativePlugins:'/native-plugins/',Requests:'/requests/',Interop:'/interop/',Player:'/play/',Device:'/device/',Build:'/build/',Compatibility:'/support/',Benchmark:'/benchmark/',Releases:'/releases/',
     '../SECURITY':'/security/'
 };
@@ -50,6 +50,7 @@ export function route(href){
     if(sources.has(href))return sources.get(href);
     const comparison=comparisonFiles.find(([path])=>href==='../'+path);
     if(comparison)return '/'+comparison[1];
+    if(href==='../Validation/workshop.json')return '/reports/pinball-reference.json';
     if(href==='../Validation/remapping.json')return '/reports/remapping-reference.json';
     if(href==='../Validation/parameters.json')return '/reports/parameters-reference.json';
     if(href==='../Validation/composition.json')return '/reports/composition-reference.json';

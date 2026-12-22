@@ -375,6 +375,10 @@ namespace PolySpecs.Editor
                 if(scripts.UsesDirectors)data["directors"]=true;
                 if(scripts.UsesInt64)data["i64"]=true;
                 if(scripts.UsesIntegerTime)data["integerTime"]=true;
+                if(scripts.UsesCore2D){
+                    data["physicsCore2D"]=Core2DConfiguration();
+                    if(!options.native)report.Error("PS487","Physics Core 2D","Enable the native backend for Unity.U2D.Physics.");
+                }
                 if(scripts.UsesHashes)data["hashes"]=true;
                 if(scripts.UsesBundles){
                     data["bundles"]=true;
@@ -578,6 +582,7 @@ namespace PolySpecs.Editor
                         string.Join(", ",scripts.MissingPassTextures)+". Check IsValid() before reading a texture. Use camera depth as an attachment only.");
                 if(scripts.UsesCommands){
                     data["commands"]=true;
+                    if(scripts.UsesSpriteInstances)data["spriteInstances"]=true;
                     if(scripts.ReviewCommands)report.Warn("PS182",scene.name,"Command buffers replay on the Lens frame. Use explicit color textures. Instanced draws share mesh data with up to 1023 instances per call. Use a single color attachment. Multiple render targets, indirect graphics draws and arbitrary multi-pass materials are unavailable.");
                 }
                 if(scripts.UsesTargets){
@@ -598,7 +603,7 @@ namespace PolySpecs.Editor
                 if(scripts.CreatesEnding("TunnelingVignetteController")||program.Contains("XR.Interaction.Toolkit.Locomotion.Comfort."))data["comfort"]=true;
                 if(scripts.UsesConstraints)data["constraints"]=true;
                 if(scripts.UsesGrid)data["grid"]=true;
-                if(program.Contains("SpriteMask")||program.Contains("maskInteraction")){SortingCatalog();data["spriteMasks"]=true;}
+                if(program.Contains("SpriteMask")||program.Contains("maskInteraction")||program.Contains("SpriteParams")){SortingCatalog();data["spriteMasks"]=true;}
                 if(scripts.UsesParticleJobs||scripts.Creates("ParticleSystem")||program.Contains("ParticleSystem+")||program.Contains("\"ParticleSystem\"")||program.Contains("\"ParticleSystemRenderer\"")||
                     program.Contains("ParticlePhysicsExtensions")||program.Contains("ParticleCollisionEvent")){
                     data["particles"]=true;
@@ -1867,7 +1872,7 @@ namespace PolySpecs.Editor
             if(value is Quaternion q)return new JObject{{"$v",V(q)}};
             if(value is Color32 rgba)return new JObject{{"$c",new JArray(rgba.r,rgba.g,rgba.b,rgba.a)}};
             if(value is Color color)return new JObject{{"$c",V(color)}};
-            if(value is string s)return s;
+            if(value is string s){if(Standalone)scripts.RecordTypeName(s);return s;}
             if(value is bool b)return b?1:0;
             if(value is UnityEngine.TextCore.LowLevel.FontFeatureLookupFlags flags && !ValidPairFlags(flags)){
                 if(!warnedFeatureFlags){

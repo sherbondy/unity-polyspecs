@@ -39,6 +39,8 @@ Download the **polyspecs-manual** ZIP from the [same release](https://github.com
 
 ## Bring your own project
 
+[Run Pinball from Unity’s Physics Examples](Manual/PhysicsCore.md). Use the original Flippers button, then [compare Unity and Lens motion](https://polyspecs.dev/physics-core-2d/#compare-pinball) frame by frame.
+
 [Run Unity’s Input System samples](Manual/Input.md#run-the-unity-input-samples). Pick up and throw a cube, click a menu with the gamepad cursor or compare four ways to drive the same player. For hand interaction, [keep hover feedback on a locked control](Manual/Rig.md#gate-selection-with-c-filters).
 
 For a URP game, [highlight a target behind a wall](Manual/RendererFeatures.md#highlight-an-object-behind-a-wall) or animate a full-screen flash. [Compare sampled colors](https://polyspecs.dev/renderer-features/#compare-camera-passes) from the Unity player and Lens Studio as the target moves.
@@ -94,6 +96,8 @@ Start with a small URP scene. For a spatial game, [add a volume and hand rig](Ma
 To spawn a prefab or read bundled files, [load local assets](Manual/LocalAssets.md). For a game with an online service, [configure UnityWebRequest](Manual/Requests.md) for the servers it contacts. You can [test clip timing](Manual/Audio.md) with audio disabled and [schedule transform updates](Manual/Compute.md#move-a-group-of-transforms) in C#.
 
 ## Check compatibility
+
+[Look up an engine method](https://polyspecs.dev/engine/). Search by module, type or overload. Follow the link to the Unity 6.7 documentation or open a signed replay that reached the method. See [how to interpret coverage](Manual/Benchmark.md#api-coverage) before relying on a particular call.
 
 [Compare Unity’s tilemap games and design patterns](Manual/Projects.md#compare-a-game-input). Follow a moving ball through a changing map and try undo, redo and reset. The [recordings](https://polyspecs.dev/projects/#compare-a-game-input) pair the same inputs in Unity and Lens Studio.
 

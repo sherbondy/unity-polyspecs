@@ -64,24 +64,11 @@ namespace PolySpecs.Editor
         // Reflection on the derived type alone excludes private fields
         // inherited from a base. Unity serializes those fields even inside a
         // list of records nested in a ScriptableObject or scene component.
-        // Arrays and lists can report IsSerializable even when their
-        // element is a runtime-only engine value. Those fields get their
-        // contents from the managed initializer, including in nested data.
-        static bool RuntimeRayField(Type type)
-        {
-            while(type.IsArray||type.IsGenericType&&type.GetGenericTypeDefinition()==typeof(List<>))
-                type=type.IsArray?type.GetElementType():type.GetGenericArguments()[0];
-            return type==typeof(Ray)||type==typeof(Ray2D);
-        }
-
         IEnumerable<FieldInfo> SerializedInstanceFields(Type type,Type boundary=null)
         {
             for(var owner=type;owner!=null&&owner!=boundary&&owner!=typeof(object)&&owner!=typeof(ValueType);owner=owner.BaseType)
                 foreach(var field in owner.GetFields(BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.DeclaredOnly)){
-                    if(field.IsLiteral||field.IsNotSerialized||field.IsInitOnly||ScriptCompiler.DelegateField(field.FieldType))continue;
-                    if(RuntimeRayField(field.FieldType))continue;
-                    if(field.IsPublic||field.IsDefined(typeof(SerializeField),false)||field.IsDefined(typeof(SerializeReference),false))
-                        if(ScriptCompiler.DictionaryField(field)&&scripts.HasPlayerField(field))yield return field;
+                    if(ScriptCompiler.SerializedMember(field)&&scripts.HasPlayerField(field))yield return field;
                 }
         }
 

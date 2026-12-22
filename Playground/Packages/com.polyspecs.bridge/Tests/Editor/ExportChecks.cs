@@ -233,6 +233,14 @@ namespace PolySpecs.Checks.Editor
             Check(1,qt,"",1,false);
             const string analytics="E 15:21:50.290 StudioKit/Analytics/Src/Blizzard/SCATokenProvider.cpp:78 Es::Blizzard::SCATokenProvider::onFinished] Failed to fetch SCA token: Host us-central1-gcp.api.snapchat.com not found";
             const string closed="E 11:22:12.550 StudioKit/Analytics/Src/Blizzard/SCATokenProvider.cpp:78 Es::Blizzard::SCATokenProvider::onFinished] Failed to fetch SCA token: Connection closed";
+            var timeout=closed.Replace("Connection closed","Socket operation timed out");
+            Check(0,timeout,"",2,true);
+            Check(0,timeout,timeout,2,false);
+            Check(0,timeout,fatal,2,false);
+            Check(0,timeout+"\r\n"+fatal,"",1,false);
+            Check(0,timeout.Replace("onFinished","SignProject"),"",1,false);
+            Check(0,timeout+" during export","",1,false);
+            Check(1,timeout,"",1,false);
             Check(0,closed,"",2,true);
             Check(0,closed+"\n"+qt,"",2,true);
             Check(0,closed,closed,2,false);

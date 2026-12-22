@@ -371,6 +371,9 @@ function polyValues(M,S) {
                 case 'GetRow':return row(x,a);
                 case 'SetColumn':case 'SetRow':
                     axes.forEach((k,i)=>{x[name==='SetColumn'?index(i,a):index(a,i)]=Math.fround(b[k])});return;
+                // Unity checks the homogeneous row. Flat axes, negative scale
+                // and non-orthogonal bases do not invalidate an affine matrix.
+                case 'ValidTRS':return +(x.m30===0&&x.m31===0&&x.m32===0&&Math.abs(x.m33)===1);
                 case 'GetPosition':return v(x.m03,x.m13,x.m23);
                 case 'get_lossyScale':return M.matrixScale(column(x,0),column(x,1),column(x,2));
                 case 'get_rotation':return M.matrixRotation(column(x,0),column(x,1),column(x,2));

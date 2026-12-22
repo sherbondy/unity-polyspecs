@@ -90,10 +90,14 @@ namespace PolySpecs.Editor
             }
             JObject anchors=null;
             void Capture(PropertyInfo p){
-                if(p?.GetValue(layout) is UIE.Length v&&v.unit==UIE.LengthUnit.Percent&&float.IsFinite(v.value)){
-                    anchors??=new JObject();
-                    anchors[char.ToLowerInvariant(p.Name[0])+p.Name.Substring(1)]=new JObject{{"unit",1},{"value",v.value}};
-                }
+                if(p?.GetValue(layout) is not UIE.Length v||v.IsAuto()||v.IsNone()||!float.IsFinite(v.value))return;
+                var key=char.ToLowerInvariant(p.Name[0])+p.Name.Substring(1);
+                bool percent=v.unit==UIE.LengthUnit.Percent;
+                // Measured width and height already include pixel dimensions.
+                // Opposing pixel edges must survive a change in parent size.
+                if(!percent&&(key=="width"||key=="height"))return;
+                anchors??=new JObject();
+                anchors[key]=percent?new JObject{{"unit",1},{"value",v.value}}:new JValue(v.value);
             }
             foreach(var p in StyleDimensions)Capture(p);
             foreach(var p in StyleEdges)Capture(p);

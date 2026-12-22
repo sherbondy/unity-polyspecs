@@ -68,10 +68,86 @@ function polyDrawCommands(M,S){
         value.pooled=true;
         if(buffers.length<128)buffers.push(value);
     }
+    function spriteParamCall(name,target,args){
+        if(name==='.ctor')return store(target,{$type:'SpriteParams',$struct:true,
+            sprite:args[0],color:copy(args[1]??M.color(1,1,1,1)),maskInteraction:args[2]||0});
+        return copy(S.get(target)[name.slice(4)]);
+    }
+    function orderFor(params){
+        const id=params.sortingLayerID||0;
+        if(!id)return 0;
+        if(!S.sorting?.lookup('IsValid',null,id))fail('Invalid sorting layer');
+        return S.sorting.lookup('GetLayerValueFromID',null,id);
+    }
+    function decorate(n,params,instance,layer){
+        n.sortLayer=layer;n.order=params.sortingOrder||0;
+        n.shaderUser=instance?.rendererShaderUserValue??params.rendererShaderUserValue??0;
+        n.renderingLayerMask=instance?.renderingLayerMask??params.renderingLayerMask??1;
+        n.prevObjectToWorld=instance?.prevObjectToWorld?copy(instance.prevObjectToWorld):null;
+    }
+    function spriteDraw(params,sp,submesh,m,instance,index,layer,run=null){
+        const sprite=sp?.sprite;
+        if(!sprite||sprite.$dead)fail('Invalid Sprite');
+        if(submesh!==0)fail('Only submesh 0 of an exported sprite is available');
+        if(!Number.isInteger(params.layer)||params.layer<0||params.layer>31)fail('Invalid layer');
+        if(!params.material||params.material.$dead)fail('A material is required');
+        if(!m||m.$type!=='Matrix4x4')fail('Missing sprite instance transform');
+        S.step();
+        const id=draws.length;
+        let n=pool[id];
+        if(!n||n.kind!=='SpriteRenderer'){
+            n=pool[id]={id:-1000000-id,parent:0,active:true,visible:true,raw:{},
+                tag:'Untagged',name:'Transient sprite '+id,kind:'SpriteRenderer',components:Object.create(null),scripts:[]};
+            S.attach(n,'SpriteRenderer');
+        }
+        n.p=matrix('GetPosition',m);n.q=matrix('get_rotation',m);n.s=matrix('get_lossyScale',m);
+        n.layer=params.layer;n.onlyCamera=params.camera?.$node;
+        decorate(n,params,instance,layer);
+        n.sprite=sprite;n.bounds={center:sprite.center,size:sprite.size};
+        n.spriteRun=run;n.spriteMatrix=run?copy(m):null;
+        if(run&&!index)run.first=n;
+        const a=sp.color,b=instance?.spriteColor;
+        const tint=b?M.color(a.r*b.r,a.g*b.g,a.b*b.b,a.a*b.a):copy(a);
+        n.parts=[{mesh:sprite.mesh,texture:sprite.texture,transparent:true,color:tint}];
+        n.paint={layout:'sprite'};n.paintParts=[n.paint];
+        S.visual.setMaterial(n.paint,params.material,false);
+        n.block=null;
+        if(params.matProps)applyBlock(n.components.SpriteRenderer,params.matProps,index);
+        n.maskInteraction=sp.maskInteraction;n.stencilRead=0;
+        if(n.maskInteraction)S.spriteMasks.attach(n,n);
+        draws.push(n);
+    }
+    function instanceSource(data){
+        if(Array.isArray(data))return {values:data,first:0,length:data.length};
+        if(data?.$buffer)return instanceSource(S.buffers.toArray(data));
+        if(data&&Number.isInteger(data.first)&&Number.isInteger(data.length)&&
+            data.first>=0&&data.length>=0&&(!data.length||data.values&&data.first+data.length<=data.values.length))
+            return data;
+        fail('Invalid instance data');
+    }
+    function renderInstances(params,asset,submesh,data,count,start=0,sprite=false){
+        const {values,first,length}=instanceSource(data);
+        if(start<0||!Number.isInteger(start)||start>length)fail('Invalid start instance');
+        if(count===-1||count===undefined)count=length-start;
+        if(!Number.isInteger(count)||count<0||count>length-start||count>1023)fail('Invalid instance count');
+        const layer=orderFor(params);
+        const run=sprite&&count?{count}:null;
+        for(let i=0;i<count;i++){
+            const record=values[first+start+i];
+            const m=record?.objectToWorld??record;
+            if(m?.$type!=='Matrix4x4')fail('Missing objectToWorld transform');
+            if(sprite)spriteDraw(params,asset,submesh,m,record,i,layer,run);
+            else{
+                submit(asset,m,params.material,params.layer,params.camera?.$node,submesh,params.matProps,i);
+                decorate(draws[draws.length-1],params,record,layer);
+            }
+        }
+    }
     function paramCall(name,target,args){
         const k=name.slice(4),x=S.get(target),a=args[0];
         if(name==='.ctor')return store(target,{$type:'RenderParams',$struct:true,material:a,layer:0,
             renderingLayerMask:1,camera:null,rendererPriority:0,matProps:null,worldBounds:S.zero('Bounds'),
+            sortingLayerID:0,sortingOrder:0,rendererShaderUserValue:0,forceMeshLod:-1,meshLodSelectionBias:0,
             shadowCastingMode:0,receiveShadows:0,lightProbeUsage:0,reflectionProbeUsage:0,motionVectorMode:0});
         if(name.startsWith('get_'))return copy(x[k]);
         x[k]=copy(a);
@@ -178,7 +254,10 @@ function polyDrawCommands(M,S){
         buffer.records.length=0;buffer.$dead=true;
     }
     function begin(){
-        for(const draw of draws)S.visual.release(draw);
+        for(const draw of draws){
+            if(draw.kind==='SpriteRenderer'&&draw.maskInteraction)S.spriteMasks.dispose(draw);
+            S.visual.release(draw);
+        }
         // Keep the latest working set. A one-frame reflection or cutscene
         // must not pin borrowed meshes and cameras after it disappears.
         if(pool.length>draws.length)pool.length=draws.length;
@@ -243,7 +322,7 @@ function polyDrawCommands(M,S){
         S.step();
         const index=draws.length;
         let n=pool[index];
-        if(!n){
+        if(!n||n.kind!=='MeshRenderer'){
             n=pool[index]={id:-1000000-index,parent:0,active:true,visible:true,raw:{},order:0,sortLayer:0,
                 tag:'Untagged',name:'Transient draw '+index,kind:'MeshRenderer',parts:[{}],components:Object.create(null),scripts:[]};
             S.attach(n,'MeshRenderer');
@@ -253,6 +332,7 @@ function polyDrawCommands(M,S){
         }else{
             n.p=matrix('GetPosition',m);n.q=matrix('get_rotation',m);n.s=matrix('get_lossyScale',m);
         }
+        n.order=n.sortLayer=n.shaderUser=0;n.renderingLayerMask=1;n.prevObjectToWorld=null;
         n.graphDraw=false;n.stateBlock=null;n.drawOrder=undefined;n.onlyCamera=camera;n.layer=layer;n.selectedSubmesh=submesh;
         // DrawRenderer shares the current rig and deformation buffers.
         // Clear every borrowed reference when a pooled slot draws a static
@@ -269,18 +349,19 @@ function polyDrawCommands(M,S){
         n.block=null;
         const r=n.components.MeshRenderer;
         S.visual.call('Renderer','set_sharedMaterial',r,[material]);
-        if(block){
-            const values=Object.assign(Object.create(null),block.values);
-            if(instance>=0)for(const key in values)if(key.startsWith('$array:')){
-                const a=values[key];
-                if(instance<a.length){
-                    const prop=key.slice(7),value=a[instance];
-                    values[prop]=prop==='color'&&value?.w!==undefined?M.color(...ar(value)):copy(value);
-                }
-            }
-            S.visual.call('Renderer','SetPropertyBlock',r,[{values}]);
-        }
+        if(block)applyBlock(r,block,instance);
         draws.push(n);
+    }
+    function applyBlock(r,block,instance){
+        const values=Object.assign(Object.create(null),block.values);
+        if(instance>=0)for(const key in values)if(key.startsWith('$array:')){
+            const a=values[key];
+            if(instance<a.length){
+                const prop=key.slice(7),value=a[instance];
+                values[prop]=prop==='color'&&value?.w!==undefined?M.color(...ar(value)):copy(value);
+            }
+        }
+        S.visual.call('Renderer','SetPropertyBlock',r,[{values}]);
     }
     const trs=(p,r)=>matrix('TRS',null,p,r,v(1,1,1));
     function instances(mesh,ix,mat,matrices,count,block,layer=0,cam=null){
@@ -291,16 +372,17 @@ function polyDrawCommands(M,S){
     function graphics(name,args){
         const [a,b,c,d,e,f,g,h,i,j]=args;
         if(name==='ExecuteCommandBuffer')return execute(a);
-        if(name==='RenderMeshInstanced'){
-            const params=S.get(a),start=f??0;
-            if(!Array.isArray(d)||!Number.isInteger(start)||start<0||start>d.length)
-                fail('Invalid instance data or start index');
-            const count=e===-1||e===undefined?d.length-start:e;
-            return instances(b,c,params.material,start?d.slice(start):d,count,params.matProps,params.layer,params.camera?.$node);
+        if(name==='RenderSpriteInstanced')return renderInstances(S.get(a),S.get(b),c,d,-1,0,true);
+        if(name==='RenderMeshInstanced')return renderInstances(S.get(a),b,c,d,e,f);
+        if(name==='RenderSprite'){
+            const params=S.get(a);
+            return spriteDraw(params,S.get(b),c,d,null,-1,orderFor(params));
         }
         if(name==='RenderMesh'){
-            const params=S.get(a);
-            return submit(b,S.get(d),params.material,params.layer,params.camera?.$node,c,params.matProps);
+            const params=S.get(a),layer=orderFor(params);
+            submit(b,S.get(d),params.material,params.layer,params.camera?.$node,c,params.matProps);
+            decorate(draws[draws.length-1],params,null,layer);
+            return;
         }
         const transform=b.$type==='Matrix4x4'?b:null;
         if(name==='DrawMeshInstanced'){
@@ -448,6 +530,7 @@ function polyDrawCommands(M,S){
         if(type==='Rendering.ScriptableRenderContext')return contextCall(name,S.get(target),args);
         if(type===identifier)return idCall(name,target,args,param);
         if(type==='RenderParams')return paramCall(name,target,args);
+        if(type==='SpriteParams')return spriteParamCall(name,target,args);
         if(type==='Graphics')return graphics(name,args);
         const x=S.get(target);
         if(type==='Camera')return cameraCall(name,x.$node,args);

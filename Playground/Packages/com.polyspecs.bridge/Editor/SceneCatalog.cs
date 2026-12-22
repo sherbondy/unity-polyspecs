@@ -19,6 +19,10 @@ namespace PolySpecs.Editor
         readonly JArray catalog=new JArray();
         int enabledCount;
         readonly HashSet<Scene> addressScenes=new HashSet<Scene>();
+        // Each preview scene holds a Unity editor resource until compilation
+        // finishes. The node budget and final signed package size apply
+        // independently to the entire catalog.
+        const int MaxAdditionalScenes=256;
         bool Bundled=>options.includeBuildScenes||options.additionalScenes?.Length>0||addressScenes.Count>0;
 
         internal void Capture()
@@ -49,7 +53,7 @@ namespace PolySpecs.Editor
             }
             var requested=(options.includeBuildScenes?paths.ToArray():Array.Empty<string>())
                 .Concat(options.additionalScenes??Array.Empty<string>()).Distinct(StringComparer.Ordinal).ToArray();
-            if(requested.Length>64){report.Error("PS227",active.name,"Split the build into at most 64 additional scenes.");return;}
+            if(requested.Length>MaxAdditionalScenes){report.Error("PS227",active.name,$"Split the build into at most {MaxAdditionalScenes} additional scenes.");return;}
             int next=Math.Max(paths.Count,first+1);
             foreach(var path in requested)
             {
@@ -74,18 +78,35 @@ namespace PolySpecs.Editor
             return index;
         }
 
+        // Catalog scenes are read for serialization. They are never drawn
+        // into an Editor view. Reserving one visibility bit per level exhausts
+        // Unity's scene culling masks before a large catalog can be read.
+        // Keep the public one-argument path on Editors without this overload.
+        static Func<string,bool,Scene> FindPreviewLoader()
+        {
+            var load=typeof(EditorSceneManager).GetMethod(nameof(EditorSceneManager.OpenPreviewScene),
+                System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.Public|
+                System.Reflection.BindingFlags.NonPublic,null,new[]{typeof(string),typeof(bool)},null);
+            if(load==null||load.ReturnType!=typeof(Scene)||
+               load.GetParameters()[1].Name!="allocateSceneCullingMask")return null;
+            return (Func<string,bool,Scene>)load.CreateDelegate(typeof(Func<string,bool,Scene>));
+        }
+        static readonly Func<string,bool,Scene> previewLoader=FindPreviewLoader();
+        internal static Scene ReadCatalogScene(string path)=>previewLoader!=null?
+            previewLoader(path,false):EditorSceneManager.OpenPreviewScene(path);
+
         void OpenLevel(string path,int index,bool addressOnly)
         {
             if(string.IsNullOrWhiteSpace(path)||!path.StartsWith("Assets/",StringComparison.Ordinal)||
                path.Contains("\\")||path.Split('/').Any(k=>k==""||k=="."||k=="..")||
                !path.EndsWith(".unity",StringComparison.OrdinalIgnoreCase)||!AssetDatabase.LoadAssetAtPath<SceneAsset>(path))
                 throw new NotSupportedException("Provide a Unity scene under Assets/ that exists in this project.");
-            if(previewScenes.Count>=64)
-                throw new NotSupportedException("Split the build into at most 64 additional scenes, including Addressables.");
+            if(previewScenes.Count>=MaxAdditionalScenes)
+                throw new NotSupportedException($"Split the build into at most {MaxAdditionalScenes} additional scenes, including Addressables.");
             var open=SceneManager.GetSceneByPath(path);
             if(open.IsValid()&&open.isDirty)
                 throw new NotSupportedException("Save the other open scene before including its on-disk copy.");
-            var scene=EditorSceneManager.OpenPreviewScene(path);
+            var scene=ReadCatalogScene(path);
             previewScenes.Add(scene);
             if(!scene.IsValid()||!scene.isLoaded)
                 throw new NotSupportedException("Could not open this scene for measurement.");

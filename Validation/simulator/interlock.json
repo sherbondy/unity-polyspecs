@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.interlock",
-  "packageSha256": "37ed4e7154608fe666252dd4956fba08501de1b57e3debf772d1ca0f380cab4e",
-  "scriptSha256": "bcfb5f9700b2f850745804a469ad4b859cd74dc0c1480fddef50dadaaba4599f",
-  "packageBytes": 1115817,
+  "packageSha256": "aa113e1bf8d08f0d54215653bdfc5dd6bf4ddf55f2849de79063b119ce125ec9",
+  "scriptSha256": "a2cfe46422fbaed368768361a49da42e77209222b346dea569296763e0a1e4fb",
+  "packageBytes": 1118186,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -27,7 +27,7 @@
     "Interlock | 28 checks, 50 measurements PASS"
   ],
   "usage": {
-    "id": "15f8cc3f9e22a70bb294da60810b097d9c3b4e53f5939acacdcfd01203306ab1",
+    "id": "4955f8e0d93fbddf6898d4dfc263841698bbfc20d649bed1f152d35572bf0a6b",
     "slots": 65,
     "methods": 18,
     "bits": "////////jx/+/wU=",

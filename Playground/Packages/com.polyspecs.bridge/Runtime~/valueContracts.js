@@ -131,6 +131,12 @@ function polyValueContracts(M,S){
         if(!identities.has(obj))identities.set(obj,++serial);
         return identities.get(obj);
     }
+    function identityHash(obj){
+        // RuntimeHelpers.GetHashCode bypasses virtual overrides and hashes a
+        // boxed value by the identity of the box, not its current contents.
+        if(obj==null)return 0;
+        return typeof obj==='object'||typeof obj==='function'?identity(obj):hash(obj,true);
+    }
     function valueKey(value,level=0){
         if(value==null)return 'n';
         if(typeof value!=='object')return typeof value+':'+String(value);
@@ -247,5 +253,5 @@ function polyValueContracts(M,S){
     function argument(value,expected){
         return value?.$box&&value.$type===expected?M.copy(value.value):value;
     }
-    return {wrap,read,name,tag,list,matches,test,label,key,equal,hash,argument,override,valueKey,checkStore,load,store,inherit,toObject,fromObject};
+    return {wrap,read,name,tag,list,matches,test,label,key,equal,hash,identityHash,argument,override,valueKey,checkStore,load,store,inherit,toObject,fromObject};
 }

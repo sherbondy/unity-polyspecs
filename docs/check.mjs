@@ -277,7 +277,7 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/input/#run-the-unity-input-samples" aria-label="Run the Unity Input System samples"'));
+    assert(get('/index.html').includes('href="/physics-core-2d/#compare-pinball" aria-label="Compare Pinball in Unity and Lens Studio"'));
     const pane=get('/projects/index.html');
     assert(pane.includes('data-run-lab=')&&pane.includes('data-run-plot'));
     assert(pane.includes('data-run-tab="3" aria-pressed="true">Match 3</button>'));
@@ -1272,8 +1272,10 @@ for(const [i,{version,title,sdk,arcade}] of history.entries()){
         }
     }
     for(const item of [sdk,arcade].filter(Boolean)){
-        const publicFile='/downloads/'+item.file,isRemote=i>=2;
-        const expected=isRemote?'https://raw.githubusercontent.com/sherbondy/unity-polyspecs/'+versions[version].archive+'/docs/releases/'+item.file:publicFile;
+        const publicFile='/downloads/'+item.file,isRemote=i>0;
+        const expected=!isRemote?publicFile:i===1?
+            'https://github.com/sherbondy/unity-polyspecs/releases/download/v'+version+'/'+item.file:
+            'https://raw.githubusercontent.com/sherbondy/unity-polyspecs/'+versions[version].archive+'/docs/releases/'+item.file;
         assert.equal(item.url,expected);
         assert(links.some(([from,to])=>from==='/archive/'&&to===expected));
         assert.equal(item.bytes,statSync(join(isRemote?'docs/releases':base+'/downloads',item.file)).size);

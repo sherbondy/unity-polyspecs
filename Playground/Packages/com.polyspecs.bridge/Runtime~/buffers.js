@@ -17,12 +17,110 @@ function polyBuffers(M,S){
         return 2**Math.ceil(Math.log2(n));
     }
     const temporary=new Set();
+    // Engine C# can carry an editor safety handle next to a borrowed
+    // native address. Keep the handle attached to the same allocation.
+    // No numeric value is ever interpreted as a host pointer.
+    let epoch=0;
+    const invalid=(reason,disposed=false)=>{
+        throw S.exception(reason,disposed?'System.ObjectDisposedException':'System.InvalidOperationException');
+    };
+    function token(temporary=false){
+        return {$type:'Unity.Collections.LowLevel.Unsafe.AtomicSafetyHandle',$struct:true,
+            state:{$type:'$safety',alive:true,epoch:temporary?epoch:undefined,allowed:true,secondary:0}};
+    }
+    function current(handle){
+        const h=handle?.state,block=h?.block;
+        return !!h?.alive&&(h.epoch===undefined||h.epoch===epoch)&&
+            (!block||block.live&&block.generation===h.generation)&&
+            (handle.version===undefined||handle.version===block?.version)&&
+            (handle.secondary===undefined||handle.secondary===h.secondary);
+    }
+    function access(handle,write=false,deallocate=false){
+        if(!current(handle))invalid('The collection or view is no longer valid',true);
+        const h=handle.state;
+        if(deallocate&&(h.locked||handle.secondary!==undefined))
+            invalid('Cannot release a borrowed safety handle');
+        if(!h.allowed||h.block?.readback||write&&(handle.readOnly||
+           handle.secondary!==undefined&&!h.writeSecondary))invalid('Collection access denied');
+        return h;
+    }
+    function safety(op,args){
+        const [arg,option]=args,x=S.get(arg);
+        if(op==='Create')return token();
+        if(op==='GetTempMemoryHandle'||op==='GetTempUnsafePtrSliceHandle')return token(true);
+        if(op==='GetAtomicSafetyHandle'){
+            const block=check(x);
+            const handle=x.handle||block.handle;
+            if(handle)return {...handle,readOnly:handle.readOnly||x.readOnly,
+                version:handle.state.block===block?x.version??handle.version:handle.version};
+            const result=token(block.allocator===2);
+            result.state.block=block;result.state.generation=block.generation;
+            block.handle=result;
+            return {...result,readOnly:x.readOnly,version:x.version};
+        }
+        if(op==='SetAtomicSafetyHandle'){
+            const handle=S.get(option);
+            if(!current(handle))invalid('Expected a live safety handle',true);
+            if(!x?.block?.live)invalid('No native collection to protect',true);
+            x.handle=copy(handle);
+            if(arg?.$ref)S.write(arg,x);
+            return;
+        }
+        if(op==='IsTempMemoryHandle')return x?.state?.epoch!==undefined;
+        if(op==='IsDefaultValue')return !x?.state;
+        if(op==='IsValidNonDefaultHandle')return current(x);
+        if(op==='IsHandleValid')return !x?.state||current(x);
+        if(op==='CheckExistsAndThrow'&&!x?.state)return;
+        if(!current(x))invalid('The collection or view is no longer valid',true);
+        const h=x.state;
+        switch(op){
+            case 'CheckExistsAndThrow':case 'ValidateNonDefaultHandle':return;
+            case 'PrepareUndisposable':h.locked=true;return;
+            case 'UseSecondaryVersion':
+                x.secondary=h.secondary;
+                if(arg?.$ref)S.write(arg,x);
+                return;
+            case 'SetAllowSecondaryVersionWriting':h.writeSecondary=!!option;return;
+            case 'SetAllowReadOrWriteAccess':h.allowed=!!option;return;
+            case 'GetAllowReadOrWriteAccess':return h.allowed;
+            case 'CheckDeallocateAndThrow':access(x,false,true);return;
+            case 'Release':access(x,false,true);h.alive=false;return;
+            case 'CheckWriteAndBumpSecondaryVersion':access(x,true);h.secondary++;return;
+            case 'CheckReadAndThrow':case 'CheckGetSecondaryDataPointerAndThrow':access(x);return;
+            case 'CheckWriteAndThrow':access(x,true);return;
+            default:invalid('Unknown collection check '+op);
+        }
+    }
+    // For opaque records we can share typed elements without exposing any
+    // representation for the embedded handles to byte-oriented operations.
+    function typedSpan(target,readOnly){
+        const x=copy(S.get(target));
+        if(!x?.block)return {$type:readOnly?'System.ReadOnlySpan`1':'System.Span`1',
+            $struct:true,values:[],first:0,length:0};
+        const block=check(x,!readOnly),start=x.start||0,end=start+count(x);
+        const index=key=>typeof key==='string'&&/^(0|[1-9][0-9]*)$/.test(key);
+        const values=new Proxy(new Array(end),{
+            get(array,key){
+                if(!index(key))return array[key];
+                return +key>=start&&+key<end?get(x,+key-start):undefined;
+            },
+            set(array,key,v){
+                if(!index(key))return false;
+                if(readOnly)invalid('The span is read-only');
+                put(x,+key-start,v);return true;
+            },
+            has:(array,key)=>index(key)?+key>=start&&+key<end:key in array
+        });
+        return {$type:readOnly?'System.ReadOnlySpan`1':'System.Span`1',$struct:true,
+            values,source:block,first:start,length:end-start};
+    }
     function drop(b){
         b.free?.();b.live=false;b.data=null;
         temporary.delete(b);
     }
     function endFrame(){
         for(const b of temporary)drop(b);
+        epoch++;
     }
     function check(x,write=false){
         const b=x?.block;
@@ -31,6 +129,11 @@ function polyBuffers(M,S){
             if(b?.spriteStream)throw S.exception('Sprite data has been replaced','System.ObjectDisposedException');
             bad('unallocated or disposed storage');
         }
+        // Reallocation expires pointers to the old storage. Access via
+        // the list itself now refers to the new storage.
+        if(b.handle&&b.handle.state.generation!==b.generation)b.handle=null;
+        if(b.handle)access(b.handle,write);
+        if(x.handle)access(x.handle,write);
         if(b.readback)throw S.exception('Storage is locked by an unfinished GPU readback','System.InvalidOperationException');
         if(x.generation!==undefined&&x.generation!==b.generation)bad('stale pointer after list reallocation');
         if(x.version!==undefined&&x.version!==b.version)bad('stale view after a list resize');
@@ -339,5 +442,5 @@ function polyBuffers(M,S){
         }
         throw Error(type+'.'+name);
     }
-    return {fromValues,fixed,call,equal,dispose,endFrame,toArray,exchange,borrow,make,check,get,put,count,length,numeric,writeNumeric};
+    return {safety,typedSpan,fromValues,fixed,call,equal,dispose,endFrame,toArray,exchange,borrow,make,check,get,put,count,length,numeric,writeNumeric};
 }

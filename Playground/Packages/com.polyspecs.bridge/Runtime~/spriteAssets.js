@@ -542,5 +542,22 @@ function polySpriteAssets(M,S){
             default:throw S.exception('Unknown sprite operation '+name);
         }
     }
-    return {call,clone,dispose,observe,change,secondary,geometry,install,users,colliderPaths};
+    let defaultMaterial;
+    function addRenderer(n){
+        if(n.components.SpriteRenderer||n.kind&&n.components[n.kind]&&S.component(n,'Renderer'))
+            fail("This GameObject already has a renderer",'UnityEngine.UnityException');
+        if(!defaultMaterial||defaultMaterial.$dead)
+            defaultMaterial=S.visual.asset({name:'Sprites-Default',transparent:true,color:[1,1,1,1]});
+        const renderer=S.attach(n,'SpriteRenderer');
+        n.kind='SpriteRenderer';n.visible=true;
+        n.sprite=null;n.flipX=false;n.flipY=false;n.sortPivot=false;
+        n.order=n.sortLayer=0;n.renderingLayerMask=1;
+        n.bounds={center:[0,0,0],size:[0,0,0]};
+        n.parts=[{color:M.color(1,1,1,1),transparent:true}];
+        // Sprite tint, sprite texture and material tint have independent lifetimes.
+        n.paint={layout:'sprite'};n.paintParts=[n.paint];
+        S.visual.setMaterial(n.paint,defaultMaterial,false);
+        return renderer;
+    }
+    return {call,clone,dispose,observe,change,secondary,geometry,install,users,colliderPaths,addRenderer};
 }

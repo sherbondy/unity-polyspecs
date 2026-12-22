@@ -217,15 +217,37 @@ namespace PolySpecs.Editor
             return t.Name is "ChainedVariableGroup" or "ResourceEntryBase" or "MetadataCollection" or "LocaleIdentifier" or "Locale" or "TableReference" or "TableEntryReference" or "LocalVariablesGroup" or "NamedVariable"
                 or "LocalizedReference" or "LocalizedString" or "LocalizedEntry`1" or "StringEntry" or "Scope";
         }
+        // Run the installed managed API, including its constructors, helpers,
+        // validation and overloads. Only cross into the physics host where
+        // Unity switches from these methods to its internal engine interface.
+        static bool Core2DBuffer(MethodBase m)=>
+            ModuleName(m.DeclaringType.Assembly)=="UnityEngine.PhysicsCore2DModule"&&
+            (m.IsGenericMethod&&m.IsStatic&&m.Name=="ToNativeArray"&&
+                m.DeclaringType.FullName=="Unity.U2D.Physics.PhysicsWorld+DrawResults"||
+            m.DeclaringType.FullName=="Unity.U2D.Physics.Scripting2D+PhysicsBuffer"&&
+            (m.IsGenericMethod&&m.Name is ("ToNativeArray" or "ToSpan" or "ToReadOnlySpan" or "FromSpan" or "FromNativeArray" or "As" or "AsEngineObject")||
+             !m.IsStatic&&m.Name is ("Dispose" or "get_isValid" or "get_isEmpty")));
+        static bool Core2DRecord(Type t)=>t.Namespace=="Unity.U2D.Physics"&&
+            ModuleName(t.Assembly)=="UnityEngine.PhysicsCore2DModule"&&
+            !t.IsArray&&!t.IsByRef&&!t.IsPointer&&!t.IsEnum&&
+            !typeof(Delegate).IsAssignableFrom(t)&&
+            t.Name is not ("Scripting2D" or "PhysicsSpaceScripting2D" or "PhysicsDestructorScripting2D" or "PhysicsComposerScripting2D");
+
         bool ManagedRecord(Type type)
         {
+            if(Core2DRecord(type))return true;
             if(type.FullName is "UnityEngine.UIElements.AnimationIterationCount" or "UnityEngine.UIElements.StyleUIAnimationClip")return true;
             if(MathRecord(type)||AudioRecord(type)||IntegerTimeRecord(type)||CollectionImplementation(type)||EngineGuid(type)||ManagedStrings(type))return true;
             if(type.FullName=="UnityEngine.DelegateAutoCleanup"&&ModuleName(type.Assembly)=="Unity.Scripting")return true;
             if(type.Assembly==typeof(Time).Assembly&&type.IsGenericType&&
                 (type.GetGenericTypeDefinition().FullName=="UnityEngine.Pool.GenericPool`1"||
                 type.DeclaringType?.FullName=="UnityEngine.Pool.GenericPool`1"))return true;
-            if(type.FullName=="UnityEngine.Rendering.DocumentationInfo"&&ModuleName(type.Assembly)=="Unity.RenderPipelines.Core.Runtime")return true;
+            if(type.Namespace=="UnityEngine.Rendering"&&ModuleName(type.Assembly)=="Unity.RenderPipelines.Core.Runtime"){
+                var owner=type;
+                while(owner.IsNested)owner=owner.DeclaringType;
+                if(owner.Name is "DocumentationInfo" or "DebugManager" or "DebugUpdater" or
+                    "DebugUI" or "IDebugData" or "ObservableList`1")return true;
+            }
             if(ARManaged(type)||StandardInteraction(type)||type==CardinalUtilityType)return true;
             // A late-bound player image may refer to the package types
             // already classified by the project's input configuration.
@@ -339,7 +361,8 @@ namespace PolySpecs.Editor
                 .Select(t=>t.Assembly).Where(a=>a!=typeof(UnityEngine.UI.Graphic).Assembly)
                 .Select(a=>a.GetName().Name),StringComparer.Ordinal);
             var plugins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var packages=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages()
+            var installed=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages();
+            var packages=installed
                 .Select(p=>Path.GetFullPath(p.resolvedPath).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar)+Path.DirectorySeparatorChar)
                 .Distinct(StringComparer.Ordinal).ToArray();
             var assets=Path.GetFullPath(Application.dataPath)+Path.DirectorySeparatorChar;
@@ -377,6 +400,16 @@ namespace PolySpecs.Editor
             }
             foreach(var editor in CompilationPipeline.GetAssemblies(AssembliesType.Editor))
                 if(!playerModules.Contains(editor.name))editorModules.Add(editor.name);
+            // A project can reference gameplay code in a registry, cached
+            // tarball or embedded package. Link player references as a group
+            // so fields, interfaces and base types share the same identity.
+            // Restrict implicit selection to referenced component assemblies
+            // without engine bindings. Mixed APIs retain per-type selection.
+            var candidates=UnityEditor.TypeCache.GetTypesDerivedFrom<MonoBehaviour>()
+                .Concat(UnityEditor.TypeCache.GetTypesDerivedFrom<ScriptableObject>())
+                .Select(t=>t.Assembly).Where(a=>!a.IsDynamic&&PlayerSource(a)&&playerModules.Contains(ModuleName(a)))
+                .Distinct().GroupBy(ModuleName).ToDictionary(g=>g.Key,g=>g.First(),StringComparer.Ordinal);
+            var queue=new Queue<Assembly>();
             foreach (var assembly in LoadedAssemblies())
             {
                 if (assembly.IsDynamic || !PlayerSource(assembly)) continue;
@@ -386,8 +419,21 @@ namespace PolySpecs.Editor
                     !name.StartsWith("UnityEditor.",StringComparison.Ordinal)&&!name.StartsWith("UnityEngine.",StringComparison.Ordinal))
                 {
                     scripts.Add(assembly);
+                    queue.Enqueue(assembly);
                     if(plugins.Contains(name)&&!names.Contains(name)&&!string.IsNullOrEmpty(SourcePath(assembly)))
                         precompiled.Add(assembly);
+                }
+            }
+            while(queue.Count>0)
+            {
+                foreach(var reference in queue.Dequeue().GetReferencedAssemblies())
+                {
+                    var name=reference.Name;
+                    if(!candidates.TryGetValue(name,out var module)||scripts.Contains(module)||
+                        name.StartsWith("PolySpecs.",StringComparison.Ordinal)||ComponentModule(module))continue;
+                    names.Add(name);
+                    scripts.Add(module);
+                    queue.Enqueue(module);
                 }
             }
         }
@@ -418,7 +464,10 @@ namespace PolySpecs.Editor
                 }
                 else if (step.operand is Type type && step.code=="ldtoken"){typeLiterals.Add(type);DeviceLayoutType(type);InputProcessorType(type);InputCompositeType(type);InputInteractionType(type);}
                 else if (step.operand is string s && step.code=="ldstr" && s.Length>0 && s.Length<=1024)
+                {
                     literalNames.Add(s.Split(',')[0].Trim());
+                    RecordTypeName(s);
+                }
             }
         }
 
@@ -436,6 +485,42 @@ namespace PolySpecs.Editor
                 MethodImplAttributes.Unmanaged|MethodImplAttributes.InternalCall;
             return (method.GetMethodImplementationFlags()&mask)==MethodImplAttributes.IL?
                 method.GetMethodBody():null;
+        }
+
+        // A scene or ScriptableObject can name a component in serialized
+        // data and construct it via Type.GetType and AddComponent(Type).
+        // Resolve plain names inside already linked player modules only.
+        // Never ask the CLR to load an assembly supplied by scene data.
+        readonly Dictionary<string,HashSet<string>> savedTypeNames=new Dictionary<string,HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        readonly HashSet<Type> namedTypes=new HashSet<Type>();
+
+        internal void RecordTypeName(string text)
+        {
+            if(string.IsNullOrEmpty(text)||text.Length>4096)return;
+            int comma=text.IndexOf(',');
+            if(comma<=0||comma==text.Length-1)return;
+            int end=text.IndexOf(',',comma+1);
+            if(end<0)end=text.Length;
+            string module=text.Substring(comma+1,end-comma-1).Trim();
+            string name=text.Substring(0,comma).Trim();
+            if(module.Length==0||name.Length==0||name.IndexOfAny(new[]{'[',']','*','&','\\','\0'})>=0)return;
+            if(!savedTypeNames.TryGetValue(module,out var names))
+                savedTypeNames.Add(module,names=new HashSet<string>(StringComparer.Ordinal));
+            names.Add(name);
+        }
+
+        void LinkSavedTypes(HashSet<Type> wanted)
+        {
+            if(savedTypeNames.Count==0)return;
+            foreach(var asm in scripts.Where(a=>!playerCopies.ContainsKey(a))){
+                if(!savedTypeNames.TryGetValue(ModuleName(asm),out var names))continue;
+                foreach(var name in names){
+                    var t=asm.GetType(name,false,false);
+                    if(t==null||t.Assembly!=asm)continue;
+                    wanted.Add(t);
+                    namedTypes.Add(t);
+                }
+            }
         }
 
         void LinkManagedCode()
@@ -459,6 +544,7 @@ namespace PolySpecs.Editor
             }
             if(!dynamicTypeLookup)return;
             var wanted = new HashSet<Type>(typeLiterals.Select(PlayerType));
+            LinkSavedTypes(wanted);
             if(listAssemblies)
             {
                 // Discovery without a typeof literal still needs a list. Retain

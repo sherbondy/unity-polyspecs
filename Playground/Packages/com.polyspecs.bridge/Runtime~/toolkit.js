@@ -1146,6 +1146,50 @@ function polyToolkit(M,S){
         });
         return result;
     }
+    // Dropdowns are panel overlays. A child of the input would inherit its
+    // overflow mask and any ScrollViews containing the original field.
+    function dropdown(field,select){
+        const panel=field.panel,root=panel?.root;
+        if(!root||!field.node||!field.choices.length)return null;
+        const anchor=bounds(field),area=bounds(root);
+        const width=Math.min(panel.width,Math.max(1,anchor.width));
+        const x=clamp(anchor.x,0,panel.width-width);
+        const h=Math.max(18,anchor.height,(field.raw.fontSize||13)+6);
+        const below=Math.max(0,panel.height-anchor.y-anchor.height),above=Math.max(0,anchor.y);
+        const total=field.choices.length*h,up=total>below&&above>below;
+        const height=Math.min(total,Math.max(Math.min(h,panel.height),up?above:below),panel.height);
+        const y=clamp(up?anchor.y-height:anchor.y+anchor.height,0,panel.height-height);
+        const popup=element({name:'unity-base-dropdown',classes:['unity-base-dropdown'],
+            position:1,rect:[x-area.x,y-area.y,width,height],ignore:true});
+        const view=element({type:api+'ScrollView',classes:['unity-base-dropdown__container-outer'],
+            rect:[0,0,width,height],position:1,background:[.1,.12,.16,1]},popup);
+        popup.children.push(view);
+        const inner=Math.max(1,width-(total>height&&view.scrolling?14:0));
+        const options=field.choices.slice();
+        for(let index=0;index<options.length;index++){
+            const checked=field.index===index;
+            const item=element({type:api+'Button',classes:['unity-base-dropdown__item'],
+                text:String(options[index]??''),fontSize:field.raw.fontSize||13,align:3,
+                position:1,rect:[0,index*h,inner,h],background:checked?[.08,.35,.43,1]:[.1,.14,.2,1],
+                color:white},view);
+            item.dropdownSelect=()=>{
+                if(popup.panel!==panel||field.panel!==panel)return;
+                const current=field.choices;
+                const i=current[index]===options[index]?index:current.indexOf(options[index]);
+                select(i);
+            };
+            view.children.push(item);
+        }
+        if(height<total&&field.index>=0)view.pendingScroll=v2(0,clamp(h*(field.index+1)-height,0,total-height));
+        insert(root,popup,root.children.length);
+        return {
+            contains(n){
+                for(;n;n=S.map[n.parent])if(n.element&&inTree(popup,n.element))return true;
+                return false;
+            },
+            close(){remove(popup)}
+        };
+    }
     function control(c,event,args){
         const e=c.element;
         if(e?.ownerBar)return scrollers.signal(e,event,args);
@@ -1156,7 +1200,9 @@ function polyToolkit(M,S){
         if(!e||!enabled(e))return;
         if(event==='onClick'){
             if(e.row&&!e.clickEvent?.defaultPrevented)lists.activate(e);
+            const choose=e.clickEvent?.defaultPrevented?null:e.dropdownSelect;
             input.activate(e);
+            if(choose)choose();
         }
         if(event==='onValueChanged')change(e,e.enumOptions?e.enumOptions[args[0]]:e.kind==='DropdownField'?e.choices[args[0]]:args[0],true);
     }
@@ -1504,6 +1550,45 @@ function polyToolkit(M,S){
         const max=size(e.style[upper[axis]]??e.raw[upper[axis]],span,Infinity);
         return Math.max(0,min,Math.min(max,length));
     }
+    // Yoga resolves absolute insets and percentage lengths inside the
+    // parent's borders. Padding applies when neither edge is specified.
+    // Keep authored pixel dimensions until a live style replaces them.
+    function absoluteBox(e,pw,ph,w,h,x,y){
+        const p=e.parent,style=e.style,a=e.raw.anchors||{},margin=spacing(e,'margin',pw);
+        const side=i=>{
+            const key='border'+edges[i]+'Width';
+            return Math.max(0,number(p.style[key]??p.raw[key]??0));
+        };
+        const result=[x,y,w,h];
+        for(let i=0;i<2;i++){
+            const total=i?ph:pw,near=side(i),far=side(i+2),span=Math.max(0,total-near-far);
+            const start=i?'top':'left',end=i?'bottom':'right',dimension=i?'height':'width';
+            const lead=size(style[start]??a[start],span,NaN),trail=size(style[end]??a[end],span,NaN);
+            const specified=style[dimension]??a[dimension];
+            const wanted=size(specified,span,NaN),m=margin[i]+margin[i+2];
+            let length=result[i+2];
+            if(Number.isFinite(wanted))length=wanted;
+            else if(Number.isFinite(lead)&&Number.isFinite(trail)&&automatic(e,i)){
+                const outer=span-lead-trail;
+                const limit=size(style[upper[i]]??e.raw[upper[i]],span,Infinity);
+                length=Math.min(limit,outer)-m;
+            }
+            length=result[i+2]=constrained(e,i,span,length);
+            if(Number.isFinite(lead))result[i]=near+lead+margin[i];
+            else if(Number.isFinite(trail))result[i]=total-far-trail-margin[i+2]-length;
+            else if((e.style.position??e.raw.position)===1&&(e.dynamic||e.raw.auto!=null)){
+                const inner=contentInsets(p,pw),dir=p.style.flexDirection??p.raw.direction??0;
+                const main=i===(dir>=2?0:1),reverse=main&&dir%2===1;
+                const align=style.alignSelf||e.raw.self||p.style.alignItems||p.raw.alignItems||4;
+                const justify=p.style.justifyContent??p.raw.justify??0;
+                const center=main?justify===1:align===2;
+                const endAligned=main?(justify===2)!==reverse:align===3;
+                const free=total-inner[i]-inner[i+2]-length-m;
+                result[i]=inner[i]+margin[i]+(center?free*.5:endAligned?free:0);
+            }
+        }
+        return result;
+    }
     function participates(e){
         const s=e.style;
         return s.flexBasis!=null||s.flexGrow!=null||s.flexShrink!=null||
@@ -1575,9 +1660,15 @@ function polyToolkit(M,S){
         return lines;
     }
     function positionLines(e,row,w,h){
-        if(!e.lines)return;
-        const r=e.raw,p=contentInsets(e,w),a=row?0:1,b=1-a,dims=[w,h];
-        const lines=flexLines(e,e.lines,row,dims);
+        let items=e.lines;
+        const r=e.raw;
+        if(!items&&e.children.length&&(e.style.position??r.position)===1&&!e.list&&!e.body&&
+            (e.style.left!=null||e.style.right!=null||e.style.top!=null||e.style.bottom!=null||r.anchors)){
+            items=e.children.filter(c=>(c.style.position??c.raw.position)!==1&&(c.style.display??c.raw.display)!==1);
+        }
+        if(!items?.length)return;
+        const p=contentInsets(e,w),a=row?0:1,b=1-a,dims=[w,h];
+        const lines=flexLines(e,items,row,dims);
         const span=dims[a]-p[a]-p[a+2],space=dims[b]-p[b]-p[b+2];
         const wrap=e.style.flexWrap??r.wrap;
         const inside=[w-p[0]-p[2],h-p[1]-p[3]];
@@ -1857,14 +1948,13 @@ function polyToolkit(M,S){
             const adjust=e.adjust||zeros;
             const anchors=(style.position??raw.position)===1?raw.anchors:null;
             const inset=e.row?.view.list.inset||zeros;
-            const w=e.row?Math.max(0,pw-(e.row.view.scrolling?.gutter||0)-inset[0]-inset[1]):e.slot?.[2]??constrained(e,0,pw,size(style.width??anchors?.width,pw,stretch?pw:(rect[2]||adjust[2]?rect[2]:pw)+adjust[2]));
-            const h=e.row?e.row.height:e.slot?.[3]??constrained(e,1,ph,size(style.height??anchors?.height,ph,stretch?ph:(rect[3]||(isText(e)||e.entry?(raw.fontSize||16)*1.6:0))+adjust[3]));
-            const trans=style.translate,xform=raw.translate||zeros;
-            const tx=trans?size(trans.x,w,0):xform[0],ty=trans?size(trans.y,h,0):xform[1];
+            let w=e.row?Math.max(0,pw-(e.row.view.scrolling?.gutter||0)-inset[0]-inset[1]):e.slot?.[2]??constrained(e,0,pw,size(style.width??anchors?.width,pw,stretch?pw:(rect[2]||adjust[2]?rect[2]:pw)+adjust[2]));
+            let h=e.row?e.row.height:e.slot?.[3]??constrained(e,1,ph,size(style.height??anchors?.height,ph,stretch?ph:(rect[3]||(isText(e)||e.entry?(raw.fontSize||16)*1.6:0))+adjust[3]));
             const right=style.right??anchors?.right,bottom=style.bottom??anchors?.bottom;
             let x=dx+adjust[0],y=dy+adjust[1]+(e.rowOffset||0);
             if(e.row){x=inset[0];y=e.row.top}
-            else if(style.left!=null||style.top!=null||right!=null||bottom!=null||anchors){
+            else if(style.left!=null||style.top!=null||right!=null||bottom!=null||anchors||
+                (style.position??raw.position)===1&&(e.dynamic||raw.auto!=null)){
                 if((style.position??raw.position)===0&&e.parent){
                     // A relative inset moves an element from its flex slot.
                     // Insets on an authored rect have already been applied.
@@ -1873,13 +1963,12 @@ function polyToolkit(M,S){
                     const width=Math.max(0,pw-sides[0]-sides[2]),height=Math.max(0,ph-sides[1]-sides[3]);
                     if(style.left!=null||right!=null)x+=size(style.left,width,-size(right,width,0))-prior[0];
                     if(style.top!=null||bottom!=null)y+=size(style.top,height,-size(bottom,height,0))-prior[1];
-                }else{
-                    const left=style.left??anchors?.left,top=style.top??anchors?.top;
-                    const margin=e.dynamic&&!raw.rect?spacing(e,'margin',pw):zeros;
-                    x=size(left,pw,right!=null?pw-w-size(right,pw,0):x)+(left==null&&right!=null?-margin[2]:margin[0]);
-                    y=size(top,ph,bottom!=null?ph-h-size(bottom,ph,0):y)+(top==null&&bottom!=null?-margin[3]:margin[1]);
+                }else if(e.parent){
+                    [x,y,w,h]=absoluteBox(e,pw,ph,w,h,x,y);
                 }
             }
+            const trans=style.translate,xform=raw.translate||zeros;
+            const tx=trans?size(trans.x,w,0):xform[0],ty=trans?size(trans.y,h,0):xform[1];
             x+=tx;y+=ty;
             const opacity=alpha*clamp(number(style.opacity??raw.opacity??1));
             e.bounds={x:ox+x,y:oy+y,width:w,height:h};
@@ -2838,5 +2927,5 @@ function polyToolkit(M,S){
         }
         throw Error('Missing UI Toolkit binding '+type+'.'+name);
     }
-    return {views,attach,hydrate,release,notifyPanel,refresh,tick,feedback,pointer,control,call,panels,input,fields,ranges,lists,motion,styles,clips,surfaces,grid,styleKey};
+    return {views,dropdown,attach,hydrate,release,notifyPanel,refresh,tick,feedback,pointer,control,call,panels,input,fields,ranges,lists,motion,styles,clips,surfaces,grid,styleKey};
 }

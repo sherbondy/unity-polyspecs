@@ -189,6 +189,7 @@ function polyBindings(M,S) {
     function format(x,f) {
         if(x===null||x===undefined)return '';
         if(x.$box)return S.boxes.label(x,f,format);
+        if(x.$type==='System.Lazy`1'&&S.tasks)return S.tasks.readLazy('ToString',x);
         if((x.$type==='UIElements.TextShadow'||x.$type==='UIElements.StyleTextShadow'||x.$type==='UIElements.AuthoringIdPath'||x.$type==='UIElements.Length'||x.$type==='UIElements.StyleLength'||x.$type==='UIElements.TransformOrigin'||x.$type==='UIElements.StyleTransformOrigin'))return S.toolkit.call(x.$type,'ToString',x,[]);
         if(x.$type==='UIElements.UniqueStyleString')return x.text??'';
         const id=S.boxes?.override(x,'ToString');
@@ -1425,8 +1426,8 @@ function polyBindings(M,S) {
             case 'set_renderingLayerMask':n.renderingLayerMask=a>>>0;return;
         }
         if(type==='Rendering.CommandBufferPool'||type==='Rendering.RenderPipelineManager'||type==='Rendering.ScriptableRenderContext'||
-            type==='Rendering.CommandBuffer'||type==='Rendering.RenderTargetIdentifier'||type==='RenderParams'||
-            type==='Graphics'&&(name==='ExecuteCommandBuffer'||name.startsWith('Draw')||name==='RenderMesh'||name==='RenderMeshInstanced')||
+            type==='Rendering.CommandBuffer'||type==='Rendering.RenderTargetIdentifier'||type==='RenderParams'||type==='SpriteParams'||
+            type==='Graphics'&&(name==='ExecuteCommandBuffer'||name.startsWith('Draw')||name==='RenderMesh'||name==='RenderMeshInstanced'||name==='RenderSprite'||name==='RenderSpriteInstanced')||
             type==='Material'&&name==='SetPass'||type==='Camera'&&(name.includes('CommandBuffer')||name==='get_commandBufferCount'))
             return S.commands.call(type,name,target,args,param,generic,second);
         if(type==='Rendering.AsyncGPUReadback'||type==='Rendering.AsyncGPUReadbackRequest')
@@ -2665,6 +2666,7 @@ function polyBindings(M,S) {
                 if(generic==='CanvasRenderer'||generic==='RectTransform'||generic==='Canvas'||generic==='CanvasGroup'||
                     generic==='UI.RectMask2D'||generic==='UI.Mask'||S.layout?.supports(generic)||generic==='UI.Image'||generic==='UI.RawImage'||generic==='UI.Text'||S.ui?.controlType(generic))
                     return S.canvasUpdates.add(n,generic);
+                if(generic==='SpriteRenderer')return S.spriteAssets.addRenderer(n);
                 if(generic==='TextMesh')return S.worldText.attach(n);
                 if(generic==='MeshFilter'||generic==='MeshRenderer'||generic==='SkinnedMeshRenderer')return S.meshes.addComponent(n,generic);
                 if(generic==='Video.VideoPlayer'&&S.video)return S.video.add(n);

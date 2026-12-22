@@ -240,6 +240,21 @@ export function areaGuide(text,data,usage){
     return text.slice(0,a)+reachByArea(data,usage)+'\n\n'+text.slice(b);
 }
 
+export function engineCoverage(data){
+    const rows=Object.values(data.modules);
+    const total=k=>rows.reduce((n,r)=>n+r[k],0);
+    assert(rows.length>0);
+    for(const {methods,compiled,observed}of rows){
+        assert([methods,compiled,observed].every(n=>Number.isSafeInteger(n)&&n>=0));
+        assert(observed<=compiled&&compiled<=methods);
+    }
+    const all=total('methods'),ran=total('observed');
+    assert(all>0);
+    return '**'+number(ran)+' of '+number(all)+' public engine methods ('+(100*ran/all).toFixed(1)+'%)** ran at least once across these replays. '+
+        'The [engine inventory](https://polyspecs.dev/engine/) counts overloads and property accessors across '+rows.length+' built-in player modules. '+
+        number(total('compiled')-ran)+' more methods compiled without a recorded call. An observed call shows reach. The scenario tests check behavior.';
+}
+
 export function replayCoverage(data,parity){
     const rows=Object.values(data.survey);
     assert.equal(rows.length,parity.scope.names);
@@ -385,16 +400,16 @@ export function matchNote(){
 }
 
 export function matchGuide(text,readCase){
-    const heading='| Round | Moves used | Score | Glass left | Result | Simulator fps | Frame p95 | Slowest frame |';
+    const heading='| Round | Moves used | Score | Glass left | Result | Simulator fps | Frame p95 | Slowest frame | Over 33.33 ms |';
     const start=text.indexOf(heading),end=text.indexOf('\n\n',start);
     assert(start>0&&end>start&&text.lastIndexOf(heading)===start,'Expected one Match 3 table');
-    const rows=[heading,'| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |'];
+    const rows=[heading,'| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |'];
     for(const [id,title] of [['matchmoves','Score'],['matchglass','Glass'],['matchtouch','Glass with hands']]){
         const proof=readCase(id);
         assert.equal(proof.label,id);
         const {moves,score,glass,result,timing:t}=verifyMatch(proof);
         rows.push('| ['+title+'](../Validation/simulator/'+id+'.json) | '+moves+' | '+number(score)+' | '+
-            (id==='matchmoves'?'—':glass)+' | '+result+' | '+t.fps.toFixed(2)+' | '+t.p95.toFixed(2)+' ms | '+number(t.worst.toFixed(2))+' ms |');
+            (id==='matchmoves'?'—':glass)+' | '+result+' | '+t.fps.toFixed(2)+' | '+t.p95.toFixed(2)+' ms | '+number(t.worst.toFixed(2))+' ms | '+t.late+' / '+t.intervals+' |');
     }
     return text.slice(0,start)+rows.join('\n')+text.slice(end);
 }
@@ -462,9 +477,9 @@ export function checkSummary(write=false){
     const version=read('Playground/Packages/com.polyspecs.bridge/package.json').version;
     const parity=read('Validation/parity.json');
     const target=targetSummary(editorOf(),read('Validation/edit-mode.json'),read('Validation/play-mode.json'),read('Validation/arcade.json'));
-    const expected=releaseSummary(version,parity,read('Validation/unity67-library/results.json'),target+'\n\n'+replayCoverage(read('Validation/bindings67.json'),parity)+'\n\n'+matchNote()+'\n\n'+interactionNote()+'\n\n'+playerNote()+'\n\n'+playthroughNote()+'\n\n'+cameraNote()+'\n\n'+routeNote()+'\n\n'+flightNote());
-    const usagePath='Manual/Usage.md',usage=readFileSync(usagePath,'utf8');
     const inventory=read('Validation/bindings67.json');
+    const expected=releaseSummary(version,parity,read('Validation/unity67-library/results.json'),target+'\n\n'+replayCoverage(inventory,parity)+'\n\n'+engineCoverage(inventory)+'\n\n'+matchNote()+'\n\n'+interactionNote()+'\n\n'+playerNote()+'\n\n'+playthroughNote()+'\n\n'+cameraNote()+'\n\n'+routeNote()+'\n\n'+flightNote());
+    const usagePath='Manual/Usage.md',usage=readFileSync(usagePath,'utf8');
     const survey=areaGuide(inventorySummary(usageSummary(usage,parity),inventory.programs,
         read('Validation/unity67-library/declarations.json').packages),inventory,read('Validation/usage.json'));
     const start=manual.indexOf(heading+'\n'),end=manual.indexOf(next+'\n');

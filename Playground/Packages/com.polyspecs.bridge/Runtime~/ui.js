@@ -409,12 +409,21 @@ function polyUI(M,S){
     function hide(){
         if(!menu)return;
         const old=menu;menu=null;
-        if(old.root)choices.close(old);
+        if(old.popup)old.popup.close();
+        else if(old.root)choices.close(old);
         else for(const n of old.rows)S.dispose(n);
     }
     function show(c){
         if(!usable(c)||!c.options.length||menu?.owner===c)return;
         hide();
+        if(c.element&&S.toolkit){
+            const popup=S.toolkit.dropdown(c.element,index=>{
+                if(!popup||menu?.popup!==popup)return;
+                hide();
+                if(index>=0&&usable(c))set(c,index);
+            });
+            if(popup){menu={owner:c,popup};return}
+        }
         if(c.choice){
             menu=choices.open(c);
             if(menu)return;
@@ -614,7 +623,7 @@ function polyUI(M,S){
                 if(!valid)continue;
             }
             if(menu&&n.control?.owner!==menu.owner&&parentControl(n)!==menu.owner&&
-                !(menu.root&&choices.contains(menu,n)))continue;
+                !menu.popup?.contains(n)&&!(menu.root&&choices.contains(menu,n)))continue;
             if(rows)rows.push({n,depth,point,normal:k});
             if(!best||depth<best.depth-.00001||Math.abs(depth-best.depth)<.00001&&n.ui.order>best.n.ui.order)
                 best={n,depth,point,caster,signed:tip?d:undefined,normal:tip?copy(k):undefined,control:parentControl(n)};
@@ -1019,7 +1028,7 @@ function polyUI(M,S){
         if(down){
             if(text&&(target||text.panelFocused))text.blurExcept(target);
             if(menu&&target!==menu.owner&&target?.owner!==menu.owner&&
-                !(menu.root&&choices.contains(menu,candidate?.n)))hide();
+                !menu.popup?.contains(candidate?.n)&&!(menu.root&&choices.contains(menu,candidate?.n)))hide();
             p.capture=p.hover;
         }
         if(p.capture&&!usable(p.capture))p.capture=null;

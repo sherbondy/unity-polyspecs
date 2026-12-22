@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.savegraph",
-  "packageSha256": "379cca38a51ff9c9c9df9fe77eeeb555ab09d79c547fd9c76356e028faba3eb1",
-  "scriptSha256": "da99ae2121459e147461cb79f9e2acef8ce1b8f1ef0563b82d4fe728b4fc02e6",
-  "packageBytes": 1197182,
+  "packageSha256": "6e0272287dc256fdcd3b565ab85c96b94fce5683bbcb5b5ad2784623282c7d8f",
+  "scriptSha256": "7fd2511f6ba8bac8c2735093cc291781c2f57fc20505243fc8f59a1ae96bbcb6",
+  "packageBytes": 1200820,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Save graph | 299 checks, 1198 measurements PASS"
   ],
   "usage": {
-    "id": "00a6facdad111fcf77faaebb312bd153cfb0c5dac7bcab591d1ecbcd844c503a",
+    "id": "8f48ec90fa6e34ffccb322e077ee1617457cd13e945b26f7990058163ee1b915",
     "slots": 153,
     "methods": 28,
     "bits": "//n///v////////z/2/7/////////x8=",

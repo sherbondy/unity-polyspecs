@@ -2,9 +2,21 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {editorOf} from '../tools/unity-version.mjs';
-import {measurementGuide,exampleGuide,replayCoverage,reachByArea,boardGuide,installedMotion,inventorySummary,checkSummary,releaseSummary,usageSummary,targetSummary} from '../tools/release-summary.mjs';
+import {matchGuide,measurementGuide,exampleGuide,replayCoverage,engineCoverage,reachByArea,boardGuide,installedMotion,inventorySummary,checkSummary,releaseSummary,usageSummary,targetSummary} from '../tools/release-summary.mjs';
 
 const load=p=>JSON.parse(readFileSync(p,'utf8'));
+test('Match 3 reports every missed 30 fps budget against the complete run',()=>{
+    const manual=readFileSync('Manual/Projects.md','utf8');
+    const proof=id=>load('Validation/simulator/'+id+'.json');
+    const render=matchGuide(manual,proof);
+    assert.equal(render,manual);
+    for(const id of ['matchmoves','matchglass','matchtouch']){
+        const row=render.split('\n').find(line=>line.includes('simulator/'+id+'.json)'));
+        const times=proof(id).comparison.microseconds;
+        const late=times.filter(us=>us*30>1000000).length;
+        assert(row.endsWith(' | '+late+' / '+times.length+' |'));
+    }
+});
 test('API comparison links each exporter warning and counts repeated diagnostics separately from runtime results',()=>{
     const manual=readFileSync('Manual/Performance.md','utf8');
     const proof=id=>load('Validation/simulator/'+id+'.json');
@@ -171,4 +183,15 @@ test('sample project timing rows require signed comparisons with their own ident
         return row;
     }));
     assert.throws(()=>exampleGuide(samples+samples,read));
+});
+
+test('Overload coverage uses the entire module inventory, including modules with no hits',()=>{
+    const data={modules:{
+        A:{methods:5,compiled:4,observed:3},
+        B:{methods:5,compiled:0,observed:0}
+    }};
+    assert.match(engineCoverage(data),/3 of 10 public engine methods \(30\.0%\)/);
+    for(const change of [{methods:3},{compiled:2},{observed:6},{observed:NaN},{compiled:-1},{methods:4.5}])
+        assert.throws(()=>engineCoverage({modules:{A:{...data.modules.A,...change}}}));
+    assert.throws(()=>engineCoverage({modules:{}}));
 });

@@ -845,6 +845,11 @@
           "signature": "string endpoint"
         },
         {
+          "name": "excludedRendererFeatures",
+          "kind": "Field",
+          "signature": "string[] excludedRendererFeatures"
+        },
+        {
           "name": "extension",
           "kind": "Field",
           "signature": "string extension"
@@ -1157,6 +1162,11 @@
           "name": "nativeImports",
           "kind": "Field",
           "signature": "int nativeImports"
+        },
+        {
+          "name": "nativePhysicsCore2D",
+          "kind": "Field",
+          "signature": "bool nativePhysicsCore2D"
         },
         {
           "name": "nativePlanar",

@@ -92,6 +92,8 @@ namespace PolySpecs.Editor
         public const long MaximumBytes = 25000000;
         public BuildMode mode = BuildMode.Standalone;
         public bool native = true;
+        /// <summary>Fully qualified URP renderer feature types to omit from every camera for this standalone build. Empty preserves the project's feature list.</summary>
+        public string[] excludedRendererFeatures=Array.Empty<string>();
         /// <summary>Optional project-relative folders with trusted, portable C/C++ sources, separated by semicolons. Empty discovers reachable Plugins libraries.</summary>
         public string nativePluginRoots = "";
         /// <summary>Ordered project font paths for TextCore OS fallback lookups. Include only redistributable font assets with Include Font Data enabled.</summary>
@@ -261,6 +263,8 @@ namespace PolySpecs.Editor
         public long payloadBytes, nativeBytes;
         /// <summary>Whether the signed package contains the native Box2D stepping module.</summary>
         public bool nativePlanar;
+        /// <summary>Whether the signed package contains the Unity.U2D.Physics solver.</summary>
+        public bool nativePhysicsCore2D;
         public int objects, meshes, triangles, textures, scripts, methods;
         public long sourceBytes, packageBytes, budgetBytes;
         /// <summary>Binary media bytes fetched per cold start, separate from the signed Lens size.</summary>

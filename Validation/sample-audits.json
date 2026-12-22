@@ -1,7 +1,7 @@
 {
   "unity": "6000.7.1f1",
-  "release": "0.65.0",
-  "bindings": "50fd488f0d5328350927a313e1c55cde99ea18b1aeffe7cebff95068dc660046",
+  "release": "0.66.0",
+  "bindings": "baa7735a57781e42b947dae61d8a77fa8647c78632ff68c4bef5f3d5507dee3b",
   "mode": "Standalone",
   "urp": "17.7.0",
   "scope": "Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.",
@@ -76,7 +76,7 @@
       "scene": "Hands Interaction Demo",
       "missing": 0,
       "objects": 933,
-      "methods": 1483,
+      "methods": 1485,
       "errors": 0,
       "warnings": 31,
       "diagnostics": {
@@ -139,7 +139,7 @@
       "scene": "Spatial Keyboard",
       "missing": 0,
       "objects": 975,
-      "methods": 1716,
+      "methods": 1718,
       "errors": 0,
       "warnings": 25,
       "diagnostics": {

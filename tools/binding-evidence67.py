@@ -4,6 +4,7 @@ The three source sets (probe scenes, package clients and original projects)
 use the same editor and player target. Keep the older inventory separate.
 """
 from argparse import ArgumentParser
+from base64 import b64decode
 from hashlib import sha256
 from pathlib import Path
 import json
@@ -53,6 +54,15 @@ CLIENTS = {'SampleLab': PLAYGROUND + SAMPLE, 'Catalog': CATALOG, 'Levels': LEVEL
            'Stations': ('xr-selection',) + STATIONS, 'Streams': STREAMS, 'Accessors': ('accessor',),
            'Tiles': TILES + CELLS, 'Patterns': PATTERNS, 'Room': ROOM, 'Match': MATCH, 'Hall': HALL,
            'Carousel': ('carousel',)}
+PHYSICS_GAMES = {
+    'core2d': ('Collider', 'CoreCase', 'core'),
+    'pinball': ('Cutouts', 'Cutouts', 'cutouts'),
+    'workshop2d': ('Cutouts', 'Cutouts', 'workshop2d'),
+    'sandbox2d': ('SandPit', 'SandPit', 'sandbox2d'),
+    'shooter': ('Impulse', 'Impulse', 'impulse'),
+}
+for profile, _, _ in PHYSICS_GAMES.values():
+    CLIENTS[profile] = tuple(k for k, (lab, _, _) in PHYSICS_GAMES.items() if profile == lab)
 PROBES = tuple(name for labels in CLIENTS.values() for name in labels)
 check(len(PROBES) == len(set(PROBES)), 'Duplicate simulator client')
 PROFILES = {name: profile for profile, labels in CLIENTS.items() for name in labels}
@@ -73,6 +83,8 @@ def provenance():
 
 
 def package_id(name):
+    if name in PHYSICS_GAMES:
+        return 'dev.polyspecs.tests.' + PHYSICS_GAMES[name][2]
     if name in STATIONS:
         return 'dev.polyspecs.stations.s' + name[-2:]
     return 'dev.polyspecs.tests.' + identifier(name).replace('-', '')
@@ -105,6 +117,9 @@ def report_for_input(testing, name):
         expected = build.parent
     if name == 'carousel':
         check(re.fullmatch(r'Carousel-[a-f0-9]{32}', build.name), 'Unexpected UI demo')
+    if name in PHYSICS_GAMES:
+        prefix = PHYSICS_GAMES[name][1]
+        check(re.fullmatch(prefix + r'-[a-f0-9]{32}', build.name), 'Unexpected Physics Core 2D build')
     if name == 'accessor':
         check(re.fullmatch(r'AccessorCase-[a-f0-9]{32}', build.name), 'Unexpected control suite')
     if name in STREAMS:
@@ -160,7 +175,161 @@ def verify_survey(rows):
               'Invalid survey method counts ' + key)
 
 
-def collect(root, testing):
+def module_scope(roots):
+    """Track every public method in Unity's built-in player modules.
+
+    Only public player declarations leave this process. Each assembly
+    set is inspected. Two versions of a module cannot share a row.
+    """
+    owners, versions, methods = {}, {}, {}
+    for lab, folder in roots.items():
+        path = folder / 'Builds' / ('api-' + lab + '.tsv')
+        with path.open(encoding='utf-8-sig') as rows:
+            for line in rows:
+                if not line.startswith(('A\tUnityEngine.', 'M\tUnityEngine.')):
+                    continue
+                kind, assembly, *fields = line.rstrip('\r\n').split('\t')
+                if not re.fullmatch(r'UnityEngine\.[a-zA-Z0-9]+Module', assembly):
+                    continue
+                if kind == 'A':
+                    check(versions.setdefault(assembly, fields[0]) == fields[0],
+                          'Mixed assemblies in ' + assembly)
+                    continue
+                _, owner, member = fields
+                signature = owner + '::' + member
+                check(owners.setdefault(signature, assembly) == assembly,
+                      'Ambiguous module declaration in ' + assembly)
+                methods.setdefault(assembly, set()).add(signature)
+    return methods
+
+
+def module_coverage(scopes, bound, called, managed, executed):
+    """A method may have a binding and a C# implementation in different builds."""
+    def row(keys):
+        b, m = keys & bound, keys & managed
+        c, e = keys & called, keys & executed
+        return dict(methods=len(keys), compiled=len(b | m), observed=len(c | e),
+                    bindings=len(b), called=len(c), managed=len(m), entered=len(e),
+                    declarationsSha256=digest(keys), compiledSha256=digest(b | m),
+                    observedSha256=digest(c | e))
+
+    return {name: row(keys) for name, keys in sorted(scopes.items())}
+
+
+def verify_modules(rows):
+    check({'UnityEngine.' + name + 'Module' for name in (
+        'Core', 'Physics', 'Physics2D', 'PhysicsCore2D', 'UIElements', 'Audio')} <= set(rows),
+          'Incomplete engine coverage')
+    counts = {'methods', 'compiled', 'observed', 'bindings', 'called', 'managed', 'entered'}
+    hashes = {'declarationsSha256', 'compiledSha256', 'observedSha256'}
+    for name, x in rows.items():
+        check(re.fullmatch(r'UnityEngine\.[A-Za-z0-9]+Module', name)
+              and set(x) == counts | hashes
+              and all(type(x[k]) is int and x[k] >= 0 for k in counts)
+              and all(re.fullmatch(r'[0-9a-f]{64}', x[k]) for k in hashes),
+              'Invalid engine counts for ' + name)
+        check(x['methods'] > 0 and x['observed'] <= x['compiled'] <= x['methods']
+              and x['called'] <= x['bindings'] <= x['compiled']
+              and x['entered'] <= x['managed'] <= x['compiled']
+              and x['compiled'] <= x['bindings'] + x['managed']
+              and max(x['entered'], x['called']) <= x['observed'] <= x['entered'] + x['called']
+              and x['bindings'] + x['managed'] - x['compiled'] >=
+              x['called'] + x['entered'] - x['observed'],
+              'Inconsistent engine counts for ' + name)
+        check((x['methods'] == x['compiled']) == (x['declarationsSha256'] == x['compiledSha256'])
+              and (x['observed'] == x['compiled']) == (x['observedSha256'] == x['compiledSha256'])
+              and (x['observed'] == 0) == (x['observedSha256'] == digest([])),
+              'Engine method set mismatch in ' + name)
+    # Pin the complete Unity 6000.7.1f1 player surface, even unvisited
+    # modules and overloads. Review this fingerprint on an Editor update.
+    surface = {k: [v['methods'], v['declarationsSha256']] for k, v in rows.items()}
+    check(signature(surface) == 'eae03218776441839421f6b3d2727979dd32513417f3630ee0224e104a8783a9',
+          'Check the Unity 6.7 player method inventory')
+
+
+# Only declarations from the pinned public player modules are serializable.
+# Keep one replay per path. A nonnegative bit is the absolute bit offset
+# in that program's signed usage bitmap. -1 means compile evidence only.
+ENGINE = OUTPUT.with_name('engine-api67.json')
+
+
+def remember_paths(paths, name, report, proof, external, bodies, direct, entered):
+    binding, managed = paths
+    slots = report['apiUsageSlots']
+    sites = {key: i for i, key in enumerate(slots) if key in direct}
+    bits = b64decode(proof['usage']['bits'], validate=True)
+    for table, methods, hits in ((binding, external, direct), (managed, bodies, entered)):
+        for method in methods:
+            if method not in hits:
+                table.setdefault(method, (name, -1))
+                continue
+            if method in table and table[method][1] >= 0:
+                continue
+            if table is binding:
+                bit = sites[method]
+            else:
+                ids = report['emittedDeclarations'][method]
+                bit = min(i for i in (len(slots) + n for n in ids) if bits[i // 8] & (1 << (i % 8)))
+            table[method] = name, bit
+
+
+def engine_index(scopes, programs, paths):
+    labels = sorted(programs)
+    references = {name: i for i, name in enumerate(labels, 1)}
+    modules = {}
+    for module, methods in sorted(scopes.items()):
+        types = modules[module] = {}
+        for method in sorted(methods):
+            owner, member = method.split('::', 1)
+            row = [member]
+            if any(method in table for table in paths):
+                for table in paths:
+                    name, bit = table.get(method, (None, -1))
+                    row += [references.get(name, 0), bit]
+            types.setdefault(owner, []).append(row)
+    return dict(schema=1, programs=labels, modules=modules)
+
+
+def verify_engine(engine, programs, rows, captures):
+    check(set(engine) == {'schema', 'programs', 'modules'} and engine['schema'] == 1
+          and engine['programs'] == sorted(programs) and set(engine['modules']) == set(rows),
+          'Check engine index')
+    keys, ownership, bits = {}, set(), {}
+    paths = [set() for _ in range(4)]
+    for module, types in engine['modules'].items():
+        keys[module] = set()
+        for owner, members in types.items():
+            check(members and isinstance(owner, str) and owner and '::' not in owner, 'Invalid player type')
+            for row in members:
+                check(isinstance(row, list) and len(row) in (1, 5) and isinstance(row[0], str)
+                      and all(type(n) is int for n in row[1:]), 'Invalid public method')
+                key = owner + '::' + row[0]
+                check(key not in ownership, 'Duplicate player method')
+                ownership.add(key)
+                keys[module].add(key)
+                if len(row) == 1:
+                    continue
+                check(row[1] or row[3], 'Missing replay')
+                for i, (index, bit) in enumerate((row[1:3], row[3:5])):
+                    check(0 <= index <= len(programs) and bit >= -1, 'Invalid path')
+                    if not index:
+                        check(bit == -1, 'Unattributed bit')
+                        continue
+                    paths[i * 2].add(key)
+                    if bit == -1:
+                        continue
+                    label = engine['programs'][index - 1]
+                    offsets, end, payload = captures[label]
+                    check((offsets <= bit < end if i else bit < offsets)
+                          and payload[bit // 8] & (1 << (bit % 8)), 'Unobserved bit in ' + label)
+                    check((label, bit) not in bits, 'Replay bit assigned twice')
+                    bits[label, bit] = key
+                    paths[i * 2 + 1].add(key)
+    check(rows == module_coverage(keys, *paths), 'Inconsistent engine evidence')
+
+
+def collect(root, testing, *, engine=None):
+    paths = ({}, {})
     roots = {name: testing / name for name in CLIENTS}
     roots['CompatLab'] = root / '.work/CompatLab'
     public, _, inputs, excluded = audit['inventory'](roots, projects=roots)
@@ -181,6 +350,7 @@ def collect(root, testing):
         reached = present & (direct | entered)
         external = {k for k in present if refs[k] == 'binding'}
         bodies = {k for k in present if refs[k] == 'managed'}
+        remember_paths(paths, name, report, proof, external, bodies, direct, entered)
         bound.update(external)
         called.update(external & direct)
         managed.update(bodies)
@@ -192,7 +362,14 @@ def collect(root, testing):
                           if name in PROBES else libraries['hash_file'](ROOT / 'Validation/unity67-library/simulator' / (name + '.json'))}
     data = audit['binding_usage'](public, audit['names'](), compiled, observed)
     survey = survey_counts(public, (bound, called, managed, executed))
-    return dict(schema=1, survey=survey, surveySha256=signature(survey), inputsSha256=provenance(), inputs=inputs, ambiguous=excluded,
+    scopes = module_scope(roots)
+    index = engine_index(scopes, programs, paths)
+    if engine is not None:
+        engine.update(index)
+    modules = module_coverage(scopes, bound, called, managed, executed)
+    return dict(schema=1, modules=modules, modulesSha256=signature(modules),
+                engineSha256=signature(index),
+                survey=survey, surveySha256=signature(survey), inputsSha256=provenance(), inputs=inputs, ambiguous=excluded,
                 programs=programs, bindingUsage=data, usageSha256=signature(data))
 
 
@@ -200,7 +377,7 @@ def signature(data):
     return sha256(json.dumps(data, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
-def verify(data):
+def verify(data, engine=None):
     check(data['schema'] == 1 and data['inputsSha256'] == provenance(), 'Regenerate Unity 6.7 evidence')
     check(data['ambiguous'] == 0 and set(data['inputs']) == set(CLIENTS) | {'CompatLab'}, 'Check assemblies')
     for player in data['inputs'].values():
@@ -208,9 +385,12 @@ def verify(data):
               and player['assemblies'] >= player['compiled'] > 0, 'Inconsistent profiles')
     original = read(ROOT / 'Validation/unity67-library/declarations.json')
     check(data['inputs']['CompatLab'] == original['player'], 'Player profile')
+    captures = {}
     programs = data['programs']
     check(set(programs) == set(PROBES) | set(original['packages']), 'Missing replays')
     for name, proof in records():
+        usage = proof['usage']
+        captures[name] = usage['slots'], usage['slots'] + usage['methods'], b64decode(usage['bits'], validate=True)
         row = programs[name]
         check(set(row) == {'packageSha256', 'compiledSha256', 'observedSha256', 'usageSha256'}
               and all(re.fullmatch('[0-9a-f]{64}', value) for value in row.values()), 'Invalid replay ' + name)
@@ -222,6 +402,12 @@ def verify(data):
                   and all(row[k] == v for k, v in original['packages'][name].items()), 'Check package replay ' + name)
     check(signature(data['survey']) == data['surveySha256'], 'Check sample survey counts')
     verify_survey(data['survey'])
+    check(signature(data['modules']) == data['modulesSha256'], 'Check engine module coverage')
+    verify_modules(data['modules'])
+    if engine is None:
+        engine = read(ENGINE)
+    check(signature(engine) == data['engineSha256'], 'Check player methods')
+    verify_engine(engine, programs, data['modules'], captures)
     usage = data['bindingUsage']
     check(signature(usage) == data['usageSha256'], 'Check method counts')
     audit['verify_method_counts'](usage)
@@ -233,8 +419,10 @@ if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--record', nargs=2, type=Path, metavar=('LIBRARIES', 'UNITY67'))
     args = parser.parse_args()
-    data = collect(*(folder.resolve() for folder in args.record)) if args.record else read(OUTPUT)
-    verify(data)
+    engine = {} if args.record else read(ENGINE)
+    data = collect(*(folder.resolve() for folder in args.record), engine=engine) if args.record else read(OUTPUT)
+    verify(data, engine)
     if args.record:
+        ENGINE.write_text(json.dumps(engine, separators=(',', ':')) + '\n')
         OUTPUT.write_text(json.dumps(data, separators=(',', ':')) + '\n')
     print(len(data['programs']), 'signed programs,', len(data['bindingUsage']), 'declaring types')

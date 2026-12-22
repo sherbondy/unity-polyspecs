@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.tactile",
-  "packageSha256": "4a9bb5c775cf5727688ca99c6b69670a62f4f6bb6e0dc8218f5de219c7aaf985",
-  "scriptSha256": "93c9f3a4187a814d559a0db9df53e9786c603ac04d8a94b1b8f02571a5778f29",
-  "packageBytes": 1126821,
+  "packageSha256": "904f5d141bd61bdf79637491ecd8d1e998ff9af910c0dc9797848a0b39d4e80c",
+  "scriptSha256": "d2dc79b3d395395cfb2c08e9329cd1ad20add23ad5427e1a84d96b8b0f926392",
+  "packageBytes": 1130380,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -27,7 +27,7 @@
     "Tactile | 15 checks, 39 measurements PASS"
   ],
   "usage": {
-    "id": "63b20049224d80f3d43cf94fc81924097cdb7b8f6ce8f8991dc849241172b5d2",
+    "id": "8d2f4fca5a36afd3ef19a4c9dae93c22644287a4cd9537572c7db5c9bfafd9e8",
     "slots": 100,
     "methods": 34,
     "bits": "////////M6jH+T/+//v+/yY=",

@@ -89,6 +89,32 @@ function polyClipData(S,config){
         }
         return 1;
     }
+    // Each invocation of a prepared factory still owns a distinct,
+    // writable clip. Mutated, unloaded, renamed or generated inputs go
+    // back through the original player method.
+    function prepared(recipes,args){
+        const input=args[0],index=args.length?input?.id:-1;
+        if(!Number.isInteger(index))return null;
+        const recipe=recipes[index];
+        if(!recipe)return null;
+        if(args.length&&(!input||input!==S.sounds.clips[index]||input.$dead||!input.raw||input.edited||
+            input.loadState!==2||input.name!==config.clips[index].name))return null;
+        S.step();
+        const {name,samples,channels,frequency,start,track}=recipe;
+        const clip=create([name,samples,channels,frequency,0]);
+        const bytes=new Uint8Array(clip.samplesData.buffer);
+        const patch=track?S.adapter.clipData?.(track):null;
+        if(track&&!patch)fail('Missing prepared samples for '+name,'InvalidOperationException');
+        if(input&&(!patch||patch.byteLength!==bytes.byteLength)){
+            const original=data(input);
+            if(!original||original.byteLength<bytes.byteLength)fail('Invalid clip source','InvalidOperationException');
+            // Copy bytes, including the sign of zero and the exact fractional
+            // edit boundaries of unaligned sample patches.
+            bytes.set(new Uint8Array(original.buffer,original.byteOffset,bytes.byteLength));
+        }
+        if(patch)bytes.set(new Uint8Array(patch),start);
+        return clip;
+    }
     function call(clip,method,args){
         if(method==='Create')return create(args);
         return transfer(clip,args[0],args[1],method==='SetData');
@@ -143,5 +169,5 @@ function polyClipData(S,config){
             frames:clip.samples,clip,
             buffer:(stream,p,seek)=>(clip.stream||clip.copyFrames)?window(clip,stream,p,seek):data(clip)});
     }
-    return {call,track};
+    return {call,track,prepared};
 }

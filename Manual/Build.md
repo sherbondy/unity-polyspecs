@@ -61,6 +61,12 @@ For [batch exports](#automate-an-export), pass each list as a JSON array. On mac
 -polyArguments '["-stage","The Bay"]'
 ```
 
+### Omit a URP feature deliberately
+
+Leave **Exclude URP features** empty to include the features configured in your renderer. To test a standalone scene without a specific effect, enter its fully qualified type name, one per line. For command-line builds, pass the names in one quoted argument to `-polyExcludeRendererFeatures`, separated by semicolons.
+
+Every instance of that type is omitted on every camera. The Unity renderer assets stay unchanged. Check **PS191** in the build report. An exclusion that matches no feature fails the build. Compare the Lens with the effect disabled in a copy of your Unity project, including any gameplay that reads the pass output.
+
 ### Include types used by AssetBundles
 
 Choose the top-level text file in **Scenes and code → AssetBundle manifest**. For a folder named `Bundles`, choose `Bundles.manifest`. Leave the member manifests next to it. The compiler reads the scripts and physics classes used by prefabs outside the build scenes. In code set `BuildOptions.assetBundleManifestPath`. The batch option is `-polyAssetBundleManifest Builds/Bundles/Bundles.manifest`. [Set up a bundle and check the loaded prefab](AssetBundles.md#keep-scripts-and-physics-in-the-player).

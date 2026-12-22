@@ -29,7 +29,7 @@ namespace PolySpecs.Editor
                 return null;
             }
             if(type.Namespace=="Unity.Collections.LowLevel.Unsafe"&&type.Name=="UnsafeList`1")return ListHeader(type);
-            try{return StorageLayout(type);}
+            try{return StorageLayout(type,true);}
             catch(NotSupportedException)when(!required){return null;}
         }
         internal readonly JArray constantBlobs=new JArray();
@@ -92,6 +92,12 @@ namespace PolySpecs.Editor
             var types=m.IsGenericMethod?m.GetGenericArguments():Type.EmptyTypes;
             var from=native||span?t.GetGenericArguments()[0]:types[0];
             var to=native?types.FirstOrDefault():types.Skip(1).FirstOrDefault();
+            if(native&&name is ("AsSpan" or "AsReadOnlySpan")&&RawLayout(from,false)==null){
+                // The span carries typed values. Byte casts and pointer
+                // operations on opaque fields still require a raw layout.
+                UsesBuffers=UsesSpans=true;
+                return "R.buffers.typedSpan("+self+","+(name=="AsReadOnlySpan"?"true":"false")+")";
+            }
             var layout=RawLayout(from,name!="GetReference");
             if(layout==null)return null; // non-blittable managed reference
             EnableAddresses();
@@ -117,6 +123,23 @@ namespace PolySpecs.Editor
         {
             if(t==typeof(RuntimeHelpers)&&name=="get_OffsetToStringData")
                 return RuntimeHelpers.OffsetToStringData.ToString();
+            // Checked engine wrappers can retain a safety handle in the
+            // Editor build even when the player strips that field. Preserve
+            // the check against the Lens allocation and its view version.
+            if(t.Assembly==typeof(NativeArrayUnsafeUtility).Assembly&&m.IsStatic&&
+               (t.FullName=="Unity.Collections.LowLevel.Unsafe.AtomicSafetyHandle"&&
+                   name is ("Create" or "GetTempMemoryHandle" or "GetTempUnsafePtrSliceHandle" or
+                       "Release" or "IsTempMemoryHandle" or "IsDefaultValue" or "IsHandleValid" or
+                       "ValidateNonDefaultHandle" or "IsValidNonDefaultHandle" or "CheckExistsAndThrow" or
+                       "CheckReadAndThrow" or "CheckWriteAndThrow" or "CheckDeallocateAndThrow" or
+                       "CheckWriteAndBumpSecondaryVersion" or "CheckGetSecondaryDataPointerAndThrow" or
+                       "UseSecondaryVersion" or "SetAllowSecondaryVersionWriting" or "PrepareUndisposable" or
+                       "SetAllowReadOrWriteAccess" or "GetAllowReadOrWriteAccess")||
+                (t==typeof(NativeArrayUnsafeUtility)||t==typeof(NativeSliceUnsafeUtility))&&
+                   name is ("GetAtomicSafetyHandle" or "SetAtomicSafetyHandle"))){
+                UsesBuffers=true;
+                return "R.buffers.safety("+Quote(name)+",["+string.Join(",",values)+"])";
+            }
             bool containerPointer=TypeKey(t) is "Unity.Collections.LowLevel.Unsafe.NativeListUnsafeUtility"
                 or "Unity.Collections.LowLevel.Unsafe.NativeReferenceUnsafeUtility";
             if(!containerPointer&&t!=typeof(GCHandle)&&t!=typeof(UnsafeUtility)&&t!=typeof(NativeArrayUnsafeUtility)&&

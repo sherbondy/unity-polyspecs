@@ -14,6 +14,22 @@ namespace PolySpecs.Editor
     // must still load the editor assembly without a render-pipeline package.
     internal sealed partial class SceneCompiler
     {
+        readonly HashSet<string> excludedTypes=new HashSet<string>(StringComparer.Ordinal);
+        readonly HashSet<string> matchedTypes=new HashSet<string>(StringComparer.Ordinal);
+        internal void ConfigureRendererFeatures()
+        {
+            if(!Standalone)return;
+            foreach(var entry in options.excludedRendererFeatures??Array.Empty<string>()){
+                var type=entry?.Trim();
+                if(!string.IsNullOrEmpty(type))excludedTypes.Add(type);
+            }
+        }
+        internal void CheckRendererFeatures()
+        {
+            foreach(var type in excludedTypes.OrderBy(x=>x,StringComparer.Ordinal))
+                if(!matchedTypes.Contains(type))report.Error("PS191",type,
+                    "No renderer feature in this build has that exact type. Copy the full type name from the renderers report or remove this exclusion.");
+        }
         readonly Dictionary<object,int> rendererIds=new Dictionary<object,int>();
         readonly Dictionary<object,JObject> occlusionProfiles=new Dictionary<object,JObject>();
         bool CaptureOcclusion(ScriptableObject effect,object renderer,JObject node,string path)
@@ -98,6 +114,10 @@ namespace PolySpecs.Editor
         }
         void CaptureRendererData(object renderer,JObject node,string path)
         {
+            if(renderer.GetType().FullName=="UnityEngine.Rendering.Universal.Renderer2D"){
+                node["renderer2D"]=true;
+                SortingCatalog();
+            }
             if(rendererIds.TryGetValue(renderer,out int id)){
                 if(id>=0)node["featureSet"]=id;
                 if(occlusionProfiles.TryGetValue(renderer,out var ao))node["obscurance"]=ao.DeepClone();
@@ -118,7 +138,12 @@ namespace PolySpecs.Editor
                 var assembly=ScriptCompiler.ModuleName(type.Assembly);
                 bool enabled=ReadMember(feature,"isActive",true);
                 var status=type.FullName;
-                if(!enabled)status+=" (disabled)";
+                if(excludedTypes.Contains(status)){
+                    if(matchedTypes.Add(status))
+                        report.Warn("PS191",path+"/"+feature.name,"Build setting excludes "+status+" on all cameras. Verify the image and any gameplay that uses its passes.");
+                    status+=" (excluded by build)";
+                }
+                else if(!enabled)status+=" (disabled)";
                 else if(assembly=="Unity.RenderPipelines.Universal.Runtime"||assembly=="Unity.RenderPipelines.Core.Runtime"){
                     if(type.Name=="FullScreenPassRendererFeature"){
                         try{
@@ -234,6 +259,7 @@ namespace PolySpecs.Editor
         static bool FeatureBinding(string type)
         {
             switch(type){
+                case UniversalPrefix+"ScriptableRendererFeature2D":case UniversalPrefix+"ScriptableRenderPass2D":
                 case UniversalPrefix+"ScriptableRendererFeature":case UniversalPrefix+"ScriptableRenderer":
                 case UniversalPrefix+"ScriptableRenderPass":case UniversalPrefix+"RenderingData":
                 case UniversalPrefix+"CameraData":case UniversalPrefix+"RenderingUtils":

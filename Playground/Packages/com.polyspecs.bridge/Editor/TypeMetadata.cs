@@ -97,6 +97,7 @@ namespace PolySpecs.Editor
                 .Select(x=>typeof(Type).GetProperty(x.Substring(4)))
                 .Where(p=>p!=null&&p.PropertyType==typeof(bool)).ToArray();
             var data=new JObject();
+            var assignmentTargets=assign?ContractForms(pending):null;
             foreach(var t in pending.OrderBy(Descriptor,StringComparer.Ordinal)){
                 var key=Descriptor(t);
                 RetainBurstType(t,key);
@@ -136,7 +137,8 @@ namespace PolySpecs.Editor
                     if(names.Count>0)row["interfaces"]=new JArray(names);
                 }
                 if(assign){
-                    var targets=pending.Where(target=>target!=t&&target.IsAssignableFrom(t)).Select(Descriptor)
+                    var targets=assignmentTargets.Where(target=>target!=t&&target.IsAssignableFrom(t)).Select(Descriptor)
+                        .Where(n=>n!=key).Concat(data[key]?["assign"]?.Values<string>()??Enumerable.Empty<string>())
                         .Distinct().OrderBy(n=>n,StringComparer.Ordinal).ToArray();
                     if(targets.Length>0)row["assign"]=new JArray(targets);
                 }

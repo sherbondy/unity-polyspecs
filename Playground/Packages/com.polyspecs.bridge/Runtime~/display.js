@@ -1682,5 +1682,11 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         for(const f of moviePool)if(f.out===old)disableMovie(f);
         delete targets[id];
     }
-    return {update,assign,pointer,gameToScreen,target,release,cube,releaseCube,debugLayer:()=>board&&views[0]?.used?views[0].layer:main,map:ray=>board?.map(ray),output:()=>board?panel.texture:null,active:()=>!!board,backdrop:()=>board&&backdrop?.texture};
+    // Per-view plane cuts, camera filters and renderer-list overrides
+    // may make members of the same instance set visible in different views.
+    function spriteRuns(){
+        return !substitute&&!views.some(e=>e.used&&(e.planes||e.info.layerCullDistances||
+            e.info.featureList||e.info.captured||e.info.graphDraws));
+    }
+    return {update,assign,spriteRuns,pointer,gameToScreen,target,release,cube,releaseCube,debugLayer:()=>board&&views[0]?.used?views[0].layer:main,map:ray=>board?.map(ray),output:()=>board?panel.texture:null,active:()=>!!board,backdrop:()=>board&&backdrop?.texture};
 }

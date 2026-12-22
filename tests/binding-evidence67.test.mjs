@@ -8,12 +8,12 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
     const raw=readFileSync('Validation/bindings67.json','utf8');
     assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
     const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
-    assert.equal(Object.keys(latest.programs).length,359);
+    assert.equal(Object.keys(latest.programs).length,364);
     for(const id of ['replay-forms','replay-ownership','replay-surface','queryarrays','polygonpaths','tileedits',
         'bricktiles','tilepalette','digtiles','cascade','patterns',
         'acoustics', 'batchqueries', 'devices', 'filters', 'formation',
         'geometry', 'savegraph', 'sheetgui', 'trackednodes', 'valley',
-        'matchmoves', 'matchglass', 'matchtouch', 'carousel',
+        'matchmoves', 'matchglass', 'matchtouch', 'carousel', 'core2d', 'pinball', 'shooter', 'workshop2d', 'sandbox2d',
         'daylight', 'folio', 'inversion', 'luma', 'occlusion', 'piers',
         'plates', 'reframe', 'signal', 'soundstage', 'stash', 'swatch', 'theatre',
         'afterglow', 'badges', 'beacon', 'billboard', 'caption', 'carddrag',
@@ -40,7 +40,8 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
     assert.equal(latest.inputs.Films.unity,'6000.7.1f1');
     assert.equal(latest.inputs.ContactGame.unity,'6000.7.1f1');
     for(const [profile,assemblies,expected] of [['Warriors',260,36],['Stations',269,47],['Streams',251,27],['Accessors',251,27],
-        ['Tiles',255,31],['Patterns',259,35],['Room',240,16],['Match',253,29],['Hall',272,48],['Carousel',254,29]]){
+        ['Tiles',255,31],['Patterns',259,35],['Room',240,16],['Match',253,29],['Hall',272,48],['Carousel',254,29],
+        ['Collider',231,8],['Cutouts',232,27],['Impulse',252,28],['SandPit',232,27]]){
         assert.equal(latest.inputs[profile].assemblies,assemblies);
         assert.equal(latest.inputs[profile].unity,'6000.7.1f1');
         assert.equal(latest.inputs[profile].compiled,expected);
@@ -81,6 +82,54 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
     }
 });
 
+test('the module inventory covers every engine overload, including unvisited APIs',()=>{
+    const {modules}=JSON.parse(readFileSync('Validation/bindings67.json','utf8'));
+    const rows=Object.values(modules);
+    assert.equal(rows.length,66);
+    assert.equal(rows.reduce((sum,r)=>sum+r.methods,0),44396);
+    assert(rows.some(r=>r.methods>0&&r.observed===0));
+    const core=modules['UnityEngine.PhysicsCore2DModule'];
+    assert.equal(core.methods,3449);
+    assert(core.observed>0&&core.observed<=core.compiled&&core.compiled<core.methods);
+    assert(core.entered>0&&core.called>0);
+    for(const r of rows)assert(r.compiled>=r.observed&&r.methods>=r.compiled);
+});
+
+test('public method examples identify a set bit of the correct kind in a matching receipt',()=>{
+    const inventory=JSON.parse(readFileSync('Validation/engine-api67.json'));
+    const library=JSON.parse(readFileSync('Validation/unity67-library/declarations.json')).packages;
+    const profiles=inventory.programs.map(label=>{
+        const prefix=Object.hasOwn(library,label)?'unity67-library/':'';
+        const report=JSON.parse(readFileSync('Validation/'+prefix+'simulator/'+label+'.json'));
+        assert(report.signatureVerified&&report.usage);
+        return {offset:report.usage.slots,bits:Buffer.from(report.usage.bits,'base64')};
+    });
+    let both=0,hits=0,total=0;
+    for(const types of Object.values(inventory.modules))for(const members of Object.values(types)){
+        for(const [key,b,c,m,e] of members){
+            total++;
+            if(b&&m)both++;
+            if(c>=0||e>=0)hits++;
+            for(const [n,bit,body] of [[b,c,false],[m,e,true]])if(bit>=0){
+                const {offset,bits}=profiles[n-1];
+                assert.equal(bit>=offset,body,key);
+                assert(bits[bit>>>3]&(1<<(bit%8)),key);
+            }
+        }
+    }
+    const {modules}=JSON.parse(readFileSync('Validation/bindings67.json'));
+    assert.equal(hits,Object.values(modules).reduce((s,r)=>s+r.observed,0));
+    assert.equal(both,Object.values(modules).reduce((s,r)=>s+r.bindings+r.managed-r.compiled,0));
+    assert(hits>=5394&&total===44396);
+    const links=JSON.parse(readFileSync('docs/engine-links.json')).links;
+    assert.equal(links['Unity.U2D.Physics.PhysicsWorld'][1].CreateBody,'.CreateBody');
+    assert.equal(links['UnityEngine.Transform'][1].position,'-position');
+    for(const [stem,rows]of Object.values(links)){
+        assert.match(stem,/^[a-zA-Z0-9_.-]+$/);
+        for(const code of Object.values(rows))assert.match(code,/^[a-zA-Z0-9_.-]+$/);
+    }
+});
+
 test('dropped programs, crossed profiles, stale use maps and inflated method counts fail verification',()=>{
     execFileSync('python3',['-B','-c',String.raw`
 from runpy import run_path
@@ -92,9 +141,41 @@ def rejects(mutation):
     mutation(test)
     # Even a recomputed digest must not legitimize inconsistent totals.
     test['usageSha256']=audit['signature'](test['bindingUsage'])
+    test['modulesSha256']=audit['signature'](test['modules'])
     try: audit['verify'](test)
     except ValueError: return
     raise AssertionError('An inconsistent method inventory was accepted')
+engine=audit['read'](audit['ENGINE'])
+def reject_engine(change):
+    test=deepcopy(engine)
+    change(test)
+    changed=dict(data,engineSha256=audit['signature'](test))
+    try: audit['verify'](changed,test)
+    except ValueError: return
+    raise AssertionError('Invalid replay example')
+def hit_row(test):
+    for types in test['modules'].values():
+        for members in types.values():
+            for row in members:
+                if len(row)>1 and row[2]>=0:
+                    return row
+    raise AssertionError('No bindings')
+reject_engine(lambda x:x['programs'].reverse())
+reject_engine(lambda x:hit_row(x).__setitem__(1,0))
+reject_engine(lambda x:hit_row(x).__setitem__(2,-1))
+reject_engine(lambda x:hit_row(x).__setitem__(2,99999999))
+reject_engine(lambda x:hit_row(x).__setitem__(0,'FakeMethod()'))
+for name in ('sandbox2d','workshop2d','pinball','shooter','core2d'):
+    rejects(lambda x:x['programs'].pop(name))
+for lab in ('SandPit','Cutouts','Collider','Impulse'):
+    rejects(lambda x:x['inputs'].pop(lab))
+mod='UnityEngine.PhysicsCore2DModule'
+rejects(lambda x:x['modules'].pop('UnityEngine.TerrainPhysicsModule'))
+rejects(lambda x:x['modules'][mod].update(methods=3450))
+rejects(lambda x:x['modules'][mod].update(observed=3449))
+rejects(lambda x:x['modules'][mod].update(entered=0,called=0))
+rejects(lambda x:x['modules'][mod].update(bindings=True))
+rejects(lambda x:x['modules'][mod].update(compiledSha256=x['modules'][mod]['declarationsSha256']))
 rejects(lambda x: x['programs'].pop('matchclock'))
 rejects(lambda x: x['inputs'].pop('Accessors'))
 rejects(lambda x: x['programs'].pop('accessor'))

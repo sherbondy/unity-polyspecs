@@ -33,6 +33,10 @@ assert(report.accepted&&report.signatureVerified&&report.mode==='Standalone');
 assert.equal(report.sha256,hash(bytes));
 assert.equal(bytes.length,report.packageBytes);
 assert(bytes.length<=25_000_000&&bytes.length<=report.budgetBytes);
+if(/^station\d\d$/.test(label)){
+    const {stationCallbacks}=await import('./station-measures.mjs');
+    stationCallbacks(JSON.parse(readFileSync(join(parent,'scene.json'),'utf8')),label.slice(-2));
+}
 const hasTS=readdirSync(join(folder,'Assets'),{recursive:true}).some(p=>p.endsWith('.ts'));
 const typescript=hasTS?tool('RecompileTypeScriptTool'):{status:'succeeded'};
 if(typescript.status!=='succeeded')throw Error('Compilation failed: '+JSON.stringify(typescript.errors));
@@ -45,6 +49,7 @@ const viewSeries=label==='relay';
 const physicsBodies=/^bodies-(native|script)$/.test(label);
 const playthrough=/^(stars|barrage|pitch|descent|merchant|labyrinth|matchroom|matchclock)$/.test(label);
 if(playthrough)assert.equal(report.packageId,'dev.polyspecs.tests.'+label);
+const traceTest=["core2d","pinball","shooter","workshop2d","sandbox2d"].includes(label);
 const cameraTest=/^(?:cameras[01]\d|axle|crew|drive|magnets|sky|windows)$/.test(label);
 const regatta=label==='regatta'&&report.packageId==='dev.polyspecs.tests.regatta';
 const ascent=label==='ascent'&&report.packageId==='dev.polyspecs.tests.ascent';
@@ -54,7 +59,7 @@ try{
     const result=regatta||ascent?await (await import('./game-window.mjs')).followGame(logs,
         ascent?'three switches, Level2 movement PASS':'4 new boats, throttle PASS',windowMs,ascent?'Ascent':'Race',observing?folder:null):
         logs({mode:'refresh',maxWindowMs:windowMs,untilText:waitFor||'60 frames |',
-            ...(groupGame||pairedSamples||viewSeries||physicsBodies||playthrough||cameraTest||/^surface-/.test(label)||label==='rebinding-shot'||label==='ribbon-flight'||label==='parameters'||label==='remapping'||label==='badge'||label==='composition'||label==='keylayout'||label==='tide-bell'||label==='tide-import'||label==='hingeframes'||label.startsWith('pace-')?{quietWindowMs:-1}:{})});
+            ...(traceTest||groupGame||pairedSamples||viewSeries||physicsBodies||playthrough||cameraTest||/^surface-/.test(label)||label==='rebinding-shot'||label==='ribbon-flight'||label==='parameters'||label==='remapping'||label==='badge'||label==='composition'||label==='keylayout'||label==='tide-bell'||label==='tide-import'||label==='hingeframes'||label.startsWith('pace-')?{quietWindowMs:-1}:{})});
     const warnings=result.errors.filter(e=>e.startsWith('W '));
     const errors=result.errors.filter(e=>!e.startsWith('W '));
     const source=/^(?:source|render)-[a-z0-9]+$/.test(label)&&report.packageId==='dev.polyspecs.tests.'+label.replace('-','');
@@ -80,12 +85,12 @@ try{
     const spritePress=label==='sprite-layers'||label==='sprite-default';
     const harbor=label==='tide-bell'||label==='tide-import';
     const textTrial=label==='rebinding-shot'||label==='ribbon-flight'||label==='parameters'||label==='remapping'||label==='badge'||label==='composition'||label==='keylayout';
-    const prints=groupGame||pairedSamples||viewSeries||physicsBodies||playthrough||textTrial||harbor||surface||cueSheet||spritePress||source||cloth||timing||boardTiming||wellTiming||measurePhysics||rallyTiming||effectorSteps||hingeFrames||shortcut||poseChain?projectPrints(result,waitFor):result.prints;
+    const prints=traceTest||groupGame||pairedSamples||viewSeries||physicsBodies||playthrough||textTrial||harbor||surface||cueSheet||spritePress||source||cloth||timing||boardTiming||wellTiming||measurePhysics||rallyTiming||effectorSteps||hingeFrames||shortcut||poseChain?projectPrints(result,waitFor):result.prints;
     const lines=prints.filter(p=>p.includes('[PolySpecs]')).map(p=>p.slice(p.indexOf('[PolySpecs]')+11).trim());
     // Pixel and pose transfers contain large private samples. Keep failure
     // diagnostics useful without printing the transfer payloads.
-    const diagnostic=lines.filter(v=>!/(?:^(?:Gems|Move) |^(?:Daylight|Folio|Inversion|Luma|Occlusion|Piers|Plates|Reframe|Signal|Soundstage|Stash|Swatch|Theatre|Cascade|Tracked devices|Filters|Batches|Save graph|Formation|Valley|Device layouts|Panel layout|Geometry|Acoustics|Queries|Regions|Tile edits|Warriors|Deformation|Selection|Stream|Seek|Accessor) data |^Tiles \d+ |^Periods |^Station (?:intervals|input) |^Sequence (?:data|intervals) |^Hierarchy data |^Frame data |^View data |^Body data |^Pose data |^Surface data |^Surface checkpoint |^Ink |^Window \d|^Grade \d|^Motion row |^Renderer pixels |[A-Za-z0-9+/]{96})/.test(v)).slice(-12);
-    if(errors.length||result.status!=='success'||result.errorsCapped||!groupGame&&!pairedSamples&&!viewSeries&&!physicsBodies&&!playthrough&&!textTrial&&!harbor&&!surface&&!cueSheet&&!spritePress&&!source&&!cloth&&!timing&&!boardTiming&&!wellTiming&&!rallyTiming&&!measurePhysics&&!effectorSteps&&!hingeFrames&&!shortcut&&!poseChain&&result.printsCapped)throw Error(JSON.stringify({
+    const diagnostic=lines.filter(v=>!/(?:^(?:Gems|Move) |^(?:Core|Workshop|Sandbox|Arc|Shooter|Daylight|Folio|Inversion|Luma|Occlusion|Piers|Plates|Reframe|Signal|Soundstage|Stash|Swatch|Theatre|Cascade|Tracked devices|Filters|Batches|Save graph|Formation|Valley|Device layouts|Panel layout|Geometry|Acoustics|Queries|Regions|Tile edits|Warriors|Deformation|Selection|Stream|Seek|Accessor) data |^Tiles \d+ |^Periods |^Station (?:intervals|input) |^Sequence (?:data|intervals) |^Hierarchy data |^Frame data |^View data |^Body data |^Pose data |^Surface data |^Surface checkpoint |^Ink |^Window \d|^Grade \d|^Motion row |^Renderer pixels |[A-Za-z0-9+/]{96})/.test(v)).slice(-12);
+    if(errors.length||result.status!=='success'||result.errorsCapped||!traceTest&&!groupGame&&!pairedSamples&&!viewSeries&&!physicsBodies&&!playthrough&&!textTrial&&!harbor&&!surface&&!cueSheet&&!spritePress&&!source&&!cloth&&!timing&&!boardTiming&&!wellTiming&&!rallyTiming&&!measurePhysics&&!effectorSteps&&!hingeFrames&&!shortcut&&!poseChain&&result.printsCapped)throw Error(JSON.stringify({
         status:result.status,errorsCapped:result.errorsCapped,printsCapped:result.printsCapped,
         events:lines.length,diagnostic,errors:errors.slice(0,6)
     }));
@@ -334,6 +339,35 @@ try{
     assert(!lines.some(l=>hasRuntimeFailure(l,source?'Pose data':cloth?'Fabric':hingeFrames?'Hinge frames':undefined)),JSON.stringify(diagnostic));
     assert(total.every(l=>l==='Callback exceptions 0'),'Observer reported unhandled exceptions');
     mkdirSync('Validation/simulator',{recursive:true});
+    if(label==='core2d'){
+        const {coreSummary,verifyCore}=await import('./core-measures.mjs');
+        proof.comparison=coreSummary(lines,readFileSync(join(folder,'Assets','Bridge.js'),'utf8'));
+        verifyCore(proof);
+    }
+    if(label==='pinball'){
+        const {arcSummary,verifyArc}=await import('./work-measures.mjs');
+        const {gameFrame}=await import('./game-frame.mjs');
+        proof.comparison=arcSummary(lines,readFileSync(join(folder,'Assets','Bridge.js'),'utf8'));
+        proof.comparison.image=gameFrame(lines,readFileSync(join(folder,'Assets','Bridge.js'),'utf8'),72);
+        verifyArc(proof);
+    }
+    if(label==='shooter'){
+        const {shooterSummary,verifyShooter}=await import('./neon-measures.mjs');
+        const {gameFrame}=await import('./game-frame.mjs');
+        proof.comparison=shooterSummary(lines,readFileSync(join(folder,'Assets','Bridge.js'),'utf8'));
+        proof.comparison.image=gameFrame(lines,readFileSync(join(folder,'Assets','Bridge.js'),'utf8'),96);
+        verifyShooter(proof);
+    }
+    if(label==='workshop2d'){
+        const {routeSummary,verifyRoute}=await import('./route-measures.mjs');
+        proof.comparison=routeSummary(lines,readFileSync(join(folder,'Assets','Bridge.js'),'utf8'));
+        verifyRoute(proof);
+    }
+    if(label==='sandbox2d'){
+        const {sandSummary,verifySand}=await import('./sand-measures.mjs');
+        proof.comparison=sandSummary(lines,readFileSync(join(folder,'Assets','Bridge.js'),'utf8'));
+        verifySand(proof);
+    }
     if(label.startsWith('urp-')&&proof.packageId==='dev.polyspecs.tests.'+label.slice(4)){
         const {captureFilters}=await import('./compare-filters.mjs');
         captureFilters(lines,proof,readFileSync(join(folder,'Assets','Bridge.js'),'utf8'));

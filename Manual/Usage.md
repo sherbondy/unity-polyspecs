@@ -2,6 +2,8 @@
 
 Use the public survey or [scan a project](#scan-a-local-project) to find API calls before export. After building, [record a Lens run](#record-calls-in-a-running-lens) to see which overloads and library methods executed.
 
+For methods outside this survey, [search the engine inventory](https://polyspecs.dev/engine/). It covers built-in Unity 6.7 player modules and keeps each overload separate. For a package such as XRI, use the [binding directory](https://polyspecs.dev/bindings/) and its project tests.
+
 ## Explore member names
 
 1. Choose a project or open your own report. Try **Unity-Spatial-Samples-ForProjectSwan** for the [PICO mesh example](Objects.md#check-a-real-script).
@@ -33,17 +35,17 @@ Select an example to inspect a name with no recorded call. Examples come from th
 
 | Area | Observed | Share | Example without a recorded call |
 | --- | ---: | ---: | --- |
-| UI Toolkit | 269 / 400 | 67.3% | [UIElements.StyleEnum.op_Implicit](https://polyspecs.dev/usage/?replay=none&member=UIElements.StyleEnum%601.op_Implicit#explore-member-names) |
-| Input System | 238 / 320 | 74.4% | [InputSystem.Keyboard.get_leftCtrlKey](https://polyspecs.dev/usage/?replay=none&member=InputSystem.Keyboard.get_leftCtrlKey#explore-member-names) |
+| UI Toolkit | 292 / 400 | 73.0% | [UIElements.StyleEnum.op_Implicit](https://polyspecs.dev/usage/?replay=none&member=UIElements.StyleEnum%601.op_Implicit#explore-member-names) |
+| Input System | 251 / 320 | 78.4% | [InputSystem.InputSystem.remove_onActionChange](https://polyspecs.dev/usage/?replay=none&member=InputSystem.InputSystem.remove_onActionChange#explore-member-names) |
 | XR | 116 / 202 | 57.4% | [XR.InputDevices.remove_deviceConnected](https://polyspecs.dev/usage/?replay=none&member=XR.InputDevices.remove_deviceConnected#explore-member-names) |
 | Unity Mathematics | 153 / 176 | 86.9% | [Unity.Mathematics.float4x4..ctor](https://polyspecs.dev/usage/?replay=none&member=Unity.Mathematics.float4x4..ctor#explore-member-names) |
-| Collections and jobs | 119 / 212 | 56.1% | [Unity.Collections.NativeList.AsArray](https://polyspecs.dev/usage/?replay=none&member=Unity.Collections.NativeList%601.AsArray#explore-member-names) |
-| Rendering | 49 / 152 | 32.2% | [Rendering.CoreUtils.CreateEngineMaterial](https://polyspecs.dev/usage/?replay=none&member=Rendering.CoreUtils.CreateEngineMaterial#explore-member-names) |
+| Collections and jobs | 129 / 212 | 60.8% | [Unity.Collections.NativeList.set_Item](https://polyspecs.dev/usage/?replay=none&member=Unity.Collections.NativeList%601.set_Item#explore-member-names) |
+| Rendering | 56 / 152 | 36.8% | [Rendering.CoreUtils.CreateEngineMaterial](https://polyspecs.dev/usage/?replay=none&member=Rendering.CoreUtils.CreateEngineMaterial#explore-member-names) |
 | uGUI and events | 130 / 138 | 94.2% | [Events.UnityAction.Invoke](https://polyspecs.dev/usage/?replay=none&member=Events.UnityAction%603.Invoke#explore-member-names) |
 | Navigation | 47 / 83 | 56.6% | [AI.NavMeshLinkInstance.Remove](https://polyspecs.dev/usage/?replay=none&member=AI.NavMeshLinkInstance.Remove#explore-member-names) |
 | Playables and Timeline | 40 / 66 | 60.6% | [Playables.ScriptPlayable.op_Implicit](https://polyspecs.dev/usage/?replay=none&member=Playables.ScriptPlayable%601.op_Implicit#explore-member-names) |
 | TextMesh Pro | 38 / 40 | 95.0% | [TMPro.TMP_Text.ForceMeshUpdate](https://polyspecs.dev/usage/?replay=none&member=TMPro.TMP_Text.ForceMeshUpdate#explore-member-names) |
-| Core and other APIs | 965 / 1,747 | 55.2% | [Debug.LogError](https://polyspecs.dev/usage/?replay=none&member=Debug.LogError#explore-member-names) |
+| Core and other APIs | 1,048 / 1,747 | 60.0% | [Debug.LogError](https://polyspecs.dev/usage/?replay=none&member=Debug.LogError#explore-member-names) |
 
 ## Follow a compiled call
 
@@ -67,7 +69,7 @@ Open a namespace such as [UnityEngine.Networking](https://polyspecs.dev/bindings
 
 The type summary includes all its public method declarations, even those reached through managed code or missing from the binding list. It excludes fields, inherited declarations and members that Unity marks obsolete with a compile error. Deprecated members that still compile can appear. **No matching public declaration** means the installed player profile did not supply an exact match. An alias or an inherited member can still work. Check the owning type, the selected player target and the build report.
 
-Choose a **Test set** to see which methods ran under that Unity version. The default [Unity 6.7 LTS inventory](../Validation/bindings67.json) includes 165 focused engine tests and 194 [package replays](Packages.md#check-dependency-coverage). The [Unity 6.2 set](../Validation/api-surface.json) has a different mix of tests. A change in the counts alone cannot establish a regression or a fix.
+Choose a **Test set** to see which methods ran under that Unity version. The default [Unity 6.7 LTS inventory](../Validation/bindings67.json) includes 170 focused engine tests and 194 [package replays](Packages.md#check-dependency-coverage). The [Unity 6.2 set](../Validation/api-surface.json) has a different mix of tests. A change in the counts alone cannot establish a regression or a fix.
 
 For example, open [UnityWebRequest](https://polyspecs.dev/bindings/unityengine-networking/?evidence=1#type-networking-unitywebrequest), find **method** and check the read and write counts. A call with an invalid argument can reach a method, throw the expected exception and tell you nothing about a valid upload. Compare [observed HTTP outcomes](Requests.md#read-the-coverage-report) and verify the actual operation.
 

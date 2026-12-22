@@ -4,7 +4,7 @@ function polyRendererFeatures(M,S){
     const {copy,ar,color,v,q}=M;
     const U='Rendering.Universal.',R='Rendering.',G='Rendering.RenderGraphModule.';
     const idType=R+'RenderTargetIdentifier',handleType=R+'RTHandle';
-    const known=new Set(['ScriptableRenderer','ScriptableRenderPass','ScriptableRendererFeature','CameraData',
+    const known=new Set(['ScriptableRenderer','ScriptableRenderPass','ScriptableRendererFeature','ScriptableRenderPass2D','ScriptableRendererFeature2D','CameraData',
         'RenderingData','RenderingUtils','TextureXR','ShaderTagId','RTHandle','RTHandles','RTHandleSystem','RTHandleAllocInfo','RTHandleProperties','CoreUtils','Blitter','ProfilingSampler',
         'ProfilingScope','RenderQueueRange','FilteringSettings','DrawingSettings','SortingSettings','RendererList',
         'RenderStateBlock','StencilState','DepthState','RenderTargetBlendState','BlendState','RasterState','StencilStateData',
@@ -156,7 +156,7 @@ function polyRendererFeatures(M,S){
         let obj=renderers.get(key);
         if(!obj){
             const features=(options[list]||[]).map(id=>typeof id==='number'?S.assets[id]:pipelineFeature(id));
-            obj={$type:U+'ScriptableRenderer',features,waiting:[],contextPools:[]};
+            obj={$type:U+'ScriptableRenderer',features,waiting:[],contextPools:[],twoD:!!(row||camera?.raw)?.renderer2D};
             renderers.set(key,obj);
         }
         return obj;
@@ -451,13 +451,27 @@ function polyRendererFeatures(M,S){
             for(const p of f.passes)invoke(p,'OnCameraSetup',cmd,f.ref);
         });
         f.passes.sort((a,b)=>a.renderPassEvent-b.renderPassEvent);
+        if(r.twoD){
+            // Renderer2D enumerates injection ranges (including custom
+            // offsets) in order, retaining queue order inside a range.
+            const stages=new Map();
+            for(const p of f.passes){
+                const e=p.renderPassEvent;
+                const point=p.renderPassEvent2D??(e<=450?0:e<=550?900:e<=600?1000:1100);
+                if(point<0||point>=1150)continue;
+                if(point>=100&&point<=800&&S.sorting&&!S.sorting.lookup('IsValid',null,p.renderPassSortingLayerID))continue;
+                stages.set(p,Math.floor(point/100));
+            }
+            f.stages=stages;
+            f.passes=f.passes.filter(p=>stages.has(p)).sort((a,b)=>stages.get(a)-stages.get(b));
+        }
         if(S.doc.renderCompatibility&&f.passes.length)runBuffer(cmd=>{
             for(const p of f.passes)invoke(p,'Configure',cmd,copy(f.view.cameraTargetDescriptor));
         });
     }
     function runPass(p){
         const f=current();
-        f.event=p.renderPassEvent;
+        f.event=f.stages?(f.stages.get(p)<8?0:500):p.renderPassEvent;
         if(p.config&&p.$type===U+'RenderObjects')return objectPass(p,f);
         if(p.config&&p.$type===U+'FullScreenPassRendererFeature'){
             f.graph?.flush();
@@ -480,12 +494,14 @@ function polyRendererFeatures(M,S){
             S.targets.select(before?.$dead?null:before);
         }
     }
+    function early(f,p){return f.stages?f.stages.get(p)<8:p.renderPassEvent<250}
     function before(){
-        for(const pass of current().passes)if(pass.renderPassEvent<250)runPass(pass);
+        const f=current();
+        for(const pass of f.passes)if(early(f,pass))runPass(pass);
     }
     function after(){
         const f=current();
-        for(const pass of f.passes)if(pass.renderPassEvent>=250)runPass(pass);
+        for(const pass of f.passes)if(!early(f,pass))runPass(pass);
         f.graph?.flush();
         f.graph?.resolveColor();
         if(f.passes.length)runBuffer(cmd=>{
@@ -1169,7 +1185,13 @@ function polyRendererFeatures(M,S){
                 return generic===idType?zero(idType):null;
         }
         if(type===G+'RendererListHandle'&&name==='IsValid')return +(!!frames.length&&x?.list?.frame===current());
-        if(type===U+'ScriptableRenderPass')return configure(name,x,args);
+        if(type===U+'ScriptableRendererFeature2D'&&name==='.ctor'){
+            x.injectionPoint2D=0;x.sortingLayerID=0;return;
+        }
+        if(type===U+'ScriptableRenderPass2D'&&name==='.ctor'){
+            x.renderPassEvent2D=0;x.renderPassSortingLayerID=0;
+        }
+        if(type===U+'ScriptableRenderPass'||type===U+'ScriptableRenderPass2D')return configure(name,x,args);
         if(type===U+'ScriptableRendererFeature'){
             if(name==='get_isActive')return +active(x);
             if(name==='SetActive'){x.m_Active=!!a;return}

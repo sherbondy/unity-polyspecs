@@ -14,6 +14,10 @@ namespace PolySpecs.Editor
         // B<T> fail a constraint defined in the player C, even though the
         // original player compiles. Give only the in-memory metadata images
         // private identities. Never overwrite project or player binaries.
+        // Intermediate images are identity peers, including when an
+        // engine binding owns the implementation. They must not become
+        // script roots simply because they connect two game assemblies.
+        static readonly Dictionary<Assembly,Assembly> identityImages=new Dictionary<Assembly,Assembly>();
         static string imageScope;
         static string PublicName(string value) =>
             imageScope!=null && value!=null ? value.Replace(imageScope,string.Empty) : value;
@@ -98,6 +102,34 @@ namespace PolySpecs.Editor
             return names;
         }
 
+        // A private player image must not reach a second identity for the
+        // same type through an intermediate package. For example, a class
+        // in A implements an interface in B whose method takes a C. If A
+        // and C are player images, B must also see that C, even when B has
+        // native bindings and none of its managed entry points are roots.
+        internal static void ConnectPlayerImages(HashSet<string> names,Func<string,IEnumerable<string>> dependencies)
+        {
+            if(names.Count<2)return;
+            var parents=new Dictionary<string,List<string>>(StringComparer.Ordinal);
+            var visit=new Queue<string>(names);
+            var seen=new HashSet<string>(names,StringComparer.Ordinal);
+            while(visit.Count!=0){
+                var owner=visit.Dequeue();
+                foreach(var target in dependencies(owner)){
+                    if(!parents.TryGetValue(target,out var from))parents.Add(target,from=new List<string>());
+                    from.Add(owner);
+                    if(seen.Add(target))visit.Enqueue(target);
+                }
+            }
+            // Visit backwards from the roots within that forward closure.
+            // A branch that never rejoins a root stays in the host domain.
+            foreach(var root in names)visit.Enqueue(root);
+            while(visit.Count!=0){
+                if(!parents.TryGetValue(visit.Dequeue(),out var from))continue;
+                foreach(var name in from)if(names.Add(name))visit.Enqueue(name);
+            }
+        }
+
         static void BindImages(Assembly[] sources, Dictionary<string,byte[]> originals, string directory)
         {
             var names=LinkedGenerics(sources,originals);
@@ -121,6 +153,37 @@ namespace PolySpecs.Editor
             var write=module.GetMethod("Write",new[]{typeof(Stream)});
             object Get(object o,string key)=>o.GetType().GetProperty(key).GetValue(o);
             string Name(object item)=>(string)Get(item,"Name");
+            // Use player references, including conditional references. Only
+            // connect this batch's roots. A previous package can still expose
+            // a host type in its ABI even after a private copy of the type's
+            // assembly has been loaded for an unrelated managed component.
+            string[] References(string name)
+            {
+                if(images.ContainsKey(name))return Array.Empty<string>();
+                using var input=new MemoryStream(originals[name],false);
+                using var image=(IDisposable)read.Invoke(null,new object[]{input,options});
+                return ((IEnumerable)Get(image,"AssemblyReferences")).Cast<object>()
+                    .Select(Name).Where(originals.ContainsKey).ToArray();
+            }
+            var edges=new Dictionary<string,string[]>(StringComparer.Ordinal);
+            IEnumerable<string> Edges(string name)
+            {
+                if(!edges.TryGetValue(name,out var next))edges[name]=next=References(name);
+                return next;
+            }
+            // An interface owner added by the graph can itself inherit
+            // constrained generic types in yet another package. Close both
+            // sets together before renaming a single assembly.
+            while(names.Count>1){
+                var before=new HashSet<string>(names,StringComparer.Ordinal);
+                ConnectPlayerImages(names,Edges);
+                if(names.Count==before.Count)break;
+                var added=LoadedAssemblies().Where(a=>!a.IsDynamic&&PlayerSource(a)&&
+                    names.Contains(a.GetName().Name)&&!before.Contains(a.GetName().Name)).ToArray();
+                int count=names.Count;
+                names.UnionWith(LinkedGenerics(added,originals));
+                if(names.Count==count)break;
+            }
             string scope=imageScope??"PolySpecs_"+Guid.NewGuid().ToString("N")+"_";
             void Rename(object item)=>item.GetType().GetProperty("Name").SetValue(item,scope+Name(item));
             // The Unity 6.7 loader reuses an Editor assembly with the same
@@ -178,6 +241,9 @@ namespace PolySpecs.Editor
             {
                 foreach(var stream in streams)stream.Dispose();
             }
+            var hostModules=LoadedAssemblies().Where(a=>!a.IsDynamic&&PlayerSource(a)&&
+                names.Contains(a.GetName().Name)).GroupBy(a=>a.GetName().Name,StringComparer.Ordinal)
+                .Where(g=>g.Count()==1).ToDictionary(g=>g.Key,g=>g.Single(),StringComparer.Ordinal);
             foreach(var item in binaries)
             {
                 var result=LoadImage(item.bytes);
@@ -186,6 +252,7 @@ namespace PolySpecs.Editor
                     throw new InvalidDataException("Unexpected player assembly identity for "+item.name);
                 loadedImages.Add(result);
                 images.Add(item.name,result);
+                if(hostModules.TryGetValue(item.name,out var host))identityImages.Add(host,result);
                 // Reflection metadata tokens refer to the written module.
                 // Retain that image for marshal attributes and PE lookups.
                 originals[item.name]=item.bytes;

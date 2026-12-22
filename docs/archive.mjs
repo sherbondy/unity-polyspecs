@@ -29,6 +29,6 @@ export function archive(page,index,kit,parity,releases){
         <div class="archives">${entries.join('')}</div>
         <h2>Verify a download</h2>
         <p>Compare the SHA-256 above or in the <a href="/downloads/SHA256SUMS.txt">checksum list</a> with the result of <code>shasum -a 256</code> on the downloaded file.</p>
-        <p>Older SDK and Arcade ZIPs come from pinned revisions of the <a href="https://github.com/sherbondy/unity-polyspecs/tree/main/docs/releases">public repository</a>. Each SDK ZIP contains all three packages. For an individual tarball, select its package name. Some downloads open GitHub Releases.</p>`;
+        <p>Download the current SDK and Arcade ZIPs here. Earlier versions come from <a href="https://github.com/sherbondy/unity-polyspecs/releases">GitHub Releases</a> or <a href="https://github.com/sherbondy/unity-polyspecs/tree/main/docs/releases">pinned revisions</a>. Each SDK ZIP contains all three packages. Select a package name for an individual tarball.</p>`;
     page('/archive/',title,intro,'Downloads',body);
 }

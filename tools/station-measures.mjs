@@ -16,7 +16,8 @@ const samples={
     '01':['Lever','Slider','PushButton'].flatMap(name=>['input','value 1','value 2','release'].map(k=>name+' '+k)),
     '02':['InstantTracking','KinematicCube','VelocityTrackedCube','RibbonStick']
         .flatMap(name=>['mode','hold','lift','gravity'].map(k=>name+' '+k)),
-    '03':['first grip','lift','two grips','aim','single grip restored','release'],
+    '03':['first grip','first activation reader','lift','two grips','second activation reader',
+        'aim','single grip restored','release','activation released'],
     '04':['Red','Violet'].flatMap(color=>['grasp','refill','over cell','socket','alignment'].map(k=>color+' '+k)),
     '08':['physical button','lifted prize','left grip','over chute','released','tray','retrieve','outside cabinet'],
     '09':['locked','key grasp','key seated','held hinge','turnable key','unlocked','latch grasp','unlatched','pull','released handle']
@@ -65,11 +66,14 @@ function validateOutcomes(id,v){
             }
             break;
         case '03':
-            assert(positions(v[1])[1]>positions(v[0])[1]+.2);
-            assert.equal(v[2],2);
-            assert(distance(v[3],[.62134,.10356,.77667])<.03);
-            assert(distance(v[4],v[1])<.04);
-            positions(v[5]);
+            assert.equal(v[1],2);
+            assert(positions(v[2])[1]>positions(v[0])[1]+.2);
+            assert.equal(v[3],2);
+            assert.equal(v[4],1);
+            assert(distance(v[5],[.62134,.10356,.77667])<.03);
+            assert(distance(v[6],v[2])<.04);
+            positions(v[7]);
+            assert.equal(v[8],0);
             break;
         case '04':
             for(const [k,c] of ['Red','Violet'].entries()){
@@ -130,6 +134,56 @@ function verifyInput(id,rows,n){
         assert(frames.some(v=>!v[5]));
     }
 }
+// Selection alone does not demonstrate that a component's callbacks
+// survived player linking. Check the exported receiver, method slot and
+// implementation. Grid sockets also inherit part of their implementation.
+function contracts(id){
+    assert(Object.hasOwn(samples,id));
+    const slots={};
+    function add(receiver,names,implementation=receiver){
+        for(const name of names.split(' '))slots[receiver+'.'+name]=implementation+'.'+name;
+    }
+    const t='XR.Interaction.Toolkit.',x='XR.Content.Interaction.',a='XR.Content.Animation.';
+    add(t+'Samples.StarterAssets.DynamicMoveProvider','ComputeDesiredMove');
+    if(id==='01'||id==='08'){
+        for(const k of ['XRLever','XRSlider','XRPushButton'])add(x+k,'ProcessInteractable');
+        add(x+'XRPushButton','IsHoverableBy');
+    }
+    if(['01','08','09'].includes(id))add(x+'XRKnob','ProcessInteractable');
+    if(id!=='01')add(t+'Transformers.XRGeneralGrabTransformer','get_registrationMode OnLink Process OnGrab OnGrabCountChanged');
+    if(id==='02'||id==='03')add(a+'AnimationEventActionFinished','OnStateExit');
+    if(id==='03'){
+        add(t+'Transformers.XRDualGrabFreeTransformer','get_registrationMode OnGrabCountChanged Process');
+        add(a+'AnimationEventActionBegin','OnStateEnter');
+    }
+    if(id==='04'||id==='09')add(x+'XRLockSocketInteractor','CanHover CanSelect');
+    if(id==='04'){
+        add(x+'XRLockGridSocketInteractor','CanHover CanSelect');
+        add(x+'XRLockGridSocketInteractor','OnSelectEntering OnSelectExiting GetAttachTransform',x+'XRGridSocketInteractor');
+    }
+    if(id==='08')add(x+'XRJoystick','ProcessInteractable');
+    return slots;
+}
+
+export function stationCallbacks(scene,id){
+    const result={};
+    for(const [slot,body] of Object.entries(contracts(id))){
+        const index=slot.lastIndexOf('.');
+        const n=scene.types[slot.slice(0,index)]?.['$'+slot.slice(index+1)];
+        assert(Number.isSafeInteger(n)&&n>=0&&n<scene.symbols.length,'Missing station callback '+slot);
+        assert.equal(scene.symbols[n],body,'Unexpected implementation for '+slot);
+        result[slot]=n;
+    }
+    return result;
+}
+
+function verifyCallbacks(id,callbacks,count){
+    const slots=Object.keys(contracts(id)).sort();
+    assert.deepEqual(Object.keys(callbacks).sort(),slots);
+    assert.equal(new Set(Object.values(callbacks)).size,slots.length);
+    for(const n of Object.values(callbacks))assert(Number.isSafeInteger(n)&&n>=0&&n<count);
+}
+
 export function verifyStation(proof){
     const id=proof.label.slice(-2);
     assert(Object.hasOwn(samples,id));
@@ -138,6 +192,7 @@ export function verifyStation(proof){
     assert(proof.nativeBytes&&proof.checkpoints.some(v=>v.includes('ready |')&&v.includes('PhysX')));
     assert.equal(proof.usage.emittedMethods,proof.methods);
     assert(proof.usage.entered>0&&proof.usage.entered<=proof.methods&&proof.usage.reached>0);
+    verifyCallbacks(id,proof.comparison.callbacks,proof.methods);
     const {checks,microseconds,rate}=proof.comparison;
     assert.deepEqual(proof.comparison.sources,sources(id));
     const n=microseconds.length;
@@ -192,7 +247,7 @@ export function captureStation(lines,proof,folder){
         assert(us.length>0&&us.length<=70);
         microseconds.push(...us);
     }
-    proof.comparison={sources:sources(id),rate:30,checks,microseconds,input};
+    proof.comparison={sources:sources(id),rate:30,checks,microseconds,input,callbacks:stationCallbacks(scene,id)};
     return verifyStation(proof);
 }
 

@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.beacon",
-  "packageSha256": "f06a1ed6071475b6222aa926b777d0bb7213fab2f185d46ecffc2ae9aa4c0065",
-  "scriptSha256": "08fa4c69c7f1d0e892df9049d2100c60d2098bbe12197c6696ccd719010b917f",
-  "packageBytes": 1215801,
+  "packageSha256": "403131496426331a4ee1885e6d163108a8b714d2b866257e2eadcf6b15535408",
+  "scriptSha256": "59cd6e59fe6e163c5cb4f3833cb84908c7c848f8a9de8608921bd1afc15a12c6",
+  "packageBytes": 1220862,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -28,7 +28,7 @@
     "Beacon | 71 checks, 54 measurements PASS"
   ],
   "usage": {
-    "id": "bf065722c0244ae573332b8607a88c472da371416a8691dd4424bfaa08b93c6d",
+    "id": "8b8b90b5a4cdd5cf7e29565845da3de0f96ed1c456ba345f29ecf4b85a14316b",
     "slots": 95,
     "methods": 45,
     "bits": "/////////3uc//P////9/74P",

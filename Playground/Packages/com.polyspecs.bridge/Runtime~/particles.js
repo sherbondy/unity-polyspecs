@@ -139,7 +139,6 @@ function polyParticles(M,S){
             const result=shape(f,i,count,frame);if(!result)continue;
             let [p,d,paint]=result;
             const t=rand(f),life=value(c.life,phase,t);
-            if(!(life>0))continue;
             const speed=value(c.speed,phase,rand(f));
             let velocity=scale(d,speed);
             if(c.world){
@@ -170,7 +169,8 @@ function polyParticles(M,S){
             }
             if(source)links.locate(c,item,w,source);
             if(params)S.particleApi.override(item,params,c,w);
-            if(!(item.life>0))continue;
+            item.life=Math.max(.0001,item.life);
+            setAge(item);
             if(birth)item.birthStep=fp(birth(i));
             if(c.ringBufferMode&&f.items.length>=c.capacity){
                 const slot=f.cursor%c.capacity,old=f.items[slot];
@@ -272,13 +272,31 @@ function polyParticles(M,S){
     // rounded value controls whether the particle moves, even when the
     // remaining seconds would round to zero in both cases.
     const fp=Math.fround;
+    // Unity stores a reciprocal lifetime and advances age in percent.
+    // A finite float close to MaxValue can round to +infinity on the
+    // return trip. Handle that before multiplying by a normalized age.
+    function setAge(p,remaining){
+        const life=fp(p.life);
+        p.inverse=life>0?fp(1/life):0;
+        p.lifeStamp=p.life=life>0?fp(1/p.inverse):life;
+        if(p.life===Infinity){
+            p.percent=0;
+            p.ageStamp=p.age=remaining===undefined&&Number.isFinite(p.age)?p.age:0;
+            return;
+        }
+        if(!(life>0)){p.ageStamp=p.age=0;p.percent=100;return}
+        if(remaining!==undefined){
+            p.percent=fp(100*fp(1-Math.min(1,fp(fp(remaining)/life))));
+            p.age=p.life-fp(fp(1-fp(p.percent*fp(.01)))*p.life);
+        }else p.percent=p.age?fp(100*fp(p.age/life)):0;
+        p.ageStamp=p.age;
+    }
     function advanceAge(p,dt){
         if(p.life===Infinity){p.age+=dt;return 0}
         if(!(p.life>0))return Infinity;
         if(p.ageStamp!==p.age||p.lifeStamp!==p.life){
-            p.inverse=fp(1/fp(p.life));
-            p.percent=p.age?fp(100*fp(p.age/p.life)):0;
-            p.lifeStamp=p.life=fp(1/p.inverse);
+            setAge(p);
+            if(p.life===Infinity){p.age+=dt;return 0}
         }
         p.percent=fp(p.percent+fp(fp(fp(dt)*100)*p.inverse));
         const t=fp(p.percent*fp(.01));
@@ -831,5 +849,5 @@ function polyParticles(M,S){
         if(f.cfg.trails?.enabled)trails?.step(f,0,S.world(f.n));
         if(count)active.add(f);
     }
-    return {attach,enable,call,live,release,tick,geometry,faces,trails,links,triggers,replace,value,tint,times,models,surfaces,contacts,sizeAt,colorAt};
+    return {attach,enable,call,live,release,tick,geometry,faces,trails,links,triggers,replace,value,tint,times,models,surfaces,contacts,sizeAt,colorAt,setAge};
 }

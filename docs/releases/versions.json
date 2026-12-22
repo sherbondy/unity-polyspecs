@@ -316,9 +316,14 @@
   },
   "0.64.0": {
     "title": "URP renderer features, Timeline, lighting and navigation",
-    "source": "c5555c2bcb7cbb4df37f5b3dcf29b2ba83abbf60"
+    "source": "c5555c2bcb7cbb4df37f5b3dcf29b2ba83abbf60",
+    "archive": "2145be9d12fe0b1b8912111e0e35e958346d8009"
   },
   "0.65.0": {
-    "title": "Input System, interactive UI and camera readback"
+    "title": "Input System, interactive UI and camera readback",
+    "source": "2145be9d12fe0b1b8912111e0e35e958346d8009"
+  },
+  "0.66.0": {
+    "title": "Physics Core 2D, Workshop and engine API coverage"
   }
 }

@@ -8,10 +8,11 @@ import subprocess
 import tempfile
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
+from release_urls import earlier_zip
+
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / 'docs/dist'
 FOLDER = 'PolySpecsManual'
-REPO = 'sherbondy/unity-polyspecs'
 _names = json.loads((ROOT / 'docs/examples.json').read_bytes())
 if (not isinstance(_names, list) or not all(isinstance(n, str) and re.fullmatch(r'[A-Z][A-Za-z0-9]*', n)
                                            for n in _names) or len(set(_names)) != len(_names)):
@@ -51,12 +52,7 @@ def earlier_download(row, key, versions):
     require(item['file'] == name, 'Unexpected artifact name')
     data = (ROOT / 'docs/releases' / name).read_bytes()
     require(len(data) == item['bytes'] and digest(data) == item['sha256'], 'Archive mismatch ' + name)
-    ref = versions[version].get('archive')
-    if ref:
-        require(re.fullmatch('[0-9a-f]{40}', ref), 'Unpinned archive')
-        return f'https://raw.githubusercontent.com/{REPO}/{ref}/docs/releases/{name}'
-    require(re.fullmatch('[0-9a-f]{40}', versions[version]['source']), 'Unknown release')
-    return f'https://github.com/{REPO}/releases/download/v{version}/{name}'
+    return earlier_zip(version, name, versions[version])
 
 
 def contents():

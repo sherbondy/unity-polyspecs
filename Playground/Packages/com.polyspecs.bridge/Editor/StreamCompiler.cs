@@ -141,6 +141,36 @@ namespace PolySpecs.Editor
             return "function(R,a){R.step();return R.tasks.io("+Quote(name)+",a"+slots+");}";
         }
 
+        string LazyCall(MethodBase method,Type type,string name,string self,string[] args,bool ctor)
+        {
+            if(!type.IsGenericType||type.GetGenericTypeDefinition()!=typeof(Lazy<>))return null;
+            TaskEnvironment();
+            if(name==".ctor"&&ctor){
+                // Resolve the open constructor. Lazy<bool>(bool) and the
+                // value overload look identical after type substitution.
+                var open=typeof(Lazy<>).GetConstructors().Single(m=>m.MetadataToken==method.MetadataToken);
+                var pars=open.GetParameters();
+                var value=type.GetGenericArguments()[0];
+                var first=pars.FirstOrDefault()?.ParameterType;
+                string mode="2",form="default",input="null";
+                if(first!=null&&first.IsGenericParameter){
+                    form="value";input=args[0];
+                }else{
+                    var last=pars.LastOrDefault()?.ParameterType;
+                    if(last==typeof(LazyThreadSafetyMode))mode=args.Last();
+                    else if(last==typeof(bool))mode="("+args.Last()+"?2:0)";
+                    if(first!=null&&first.IsGenericType&&first.GetGenericTypeDefinition()==typeof(Func<>)){
+                        form="factory";input=args[0];
+                    }else if(value.IsValueType||!value.IsAbstract&&value.GetConstructor(Type.EmptyTypes)!=null)
+                        input="()=>("+Activate(value)+")";
+                }
+                return "R.tasks.makeLazy("+Quote(form)+","+mode+","+input+")";
+            }
+            if(!method.IsStatic&&name is ("get_Value" or "get_IsValueCreated" or "ToString"))
+                return "R.tasks.readLazy("+Quote(name)+","+self+")";
+            throw new NotSupportedException("Lazy member "+method);
+        }
+
         string SystemIOCall(MethodBase m,Type t,string name,string self,string[] args,bool ctor)
         {
             var input="["+string.Join(",",args)+"]";

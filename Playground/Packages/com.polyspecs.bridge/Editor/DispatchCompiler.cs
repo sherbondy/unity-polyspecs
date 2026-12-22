@@ -49,15 +49,15 @@ namespace PolySpecs.Editor
             // A DSP callback and a built-in filter share the component list.
             if(FiltersSound||sceneTypes.Any(t=>AudioFilters.Contains(TypeKey(t))))RequestQuery(typeof(Component));
             var links=new JObject();
-            foreach(var query in contracts.OrderBy(TypeKey,StringComparer.Ordinal)){
-                var names=sceneTypes.Where(type=>type!=query&&!receivers.Contains(type)&&query.IsAssignableFrom(type))
-                    .Select(TypeKey).Distinct().OrderBy(key=>key,StringComparer.Ordinal).ToArray();
-                if(names.Length!=0)links[TypeKey(query)]=new JArray(names);
+            foreach(var group in ContractForms(contracts).GroupBy(TypeKey).OrderBy(g=>g.Key,StringComparer.Ordinal)){
+                var names=sceneTypes.Where(type=>!receivers.Contains(type)&&group.Any(query=>query.IsAssignableFrom(type)))
+                    .Select(TypeKey).Where(name=>name!=group.Key).Distinct().OrderBy(key=>key,StringComparer.Ordinal).ToArray();
+                if(names.Length!=0)links[group.Key]=new JArray(names);
             }
             if(links.Count!=0)types["$contracts"]=links;
             // Keep source component order when a base query can return
             // multiple kinds from one object. Never infer ordering by name.
-            var multi=queries.Where(t=>links[TypeKey(t)]!=null||t.IsInterface&&receivers.Any(t.IsAssignableFrom)).ToArray();
+            var multi=ContractForms(queries).Where(t=>links[TypeKey(t)]!=null||t.IsInterface&&receivers.Any(t.IsAssignableFrom)).ToArray();
             if(multi.Length==0)return;
             types["$queries"]=new JObject(multi.Select(TypeKey).Distinct().OrderBy(t=>t,StringComparer.Ordinal)
                 .Select(t=>new JProperty(t,true)));
@@ -151,6 +151,7 @@ namespace PolySpecs.Editor
             if(t.IsValueType){
                 if(types["$structs"]==null)types["$structs"]=new JObject();
                 types["$structs"][key]=true;
+                if(Core2DRecord(t)&&!t.IsByRefLike)Core2DRecords[key]=t;
             }
             // A manipulator is created with new, not by a scene loader. Its
             // protected overrides become reachable when a target is assigned.
@@ -229,7 +230,7 @@ namespace PolySpecs.Editor
         bool SameSlot(MethodInfo left,MethodInfo right)
         {
             if(left.Module==right.Module)return left.MetadataToken==right.MetadataToken;
-            if(left.Name!=right.Name||Player(left.Module.Assembly)!=Player(right.Module.Assembly))return false;
+            if(left.Name!=right.Name||ImageIdentity(left.Module.Assembly)!=ImageIdentity(right.Module.Assembly))return false;
             var a=PlayerMethod(left,true);
             var b=PlayerMethod(right,true);
             return a.Module==b.Module&&a.MetadataToken==b.MetadataToken;
@@ -250,7 +251,7 @@ namespace PolySpecs.Editor
                 return a.IsConstructedGenericType&&b.IsConstructedGenericType&&
                     SameClosedType(a.GetGenericTypeDefinition(),b.GetGenericTypeDefinition())&&
                     SameClosedTypes(a.GetGenericArguments(),b.GetGenericArguments());
-            return Player(a.Assembly)==Player(b.Assembly)&&a.FullName==b.FullName;
+            return ImageIdentity(a.Assembly)==ImageIdentity(b.Assembly)&&a.FullName==b.FullName;
         }
         bool SameClosedTypes(Type[] a,Type[] b)
         {
@@ -264,24 +265,8 @@ namespace PolySpecs.Editor
 
         void Bind(Type t,MethodInfo method,JObject table)
         {
-            var contract=method.DeclaringType;
-            if(!contract.IsAssignableFrom(t)){
-                if(loadedImages.Contains(contract.Assembly))contract=EditorType(contract);
-                else if(playerCopies.TryGetValue(contract.Assembly,out var copy)){
-                    // A component added by a package can live in a deferred
-                    // player image while callers still see its Editor contract.
-                    // Match only corresponding closed types, never just names.
-                    if(contract.IsInterface)contract=t.GetInterfaces().FirstOrDefault(i=>
-                        i.Assembly==copy&&SameClosedType(i,method.DeclaringType));
-                    else{
-                        var candidate=t.BaseType;
-                        while(candidate!=null&&(candidate.Assembly!=copy||!SameClosedType(candidate,contract)))
-                            candidate=candidate.BaseType;
-                        contract=candidate;
-                    }
-                }
-                if(contract==null||!contract.IsAssignableFrom(t))return;
-            }
+            var contract=ResolveContract(t,method.DeclaringType);
+            if(contract==null)return;
             MethodInfo target=null;
             if(contract.IsInterface){
                 var map=t.GetInterfaceMap(contract);

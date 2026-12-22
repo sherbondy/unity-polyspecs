@@ -190,7 +190,7 @@ function polyVisual(M,S){
     }
     function cloneParts(from,to){
         if(from.paint?.material){
-            if(!to.paint&&to.ui){
+            if(!to.paint&&(to.ui||to.kind==='SpriteRenderer')){
                 to.paint={layout:'sprite'};to.paintParts=[to.paint];
             }
             if(to.paint)set(to.paint,from.paint.material,false);
@@ -246,7 +246,7 @@ function polyVisual(M,S){
             // Immutable renderer records can be shared by prefab instances.
             // Keep the selected program and its pass requirements per slot.
             const name=m.shader?.name??m.panelName;
-            p.view=S.doc.spriteShaders[name]?.[p.layout]??
+            p.view=S.doc.spriteShaders?.[name]?.[p.layout]??
                 (name?.includes('Sprite-Lit')||name?.includes('Sprite-Light')?litSprite:plainSprite);
         }
         p.meshShader=m.meshShader;p.preserve=m.preserve;

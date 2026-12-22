@@ -245,6 +245,7 @@ function polyScene(doc,program,adapter={},native=null) {
     // Count emitted basic blocks, including calls. A large 2D board can
     // legitimately use 300k blocks during a single match scan. Cap work
     // across all callbacks, including nested calls and scene transitions.
+    const preparedSamples=doc.voices?.prepared;
     const workLimit=1000000;
     let accumulator=0,initialFixed=true,depth=0,budget=workLimit,serial=1,paused=false,restarting=false;
     let tasks=[],pending=[],instance=0;
@@ -374,6 +375,11 @@ function polyScene(doc,program,adapter={},native=null) {
         if(barrier){S.spatialRead=false;physics.endRead()}
         depth++;
         try {
+            if(preparedSamples&&preparedSamples[id]){
+                if(preparedSamples[id].initialize)initialize(preparedSamples[id].initialize);
+                const clip=S.sounds?.memory?.prepared(preparedSamples[id],args);
+                if(clip)return clip;
+            }
             const value=program[id](S,args);
             return loadSteps?.has(id)?drain(value):value;
         } catch(error){methodError(error,id)}
@@ -532,7 +538,11 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='BoundingSphere')return {$type:type,$struct:true,position:v(),radius:0};
         if(type==='CullingGroupEvent')return {$type:type,$struct:true,index:0,before:0,current:0};
         if(S.addresses&&S.addresses.handles(type))return S.addresses.empty(type);
-        if(hooks.$structs?.[type]||type.startsWith('System.ValueTuple`'))return {$type:type,$struct:true};
+        if(hooks.$structs?.[type]){
+            const blank=doc.physicsCore2D?.$zero?.[type];
+            return blank?copy(blank):{$type:type,$struct:true};
+        }
+        if(type.startsWith('System.ValueTuple`'))return {$type:type,$struct:true};
         if(type==='ClothSphereColliderPair'&&S.fabric)return S.fabric.pair();
         if(type==='ClothSkinningCoefficient'&&S.fabric)return S.fabric.limit();
         if(S.nav?.handles(type))return S.nav.zero(type);
@@ -812,6 +822,7 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     Object.assign(S,{exception,catchable,catches,enumName,step,run,method,matches,make,zero,truth,divide,checked32,initializeArray,get,set,ref,write,field,member,structField,own,array,at,element,put,as,val:copy,call:polyBindings(M,S)});
     if(doc.integerTime)S.integerTime=polyIntegerTime(S);
+    if(doc.physicsCore2D)S.core2D=polyCore2D(M,S);
     if(doc.valueContracts)S.boxes=polyValueContracts(M,S);
     if(doc.comparisons)S.comparisons=polyComparisons(M,S);
     if(doc.host)S.host=polyEnvironment(M,S);
@@ -820,6 +831,9 @@ function polyScene(doc,program,adapter={},native=null) {
     if(doc.rectArrays)S.rectArrays=polyRectArrays(M,S);
     if(doc.ordering)S.ordering=polyOrdering(M,S);
     if(doc.gizmos)S.gizmos=polyGizmos(M,S);
+    // PhysicsWorld draws can be the entire visual representation of a game.
+    // Do not enable editor-only gizmo scripts or Debug.DrawLine for them.
+    if(doc.physicsCore2D)S.physicsDrawing=S.gizmos||polyGizmos(M,S);
     if(typeof polySpatial!=='undefined'&&doc.xr)S.spatial=polySpatial(M,S);
     if(S.spatial&&doc.xr.devices&&typeof polyXRDevices==='function')S.xrDevices=polyXRDevices(M,S);
     if(typeof polyHandShapes!=='undefined'&&S.spatial&&doc.xr.limits)S.handShapes=polyHandShapes(M,S);
@@ -1971,6 +1985,12 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.triggers)raw.triggers=n.triggers.map((c,i)=>({enabled:c.$enabled,events:n.raw.triggers[i].events}));
         if(n.slice)raw.slice=n.slice.slice();
         if(S.spriteMasks)S.spriteMasks.clone(n,raw);
+        if(n.kind==='SpriteRenderer'){
+            raw.kind=n.kind;raw.visible=n.visible;raw.order=n.order;raw.sortLayer=n.sortLayer;raw.sortPivot=n.sortPivot;
+        }else if(raw.kind==='SpriteRenderer'){
+            raw.kind=n.kind;
+            for(const key of ['sprite','parts','spriteWeights','spriteRig','flipX','flipY','paint','slice','sortPivot','spriteMaskInteraction'])delete raw[key];
+        }
         if(n.sprite!==undefined){
             raw.sprite=n.sprite?n.sprite.index:-1;raw.flipX=n.flipX;raw.flipY=n.flipY;
             if(n.spriteRig)raw.spriteRig=Object.assign({},n.spriteRig,{enabled:n.components['U2D.Animation.SpriteSkin'].$enabled});
@@ -2420,7 +2440,8 @@ function polyScene(doc,program,adapter={},native=null) {
         const worldLabel=!!n?.worldText&&item===n.components.TextMesh;
         const navigation=n?.navParts?.includes(item),levels=item===n?.lod;
         const arComponent=n?.ar?.includes(item),player=n?.videoPlayers?.includes(item);
-        if(!physicalPart&&!interaction&&!player&&!arComponent&&!item.$asset&&!script&&!speaker&&!audioControl&&!lamp&&!constant&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel&&item.$type!=='GameObject')
+        const sprite=n&&item.$type==='SpriteRenderer'&&n.components.SpriteRenderer===item;
+        if(!sprite&&!physicalPart&&!interaction&&!player&&!arComponent&&!item.$asset&&!script&&!speaker&&!audioControl&&!lamp&&!constant&&!volume&&!animator&&!navigation&&!levels&&!fabric&&!worldLabel&&item.$type!=='GameObject')
             throw exception('Cannot remove '+item.$type+' independently');
         if(!now){
             if(destruction.has(item))return;
@@ -2444,6 +2465,14 @@ function polyScene(doc,program,adapter={},native=null) {
             S.interaction.detach(item);
             for(const key of Object.keys(n.components))if(n.components[key]===item)delete n.components[key];
             item.$dead=true;
+            return;
+        }
+        if(sprite){
+            if(S.spriteMasks)S.spriteMasks.dispose(n);
+            S.visual.release(n);
+            item.$dead=true;delete n.components.SpriteRenderer;
+            n.kind=undefined;n.parts=n.paint=n.paintParts=n.block=n.sprite=n.skin=n.slice=n.spriteWeights=undefined;
+            n.materialCount=n.emptySlots=n.spriteRig=n.bounds=n.maskInteraction=undefined;
             return;
         }
         if(player){S.video.dispose(item);return}
@@ -2628,7 +2657,10 @@ function polyScene(doc,program,adapter={},native=null) {
             }
             r.wait=wait;r.yielded=++yieldSerial;
             r.frame=time.frameCount+1;
-            r.phase=wait?.phase||'update';
+            // A scene load that is still in flight resumes its yielding
+            // coroutine before Start in the newly loaded scene. A yield
+            // of an already-complete operation waits for the next update.
+            r.phase=wait?.$type==='AsyncOperation'&&wait.entry&&wait.async&&!wait.isDone?'scene':wait?.phase||'update';
             r.at=time.time+Math.max(0,wait?.seconds||0);
             r.wall=time.unscaledTime+Math.max(0,wait?.waitTime||0);
             return;
@@ -2643,7 +2675,7 @@ function polyScene(doc,program,adapter={},native=null) {
         // reverse of coroutine creation order.
         const ready=[];
         for(const r of routines){
-            if(r.done||r.phase!==phase||phase==='update'&&time.frameCount<r.frame)continue;
+            if(r.done||r.phase!==phase||(phase==='update'||phase==='scene')&&time.frameCount<r.frame)continue;
             if(!active(r.owner.$node)){r.done=true;routines.delete(r);continue}
             const w=r.wait;
             // Float waits such as 0.05f end just beyond the third 60 Hz
@@ -2984,6 +3016,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.addresses)S.addresses.tick();
         if(S.sounds)S.sounds.tick(realDelta);
         interpolating=false;
+        if(S.scenes&&routines.size)yield* resume('scene');
         if(S.scheduling)yield* scheduled('EarlyUpdate','ScriptRunDelayedStartupFrame',startScripts);
         else if(awaitingStart.size)yield* startScripts();
         if(S.interaction)S.interaction.start();
@@ -3010,6 +3043,7 @@ function polyScene(doc,program,adapter={},native=null) {
         const maxSteps=Math.min(64,Math.max(1,Math.floor(time.maximumDeltaTime/period+1e-6)));
         accumulator=Math.min(accumulator+time.deltaTime,period*maxSteps);
         const frame=time.deltaTime,now=time.time,unscaled=time.unscaledDeltaTime;
+        S.core2D?.$frame();
         const fixedScale=Math.max(1e-7,time.timeScale);
         // Unity runs the first physics phase at fixed time zero. FixedUpdate
         // and contact callbacks observe the fixed clock even on catch-up ticks.
@@ -3031,6 +3065,7 @@ function polyScene(doc,program,adapter={},native=null) {
             time.inFixedTimeStep=1;time.deltaTime=time.fixedDeltaTime;time.time=time.fixedTime;
             time.unscaledDeltaTime=time.fixedUnscaledDeltaTime;
             const fixed=function* (){
+                if(S.core2D)S.core2D.$beforeFixed();
                 if(S.actions?.settings.updateMode===2)S.actions.tick();
                 if(S.constants3D?.size)fixedForces();
                 if(physics.planar?.fields)physics.planar.fields.fixed();
@@ -3038,6 +3073,7 @@ function polyScene(doc,program,adapter={},native=null) {
                 if(S.animation)S.animation.tick(true);
                 if(S.interaction)S.interaction.fixed(time.fixedDeltaTime);
                 physics.step(time.fixedDeltaTime);
+                S.core2D?.$fixed(time.fixedDeltaTime);
                 if(routines.size||tasks.length)yield* resume('fixed');
                 S.awaits?.phase('fixed');
             };
@@ -3051,8 +3087,13 @@ function polyScene(doc,program,adapter={},native=null) {
         // interaction consumers once, even if the game clock is paused.
         if(S.actions?.settings.updateMode===1)S.actions.tick();
         const eventModule=ordered&&S.actions&&S.ui?.navigation?.input();
-        const order=eventModule?(eventModule.$node.raw.events?.order??-1000):undefined;
-        if(S.actions&&!eventModule)deliverInput();
+        // UI dispatch is an Update participant. A click can enable a
+        // behaviour, but that behaviour must not run Update in the wave
+        // which accepted the click, even without an explicit EventSystem.
+        const order=eventModule?(eventModule.$node.raw.events?.order??-1000):
+            S.actions&&S.ui?-Infinity:undefined;
+        if(S.actions&&order===undefined)deliverInput();
+        if(S.core2D)S.core2D.$tween(Math.max(0,accumulator),time.fixedDeltaTime);
         if(S.nav)S.nav.tick(frame);
         const update=function* (){
             if(physics.smooth.size){
@@ -3071,6 +3112,7 @@ function polyScene(doc,program,adapter={},native=null) {
             S.scheduling.phase('PreUpdate');
             yield* scheduled('Update','ScriptRunBehaviourUpdate',update);
         }else yield* update();
+        S.core2D?.$update(time.deltaTime);
         flushDestroyed();
         if(S.animation)S.animation.tick(false);
         if(S.directors)S.directors.tick();
@@ -3089,6 +3131,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.imgui)S.imgui.frame(sequence(phases.OnGUI),invoke);
         if(S.interaction)S.interaction.late();
         if(S.cinema)S.cinema.tick();
+        if(S.core2D)S.core2D.$draw();
         if(S.gizmos){
             for(const key of ['OnDrawGizmos','OnDrawGizmosSelected'])
                 for(const script of sequence(phases[key])){
@@ -3122,7 +3165,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.worldText)S.worldText.refresh();
         if(S.doc.skinBuffers)S.meshes.skins.retain();
         submitDisplay();
-        if(S.gizmos)S.gizmos.present();
+        if(S.gizmos||S.physicsDrawing)(S.gizmos||S.physicsDrawing).present();
         if(S.playables)S.playables.flush();
         if(S.pointers)S.pointers.endFrame();
         if(S.buffers)S.buffers.endFrame();

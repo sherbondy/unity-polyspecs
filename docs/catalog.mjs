@@ -1,3 +1,4 @@
+import {enginePage} from './engine.mjs';
 import {bindingPages,bindingPath} from './bindings.mjs';
 import {apiGroups,apiPath,catalog,diagnosticIds} from './reference.mjs';
 import {verifyAssigned} from '../tools/assigned-lights.mjs';
@@ -142,6 +143,7 @@ export function catalogPages(page,index,kit){
         page(link,t.name,t.description,family,body);
     }
     bindingPages(page,index);
+    enginePage(page,index,kit);
     const diags='Build diagnostics';
     const diagIntro='Select a code in Unity’s Diagnostics tab to find the affected object. The build report includes the severity and the exact context. Start with the first error, then run Analyze again.';
     page('/diagnostics/',diags,diagIntro,'Shipping',heading(diags,diagIntro)+resultsFilter('Search a code or remedy')+

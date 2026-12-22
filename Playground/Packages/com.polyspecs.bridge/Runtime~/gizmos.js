@@ -1,4 +1,5 @@
-// Debug geometry is included only in development exports. Do not create
+// Share one transient mesh between opt-in gizmos and in-game physics drawing.
+// Do not create
 // scene objects, colliders or interaction targets for each line segment.
 function polyGizmos(M,S){
     const {v,q,copy,color,add,sub,mul,scale,len,cross,unit,rotate}=M;
@@ -122,22 +123,48 @@ function polyGizmos(M,S){
         }
         throw S.exception('Unsupported Gizmos call '+name);
     }
+    // Keep convex paths compact until the visual adapter has an eye
+    // position. A fan needs one vertex per corner, not three per face.
+    const paths=[];
+    let vertices=0,full=false;
     function present(){
         let count=0;
         for(const item of timed)if(item.until>S.time.realtimeSinceStartup)timed[count++]=item;
         timed.length=count;
-        if(S.adapter.gizmos)S.adapter.gizmos(S,solid,lines,timed);
-        solid.length=lines.length=0;
+        const submit=S.adapter.gizmos;
+        try{
+            if(!submit)return;
+            // Headless observers can still collect individual primitives.
+            if(!submit.paths)for(const shape of paths){
+                const {points,tint,fill,loop,thickness}=shape;
+                if(fill)for(let i=2;i<points.length;i++)solid.push({a:points[0],b:points[i-1],c:points[i],ink:fill});
+                if(tint&&thickness>0)for(let i=loop?0:1;i<points.length;i++)lines.push({
+                    a:points[i===0?points.length-1:i-1],b:points[i],ink:tint,depth:true,thickness
+                });
+            }
+            submit(S,solid,lines,timed,submit.paths?paths:undefined);
+        }finally{
+            paths.length=solid.length=lines.length=vertices=0;
+        }
     }
-    return {debug,reset,call,present};
+    function path(points,tint,fill,loop,thickness){
+        if(points.length<2||!fill&&(!tint||!(thickness>0)))return;
+        if(vertices+points.length>65536){
+            if(!full)S.adapter.log?.('Physics drawing exceeds 65536 path vertices in a frame.');
+            full=true;return;
+        }
+        vertices+=points.length;
+        if(S.adapter.gizmos)paths.push({points,tint,fill,loop,thickness});
+    }
+    return {debug,reset,call,present,path};
 }
 
-// At most two Lens draws, one with scene depth and one in front.
-// Dynamic vertices stay in the Unity-space content root. The orthographic
-// panel and the physical viewer have distinct render layers and eye poses.
+// Lens mesh indices are unsigned 16-bit. Reuse depth-tested and overlay
+// batches and split at primitive boundaries, never halfway through a quad.
+// Vertices stay in Unity space until the final conversion for the visual.
 function polyGizmoVisual(M,root,child,white,display,camera){
     const {v,unit,cross,sub,add,scale,len,rotate}=M;
-    let tested=null,front=null;
+    const tested=[],front=[];
     function make(depth){
         const obj=child(root,depth?'Gizmos • depth':'Gizmos • overlay');
         const visual=obj.createComponent('Component.RenderMeshVisual');
@@ -164,36 +191,66 @@ function polyGizmoVisual(M,root,child,white,display,camera){
         m.appendIndices(out.indices);m.updateMesh();out.visual.mesh=m.getMesh();
         out.data.length=out.indices.length=0;
     }
-    return function(s,solid,lines,timed){
-        if(!solid.length&&!lines.length&&!timed.length){
-            if(tested)tested.obj.enabled=false;
-            if(front)front.obj.enabled=false;
-            return;
-        }
+    function submit(s,solid,lines,timed,paths=[]){
+        let useDepth=0,useFront=0,depthOut,frontOut;
+        const hideRest=()=>{
+            for(let i=useDepth;i<tested.length;i++)tested[i].obj.enabled=false;
+            for(let i=useFront;i<front.length;i++)front[i].obj.enabled=false;
+        };
+        if(!solid.length&&!lines.length&&!timed.length&&!paths.length){hideRest();return}
         const main=s.doc.display&&s.map[s.doc.camera],pose=main&&s.cameras.motion(main);
         const view=main?{eye:pose.p,image:s.cameras.output(main.projection,pose)}:s.adapter.viewer();
-        const ortho=view.image.ortho,forward=ortho&&rotate(pose.q,v(0,0,1));
-        function segment(e){
-            const out=e.depth?(tested||(tested=make(true))):(front||(front=make(false)));
-            const delta=sub(e.b,e.a);
-            const sight=ortho?forward:sub(scale(add(e.a,e.b),.5),view.eye);
-            const basis=cross(delta,sight);
-            if(len(basis)<1e-9)return;
-            const diameter=ortho?view.image.size:2*len(sight)*Math.tan(view.image.fov*.5);
-            const side=scale(unit(basis),diameter*.0018);
-            const i=out.data.length/12;
-            vertex(out,add(e.a,side),e.ink);vertex(out,sub(e.a,side),e.ink);
-            vertex(out,add(e.b,side),e.ink);vertex(out,sub(e.b,side),e.ink);
+        const ortho=view.image.ortho,forward=ortho&&rotate((pose||view).q||M.q(),v(0,0,1));
+        const diameter=ortho?view.image.size:2*Math.tan(view.image.fov*.5);
+        function reserve(depth,count){
+            const out=depth?depthOut:frontOut;
+            if(out&&out.data.length+12*count<=12*60000)return out;
+            if(out)commit(out);
+            const list=depth?tested:front,index=depth?useDepth++:useFront++;
+            const next=list[index]||(list[index]=make(depth));
+            if(depth)depthOut=next;else frontOut=next;
+            return next;
+        }
+        function segment(a,b,ink,thickness,depth){
+            const delta=sub(b,a),sight=ortho?forward:sub(scale(add(a,b),.5),view.eye);
+            const basis=cross(delta,sight),length=len(basis);
+            if(!(length>=1e-9))return;
+            const side=scale(basis,(ortho?1:len(sight))*diameter*.0018*(thickness??1)/length);
+            const out=reserve(depth,4),i=out.data.length/12;
+            vertex(out,add(a,side),ink);vertex(out,sub(a,side),ink);
+            vertex(out,add(b,side),ink);vertex(out,sub(b,side),ink);
             tri(out,i,i+1,i+2);tri(out,i+1,i+3,i+2);
         }
-        if(solid.length&&!tested)tested=make(true);
-        for(const face of solid){
-            const i=tested.data.length/12;
-            vertex(tested,face.a,face.ink);vertex(tested,face.b,face.ink);vertex(tested,face.c,face.ink);
-            tri(tested,i,i+1,i+2);
+        function fan(points,ink){
+            // Duplicate the center and last corner on continuation. Even
+            // one long contour must never wrap an index to vertex zero.
+            for(let from=1;from<points.length-1;){
+                const end=Math.min(points.length,from+59999);
+                const out=reserve(true,end-from+1),first=out.data.length/12;
+                vertex(out,points[0],ink);vertex(out,points[from],ink);
+                for(let i=from+1;i<end;i++){
+                    vertex(out,points[i],ink);
+                    tri(out,first,first+i-from,first+i-from+1);
+                }
+                from=end-1;
+            }
         }
-        for(const edge of lines)segment(edge);
-        for(const edge of timed)segment(edge);
-        commit(tested);commit(front);
-    };
+        for(const face of solid){
+            const out=reserve(true,3),i=out.data.length/12;
+            vertex(out,face.a,face.ink);vertex(out,face.b,face.ink);vertex(out,face.c,face.ink);
+            tri(out,i,i+1,i+2);
+        }
+        for(const path of paths)if(path.fill)fan(path.points,path.fill);
+        for(const e of lines)segment(e.a,e.b,e.ink,e.thickness,e.depth);
+        for(const shape of paths){
+            const {points,tint,loop,thickness}=shape;
+            if(!tint||!(thickness>0))continue;
+            for(let i=loop?0:1;i<points.length;i++)
+                segment(points[i===0?points.length-1:i-1],points[i],tint,thickness,true);
+        }
+        for(const e of timed)segment(e.a,e.b,e.ink,e.thickness,e.depth);
+        commit(depthOut);commit(frontOut);hideRest();
+    }
+    submit.paths=true;
+    return submit;
 }

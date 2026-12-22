@@ -15,9 +15,14 @@ namespace PolySpecs.Editor
     {
         // NativeArray<T> over a byte buffer is a view. Use the installed
         // player's real layout, including padding and nested value fields.
-        string StorageLayout(Type type)
+        string StorageLayout(Type type,bool raw=false)
         {
-            if(type.IsEnum)return StorageLayout(Enum.GetUnderlyingType(type));
+            if(type.IsEnum)return StorageLayout(Enum.GetUnderlyingType(type),raw);
+            // Raw IL and NativeArray spans use the managed stride. Interop
+            // blittability would reject nested System.Boolean and Char fields,
+            // or give them the size used by a marshaller.
+            if(raw&&type==typeof(bool))return Quote("Byte");
+            if(raw&&type==typeof(char))return Quote("UInt16");
             if(InlineStorage(type)){
                 UsesFixedValues=true;
                 var element=type.IsGenericType?type.GetGenericArguments()[0]:typeof(byte);
@@ -32,7 +37,7 @@ namespace PolySpecs.Editor
             if(type==typeof(Guid)){UsesGuid=true;return Quote("Guid");}
             if(ARNamespace(type)&&type.IsValueType)ARType(type);
             if(type.IsPointer||type==typeof(IntPtr)||type==typeof(UIntPtr)||!type.IsValueType||
-                !UnsafeUtility.IsBlittable(type))
+                (raw?!UnsafeUtility.IsUnmanaged(type):!UnsafeUtility.IsBlittable(type)))
                 throw new NotSupportedException("Pixel data requires blittable elements without pointers. Found "+type);
             if(type.IsPrimitive){
                 if(type==typeof(long)||type==typeof(ulong))UsesInt64=true;
@@ -52,7 +57,7 @@ namespace PolySpecs.Editor
                 // unsupported elements before passing them to SizeOf, which
                 // asserts in the Editor for non-value types.
                 var element=field.FieldType==typeof(IntPtr)&&field.Name=="m_NativePtr"&&
-                    type.Namespace=="UnityEngine.XR.ARSubsystems"?Quote("XRNativePtr"):StorageLayout(field.FieldType);
+                    type.Namespace=="UnityEngine.XR.ARSubsystems"?Quote("XRNativePtr"):StorageLayout(field.FieldType,raw);
                 next=Math.Max(next,offset+UnsafeUtility.SizeOf(field.FieldType));
                 items.Add("["+Quote(ARField(type,field.Name))+","+offset+","+element+"]");
             }

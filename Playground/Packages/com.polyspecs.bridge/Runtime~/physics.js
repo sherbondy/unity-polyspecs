@@ -596,6 +596,7 @@ function polyPhysics(M,S) {
         clearQueries();
         for(const world of spatialWorlds.values())world.close();
         spatialWorlds.clear();planarWorlds.clear();
+        S.core2D?.$close();
     }
     function release(key){
         clearQueries();

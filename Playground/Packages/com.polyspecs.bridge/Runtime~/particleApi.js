@@ -105,15 +105,7 @@ function polyParticleApi(M,S){
         override(p,t,{},null);
         p.total=add(p.velocity,t.animatedVelocity||v());
         if(t.remainingLifetime>0)p.afterglow=false;
-        if(p.life>0&&Number.isFinite(p.life)){
-            const f=Math.fround;
-            p.inverse=f(1/f(p.life));
-            p.percent=f(100*f(1-f(f(t.remainingLifetime)/f(p.life))));
-            p.lifeStamp=p.life=f(1/p.inverse);
-            p.ageStamp=p.age=p.life-f(f(1-f(p.percent*f(.01)))*p.life);
-            return p;
-        }
-        p.age=p.life===Infinity&&t.remainingLifetime===Infinity?(p.age||0):p.life-t.remainingLifetime;
+        fx.setAge(p,t.remainingLifetime);
         return p;
     }
     function custom(f,name,args){
@@ -160,7 +152,8 @@ function polyParticleApi(M,S){
         for(let i=0;i<count&&list.length<f.cfg.capacity;i++){
             const item=array[i],slot=list.length;
             let p=null;
-            if(item&&item.remainingLifetime>0)p=restore(item);
+            if(item&&(item.startLifetime===Infinity||item.startLifetime===0||
+                (item.startLifetime??1)>0&&item.remainingLifetime>0))p=restore(item);
             else if(item&&paired&&t?.enabled&&!t.mode&&!t.dieWithParticles&&
                     trails?.entries?.[slot]?.points.length){
                 p=restore({...item,remainingLifetime:0});

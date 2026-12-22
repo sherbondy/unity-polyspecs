@@ -118,6 +118,7 @@ function overview(page,index){
     // Keep a real link usable via :target even when JavaScript is disabled.
     const previous=Object.keys(bindings).map(key=>`<a class="old-binding" id="${keySlug(key)}" href="${bindingPath(key)}">Open ${esc(typeLabel(key))}</a>`).join('');
     page('/bindings/',title,summary,'Reference',`<h1>${title}</h1><p>${summary}</p>${previous}
+        <p>Search <a href="/engine/">engine API coverage</a> to find individual overloads across Unity’s built-in modules, including calls outside the binding list.</p>
         ${browser(true)}
         <div data-binding-hits hidden></div>
         <div data-directory>

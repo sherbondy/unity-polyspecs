@@ -2,6 +2,8 @@
 
 Test the movement that decides a jump, a grab or a win. A query can pick the right surface while differing on the contact point, the normal or the next frame of motion.
 
+For the Unity 6.7 namespace `Unity.U2D.Physics`, start with [Physics Core 2D](PhysicsCore.md). The 2D solver settings here apply to `Rigidbody2D` and `Collider2D` projects.
+
 ## Choose a 3D solver
 
 Open **Tools / PolySpecs / Build and Preview**. For a standalone Lens, leave the native module on and **3D physics** set to **Adaptive**. Look for `physX` in the build report and `NDK | PhysX 4.1.2` in the Simulator log. Test a release, impact and reset before comparing frame rates.

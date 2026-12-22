@@ -771,6 +771,22 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.PreparedPlayerChecks.DisjointRootsDoNotPullInUnrelatedAssemblies",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PreparedPlayerChecks.DoNotAttachANewMethodThatHidesAnEngineSlot",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PreparedPlayerChecks.ExportTheActualInheritedOverrideOnTheConcreteReceiver",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PreparedPlayerChecks.InterfaceSignaturesShareImagesAcrossIntermediatePackages",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.PreparedPlayerChecks.PreparationRequiresEachRequestedSceneInTheCurrentBuild",
       "result": "Passed"
     },
@@ -780,6 +796,10 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.PreparedPlayerChecks.RejectAClosedPlayerAndLeaveTheCallersOptionsAlone",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PreparedPlayerChecks.RejectAnUnresolvedBoundaryInsteadOfStrippingAllCallbacks",
       "result": "Passed"
     },
     {
@@ -828,6 +848,10 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.SavedOrderChecks.RecordsKeepInstancesSeparateFromStrippedAliasesAndRejectAmbiguousHeaders",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.SceneObjectChecks.MetadataPreviewsDoNotExhaustTheEditorsSceneMasks",
       "result": "Passed"
     },
     {

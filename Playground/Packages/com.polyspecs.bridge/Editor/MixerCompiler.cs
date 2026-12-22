@@ -119,6 +119,8 @@ namespace PolySpecs.Editor
                     report.Error("PS367",clip.name,e.Message);
                 }
             }
+            if(Standalone&&scripts.CreatesAudioClips&&options.includeAudio&&options.native)
+                scripts.PrepareAudio(config,assets,report);
         }
 
         void CaptureSounds(UnityEngine.GameObject go,JObject n,string path)

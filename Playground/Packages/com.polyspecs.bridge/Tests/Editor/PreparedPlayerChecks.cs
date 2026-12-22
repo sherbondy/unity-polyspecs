@@ -7,6 +7,75 @@ namespace PolySpecs.Checks.Editor
 {
     public sealed class PreparedPlayerChecks
     {
+        [Test] public void InterfaceSignaturesShareImagesAcrossIntermediatePackages()
+        {
+            // A game implements a contract that accepts a parameter from the
+            // same library it references directly. Mix in a diamond, a cycle
+            // and an unrelated feature of the contract's package.
+            var roots=new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal){"Game","Geometry"};
+            int reads=0;
+            ScriptCompiler.ConnectPlayerImages(roots,name=>{
+                ++reads;
+                return name switch {
+                    "Game"=>new[]{"Contract","Geometry","Factory"},
+                    "Factory"=>new[]{"Helper","Contract"},
+                    "Contract"=>new[]{"Helper","DebugUI"},
+                    "Helper"=>new[]{"Contract","Geometry"},
+                    "DebugUI"=>new[]{"Metrics"},
+                    "Metrics"=>new[]{"DebugUI"},
+                    _=>Array.Empty<string>()
+                };
+            });
+            CollectionAssert.AreEquivalent(new[]{"Game","Contract","Factory","Helper","Geometry"},roots);
+            Assert.AreEqual(7,reads);
+        }
+
+        [Test] public void DisjointRootsDoNotPullInUnrelatedAssemblies()
+        {
+            var roots=new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal){"A","B"};
+            ScriptCompiler.ConnectPlayerImages(roots,k=>k=="Shared"?Array.Empty<string>():new[]{"Shared"});
+            CollectionAssert.AreEquivalent(new[]{"A","B"},roots);
+        }
+
+        class Control<T>
+        {
+            public virtual int Read(T value)=>0;
+        }
+        class Dial:Control<int>
+        {
+            public override int Read(int value)=>value+1;
+        }
+        sealed class Knob:Dial {}
+        sealed class Hidden:Control<int>
+        {
+            public new int Read(int value)=>value-1;
+        }
+
+        [Test] public void ExportTheActualInheritedOverrideOnTheConcreteReceiver()
+        {
+            var compiler=new ScriptCompiler(new BuildReport());
+            compiler.Register(typeof(Knob));
+            compiler.RegisterOverrides(typeof(Knob),typeof(Control<int>),new[]{"Read"});
+            var id=(int)compiler.types[Format.TypeKey(typeof(Knob))]["$Read"];
+            Assert.AreEqual(Format.TypeKey(typeof(Dial))+".Read",(string)compiler.symbols[id]);
+        }
+
+        [Test] public void DoNotAttachANewMethodThatHidesAnEngineSlot()
+        {
+            var compiler=new ScriptCompiler(new BuildReport());
+            compiler.Register(typeof(Hidden));
+            compiler.RegisterOverrides(typeof(Hidden),typeof(Control<int>),new[]{"Read"});
+            Assert.IsNull(compiler.types[Format.TypeKey(typeof(Hidden))]["$Read"]);
+        }
+
+        [Test] public void RejectAnUnresolvedBoundaryInsteadOfStrippingAllCallbacks()
+        {
+            var compiler=new ScriptCompiler(new BuildReport());
+            compiler.Register(typeof(Knob));
+            Assert.Throws<NotSupportedException>(()=>
+                compiler.RegisterOverrides(typeof(Knob),typeof(Control<float>),new[]{"Read"}));
+        }
+
         [Test] public void RejectInvalidSceneCollectionsBeforeBuilding()
         {
             Assert.Throws<ArgumentNullException>(()=>LensBuild.PreparePlayer(null));

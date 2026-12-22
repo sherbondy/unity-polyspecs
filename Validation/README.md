@@ -2,6 +2,8 @@
 
 [Compare SDK releases](../Manual/Benchmark.md) or run `python3 -B tools/parity.py --all --open` for the fixed acceptance cases and API counts. The optional `--history` flag verifies the recorded evidence against the pinned Git trees in a full clone.
 
+For Physics Core 2D, [compare the signed runs](../Manual/PhysicsCore.md) or [repeat the tests](PhysicsCore.md). The [engine method inventory](https://polyspecs.dev/engine/) links observed overloads to the corresponding receipt.
+
 Use the [results overview](https://polyspecs.dev/validation/) to find a tested feature. Use this directory to reproduce it. Reports identify the specific builds behind each result.
 
 - [Try a sample](https://polyspecs.dev/start/) or [test an existing project](https://polyspecs.dev/projects/).
