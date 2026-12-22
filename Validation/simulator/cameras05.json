@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cameras05",
-  "packageSha256": "fa8f7af11d754e1a346eac831ae947838835d9d389b8a034352b44190bb3bf08",
-  "scriptSha256": "952475a944ec6e24ada04cbf85c5f9a3d836a138b9f1e5c900412d79ff0bda34",
-  "packageBytes": 3577059,
+  "packageSha256": "2216af431f1f2c1007f45ed420e6ca65ba7eeab633d1b7fc3c8ae447f91dbaff",
+  "scriptSha256": "d495d615f5f296915080425b59b9c11395703a4b1c8c11db02122ddb69a84557",
+  "packageBytes": 3582723,
   "signatureVerified": true,
   "meshCount": 6,
   "triangles": 1962,
@@ -14,7 +14,7 @@
   "nativeBytes": 2202632,
   "objects": 68,
   "scripts": 17,
-  "methods": 610,
+  "methods": 614,
   "diagnostics": [
     "PS146",
     "PS422",
@@ -27,21 +27,21 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Cutscene ready | 68 objects | 5 meshes | 610 methods | NDK | PhysX 4.1.2 | 11 runtime objects",
+    "Cutscene ready | 68 objects | 5 meshes | 614 methods | NDK | PhysX 4.1.2 | 11 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 79 objects",
     "Course | 60 frames captured"
   ],
   "usage": {
-    "id": "26a0ccd1f39b93b72679e73597151cc0516844f392da3572c41a065bc479d53c",
-    "slots": 917,
-    "methods": 610,
-    "bits": "v//9/0/////////9/P8/AD/w////7T/v/+/+BQD8////j/9//v//9/iHj58/7f+39y+At0cO7n9IAOw//wfodfEPAPj/+3/ekc+Cf/j3b8AAPOAfzo//v3j++AvA/tJIOACADgAAwAAAQAAAAAAAAAAAYO//PcDK7tX8rtrvD3jn+f/ud///9wBOf8sLP/kOg7jvH4T+/2SPff/f/4Nz/v+A/6dzQ///8zdA8R//H+A/ACYC/AcAQB4AAOSBAAA=",
-    "siteDeclarations": 917,
-    "reached": 546,
-    "emittedMethods": 610,
-    "entered": 361,
-    "enteredPublicDeclarations": 149
+    "id": "8913d42bb61d20e498cbdf62b0cde9f2a46e77f1d8b37fe2de8ca68bf9f914ca",
+    "slots": 925,
+    "methods": 614,
+    "bits": "v//9/0/////////9/P8/AD/w////7T/v/+/+BQD8////j/9//v//9/iHj58/7f+39y+At0cO7n9IAOw//wfodfEPAPj/+/95Rz4L/uHf/zdgAB7wD+fH/188f/wFYH9pJBwAQAcAAGAAACAAAAAAAAAAAGDv/z3Ayu7V/K7a7w945/n/7nf///cATn/LCz/5DoO47x+E/v9kj33/3/8H5/z/Af8/nRv6/5+/AYr/+P8B/gNgIsB/AADkAQBAHggAAA==",
+    "siteDeclarations": 925,
+    "reached": 553,
+    "emittedMethods": 614,
+    "entered": 365,
+    "enteredPublicDeclarations": 153
   },
   "comparison": {
     "sources": {

@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.contact",
-  "packageSha256": "246eb6cb5b728c227d8d44d844bb757f039b53088c367c3e2ddaa90b67034657",
-  "scriptSha256": "2f44407824343f77cb3ff7e111bf96d21e1e8603630d2ea79c567183507f5e9e",
-  "packageBytes": 3713175,
+  "packageSha256": "e681f2a72f726a5c2989bdb6560bbdf38f632c8d381633d61914d2d9d8481b46",
+  "scriptSha256": "325a4563e831a6443ea94f6513ee8c5cee9e6869c7e6d797ddb0580cd72afabc",
+  "packageBytes": 3718950,
   "signatureVerified": true,
   "meshCount": 24,
   "triangles": 1220,
@@ -14,7 +14,7 @@
   "nativeBytes": 2202632,
   "objects": 123,
   "scripts": 76,
-  "methods": 1017,
+  "methods": 1024,
   "diagnostics": [
     "PS110",
     "PS110",
@@ -42,21 +42,21 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Menu ready | 123 objects | 0 meshes | 1017 methods | NDK | PhysX 4.1.2",
+    "Menu ready | 123 objects | 0 meshes | 1024 methods | NDK | PhysX 4.1.2",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 25 objects",
     "Contact | 31 checks, 39 measurements PASS"
   ],
   "usage": {
-    "id": "1bae9a500e24fd271aa134f0472b071f73ced08bf7c5d3ecc65c33ab163684d3",
-    "slots": 1152,
-    "methods": 1017,
-    "bits": "//////9/7v/////B//////////v////fP////x8AgP/v///95////3////z//3+fP/5g5//5////DwKA////Do+fP9337h8AAAD8/3vuAAD+Bwf3HwCA/v8AAAAImPcBAAD/AID/TQAATI+BIDIAAASAMgAAAAAAAAAABAAwIAAAAAAAAOz/GwBAAAAAAAAA/7/++/////////4//P//+7v//8////+fL378////HwAAAPj7bv9ff7s9HP8/eA8A4C/85DsM4r7Q/w8AAIBPAAAAAP8ne+z6fwoAAAADAPg+AOAdAQAAAADADzgIzjkAAAAIAAAKYAAAAAAAAgIAAAAAAAAAAAAAAAAA/mcvDwE=",
-    "siteDeclarations": 1152,
-    "reached": 618,
-    "emittedMethods": 1017,
-    "entered": 459,
-    "enteredPublicDeclarations": 187
+    "id": "dffb13fb8552c8534aff000227300bd3995765752b769ce3ea027378fcc5eab9",
+    "slots": 1166,
+    "methods": 1024,
+    "bits": "//////9/zv/////B//////////v////fP////x8AAP/f///7z//////+//n///8+f/zBzv/z////PxAA/P//d3j8/Om+d/8AAADg/99zBwAA/8PB/Q8AQP9/AAAAAuZ9AADAPwDgfxMAANNjgyAyAAAEgH4GAAAAAAAAAIAAAAYEAAAAAACA/X8DAAgAAAAAAMD/r//+//////+//w/////+7v//8////+eLH/////8HAAAA/H23/6+/3R6O/x+8BwDgL/zkOwzivtD/DwAAgE8AAAAA/yd77Pp/CgAAAAMA+H4AwDsCAAAAAAA/4ODgnAMAAIAAAKAABgAAAABAQAAAAAAAAAAAAAAAAADA/+zlIQ==",
+    "siteDeclarations": 1166,
+    "reached": 626,
+    "emittedMethods": 1024,
+    "entered": 462,
+    "enteredPublicDeclarations": 190
   },
   "origin": "982a34986e54dc294479d5251d7fd77330ff3835c131ce312cd5061c12346be7",
   "stroke": {
@@ -67,32 +67,32 @@
     {
       "scene": "Menu",
       "intervals": 60,
-      "ms": 2053.22,
-      "p95": 38.455
+      "ms": 2036.891,
+      "p95": 36.874
     },
     {
       "scene": "Drawing",
       "intervals": 72,
-      "ms": 2408.956,
-      "p95": 38.326
+      "ms": 2380.079,
+      "p95": 39.568
     },
     {
       "scene": "Rolling",
       "intervals": 120,
-      "ms": 4018.19,
-      "p95": 35.606
+      "ms": 4011.579,
+      "p95": 35.983
     },
     {
       "scene": "Swiping",
-      "intervals": 96,
-      "ms": 3180.777,
-      "p95": 36.659
+      "intervals": 101,
+      "ms": 3368.421,
+      "p95": 36.831
     },
     {
       "scene": "Tapping",
       "intervals": 117,
-      "ms": 3887.459,
-      "p95": 35.862
+      "ms": 3916.845,
+      "p95": 36.232
     }
   ],
   "comparison": {

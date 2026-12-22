@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cameras04",
-  "packageSha256": "53cb67437dcf029006b37534b9d08930cb173c6c65c1ee3aee545c18221d3382",
-  "scriptSha256": "4907e1ea87371a83899b2869946721e804854f5cd36c06accbeaf2d436aa4e87",
-  "packageBytes": 3542725,
+  "packageSha256": "e64eed5b589f08b03baebe70bea4a1a949cf4a712052c28375c53219d12e848c",
+  "scriptSha256": "c9fb9ca066991aa64fc2499576fc367d166ae0495c56d7a36a44a067f0b67a68",
+  "packageBytes": 3546467,
   "signatureVerified": true,
   "meshCount": 5,
   "triangles": 1882,
@@ -14,7 +14,7 @@
   "nativeBytes": 2202632,
   "objects": 43,
   "scripts": 15,
-  "methods": 466,
+  "methods": 470,
   "diagnostics": [
     "PS146",
     "PS105",
@@ -27,21 +27,21 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ClearShot ready | 43 objects | 4 meshes | 466 methods | NDK | PhysX 4.1.2 | 11 runtime objects",
+    "ClearShot ready | 43 objects | 4 meshes | 470 methods | NDK | PhysX 4.1.2 | 11 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 54 objects",
     "Course | 60 frames captured"
   ],
   "usage": {
-    "id": "3503c4fcee47042d1049664b8abdfd00964f6a6e62a340fa30011ac1b7321e9f",
-    "slots": 713,
-    "methods": 466,
-    "bits": "v//9/w/v//////7f///3D/zf/3nvf4328/////////v/Dz5+/rw3//sDB/c/JAD+fwPwuvgHAPz//+E8Mr7fCA/sf/z/wQwcjDQCDgCAzgAAAAAAAAAAAAD27j/ct/yuyu86nv/nf+//d8f6f8HPfA+D+G/Y/3+yx/3//ndwzv8H/D86hv//JOT7/wEDE4X/4JGHAA==",
-    "siteDeclarations": 713,
-    "reached": 434,
-    "emittedMethods": 466,
-    "entered": 310,
-    "enteredPublicDeclarations": 128
+    "id": "d00081cf8987fd721ad7d2d09bfe3d3c26ac0b20d6ce68ce80469f36e2051f24",
+    "slots": 720,
+    "methods": 470,
+    "bits": "v//9/w/v//////7f///3D/zf/3nvf4328/////////v/Dz5+/rw3//sDB/c/JAD+fwPwuvgHAPz//5nzyPh+f4QH9j/+/2AGDkYaAQcAQGcAAAAAAAAAAAAAe/cf7lt+V+V3Hc//87/3/7tj/b/gZ76HQfw37P8/2eP+f/97cM7/B/z/6Bj+/5OQ7/8PGJgo/AePPAQ=",
+    "siteDeclarations": 720,
+    "reached": 441,
+    "emittedMethods": 470,
+    "entered": 314,
+    "enteredPublicDeclarations": 132
   },
   "comparison": {
     "sources": {

@@ -64,7 +64,7 @@ namespace PolySpecs.Editor
                 !m.IsPublic&&ManagedBody(m)!=null;
         }
 
-        static bool HostStreamMethod(MethodBase m)=>CompressionBody(m)||
+        static bool HostStreamMethod(MethodBase m)=>TransportMethod(m)||CompressionBody(m)||
             m.DeclaringType==typeof(FileStream)&&!m.IsStatic||
             m.DeclaringType==typeof(Stream)&&m.Name is "BeginEndReadAsync" or "BeginEndWriteAsync" or
                 "BeginRead" or "EndRead" or "BeginWrite" or "EndWrite";

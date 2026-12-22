@@ -65,8 +65,22 @@ function polyRequests(S){
     function header(r,key,value){
         if(!key||typeof value!=='string')fail('Invalid request header','ArgumentException');
         if(typeof key!=='string'||!token.test(key)||/[^\x20-\x7e]/.test(value))fail('Invalid request header');
+        const field=key.toLowerCase();
+        // Unity's HttpClient handler enumerates each parsed header value
+        // separately. Direct UnityWebRequest.SetRequestHeader replaces it.
+        if(r.httpHeaders){
+            if(field==='content-length'&&/^\d+$/.test(value)){
+                r.expectedLength=Number(value);
+                return;
+            }
+            if(field==='host'&&value.toLowerCase()===urls.parse(r.url)?.Authority)return;
+            if(r.headers.has(field)){
+                const separator=field==='user-agent'?' ':field==='cookie'?'; ':', ';
+                value=r.headers.get(field)+separator+value;
+            }
+        }
         if(controlled.test(key))fail('The transport owns this HTTP header');
-        r.headers.set(key.toLowerCase(),value);
+        r.headers.set(field,value);
     }
     function create(url='',method='GET',download=null,upload=null){
         if(download&&(!download.$download||download.disposed)||upload&&(!upload.$upload||upload.disposed))
@@ -89,6 +103,7 @@ function polyRequests(S){
     }
     function settle(r,result,error){
         if(r.isDone)return;
+        if(r.client)http.release(r);
         r.result=result;r.isDone=1;r.downloadProgress=r.uploadProgress=1;r.error=error;
         if(r.downloadHandler&&!r.downloadHandler.disposed){
             r.downloadHandler.isDone=1;
@@ -140,6 +155,7 @@ function polyRequests(S){
         if(!token.test(method))return t.finish({error:'Invalid HTTP Method'});
         if(!allowed(uri))return t.finish({error:bad});
         if(!S.adapter.webRead)return t.finish({error:'No InternetModule in this host'});
+        if(r.client&&!http.acquire(r,uri.origin))return;
         const adapter=adapters.has(uri.origin),httpVersion=protocols[r.httpForcedVersion];
         // Snap does not expose protocol selection. Do not silently send a
         // constrained write to a destination that cannot check the wire.
@@ -147,8 +163,9 @@ function polyRequests(S){
         if(httpVersion&&!adapter)return t.finish({error:'HTTP/'+httpVersion+' requires a version-aware same-origin endpoint'});
         const values=Object.create(null);
         for(const [k,v] of headers)values[k]=v;
+        if(r.client)http.negotiate(r.client,values);
         if(values.cookie==null){
-            const cookie=cookieHeader(uri);
+            const cookie=r.client?http.cookie(r.client,uri):cookieHeader(uri);
             if(cookie)values.cookie=cookie;
         }
         if(adapter&&Object.keys(values).some(k=>/^(?:forwarded|x-forwarded-.*|x-real-ip|origin|referer|via)$/i.test(k)))
@@ -164,13 +181,22 @@ function polyRequests(S){
                     useHttpContinue:r.useHttpContinue,chunkedTransfer:r.chunkedTransfer});
         }catch{t.finish({error:'Unable to start HTTP request'})}
     }
+    const http=S.doc.httpClient?polyHttpTransport(S,handlers,fail):null;
     function send(r){
         if(!r.isModifiable)fail('Request already sent');
         const op={$type:operationType,webRequest:r,isDone:0,progress:0,priority:0,allowSceneActivation:1};
         r.isModifiable=0;r.operation=op;r.downloadProgress=r.uploadProgress=0;r.started=S.time.realtimeSinceStartup;
         r.redirects=0;r.phase='http';pending.add(r);
+        if(r.uploadHandler?.pipe&&!r.uploadHandler.closed)r.phase='upload';
+        else start(r);
+        return op;
+    }
+    function start(r){
+        r.phase='http';
         try{
             const uri=urls.parse(r.url),headers=new Map(r.headers),body=handlers.payload(r.uploadHandler);
+            if(r.expectedLength!=null&&r.expectedLength!==(body?.length||0))
+                fail('HTTP content length differs from the buffered upload');
             if(r.uploadHandler&&!headers.has('content-type'))headers.set('content-type',r.uploadHandler.contentType||'application/octet-stream');
             r.hop={uri,method:r.method,body,headers};
             dispatch(r);
@@ -178,18 +204,33 @@ function polyRequests(S){
             if(!S.catchable(err))throw err;
             ticket(r).finish({error:err.message});
         }
-        return op;
     }
     function redirect(r,code,location){
-        const hop=r.hop,next=urls.parse(location,hop.uri);
+        const hop=r.hop;
+        // The fragment belongs to the request URI, never to the wire path.
+        // Keep the old fragment unless the next Location provides one.
+        if(r.client&&hop.uri.Fragment&&!location.includes('#'))location+=hop.uri.Fragment;
+        const next=urls.parse(location,hop.uri);
         if(!allowed(next)||hop.uri.Scheme==='https'&&next.Scheme!=='https')return settle(r,2,bad);
         if(r.redirectLimit>=0&&r.redirects>=r.redirectLimit)return settle(r,2,'Redirect limit exceeded');
         if(next.origin!==hop.uri.origin)
             for(const k of Array.from(hop.headers.keys()))if(!safeAcross.test(k))hop.headers.delete(k);
-        // Unity 6000.2 editor reference. A 307 replays the upload. 301
-        // and 308 retain the verb, but the next hop has no upload bytes.
-        if((code===302||code===303)&&(hop.method==='POST'||hop.method==='PUT'))hop.method='GET';
-        if(code!==307)hop.body=null;
+        if(r.client){
+            http.release(r);
+            hop.headers.delete('authorization');
+            // Unity 6.7's managed handler rewrites POST only. PUT and
+            // PATCH replay the original content even on a 303 response.
+            const switchToGet=code<=303&&hop.method==='POST';
+            http.redirected(r,next,switchToGet,next.origin!==hop.uri.origin);
+            if(switchToGet){
+                hop.method='GET';hop.body=null;
+                for(const k of Array.from(hop.headers.keys()))if(k.startsWith('content-'))hop.headers.delete(k);
+            }
+        }else{
+            // UnityWebRequest keeps the upload only on 307.
+            if((code===302||code===303)&&(hop.method==='POST'||hop.method==='PUT'))hop.method='GET';
+            if(code!==307)hop.body=null;
+        }
         r.redirects++;hop.uri=next;r.url=next.AbsoluteUri;
         r.response=r.trailers=null;r.responseCode=0;
         dispatch(r);
@@ -235,18 +276,35 @@ function polyRequests(S){
         r.uploadedBytes=r.hop.body?.length||0;
         r.uploadProgress=1;
         if(r.uploadHandler)r.uploadHandler.progress=1;
+        if(r.client&&http.large(r.client,p.headers))return settle(r,2,'Response headers exceed the client limit');
+        r.responseVersion=protocols.includes(p.httpVersion)?p.httpVersion:null;
         r.responseCode=code;r.statusText=p.statusText||reasons[code]||'';
         r.response=new Map();
         for(const [name,value] of p.headers||[]){
             const key=String(name).toLowerCase();
-            if(key==='set-cookie')remember(final,String(value));
+            if(key==='set-cookie'){
+                if(r.client)http.remember(r.client,final,String(value));
+                else remember(final,String(value));
+            }
             const old=r.response.get(key);
             r.response.set(key,old==null?String(value):old+', '+value);
         }
-        if(redirects.includes(code)&&r.response.has('location'))return redirect(r,code,r.response.get('location'));
-        const bytes=r.hop.method==='HEAD'||code===204||code===304||!p.bytes?new Uint8Array(0):new Uint8Array(p.bytes);
+        // A managed client returns the last response once its budget is
+        // spent. UnityWebRequest reports a redirect-limit error instead.
+        const follow=r.client?r.client.AllowAutoRedirect&&r.redirects<r.redirectLimit&&
+            (code===300||redirects.includes(code)):redirects.includes(code);
+        if(follow&&r.response.has('location'))return redirect(r,code,r.response.get('location'));
+        const empty=r.hop.method==='HEAD'||code===204||code===304;
+        let bytes=empty||!p.bytes?new Uint8Array(0):new Uint8Array(p.bytes);
         r.downloadedBytes=bytes.length;
         if(p.excess||maxBytes&&bytes.length>maxBytes)return settle(r,4,'Response exceeds the configured byte limit');
+        if(r.client&&!empty&&r.client.AutomaticDecompression){
+            try{bytes=http.decode(r.client,r.response,bytes,maxBytes,!!p.fetchBody)}
+            catch(error){
+                if(!S.catchable(error))throw error;
+                return settle(r,4,error.message||'Cannot decode the HTTP response');
+            }
+        }
         if(p.trailers?.length){
             r.trailers=new Map();
             for(const [name,value] of p.trailers){
@@ -258,6 +316,7 @@ function polyRequests(S){
             }
         }
         handlers.receive(h,bytes,r.response);
+        if(h?.pipe)http.dataReady(h);
         if(code<400&&S.bundles&&h?.kind===S.bundles.handler){
             S.bundles.receive(h,bytes,p.fromCache);
             return done(r);
@@ -284,6 +343,11 @@ function polyRequests(S){
         for(const r of Array.from(pending)){
             if(!r.isDone)try{
                 if(r.timeout&&S.time.realtimeSinceStartup-r.started>=r.timeout)cancel(r,'Request timeout');
+                else if(r.phase==='queued')dispatch(r);
+                else if(r.phase==='upload'){
+                    if(r.uploadHandler.disposed)cancel(r,'Upload stream disposed');
+                    else if(r.uploadHandler.closed)start(r);
+                }
                 else if(r.phase==='script'){if(handlers.scriptChunk(r))done(r)}
                 else if(r.ticket.packet)resolve(r,r.ticket.packet);
                 else if(r.ticket.reported){
@@ -341,6 +405,8 @@ function polyRequests(S){
                 return;
             }
             case 'BeginWebRequest':return send(x);
+            case 'get_responseVersionString':return x.responseVersion??null;
+            case 'set_profilerSource':x.profilerSource=a;return;
             case 'GetMethod':{
                 const n=methods.indexOf(x.method);
                 return n===-1?methods.length:n;
@@ -469,5 +535,5 @@ function polyRequests(S){
         send(request);
         return request;
     }
-    return {call,boundary,tick,notify,close,dispose,destroy,download:handlers.download,releaseData:handlers.releaseData,matches,movie};
+    return {call,boundary,http,tick,notify,close,dispose,destroy,download:handlers.download,releaseData:handlers.releaseData,matches,movie};
 }

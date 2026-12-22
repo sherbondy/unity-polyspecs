@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {playthroughs,compareRun,verifyRun} from '../tools/playthroughs.mjs';
+import {playthroughs,compareRun,verifyRun,playthroughNote} from '../tools/playthroughs.mjs';
 
 function receipt(id){
     return JSON.parse(readFileSync('Validation/simulator/'+id+'.json'));
@@ -28,6 +28,10 @@ test('Each signed hand replay checks outcomes and reports motion separately from
         else count+=check.steps.length;
     }
     assert.equal(count,73);
+    const controlled=receipt('matchclock').comparison.result,note=playthroughNote();
+    assert.ok(note.includes('**'+controlled.fps.toFixed(2)+' fps**, '+
+        (controlled.fps>=30?'meeting':'below')+' the 30 fps target'));
+    assert.ok(note.includes((controlled.p95Microseconds/1000).toFixed(2)+' ms'));
 });
 
 test('Reject missing events, mismatched source hashes, reordered intervals and claims of unobserved coverage',()=>{

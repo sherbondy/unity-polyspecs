@@ -4,11 +4,15 @@
 function polyNumericHashes(tables,N){
     const {build,layout,at,asWord}=N;
     const view=new DataView(new ArrayBuffer(8));
+    // Use the same CLR default on NaN-canonicalizing double stores.
+    view.setFloat64(0,(-NaN),true);
+    const losesSign=view.getUint32(4,true)===0x7ff80000;
     function packed(n,kind){
         if(kind==='float')return asWord(n);
         if(kind==='double'){
             view.setFloat64(0,n,true);
-            return view.getUint32(0,true)^view.getUint32(4,true);
+            const lo=view.getUint32(0,true),hi=view.getUint32(4,true);
+            return losesSign&&lo===0&&hi===0x7ff80000?0xfff80000:lo^hi;
         }
         return n|0;
     }

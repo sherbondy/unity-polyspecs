@@ -321,9 +321,14 @@
   },
   "0.65.0": {
     "title": "Input System, interactive UI and camera readback",
-    "source": "2145be9d12fe0b1b8912111e0e35e958346d8009"
+    "source": "2145be9d12fe0b1b8912111e0e35e958346d8009",
+    "archive": "9e48c455ad612ddb101955498b562faab168799d"
   },
   "0.66.0": {
-    "title": "Physics Core 2D, Workshop and engine API coverage"
+    "title": "Physics Core 2D, Workshop and engine API coverage",
+    "source": "9e48c455ad612ddb101955498b562faab168799d"
+  },
+  "0.67.0": {
+    "title": "Unity Mathematics, spatial values and HttpClient"
   }
 }

@@ -6,7 +6,7 @@ const ratio=(n,d)=>(100*n/d).toFixed(1)+'%';
 const sum=rows=>rows.reduce((a,r)=>({methods:a.methods+r.methods,compiled:a.compiled+r.compiled,
     observed:a.observed+r.observed}),{methods:0,compiled:0,observed:0});
 
-export function enginePage(page,index,kit){
+export function enginePage(page,index,kit,numbers){
     const {modules,programs}=JSON.parse(readFileSync('Validation/bindings67.json'));
     const library=Object.keys(JSON.parse(readFileSync('Validation/unity67-library/declarations.json')).packages);
     const rows=Object.entries(modules).map(([name,counts])=>[name.slice(12,-6),counts]);
@@ -25,7 +25,7 @@ export function enginePage(page,index,kit){
     const n=Object.keys(programs).length;
     page('/engine/',title,description,'Reference',`<h1>${title}</h1>
     <p>${description}</p>
-    <section class="ea" aria-label="Unity 6.7 player methods" data-engine="${esc(kit.version)}" data-library="${esc(library.join(' '))}">
+    <section class="ea" aria-label="Unity 6.7 player methods" data-measurements="${esc(JSON.stringify(numbers))}" data-engine="${esc(kit.version)}" data-library="${esc(library.join(' '))}">
         <div class="ea-head">
             <div class="ea-version"><span>Unity 6000.7.1f1</span> <span>PolySpecs ${esc(kit.version)}</span> <span>${count(n)} replays</span></div>
             <div class="ea-stats">${[
@@ -52,6 +52,7 @@ export function enginePage(page,index,kit){
         <noscript><p>Enable JavaScript to filter methods or download the method inventory below.</p></noscript>
     </section>
     <h2>Interpret a result</h2>
+    <p>For <a href="/numerics/">numeric methods</a>, choose <strong>Compare inputs</strong> to inspect recorded Unity and Lens values. Try <a href="/engine/?q=Vector3.Slerp">Vector3.Slerp</a> or <a href="/engine/?q=math.normalize">math.normalize</a>.</p>
     <p>These results combine signed replays across SDK releases. Each replay identifies the Unity version and the package hash. The same 44,396-method inventory applied to the 359 replays through PolySpecs 0.65 found 5,394 observed methods (12.1%).</p>
     <p><strong>Observed</strong> means a signed Simulator replay reached a bound call site or entered a translated C# method. Open a replay to inspect its measurements. Reaching a call does not prove the result was correct for every input.</p>
     <p><strong>Compiled only</strong> means the build included that declaration and none of the recorded runs reached it. <strong>No evidence</strong> means these builds did not include it. Test your own project before drawing conclusions about support.</p>

@@ -929,6 +929,14 @@ function polyBindings(M,S) {
                 return S.actions.events.call(x.$type,name,x,args);
         }
         if(type==='System.String'&&name==='GetHashCode'&&!args.length)return S.boxes.hash(x);
+        if(type==='System.Object'&&name==='MemberwiseClone'){
+            const source=S.get(x);
+            if(source==null)throw S.exception('Null object','System.NullReferenceException');
+            const clone=Object.create(Object.getPrototypeOf(source));
+            for(const key of Object.keys(source))
+                Object.defineProperty(clone,key,{value:S.val(source[key]),enumerable:true,writable:true,configurable:true});
+            return clone;
+        }
         if((type==='System.Object'||type==='System.ValueType')&&S.boxes){
             if(name==='ReferenceEquals')return +(a===b);
             if(name==='Equals')return args.length===2?+S.boxes.equal(a,b):+S.boxes.equal(x,a,true);
@@ -1744,6 +1752,7 @@ function polyBindings(M,S) {
                 case 'Vector2':value=S.fv2(a,b);break;
                 case 'Vector3':value=S.fv(a,b,c);break;
                 case 'Color32':value=color(...args);break;
+                case 'ColorUtility':return {$type:type};
                 case 'Color':value=S.fcolor(...args);break;
                 case 'Quaternion':value=S.fq(...args);break;
                 case 'Pose':value={position:copy(a),rotation:copy(b)};break;
@@ -2030,6 +2039,18 @@ function polyBindings(M,S) {
         if(type==='System.Environment'&&name==='get_NewLine')return '\n';
         if(type==='System.String'){
             switch(name){
+                case 'Normalize':case 'IsNormalized':{
+                    const form=({1:'NFC',2:'NFD',5:'NFKC',6:'NFKD'})[args.length?a:1];
+                    if(!form)throw S.exception('Unknown normalization form','System.ArgumentException');
+                    for(let i=0;i<x.length;i++){
+                        const u=x.charCodeAt(i);
+                        if(u<0xd800||u>0xdfff)continue;
+                        if(u<0xdc00&&(x.charCodeAt(++i)&0xfc00)===0xdc00)continue;
+                        throw S.exception('Unpaired UTF-16 surrogate','System.ArgumentException');
+                    }
+                    const value=x.normalize(form);
+                    return name==='Normalize'?value:+(x===value);
+                }
                 case 'Concat':return (Array.isArray(a)?a:args).map(k=>format(k)).join('');
                 case 'Format':return fmt(a,args.slice(1));
                 case 'op_Equality':return +(a===b);
@@ -2803,10 +2824,11 @@ function polyBindings(M,S) {
             if(target?.$ref)S.write(target,x);
             return;
         }
-        if(name==='ToAngleAxis'){
-            const pair=M.toAngleAxis(x);
-            S.write(a,pair.angle);
-            S.write(b,pair.axis);
+        if(name==='ToAngleAxis'||name==='ToAxisAngle'){
+            const radians=name==='ToAxisAngle';
+            const pair=M.toAngleAxis(x,radians);
+            S.write(radians?b:a,pair.angle);
+            S.write(radians?a:b,pair.axis);
             return;
         }
         const value=M.quat(name,x,args);
@@ -2887,6 +2909,9 @@ function polyBindings(M,S) {
     function scalarMath(type,name,args){
         const a=args[0],b=args[1];
         if(name==='PerlinNoise1D'||name==='PerlinNoise')return perlin(a,b??0);
+        if(name==='CorrelatedColorTemperatureToRGB'){
+            return M.temperature(S.doc.colorTemperatures||S.doc.forward.temperatures,a);
+        }
         // A Single call parameter is rounded before the callee sees
         // the value, including halfway results of a multiplication.
         if((name==='Round'||name==='RoundToInt')&&type!=='System.Math'&&args.length===1)

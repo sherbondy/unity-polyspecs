@@ -423,11 +423,11 @@ namespace PolySpecs.Editor
                         continue;
                     }
                     if(Binary.TryGetValue(op,out var token)){
-                        Check(ins.input==NumberKind.Float||ins.input==NumberKind.I4);
+                        Check(Floating(ins.input)||ins.input==NumberKind.I4);
                         var right=Pop();var left=Pop();
                         Check(!left.address&&!right.address);
                         code.Append("x=").Append(left.One).Append(";y=").Append(right.One).Append(';');
-                        string expression=Expression(ins,token);
+                        string expression=Expression(ins,token,round:"f");
                         if(op.StartsWith("b",StringComparison.Ordinal)){
                             Check(stack.Count==0);
                             code.Append("if(").Append(expression).Append("){p=").Append((int)operand).Append(";continue;}");
@@ -457,8 +457,8 @@ namespace PolySpecs.Editor
                         case "conv.r4":Scalar(typeof(float),"f("+Pop().One+")");break;
                         case "conv.r8":Scalar(typeof(double),Pop().One);break;
                         case "conv.r.un":Scalar(typeof(double),Pop().One+">>>0");break;
-                        case "conv.i4":Scalar(typeof(int),Pop().One+"|0");break;
-                        case "conv.u4":Scalar(typeof(uint),Pop().One+">>>0");break;
+                        case "conv.i4":Scalar(typeof(int),Floating(ins.input)?"R.fromFloat("+Pop().One+")":Pop().One+"|0");break;
+                        case "conv.u4":Scalar(typeof(uint),Floating(ins.input)?"R.fromFloat("+Pop().One+",true)":Pop().One+">>>0");break;
                         case "neg":var n=Pop();Scalar(n.type,"-"+n.One+(ins.input==NumberKind.I4?"|0":""));break;
                         case "not":Scalar(typeof(int),"~"+Pop().One);break;
                         case "brtrue":case "brfalse":

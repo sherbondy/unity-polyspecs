@@ -1,6 +1,6 @@
 # Send web requests
 
-Keep the Unity code that talks to your API. A standalone Lens routes [UnityWebRequest](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Networking.UnityWebRequest.html) through Snap’s [InternetModule](https://docs.lensstudio.com/develop/capabilities/cloud-networking-and-storage/networking/internet-access). Choose the transport per origin. Unity Play Mode continues to use Unity networking.
+Use [HttpClient](#use-httpclient) for task-based libraries or UnityWebRequest for Unity handlers. A standalone Lens routes [UnityWebRequest](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Networking.UnityWebRequest.html) through Snap’s [InternetModule](https://docs.lensstudio.com/develop/capabilities/cloud-networking-and-storage/networking/internet-access). Choose the transport per origin. Unity Play Mode continues to use Unity networking.
 
 | Your service needs | Setup |
 | --- | --- |
@@ -42,6 +42,65 @@ public sealed class WebRead : MonoBehaviour
     }
 }
 ```
+
+## Use HttpClient
+
+Keep an existing [HttpClient](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient) for libraries that expect a task, a message handler or strongly typed headers. Unity 6.7 supplies the HTTP message classes. PolySpecs compiles their managed code, including delegating handlers, and sends the request through [UnityHttpMessageHandler](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Networking.UnityHttpMessageHandler.html) and the Lens network transport.
+
+Replace the sample URL with a text endpoint you own and list its origin under **Web origins**. Attach `PatchNotes.cs` to an active GameObject. The script reuses the client, disposes each reply and cancels the request if the object is destroyed.
+
+```csharp
+using System;
+using System.Net.Http;
+using UnityEngine;
+
+public sealed class PatchNotes : MonoBehaviour
+{
+    static readonly HttpClient Client = new HttpClient
+    {
+        Timeout = TimeSpan.FromSeconds(12)
+    };
+
+    async void Start()
+    {
+        var lifetime = destroyCancellationToken;
+        try
+        {
+            using var reply = await Client.GetAsync(
+                "https://api.example.com/patch-notes.txt", lifetime);
+            reply.EnsureSuccessStatusCode();
+            var text = await reply.Content.ReadAsStringAsync();
+            if (!lifetime.IsCancellationRequested)
+                Debug.Log(text);
+        }
+        catch (OperationCanceledException)
+        {
+            if (!lifetime.IsCancellationRequested)
+                Debug.LogWarning("The request timed out.");
+        }
+        catch (HttpRequestException error)
+        {
+            Debug.LogWarning(error.Message);
+        }
+    }
+}
+```
+
+Set handler options before the first request. Use a separate handler to isolate cookies or switch redirect policies. Keep credentials out of the Lens and its logs.
+
+| Goal | What to use |
+| --- | --- |
+| Send typed data | `StringContent`, `ByteArrayContent`, `StreamContent`, `MultipartFormDataContent` or `FormUrlEncodedContent`. A stream starts at its current position. |
+| Limit parallel requests | Set `MaxConnectionsPerServer`. A queued request still observes cancellation and timeout. |
+| Follow or inspect redirects | Use the [same-origin endpoint](#handle-additional-methods) to expose each hop. Set `AllowAutoRedirect` to false for the first response. `MaxAutomaticRedirections` returns the last visible response at the limit. |
+| Decode a response | Set `AutomaticDecompression` to `DecompressionMethods.GZip \| DecompressionMethods.Deflate`. This adds the inflater to the Lens. The handler decodes the outer coding only. Set a response byte limit for the decoded data. |
+| Keep session cookies | Use `CookieContainer` on the handler. Disable `UseCookies` to skip its jar. For cookie headers hidden by the host, use the same-origin endpoint. |
+
+For a visible redirect, Unity 6.7’s managed handler changes POST to GET on 300, 301, 302 and 303, dropping the body. PUT and PATCH retain their bodies. A 307 or 308 keeps the original method and body. A new fragment replaces the old one. The handler removes Authorization on a redirect. Each new origin needs permission in the build. Test a service that changes origins separately.
+
+The Lens host buffers the response. `ResponseHeadersRead` does not provide an incremental network stream. Cancellation can finish the task while the host is still transferring data. A direct host can follow redirects or decode the response itself. Use the endpoint when your code needs to inspect redirect responses or original content codings. Socket settings, desktop proxies, automatic platform credentials, client certificates and custom TLS policy are unavailable.
+
+The [client test](../Validation/simulator/httpclient.json) compares a Unity player with a signed Simulator Lens. See the [request log](../Validation/httpclient-traffic.json) for the nine methods, 54 redirect cases and direct versus endpoint traffic. These checks run against loopback services on a Mac. Test reachability and TLS on SPECS separately.
 
 ## Send JSON and inspect headers
 

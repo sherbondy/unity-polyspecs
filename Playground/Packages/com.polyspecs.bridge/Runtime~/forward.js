@@ -29,12 +29,8 @@ function polyForward(M,settings,vector){
         return settings.linearIntensity?linear(x)*intensity:linear(x*intensity);
     }
     function temperature(k){
-        const table=settings.temperatures;
-        const kelvin=Math.max(1000,Math.min(20000,k));
-        let i=1;
-        while(i<table.length-1&&table[i][0]<kelvin)i++;
-        const a=table[i-1],b=table[i],t=(kelvin-a[0])/(b[0]-a[0]);
-        return [1,2,3].map(j=>a[j]+(b[j]-a[j])*t);
+        const rgb=M.temperature(settings.temperatures,Math.min(20000,k));
+        return [rgb.r,rgb.g,rgb.b];
     }
     function light(n,pose){
         const l=n.light,t=l.color;

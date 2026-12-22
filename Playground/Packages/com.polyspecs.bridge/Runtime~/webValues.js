@@ -91,15 +91,59 @@ function polyWebValues(S,codec){
     function makeUri(a,b){
         if(a?.$type===uriType)return parse(b,a);
         if(typeof a!=='string'||/[\x00-\x1f\x7f\\]/.test(a))return null;
-        if(a.startsWith('/')&&!a.startsWith('//')&&b!==2){
+        // Mono uses the internal kind 300 in HTTP header parsers.
+        // A slash there denotes a relative path, even on macOS.
+        if(b!==undefined&&b!==0&&b!==1&&b!==2&&b!==300)
+            throw S.exception('Undefined URI kind','System.ArgumentException');
+        if(a.startsWith('/')&&!a.startsWith('//')&&b!==2&&b!==300){
             const u=parse('file://'+a.replace(/[%?#]/g,rawEscape));
             if(u)u.OriginalString=a;
             return u;
         }
         const absolute=/^[a-z][a-z0-9+.-]*:/i.test(a);
         if(absolute&&b!==2)return parse(a);
-        if(!absolute&&(b===2||b===0))return {$type:uriType,OriginalString:a,IsAbsoluteUri:0};
+        if(!absolute&&(b===2||b===0||b===300))return {$type:uriType,OriginalString:a,IsAbsoluteUri:0};
         return null;
+    }
+    // UriComponents is a bit mask. Isolated path, port, query and
+    // fragment values omit the leading separator unless KeepDelimiter
+    // is requested. A combined result always retains separators.
+    function components(x,parts,format){
+        if(parts<0&&parts!==-2147483648)
+            throw S.exception('Invalid URI component combination','System.ArgumentOutOfRangeException');
+        if(format<1||format>3)throw S.exception('Invalid URI format','System.ArgumentOutOfRangeException');
+        const serialized=parts===-2147483648;
+        let value='';
+        if(x.IsAbsoluteUri){
+            const flags=serialized?127:parts&511,join=!!(parts&0x40000000)||!!(flags&(flags-1));
+            if(flags&1)value+=x.Scheme+(join?'://':'');
+            if(flags&2&&x.UserInfo)value+=x.UserInfo+(join?'@':'');
+            if(flags&260)value+=x.Host;
+            if(x.Port>=0&&((flags&128)||((flags&8)&&!x.IsDefaultPort)))value+=(join?':':'')+x.Port;
+            if(flags&16)value+=join?x.AbsolutePath:x.AbsolutePath.slice(1);
+            if(flags&32)value+=join?x.Query:x.Query.slice(1);
+            if(flags&64)value+=join?x.Fragment:x.Fragment.slice(1);
+        }else{
+            if(!serialized)throw S.exception('Relative URI has no components','System.InvalidOperationException');
+            value=x.OriginalString;
+        }
+        // Decode complete UTF-8 scalars. Invalid byte sequences keep
+        // their original escaping without damaging adjacent characters.
+        return value.replace(/%[fF][0-4](?:%[89ab][\da-f]){3}|%e[\da-f](?:%[89ab][\da-f]){2}|%(?:c[2-9a-f]|d[\da-f])%[89ab][\da-f]|%[\da-f]{2}/ig,token=>{
+            const byte=parseInt(token.slice(1),16);
+            if(byte<128){
+                if(":!'()*".includes(String.fromCharCode(byte)))return String.fromCharCode(byte);
+                if(format===1)return [34,60,62,94,96,123,124,125].includes(byte)?token.toUpperCase():token;
+                if(format===3&&(byte<32||byte===127||";/?:@&=+$,#%\\".includes(String.fromCharCode(byte))))return token;
+                return String.fromCharCode(byte);
+            }
+            if(token.length>3)try{
+                const c=decodeURIComponent(token);
+                if(format===1)return token.toUpperCase();
+                return format===3&&c.charCodeAt(0)<160?token:c;
+            }catch{}
+            return token;
+        });
     }
     function uri(name,x,args){
         const [a,b,c]=args;
@@ -126,6 +170,7 @@ function polyWebValues(S,codec){
             case 'ToString':return x.IsAbsoluteUri?string(x).replace(/(?:%[\da-f]{2})+/ig,t=>{
                 try{return decodeURI(t)}catch{return t}
             }):x.OriginalString;
+            case 'GetComponents':return components(x,a,b);
             case 'GetLeftPart':return [x.Scheme+'://',x.origin,x.origin+x.AbsolutePath,x.origin+x.PathAndQuery][a]??fail('Invalid URI part');
             case 'get_LocalPath':return uri('UnescapeDataString',null,[x.AbsolutePath]);
             case 'get_Segments':return x.AbsolutePath.match(/[^/]*\/|[^/]+$/g);

@@ -672,7 +672,7 @@ namespace PolySpecs.Editor
                 emittingCaller=method.IsStatic?null:method.DeclaringType;
                 try {
                     bool forward=method is MethodInfo m&&forwarded.Contains(m);
-                    output.Append(forward?Forward((MethodInfo)method):FileBody(method)??CompressionMethod(method)??StreamScheduler(method)??CompileMethod(method,output.Length));
+                    output.Append(forward?Forward((MethodInfo)method):TransportBody(method)??FileBody(method)??CompressionMethod(method)??StreamScheduler(method)??CompileMethod(method,output.Length));
                     NoteDeclaration(method,forward||HostStreamMethod(method)?"binding":"managed");
                 }
                 catch(Exception ex)
@@ -806,10 +806,13 @@ namespace PolySpecs.Editor
         {
             if(value is float fp&&float.IsInfinity(fp))return fp>0?"Infinity":"-Infinity";
             if(value is double dp&&double.IsInfinity(dp))return dp>0?"Infinity":"-Infinity";
-            if(value is float f)return float.IsNaN(f)?"NaN":f==0&&BitConverter.SingleToInt32Bits(f)<0?"-0":
-                ((double)f).ToString("R",CultureInfo.InvariantCulture);
-            if(value is double d)return double.IsNaN(d)?"NaN":d==0&&BitConverter.DoubleToInt64Bits(d)<0?"-0":
-                d.ToString("R",CultureInfo.InvariantCulture);
+            // Mono can round-trip "R" through its own parser while a JS
+            // parser chooses the neighboring double. Hashing and bit casts
+            // observe that difference. Preserve signed zero and NaN too.
+            if(value is float f)return float.IsNaN(f)?(BitConverter.SingleToInt32Bits(f)<0?"(-NaN)":"NaN"):f==0&&BitConverter.SingleToInt32Bits(f)<0?"-0":
+                ((double)f).ToString("G17",CultureInfo.InvariantCulture);
+            if(value is double d)return double.IsNaN(d)?(BitConverter.DoubleToInt64Bits(d)<0?"(-NaN)":"NaN"):d==0&&BitConverter.DoubleToInt64Bits(d)<0?"-0":
+                d.ToString("G17",CultureInfo.InvariantCulture);
             if(value is long v && (v>9007199254740991L || v< -9007199254740991L))throw new NotSupportedException("Integer outside JS safe range");
             return Convert.ToString(value,CultureInfo.InvariantCulture);
         }
@@ -932,7 +935,7 @@ namespace PolySpecs.Editor
             // its observable getter must never bootstrap the editor runtime.
             // NativeReference's static safety ID is private to Unity's
             // allocator. Its value operations use checked Lens storage.
-            if(method.DeclaringType!=typeof(UnityEngine.InputSystem.InputSystem)&&!NativeReferenceValue(method)&&
+            if(method.DeclaringType!=typeof(UnityEngine.InputSystem.InputSystem)&&!NativeReferenceValue(method)&&!EngineValueBody(method)&&
                 method.Name!=".cctor"&&method.DeclaringType.TypeInitializer!=null&&
                 (method.IsStatic||method.IsConstructor||method.DeclaringType.IsValueType)){
                 EnsureInitializer(method.DeclaringType);
@@ -1186,7 +1189,8 @@ namespace PolySpecs.Editor
                         continue;
                     }
                     if(op=="conv.i8"||op=="conv.u8"){
-                        if(i.input!=NumberKind.I8)Push("R.i64.from("+Pop()+","+(op=="conv.u8"&&i.input==NumberKind.I4?"true":"false")+")");
+                        if(Floating(i.input))Push("R.i64.fromFloat("+Pop()+","+(op=="conv.u8"?"true":"false")+")");
+                        else if(i.input!=NumberKind.I8)Push("R.i64.from("+Pop()+","+(op=="conv.u8"&&i.input==NumberKind.I4?"true":"false")+")");
                         continue;
                     }
                     if(i.input==NumberKind.I8&&(op=="conv.r8"||op=="conv.r4"||op=="conv.r.un")){
@@ -1207,6 +1211,15 @@ namespace PolySpecs.Editor
                     if(op=="conv.r8")continue;
                     if(op=="conv.r4"){Push("f32("+Pop()+")");continue;}
                     if(op=="conv.r.un"){Push(Pop()+">>>0");continue;}
+                    if(Floating(i.input)&&op is "conv.i4" or "conv.u4" or "conv.i2" or "conv.u2" or "conv.i1" or "conv.u1"){
+                        bool positive=op=="conv.u4";
+                        // The small unsigned targets narrow a signed result,
+                        // but a negative floating source first clamps to zero.
+                        string x=Pop();
+                        if(op is "conv.u1" or "conv.u2")x="Math.max(0,"+x+")";
+                        Push("R.fromFloat("+x+(positive?",true)":")"));
+                        if(op is "conv.i4" or "conv.u4")continue;
+                    }
                     if(op=="conv.i4"||op=="conv.i") Push(Pop()+"|0");
                     else if(op=="conv.u4"||op=="conv.u")Push(Pop()+">>>0");
                     else if(op=="conv.i1")Push("("+Pop()+"<<24)>>24");
@@ -1312,7 +1325,7 @@ namespace PolySpecs.Editor
                         if(op=="ldfld"&&field.DeclaringType==typeof(string)&&field.Name=="_firstChar"){
                             Push("("+Pop()+".charCodeAt(0)|0)");break;
                         }
-                        var key=field.IsStatic?TypeKey(field.DeclaringType)+"."+field.Name:field.Name;
+                        var key=field.IsStatic?TypeKey(field.DeclaringType)+"."+field.Name:ValueMember(field);
                         if(op=="ldsfld"&&field.Name is "s_GlobalDefaultButtonPressPoint" or "s_GlobalDefaultButtonReleaseThreshold"&&
                             EditorType(field.DeclaringType)==typeof(UnityEngine.InputSystem.Controls.ButtonControl)){
                             UsesInput=true;
@@ -1445,6 +1458,10 @@ namespace PolySpecs.Editor
                             const string options="(R.burstOptions||(R.burstOptions={$type:'Unity.Burst.BurstCompilerOptions',EnableBurstSafetyChecks:1}))";
                             Push(op=="ldsflda"?"("+options+",R.ref(R,'burstOptions'))":options);
                             break;
+                        }
+                        if(field.DeclaringType==typeof(Uri)&&field.IsStatic&&field.IsPublic&&field.IsInitOnly&&
+                            field.FieldType==typeof(string)&&op=="ldsfld"){
+                            Push(Quote((string)field.GetValue(null)));break;
                         }
                         if(field.IsStatic&&field.DeclaringType==typeof(string)&&field.Name=="Empty"&&(op=="ldsfld"||op=="ldsflda")){
                             Push(op=="ldsflda"?"R.ref(["+Quote("")+"],0)":Quote(""));break;
@@ -1608,9 +1625,8 @@ namespace PolySpecs.Editor
                         }
                         bool ctor=op=="newobj";
                         var args=new string[count];
-                        // Single arguments cross the call boundary at their
-                        // declared precision even when the caller still has
-                        // an extended intermediate on the evaluation stack.
+                        // Keep Single arguments at their declared precision on
+                        // entry, including direct native and generated calls.
                         var parameterTypes=callee.GetParameters();
                         for(int j=count-1;j>=0;j--){
                             string arg=Pop();
@@ -1626,6 +1642,7 @@ namespace PolySpecs.Editor
                             Emit("if("+value+"==null)R.nullCall();");
                         }
                         string call;
+                        var destination=callee;
                         // Constrained value-type calls retain the declaring enum even when
                         // the selected method lives on System.Object.
                         if(callee.Name=="ToString"&&count==0&&index>0&&il[index-1].code=="constrained."&&
@@ -1639,24 +1656,25 @@ namespace PolySpecs.Editor
                             string box=ValueContract("box",enumReceiver,"R.get("+self+")");
                             call=TranslateCall(callee,false,box,args,false);
                         }
-                        else if(callee.Name=="ToString"&&count==0&&index>0&&il[index-1].code=="constrained."&&
-                            il[index-1].operand is Type valueType&&
-                            (valueType==typeof(Vector2)||valueType==typeof(Vector3)||valueType==typeof(Vector4)||
-                             valueType==typeof(Vector2Int)||valueType==typeof(Vector3Int)||valueType==typeof(Color)||
-                             valueType==typeof(Color32)||valueType==typeof(Quaternion))){
-                            call="R.call("+Quote(TypeKey(valueType))+",\"ToString\","+self+",[])";
-                        }
                         else if((callee.Name=="ToString"||callee.Name=="GetHashCode")&&count==0&&index>0&&
-                            il[index-1].code=="constrained."&&il[index-1].operand is Type numericType&&(numericType==typeof(Quaternion)||numericType==typeof(Color)||numericType==typeof(Color32)||
-                                numericType==typeof(Vector2Int)||numericType==typeof(Vector3Int)||numericType==typeof(RectInt)||numericType==typeof(BoundsInt)||
+                            il[index-1].code=="constrained."&&il[index-1].operand is Type numericType&&(
                                 NumericData(numericType)||InlineStorage(numericType)||
                                 numericType.IsGenericType&&(numericType.GetGenericTypeDefinition()==typeof(Span<>)||
                                     numericType.GetGenericTypeDefinition()==typeof(ReadOnlySpan<>)))&&
                             numericType.GetMethod(callee.Name,Type.EmptyTypes) is MethodInfo impl&&impl.DeclaringType==numericType)
+                        {
+                            destination=impl;
                             call=TranslateCall(impl,false,self,args,false);
+                        }
                         else if(op=="callvirt"&&index>0&&il[index-1].code=="constrained."&&
                             il[index-1].operand is Type constrainedType&&callee is MethodInfo slot&&Constrained(constrainedType,slot) is MethodInfo direct)
+                        {
+                            // A value type is sealed. A constrained call on it
+                            // executes this exact implementation, even for an
+                            // Object slot. Charge the binding actually called.
+                            if(constrainedType.IsValueType)destination=direct;
                             call=TranslateCall(direct,false,constrainedType.IsValueType?self:"R.get("+self+")",args,!constrainedType.IsValueType);
+                        }
                         else try {
                             call=TranslateCall(callee,ctor,self,args,op=="callvirt",GeneratedClip(il,index,targets,callee));
                             if(localGridStores.TryGetValue(index,out string store)){
@@ -1685,11 +1703,11 @@ namespace PolySpecs.Editor
                             report.Error("PS210",method+" IL_"+i.offset.ToString("x4"),TypeKey(method.DeclaringType)+": "+ex.Message);
                             call="void 0";
                         }
-                        NoteCall(callee,!NativeGuid(callee)&&!IntegerTimeCall(callee)&&!Core2DBuffer(callee)&&(Compiles(callee.DeclaringType)||FileMethod(callee)||EngineBody(callee)||WebBody(callee)||ArchiveBody(callee)||FileInfoBody(callee))&&!VolumeHost(callee)&&!HostStreamMethod(callee)&&
-                            !(callee is MethodInfo import&&NativeImport(import))?"managed":"binding");
+                        NoteCall(destination,!NativeGuid(destination)&&!IntegerTimeCall(destination)&&!Core2DBuffer(destination)&&(Compiles(destination.DeclaringType)||FileMethod(destination)||EngineBody(destination)||WebBody(destination)||ArchiveBody(destination)||FileInfoBody(destination))&&!VolumeHost(destination)&&!HostStreamMethod(destination)&&
+                            !(destination is MethodInfo import&&NativeImport(import))?"managed":"binding");
                         translating=null;
                         if(spatialRead&&!StableSpatialCall(callee,call))spatialRead=false;
-                        Emit(UsageSite(callee));
+                        Emit(UsageSite(destination));
                         int callStart=sb.Length;
                         // Preserve the element type when managed arrays cross an
                         // engine boundary. A covariant return keeps its more
@@ -1817,6 +1835,7 @@ namespace PolySpecs.Editor
             var t=m.DeclaringType;
             var type=TypeKey(t);
             var name=m.Name;
+            if(HttpCall(m,self,args) is string http)return http;
             if(t==typeof(Delegate)&&name=="get_Method")delegateMetadata=UsesValueContracts=true;
             if(t==typeof(IFormattable)||t==typeof(IConvertible)||t==typeof(IFormatProvider)||t==typeof(ICustomFormatter)){
                 UsesNumbers=UsesCivilTime=UsesInt64=UsesScheduling=dateProviders=needsDatePatterns=UsesValueContracts=UsesManagedText=true;
@@ -2576,6 +2595,21 @@ namespace PolySpecs.Editor
                 throw new NotSupportedException("No standalone binding for "+type+"."+name+". Use Play to Lens or a supported equivalent.");
             }
             var pars=m.GetParameters();
+            // An in parameter reaches a native binding as a readonly managed
+            // address. Read its value once, just as the by-value overload
+            // would. Managed calls above keep the address. ref/out parameters,
+            // span views and methods returning a reference also keep theirs.
+            if(t.Assembly==typeof(Vector3).Assembly&&!(m is MethodInfo alias&&alias.ReturnType.IsByRef)){
+                for(int i=0;i<pars.Length;i++){
+                    var p=pars[i];
+                    if(!p.ParameterType.IsByRef||!p.IsIn||p.IsOut)continue;
+                    var element=p.ParameterType.GetElementType();
+                    if(!element.IsValueType||element.IsByRefLike||
+                       !p.IsDefined(typeof(System.Runtime.CompilerServices.IsReadOnlyAttribute),false))continue;
+                    args[i]="R.get("+args[i]+")";
+                }
+                arguments="["+string.Join(",",args)+"]";
+            }
             if(t==typeof(Math)){
                 if(pars.Any(p=>p.ParameterType==typeof(decimal)))UsesDecimal=UsesInt64=true;
                 if(name=="BigMul"||pars.Any(p=>p.ParameterType==typeof(long)||p.ParameterType==typeof(ulong)))UsesInt64=true;

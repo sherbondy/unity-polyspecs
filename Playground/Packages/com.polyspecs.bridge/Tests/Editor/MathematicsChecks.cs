@@ -18,6 +18,41 @@ namespace PolySpecs.Checks.Editor
         static Matrix4x4 Columns(Matrix4x4 x){float4x4 y=x;return y;}
         static Quaternion Rotation(Quaternion x){quaternion y=x;return y;}
 
+        static string Describe(float4x4 transform)
+        {
+            return math.inverse(transform).ToString();
+        }
+
+        static double3 Sample(ref Unity.Mathematics.Random state, double3 min, double3 max)
+        {
+            return state.NextDouble3(min,max);
+        }
+
+        [Test]
+        public void ReachesTheInstalledMatrixInverseAndStringBodies()
+        {
+            var report=new BuildReport();
+            var compiler=new ScriptCompiler(report);
+            compiler.RegisterCallback(typeof(MathematicsChecks).GetMethod(nameof(Describe),BindingFlags.NonPublic|BindingFlags.Static));
+            compiler.Compile();
+            Assert.IsFalse(report.issues.Any(i=>i.severity=="error"),string.Join("\n",report.issues.Select(i=>i.message)));
+            Assert.IsTrue(report.emittedDeclarations.ContainsKey("Unity.Mathematics.math::inverse(Unity.Mathematics.float4x4)->Unity.Mathematics.float4x4"));
+            Assert.IsTrue(report.emittedDeclarations.ContainsKey("Unity.Mathematics.float4x4::ToString()->System.String"));
+            Assert.IsFalse(compiler.UsesMathRandom);
+        }
+
+        [Test]
+        public void RandomRangesRetainMutableStateWithoutMatrixSupport()
+        {
+            var report=new BuildReport();
+            var compiler=new ScriptCompiler(report);
+            compiler.RegisterCallback(typeof(MathematicsChecks).GetMethod(nameof(Sample),BindingFlags.NonPublic|BindingFlags.Static));
+            compiler.Compile();
+            Assert.IsFalse(report.issues.Any(i=>i.severity=="error"),string.Join("\n",report.issues.Select(i=>i.message)));
+            Assert.IsTrue(compiler.UsesMathRandom);
+            Assert.IsFalse(compiler.UsesAffine);
+        }
+
         [TestCase(nameof(Pair))]
         [TestCase(nameof(Triple))]
         [TestCase(nameof(Quad))]

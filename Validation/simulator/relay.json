@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.relay",
-  "packageSha256": "585dc74e67c6c7adc290122e54ddef16f129864344229f6d081437946c6b251a",
-  "scriptSha256": "9a514a35164f6cf947a645b0813acb61bbec3e2d19c305df6595a58a3d033046",
-  "packageBytes": 4751619,
+  "packageSha256": "2c7e82182c570c93a3d8517c277a9c9332c1af8ec9dedca63f16b7459d32823d",
+  "scriptSha256": "538602b5791e8b51a1008c2de5a47767a7d633cf135a9c4fd08b0b5d6fcfe5d5",
+  "packageBytes": 4763124,
   "signatureVerified": true,
   "meshCount": 24,
   "triangles": 3731,
@@ -14,7 +14,7 @@
   "nativeBytes": 2543608,
   "objects": 3929,
   "scripts": 401,
-  "methods": 1583,
+  "methods": 1603,
   "diagnostics": [
     "PS146",
     "PS422",
@@ -50,21 +50,21 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Stage ready | 3929 objects | 0 meshes | 1583 methods | NDK | PhysX 4.1.2",
+    "Stage ready | 3929 objects | 0 meshes | 1603 methods | NDK | PhysX 4.1.2",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 60 objects",
     "Views | 20 levels, 69 camera samples PASS"
   ],
   "usage": {
-    "id": "f82145e2b072d390bd9d7417778e6e506e341bfa8fdb1541744b6bc173c792a3",
-    "slots": 1620,
-    "methods": 1583,
-    "bits": "v///////8/7/wf///////78e9f7////////n//////v//+d//////////+/f/////z////n///+3//bjH7f/Evx/8f/////9/+//6/7F7//99z+35///f/RJE/7//wOG8d//f/dfgNONth8AQFPw//8QACzA//5vpz60//t//AOAS+D/4UPY//9fAPCN8xX3Xxb4//////+ZjfMGp4/fAI5///////+/dXkiHv5/Px+B9/H/7wM+/h8Q4P9/J2DOrQAAwAAAAAAAAPD///+//////f8/QC7/++//m++///n////mEY6/4+/3/w+f/+B39r/9//jb+H9/wt//hn8Af/G//vfXPg/X/vuvf1wAJwDB+f/DIP7DwB++/////wO+MfoB8ff94/cDAPgD9/9/3vuSQOt/v//nAwag/zEOhPPf//v29gYA+d0B5vv//f+LfTIUBn3E/P/Pd7zOBd6PP/7//zjjP+D//3/8I/0vmv+b/z8D52/+P+d/v6l//v/7Q9oC+A8AAPIAAAAAACAPgAA=",
-    "siteDeclarations": 1620,
-    "reached": 1171,
-    "emittedMethods": 1583,
-    "entered": 1045,
-    "enteredPublicDeclarations": 352
+    "id": "73ba8b37776f2a2e660dd8ad9767a0fb0d410cefc512a138412ada672e974bf4",
+    "slots": 1644,
+    "methods": 1603,
+    "bits": "v///////8/7/wf///////78e9f7////////n//////v//+d//////////+/f/////z////n///+3//bjH7f/EvzfuPj//////v/3/3X/4vf//vuf2/P//z/6pGfi//8/YBi+///uvwCnG20/AIAmwf//QwCwAP/7v5360P7v//EPAC4B///hQ9j//18A8DfOJ/ZfFvj//////5mN8wanj98Ajn///////791mcgH/7+fj8D7+P/fB3z8f0CA//99As5ZKwAAMAAAAAAAAPD///+//////f8/QC7/++//m++///n////mEY6/4+9D///w+Q9+Z//b/4+/jf/3J8Df/4Z/AH/xv/731z4P1/77r39cAE4AgvP/h0H8h4E/fP////8HfGP0A+Lv+8fvBwDwH7j///PelwRa//v9fz5gAPof40A4//2/b29vAJDfHWC+/9//v9gnQ2HQR8z///mO17nA9+OP//8/zvgf8P//P/6R/S+a/5v/PwPnb/4/53+/qX/+//tD2gL4DwAA8gAAAAAAIA8ACA==",
+    "siteDeclarations": 1644,
+    "reached": 1184,
+    "emittedMethods": 1603,
+    "entered": 1052,
+    "enteredPublicDeclarations": 359
   },
   "comparison": {
     "sources": {
@@ -3090,7 +3090,7 @@
             "far": 5000,
             "aspect": 1.33333337,
             "position": {
-              "x": 4.648196220397949,
+              "x": 4.648196697235107,
               "y": 7.121029853820801,
               "z": -8.000073432922363
             },
@@ -3180,7 +3180,7 @@
             "far": 5000,
             "aspect": 1.33333337,
             "position": {
-              "x": 3.727447986602783,
+              "x": 3.727447748184204,
               "y": 8.014023780822754,
               "z": -8.03095817565918
             },
@@ -5780,7 +5780,7 @@
           "height": 768,
           "min": 24,
           "max": 254,
-          "light": 18425.33333333333,
+          "light": 18425.66666666666,
           "opaque": 144
         }
       },
@@ -5825,7 +5825,7 @@
           "height": 768,
           "min": 23.666666666666668,
           "max": 254,
-          "light": 18517.666666666664,
+          "light": 18517.999999999996,
           "opaque": 144
         }
       },
@@ -5870,7 +5870,7 @@
           "height": 768,
           "min": 23.666666666666668,
           "max": 254,
-          "light": 18582.33333333333,
+          "light": 18582.66666666666,
           "opaque": 144
         }
       },

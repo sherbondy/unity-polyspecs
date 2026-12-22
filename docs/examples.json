@@ -11,5 +11,8 @@
     "ToneGenerator",
     "QueryTrial",
     "ContoursTrial",
-    "BoardTrial"
+    "BoardTrial",
+    "CompassTrial",
+    "LatticeTrial",
+    "HttpClientTrial"
 ]

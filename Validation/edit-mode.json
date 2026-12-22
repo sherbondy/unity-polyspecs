@@ -103,6 +103,22 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.EngineValueChecks.ConstrainedObjectMethodsEnterTheInstalledStructBody",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.EngineValueChecks.InterpolatedTemperatureFollowsTheInstalledEngine(False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.EngineValueChecks.InterpolatedTemperatureFollowsTheInstalledEngine(True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.EngineValueChecks.ReportsReadOnlyArgumentsAndMutableOutputsBySignature",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ExportChecks.AudioSampleStorageFollowsTheActualClipReceiver(\"ImportedRead\",True)",
       "result": "Passed"
     },
@@ -579,6 +595,14 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.HttpClientChecks.LinksTheManagedClientAndTransportWithAnOptionalInflater(\"Decode\",True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.HttpClientChecks.LinksTheManagedClientAndTransportWithAnOptionalInflater(\"Get\",False)",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.LiveMeshChecks.AnEditIsEmittedOncePerSharedMeshWithNoResyncForBoundsOrTopology",
       "result": "Passed"
     },
@@ -636,6 +660,14 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.MathematicsChecks.MathematicsHashesComeFromTheInstalledEngine",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.MathematicsChecks.RandomRangesRetainMutableStateWithoutMatrixSupport",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.MathematicsChecks.ReachesTheInstalledMatrixInverseAndStringBodies",
       "result": "Passed"
     },
     {

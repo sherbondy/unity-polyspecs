@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import {componentEvidence} from './component-evidence.mjs';
 
 const evidence=componentEvidence({
-    name:'Freight',id:'freight',test:'HttpBundles',checks:82,count:110,tolerance:0,
-    clientDir:'UnsafeLab',testsDir:'UnsafeChecks',
+    name:'Freight',id:'freight',label:'replay-freight',application:'freight',test:'HttpBundles',checks:82,count:110,tolerance:0,
+    clientDir:'UnsafeLab',testsDir:'UnsafeChecks',localBuild:true,
     assets:['Assemblies/UnsafeLab/PolySpecs.UnsafeLab.asmdef','Assemblies/UnsafeChecks/PolySpecs.UnsafeChecks.asmdef'],
     assetDirs:['UnsafeLab','UnsafeChecks'],
     validate(q,actual,proof){

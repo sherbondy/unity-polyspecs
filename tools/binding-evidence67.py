@@ -17,7 +17,7 @@ libraries = runpy.run_path(str(ROOT / 'tools/library-declarations67.py'))
 audit = libraries['audit']
 check, read, digest = (audit[k] for k in ('check', 'read', 'digest'))
 SAMPLE = ('basin', 'conversion', 'hingeframes', 'protocol', 'scorecard',
-          'replay-forms', 'replay-ownership', 'replay-surface', 'transport-http-adapter',
+          'replay-forms', 'replay-freight', 'replay-ownership', 'replay-surface', 'transport-http-adapter',
           'transport-http-direct', 'transport-localfiles', 'transport-requests', 'transport-transfer')
 PLAYGROUND = ('badge', 'cargo', 'composition', 'entity', 'keylayout', 'ui-choices', 'ui-keycaps',
               'ui-selection', 'cockpit', 'compositebindings', 'controlpaths', 'interactionqueue', 'lettercase',
@@ -63,6 +63,8 @@ PHYSICS_GAMES = {
 }
 for profile, _, _ in PHYSICS_GAMES.values():
     CLIENTS[profile] = tuple(k for k, (lab, _, _) in PHYSICS_GAMES.items() if profile == lab)
+CLIENTS['Courier'] = ('lattice', 'compass', 'httpclient')
+CLIENTS['Flock'] = ('flock',)
 PROBES = tuple(name for labels in CLIENTS.values() for name in labels)
 check(len(PROBES) == len(set(PROBES)), 'Duplicate simulator client')
 PROFILES = {name: profile for profile, labels in CLIENTS.items() for name in labels}
@@ -74,6 +76,21 @@ def source_project(name):
 
 def identifier(name):
     return name.removeprefix('ui-').removeprefix('transport-').removeprefix('replay-').removeprefix('xr-')
+
+
+def inventory_script(lab):
+    """Emit a batch-only reader for one isolated Unity 6.7 project."""
+    check(lab in CLIENTS and re.fullmatch(r'[A-Za-z0-9]+', lab), 'Unknown player profile')
+    source = (ROOT / 'Validation/Editor/ApiInventory.cs').read_text()
+    guard = 'if (!Application.isBatchMode || Application.isPlaying || '
+    reader = '"../../Validation/Metadata/ApiReader.cs"'
+    lines = source.splitlines(keepends=True)
+    line, = (s for s in lines if s.startswith(guard))
+    check(source.count(reader) == 1 and line.rstrip().endswith('))'), 'Check inventory template')
+    # Narrow the old lab allowlist to this exact project. Unity67 lives one
+    # directory below the original validation projects in .work.
+    return source.replace(line, guard + f'lab != "{lab}")\n').replace(
+        reader, '"../../../Validation/Metadata/ApiReader.cs"')
 
 
 def provenance():
@@ -115,6 +132,9 @@ def report_for_input(testing, name):
         check(build.parent.parent == folder and re.fullmatch(suite + r'-[a-f0-9]{32}', build.parent.name)
               and build.name == name, 'Unexpected game comparison ' + name)
         expected = build.parent
+    if name in CLIENTS['Courier'] + CLIENTS['Flock']:
+        prefix = 'Courier' if name == 'httpclient' else name.capitalize()
+        check(re.fullmatch(prefix + r'-[a-f0-9]{32}', build.name), 'Unexpected player sample ' + name)
     if name == 'carousel':
         check(re.fullmatch(r'Carousel-[a-f0-9]{32}', build.name), 'Unexpected UI demo')
     if name in PHYSICS_GAMES:
@@ -417,8 +437,14 @@ def verify(data, engine=None):
 
 if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument('--record', nargs=2, type=Path, metavar=('LIBRARIES', 'UNITY67'))
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--record', nargs=2, type=Path, metavar=('LIBRARIES', 'UNITY67'))
+    mode.add_argument('--inventory', choices=sorted(CLIENTS), metavar='LAB',
+                      help='print the Unity script that inventories one player profile')
     args = parser.parse_args()
+    if args.inventory:
+        print(inventory_script(args.inventory), end='')
+        raise SystemExit
     engine = {} if args.record else read(ENGINE)
     data = collect(*(folder.resolve() for folder in args.record), engine=engine) if args.record else read(OUTPUT)
     verify(data, engine)

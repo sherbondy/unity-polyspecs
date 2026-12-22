@@ -70,6 +70,7 @@ function polyWebHandlers(S,codec){
         if(h.transfer&&h.native?.block?.live)S.buffers.dispose(h.native);
         releaseView(h);
         h.m_Payload=h.native=h.bytes=h.text=h.preallocated=null;
+        if(h.pipe)h.waitHeaders=h.parts=null;
     }
     function begin(h){
         if(h?.kind===fileType){

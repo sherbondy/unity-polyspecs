@@ -189,6 +189,39 @@ namespace PolySpecs.Editor
                 report.Warn("PS441","RenderSettings","The game screen uses the baked environment. Changing its material properties or sun at runtime does not rebake the sky or trace indirect light.");
         }
 
+        // Sample the installed Player's color model over the entire public
+        // Kelvin range, independently of the scene's lighting setup. Refine
+        // high-curvature sections including the transition to neutral white.
+        internal static JArray ColorTemperatureSamples(bool lightingOnly=false)
+        {
+            var samples=new JArray();
+            float end=lightingOnly?20000:40000;
+            float tolerance=lightingOnly?0.0005f:2e-6f;
+            float maxStep=lightingOnly?500:128;
+            void Append(float k,Color c)=>samples.Add(new JArray(k,c.r,c.g,c.b,c.a));
+            void Split(float lo,Color a,float hi,Color b)
+            {
+                float mid=lo+(hi-lo)*.5f;
+                if(mid<=lo||mid>=hi){
+                    Append(hi,b);
+                    return;
+                }
+                var value=Mathf.CorrelatedColorTemperatureToRGB(mid);
+                var error=Color.LerpUnclamped(a,b,.5f)-value;
+                if(hi-lo<=maxStep&&Mathf.Abs(error.r)<tolerance&&Mathf.Abs(error.g)<tolerance&&
+                    Mathf.Abs(error.b)<tolerance&&Mathf.Abs(error.a)<tolerance){
+                    Append(hi,b);
+                    return;
+                }
+                Split(lo,a,mid,value);
+                Split(mid,value,hi,b);
+            }
+            var warm=Mathf.CorrelatedColorTemperatureToRGB(1000);
+            Append(1000,warm);
+            Split(1000,warm,end,Mathf.CorrelatedColorTemperatureToRGB(end));
+            return samples;
+        }
+
         void ForwardLighting(JArray nodes)
         {
             if(data["fog"]!=null||RenderSettings.fog||scripts.UsesFog||live){
@@ -213,24 +246,10 @@ namespace PolySpecs.Editor
             }
             if(GraphicsSettings.lightsUseColorTemperature&&(live||lights.Any(n=>(bool?)n["light"]["useTemperature"]==true)||
                 program.Contains("ColorTemperature")||program.Contains("colorTemperature"))){
-                // Adaptively sample the Editor's color-temperature curve so
-                // runtime changes do not need an engine-specific color model.
-                var table=new JArray();
-                void Include(int at,Color rgb)=>table.Add(new JArray(at,rgb.r,rgb.g,rgb.b));
-                void Interval(int lo,Color a,int hi,Color b)
-                {
-                    int t=(lo+hi)/2;
-                    if(t<=lo)return;
-                    var mid=Mathf.CorrelatedColorTemperatureToRGB(t);
-                    if(hi-lo<500&&(mid-Color.Lerp(a,b,(t-lo)/(float)(hi-lo))).maxColorComponent<.0005f&&
-                        (Color.Lerp(a,b,(t-lo)/(float)(hi-lo))-mid).maxColorComponent<.0005f)return;
-                    Interval(lo,a,t,mid);
-                    Include(t,mid);
-                    Interval(t,mid,hi,b);
-                }
-                var warm=Mathf.CorrelatedColorTemperatureToRGB(1000);
-                var cool=Mathf.CorrelatedColorTemperatureToRGB(20000);
-                Include(1000,warm);Interval(1000,warm,20000,cool);Include(20000,cool);
+                // Share a single table with Mathf. Projects using just
+                // Light.colorTemperature only pay for its smaller range.
+                var table=data["colorTemperatures"] as JArray??ColorTemperatureSamples(true);
+                data.Remove("colorTemperatures");
                 data["forward"]["temperatures"]=table;
             }
             if(lights.Length>count)

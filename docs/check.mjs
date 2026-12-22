@@ -16,6 +16,7 @@ import {editorOf} from '../tools/unity-version.mjs';
 import {checkSummary} from '../tools/release-summary.mjs';
 import {clothFrames} from '../tools/cloth-traces.mjs';
 import {verifyHingeFrames} from '../tools/hinge-frames.mjs';
+import {numericFiles} from './numeric-files.mjs';
 import {checkManual} from './check-manual.mjs';
 import {recordings} from './recordings.mjs';
 import {verifyFlight} from '../tools/particle-trails.mjs';
@@ -32,6 +33,16 @@ const base='docs/dist',routes=new Map(),links=[],files=new Set(),host='https://p
 let screenshots=0,htmlCount=0,siteBytes=0;
 const get=p=>readFileSync(join(base,p),'utf8');
 const json=p=>JSON.parse(get(p));
+// Rebuild the signed numerical comparisons to verify every published chunk.
+// An arbitrary .bin file cannot bypass the public output checks.
+const valueChunks=new Map();
+const valueCatalog=numericFiles((name,bytes)=>{
+    assert(!valueChunks.has(name),name);
+    if(name.endsWith('.bin'))valueChunks.set(name,bytes);
+    else assert.equal(get(name),bytes,name);
+});
+assert.equal(valueCatalog.lattice.length,9311);
+assert.equal(valueCatalog.compass.length,1060);
 function enumerate(relative=''){
     for(const item of readdirSync(join(base,relative),{withFileTypes:true})){
         assert(!item.name.startsWith('.'),item.name);
@@ -41,6 +52,13 @@ function enumerate(relative=''){
         if(/^reports\/cloth\/sheet-[0-5]\.bin$/.test(name)){
             assert.equal(statSync(join(base,name)).size,110*143*18);
             siteBytes+=110*143*18;
+            continue;
+        }
+        if(valueChunks.has(name)){
+            const bytes=readFileSync(join(base,name));
+            assert(bytes.equals(valueChunks.get(name)),'Check '+name);
+            valueChunks.delete(name);
+            siteBytes+=bytes.length;
             continue;
         }
         assert(/\.(woff2|js|svg|html|txt|css|json|zip|tgz|png|jpg)$/.test(name),'unexpected file '+name);
@@ -69,6 +87,7 @@ function enumerate(relative=''){
     }
 }
 enumerate();
+assert.equal(valueChunks.size,0,'Missing numerical results');
 const recordedCloth=clothFrames(JSON.parse(readFileSync('Validation/simulator/cloth-50.json')));
 assert.equal(recordedCloth.length,6);
 for(const [index,raw] of recordedCloth.entries()){
@@ -277,7 +296,8 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/physics-core-2d/#compare-pinball" aria-label="Compare Pinball in Unity and Lens Studio"'));
+    assert(get('/index.html').includes('href="/numerics/#follow-the-flock" aria-label="Compare the flock in Unity and Lens Studio"'));
+    assert(routes.get('/numerics/').has('follow-the-flock')&&routes.get('/physics-core-2d/').has('compare-pinball'));
     const pane=get('/projects/index.html');
     assert(pane.includes('data-run-lab=')&&pane.includes('data-run-plot'));
     assert(pane.includes('data-run-tab="3" aria-pressed="true">Match 3</button>'));

@@ -99,6 +99,8 @@ To spawn a prefab or read bundled files, [load local assets](Manual/LocalAssets.
 
 [Look up an engine method](https://polyspecs.dev/engine/). Search by module, type or overload. Follow the link to the Unity 6.7 documentation or open a signed replay that reached the method. See [how to interpret coverage](Manual/Benchmark.md#api-coverage) before relying on a particular call.
 
+[Compare a vector calculation](Manual/Numerics.md#read-a-result) from Unity and a signed Lens, then [replay a flock](https://polyspecs.dev/numerics/#follow-the-flock) to see where the paths diverge. For networked games, [configure HttpClient](Manual/Requests.md#use-httpclient) and declare the origins your library can reach.
+
 [Compare Unity’s tilemap games and design patterns](Manual/Projects.md#compare-a-game-input). Follow a moving ball through a changing map and try undo, redo and reset. The [recordings](https://polyspecs.dev/projects/#compare-a-game-input) pair the same inputs in Unity and Lens Studio.
 
 For a short check with an existing game, [try Gem Hunter Match](Manual/Projects.md#gem-hunter-match). Compare the board, remaining moves and goal counters before and after a swipe. The [Arcade projects](Manual/Arcade.md) include their own assets and are ready to open in Unity.

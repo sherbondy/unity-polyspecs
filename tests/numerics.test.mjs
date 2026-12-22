@@ -41,7 +41,8 @@ test('C# row-vector multiplication and column-vector multiplication use differen
     s.write(c,s.v(0,0,12));
     assert.equal(m.c1.z,12);
     assert.equal(matrix.c1.z,6);
-    assert.throws(()=>s.numerics.call('float3x2','get_Item',m,[2],'float3','Int32'),/outside/);
+    assert.throws(()=>s.numerics.call('float3x2','get_Item',m,[2],'float3','Int32'),e=>
+        e.$type==='System.ArgumentException'&&e.message==='index must be between[0...1]');
 });
 
 test('Every valid swizzle is a value copy and simultaneous writes preserve the original lanes',()=>{

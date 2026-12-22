@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.geometry",
-  "packageSha256": "cb46e79e861b86c60b84a9986bf7af24b44457d5b9224e94d58f24355f79a019",
-  "scriptSha256": "86a35731900f8e4009a73919d2f9f7c12b532bfbc33eec296fd8d7f4c99ec3a9",
-  "packageBytes": 1278251,
+  "packageSha256": "3154c69deb57ffccd767a99dd7365d7873669cbcf11ccd81e65b0f34db095612",
+  "scriptSha256": "d80855279b1d1265709fc28cdeb077297cdfa51a8f2d378594d6f9700c9d4c02",
+  "packageBytes": 1280352,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -14,28 +14,28 @@
   "nativeBytes": 25064,
   "objects": 3,
   "scripts": 1,
-  "methods": 9,
+  "methods": 10,
   "diagnostics": [
     "PS452"
   ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "geometry ready | 3 objects | 1 meshes | 9 methods | NDK",
+    "geometry ready | 3 objects | 1 meshes | 10 methods | NDK",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 3 objects",
     "Geometry | 296 checks, 3189 measurements PASS"
   ],
   "usage": {
-    "id": "95792dc7ac9c6ec225df48a230180003c3add6461f59c4086015b73e0a78644d",
-    "slots": 133,
-    "methods": 9,
-    "bits": "//v/////////////H/////8/",
-    "siteDeclarations": 133,
-    "reached": 129,
-    "emittedMethods": 9,
-    "entered": 9,
-    "enteredPublicDeclarations": 1
+    "id": "9840daf5d958cd13abddfd03249872ea9998b04e4436805949153449149f7754",
+    "slots": 136,
+    "methods": 10,
+    "bits": "//n/////////////P/7/////Aw==",
+    "siteDeclarations": 136,
+    "reached": 131,
+    "emittedMethods": 10,
+    "entered": 10,
+    "enteredPublicDeclarations": 2
   },
   "comparison": {
     "sources": {

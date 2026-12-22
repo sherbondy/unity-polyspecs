@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "1da28c387898a95cf7e5f75cc19219f02fab8e38c03ad8c609b4606b515c33bd",
+  "sourcesSha256": "1a15dee26ac24023af359402f9760ea1d7afba3cad546e0cfa6b1e0cc808388d",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 12725,
-      "matchingNameUnused": 10764
+      "matchingName": 12762,
+      "matchingNameUnused": 10801
     },
     "Unity packages": {
       "methods": 35861,
@@ -1663,8 +1663,8 @@
       "observedSceneFields": 2,
       "observedMatchedPlayerFields": 2,
       "observedCombinedFields": 57,
-      "matchingName": 4265,
-      "matchingNameUnused": 2814
+      "matchingName": 4270,
+      "matchingNameUnused": 2819
     },
     "UniTask": {
       "methods": 1835,
@@ -8945,6 +8945,11 @@
           0,
           0
         ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
         "IntersectRay": [
           2,
           0,
@@ -8962,6 +8967,11 @@
         ],
         "SqrDistance": [
           1,
+          0,
+          0
+        ],
+        "ToString": [
+          3,
           0,
           0
         ],
@@ -9228,6 +9238,11 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "GetEnumerator": [
           1,
           0,
@@ -13498,6 +13513,11 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "ToHtmlStringRGB": [
           1,
           0,
@@ -31033,6 +31053,11 @@
           1,
           0
         ],
+        "CorrelatedColorTemperatureToRGB": [
+          1,
+          0,
+          0
+        ],
         "Cos": [
           1,
           1,
@@ -31247,6 +31272,11 @@
           1,
           1
         ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
         "GetPosition": [
           1,
           0,
@@ -31326,6 +31356,11 @@
           1,
           1,
           1
+        ],
+        "ToString": [
+          3,
+          0,
+          0
         ],
         "TransformPlane": [
           1,
@@ -39631,6 +39666,11 @@
           0,
           0
         ],
+        "ToString": [
+          3,
+          0,
+          0
+        ],
         "Translate": [
           2,
           0,
@@ -41832,6 +41872,11 @@
           1,
           1
         ],
+        "AxisAngle": [
+          1,
+          0,
+          0
+        ],
         "Dot": [
           1,
           0,
@@ -41846,6 +41891,16 @@
           2,
           2,
           2
+        ],
+        "EulerAngles": [
+          2,
+          0,
+          0
+        ],
+        "EulerRotation": [
+          2,
+          0,
+          0
         ],
         "FromToRotation": [
           1,
@@ -41892,6 +41947,21 @@
           0,
           0
         ],
+        "SetAxisAngle": [
+          1,
+          0,
+          0
+        ],
+        "SetEulerAngles": [
+          2,
+          0,
+          0
+        ],
+        "SetEulerRotation": [
+          2,
+          0,
+          0
+        ],
         "SetFromToRotation": [
           1,
           0,
@@ -41916,6 +41986,21 @@
           1,
           1,
           1
+        ],
+        "ToAxisAngle": [
+          1,
+          0,
+          0
+        ],
+        "ToEuler": [
+          1,
+          0,
+          0
+        ],
+        "ToEulerAngles": [
+          2,
+          0,
+          0
         ],
         "ToString": [
           3,
@@ -42453,6 +42538,11 @@
           0,
           0
         ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
         "MinMaxRect": [
           1,
           0,
@@ -42478,6 +42568,16 @@
           0,
           0
         ],
+        "ToString": [
+          3,
+          0,
+          0
+        ],
+        "get_bottom": [
+          1,
+          0,
+          0
+        ],
         "get_center": [
           1,
           0,
@@ -42487,6 +42587,11 @@
           1,
           1,
           1
+        ],
+        "get_left": [
+          1,
+          0,
+          0
         ],
         "get_max": [
           1,
@@ -42503,10 +42608,20 @@
           0,
           0
         ],
+        "get_right": [
+          1,
+          0,
+          0
+        ],
         "get_size": [
           1,
           1,
           1
+        ],
+        "get_top": [
+          1,
+          0,
+          0
         ],
         "get_width": [
           1,
@@ -42826,6 +42941,11 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "GetEnumerator": [
           1,
           0,
@@ -64326,6 +64446,11 @@
           1,
           1
         ],
+        "IsNormalized": [
+          2,
+          0,
+          0
+        ],
         "IsNullOrEmpty": [
           1,
           1,
@@ -64350,6 +64475,11 @@
           3,
           2,
           1
+        ],
+        "Normalize": [
+          2,
+          0,
+          0
         ],
         "PadLeft": [
           2,
@@ -68273,6 +68403,11 @@
           0
         ],
         "EscapeUriString": [
+          1,
+          0,
+          0
+        ],
+        "GetComponents": [
           1,
           0,
           0

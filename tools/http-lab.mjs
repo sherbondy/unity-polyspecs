@@ -2,7 +2,7 @@
 // is no URL forwarding, disk-backed content, login or real personal data.
 import {createServer} from 'node:http';
 import {pathToFileURL} from 'node:url';
-import {deflateSync} from 'node:zlib';
+import {deflateSync,deflateRawSync,gzipSync} from 'node:zlib';
 import {createPolySpecsEndpoint,endpointPath} from '../Playground/Packages/com.polyspecs.bridge/Tools~/http-adapter.mjs';
 
 function png(){
@@ -51,7 +51,26 @@ export async function startHttpLab({trace=()=>{},payloads=new Map(),ports=[0,0]}
                 'X-Lab-Type':type||'none','X-Lab-Route':path+url.search,'Content-Type':type||'text/plain; charset=utf-8'};
             let data=body.length?body:Buffer.from('café / 雪'),status=200;
             let tail;
-            if(path==='/trailers/redirect'){
+            if(path.startsWith('/encoded/')){
+                const kind=path.slice(9);
+                const raw=Buffer.from('ledger / 雪 / 175');
+                headers['X-Lab-Accept']=key('accept-encoding')||'none';
+                headers['Content-Encoding']=kind==='raw'?'deflate':kind==='stack'?'deflate, gzip':kind==='unknown'?'custom':kind==='zlib'?'deflate':'gzip';
+                switch(kind){
+                    case 'zlib':data=deflateSync(raw);break;
+                    case 'raw':data=deflateRawSync(raw);break;
+                    // Different zlib versions emit different valid inner streams.
+                    // Pin a raw DEFLATE stream so clients can check every byte that
+                    // remains after decoding only the outer content coding.
+                    case 'stack':data=gzipSync(Buffer.from('y0lNSU8tUtBXeDl7lYK+gqG5KQA=','base64'));break;
+                    case 'unknown':data=raw;break;
+                    case 'bad':data=gzipSync(raw).subarray(0,10);break;
+                    case 'long':data=gzipSync(Buffer.alloc(98304,0x42));break;
+                    case 'gzip':data=Buffer.from('H4sIAAAAAAAAE8tJTUlPLVLQV3g5e5WCvoKhuSkAhC9FvxIAAAA=','base64');break;
+                    default:return new Response('unknown encoding fixture',{status:404});
+                }
+                headers['Content-Length']=String(data.length);
+            }else if(path==='/trailers/redirect'){
                 status=307;headers.Location='./final';tail={'X-Stale':'redirect'};
             }else if(path==='/trailers/empty'){
                 headers['X-Line']='before';
@@ -81,9 +100,10 @@ export async function startHttpLab({trace=()=>{},payloads=new Map(),ports=[0,0]}
             else if(path==='/session')headers['Set-Cookie']='sample=green; Max-Age=300; Path=/; HttpOnly';
             else if(path==='/session/end')headers['Set-Cookie']='sample=green; Max-Age=0; Path=/';
             else if(path==='/slow')await new Promise(resolve=>setTimeout(resolve,1600));
-            else if(/^\/redirect\/(301|302|303|307|308)$/.test(path)){
+            else if(/^\/redirect\/(300|301|302|303|307|308)$/.test(path)){
                 status=Number(path.slice(-3));headers.Location='../echo?arrived='+status;
-            }else if(path==='/hop'){status=307;headers.Location='/redirect/308'}
+            }else if(path==='/with-fragment'){status=302;headers.Location='/echo#second'}
+            else if(path==='/hop'){status=307;headers.Location='/redirect/308'}
             else if(path==='/loop'){status=302;headers.Location='/loop'}
             else if(path==='/cross'){status=302;headers.Location=origins[1]+'/echo'}
             else if(path==='/missing'){status=404;data=Buffer.from('missing')}

@@ -13,6 +13,133 @@ namespace PolySpecs.Editor
         // The public URL, form and multipart encoders ship as ordinary IL.
         // Retain their installed implementations, including static tables,
         // custom section getters, validation order and encoding fallbacks.
+        // Preserve the installed managed request pipeline, including custom
+        // handlers and continuation state. Socket I/O lives in the Lens host.
+        static bool HttpBody(Type t)
+        {
+            if(t.Namespace=="UnityEngine.Networking"&&ModuleName(t.Assembly)=="UnityEngine.UnityWebRequestModule"){
+                while(t.IsNested)t=t.DeclaringType;
+                return t.Name is "UnityHttpMessageHandler" or "IUnityHttpMessageHandler" or "IUnityHttpMessageHandlerFactory";
+            }
+            if(t.Assembly==typeof(object).Assembly&&t.FullName is "SR" or "System.Threading.SpinWait" or "System.Threading.PlatformHelper" or "Internal.Runtime.Augments.RuntimeThread")return true;
+            if(t.Namespace=="System.Collections"&&t.Assembly==typeof(object).Assembly){
+                var owner=t;
+                while(owner.IsNested)owner=owner.DeclaringType;
+                if(owner.Name is "Hashtable" or "ArrayList" or "HashHelpers")return true;
+            }
+            if(t.Name=="<PrivateImplementationDetails>"&&ModuleName(t.Assembly)=="System.Net.Http")return true;
+            if(t.Namespace!=null&&t.Namespace.StartsWith("System.Net",StringComparison.Ordinal)){
+                if(ModuleName(t.Assembly)=="System.Net.Http")return true;
+                if(t.Assembly==typeof(Uri).Assembly&&t.Namespace=="System.Net"){
+                    var owner=t;
+                    while(owner.IsNested)owner=owner.DeclaringType;
+                    if(owner.Name.StartsWith("Cookie",StringComparison.Ordinal)||owner.Name is "PathList" or "HeaderVariantInfo" or "Comparer" or "ValidationHelper")return true;
+                }
+                if(t.Assembly==typeof(Uri).Assembly&&t.FullName is
+                    "System.Net.HttpVersion" or "System.Net.HttpStatusDescription" or "System.Net.Http.DelegatingStream" or
+                    "System.Net.Mail.MailAddressParser" or "System.Net.Mail.MailAddress" or
+                    "System.Net.Mail.WhitespaceReader" or "System.Net.Mime.MailBnfHelper" or
+                    "System.Net.Mail.DotAtomReader" or "System.Net.Mail.DomainLiteralReader" or
+                    "System.Net.Mail.QuotedStringFormatReader" or "System.Net.Mail.QuotedPairReader" or
+                    "System.Net.Mime.EncodedStreamFactory")return true;
+            }
+            return t==typeof(Version)||t.Assembly==typeof(Uri).Assembly&&t.FullName=="System.StringExtensions"||
+                t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(System.Collections.ObjectModel.Collection<>);
+        }
+
+        internal bool UsesHttpClient {get;private set;}
+        internal bool UsesHttpInflate {get;private set;}
+        static bool TransportMethod(MethodBase m)=>m.Name!=".cctor"&&m.DeclaringType?.Namespace=="System.Net.Http"&&
+            m.DeclaringType.Name is ("HttpClientHandler" or "SocketsHttpHandler")&&
+            ModuleName(m.DeclaringType.Assembly)=="System.Net.Http";
+
+        // Only the OS transport is replaced. Keep HttpClient, message
+        // content, headers, delegating handlers and the Unity handler in IL.
+        string TransportBody(MethodBase m)
+        {
+            if(!TransportMethod(m))return null;
+            var name=m.Name;
+            UsesHttpClient=UsesWeb=true;
+            var unity=typeof(UnityWebRequest).Assembly.GetType("UnityEngine.Networking.UnityHttpMessageHandler");
+            if(unity==null)
+                throw new NotSupportedException("System.Net.Http needs Unity's managed UnityHttpMessageHandler. Use Unity 6.7.");
+            var call="R.requests.http.";
+            var head="function(R,a){R.step();return ";
+            if(m.IsConstructor&&!m.IsStatic&&m.GetParameters().Length==0){
+                var alloc=TranslateCall(unity.GetConstructor(Type.EmptyTypes),true,"null",Array.Empty<string>());
+                var cookies=typeof(System.Net.CookieContainer);
+                var jar=TranslateCall(cookies.GetConstructor(Type.EmptyTypes),true,"null",Array.Empty<string>());
+                var send=Id(cookies.GetMethod("GetCookieHeader",new[]{typeof(Uri)}));
+                var receive=Id(cookies.GetMethod("SetCookies",new[]{typeof(Uri),typeof(string)}));
+                // Bind each message to its headers, so redirects update
+                // the correct request even when other sends are awaiting.
+                var message=m.DeclaringType.Assembly.GetType("System.Net.Http.HttpRequestMessage",true);
+                var headers=message.GetProperty("Headers");
+                var method=message.GetProperty("Method");
+                var slots=new[]{headers.GetMethod,message.GetProperty("RequestUri").SetMethod,
+                    method.SetMethod,method.PropertyType.GetProperty("Get").GetMethod,
+                    message.GetProperty("Content").SetMethod,
+                    headers.PropertyType.GetMethod("Remove",new[]{typeof(string)})};
+                return head+call+"init(a[0],"+alloc+",()=>"+jar+","+send+","+receive+",["+
+                    string.Join(",",slots.Select(s=>Id(s)))+"]);}";
+            }
+            if(name=="SendAsync"||name=="Dispose"){
+                var body=unity.GetMethod(name,Instance,null,m.GetParameters().Select(p=>p.ParameterType).ToArray(),null);
+                if(body!=null&&body.DeclaringType==unity)
+                    return head+call+(name=="SendAsync"?"send":"dispose")+"(a,"+Id(body)+");}";
+            }
+            if(name=="get_Properties"){
+                var create=TranslateCall(typeof(Dictionary<string,object>).GetConstructor(Type.EmptyTypes),true,"null",Array.Empty<string>());
+                return head+"(a[0].$http.properties??="+create+");}";
+            }
+            if(name.StartsWith("get_",StringComparison.Ordinal)||name.StartsWith("set_",StringComparison.Ordinal)){
+                string key=name.Substring(4);
+                if(name=="set_AutomaticDecompression")UsesHttpInflate=true;
+                if(key is "AllowAutoRedirect" or "MaxAutomaticRedirections" or "UseCookies" or "CookieContainer" or
+                    "SupportsRedirectConfiguration" or "SupportsProxy" or "SupportsAutomaticDecompression" or
+                    "UseProxy" or "UseDefaultCredentials" or "PreAuthenticate" or "MaxConnectionsPerServer" or
+                    "MaxResponseHeadersLength" or "MaxRequestContentBufferSize" or "AutomaticDecompression" or
+                    "Proxy" or "DefaultProxyCredentials" or "Credentials" or "ClientCertificateOptions")
+                    return head+call+"property("+Quote(key)+",a);}";
+            }
+            throw new NotSupportedException("Lens Studio owns the HTTPS connection. No socket, client certificate, pooling or custom TLS policy is available for "+m.Name+".");
+        }
+
+        string HttpCall(MethodBase m,string self,string[] args)
+        {
+            var t=m.DeclaringType;
+            var name=m.Name;
+            if(t.FullName=="UnityEngine.Networking.UnityHttpMessageHandler"&&t.Assembly==typeof(UnityWebRequest).Assembly){
+                UsesHttpClient=UsesWeb=true;
+                if(name=="SetWebRequestHeaders"&&!m.IsStatic&&args.Length==2)
+                    return "(R.requests.http.configure("+self+","+args[0]+","+args[1]+"),R.run("+Id(m)+",["+self+","+string.Join(",",args)+"]))";
+            }
+            if(t.FullName=="System.Net.NetworkInformation.IPGlobalProperties"&&t.Assembly==typeof(Uri).Assembly){
+                // Lens scripts have no host DNS search suffix.
+                if(name=="InternalGetIPGlobalProperties")return "(R.networkProperties??={$type:'System.Net.NetworkInformation.IPGlobalProperties'})";
+                if(name=="get_DomainName")return Quote("");
+            }
+            if(t.Assembly==typeof(object).Assembly&&t.FullName=="Internal.Runtime.Augments.RuntimeThread"){
+                if(name=="Yield")return "0";
+                if(name=="SpinWait")return "(R.step("+args[0]+"),1)";
+                if(name=="Sleep")return "("+args[0]+"===0?0:(()=>{throw R.exception('A Lens cannot block its script thread','System.PlatformNotSupportedException')})())";
+            }
+            if(t==typeof(Exception)&&name=="get_HResult")return "(R.get("+self+").HResult|0)";
+            if(t==typeof(Exception)&&name=="set_HResult")return "(R.get("+self+").HResult="+args[0]+")";
+            if(t.Assembly!=typeof(UnityWebRequest).Assembly)return null;
+            if(t.FullName=="UnityEngine.Networking.IUnityHttpMessageHandlerFactory"){
+                // The engine leaves its optional native handler factory null
+                // on this host. Preserve the guarded dispatcher and null checks.
+                testedContracts.Add(t);
+            }
+            if(t==typeof(UnityWebRequest)&&name is "set_profilerSource" or "get_responseVersionString")
+                return "R.requests.boundary("+Quote(name)+","+self+",["+string.Join(",",args)+"])";
+            if(t.Name is "DownloadHandlerStream" or "UploadHandlerStream"){
+                UsesHttpClient=UsesSpans=UsesBuffers=UsesWeb=true;
+                return "R.requests.http.pipe("+Quote(TypeKey(t))+","+Quote(name)+","+self+",["+string.Join(",",args)+"])";
+            }
+            return null;
+        }
         static bool WebRecord(Type t)=>t==typeof(UnityEngine.WWWForm)||
             t==typeof(MultipartFormDataSection)||t==typeof(MultipartFormFileSection)||
             t.Assembly==typeof(UnityWebRequest).Assembly&&
@@ -27,7 +154,7 @@ namespace PolySpecs.Editor
                 "Get" or "Delete" or "Head" or "Put" or "Post" or "PostWwwForm" or
                 "SetupPost" or "SetupPostWwwForm" or "GenerateBoundary" or "SerializeSimpleForm" or
                 "SerializeFormSections" or "EscapeURL" or "UnEscapeURL" or "SetRequestHeader" or
-                "GetResponseHeaders" or "GetResponseTrailers" or "get_httpForcedVersion" or "set_httpForcedVersion" or
+                "GetResponseHeaders" or "GetResponseTrailers" or "get_responseVersion" or "get_httpForcedVersion" or "set_httpForcedVersion" or
                 "get_isDone" or "get_isNetworkError" or "get_isHttpError" or "get_isError" or
                 "get_method" or "set_method" or "InternalSetMethod" or "InternalSetCustomMethod" or
                 "get_url" or "set_url" or "get_uri" or "set_uri" or "InternalSetUrl" or
@@ -180,6 +307,8 @@ namespace PolySpecs.Editor
                 if (options.webResponseBytes > 0) data["webResponseBytes"] = options.webResponseBytes;
                 if (options.allowInsecureWeb) data["allowInsecureWeb"] = true;
             }
+            if(scripts.UsesHttpClient)data["httpClient"]=true;
+            if(scripts.UsesHttpInflate)data["httpInflate"]=true;
             data["webOrigins"] = new JArray(origins);
         }
     }

@@ -838,7 +838,8 @@ namespace PolySpecs.Editor
             if(scene?.data["bundles"]!=null)js.AppendLine(Source("unityArchive.js"));
             if(scene?.data["hashes"]!=null)js.AppendLine(Source("hashes.js"));
             if(scene?.data["fileStreams"]!=null)js.AppendLine(Source("fileStreams.js"));
-            if(scene?.data["compression"]!=null)js.AppendLine(Source("compressionCore.js")).AppendLine(Source("compression.js"));
+            if(scene?.data["compression"]!=null||scene?.data["httpInflate"]!=null)js.AppendLine(Source("compressionCore.js"));
+            if(scene?.data["compression"]!=null)js.AppendLine(Source("compression.js"));
             if(scene?.data["textConversion"]!=null)js.AppendLine(Source("textConversion.js"));
             if(scene?.data["managedResources"]!=null)js.AppendLine(Source("managedResources.js"));
             if(scene?.data["memoryViews"]!=null)js.AppendLine(Source("memoryViews.js"));
@@ -887,6 +888,7 @@ namespace PolySpecs.Editor
                 js.AppendLine(Source("webValues.js"));
                 js.AppendLine(Source("webForms.js"));
                 js.AppendLine(Source("webHandlers.js"));
+                if(scene?.data["httpClient"]!=null)js.AppendLine(Source("httpTransport.js"));
                 js.AppendLine(Source("requests.js"));
                 if(origins.Count>0)js.AppendLine(Source("lensRead.js"));
                 if(scene.data["webDecoders"]!=null)js.AppendLine(Source("webAssets.js"));
@@ -1087,7 +1089,7 @@ namespace PolySpecs.Editor
             }
             bool bakeNav=scene?.data["navMesh"]?["builder"]!=null;
             bool faces=scene?.data["fontEngine"]?["native"]!=null;
-            if(scene?.data["compression"]!=null)IncludeNotice("pako","Deflate and gzip");
+            if(scene?.data["compression"]!=null||scene?.data["httpInflate"]!=null)IncludeNotice("pako","Deflate and gzip");
             if(scene?.data["imageNative"]!=null)IncludeNotice("images","Image codecs");
             if(scene?.data["archive"]!=null){
                 IncludeNotice("lz4","LZ4");

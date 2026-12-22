@@ -729,9 +729,10 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function divide(x,y,unsigned,remainder){
         x=unsigned?x>>>0:x|0;y=unsigned?y>>>0:y|0;
-        if(y===0)throw exception('Division by zero','System.DivideByZeroException');
-        if(!remainder&&x===-2147483648&&y===-1)throw exception('Integer overflow','System.OverflowException');
-        return remainder?(x%y)|0:unsigned?(x/y)>>>0:(x/y)|0;
+        if(y===0)throw exception('Attempted to divide by zero.','System.DivideByZeroException');
+        if(x===-2147483648&&y===-1)throw exception('Arithmetic operation resulted in an overflow.','System.OverflowException');
+        if(remainder)return unsigned?(x%y)>>>0:(x%y)|0;
+        return unsigned?(x/y)>>>0:(x/y)|0;
     }
     function initializeArray(dst,values){
         if(!Array.isArray(values)||dst.length!==values.length)throw Error('Array initializer size');
@@ -820,7 +821,7 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         return key;
     }
-    Object.assign(S,{exception,catchable,catches,enumName,step,run,method,matches,make,zero,truth,divide,checked32,initializeArray,get,set,ref,write,field,member,structField,own,array,at,element,put,as,val:copy,call:polyBindings(M,S)});
+    Object.assign(S,{exception,catchable,catches,enumName,step,run,method,matches,make,zero,truth,fromFloat:M.fromFloat,divide,checked32,initializeArray,get,set,ref,write,field,member,structField,own,array,at,element,put,as,val:copy,call:polyBindings(M,S)});
     if(doc.integerTime)S.integerTime=polyIntegerTime(S);
     if(doc.physicsCore2D)S.core2D=polyCore2D(M,S);
     if(doc.valueContracts)S.boxes=polyValueContracts(M,S);

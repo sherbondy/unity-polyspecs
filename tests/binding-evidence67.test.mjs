@@ -8,8 +8,8 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
     const raw=readFileSync('Validation/bindings67.json','utf8');
     assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
     const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
-    assert.equal(Object.keys(latest.programs).length,364);
-    for(const id of ['replay-forms','replay-ownership','replay-surface','queryarrays','polygonpaths','tileedits',
+    assert.equal(Object.keys(latest.programs).length,369);
+    for(const id of ['lattice','compass','httpclient','flock','replay-forms','replay-freight','replay-ownership','replay-surface','queryarrays','polygonpaths','tileedits',
         'bricktiles','tilepalette','digtiles','cascade','patterns',
         'acoustics', 'batchqueries', 'devices', 'filters', 'formation',
         'geometry', 'savegraph', 'sheetgui', 'trackednodes', 'valley',
@@ -75,7 +75,13 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
         assert.deepEqual(latest.bindingUsage[name].members[k],[1,1,1]);
     assert.deepEqual(previous.bindingUsage[name].totals,[85,85,85]);
     assert.deepEqual(latest.bindingUsage['InputSystem.UI.ExtendedPointerEventData'].members.get_uiToolkitPointerId,[1,1,1]);
-    assert(latest.bindingUsage.Vector3.totals[2]<latest.bindingUsage.Vector3.totals[0]);
+    assert.deepEqual(latest.bindingUsage.Vector3.totals,[91,91,91]);
+    for(const project of ['Courier','Flock']){
+        const input=latest.inputs[project];
+        assert.equal(input.unity,'6000.7.1f1');
+        assert.equal(input.target,'StandaloneOSX');
+        assert(input.assemblies>=input.compiled&&input.compiled>0);
+    }
     for(const label of ['accessor','stream','seek1','seek2','seek3','seek4','warriors','deformation','xr-selection','station01','station02','station03','station04','station08','station09','stars','barrage','pitch','descent','merchant','labyrinth','matchroom','matchclock','sequence','hierarchy','duration','relay','pointerowners','protocol','shelf','stockroom','landfall','lookout','lifeline','playback','recorder','reel','projector','contact','digitizer','windows','sky','axle','crew','drive','magnets','cameras00','cameras19','transport-requests','ui-selection','cockpit','interactionqueue']){
         const proof=JSON.parse(readFileSync('Validation/simulator/'+label+'.json'));
         assert.equal(latest.programs[label].packageSha256,proof.packageSha256);
@@ -88,6 +94,10 @@ test('the module inventory covers every engine overload, including unvisited API
     assert.equal(rows.length,66);
     assert.equal(rows.reduce((sum,r)=>sum+r.methods,0),44396);
     assert(rows.some(r=>r.methods>0&&r.observed===0));
+    const math=modules['UnityEngine.MathematicsModule'];
+    assert.equal(math.methods,9311);
+    assert.equal(math.observed,math.methods);
+    assert(math.called>0&&math.entered>0);
     const core=modules['UnityEngine.PhysicsCore2DModule'];
     assert.equal(core.methods,3449);
     assert(core.observed>0&&core.observed<=core.compiled&&core.compiled<core.methods);
@@ -120,7 +130,7 @@ test('public method examples identify a set bit of the correct kind in a matchin
     const {modules}=JSON.parse(readFileSync('Validation/bindings67.json'));
     assert.equal(hits,Object.values(modules).reduce((s,r)=>s+r.observed,0));
     assert.equal(both,Object.values(modules).reduce((s,r)=>s+r.bindings+r.managed-r.compiled,0));
-    assert(hits>=5394&&total===44396);
+    assert(hits>=15400&&total===44396);
     const links=JSON.parse(readFileSync('docs/engine-links.json')).links;
     assert.equal(links['Unity.U2D.Physics.PhysicsWorld'][1].CreateBody,'.CreateBody');
     assert.equal(links['UnityEngine.Transform'][1].position,'-position');
@@ -165,9 +175,9 @@ reject_engine(lambda x:hit_row(x).__setitem__(1,0))
 reject_engine(lambda x:hit_row(x).__setitem__(2,-1))
 reject_engine(lambda x:hit_row(x).__setitem__(2,99999999))
 reject_engine(lambda x:hit_row(x).__setitem__(0,'FakeMethod()'))
-for name in ('sandbox2d','workshop2d','pinball','shooter','core2d'):
+for name in ('lattice','compass','httpclient','flock','sandbox2d','workshop2d','pinball','shooter','core2d'):
     rejects(lambda x:x['programs'].pop(name))
-for lab in ('SandPit','Cutouts','Collider','Impulse'):
+for lab in ('Courier','Flock','SandPit','Cutouts','Collider','Impulse'):
     rejects(lambda x:x['inputs'].pop(lab))
 mod='UnityEngine.PhysicsCore2DModule'
 rejects(lambda x:x['modules'].pop('UnityEngine.TerrainPhysicsModule'))
@@ -208,4 +218,17 @@ rejects(lambda x: x['inputs']['SampleLab'].update(unity='6000.2.6f2'))
 rejects(lambda x: x['bindingUsage']['Vector3'].update(totals=[91,40,92]))
 rejects(lambda x: x['bindingUsage']['Networking.UnityWebRequest']['members'].update(set_method=[1,0,1]))
 `]);
+});
+
+test('the generated batch reader is limited to the selected 6.7 project',()=>{
+    const reader=name=>execFileSync('python3',['-B','tools/binding-evidence67.py','--inventory',name],
+        {encoding:'utf8',stdio:['ignore','pipe','pipe']});
+    for(const lab of ['Courier','Flock','Collider','SampleLab']){
+        const source=reader(lab);
+        assert(source.includes('if (!Application.isBatchMode || Application.isPlaying || lab != "'+lab+'")'));
+        assert.equal(source.split('lab !=').length,2);
+        assert(source.includes('Path.GetFullPath("../../../Validation/Metadata/ApiReader.cs")'));
+        assert(source.includes('PlayerBuildInterface.CompilePlayerScripts'));
+    }
+    for(const name of ['../Flock','Assets','Courier"','CompatLab'])assert.throws(()=>reader(name));
 });

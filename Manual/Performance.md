@@ -114,7 +114,7 @@ Choose a recording and a stage. The blue bars show complete frame intervals. The
 | [Dusk Rally with native Box2D](../Validation/simulator/rally-native.json) | Drive and park | 30.05 fps | 35.55 ms | 2.71 ms | Average only |
 | [Dusk Rally with script Box2D](../Validation/simulator/rally-script.json) | Drive and park | 29.79 fps | 36.80 ms | 5.67 ms | Neither |
 | [Gem Hunter Match](../Validation/simulator/gem-pace.json) | Play the first move | 30.02 fps | 38.57 ms | 14.68 ms | Average only |
-| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 29.99 fps | 36.45 ms | 2.47 ms | Neither |
+| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.05 fps | 36.06 ms | 2.44 ms | Average only |
 | [Rebinding UI](../Validation/simulator/remapping.json) | Remap, reset and play | 30.03 fps | 36.08 ms | 6.53 ms | Average only |
 | [Input parameters](../Validation/simulator/parameters.json) | Check 70 values | 29.99 fps | 34.98 ms | 0.28 ms | Neither |
 | [IME Input](../Validation/simulator/composition.json) | Compose and commit | 29.92 fps | 36.64 ms | 0.86 ms | Neither |
@@ -235,8 +235,8 @@ Open a warning code to see what changes during export. A repeated code shows how
 | [Input System layouts](../Validation/simulator/devices.json) | 132 | 562 / 566 | 2.980e-8 | None |
 | [JSON and object references](../Validation/simulator/savegraph.json) | 299 | 1,150 / 1,198 | 5.960e-8 | None |
 | [IMGUI layout and scrolling](../Validation/simulator/sheetgui.json) | 61 | 233 / 254 | 4.292e-5 | [PS231](https://polyspecs.dev/diagnostics/#PS231) |
-| [Formation math](../Validation/simulator/formation.json) | 666 | 2,959 / 3,138 | 4.768e-7 | [PS452](https://polyspecs.dev/diagnostics/#PS452) |
-| [Noise and terrain math](../Validation/simulator/valley.json) | 204 | 1,140 / 1,167 | 4.768e-7 | None |
+| [Formation math](../Validation/simulator/formation.json) | 666 | 3,047 / 3,138 | 2.384e-7 | [PS452](https://polyspecs.dev/diagnostics/#PS452) |
+| [Noise and terrain math](../Validation/simulator/valley.json) | 204 | 1,167 / 1,167 | 0 | None |
 | [Playable audio sources](../Validation/simulator/soundstage.json) | 70 | 278 / 278 | 0 | None |
 | [Timeline cues and mixer playback](../Validation/simulator/theatre.json) | 163 | 304 / 304 | 0 | None |
 | [UI Toolkit change propagation](../Validation/simulator/stash.json) | 43 | 660 / 660 | 0 | None |

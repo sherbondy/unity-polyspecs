@@ -9,6 +9,16 @@ function polyInt64(exception=(message)=>Error(message)){
         if(high>=-2097152&&high<2097152&&(high!==-2097152||low!==0))return high*radix+low;
         return {$i64:true,lo:low,hi:high,valueOf(){return low},toString(){return string(this,false)}};
     }
+    function fromFloat(n,unsigned){
+        if(unsigned){
+            if(!Number.isFinite(n)||n<=0)return 0;
+            if(n>=2**64)return make(-1,-1);
+        }else{
+            if(n>=2**63)return make(-1,2147483647);
+            if(n<=-(2**63))return make(0,-2147483648);
+        }
+        return from(n);
+    }
     const from=(n,unsigned=false)=>{
         if(typeof n==='object')return n;
         const a=Math.trunc(n);
@@ -122,5 +132,5 @@ function polyInt64(exception=(message)=>Error(message)){
         }
         throw Error('Unsupported 64-bit operation '+token);
     }
-    return {op,string,make,from,neg,value,compare,convert};
+    return {op,string,make,from,fromFloat,neg,value,compare,convert};
 }

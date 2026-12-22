@@ -9,11 +9,11 @@ function polyMathRandom(M,S,N){
         return (b^(b<<5))>>>0;
     }
     function seed(n){
-        if(!(n>>>0))throw S.exception('Random requires a nonzero seed');
+        if(!(n>>>0))throw S.exception('Seed must be non-zero','System.ArgumentException');
         return advance(n);
     }
     function fromIndex(index){
-        if((index>>>0)===0xffffffff)throw S.exception('Random index must be less than uint.MaxValue');
+        if((index>>>0)===0xffffffff)throw S.exception('Index must not be uint.MaxValue','System.ArgumentException');
         // Integer mix by Thomas Wang. This offset keeps index zero usable.
         const n=(index+62)>>>0;
         const x=Math.imul(n^(n>>>16)^61,9);
@@ -22,7 +22,7 @@ function polyMathRandom(M,S,N){
     }
     function word(rng){
         const n=rng.state>>>0;
-        if(!n)throw S.exception('Initialize Random before reading it');
+        if(!n)throw S.exception('Invalid state 0. Random object has not been properly initialized','System.ArgumentException');
         rng.state=advance(n);
         return n;
     }
@@ -62,7 +62,8 @@ function polyMathRandom(M,S,N){
         }
         const rng=S.get(target);
         if(name==='InitState'){
-            rng.state=seed(args.length?args[0]:0x6e624eb7);
+            rng.state=args.length?args[0]>>>0:0x6e624eb7;
+            word(rng);
             return;
         }
         if(name==='NextQuaternionRotation')return rotation(rng);
@@ -80,7 +81,8 @@ function polyMathRandom(M,S,N){
             const lanes=out.endsWith('2')?2:out.endsWith('3')?3:out.endsWith('4')?4:1;
             for(let i=0;i<lanes&&args.length;i++)
                 if(bound(args[args.length-1],i)<(args.length===2?bound(args[0],i):0))
-                    throw S.exception('Random maximum is less than minimum');
+                    throw S.exception(args.length===1?'max must be positive':
+                        'min must be less than or equal to max','System.ArgumentException');
             return build(out,i=>{
                 const bits=word(rng);
                 if(!args.length)return integer?bits^0x80000000:bits-1;
@@ -95,10 +97,11 @@ function polyMathRandom(M,S,N){
             if(!args.length)return u;
             const lo=args.length===2?lane(args[0],i):0,hi=lane(args[args.length-1],i);
             if(wide)return lo+(hi-lo)*u;
-            // The Mono scalar expression rounds once. Vector operator calls
-            // round their intermediate Single values as well.
-            const lower=f(lo),range=f(hi)-lower;
-            return lower+(out==='Single'?u*range:f(f(range)*u));
+            // Vector arithmetic narrows at each operator return. The scalar
+            // overload keeps the expression on the stack until its return.
+            if(name==='NextFloat')return f(f(lo)+(f(hi)-f(lo))*u);
+            const lower=f(lo),range=f(f(hi)-lower);
+            return lower+f(range*u);
         });
     };
 }

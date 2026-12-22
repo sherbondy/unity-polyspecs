@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cameras14",
-  "packageSha256": "ccb7553a28ac59349b5f7f42d6bb29d7e9a428bffbb8d526f85acca33b23a6fb",
-  "scriptSha256": "33b50f5306fb8e10f1752da8a9294cf0aeade693bbd0317aa95050e2c79488e2",
-  "packageBytes": 2326068,
+  "packageSha256": "522b1a92a3749bf17f654a428c23d70774c31802b650a4a781d87af3613e6c68",
+  "scriptSha256": "73bdfe3b49fa56b27aa22276fe94ef47f90ee0406bca8677877157ccb98d9e59",
+  "packageBytes": 2329918,
   "signatureVerified": true,
   "meshCount": 5,
   "triangles": 1882,
@@ -14,7 +14,7 @@
   "nativeBytes": 25064,
   "objects": 38,
   "scripts": 14,
-  "methods": 560,
+  "methods": 564,
   "diagnostics": [
     "PS146",
     "PS422",
@@ -29,21 +29,21 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Portals ready | 38 objects | 4 meshes | 560 methods | NDK | 11 runtime objects",
+    "Portals ready | 38 objects | 4 meshes | 564 methods | NDK | 11 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 49 objects",
     "Course | 60 frames captured"
   ],
   "usage": {
-    "id": "833f555a80adf7e376d6c34eba7f7c888fcd1697eb21f59e1dd1ff69298b08f0",
-    "slots": 818,
-    "methods": 560,
-    "bits": "v//9/w///3/////9/P8D////+D/v/+/+////P/7/+f//Hx58/Pxp/7+9/jdk9sgf3P+QANh/1z8Ar4s/AOD/3/XPO3wWYHj4+xMwAIMH3u7H/z8fDJsOAADAAABAAAAAAAAAAAAA7P2/Z/eC31X7/e88/0989/9/d/pbXvjJdxjEff+hH9p/sse+/z8M/8E5/xX4A/5Pu80J/p8/CGXwfxDhPwAA8gAAIA8EAAA=",
-    "siteDeclarations": 818,
-    "reached": 490,
-    "emittedMethods": 560,
-    "entered": 331,
-    "enteredPublicDeclarations": 140
+    "id": "0296c05b3a0a83a9d8ee0be533351f997f0530212e5310b0bf927c2aa7531333",
+    "slots": 826,
+    "methods": 564,
+    "bits": "v//9/w///3/////9/P8D////+D/v/+/+////P/7/+f//Hx58/Pxp/7+9/jdk9sgf3P+QANh/1z8Ar4s/AOD/3/U/7/BZ4DM8/P0JGIDBA2/34/+fD4ZNBwAAYAAAIAAAAAAAAAAAAOz9v2f3gt9V+/3vPP9PfPf/f3f6W174yXcYxH3/oR/af7LHvv8/DP+Dc/6rwR/wf9ptTvD//EEog/8HEf4DACAPAADyQAAA",
+    "siteDeclarations": 826,
+    "reached": 497,
+    "emittedMethods": 564,
+    "entered": 335,
+    "enteredPublicDeclarations": 144
   },
   "comparison": {
     "sources": {
@@ -177,19 +177,19 @@
               "z": -4.768584728240967
             },
             "rotation": {
-              "x": 0.1363437920808792,
-              "y": -0.014465496875345707,
-              "z": -0.0024629724211990833,
-              "w": 0.9905529618263245
+              "x": 0.13356070220470428,
+              "y": -0.008351490832865238,
+              "z": -0.001446204143576324,
+              "w": 0.9910044074058533
             }
           }
         ],
         "image": {
           "width": 1024,
           "height": 768,
-          "min": 24.333333333333332,
-          "max": 249.33333333333334,
-          "light": 15394.666666666666,
+          "min": 24.666666666666668,
+          "max": 248.66666666666666,
+          "light": 15315.999999999998,
           "opaque": 144
         }
       },
@@ -217,10 +217,10 @@
               "z": -4.768584728240967
             },
             "rotation": {
-              "x": 0.14715446531772614,
-              "y": -0.011316865682601929,
-              "z": -0.0017999849515035748,
-              "w": 0.9890471696853638
+              "x": 0.14149735867977142,
+              "y": -0.003498989390209317,
+              "z": -0.0005770862335339189,
+              "w": 0.9899323582649231
             }
           }
         ],
@@ -228,8 +228,8 @@
           "width": 1024,
           "height": 768,
           "min": 24.666666666666668,
-          "max": 251,
-          "light": 14079.000000000004,
+          "max": 252.33333333333334,
+          "light": 15333.33333333334,
           "opaque": 144
         }
       },
@@ -257,10 +257,10 @@
               "z": -4.768584728240967
             },
             "rotation": {
-              "x": 0.14439472556114197,
-              "y": -0.009434154257178307,
-              "z": -0.0015275581972673535,
-              "w": 0.9894740581512451
+              "x": 0.14862829446792603,
+              "y": -0.001610419130884111,
+              "z": -0.00025369826471433043,
+              "w": 0.9888918399810791
             }
           }
         ],
@@ -268,8 +268,8 @@
           "width": 1024,
           "height": 768,
           "min": 24.666666666666668,
-          "max": 252,
-          "light": 15281.666666666675,
+          "max": 237.66666666666666,
+          "light": 13070.999999999998,
           "opaque": 144
         }
       }
@@ -280,7 +280,7 @@
       "matched": 0,
       "peaks": {
         "metres": 0.00009989738464355469,
-        "degrees": 1.9140425487964632,
+        "degrees": 1.8662484481868584,
         "size": 0,
         "fov": 0,
         "clip": 0,

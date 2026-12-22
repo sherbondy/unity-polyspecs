@@ -11,6 +11,14 @@ function polyMath(native=null,version=0) {
         return native.arc(arcInput.buffer,arcOutput.buffer);
     }
 
+    // Match the arm64 Unity player for unchecked floating conversions.
+    // Signed conversion narrows a saturated 64-bit intermediate. UInt32
+    // clamps finite inputs before truncation. Integer casts still wrap.
+    function fromFloat(n,unsigned=false){
+        return unsigned?Number.isFinite(n)?n<0?0:n>4294967295?4294967295:n>>>0:0:
+            n>=2**63?-1:n<=-(2**63)?0:n|0;
+    }
+
     const rad=Math.PI/180, deg=1/rad, axes=['x','y','z','w'];
     // Mathf compares against the lower bound first, even for dynamic
     // intervals whose endpoints have crossed or include an unordered value.
@@ -192,9 +200,9 @@ function polyMath(native=null,version=0) {
     }
     // The managed API, UI Toolkit and the transform animation helpers
     // all observe the same single-precision angle in degrees.
-    function toAngleAxis(value){
+    function toAngleAxis(value,radians=false){
         const r=localRotation(value),s=Math.hypot(r.x,r.y,r.z);
-        const angle=f32(2*f32(Math.acos(clamp(r.w,-1,1)))*f32(deg));
+        const angle=f32(2*f32(Math.acos(clamp(r.w,-1,1)))*(radians?1:f32(deg)));
         const axis=s>1e-7?v(f32(r.x/s),f32(r.y/s),f32(r.z/s)):v(1,0,0);
         return {angle,axis};
     }
@@ -394,8 +402,8 @@ function polyMath(native=null,version=0) {
     }
     // Unity's public degree constructors store half-angle inputs,
     // trigonometric values and the paired products as floats (Z, X, Y).
-    function eulerSingle(p){
-        const f=Math.fround,half=d=>f(f(d)*f(rad))*.5;
+    function eulerSingle(p,radians=false){
+        const f=Math.fround,half=d=>f(f(d)*(radians?1:f(rad)))*.5;
         const x=half(p.x),y=half(p.y),z=half(p.z);
         let host=false;
         if(directInput){
@@ -408,7 +416,7 @@ function polyMath(native=null,version=0) {
         return q(f(f(a*cz)+f(b*sz)),f(f(b*cz)-f(a*sz)),
             f(f(c*sz)-f(d*cz)),f(f(c*cz)+f(d*sz)));
     }
-    function angles(a) {
+    function angles(a,radians=false) {
         // Unity normalizes the value before extracting Z-X-Y angles.
         // The order of float additions matters for nearly vertical views.
         const f=f32;
@@ -431,6 +439,7 @@ function polyMath(native=null,version=0) {
             nz=0;dz=1;
         }
         const degrees=r=>{
+            if(radians)return r;
             const d=f(r*f(deg)),low=f(f(-.0001)*f(deg));
             return d<low?f(d+360):d>f(360+low)?f(d-360):d;
         };
@@ -505,8 +514,8 @@ function polyMath(native=null,version=0) {
     }
     function rotationBetween(a,b){return single(fromTo(a,b))}
     // Direct calls from statically bound IL and late-bound calls use the
-    // same routines. Return fresh Single values in both cases. The managed
-    // dot product narrows only on return, unlike the native interpolation.
+    // same routines. The desktop Unity player narrows the sum at the
+    // managed return boundary. Its native interpolation uses qdot32.
     function rotationDot(a,b){
         return f32(f32(a.x)*f32(b.x)+f32(a.y)*f32(b.y)+f32(a.z)*f32(b.z)+f32(a.w)*f32(b.w));
     }
@@ -540,6 +549,13 @@ function polyMath(native=null,version=0) {
         if(name==='op_Multiply')return rotationProduct(args[0],args[1]);
         if(name==='FromToRotation')return rotationBetween(args[0],args[1]);
         if(name==='Normalize')return rotation.Normalize(args[0]||x);
+        // Legacy overloads use signed radians and reverse the axis/angle
+        // arguments. Keep the same rotation order as the degree API.
+        if(name==='EulerRotation'||name==='SetEulerRotation'||name==='EulerAngles'||name==='SetEulerAngles')
+            return single(eulerSingle(args.length===1?args[0]:v(...args),true));
+        if(name==='ToEuler'||name==='ToEulerAngles')return angles(x||args[0],true);
+        if(name==='SetAxisAngle'||name==='AxisAngle')
+            return rotation.AngleAxis(f32(args[1]*f32(deg)),args[0]);
         if(Object.prototype.hasOwnProperty.call(rotation,name))return rotation[name](args[0],args[1],args[2]);
         return scalarOrVector(rotationOp(name,x,args),name);
     }
@@ -605,23 +621,36 @@ function polyMath(native=null,version=0) {
     }
     // The result width of these operations is determined by their vector
     // operand. They do not read or write a managed receiver.
+    // These are managed math operations in the player. Keep the product
+    // terms until the Single result is stored. Native routines using
+    // dot32 round each operation separately.
+    const vectorDot=(a,b)=>f32(dot(a,b));
+    const squaredDistance=(a,b)=>{
+        const x=f32(a.x-b.x),y=f32(a.y-b.y),d=f32(f32(x*x)+f32(y*y));
+        if(a.z===undefined)return d;
+        const z=f32(a.z-b.z);
+        return f32(d+f32(z*z));
+    };
+    const magnitude32=a=>f32(len(a));
+    const sameVector=(a,b)=>squaredDistance(a,b)<f32(1e-10);
     function lerpVector(a,b,t){
-        const r=add(a,scale(sub(b,a),t));
-        return a.z===undefined?v2(f32(r.x),f32(r.y)):single(r);
+        const axis=(x,y)=>f32(x+mul32(y-x,t));
+        const x=axis(a.x,b.x),y=axis(a.y,b.y);
+        return a.z===undefined?v2(x,y):v(x,y,axis(a.z,b.z));
     }
     function normalizedVector(a){
-        const p=single(a),m=f32(len(p));
-        if(!(m>1e-5))return a.z===undefined?v2():v();
-        const k=1/m;
-        return a.z===undefined?v2(f32(p.x*k),f32(p.y*k)):single(scale(p,k));
+        const m=magnitude32(a);
+        if(!(m>f32(1e-5)))return a.z===undefined?v2():v();
+        const x=f32(a.x/m),y=f32(a.y/m);
+        return a.z===undefined?v2(x,y):v(x,y,f32(a.z/m));
     }
     const vectorOps={
-        get_magnitude:a=>f32(len(a)),get_sqrMagnitude:a=>f32(dot(a,a)),
+        get_magnitude:magnitude32,get_sqrMagnitude:a=>vectorDot(a,a),
         get_normalized:normalizedVector,Normalize:normalizedVector,
-        op_Equality:(a,b)=>+(len(sub(a,b))<1e-5),
-        op_Inequality:(a,b)=>+(len(sub(a,b))>=1e-5),
-        Distance:(a,b)=>f32(len(sub(a,b))),
-        Dot:(a,b)=>f32(dot(a,b)),Cross:(a,b)=>single(cross(a,b)),
+        op_Equality:(a,b)=>+sameVector(a,b),
+        op_Inequality:(a,b)=>+!sameVector(a,b),
+        Distance:(a,b)=>f32(Math.sqrt(squaredDistance(a,b))),
+        Dot:vectorDot,Cross:cross32,
         Lerp:(a,b,t)=>lerpVector(a,b,clamp(t)),LerpUnclamped:lerpVector
     };
     function vector(type,name,x,args){
@@ -662,15 +691,18 @@ function polyMath(native=null,version=0) {
             case 'Min':case 'Max':{const fn=name==='Min'?Math.min:Math.max;return cast(v(fn(a.x,b.x),fn(a.y,b.y),fn(a.z,b.z)))}
             case 'Perpendicular':return v2(-a.y,a.x);
             case 'SignedAngle':{
-                const orientation=type==='Vector2'?a.x*b.y-a.y*b.x:dot(t,cross(a,b));
-                return vector(type,'Angle',null,[a,b])*(orientation<0?-1:1);
+                const orientation=type==='Vector2'?f32(a.x*b.y-a.y*b.x):f32(dot(t,single(cross(a,b))));
+                return vector(type,'Angle',null,[a,b])*(orientation>=0?1:-1);
             }
             case 'AngleBetween':return Math.acos(clamp(dot(unit(a),unit(b)),-1,1));
             case 'Exclude':return vector(type,'ProjectOnPlane',null,[b,a]);
             case 'Angle':{
-                const exact=t=>v(f32(t.x),f32(t.y),f32(t.z||0)),x=exact(a),y=exact(b);
-                const d=f32(Math.sqrt(f32(dot(x,x))*f32(dot(y,y))));
-                return d<1e-15?0:f32(Math.acos(clamp(f32(f32(dot(x,y))/d),-1,1))*deg);
+                const x=single(a),y=single(b);
+                const square=vectorDot(x,x)*vectorDot(y,y);
+                if(square<f32(1e-30))return 0;
+                const d=f32(Math.sqrt(square));
+                const theta=Math.acos(clamp(f32(vectorDot(x,y)/d),-1,1));
+                return version>=67?mul32(theta,deg):f32(theta*deg);
             }
             case 'Project':case 'ProjectOnPlane':{
                 const m=f32(dot(b,b)),d=f32(dot(a,b));
@@ -682,6 +714,17 @@ function polyMath(native=null,version=0) {
             case 'ToString':return '('+ar(x).map(n=>n.toFixed(2)).join(', ')+')';
             default:throw Error(type+'.'+name);
         }
+    }
+    function temperature(curve,kelvin){
+        const k=clamp(kelvin,1000,40000);
+        let lo=0,hi=curve.length-1;
+        while(hi-lo>1){
+            const mid=(hi+lo)>>>1;
+            if(curve[mid][0]<k)lo=mid;else hi=mid;
+        }
+        const u=curve[lo],v=curve[hi],t=(k-u[0])/(v[0]-u[0]);
+        const channel=i=>Math.fround(u[i]+(v[i]-u[i])*t);
+        return color(channel(1),channel(2),channel(3),channel(4));
     }
     const gammaToLinear=x=>x<=.04045?x/12.92:x<1?Math.pow((x+.055)/1.055,2.4):Math.pow(x,2.2);
     const linearToGamma=x=>x<=0?0:x<=.0031308?12.92*x:x<1?1.055*Math.pow(x,1/2.4)-.055:Math.pow(x,1/2.2);
@@ -764,5 +807,5 @@ function polyMath(native=null,version=0) {
             default:return Math[name.toLowerCase()](...(Array.isArray(a)?a:args));
         }
     }
-    return {toAngleAxis,transformBasis,transformColumn,localMatrix,composeMatrix,transformScale,matrixScale,matrixRotation,orthoNormalize,localRotation,transformProduct,transformPoint,rad,deg,axes,round,single,rotationProduct,rotationBetween,rotation,vectorOps,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,rgbToHsv,floatHash,scalar,half,unhalf};
+    return {temperature,fromFloat,toAngleAxis,transformBasis,transformColumn,localMatrix,composeMatrix,transformScale,matrixScale,matrixRotation,orthoNormalize,localRotation,transformProduct,transformPoint,rad,deg,axes,round,single,rotationProduct,rotationBetween,rotation,vectorOps,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,rgbToHsv,floatHash,scalar,half,unhalf};
 }

@@ -1,0 +1,173 @@
+{
+  "label": "compass",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.compass",
+  "packageSha256": "6c6fbefea1772ec761a80cfe7d0de64c15d1597d5651d05d0fc669d9129d1dfb",
+  "scriptSha256": "160f36b6ec353bc9da31e035496ecfef6b171593f27d772f65332be72099736f",
+  "packageBytes": 999792,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 248,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "CompassClient ready | 2 objects | 0 meshes | 248 methods | NDK",
+    "60 frames | 2 objects"
+  ],
+  "usage": {
+    "id": "96f3e57bbae25b473cc99b14c02827b2a83e75d41cab89de261ea028df14248b",
+    "slots": 1167,
+    "methods": 248,
+    "bits": "//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////9/",
+    "siteDeclarations": 1167,
+    "reached": 1167,
+    "emittedMethods": 248,
+    "entered": 248,
+    "enteredPublicDeclarations": 92
+  },
+  "callIndex": "DwAQABEAEgATABQAFQAWABcA3QTfBOAEGwAcAB0AHgAfACAAIQAiACMAJAAlACYAJwAoACkAKgArACwALQAuAC8AMAAxADIAMwA0ADUANgA3ADgAOQDiBDsAPADjBOYE6ARAAEEAQgBDAEQARQBGAEcASABJAEoASwBMAE0ATgBPAFAAUQBSAFMAVABVAFYAVwBYAFkAWgBbAFwAXQBeAF8AYABhAGIAYwBkAGUAZgBnAO0E7gTvBGsAbABtAG4AbwBwAHEAcgBzAHQAdQB2AHcAeAB5AHoAewB8AH0AfgB/AIAAgQCCAIMAhACFAIYAhwCIAIkAigCLAIwAjQCOAI8AkACRAJIAkwCUAJUAlgCXAJgA8ATxBPIEnACdAJ4AnwCgAKEAogCjAKQApQCmAKcAqACpAKoAqwCsAK0ArgCvALAAsQCyALMAtAC1ALYAtwC4ALkAugC7ALwA9wT4BPkEwADBAMIAwwDEAMUAxgDHAMgAyQDKAMsAzADNAM4AzwDQANEA0gDTANQA1QDWANcA2ADZAPoE+wT8BN0A3gDfAOAA4QDiAOMA5ADlAOYA5wDoAOkA6gDrAOwA7QDuAO8A8ADxAPIA8wD0APUA9gD3APgA+QD6APsAAQUCBQMF/wAAAQEBAgEDAQQBBQEGAQcBCAEJAQoBCwEMAQ0BDgEPARABEQESARMBFAEVARYBFwEYARkBGgEbARwBHQEeAR8BIAEhASIBIwEkASUBJgEnASgBKQEqASsBLAEEBQUFBgUwATEBMgEzATQBNQE2ATcBOAE5AToBOwE8AT0BCwUMBQ0FQQFCAUMBRAFFAUYBRwFIAUkBDwUQBREFTQFOAU8BUAFRAVIBUwFUAVUBVgFXAVgBWQFaAVsBXAFdAV4BXwFgAWEBYgFjAWQBZQFmAWcBaAFpAWoBawFsAW0BbgFvAXABcQFyAXMBdAF1AXYBdwF4AXkBegF7AXwBfQF+AX8BgAGBAYIBgwGEAYUBhgGHAYgBiQGKAYsBjAGNAY4BjwGQAZEBkgGTAZQBlQGWAZcBmAGZAZoBmwGcAZ0BngGfAaABoQGiAaMBpAGlAaYBpwGoAakBqgGrAawBrQGuAa8BsAGxAbIBswG0AbUBtgG3AbgBuQG6AbsBvAG9Ab4BvwHAAcEBwgHDAcQBxQHGAccByAHJAcoBywHMAc0BzgHPAdAB0QHSAdMB1AHVAdYB1wHYAdkB2gHbAdwB3QHeAd8B4AHhAeIB4wHkAeUB5gHnAegB6QHqAesB7AHtAe4B7wHwAfEB8gHzAfQB9QH2AfcBEgX5AfoB+wEWBf0B/gH/AQACAQICAgMCFwUYBRkFBwIIAgkCCgILAgwCDQIOAg8CEAIRAhICEwIUAh4FHwUgBRgCGQIaAhsCIgUdAh4CHwIgAiECIgIjAiQCJQImAicCKAIpAioCKwIsAi0CLgIvAjACMQIyAjMCNAI1AjYCNwI4AiMFJAUlBTwCPQI+Aj8CQAJBAkICQwJEAkUCRgJHAkgCSQJKAksCTAJNAikFTwJQAiwFUgJTAlQCVQJWAlcCWAJZAloCWwJcAl0CXgJfAmACYQJiAmMCZAJlAmYCZwJoAmkCagJrAmwCbQJuAm8CcAJxAnICcwJ0AnUCdgJ3AngCeQJ6AnsCfAJ9An4CfwKAAoECggKDAoQChQKGAocCiAKJAooCiwKMAo0CjgKPApACkQKSApMClAKVApYClwKYApkCmgKbApwCnQKeAp8CoAKhAqICowKkAqUCpgKnAqgCqQKqAqsCrAKtAq4CrwKwArECsgKzArQCtQK2ArcCuAK5AroCuwK8Ar0CvgK/AsACwQLCAsMCxALFAsYCxwLIAskCygLLAswCzQLOAs8C0ALRAtIC0wLUAtUC1gLXAtgC2QLaAtsC3ALdAt4C3wLgAuEC4gLjAuQC5QLmAucC6ALpAuoC6wLsAu0C7gLvAvAC8QLyAvMC9AL1AvYC9wL4AvkC+gL7AvwC/QL+Av8CAAMBAwIDAwMEAwUDBgMHAwgDCQMKAwsDDAMNAw4DDwMQAxEDEgMTAxQDFQMWAxcDGAMZAzwFPQU+BR0DHgMfAz8FIQMiAyMDJAMlAyYDJwMoAykDKgNBBUIFQwUuAy8DMAMxAzIDMwM0A0QFRQU3AzgDOQM6AzsDPAM9Az4DPwNAA0EDQgNIBUkFSgVGA0cDSANLBUoDSwNMA00DTgNPA1ADUQNSA1MDTAVNBU4FVwNYA1kDWgNbA08FUAVeA18DYANhA2IDYwNkA2UDZgNnA2gDaQNqA2sDbANtA24DbwNwA3EDcgNzA3QDdQN2A3cDeAN5A3oDewN8A30DfgN/A4ADgQOCA4MDhAOFA4YDhwOIA4kDigOLA4wDjQOOA48DkAORA5IDkwOUA5UDlgOXA5gDmQOaA5sDnAOdA54DnwOgA6EDogOjA6QDpQOmA6cDqAOpA6oDqwOsA60DrgOvA7ADsQOyA7MDtAO1A7YDtwO4A7kDugO7A7wDvQO+A78DwAPBA8IDwwPEA8UDxgPHA8gDyQPKA8sDzAPNA84DzwPQA9ED0gPTA9QDWwVcBV0FXgXZA9oD2wPcA90D3gPfA+AD4QPiA18FYAVhBWIF5wPoA2MF6gPrA+wDZAXuA2UF8APxA/ID8wP0A/UD9gP3A2YFZwX6A/sD/AP9A/4D/wMABAEEAgQDBAQEBQQGBAcECAQJBAoECwQMBA0EDgQPBBAEEQQSBBMEFAQVBBYEFwQYBBkEGgRsBW0FbgUiBB8EIwQgBB4EcgVzBSYEJwQoBCkEKgQrBHgFeQV6BXsFMwQ0BH4FfwU=",
+  "comparison": {
+    "signatures": 1060,
+    "types": 24,
+    "inputs": 10,
+    "calls": 10600,
+    "values": 55967,
+    "exact": 54886,
+    "worstFloat": 0.0000012516975402832031,
+    "worstDouble": 0,
+    "perType": {
+      "UnityEngine.Vector2": [
+        760,
+        1853,
+        1783
+      ],
+      "UnityEngine.Vector3": [
+        910,
+        3157,
+        2946
+      ],
+      "UnityEngine.Vector4": [
+        620,
+        2653,
+        2578
+      ],
+      "UnityEngine.Quaternion": [
+        720,
+        3434,
+        3424
+      ],
+      "UnityEngine.Color": [
+        1910,
+        8232,
+        8202
+      ],
+      "UnityEngine.Color32": [
+        160,
+        1410,
+        1410
+      ],
+      "UnityEngine.ColorUtility": [
+        60,
+        380,
+        380
+      ],
+      "UnityEngine.Matrix4x4": [
+        690,
+        10063,
+        9549
+      ],
+      "UnityEngine.Mathf": [
+        610,
+        700,
+        655
+      ],
+      "UnityEngine.Vector2Int": [
+        540,
+        1420,
+        1420
+      ],
+      "UnityEngine.Vector3Int": [
+        590,
+        2095,
+        2095
+      ],
+      "UnityEngine.Pose": [
+        140,
+        1604,
+        1578
+      ],
+      "UnityEngine.Plane": [
+        390,
+        2380,
+        2380
+      ],
+      "UnityEngine.Bounds": [
+        420,
+        3207,
+        3107
+      ],
+      "UnityEngine.BoundsInt": [
+        460,
+        3381,
+        3381
+      ],
+      "UnityEngine.BoundsInt+PositionEnumerator": [
+        50,
+        320,
+        320
+      ],
+      "UnityEngine.RectInt": [
+        470,
+        2401,
+        2401
+      ],
+      "UnityEngine.RectInt+PositionEnumerator": [
+        50,
+        230,
+        230
+      ],
+      "UnityEngine.Rect": [
+        610,
+        2682,
+        2682
+      ],
+      "UnityEngine.Ray": [
+        100,
+        2097,
+        2097
+      ],
+      "UnityEngine.Ray2D": [
+        100,
+        1548,
+        1548
+      ],
+      "UnityEngine.Resolution": [
+        140,
+        515,
+        515
+      ],
+      "UnityEngine.RangeInt": [
+        20,
+        30,
+        30
+      ],
+      "UnityEngine.RefreshRate": [
+        80,
+        175,
+        175
+      ]
+    },
+    "sourceSha256": "fb81435801bdc18de693b49ef13717a115f24305300c9b503f2ca269930e5a1e",
+    "unitySha256": "cc2bd2fe19b8e3d4afad8b3130746027258b046a638159f14ea489383f0d98a5",
+    "simulatorSha256": "717fa9432972dd8edf607e12fbec5fdc14a4877099b4245268bc8d04c6eff014",
+    "captureSha256": "79358601d73cbf4c5acfed83c88b3d625934b26e2b99d7920a8784bc95951920"
+  }
+}

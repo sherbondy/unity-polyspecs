@@ -62,7 +62,7 @@ function polyNumerics(M,S){
         if(a.$type!==b.$type)return false;
         return Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>equal(a[k],b[k]));
     }
-    function components(type,args){
+    function components(type,args,first){
         const [a]=args,d=layout(type);
         if(type==='Matrix4x4'){
             const matrix={$type:type};
@@ -74,6 +74,10 @@ function polyNumerics(M,S){
         if(args.length===1){
             if(a?.$type===ns+'quaternion'||a?.rot?.value||matrix(a)&&d.cols>1&&size(a.c0)!==d.rows)
                 return transform.construct(type,args);
+            // Keep numeric conversion distinct from bit reinterpretation
+            // and integer-to-integer wraparound.
+            if(int(d.kind)&&['float','double'].includes(layout(first).kind))
+                return build(type,(i,j)=>M.fromFloat(at(a,i,j),d.kind==='uint'));
             return build(type,(i,j)=>at(a,i,j));
         }
         if(d.cols>1&&args.length!==d.cols*d.rows)return transform.construct(type,args);
@@ -96,14 +100,22 @@ function polyNumerics(M,S){
     const clamp=(x,low,high)=>scalar.max(low,scalar.min(high,x));
     const operators={
         Addition:(x,y)=>x+y,Subtraction:(x,y)=>x-y,Multiply:mul,Division:(x,y,k)=>int(k)?S.divide(x,y,k==='uint'):x/y,
-        Modulus:(x,y,k)=>{if(!y&&int(k))throw S.exception('Division by zero');return x%y},
+        Modulus:(x,y,k)=>int(k)?S.divide(x,y,k==='uint',true):x%y,
         Increment:x=>x+1,Decrement:x=>x-1,UnaryNegation:x=>-x,UnaryPlus:x=>x,
         Equality:(x,y)=>x===y,Inequality:(x,y)=>x!==y,GreaterThan:(x,y)=>x>y,GreaterThanOrEqual:(x,y)=>x>=y,
         LessThan:(x,y)=>x<y,LessThanOrEqual:(x,y)=>x<=y,LeftShift:(x,y)=>x<<y,RightShift:(x,y,k)=>k==='uint'?x>>>y:x>>y,
         BitwiseAnd:(x,y)=>x&y,BitwiseOr:(x,y)=>x|y,ExclusiveOr:(x,y)=>x^y,OnesComplement:x=>~x,LogicalNot:x=>!x
     };
     const bits=new ArrayBuffer(4),word=new Uint32Array(bits),real=new Float32Array(bits);
-    const asWord=x=>{real[0]=x;return word[0]};
+    // JS engines that canonicalize NaNs discard the sign of the CLR's
+    // Single.NaN constant before a typed-array store. Restore its canonical
+    // word only on those engines. Leave other payloads and signed zero alone.
+    real[0]=(-NaN);
+    const losesSign=word[0]===0x7fc00000;
+    const asWord=x=>{
+        real[0]=x;
+        return losesSign&&word[0]===0x7fc00000?0xffc00000:word[0];
+    };
     const asFloat=x=>{word[0]=x;return real[0]};
     function reverse(x){
         x=((x>>>1)&0x55555555)|((x&0x55555555)<<1);
@@ -140,7 +152,7 @@ function polyNumerics(M,S){
             return affine.math(name,args,out);
         if(a?.value?.w!==undefined||a?.rot?.value||name==='quaternion'||name==='RigidTransform')
             return transform.math(name,args,out,first);
-        if(name===out&&layout(out).rows>1)return components(out,args);
+        if(name===out&&layout(out).rows>1)return components(out,args,first);
         const fn=scalar[name];
         if(fn)return build(out,(i,j)=>fn(at(a,i,j),b===undefined?0:at(b,i,j),c===undefined?0:at(c,i,j)));
         const result=value=>coerce(value,k);
@@ -154,8 +166,8 @@ function polyNumerics(M,S){
             case 'any':return +fold(a,(n,x)=>n||x!==0,false);
             case 'bitmask':return fold(a,(n,x,i)=>n|(x?1<<i:0),0);
             case 'csum':return result(fold(a,(n,x)=>n+x,0));
-            case 'cmin':return result(fold(a,(n,x)=>Math.min(n,x),Infinity));
-            case 'cmax':return result(fold(a,(n,x)=>Math.max(n,x),-Infinity));
+            case 'cmin':return result(fold(a,scalar.min,lane(a,0)));
+            case 'cmax':return result(fold(a,scalar.max,lane(a,0)));
             case 'length':case 'lengthsq':{
                 const l=dot(a,a);
                 return result(name==='length'?Math.sqrt(l):l);
@@ -173,7 +185,7 @@ function polyNumerics(M,S){
                 if(refraction&&f<0)return zero(out);
                 return build(out,i=>refraction?c*lane(a,i)-(c*dp+Math.sqrt(f))*lane(b,i):lane(a,i)-2*dp*lane(b,i));
             }
-            case 'faceforward':return build(out,i=>(dot(c,b)<0?1:-1)*lane(a,i));
+            case 'faceforward':return build(out,i=>(dot(c,b)>=0?-1:1)*lane(a,i));
             case 'project':case 'projectsafe':{
                 const f=dot(a,b)/dot(b,b);
                 const p=build(out,i=>lane(b,i)*f);
@@ -200,7 +212,9 @@ function polyNumerics(M,S){
         if(name==='Equals')return +equal(x,a);
         if(name==='get_Item'||name==='set_Item'){
             const mat=matrix(x);
-            if(!Number.isInteger(a)||a<0||a>=(mat?width(x):size(x)))throw S.exception('Mathematics index outside range');
+            const count=mat?width(x):size(x);
+            if(!Number.isInteger(a)||a<0||a>=count)
+                throw S.exception('index must be between[0...'+(count-1)+']','System.ArgumentException');
             if(mat)return S.ref(x,cols[a]);
             if(name==='set_Item'){x[axes[a]]=coerce(b,layout(type).kind);return}
             return x[axes[a]];
@@ -214,7 +228,7 @@ function polyNumerics(M,S){
         }
         if(name==='.ctor'||name==='op_Implicit'||name==='op_Explicit'){
             const value=out==='AffineTransform'||a?.rs?affine.construct(out,args):
-                out==='quaternion'||out==='RigidTransform'?transform.construct(out,args):components(out,args);
+                out==='quaternion'||out==='RigidTransform'?transform.construct(out,args):components(out,args,first);
             if(name==='.ctor'&&target?.$ref)S.write(target,value);
             return value;
         }

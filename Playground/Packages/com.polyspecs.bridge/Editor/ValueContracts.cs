@@ -89,7 +89,10 @@ namespace PolySpecs.Editor
             if(target.IsEnum)EnumTable(target);
             if(target==typeof(long)||target==typeof(ulong))UsesInt64=true;
             if(target==typeof(decimal))UsesDecimal=UsesInt64=true;
-            if(target.IsValueType)runtimeSources.Add(target);
+            if(target.IsValueType){
+                runtimeSources.Add(target);
+                if(NumericData(target))Observe(target);
+            }
             else runtimeTargets.Add(target);
             return new JArray(RuntimeKey(target),inner!=null?2:target.IsValueType?1:0);
         }
@@ -109,6 +112,7 @@ namespace PolySpecs.Editor
                 Observe(target);
                 if(op=="box"){
                     runtimeSources.Add(target);
+                    if(NumericData(target))Observe(target);
                     return "R.boxes.wrap("+key+","+source+")";
                 }
                 if(op=="unbox"||op=="unbox.any")

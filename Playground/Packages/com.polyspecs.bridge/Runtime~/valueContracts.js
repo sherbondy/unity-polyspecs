@@ -227,6 +227,8 @@ function polyValueContracts(M,S){
     }
     function label(obj,style,format,direct=false){
         const type=obj.$type,value=obj.value;
+        const spec=style&&!direct?types.$numberFormats?.[type]:null;
+        if(Number.isInteger(spec))return S.run(spec,[S.receiver(obj),style,null]);
         const id=direct?null:override(obj,'ToString');
         if(Number.isInteger(id))return S.run(id,[S.receiver(obj)]);
         if(isEnum(type))return S.enumName(type,value);

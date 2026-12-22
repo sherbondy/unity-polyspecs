@@ -1,6 +1,111 @@
 // The module table renders at build time. Load individual signatures and
 // Unity's page IDs only when a reader drills down or searches.
 const root=document.querySelector('[data-engine]');
+// Numeric results are loaded only on request. Cache the last four groups
+// while browsing adjacent vector overloads.
+const numericCache=new Map();
+const measurements=JSON.parse(root.dataset.measurements);
+// Each file is a complete pair of recordings. A browser can inflate the
+// requested batch independently, without loading the other 10,000 methods.
+async function readSampleFile(path){
+    const response=await fetch('/reports/'+path+'.bin');
+    if(!response.ok)throw Error('Missing numeric measurements');
+    const content=response.body.pipeThrough(new DecompressionStream('gzip'));
+    return new Response(content).json();
+}
+function getSamples(path){
+    if(!numericCache.has(path)){
+        if(numericCache.size>=4)numericCache.delete(numericCache.keys().next().value);
+        const pending=readSampleFile(path).catch(error=>{
+            if(numericCache.get(path)===pending)numericCache.delete(path);
+            throw error;
+        });
+        numericCache.set(path,pending);
+    }
+    return numericCache.get(path);
+}
+function samples(item){
+    const where=measurements.types[item.owner];
+    if(!where)return null;
+    const [id,start]=where;
+    const index=start+item.ordinal;
+    const {version,inputs,length}=measurements[id];
+    const prefix='values/'+id+'-'+version;
+    const details=node('details',null,'ea-values');
+    const toggle=node('summary','Compare '+inputs+' inputs');
+    const section=node('div',null,'ev-content');
+    details.append(toggle,section);
+    let active;
+    async function open(){
+        if(!details.open||active)return;
+        active=true;
+        section.replaceChildren(node('span','Loading measurements…','ev-status'));
+        try{
+            const set=await getSamples(prefix+'-'+Math.floor(index/measurements.batch));
+            const [key,code,rows]=set[index%measurements.batch];
+            if(index>=length||key!==item.owner+'::'+item.method||rows.length!==inputs||
+               !rows.every(([a,b])=>a?.length&&b?.length===a.length))throw Error('Unexpected measurement');
+            render(code,rows);
+        }catch{
+            const retry=node('button','Try again');
+            retry.type='button';
+            retry.onclick=()=>{active=false;open()};
+            section.replaceChildren(node('span','Couldn’t load this comparison. ','ev-status'),retry);
+        }
+    }
+    function render(code,rows){
+        const info=node('div',null,'ev-info');
+        const source=anchor('Test source ↗','/reports/'+prefix+'.cs.txt');
+        source.target='_blank';
+        source.rel='noopener';
+        info.append(node('span',id==='compass'?'UnityEngine':'Unity.Mathematics'),source);
+        const bar=node('div',null,'ev-inputs');
+        bar.setAttribute('role','group');
+        bar.setAttribute('aria-label','Choose a recorded input');
+        const stat=node('span',null,'ev-status');
+        stat.setAttribute('role','status');
+        const table=node('div',null,'ev-table');
+        table.setAttribute('role','table');
+        table.setAttribute('aria-label','Recorded results by value');
+        function renderRow(values,header=false,match=true){
+            const line=node('div',null,header?'ev-titles':match?'ev-line':'ev-line ev-delta');
+            line.setAttribute('role','row');
+            for(const value of values){
+                const cell=node('span',String(value));
+                cell.setAttribute('role',header?'columnheader':'cell');
+                line.append(cell);
+            }
+            return line;
+        }
+        function select(i){
+            const [a,b]=rows[i];
+            const n=a.filter((v,k)=>v===b[k]).length;
+            const suffix=n===a.length?' matched exactly':(' matched exactly · '+(a.length-n)+' within tolerance');
+            stat.textContent='Input '+(i+1)+' · '+n+' of '+a.length+suffix;
+            [...bar.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+            const body=[renderRow(['#','Unity player','Simulator'],true)];
+            for(let j=0;j<a.length;j++)body.push(renderRow([j+1,a[j],b[j]],false,a[j]===b[j]));
+            table.replaceChildren(...body);
+        }
+        for(const [i,[a,b]]of rows.entries()){
+            const different=a.some((v,k)=>v!==b[k]);
+            const key=node('button',i+1,different?'ev-near':'ev-same');
+            key.type='button';
+            key.title='Input '+(i+1)+(different?' · Contains rounding differences':' · Exact match');
+            key.setAttribute('aria-label',key.title);
+            key.onclick=()=>select(i);
+            bar.append(key);
+        }
+        const caption=node('div',null,'ev-caption');
+        caption.append(node('span','Values follow the test’s write order. '),anchor('How to read results','/numerics/#read-a-result'));
+        section.replaceChildren(info,node('code',code.replace(/;\s*(?=\S)/g,';\n').replace(/,(?=\S)/g,', '),'ev-call'),bar,stat,table,caption);
+        const first=rows.findIndex(([a,b])=>a.some((v,i)=>v!==b[i]));
+        select(first<0?0:first);
+    }
+    details.addEventListener('toggle',open);
+    return details;
+}
+
 const library=new Set(root.dataset.library.split(' '));
 const form=root.querySelector('form');
 const {q,module:assembly,state}=form.elements;
@@ -27,13 +132,13 @@ async function load(){
             const namespace=owner.slice(0,owner.lastIndexOf('.'));
             const short=owner.slice(namespace.length+1);
             const target=links[owner];
-            for(const [method,b=0,c=-1,m=0,e=-1] of members){
+            for(const [ordinal,[method,b=0,c=-1,m=0,e=-1]] of members.entries()){
                 const key=method.split(/[(#]/,1)[0].replace(/^(get|set|add|remove)_/,'');
                 const suffix=target?.[1][key];
                 const ref=suffix&&(/^[.-]/.test(suffix)?target[0]+suffix:suffix);
                 const status=c>=0||e>=0?0:b||m?1:2;
                 const title=owner+'.'+key;
-                all.push({owner,short,namespace,group,method,ref,typeRef:target?.[0],status,
+                all.push({owner,ordinal,short,namespace,group,method,ref,typeRef:target?.[0],status,
                     path:findKey(title),search:findKey(owner+'.'+method),
                     paths:[[programs[b-1],c,'Binding'],[programs[m-1],e,'C#']].filter(([label])=>label)});
             }
@@ -117,6 +222,8 @@ function show(page,matching,params){
         evidence.append(tag);
         for(const path of item.paths)evidence.append(witness(...path));
         method.append(body,evidence);
+        const detail=samples(item);
+        if(detail)method.append(detail);
         fragment.append(method);
     }
     const pages=Math.ceil(matching.length/pageSize);

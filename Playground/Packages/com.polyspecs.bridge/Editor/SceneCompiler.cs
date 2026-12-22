@@ -634,6 +634,8 @@ namespace PolySpecs.Editor
                     program.Contains("_autoTiling\"")||scripts.BundleUsesClass(60))
                     data["polygonEdits"]=true;
                 bool noise2=program.Contains("\"PerlinNoise\"");
+                if(program.Contains("\"CorrelatedColorTemperatureToRGB\""))
+                    data["colorTemperatures"]=ColorTemperatureSamples();
                 if(noise2||program.Contains("\"PerlinNoise1D\""))data["noise"]=SampleNoise(noise2);
                 if(scripts.BundleUsesClass(60)||scripts.BundleUsesClass(68)||scripts.BundleUsesClass(61)||
                     scripts.CreatesEnding("Collider2D")||program.Contains("\"PolygonCollider2D\"")||program.Contains("\"EdgeCollider2D\"")||

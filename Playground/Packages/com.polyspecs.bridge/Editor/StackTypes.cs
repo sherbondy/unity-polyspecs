@@ -12,13 +12,15 @@ namespace PolySpecs.Editor
         // CLI "div", "rem", "add" and comparison opcodes are shared by integer
         // and floating point operations. A JS typeof check cannot distinguish e.g.
         // 7 / 2 from 7f / 2f. Walk the control-flow graph using CLI stack effects.
-        enum NumberKind { Other, I4, I8, Float, Address }
+        enum NumberKind { Other, I4, I8, Single, Double, Address }
+        static bool Floating(NumberKind kind)=>kind is NumberKind.Single or NumberKind.Double;
         static NumberKind Kind(Type t)
         {
             if(t==null)return NumberKind.Other;
             if(t.IsByRef||t.IsPointer)return NumberKind.Address;
             if(t.IsEnum)t=Enum.GetUnderlyingType(t);
-            if(t==typeof(float)||t==typeof(double))return NumberKind.Float;
+            if(t==typeof(float))return NumberKind.Single;
+            if(t==typeof(double))return NumberKind.Double;
             if(t==typeof(long)||t==typeof(ulong))return NumberKind.I8;
             return t.IsPrimitive?NumberKind.I4:NumberKind.Other;
         }
@@ -39,7 +41,8 @@ namespace PolySpecs.Editor
             if(op.StartsWith("ldc.")||op.StartsWith("ldind.")||op.StartsWith("ldelem.")||op.StartsWith("conv."))
             {
                 if(op.EndsWith(".ref"))return NumberKind.Other;
-                if(op.Contains(".r"))return NumberKind.Float;
+                if(op.EndsWith(".r4"))return NumberKind.Single;
+                if(op.EndsWith(".r8")||op=="conv.r.un")return NumberKind.Double;
                 if(op.EndsWith(".i8")||op.EndsWith(".u8")||op.EndsWith(".i8.un")||op.EndsWith(".u8.un"))return NumberKind.I8;
                 return NumberKind.I4;
             }
@@ -127,7 +130,7 @@ namespace PolySpecs.Editor
             if(opcode.EndsWith(".u1"))return NumericSlot(v,typeof(byte));
             return v;
         }
-        static string Expression(Instruction ins,string token,string x="x",string y="y")
+        static string Expression(Instruction ins,string token,string x="x",string y="y",string round=null)
         {
             string op=ins.code;
             if(ins.input==NumberKind.I4){
@@ -142,7 +145,12 @@ namespace PolySpecs.Editor
             }
             if(ins.input==NumberKind.I8)
                 return "R.i64.op(\""+op+"\","+x+","+y+")";
-            if(ins.input==NumberKind.Float&&op.EndsWith(".un"))return "(Number.isNaN("+x+")||Number.isNaN("+y+")||"+x+token+y+")";
+            // Managed player code may keep extended intermediates on the
+            // evaluation stack. Stores, calls and conv.r4 narrow separately.
+            // Explicit single-precision kernels select operation rounding.
+            if(round!=null&&ins.input==NumberKind.Single&&op is "add" or "sub" or "mul" or "div" or "rem")
+                return round+"("+x+token+y+")";
+            if(Floating(ins.input)&&op.EndsWith(".un"))return "(Number.isNaN("+x+")||Number.isNaN("+y+")||"+x+token+y+")";
             if(op=="cgt.un")return "("+y+"==null?"+x+"!=null:"+x+">"+y+")";
             return x+token+y;
         }

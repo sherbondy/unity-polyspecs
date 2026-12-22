@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cameras13",
-  "packageSha256": "9943d9f7bb31802c29d2052cbd6b124c0cfe083e8700aed6511f6a080651595b",
-  "scriptSha256": "cc08285cd89772041cc7ac6ac14bf4b1c573c7216e9f8a4b959bca482c792fb4",
-  "packageBytes": 3751394,
+  "packageSha256": "8c74d8f2ff87a36bfd29d9b06e0b88e2455c23126bd370b15a156295283e5811",
+  "scriptSha256": "f1eef17989e5b8bb6caf2d7ad8cd102a263c0a508d70659ffef82223f1590f4b",
+  "packageBytes": 3757352,
   "signatureVerified": true,
   "meshCount": 4,
   "triangles": 1870,
@@ -14,7 +14,7 @@
   "nativeBytes": 2202632,
   "objects": 35,
   "scripts": 11,
-  "methods": 1023,
+  "methods": 1031,
   "diagnostics": [
     "PS146",
     "PS422",
@@ -26,21 +26,21 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "PerspectiveToOrthoCustomBlend ready | 35 objects | 3 meshes | 1023 methods | NDK | PhysX 4.1.2 | 11 runtime objects",
+    "PerspectiveToOrthoCustomBlend ready | 35 objects | 3 meshes | 1031 methods | NDK | PhysX 4.1.2 | 11 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 46 objects",
     "Course | 60 frames captured"
   ],
   "usage": {
-    "id": "0860f8d5546670cac4efa4260661054487ca961413831720f107f5e5f88fae95",
-    "slots": 1216,
-    "methods": 1023,
-    "bits": "//+Hv//9/3/////9/f8D///3/3/u/7/b//////j/5//v7wcf/5/2/6fXez/y7/8/JADSa/8f/n/8DwD2Pe7/f0c+C/wH/l8DDHj0/+N/AB0AAAAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADv/e/Zvf9dlX7/O8+/f/f/fzn9nX3CT34YxH290O//+z/29PP//8/vH/D/71zw/+f/AD7+B/8BAAAAAADwAAAAAAAAAAAAAAAA5AEAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-    "siteDeclarations": 1216,
-    "reached": 482,
-    "emittedMethods": 1023,
-    "entered": 328,
-    "enteredPublicDeclarations": 134
+    "id": "ec04bf31f3de0bc97a7b82c8c200006fcd5213d2107f9057edebf4c54f030e8e",
+    "slots": 1230,
+    "methods": 1031,
+    "bits": "//+Hv//9/3/////9/f8D///3/3/u/7/b//////j/5//v7wcf/5/2/6fXez/y7/8/JADSa/8f/n/8DwD2Pe7//x35LPAf+H/9AQY8+v/xP4AOAAAAAAAAAAAAAAAAAAAAgAEAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwHv/e3bvf1el3//O8+/f/f9fTn9nn/CTHwZxXy/0+//+jz39/P//5/cP+P/fueD/z/8BfPwf/AcAAAAAAMADAAAAAAAAAAAAAACQBwAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+    "siteDeclarations": 1230,
+    "reached": 489,
+    "emittedMethods": 1031,
+    "entered": 332,
+    "enteredPublicDeclarations": 138
   },
   "comparison": {
     "sources": {

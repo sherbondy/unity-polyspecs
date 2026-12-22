@@ -79,7 +79,7 @@ namespace PolySpecs.Editor
             }
             return false;
         }
-        bool ScriptBody(Type t)=>scripts.Contains(t.Assembly)||Implements(t);
+        bool ScriptBody(Type t)=>scripts.Contains(t.Assembly)||Implements(t)||HttpBody(t);
         // A package may put gameplay components and a native-facing API in
         // the same player assembly. Root the component and its managed base
         // classes without loading the subsystem's private startup callbacks
@@ -144,8 +144,48 @@ namespace PolySpecs.Editor
         static bool NativeReferenceValue(MethodBase method)=>
             method.DeclaringType.Name=="NativeReference`1"&&CollectionsModule(method.DeclaringType)&&
             method.Name is "Equals" or "GetHashCode" or "op_Equality" or "op_Inequality";
+        // Use the installed player's implementations for operations whose
+        // semantics depend on overload selection, locale or the runtime's
+        // hash seed. Native arithmetic remains on the value fast path.
+        static bool EngineValueBody(MethodBase method)
+        {
+            var owner=method.DeclaringType;
+            if(owner.Assembly!=typeof(Vector3).Assembly||!owner.IsValueType)return false;
+            var name=method.Name;
+            if(owner==typeof(RefreshRate))return name is "Equals" or "GetHashCode" or "CompareTo" or
+                "Gcd" or "op_Equality" or "op_Inequality";
+            if(owner==typeof(Resolution))return name is "Equals" or "GetHashCode" or "op_Equality" or "op_Inequality";
+            if(owner==typeof(Matrix4x4)||owner==typeof(Bounds)||owner==typeof(Plane)||owner==typeof(Rect))
+                return name is "Equals" or "ToString" or "GetHashCode" or "op_Equality" or "op_Inequality"||
+                    owner==typeof(Rect)&&name is "get_bottom" or "get_left" or "get_right" or "get_top";
+            if(owner==typeof(Color)&&name=="op_Multiply"&&method.GetParameters().Last().ParameterType==typeof(Vector4))return true;
+            if(owner==typeof(Vector2)&&name=="SqrMagnitude"&&!method.IsStatic)return true;
+            // Color32's packed rgba field overlays the public channels.
+            if(owner==typeof(Color32)&&name=="Equals")
+                return method.GetParameters()[0].ParameterType==typeof(object);
+            if(owner==typeof(Vector2)||owner==typeof(Vector3)||owner==typeof(Vector4)||owner==typeof(Quaternion)||
+                owner==typeof(Color)||owner==typeof(Color32))
+                return name is "Equals" or "ToString";
+            return false;
+        }
+
+        // Host-backed structs store public components, not the Editor's
+        // private field names. Read their storage without allocating a proxy.
+        static string ValueMember(FieldInfo field)
+        {
+            var t=field.DeclaringType;
+            var key=field.Name;
+            if(t==typeof(Resolution))return key switch{
+                "m_Width"=>"width","m_Height"=>"height","m_RefreshRate"=>"refreshRateRatio",_=>key};
+            if(t==typeof(Rect))return key switch{
+                "m_XMin"=>"x","m_YMin"=>"y","m_Width"=>"width","m_Height"=>"height",_=>key};
+            if(t==typeof(Plane))return key switch{"m_Distance"=>"distance","m_Normal"=>"normal",_=>key};
+            if(t==typeof(Bounds))return key switch{"m_Center"=>"center","m_Extents"=>"extents",_=>key};
+            return key;
+        }
+
         static bool EngineBody(MethodBase method)=>
-            WideMath(method)||MathBody(method)||LocalizedBody(method)||
+            EngineValueBody(method)||WideMath(method)||MathBody(method)||LocalizedBody(method)||
             NativeReferenceValue(method)||
             // Let the installed package decide whether an implicit conversion
             // takes a defensive struct copy before constructing a span.

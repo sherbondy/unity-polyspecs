@@ -179,7 +179,7 @@ With a sequential structure that contains an `int key` followed by a `float weig
 - [`quaternion.Euler`](https://polyspecs.dev/bindings/unity-mathematics/#type-unity-mathematics-quaternion--Euler) accepts radians. Convert degrees with `math.radians`. UnityEngine’s `Quaternion.Euler` takes degrees.
 - Use `math.normalizesafe` when a direction can vanish. Check inputs to inverses and projections. Singular matrices, overflow, non-finite values and bit-identical floating-point behavior need separate testing.
 
-The [overload comparison](../Validation/numerics.json) runs selected calls against the installed Unity assembly on fixed inputs. Swizzles contribute many cases. A separate [Simulator test](../Validation/simulator/numeric.json) creates a ring of twelve cubes and checks 178 values, including conversions to and from UnityEngine types.
+[Compare individual calls with Unity](Numerics.md#read-a-result), including all 9,311 public method declarations in the Mathematics player module. View results for a [procedural mesh](#check-a-procedural-mesh) or check [the vector and matrix reference](https://polyspecs.dev/bindings/unity-mathematics/) before building a larger job.
 
 ## Schedule bounded work
 

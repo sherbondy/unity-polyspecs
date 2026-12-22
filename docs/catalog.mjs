@@ -88,7 +88,7 @@ const members=catalog.types.reduce((sum,t)=>sum+t.members.length,0);
 const inlineList=list=>`<div class="related">${list.map(([path,label])=>`<a href="${path}">${esc(label)}</a>`).join('')}</div>`;
 const typeLabel=t=>t.example?'Sample':t.editor?'Editor':t.assembly.includes('.XR')?'XR':'Runtime';
 
-export function catalogPages(page,index,kit){
+export function catalogPages(page,index,kit,numbers){
     assert.equal(apiGroups.flatMap(([,list])=>list).length,catalog.types.length);
     assert.deepEqual(Object.keys(fixes).sort(),diagnosticIds);
     const apiTitle='C# API reference';
@@ -143,7 +143,7 @@ export function catalogPages(page,index,kit){
         page(link,t.name,t.description,family,body);
     }
     bindingPages(page,index);
-    enginePage(page,index,kit);
+    enginePage(page,index,kit,numbers);
     const diags='Build diagnostics';
     const diagIntro='Select a code in Unity’s Diagnostics tab to find the affected object. The build report includes the severity and the exact context. Start with the first error, then run Analyze again.';
     page('/diagnostics/',diags,diagIntro,'Shipping',heading(diags,diagIntro)+resultsFilter('Search a code or remedy')+

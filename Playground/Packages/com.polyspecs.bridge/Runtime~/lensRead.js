@@ -65,7 +65,8 @@ function polyLensRead(url,method,headers,limit,ticket,body,settings={}){
         const field=key=>packet.headers.find(entry=>entry[0].toLowerCase()===key)?.[1];
         const length=Number(field('content-length'));
         if(method==='HEAD'||packet.status===204||packet.status===304)return ticket.finish(packet);
-        if(limit&&length>limit&&!field('content-encoding'))return ticket.finish({...packet,excess:true});
+        if(field('content-encoding'))packet.fetchBody=true;
+        else if(limit&&length>limit)return ticket.finish({...packet,excess:true});
         ticket.report?.(length);
         return response.bytes().then(bytes=>{
             if(ticket.finish)ticket.finish(limit&&bytes.length>limit?{...packet,excess:true}:{...packet,bytes});

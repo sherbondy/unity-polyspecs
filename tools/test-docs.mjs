@@ -228,10 +228,14 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/physics-core-2d/#compare-pinball');
+        assert.equal(await feature.getAttribute('href'),'/numerics/#follow-the-flock');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
+        await one('#follow-the-flock').waitFor();
+        await one('[data-flights] p[role=status]').filter({hasText:'Agent 12 ·'}).waitFor();
+        assert.equal(page.url(),origin+'/numerics/#follow-the-flock');
+        await go('/physics-core-2d/#compare-pinball');
         await one('#compare-pinball').waitFor();
         assert.equal(page.url(),origin+'/physics-core-2d/#compare-pinball');
         await go('/input/#run-the-unity-input-samples');
@@ -1050,6 +1054,70 @@ async function render(browser,width,height){
     assert((await explorer.locator('code').allTextContents()).some(text=>text.startsWith('get_position(')));
     await engineInput.fill('NoEngineType.ByThisName');
     assert.equal(await explorer.locator('.ea-summary').textContent(),'0 methods');
+    {
+        for(const [search,inputs,type] of [['Vector3.Slerp',10,'UnityEngine'],['math.normalize',9,'Unity.Mathematics']]){
+            await go('/engine/?q='+search);
+            const block=one('[data-engine] .ea-values').first();
+            const toggle=block.locator('summary');
+            await toggle.waitFor();
+            assert.equal(await toggle.innerText(),'Compare '+inputs+' inputs');
+            await toggle.click();
+            const table=block.getByRole('table');
+            await table.waitFor();
+            assert.deepEqual(await table.getByRole('columnheader').allTextContents(),['#','Unity player','Simulator']);
+            assert.equal(await block.locator('.ev-inputs button').count(),inputs);
+            await block.locator('.ev-inputs button').last().click();
+            assert((await block.locator('.ev-status').innerText()).startsWith('Input '+inputs+' · '));
+            assert.equal(await block.locator('.ev-info span').textContent(),type);
+            const rows=await table.getByRole('row').count();
+            assert(rows>=2);
+            assert((await block.locator('.ev-call').innerText()).includes(search.split('.')[1]));
+            const src=await block.locator('.ev-info a').getAttribute('href');
+            assert.match(src,/^\/reports\/values\/(lattice|compass)-[a-f0-9]{16}\.cs\.txt$/);
+            assert(readFileSync(join(root,src),'utf8').includes(search.split('.')[1]+'('));
+            await block.locator('.ev-inputs button').first().click();
+            assert((await block.locator('.ev-status').innerText()).startsWith('Input 1 · '));
+            for(const line of await block.locator('.ev-line').all()){
+                for(const cell of (await line.getByRole('cell').all()).slice(1)){
+                    assert(await cell.evaluate(el=>el.clientHeight<=Math.ceil(parseFloat(getComputedStyle(el).lineHeight))+2),
+                        'A recorded number wraps at '+width);
+                }
+            }
+            await snap('numbers-'+inputs,block);
+        }
+        await go('/numerics/#follow-the-flock');
+        const flights=one('[data-flights]');
+        await flights.locator('p[role=status]').filter({hasText:'Agent 12 ·'}).waitFor();
+        assert.equal(await flights.locator('output').innerText(),'122 / 240');
+        assert.equal(await flights.locator('[data-angle]').innerText(),'6.298°');
+        await flights.locator('[data-back]').click();
+        assert.equal(await flights.locator('[data-gap]').innerText(),'0.31 mm');
+        assert.equal(await flights.locator('[data-count]').innerText(),'7 · 7');
+        assert.equal(await flights.locator('[data-select] option').count(),48);
+        const time=flights.locator('input[type=range]');
+        const view=flights.locator('[data-view]');
+        await time.press('Home');
+        await flights.locator('[data-forward]').click();
+        assert.equal(await time.inputValue(),'2');
+        await flights.locator('[data-select]').selectOption({label:'48'});
+        assert.equal(await flights.locator('[data-select]').inputValue(),'47');
+        for(const angle of ['21','01','02']){
+            await view.selectOption(angle);
+            assert.match(await flights.locator('p[role=status]').innerText(),/^Agent 48 · /);
+            assert.match(await flights.locator('[data-gap]').innerText(),/m$/);
+            assert.match(await flights.locator('[data-angle]').innerText(),/°$/);
+        }
+        await time.press('End');
+        assert(await flights.locator('[data-forward]').isDisabled());
+        assert.equal(await flights.locator('output').innerText(),'240 / 240');
+        assert(!(await flights.innerText()).includes('NaN'));
+        await flights.locator('[data-split]').click();
+        assert.equal(await time.inputValue(),'122');
+        assert.equal(await flights.locator('[data-select]').inputValue(),'11');
+        await snap('flock',flights);
+        await time.press('Home');
+        assert(await flights.locator('[data-back]').isDisabled());
+    }
     await go('/bindings/');
     await snap('bindings');
     await one('#group-ar summary').click();

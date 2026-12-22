@@ -1,0 +1,54 @@
+{
+  "label": "httpclient",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.httpclient",
+  "packageSha256": "0f28d4a0df56ccb9675ce4766118ee4aee0480b57c7da632fbc92510cd29fcb5",
+  "scriptSha256": "a90046a35ff6b47f3f91b478b2459a2f333b1c3ce58f38ee08cd79fc91e37bf4",
+  "packageBytes": 2031208,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 0,
+  "nativeBytes": 63472,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 1663,
+  "diagnostics": [
+    "PS319",
+    "PS338",
+    "PS333",
+    "PS337",
+    "PS332",
+    "PS320",
+    "PS484",
+    "PS485"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "CourierClient ready | 2 objects | 0 meshes | 1663 methods | NDK",
+    "60 frames | 2 objects",
+    "HttpClient | 494 9 54 2 4 PASS"
+  ],
+  "usage": {
+    "id": "deedd9142a1d2e07132efec90e795870686c12c76d1e86899a531b5d673bddf8",
+    "slots": 783,
+    "methods": 1663,
+    "bits": "/3/5//////7/////////////+//3lf/+////v/+/r/Nz8////Z3///7////v7p9+eOkX+vefxYeP28fy4QbI3kr7H4D/fwl45//za+M59An8/v/fD5nAwP8/8ucwSx7gOon/////f+///v/////////f/3+Aav74//e//398HlMAAAigt/7/P//H////f/59/+D//KsG8gggAQXtG6Py7zzO8Syg8K9//19/Zv//ce8FgBEHACBwXxtfKP+ZQ08FAMHLAQST7bidvxz++Pb/9aUOFAAN8t8pAKB4sB//7v87bwAA8LAGOpAGtnmSHkAAYSAA+N9vad2fJP/73P0BTIqAGwggyAAAAMSBAEB+/0cewN4EAABQAPxD8E8A4H0zIgDiAMDvA74QACE4DyGIAAgA",
+    "siteDeclarations": 783,
+    "reached": 588,
+    "emittedMethods": 1663,
+    "entered": 874,
+    "enteredPublicDeclarations": 276
+  },
+  "client": {
+    "checks": 494,
+    "verbs": 9,
+    "redirects": 54,
+    "cancellations": 2,
+    "bodies": 4,
+    "playerSha256": "f77bc2fc1541adc06e2ada288f1bc0d0de7e881ecc9a1fd586dd07f448e8923b"
+  }
+}

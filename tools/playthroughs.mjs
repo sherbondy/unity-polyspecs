@@ -221,7 +221,7 @@ export function playthroughNote(){
     const within=rows=>rows.filter(row=>!row.missed.length).length;
     const complete=games.filter(q=>within(q.steps)===q.steps.length).length;
     const {modes}=all.find(q=>q.modes&&!q.clock);
-    const clock=all.find(q=>q.clock).clock;
+    const controlled=all.find(q=>q.clock),{clock}=controlled;
     const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
     const results=modes.filter(m=>same(m.unity.flat(),m.simulator.flat()));
     const timing=results.filter(m=>same(m.unityFrames,m.simulatorFrames));
@@ -233,7 +233,9 @@ export function playthroughNote(){
         (timing.length?timing.length+' matched both scores and goal timing. ':
             'No mode matched both scores and goal timing. ')+'With the clock paused during loading, '+
         clock.goals+' goals and '+clock.checkpoints+' gameplay checkpoints matched '+clock.players+' Unity player runs. '+
-        'The '+all.length+' signed runs averaged '+
+        'That [controlled run](../Validation/simulator/matchclock.json) averaged **'+controlled.fps.toFixed(2)+
+        ' fps**, '+(controlled.fps>=30?'meeting':'below')+' the 30 fps target. The 95th percentile frame took '+
+        (controlled.p95Microseconds/1000).toFixed(2)+' ms. The '+all.length+' signed runs averaged '+
         Math.min(...fps).toFixed(2)+' to '+Math.max(...fps).toFixed(2)+' fps in the Simulator.';
 }
 

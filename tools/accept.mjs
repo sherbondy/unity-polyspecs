@@ -15,7 +15,7 @@ import {readUsage} from '../Playground/Packages/com.polyspecs.bridge/Tools~/api-
 
 const [folder,label,marker,waitFor,windowArg]=process.argv.slice(2);
 // The 6000.2 declaration audit still references these original runs.
-if(['forms','ownership','surface'].includes(label))throw Error('For 6000.7 use replay-'+label);
+if(['forms','freight','ownership','surface'].includes(label))throw Error('For 6000.7 use replay-'+label);
 const windowMs=Number(windowArg||(waitFor?55000:15000));
 if(!Number.isInteger(windowMs)||windowMs<1000||windowMs>600000)throw Error('Use a 1–600 second log window in milliseconds.');
 if(!folder||!label||!/^[\w-]+$/.test(label))throw Error('Usage: node tools/accept.mjs <Project directory> <test-name> ["required text"]');
@@ -49,7 +49,7 @@ const viewSeries=label==='relay';
 const physicsBodies=/^bodies-(native|script)$/.test(label);
 const playthrough=/^(stars|barrage|pitch|descent|merchant|labyrinth|matchroom|matchclock)$/.test(label);
 if(playthrough)assert.equal(report.packageId,'dev.polyspecs.tests.'+label);
-const traceTest=["core2d","pinball","shooter","workshop2d","sandbox2d"].includes(label);
+const traceTest=["compass","flock","lattice","httpclient","core2d","pinball","shooter","workshop2d","sandbox2d"].includes(label);
 const cameraTest=/^(?:cameras[01]\d|axle|crew|drive|magnets|sky|windows)$/.test(label);
 const regatta=label==='regatta'&&report.packageId==='dev.polyspecs.tests.regatta';
 const ascent=label==='ascent'&&report.packageId==='dev.polyspecs.tests.ascent';
@@ -339,6 +339,28 @@ try{
     assert(!lines.some(l=>hasRuntimeFailure(l,source?'Pose data':cloth?'Fabric':hingeFrames?'Hinge frames':undefined)),JSON.stringify(diagnostic));
     assert(total.every(l=>l==='Callback exceptions 0'),'Observer reported unhandled exceptions');
     mkdirSync('Validation/simulator',{recursive:true});
+    if(label==='httpclient'){
+        const {captureClient}=await import('./courier-measures.mjs');
+        captureClient(lines,proof,parent);
+    }
+    if(label==='flock'){
+        const {captureFlock,verifyFlock}=await import('./flock-measures.mjs');
+        const data=captureFlock(lines,proof,parent,report);
+        verifyFlock(proof,data);
+        writeFileSync('Validation/flock.bin.gz',data);
+    }
+    if(label==='compass'){
+        const {captureCompass,verifyCompass}=await import('./compass-measures.mjs');
+        const data=captureCompass(lines,proof,parent,report);
+        verifyCompass(proof,data);
+        writeFileSync('Validation/compass.bin.gz',data);
+    }
+    if(label==='lattice'){
+        const {captureLattice,verifyLattice}=await import('./lattice-measures.mjs');
+        const data=captureLattice(lines,proof,parent,report);
+        verifyLattice(proof,data);
+        writeFileSync('Validation/lattice.bin.gz',data);
+    }
     if(label==='core2d'){
         const {coreSummary,verifyCore}=await import('./core-measures.mjs');
         proof.comparison=coreSummary(lines,readFileSync(join(folder,'Assets','Bridge.js'),'utf8'));
@@ -644,7 +666,7 @@ try{
         const {captureDownloads}=await import('./downloads-evidence.mjs');
         captureDownloads(lines,proof,folder);
     }
-    if(label==='freight'){
+    if(label==='replay-freight'){
         const {captureFreight}=await import('./freight-evidence.mjs');
         captureFreight(lines,proof,folder);
     }

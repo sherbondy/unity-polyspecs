@@ -142,7 +142,15 @@ Review [the results](unity67-library/results.json) before retiring any private b
 
 ### Verify binding evidence in Unity 6.7
 
-The [6.7 test set](bindings67.json) covers 194 signed package replays and 101 [engine and gameplay tests](../tools/binding-evidence67.py). Keep the private report for every build. Use `Playground` and the projects listed under `CLIENTS` in the recording script inside `UNITY67`. Run [ApiInventory](Editor/ApiInventory.cs) for each of those client profiles, plus `CompatLab`, with its reader path set to [ApiReader.cs](Metadata/ApiReader.cs). Use the standalone macOS target and Unity 6000.7.1f1 for every inventory.
+The [6.7 test set](bindings67.json) covers 194 signed package replays and 175 [engine and gameplay tests](../tools/binding-evidence67.py). Keep the private report for every build. Use the standalone macOS target and Unity 6000.7.1f1 for every inventory.
+
+Place `Playground` and the projects listed under `CLIENTS` in `.work/Unity67`. Generate a reader for each client, then execute the script in that project's batch Editor with Unity CLI. For example, the following command prepares the HTTP and numerics profile.
+
+```sh
+python3 -B tools/binding-evidence67.py --inventory Courier > .work/Unity67/Courier/AgentScripts/InventoryCourier.cs
+```
+
+Each run writes `Builds/api-<project>.tsv` and a compilation summary. For the separate library project `CompatLab`, use [ApiInventory](Editor/ApiInventory.cs) with its reader path set to [ApiReader.cs](Metadata/ApiReader.cs). Set `LAB` to the library workspace and `UNITY67` to `.work/Unity67` when recording.
 
 ```sh
 python3 -B tools/binding-evidence67.py --record LAB UNITY67

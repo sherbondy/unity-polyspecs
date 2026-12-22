@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cameras06",
-  "packageSha256": "82bbd3e5ee19f18a085a7f925f011698177cc5e0a5e4feb2b2271ebd67fd7098",
-  "scriptSha256": "0a49438f000816ab8eb54c84a9b9268f8b04fd5a3fc4ea062d8f4e29047015ab",
-  "packageBytes": 3703275,
+  "packageSha256": "74d78a4c387e12d2b594430023d544283af2a112572ed89586905ec2df3cc33f",
+  "scriptSha256": "d764bd3486b381929170d8415fabc66573394cd26b73597305b087307fc1ec66",
+  "packageBytes": 3706967,
   "signatureVerified": true,
   "meshCount": 4,
   "triangles": 1870,
@@ -14,7 +14,7 @@
   "nativeBytes": 2202632,
   "objects": 60,
   "scripts": 16,
-  "methods": 989,
+  "methods": 997,
   "diagnostics": [
     "PS146",
     "PS422",
@@ -26,21 +26,21 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "EarlyLookAtCustomBlend ready | 60 objects | 3 meshes | 989 methods | NDK | PhysX 4.1.2 | 13 runtime objects",
+    "EarlyLookAtCustomBlend ready | 60 objects | 3 meshes | 997 methods | NDK | PhysX 4.1.2 | 13 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 73 objects",
     "Course | 60 frames captured"
   ],
   "usage": {
-    "id": "896b1e528a4349000b14ab8e86ad1bc2d75c5b9c7805ba86e3a239709dabdb4f",
-    "slots": 1208,
-    "methods": 989,
-    "bits": "//+Hv/99sb+////7///v5/8P/P//M/8/+v87/////+P8/wcfvz/2/0+vt0f+4P6HBEB6/X+A18U/AODf4/6/d+SzwPslwIAHpj/+/8CADgAAAAAAAAAAAAAAAAAAAIABAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAO/t+N+z+7sqSb//nfN/9/8e/3LuhZ98h0Hctxf6f2KPPf3+f5zz+wf8X2fB/3+AfPwf+B8AAAAAAOABAAAAAAAAAAAAAIA8AAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-    "siteDeclarations": 1208,
-    "reached": 444,
-    "emittedMethods": 989,
-    "entered": 293,
-    "enteredPublicDeclarations": 118
+    "id": "965be31aec2153328c8b65f8a93277089db5122f69e0ba7e38739309bc6dcfd4",
+    "slots": 1222,
+    "methods": 997,
+    "bits": "//+Hv/99sb+////7///v5/8P/P//M/8/+v87/////+P8/wcfvz/2/0+vt0f+4P6HBEB6/X+A18U/AODf4/7/3pHPAu/XF2DAA9Mf/39gQAcAAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAezv+9+z+rkrS73/n/N/9v8e/nHvhJ99hEPfthf6f2GNPv/8/zvn9A/6/zoL//wD5+H/gfwAAAAAAgAcAAAAAAAAAAAAAAPIAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+    "siteDeclarations": 1222,
+    "reached": 451,
+    "emittedMethods": 997,
+    "entered": 297,
+    "enteredPublicDeclarations": 122
   },
   "comparison": {
     "sources": {

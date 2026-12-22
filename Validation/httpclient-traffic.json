@@ -1,0 +1,3119 @@
+{
+  "comparison": {
+    "packageSha256": "0f28d4a0df56ccb9675ce4766118ee4aee0480b57c7da632fbc92510cd29fcb5",
+    "player": {
+      "requests": 154,
+      "cancelled": 0
+    },
+    "simulator": {
+      "requests": 155,
+      "cancelled": 1
+    },
+    "direct": 6,
+    "adapter": 149,
+    "verbs": [
+      "GET",
+      "HEAD",
+      "OPTIONS",
+      "DELETE",
+      "PUT",
+      "POST",
+      "PATCH",
+      "MERGE",
+      "PROPFIND"
+    ],
+    "trafficSha256": "91f493fa871250f0a14bf00dba2913cdfa32eb04fd929e88191ffcea777aa6a6"
+  },
+  "rows": [
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/encoded/gzip",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": false
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/bytes",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": false
+    },
+    {
+      "mode": "direct",
+      "method": "POST",
+      "path": "/echo",
+      "bytes": 10,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": false
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/empty",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": false
+    },
+    {
+      "mode": "direct",
+      "method": "DELETE",
+      "path": "/missing",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": false
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/partial",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": false
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/encoded/gzip",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/encoded/raw",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/encoded/stack",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/encoded/unknown",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/encoded/long",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/encoded/gzip",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "HEAD",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "OPTIONS",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "DELETE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PUT",
+      "path": "/echo",
+      "bytes": 4,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "POST",
+      "path": "/echo",
+      "bytes": 4,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PATCH",
+      "path": "/echo",
+      "bytes": 4,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "MERGE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PROPFIND",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "POST",
+      "path": "/echo",
+      "bytes": 21,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "POST",
+      "path": "/echo",
+      "bytes": 21,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "POST",
+      "path": "/echo",
+      "bytes": 237,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PUT",
+      "path": "/echo",
+      "bytes": 7,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/missing",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/session",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": true,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/session/end",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": true,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/redirect/300",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/redirect/301",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/redirect/302",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/redirect/303",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/redirect/307",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/redirect/308",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "HEAD",
+      "path": "/redirect/300",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "HEAD",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "HEAD",
+      "path": "/redirect/301",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "HEAD",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "HEAD",
+      "path": "/redirect/302",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "HEAD",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "HEAD",
+      "path": "/redirect/303",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "HEAD",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "HEAD",
+      "path": "/redirect/307",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "HEAD",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "HEAD",
+      "path": "/redirect/308",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "HEAD",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "OPTIONS",
+      "path": "/redirect/300",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "OPTIONS",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "OPTIONS",
+      "path": "/redirect/301",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "OPTIONS",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "OPTIONS",
+      "path": "/redirect/302",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "OPTIONS",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "OPTIONS",
+      "path": "/redirect/303",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "OPTIONS",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "OPTIONS",
+      "path": "/redirect/307",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "OPTIONS",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "OPTIONS",
+      "path": "/redirect/308",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "OPTIONS",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "DELETE",
+      "path": "/redirect/300",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "DELETE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "DELETE",
+      "path": "/redirect/301",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "DELETE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "DELETE",
+      "path": "/redirect/302",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "DELETE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "DELETE",
+      "path": "/redirect/303",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "DELETE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "DELETE",
+      "path": "/redirect/307",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "DELETE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "DELETE",
+      "path": "/redirect/308",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "DELETE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PUT",
+      "path": "/redirect/300",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PUT",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PUT",
+      "path": "/redirect/301",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PUT",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PUT",
+      "path": "/redirect/302",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PUT",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PUT",
+      "path": "/redirect/303",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PUT",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PUT",
+      "path": "/redirect/307",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PUT",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PUT",
+      "path": "/redirect/308",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PUT",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "POST",
+      "path": "/redirect/300",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "POST",
+      "path": "/redirect/301",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "POST",
+      "path": "/redirect/302",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "POST",
+      "path": "/redirect/303",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "POST",
+      "path": "/redirect/307",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "POST",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "POST",
+      "path": "/redirect/308",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "POST",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PATCH",
+      "path": "/redirect/300",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PATCH",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PATCH",
+      "path": "/redirect/301",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PATCH",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PATCH",
+      "path": "/redirect/302",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PATCH",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PATCH",
+      "path": "/redirect/303",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PATCH",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PATCH",
+      "path": "/redirect/307",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PATCH",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PATCH",
+      "path": "/redirect/308",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PATCH",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "MERGE",
+      "path": "/redirect/300",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "MERGE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "MERGE",
+      "path": "/redirect/301",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "MERGE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "MERGE",
+      "path": "/redirect/302",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "MERGE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "MERGE",
+      "path": "/redirect/303",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "MERGE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "MERGE",
+      "path": "/redirect/307",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "MERGE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "MERGE",
+      "path": "/redirect/308",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "MERGE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PROPFIND",
+      "path": "/redirect/300",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PROPFIND",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PROPFIND",
+      "path": "/redirect/301",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PROPFIND",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PROPFIND",
+      "path": "/redirect/302",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PROPFIND",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PROPFIND",
+      "path": "/redirect/303",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PROPFIND",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PROPFIND",
+      "path": "/redirect/307",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PROPFIND",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PROPFIND",
+      "path": "/redirect/308",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "PROPFIND",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/hop",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/redirect/308",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/loop",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/loop",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/with-fragment",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/redirect/302",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/bytes",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/encoded/gzip",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": false
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/bytes",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": false
+    },
+    {
+      "mode": "direct",
+      "method": "POST",
+      "path": "/echo",
+      "bytes": 10,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": false
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/empty",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": false
+    },
+    {
+      "mode": "direct",
+      "method": "DELETE",
+      "path": "/missing",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": false
+    },
+    {
+      "mode": "direct",
+      "method": "GET",
+      "path": "/partial",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": false
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/encoded/gzip",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/encoded/raw",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/encoded/stack",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/encoded/unknown",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/encoded/long",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/encoded/gzip",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "HEAD",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "OPTIONS",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "DELETE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PUT",
+      "path": "/echo",
+      "bytes": 4,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "POST",
+      "path": "/echo",
+      "bytes": 4,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PATCH",
+      "path": "/echo",
+      "bytes": 4,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "MERGE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PROPFIND",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "POST",
+      "path": "/echo",
+      "bytes": 21,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "POST",
+      "path": "/echo",
+      "bytes": 21,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "POST",
+      "path": "/echo",
+      "bytes": 237,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PUT",
+      "path": "/echo",
+      "bytes": 7,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/missing",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/session",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": true,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/session/end",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": true,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/redirect/300",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/redirect/301",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/redirect/302",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/redirect/303",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/redirect/307",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/redirect/308",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "HEAD",
+      "path": "/redirect/300",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "HEAD",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "HEAD",
+      "path": "/redirect/301",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "HEAD",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "HEAD",
+      "path": "/redirect/302",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "HEAD",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "HEAD",
+      "path": "/redirect/303",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "HEAD",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "HEAD",
+      "path": "/redirect/307",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "HEAD",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "HEAD",
+      "path": "/redirect/308",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "HEAD",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "OPTIONS",
+      "path": "/redirect/300",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "OPTIONS",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "OPTIONS",
+      "path": "/redirect/301",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "OPTIONS",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "OPTIONS",
+      "path": "/redirect/302",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "OPTIONS",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "OPTIONS",
+      "path": "/redirect/303",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "OPTIONS",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "OPTIONS",
+      "path": "/redirect/307",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "OPTIONS",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "OPTIONS",
+      "path": "/redirect/308",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "OPTIONS",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "DELETE",
+      "path": "/redirect/300",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "DELETE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "DELETE",
+      "path": "/redirect/301",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "DELETE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "DELETE",
+      "path": "/redirect/302",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "DELETE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "DELETE",
+      "path": "/redirect/303",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "DELETE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "DELETE",
+      "path": "/redirect/307",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "DELETE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "DELETE",
+      "path": "/redirect/308",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "DELETE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PUT",
+      "path": "/redirect/300",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PUT",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PUT",
+      "path": "/redirect/301",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PUT",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PUT",
+      "path": "/redirect/302",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PUT",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PUT",
+      "path": "/redirect/303",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PUT",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PUT",
+      "path": "/redirect/307",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PUT",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PUT",
+      "path": "/redirect/308",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PUT",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "POST",
+      "path": "/redirect/300",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "POST",
+      "path": "/redirect/301",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "POST",
+      "path": "/redirect/302",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "POST",
+      "path": "/redirect/303",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "POST",
+      "path": "/redirect/307",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "POST",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "POST",
+      "path": "/redirect/308",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "POST",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PATCH",
+      "path": "/redirect/300",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PATCH",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PATCH",
+      "path": "/redirect/301",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PATCH",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PATCH",
+      "path": "/redirect/302",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PATCH",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PATCH",
+      "path": "/redirect/303",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PATCH",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PATCH",
+      "path": "/redirect/307",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PATCH",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PATCH",
+      "path": "/redirect/308",
+      "bytes": 5,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PATCH",
+      "path": "/echo",
+      "bytes": 5,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "MERGE",
+      "path": "/redirect/300",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "MERGE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "MERGE",
+      "path": "/redirect/301",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "MERGE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "MERGE",
+      "path": "/redirect/302",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "MERGE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "MERGE",
+      "path": "/redirect/303",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "MERGE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "MERGE",
+      "path": "/redirect/307",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "MERGE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "MERGE",
+      "path": "/redirect/308",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "MERGE",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PROPFIND",
+      "path": "/redirect/300",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PROPFIND",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PROPFIND",
+      "path": "/redirect/301",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PROPFIND",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PROPFIND",
+      "path": "/redirect/302",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PROPFIND",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PROPFIND",
+      "path": "/redirect/303",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PROPFIND",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PROPFIND",
+      "path": "/redirect/307",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PROPFIND",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PROPFIND",
+      "path": "/redirect/308",
+      "bytes": 0,
+      "custom": true,
+      "auth": true,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "PROPFIND",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": true,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/hop",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/redirect/308",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/loop",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/loop",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/with-fragment",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/redirect/302",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/slow",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/echo",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    },
+    {
+      "mode": "adapter",
+      "method": "GET",
+      "path": "/bytes",
+      "bytes": 0,
+      "custom": false,
+      "auth": false,
+      "cookie": false,
+      "other": true
+    }
+  ]
+}

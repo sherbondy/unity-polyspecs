@@ -89,6 +89,7 @@ function polyValues(M,S) {
         const set=value=>{if(target?.$ref)S.write(target,value);else if(x&&x!==value)Object.assign(x,value);return value};
         const check=(i,n)=>{if(!Number.isInteger(i)||i<0||i>=n)throw S.exception('Index out of bounds','System.IndexOutOfRangeException');return i};
         if(type.endsWith('PositionEnumerator')){
+            if(name==='.ctor')return set(positions(type.split('+')[0],copy(a),copy(b)));
             if(name==='MoveNext')return advance(x);
             if(name==='get_Current')return copy(x.current);
             if(name==='Reset'){x.current=start(x.min);return}
@@ -292,15 +293,17 @@ function polyValues(M,S) {
         }
         if(type==='Plane'){
             const plane=(normal,distance)=>({$type:'Plane',normal,distance});
+            const {Normalize,Dot,Cross}=M.vectorOps;
+            const f=Math.fround;
             if(name==='.ctor'||name==='Set3Points'||name==='SetNormalAndPosition'){
-                const normal=unit(c?cross(sub(b,a),sub(c,a)):a);
-                return set(plane(normal,typeof b==='number'?b:-dot(normal,c?a:b)));
+                const normal=Normalize(c?Cross(M.single(sub(b,a)),M.single(sub(c,a))):a);
+                return set(plane(normal,typeof b==='number'?b:-Dot(normal,c?a:b)));
             }
-            const dist=z=>dot(x.normal,z)+x.distance,flipped=()=>plane(scale(x.normal,-1),-x.distance);
+            const dist=z=>f(Dot(x.normal,z)+x.distance),flipped=()=>plane(scale(x.normal,-1),-x.distance);
             switch(name){
                 case 'Translate':{
                     const original=x||a;
-                    const result=plane(copy(original.normal),original.distance+dot(original.normal,x?a:b));
+                    const result=plane(copy(original.normal),f(original.distance+Dot(original.normal,x?a:b)));
                     return x?set(result):result;
                 }
                 case 'get_normal':return copy(x.normal);
@@ -314,7 +317,7 @@ function polyValues(M,S) {
                 case 'GetSide':return +(dist(a)>0);
                 case 'SameSide':return +((dist(a)>0)===(dist(b)>0));
                 case 'Raycast':{
-                    const den=dot(a.direction,x.normal),t=den?-dist(a.origin)/den:0;
+                    const den=Dot(a.direction,x.normal),t=M.scalar('Approximately',[den,0])?0:f(-dist(a.origin)/den);
                     S.write(b,t);return +(t>0);
                 }
             }

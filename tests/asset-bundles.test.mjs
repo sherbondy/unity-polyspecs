@@ -76,7 +76,9 @@ test('all ten Unity factory overloads and ten handler declarations execute in th
 });
 
 test('loopback and same-origin HTTP bundle requests deliver identical bytes with a 307 and cache hit',()=>{
-    const proof=receipt('freight');
+    const proof=receipt('replay-freight');
+    assert.equal(proof.unity,'6000.7.1f1');
+    assert.throws(()=>verifyFreight(receipt('freight')));
     assert.equal(verifyFreight(proof),0);
     proof.transport['tools/bundle-server.mjs']='unrecorded';
     assert.throws(()=>verifyFreight(proof));

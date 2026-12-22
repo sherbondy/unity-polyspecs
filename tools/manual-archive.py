@@ -55,7 +55,25 @@ def earlier_download(row, key, versions):
     return earlier_zip(version, name, versions[version])
 
 
-def contents():
+def numeric_digests():
+    """Regenerate the two numerical probes from their signed reference pairs."""
+    source = """
+    import {createHash} from 'node:crypto';
+    import {numericFiles} from './docs/numeric-files.mjs';
+    const assets = {};
+    numericFiles((name,data) => {
+        if(Object.hasOwn(assets,name)) throw Error('Duplicate measurement file');
+        assets[name] = createHash('sha256').update(data).digest('hex');
+    });
+    console.log(JSON.stringify(assets));
+    """
+    assets = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', source], cwd=ROOT))
+    require(assets and all(re.fullmatch(r'reports/values/(?:compass|lattice)-[a-f0-9]{16}(?:\.cs\.txt|-\d+\.bin)', k)
+                           for k in assets), 'Unexpected numerical comparison files')
+    return assets
+
+
+def contents(values):
     for file in DIST.rglob('*'):
         name = local_name(file)
         if file.is_dir():
@@ -63,14 +81,17 @@ def contents():
         require(file.is_file(), 'Unexpected file ' + name)
         if name == 'downloads/index.html' or not name.startswith('downloads/'):
             require(file.suffix in {'.css', '.html', '.jpg', '.js', '.json', '.png', '.svg', '.woff2'} or
-                    name in TEXT_FILES or
+                    name in TEXT_FILES or name in values or
                     (re.fullmatch(r'reports/cloth/sheet-[0-5]\.bin', name) and file.stat().st_size == 110 * 143 * 18),
                     'Unknown manual file ' + name)
             yield name, file.read_bytes()
 
 
 def prepare():
-    files = dict(contents())
+    values = numeric_digests()
+    files = dict(contents(values))
+    for name, expected in values.items():
+        require(name in files and digest(files[name]) == expected, 'Missing or outdated comparison ' + name)
     for name, source in TEXT_FILES.items():
         require(files.get(name) == source.read_bytes(), 'Missing or outdated text file ' + name)
     downloads = DIST / 'downloads'

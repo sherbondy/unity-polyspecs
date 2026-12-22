@@ -36,6 +36,25 @@ namespace PolySpecs.Editor
             var type=method.DeclaringType;
             if(!MathModule(type))return false;
             string name=method.Name;
+            // Preserve Unity's calculation order, including the branch and sign
+            // choices used to turn a matrix into a quaternion. The numerical
+            // leaf operations continue to use typed lanes and scalar intrinsics.
+            if(type.Name=="svd"||name.StartsWith("Euler",StringComparison.Ordinal)||
+                name is "AxisAngle" or "LookRotation" or "LookRotationSafe" or "LookAt" or
+                    "RotateX" or "RotateY" or "RotateZ" or "TRS" or "Ortho" or "OrthoOffCenter" or
+                    "PerspectiveFov" or "PerspectiveOffCenter" or "rotation" or "pseudoinverse" or
+                    "decompose" or "determinant" or "inverse" or "fastinverse" or "orthonormalize" or
+                    "angle" or "exp2" or "exp10" or "log2" or "log10" or "smoothstep" or "degrees" or
+                    "radians" or "project" or "projectsafe" or "reflect" or "refract" or "remap" or
+                    "mad" or "modf" or "unlerp" or "distancesq" or "sincos")
+                return ManagedBody(method)!=null;
+            if(method.IsConstructor||type.Name=="math"){
+                if(method.GetParameters().Any(p=>p.ParameterType.Name is "quaternion" or "RigidTransform" or "AffineTransform"))
+                    return ManagedBody(method)!=null;
+            }
+            if(NumericData(type)&&(name is "GetHashCode" or "ToString"||
+                (name=="Equals"&&method.GetParameters().FirstOrDefault()?.ParameterType==typeof(object))))
+                return ManagedBody(method)!=null;
             if(type.Name=="math"){
                 if(name is "compress" or "read32_little_endian" or "hash_with_unaligned_loads" or "hash_without_unaligned_loads" or
                     "shuffle" or "select_shuffle_component" or "half" or "half2" or "half3" or "half4" or
@@ -50,16 +69,15 @@ namespace PolySpecs.Editor
             // Preserve half storage and the package's conversion at the edge.
             if((method.IsConstructor||name is "op_Implicit" or "op_Explicit"||type.Name=="math")&&
                 method.GetParameters().Any(p=>MathRecord(p.ParameterType)))return ManagedBody(method)!=null;
-            if((type.Name=="math"&&name=="quaternion"||type.Name=="quaternion"&&method.IsConstructor)&&
-                method.GetParameters().Length==1&&method.GetParameters()[0].ParameterType.Name is "float3x3" or "float4x4")
+            if((type.Name=="math"&&name is "quaternion" or "RigidTransform"||
+                type.Name is "quaternion" or "RigidTransform"&&method.IsConstructor)&&
+                method.GetParameters().FirstOrDefault()?.ParameterType.Name is "float3x3" or "float4x4")
                 return ManagedBody(method)!=null;
             // The package's order of float operations, including its branch
             // choices for an orthonormal basis, determines the final bits.
-            if(type.Name=="math"&&name is "dot" or "length" or "lengthsq" or "distance" or "normalizesafe" or "normalize" or
+            if(type.Name=="math"&&name is "csum" or "faceforward" or "dot" or "length" or "lengthsq" or "distance" or "normalizesafe" or "normalize" or
                 "lerp" or "slerp" or "nlerp" or "cross" or "rsqrt" or "mul" or "forward" or "transform" or "rotate")
                 return ManagedBody(method)!=null;
-            if((type.Name=="quaternion"||type.Name=="float3x3")&&name is "RotateX" or "RotateY" or "RotateZ" or
-                "LookRotation" or "LookRotationSafe")return ManagedBody(method)!=null;
             return false;
         }
 

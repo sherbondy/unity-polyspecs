@@ -136,7 +136,9 @@ namespace PolySpecs.Editor
         internal bool Observe(Type t)
         {
             t=PlayerType(t);
-            if(!Compiles(t)||t.IsInterface||t.IsAbstract||t.IsEnum||t.IsPrimitive||
+            // Native Mathematics vectors share lane storage with engine
+            // vectors. A box keeps its declared type and virtual overrides.
+            if((!Compiles(t)&&!(NumericData(t)&&runtimeSources.Contains(t)))||t.IsInterface||t.IsAbstract||t.IsEnum||t.IsPrimitive||
                 typeof(Delegate).IsAssignableFrom(t)||t.ContainsGenericParameters)return false;
             if(!receivers.Add(t))return true;
             var key=TypeKey(t);
@@ -286,9 +288,17 @@ namespace PolySpecs.Editor
             }
             if(target==null||target.IsAbstract)return;
             if(target.IsGenericMethodDefinition&&method.IsGenericMethod)target=target.MakeGenericMethod(method.GetGenericArguments());
-            if(!Compiles(target.DeclaringType)&&!Compiles(contract))return;
-            if(!Compiles(target.DeclaringType))
-                throw new NotSupportedException("External implementation of "+contract.Name+"."+method.Name+" requires a binding.");
+            bool numeric=t==target.DeclaringType&&NumericData(t)&&ManagedBody(target)!=null;
+            if(numeric&&contract==typeof(object)&&method.Name=="ToString"&&typeof(IFormattable).IsAssignableFrom(t)){
+                var format=t.GetMethod("ToString",new[]{typeof(string),typeof(IFormatProvider)});
+                if(format!=null){
+                    types["$numberFormats"]??=new JObject();
+                    types["$numberFormats"][TypeKey(t)]=Id(format);
+                }
+            }
+            if(!numeric&&!Compiles(target.DeclaringType)&&!Compiles(contract))return;
+            if(!numeric&&!Compiles(target.DeclaringType))
+                throw new NotSupportedException("External implementation of "+contract.Name+"."+method.Name+" on "+TypeKey(target.DeclaringType)+" from "+ModuleName(target.DeclaringType.Assembly)+" requires a binding.");
             var candidateTarget=(MethodInfo)PlayerMethod(target);
             var key=TypeKey(t);
             if(table[key]!=null){
