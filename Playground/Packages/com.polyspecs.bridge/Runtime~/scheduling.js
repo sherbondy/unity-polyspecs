@@ -295,6 +295,11 @@ function polyScheduling(S){
     }
     let phaseStart=0;
     function phase(name,body,marker){
+        for(const _ of boundaries(name,marker))body?.();
+    }
+    // The same iterator brackets both direct calls and a suspended script
+    // phase. PlayerLoop delegates must not replay when the GPU catches up.
+    function* boundaries(name,marker){
         const stages=loop.subSystemList||[],type='PlayerLoop.'+name;
         if(name==='TimeUpdate'){
             phaseStart=0;
@@ -303,7 +308,7 @@ function polyScheduling(S){
             S.workQueue?.advance();
         }
         const index=stages.findIndex(stage=>stage.type===type);
-        if(index<0){body?.();if(name==='Update')drain();return}
+        if(index<0){yield;if(name==='Update')drain();return}
         while(phaseStart<index){
             const entry=stages[phaseStart++];
             if(!entry.type?.startsWith('PlayerLoop.'))walk(entry);
@@ -313,11 +318,11 @@ function polyScheduling(S){
         if(stage.updateDelegate)S.broadcast(stage.updateDelegate,[]);
         let called=false;
         for(const child of stage.subSystemList||[]){
-            if(marker&&child.type===type+'+'+marker&&!called){body?.();called=true}
+            if(marker&&child.type===type+'+'+marker&&!called){yield;called=true}
             walk(child);
             if(name==='Update'&&child.type===type+'+ScriptRunDelayedTasks')drain();
         }
-        if(!called)body?.();
+        if(!called)yield;
         if(name==='PostLateUpdate')for(let i=phaseStart;i<stages.length;i++)walk(stages[i]);
     }
     function drain(){
@@ -403,6 +408,6 @@ function polyScheduling(S){
         fail('Unavailable scheduling call '+type+'.'+name,'NotSupportedException');
     }
     function owns(type){return S.workQueue?.owns(type)||type===sourceType||type===regType||type===threading+'AsyncFlowControl'||type===threading+'ExecutionContext'}
-    return {call,phase,close,release,dispose,owns,span,blank,drain,register,unreg,capture,runIn,machine,continuation,
+    return {call,phase,boundaries,close,release,dispose,owns,span,blank,drain,register,unreg,capture,runIn,machine,continuation,
         context:()=>current,post:cb=>{if(!closed)work.push([cb,null])}};
 }

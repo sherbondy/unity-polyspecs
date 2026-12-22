@@ -7,7 +7,7 @@ function polyActions(M,S){
     let paths=null,events=null;
     const tracked=[false,false,false];
     let allocated=0;
-    const settings=Object.assign({$type:'InputSystem.InputSettings',flags:Object.create(null),updateMode:1,
+    const settings=Object.assign({$type:'InputSystem.InputSettings',flags:Object.create(null),updateMode:1,backgroundBehavior:0,
         maxEventBytesPerUpdate:5*1024*1024,maxQueuedEventsPerUpdate:1000,
         defaultDeadzoneMin:.125,defaultDeadzoneMax:.925,defaultButtonPressPoint:.5,buttonReleaseThreshold:.75,
         defaultHoldTime:.4,defaultTapTime:.2,defaultSlowTapTime:.5,multiTapDelayTime:.75,tapRadius:5,shortcutKeysConsumeInput:false,shortcutKeysUseActionPriority:false},S.doc.inputSettings);
@@ -166,7 +166,7 @@ function polyActions(M,S){
             const sourceDevice=match&&events?.named(match[1]);
             const layout=sourceDevice?.layout||(match&&(match[1]||match[2]));
             const requiredLayout=layout&&lower(layout)!=='gamepad'&&layouts?.basedOn(layout,'Gamepad')?layout:null;
-            const device=requiredLayout?'gamepad':lower(layout);
+            const device=sourceDevice?.family?.toLowerCase()||(requiredLayout?'gamepad':lower(layout));
             const side=!match||!match[3]?0:lower(match[3])==='lefthand'?1:2;
             const name=match?lower(match[4]).replace(/[{}]/g,''):'';
             if(device==='touchscreengestureinputcontroller')needsGestures=true;
@@ -377,7 +377,7 @@ function polyActions(M,S){
         }
     }
     const project=at(S.doc.projectActions);
-    const hooks={layouts,paths,pipeline,device,read,magnitude,control,notify,actions,sources,frame,clock,enable,enabled,create,find,findMap,dirty(){profileCache=null;handPresses=new WeakMap()},
+    const hooks={layouts,paths,pipeline,stream:()=>events,device,read,magnitude,control,notify,actions,sources,frame,clock,enable,enabled,create,find,findMap,dirty(){profileCache=null;handPresses=new WeakMap()},
         change(a){
             profileCache=null;handPresses=new WeakMap();touchActions.remove(a);
             if(a.enabled)phases.cancel(a);
@@ -393,10 +393,21 @@ function polyActions(M,S){
     if(parameters)parameters.attach(bindings,pipeline);
     const rebinding=S.doc.rebind?polyRebinding(M,S,hooks,bindings):null;
     if(S.doc.inputEvents)events=polyInputEvents(M,S,{
-        users,library:registry,
+        users,layouts,library:registry,
         retire(d){
             for(const cache of [controls,inactive])
                 for(const key of Object.keys(cache))if(cache[key].sourceDevice===d)delete cache[key];
+        },
+        resetting(d){
+            const owns=c=>c&&(c.sourceDevice||paths.owner(c))===d;
+            for(const a of actions.slice()){
+                if(!a.enabled||a.phase!==2&&a.phase!==3)continue;
+                // PassThrough observes every bound control. Other actions
+                // cancel only when this device holds the driving control.
+                if(a.kind===2?!actionControls(a).some(owns):!owns(a.activeControl))continue;
+                phases.cancel(a);
+                if(a.enabled)pipeline.arm(a,true);
+            }
         },
         control,device,notify:deviceEvent,step,tick,settings,clock:()=>S.time.unscaledTime,frame,paths,allocate:()=>++allocated,
         contacts,hardware,stick:sources.stick,raw:c=>sources.stick(c)?.raw??sources.raw(c,delta,magnitude),
@@ -505,8 +516,8 @@ function polyActions(M,S){
         active(n);
         return n.player;
     }
-    function active(n){
-        if(n.uiModule)S.ui.navigation.modules.active(n);
+    function active(n,defer=false){
+        if(n.uiModule&&!defer)S.ui.navigation.modules.active(n);
         if(n.onScreen)onScreen.activate(n);
         const on=S.active(n);
         if(n.playerManager)players.manager.active(n.playerManager,!!(on&&n.playerManager.$enabled));
@@ -523,7 +534,8 @@ function polyActions(M,S){
         }
     }
     function deviceEvent(d,kind){
-        refreshPaths(d);
+        // Reset and power changes preserve the same control identities.
+        if(kind<4||kind===6||kind===7)refreshPaths(d);
         S.broadcast(deviceChange,[d,kind]);
     }
     // Unity consumes a change only within one action state. Maps on
@@ -648,7 +660,7 @@ function polyActions(M,S){
         if(!a?.enabled)return null;
         const driver=a.activeControl?.device;
         const separate=driver==='touchscreen'||sources.trackedLayout(driver)||unpositioned(a);
-        const hand=S.input.source>0&&!sources.hasMouse();
+        const hand=S.input.source>0&&!a.activeControl?.sourceDevice?.$local&&!sources.hasMouse();
         if(!separate&&!(hand&&['mouse','pointer','pen'].includes(driver)))
             return {held:!!a.pressed,down:a.pressFrame===frame()};
         if(!hand&&a.plan)for(const e of a.plan){
@@ -1233,7 +1245,13 @@ function polyActions(M,S){
         if(onScreen)onScreen.suspend();
         events?.suspend();sources.suspend();lastPoint=null;
         for(const c of Object.values(controls)){c.stamp=null;c.pressed=false;c.up=c.down=-1}
-        for(const a of actions.slice())if(a.enabled)phases.cancel(a);
+        for(const a of actions.slice()){
+            if(!a.enabled)continue;
+            // Device-specific suspension already canceled foreground
+            // software controls. Background-capable ones can stay held.
+            if(a.activeControl?.sourceDevice?.$local&&!a.activeControl.sourceDevice.disabled)continue;
+            phases.cancel(a);
+        }
     }
     if(project)enable(project,true);
     return {inputText,events,frame,disposable,release,trackedValue,cursorButton,unpositioned,settings,entries:a=>a.plan||(a.plan=pipeline.compile(a)),project:pipeline.project,

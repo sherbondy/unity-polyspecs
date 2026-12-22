@@ -46,6 +46,9 @@ namespace PolySpecs.Editor
             if(source.xrTrackingOrigin)config["origin"]=Id(source.xrTrackingOrigin);
             if(source.actionsAsset)config["asset"]=inputs.Asset(source.actionsAsset);
             else if(!references.Properties().Any(p=>p.Name!="move"))needsDefaultUIActions=true;
+            config["order"]=ScriptOrder(source);
+            if(Standalone&&HasSceneId(source)&&!string.IsNullOrEmpty(source.gameObject.scene.path))
+                sceneScripts.Add((source,source.gameObject.scene,config));
             node["moduleInput"]=config;
             data["moduleInput"]=data["ui"]=true;
         }
@@ -313,7 +316,7 @@ namespace PolySpecs.Editor
                     modules.OfType<UnityEngine.InputSystem.UI.InputSystemUIInputModule>().FirstOrDefault();
                 if(activeModule is UnityEngine.InputSystem.UI.InputSystemUIInputModule uiInput)
                     CaptureInputModule(uiInput,node,path);
-                node["events"]=new JObject{{"enabled",system.enabled},{"module",activeModule?TypeKey(activeModule.GetType()):null},
+                node["events"]=new JObject{{"enabled",system.enabled},{"order",ScriptOrder(system)},{"module",activeModule?TypeKey(activeModule.GetType()):null},
                     {"first",system.firstSelectedGameObject?Id(system.firstSelectedGameObject.transform):0},
                     {"threshold",system.pixelDragThreshold},{"navigate",system.sendNavigationEvents}};
             }

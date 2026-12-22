@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cameras07",
-  "packageSha256": "4a92c0ba937561ad2fc62bfe2f06a91b733440ae080704deee3bbaa59c2bb897",
-  "scriptSha256": "2eaf24a20896f898f505d5871ef18c7ea6355c7baf451a3ba1416e8590b282fb",
-  "packageBytes": 3423390,
+  "packageSha256": "b684394611af4660ce6e5a0dcfca5aeacdbbf66f9f0d35d50875cb981bdcf091",
+  "scriptSha256": "e5bb70fe4ea9b6409376c1a11f8725bc0cc5dca509b7621d406d78482e1b70bf",
+  "packageBytes": 3464792,
   "signatureVerified": true,
   "meshCount": 4,
   "triangles": 278,
@@ -33,7 +33,7 @@
     "Course | 60 frames captured"
   ],
   "usage": {
-    "id": "236b7127b08b22809b2d0537d002d4ef129a245ac2db1a8bd182b1e6ad3b3c51",
+    "id": "3fd23f0397378995b63dda702b3499f6eb76c5a82530fe8bbd31f2c6e32b6209",
     "slots": 1165,
     "methods": 977,
     "bits": "//+Hv//9////f+D/n/s3/////x///+zg4+dP0+u9j/zB/Q8UAPT6PwAKBYB/AMD/w/0fCCDyWeAfAgwwgw4AAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOC937P7uyr/d57/7v/l9PfCT77DIO7zQv+f7LGjf/8PAPj7B/wHZ4N/YP4DAAAAAADyAAAAAAAAAAAAAAAAgDwAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
@@ -185,9 +185,9 @@
         "image": {
           "width": 1024,
           "height": 768,
-          "min": 114.66666666666667,
+          "min": 0,
           "max": 255,
-          "light": 28569.000000000015,
+          "light": 26969.000000000015,
           "opaque": 144
         }
       },
@@ -225,9 +225,9 @@
         "image": {
           "width": 1024,
           "height": 768,
-          "min": 114.33333333333333,
+          "min": 0,
           "max": 255,
-          "light": 28567.333333333347,
+          "light": 26967.333333333347,
           "opaque": 144
         }
       },
@@ -265,9 +265,9 @@
         "image": {
           "width": 1024,
           "height": 768,
-          "min": 114.33333333333333,
+          "min": 0,
           "max": 255,
-          "light": 28567.66666666668,
+          "light": 26967.66666666668,
           "opaque": 144
         }
       }

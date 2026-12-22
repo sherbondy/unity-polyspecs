@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.luma",
-  "packageSha256": "46dd4134890daf6807f319e03991dbd1a0da5f38ef51269d0914c169a967c507",
-  "scriptSha256": "d5ac81498c8dc0630d577b6efe088e9d9999dabd232fb75dd870b2ee235e4938",
-  "packageBytes": 1153175,
+  "packageSha256": "b27e3f90a64cbb8557ad0bf94df24344096e19406060211221aa9776b5cafed0",
+  "scriptSha256": "b6b306a90caafc29612c20d5ef2717aae35adffb2320fac41c8037a5cbf26ffc",
+  "packageBytes": 1169576,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -30,7 +30,7 @@
     "Luma | 12 checks, 44 measurements PASS"
   ],
   "usage": {
-    "id": "1c946f607687bf2efc0f4c22e36b95efc2894f386904bf106606fa5b87ee0058",
+    "id": "7ebe3f410fd794ba620b77dad939f7113c2e06308aa20622de795dd063744b63",
     "slots": 68,
     "methods": 11,
     "bits": "////////fzD/dw==",
@@ -45,7 +45,7 @@
       "Runtime/LumaTrial.cs": "20cf423bbf643482844f30257edf86f175c9471d36cda60ee0e9a88a5bd781b8",
       "Runtime/HallTrial.cs": "9de559c84b363892d2839e515d2f1d997186fce51aba3cd1ce612379af05ff45",
       "Runtime/HallCapture.cs": "ff8fba820e678b4b981f68e8ed110f0e1772cd38ec4acd8dde015c05f7e15d4b",
-      "Editor/HallTrials.cs": "362da7322f564a6de152620d3ce3cf45c616d307dae1d7aaff99b24cc17616b9",
+      "Editor/HallTrials.cs": "e4f1bf34507d87a9cb484b4bc4a9a0d109adf6f327dd08d833c147a3dc80a23b",
       "Interop/HallTrace.js": "31d3ed57a381c4a4bbe089af2cfcf6efb2839ca33076536953aa0c9cefac5312"
     },
     "checks": 12,

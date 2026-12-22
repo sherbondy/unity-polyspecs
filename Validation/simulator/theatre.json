@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.theatre",
-  "packageSha256": "bcb9ed26fee991a194e7810c69ed4e61bbf0be12fd2223f6ed2f506cb480c6e7",
-  "scriptSha256": "8af21d178c0e12b7910c8b6ba380d2e6b1d4e6af8756f2f6b0518b8e60d4a4c8",
-  "packageBytes": 1274716,
+  "packageSha256": "5c27fbd0d78c0af12fd7eb7a4e1bfb84d624c790440c5e848099cd8473622472",
+  "scriptSha256": "9b53423dafdefea96c42f61e7381002a4c2acb9b61a49b08f262ecf3db8ee546",
+  "packageBytes": 1289558,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Theatre | 163 checks, 304 measurements PASS"
   ],
   "usage": {
-    "id": "10af7fef5e9832faf7a43cdb74b3da190366baed768754bb3c7d2ce340689170",
+    "id": "760bdfa613b364a9f6d7bd7b4554de8e5df39a1de3d54541b7ea1887f0586f2a",
     "slots": 88,
     "methods": 12,
     "bits": "///////////y/w/7Cw==",
@@ -40,7 +40,7 @@
       "Runtime/TheatreTrial.cs": "5a9e7a3c0fbd85387b04d91b863e285ac99d592ff7a2bdfcac678cfd055c50e6",
       "Runtime/HallTrial.cs": "9de559c84b363892d2839e515d2f1d997186fce51aba3cd1ce612379af05ff45",
       "Runtime/HallCapture.cs": "ff8fba820e678b4b981f68e8ed110f0e1772cd38ec4acd8dde015c05f7e15d4b",
-      "Editor/HallTrials.cs": "362da7322f564a6de152620d3ce3cf45c616d307dae1d7aaff99b24cc17616b9",
+      "Editor/HallTrials.cs": "e4f1bf34507d87a9cb484b4bc4a9a0d109adf6f327dd08d833c147a3dc80a23b",
       "Interop/HallTrace.js": "31d3ed57a381c4a4bbe089af2cfcf6efb2839ca33076536953aa0c9cefac5312"
     },
     "checks": 163,

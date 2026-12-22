@@ -1,0 +1,76 @@
+{
+  "label": "beacon",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.beacon",
+  "packageSha256": "f06a1ed6071475b6222aa926b777d0bb7213fab2f185d46ecffc2ae9aa4c0065",
+  "scriptSha256": "08fa4c69c7f1d0e892df9049d2100c60d2098bbe12197c6696ccd719010b917f",
+  "packageBytes": 1215801,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 15,
+  "scripts": 4,
+  "methods": 45,
+  "diagnostics": [
+    "PS405",
+    "PS405"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "beacon ready | 15 objects | 0 meshes | 45 methods | NDK | 2 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 17 objects",
+    "Beacon | 71 checks, 54 measurements PASS"
+  ],
+  "usage": {
+    "id": "bf065722c0244ae573332b8607a88c472da371416a8691dd4424bfaa08b93c6d",
+    "slots": 95,
+    "methods": 45,
+    "bits": "/////////3uc//P////9/74P",
+    "siteDeclarations": 95,
+    "reached": 87,
+    "emittedMethods": 45,
+    "entered": 42,
+    "enteredPublicDeclarations": 25
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/Clients/BeaconTrial.cs": "6e0170e6603d704606ef37639006171972c000cdaa7dcbfa178d8ec79ea90325",
+      "Runtime/Clients/BeaconRule.cs": "c5665b47044299f19a3d8ea2acf77b35acc923b639d36c1ba3c72af3c19490b1",
+      "Runtime/Clients/BeaconView.cs": "9f9db2b03312741702ee5d1830e980f532d770922060d4480f92fb9fa5fc4c44",
+      "Runtime/HallTrial.cs": "9de559c84b363892d2839e515d2f1d997186fce51aba3cd1ce612379af05ff45",
+      "Runtime/HallCapture.cs": "ff8fba820e678b4b981f68e8ed110f0e1772cd38ec4acd8dde015c05f7e15d4b",
+      "Editor/ShowroomTrials.cs": "e339f099a0c801f067d39291d101501f4f8b9809b94cce02077912007f37d131",
+      "Interop/HallTrace.js": "31d3ed57a381c4a4bbe089af2cfcf6efb2839ca33076536953aa0c9cefac5312",
+      "Fixtures/showroom-inputs.json": "eaead250b5d89d1679db8e54ef7fa5b75849d29c66de5bf63d9c9203a1ae628c"
+    },
+    "checks": 71,
+    "count": 54,
+    "phases": [
+      [
+        24,
+        15
+      ],
+      [
+        42,
+        32
+      ],
+      [
+        62,
+        49
+      ],
+      [
+        71,
+        54
+      ]
+    ],
+    "player": "StandaloneOSX",
+    "reference": "AAAAQJqZGT4AAIC/AAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAgL8AAAAAAABAQAAAgD8AAIA/AACAvwAAAAAAAAAAAAAAAAAAgL8AAAAAAACAvwAAAAAAAIA/AACAPwAAgD8AAIA/AACAvwAAAAAAAABBAAAAQAAAAEAAAIC/AAAAAAAAAAAAAAAAAACAvwAAAAAAAIC/AAAAAAAAgD8AAIA/AACAPwAAgD8AAIC/AAAAAAAAUEEAAABAAACAQAAAgD8AAIA/AABAQAAAgEAAAFBB",
+    "simulator": "AAAAQJqZGT4AAIC/AAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAgL8AAAAAAABAQAAAgD8AAIA/AACAvwAAAAAAAAAAAAAAAAAAgL8AAAAAAACAvwAAAAAAAIA/AACAPwAAgD8AAIA/AACAvwAAAAAAAABBAAAAQAAAAEAAAIC/AAAAAAAAAAAAAAAAAACAvwAAAAAAAIC/AAAAAAAAgD8AAIA/AACAPwAAgD8AAIC/AAAAAAAAUEEAAABAAACAQAAAgD8AAIA/AABAQAAAgEAAAFBB"
+  }
+}

@@ -313,6 +313,17 @@ namespace PolySpecs.Editor
             var source=playerCopies.FirstOrDefault(p=>p.Value==type.Assembly).Key;
             return source?.GetType(type.FullName,false)??type;
         }
+        // Managed package components can bring in a player image after
+        // another game assembly has already been bound. An interface on
+        // that assembly may still belong to the original project domain.
+        // Retain the real contract for reflection on the implementation.
+        Type ResolveContract(Type type,Type contract)
+        {
+            if(contract.IsAssignableFrom(type))return contract;
+            if(!playerCopies.TryGetValue(contract.Assembly,out var copy))return null;
+            var player=copy.GetType(contract.FullName,false);
+            return player!=null&&player.IsAssignableFrom(type)?player:null;
+        }
         Type PlayerType(Type type)
         {
             if (type==null||type.IsGenericParameter)return type;

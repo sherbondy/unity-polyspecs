@@ -56,6 +56,8 @@ namespace PolySpecs.Editor
             readonly SortedDictionary<uint,string> requests=new SortedDictionary<uint,string>();
             const int MaxSamples=16384;
             bool capped;
+            internal int Unresolved=>requests.Count;
+            internal bool AllowsFallback { get; private set; }=true;
 
             internal FontCoverage(JArray nodes,JArray assets)
             {
@@ -76,6 +78,8 @@ namespace PolySpecs.Editor
                 if(assets==null||requests.Count==0)return;
                 foreach(var item in assets.OfType<JObject>()){
                     if(!(item["fields"] is JObject fields))continue;
+                    var allow=fields["m_UseOSFontFallbacks"];
+                    if(allow!=null&&(allow.Type==JTokenType.Integer||allow.Type==JTokenType.Boolean)&&!(bool)allow)AllowsFallback=false;
                     foreach(string key in new[]{"m_CharacterTable","m_SpriteCharacterTable"}){
                         if(!(fields[key] is JArray table))continue;
                         foreach(var glyph in table.OfType<JObject>()){

@@ -19,6 +19,8 @@ The optional native text module uses [FreeType](https://github.com/freetype/free
 This software is based in part on the work of the FreeType Team.
 Portions of this software are copyright © 2026 The FreeType Project (www.freetype.org). All rights reserved.
 
+[Noto Emoji](https://github.com/google/fonts/tree/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/notoemoji) is copyright © 2013 Google LLC. The bridge package includes the unmodified variable font under the [SIL Open Font License 1.1](Playground/Packages/com.polyspecs.bridge/Tools~/noto-emoji-LICENSE.txt). Builds that embed the fallback face include its notice. Keep it with distributed copies.
+
 ## Audio
 
 The host encoder and optional streaming module use the Xiph.Org Foundation's [libogg 1.3.6](Playground/Packages/com.polyspecs.bridge/Tools~/libogg-LICENSE.txt) and [libvorbis 1.3.7](Playground/Packages/com.polyspecs.bridge/Tools~/libvorbis-LICENSE.txt). The bridge includes both BSD notices and adds them to Lenses that use the module. Keep these notices with distributed binaries. The [build script](Playground/Packages/com.polyspecs.bridge/Native~/build-audio.py) pins the source archives.

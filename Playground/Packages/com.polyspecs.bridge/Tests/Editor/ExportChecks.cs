@@ -241,6 +241,16 @@ namespace PolySpecs.Checks.Editor
             Check(0,closed+" by exporter","",1,false);
             Check(0,"E 11:22:12.550 LensExporter: Connection closed","",1,false);
             Check(1,closed,"",1,false);
+            const string profile="E 18:20:16.745 StudioPlugins/MyLenses/Impl/Src/UserProfileProvider.cpp:47 (@def-pool5) Es::MyLenses::getProfile] Failed to fetch user profile: failed to connect to all addresses; last error: UNAVAILABLE: Operation timed out, attempt: 1, retrying in 481 ms";
+            Check(0,profile,"",2,true);
+            Check(0,profile+"\r\n"+qt+"\r\n","",2,true);
+            Check(0,profile,profile,2,false);
+            Check(0,profile,fatal,2,false);
+            Check(0,profile+"\n"+fatal,"",1,false);
+            Check(0,profile.Replace("UserProfileProvider","Exporter"),"",1,false);
+            Check(0,profile.Replace("Operation timed out","Permission denied"),"",1,false);
+            Check(0,profile+" more information","",1,false);
+            Check(1,profile,"",1,false);
             Check(0,analytics,"",2,true);
             Check(0,analytics,analytics,2,false);
             Check(0,analytics+"\n"+fatal,"",1,false);

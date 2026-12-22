@@ -228,10 +228,19 @@ async function render(browser,width,height){
         assert.equal(await update.locator('.release').getAttribute('href'),'/releases/');
         assert((await update.textContent()).includes('v'+current));
         const feature=update.locator('.release-feature');
-        assert.equal(await feature.getAttribute('href'),'/renderer-features/#compare-camera-passes');
+        assert.equal(await feature.getAttribute('href'),'/input/#run-the-unity-input-samples');
         assert(await update.evaluate(el=>el.offsetHeight<60));
         await snap('landing');
         await feature.click();
+        await one('#run-the-unity-input-samples').waitFor();
+        assert.equal(page.url(),origin+'/input/#run-the-unity-input-samples');
+        for(const sample of ['readpad','directpad','mappedpad','playerpad']){
+            const link=one('a[href="/reports/'+sample+'.json"]');
+            assert(await link.first().isVisible(),sample);
+            const report=JSON.parse(readFileSync('Validation/simulator/'+sample+'.json'));
+            assert(report.signatureVerified&&report.errors===0&&report.packageBytes<=25000000,sample);
+        }
+        await go('/renderer-features/#compare-camera-passes');
         await one('#compare-camera-passes').waitFor();
         assert.equal(page.url(),origin+'/renderer-features/#compare-camera-passes');
         assert(await one('[data-pass-reader]').isVisible());

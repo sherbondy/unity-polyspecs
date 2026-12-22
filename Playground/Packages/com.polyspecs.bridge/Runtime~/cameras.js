@@ -302,6 +302,7 @@ function polyCameras(M,S){
         const l=n.projection,[a,b,w,h]=l.rect||defaultRect;
         if(!(w>0&&h>0))return null;
         const ray=coordinates(n,'ViewportPointToRay',v((x-a)/w,(y-b)/h,0));
+        if(S.doc.panelViews)ray.panelViewport=M.v2(x,y);
         if(!target)ray.overlayOnly=true;
         ray.eventMask=target?(l.mask??-1)&(l.eventMask??-1):0;
         const view=l.customView;
@@ -325,7 +326,7 @@ function polyCameras(M,S){
     }
     function hasOverlay(){
         if(S.imgui)return true;
-        if(S.toolkit)for(const p of S.toolkit.panels)if(!p.document.space&&p.shown)return true;
+        if(S.toolkit)for(const p of S.toolkit.panels)if(!p.document.space&&!p.output&&p.shown)return true;
         for(const n of S.screens)if(!n.ui?.screenCamera&&S.active(n))return true;
         return false;
     }

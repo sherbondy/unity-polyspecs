@@ -52,6 +52,7 @@ namespace PolySpecs.Editor
                 }
                 catch(Exception ex){report.Error("PS327",font.name,ex.GetBaseException().Message);}
             }
+            AddPortableFace(engine,faces,coverage);
             coverage.Report(report);
             if(fallbackFaces.Count>0){
                 // FontReference.filePath must reopen exactly the selected face.
@@ -63,6 +64,44 @@ namespace PolySpecs.Editor
                 engine["native"]=true;
                 if(!options.native)report.Error("PS327",report.scene,"Enable native modules to load font faces at runtime.");
             }
+        }
+
+        // Fonts supplied by the author take precedence. Never open an OS
+        // path while exporting. This final face is a portable alternative for
+        // TextCore's fallback query, and has no UnityEngine.Font instance ID.
+        internal static bool AppendEmoji(JArray faces,FontCoverage coverage,EmojiFallbackMode mode,bool records=false)
+        {
+            if(mode==EmojiFallbackMode.Disabled||mode==EmojiFallbackMode.WhenMissing&&coverage.Unresolved==0)
+                return false;
+            var path=Path.Combine(Format.PackageRoot,"Tools~","NotoEmoji.ttf");
+            var raw=File.ReadAllBytes(path);
+            var bytes=Convert.ToBase64String(raw);
+            if(faces.OfType<JObject>().Any(item=>(string)item["bytes"]==bytes))return false;
+            const string stem="PolySpecs-NotoEmoji";
+            string file=stem+".ttf";
+            for(int i=1;faces.OfType<JObject>().Any(f=>string.Equals((string)f["file"],file,StringComparison.OrdinalIgnoreCase));i++)
+                file=stem+"-"+i+".ttf";
+            var face=new JObject{{"font",-1},{"file",file},{"bytes",bytes}};
+            FontEngine.InitializeFontEngine();
+            int missing=coverage.Unresolved;
+            CaptureFace(null,face,false,coverage,raw);
+            if(mode==EmojiFallbackMode.WhenMissing&&missing==coverage.Unresolved)return false;
+            if(records)CaptureFace(null,face,true,null,raw);
+            faces.Add(face);
+            return true;
+        }
+
+        void AddPortableFace(JObject engine,JArray faces,FontCoverage coverage)
+        {
+            const string call="UnityEngine.TextCore.Text.TextSettings.TryGetOSFallbackFontReference(";
+            if(options.emojiFallback==EmojiFallbackMode.Disabled||
+               !report.callSites.Keys.Any(k=>k.StartsWith(call,StringComparison.Ordinal)))return;
+            if(options.emojiFallback==EmojiFallbackMode.WhenMissing&&(!options.native||!coverage.AllowsFallback))return;
+            try{
+                bool records=report.callSites.Keys.Any(k=>k.StartsWith("UnityEngine.TextCore.LowLevel.FontEngine.Get",StringComparison.Ordinal)&&k.Contains("Records("));
+                if(AppendEmoji(faces,coverage,options.emojiFallback,records))engine["emojiFallback"]=true;
+            }
+            catch(Exception ex){report.Error("PS483","Noto Emoji",ex.GetBaseException().Message);}
         }
 
         bool warnedFeatureFlags;
@@ -99,7 +138,7 @@ namespace PolySpecs.Editor
             typeof(FontEngine).GetMethod(name,FaceMethods,null,parameters,null)
                 ??throw new MissingMethodException(typeof(FontEngine).FullName,name);
 
-        internal static void CaptureFace(Font font,JObject face,bool needsRecords,FontCoverage coverage=null)
+        internal static void CaptureFace(Font font,JObject face,bool needsRecords,FontCoverage coverage=null,byte[] raw=null)
         {
             var handle=typeof(FontEngine).Assembly.GetType("UnityEngine.TextCore.LowLevel.FontFaceHandle");
             var types=handle==null?Type.EmptyTypes:new[]{handle};
@@ -107,10 +146,10 @@ namespace PolySpecs.Editor
             var details=FaceMethod("GetFaceInfo",types);
             var arguments=Array.Empty<object>();
             FontEngineError status;
-            if(handle==null)status=FontEngine.LoadFontFace(font,64);
+            if(handle==null)status=raw==null?FontEngine.LoadFontFace(font,64):FontEngine.LoadFontFace(raw,64);
             else{
-                var load=FaceMethod("LoadFontFace",typeof(Font),typeof(float),typeof(int),handle.MakeByRefType());
-                object[] input={font,64f,0,null};
+                var load=FaceMethod("LoadFontFace",raw==null?typeof(Font):typeof(byte[]),typeof(float),typeof(int),handle.MakeByRefType());
+                object[] input={(object)raw??font,64f,0,null};
                 status=(FontEngineError)load.Invoke(null,input);
                 arguments=new[]{input[3]};
             }

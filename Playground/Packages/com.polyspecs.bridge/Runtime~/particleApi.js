@@ -620,6 +620,8 @@ function polyParticleApi(M,S){
         return fx.call(type,name,x,args);
     }
     function call(type,name,target,x,args){
+        if(type==='ParticleSystem+ColliderData')return fx.triggers.info(x,name,args);
+        if(type==='ParticleSystem+TriggerModule'||name==='get_trigger')return fx.triggers.component(x.$node.fx,name,args);
         if(type===burstType)return burstCall(name,target,x,args);
         if(type===curveType||type===paintType)return range(type,name,target,x,args);
         if(type===paramsType||type===particleType)return particle(type,name,x,args[0]);
@@ -631,6 +633,7 @@ function polyParticleApi(M,S){
             return;
         }
         const f=x.$node.fx;
+        if(type==='ParticleSystem+SubEmittersModule')return fx.links.call(f,name,args);
         if(type==='ParticleSystem+CustomDataModule')return custom(f,name,args);
         if(type!=='ParticleSystem')return moduleCall(f,type,name,x,args);
         if(name==='get_trails')return {$type:'ParticleSystem+TrailModule',$node:f.n};
@@ -671,5 +674,5 @@ function polyParticleApi(M,S){
             remainingLifetime:S.decode(p[3]),startLifetime:S.decode(p[4]),startColor:color(...p[5]),randomSeed:p[6],
             startSize3D:v(...p[7]),rotation3D:v(...p[8]),angularVelocity3D:v(...p[9]),axisOfRotation:p[10]?v(...p[10]):v()};
     }
-    return {call,override,zero,decode,addEmitter,renderer};
+    return {call,override,zero,decode,addEmitter,renderer,restore,snapshot};
 }

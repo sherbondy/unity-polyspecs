@@ -83,7 +83,7 @@ function polyStateBehaviours(S,hash,high){
             catch(error){S.reportCallback(error,name)}
         }
     }
-    function frame(c,l,source,target,route,dt){
+    function frame(c,l,source,target,route,dt,interrupted){
         const layer=c.listeners?.layers[l.index];
         if(!layer||(!l.evaluated&&!dt&&!target&&!source.requested))return;
         l.evaluated=true;
@@ -98,6 +98,7 @@ function polyStateBehaviours(S,hash,high){
             state.entered=true;
         }
         visit(source,source!==l.current);
+        if(interrupted&&interrupted!==source)visit(interrupted,true);
         if(target&&target!==source)visit(target,false);
     }
     function flush(c,phase,index){

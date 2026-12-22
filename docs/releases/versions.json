@@ -311,9 +311,14 @@
   },
   "0.63.0": {
     "title": "Match 3, tracked hands and Unity Mathematics",
-    "source": "4904295a2f31aa858f262d753720d36298a3ead3"
+    "source": "4904295a2f31aa858f262d753720d36298a3ead3",
+    "archive": "c5555c2bcb7cbb4df37f5b3dcf29b2ba83abbf60"
   },
   "0.64.0": {
-    "title": "URP renderer features, Timeline, lighting and navigation"
+    "title": "URP renderer features, Timeline, lighting and navigation",
+    "source": "c5555c2bcb7cbb4df37f5b3dcf29b2ba83abbf60"
+  },
+  "0.65.0": {
+    "title": "Input System, interactive UI and camera readback"
   }
 }

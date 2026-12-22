@@ -36,21 +36,23 @@ namespace PolySpecs.Editor
 
         void InputInteractionType(Type type)
         {
-            if(type.IsAbstract||type.ContainsGenericParameters||!typeof(IInputInteraction).IsAssignableFrom(type))return;
-            bool standard=StandardInteraction(type);
+            if(type.IsAbstract||type.ContainsGenericParameters||ResolveContract(type,typeof(IInputInteraction))==null)return;
+            bool standard=StandardInteraction(EditorType(type));
             if(!standard&&!scripts.Contains(type.Assembly))return;
             RequireInteractionContext();
             type=PlayerType(type);
             var key=TypeKey(type);
             if(types["$interactions"]?[key]!=null)return;
             var ctor=type.GetConstructor(Type.EmptyTypes);
-            var map=type.GetInterfaceMap(typeof(IInputInteraction));
+            var contract=ResolveContract(type,typeof(IInputInteraction));
+            if(contract==null)throw new NotSupportedException(type.Name+" does not implement IInputInteraction in the player.");
+            var map=type.GetInterfaceMap(contract);
             MethodInfo Body(string name)=>map.TargetMethods[Array.FindIndex(map.InterfaceMethods,m=>m.Name==name)];
             var process=Body("Process");
             var reset=Body("Reset");
             if(ctor==null&&!type.IsValueType||!Compiles(process.DeclaringType)||!Compiles(reset.DeclaringType))
                 throw new NotSupportedException(type.Name+" requires a public parameterless constructor and player Process and Reset callbacks.");
-            var arg=type.GetInterfaces().FirstOrDefault(i=>i.IsGenericType&&i.GetGenericTypeDefinition()==typeof(IInputInteraction<>));
+            var arg=type.GetInterfaces().FirstOrDefault(i=>i.IsGenericType&&EditorType(i.GetGenericTypeDefinition())==typeof(IInputInteraction<>));
             var row=new JObject{{"name",type.Name},{"parameters",InputParameterFields(type,typeof(object),null)}};
             if(standard)row["builtin"]=type.Name.Substring(0,type.Name.Length-"Interaction".Length);
             if(arg!=null)row["value"]=TypeKey(arg.GetGenericArguments()[0]);

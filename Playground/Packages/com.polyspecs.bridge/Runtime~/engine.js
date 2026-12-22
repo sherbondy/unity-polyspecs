@@ -55,6 +55,14 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     const toSingle=Math.fround;
     const S={nodes,map,requireCapacity,world,move,turn,active,hook,invoke,component,input,time,realtime,native,doc,adapter,
+        settingsValue:(profile,source)=>{
+            if(!profile||!source)return null;
+            const record=S.run(profile.read,[source]);
+            if(!record)return null;
+            const result={};
+            for(const key of Object.keys(profile.fields))result[key]=S.run(profile.fields[key],[record]);
+            return result;
+        },
         serviceMethod:(service,receiver,name)=>hooks.$services?.[service]?.[receiver?.$type]?.[name],
         v,v2,q,color,vectorValue,vectorField,setVector,setMember,
         rotationProduct:M.rotationProduct,rotationBetween:M.rotationBetween,
@@ -87,24 +95,39 @@ function polyScene(doc,program,adapter={},native=null) {
         if(!ordered)return set;
         return set.sorted||(set.sorted=Array.from(set).sort(byOrder));
     }
-    function startOne(s){
+    // Only script messages whose linked call tree reads pixels retain a
+    // managed stack across display updates. Keep ordinary messages direct.
+    function* renderMessage(script,name){
+        const previous=S.inputReader;
+        if(S.panel)S.inputReader=script;
+        let value;
+        try{value=yield* S.loadCall(hooks[script.$type][name],[script])}
+        catch(error){if(S.spatialRead)physics.endRead();reportCallback(error,name);return}
+        finally{if(S.panel)S.inputReader=previous}
+        if(name==='Start'&&isRoutine(value))yield* beginRoutine(script,value,null);
+    }
+    function* startOne(s){
         if(!awaitingStart.delete(s)||!s.$running||!active(s.$node))return;
         s.$started=true;
-        invoke(s,'Start');
+        if(renderSteps?.has(hooks[s.$type]?.Start))yield* renderMessage(s,'Start');
+        else if(renderSteps){
+            const result=invoke(s,'Start',[],true);
+            if(isRoutine(result))yield* beginRoutine(s,result,null);
+        }else invoke(s,'Start');
     }
     // Unity drains one wave of newly enabled behaviours after a script
     // phase. Work added by those Start callbacks stays queued for the next
     // boundary, unless its first update requires Start sooner.
-    function startScripts(){
+    function* startScripts(){
         if(!awaitingStart.size)return;
         const limit=activation;
         for(const s of awaitingStart){
             if(s.$activation>limit)break;
-            startOne(s);
+            yield* startOne(s);
         }
     }
     const spatialReads=doc.spatialReads?.length?new Set(doc.spatialReads):null;
-    function phase(name){
+    function* phase(name,eventOrder){
         const meters=S.host?.meters;
         if(meters)meters.start(name);
         // An enabled sibling must not enter the phase that enabled it.
@@ -113,18 +136,34 @@ function polyScene(doc,program,adapter={},native=null) {
         const batch=!!(spatialReads&&physics.world3D&&physical.size>=128);
         if(batch)S.spatialRead=true;
         try{
-            for(const s of sequence(phases[name]))if(s.$running&&s.$activation<=limit&&active(s.$node)){
-                if(!s.$started&&awaitingStart.size){
+            for(const s of sequence(phases[name])){
+                // Scripts with an earlier execution order can update a
+                // virtual input device before the EventSystem reads it.
+                if(eventOrder!==undefined&&s.$order>=eventOrder){
                     if(batch){S.spatialRead=false;physics.endRead()}
-                    startOne(s);
+                    deliverInput();
+                    eventOrder=undefined;
                     if(batch)S.spatialRead=true;
                 }
-                if(s.$running&&s.$activation<=limit)invoke(s,name);
+                if(!s.$running||s.$activation>limit||!active(s.$node))continue;
+                if(!s.$started&&awaitingStart.size){
+                    if(batch){S.spatialRead=false;physics.endRead()}
+                    yield* startOne(s);
+                    if(batch)S.spatialRead=true;
+                }
+                if(s.$running&&s.$activation<=limit){
+                    if(renderSteps?.has(hooks[s.$type]?.[name]))yield* renderMessage(s,name);
+                    else invoke(s,name);
+                }
+            }
+            if(eventOrder!==undefined){
+                if(batch){S.spatialRead=false;physics.endRead()}
+                deliverInput();
             }
         }finally{
             if(batch){S.spatialRead=false;physics.endRead()}
         }
-        startScripts();
+        if(awaitingStart.size)yield* startScripts();
         if(meters)meters.end(name);
     }
     const visible=new Set(),hidden=new Set(),screens=new Set();
@@ -279,9 +318,11 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value?.$box)return ref(value,'value');
         return x?.$ref&&value?.$type&&!value.$struct?value:x;
     };
-    // Suspension is private to a scene transition. A call from a delegate,
-    // a host binding or ordinary gameplay still completes on the same stack.
-    const loadSteps=doc.loadSteps?.length?new Set(doc.loadSteps):null;
+    // Loading and render waits share the linked managed call stack. Host
+    // callbacks still drain synchronous code, including exception filters.
+    const renderSteps=doc.renderSteps?.length?new Set(doc.renderSteps):null;
+    const loadSteps=renderSteps||doc.loadSteps?.length?new Set([...(doc.loadSteps||[]),...(renderSteps||[])]):null;
+    let frameSteps=null;
     const loadNow=adapter.loadNow||Date.now;
     let pendingLoad=null,deadline=0,countdown=0;
     S.loadingScene=false;
@@ -291,10 +332,20 @@ function polyScene(doc,program,adapter={},native=null) {
         return loadNow()>=deadline;
     };
     function drain(iterator){
-        let item;
-        do{item=iterator.next()}while(!item.done);
+        let item=iterator.next();
+        while(!item.done){
+            // A deferred CPU read cannot be completed synchronously from
+            // an indirect host callback. Propagate through managed finally.
+            item=item.value?.draw?iterator.throw(S.exception('This callback cannot wait for a pending camera draw. Read the target on the next frame.')):iterator.next();
+        }
         return item.value;
     }
+    S.drain=drain;
+    S.pixelCall=function* (type,name,x,args,...rest){
+        const surface=adapter.deferDraw&&S.targets?.pending(type,name,args);
+        if(surface)yield {draw:surface};
+        return S.call(type,name,x,args,...rest);
+    };
     function methodError(error,id){
         if(!error.polyMethod) {
             error.polyMethod=doc.symbols&&doc.symbols[id]||String(id);
@@ -304,12 +355,14 @@ function polyScene(doc,program,adapter={},native=null) {
         throw error;
     }
     S.loadCall=function* (id,args){
-        if(!pendingLoad||!loadSteps?.has(id))return run(id,args);
+        if(!pendingLoad&&!frameSteps||!loadSteps?.has(id))return run(id,args);
         if(depth>=96)throw Error('Recursion limit');
+        const barrier=S.spatialRead&&!spatialReads.has(id);
+        if(barrier){S.spatialRead=false;physics.endRead()}
         depth++;
         try{return yield* program[id](S,args)}
         catch(error){methodError(error,id)}
-        finally{depth--}
+        finally{depth--;if(barrier)S.spatialRead=true}
     };
     function run(id,args) {
         if(adapter.layoutOnly)return;
@@ -507,6 +560,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='RefreshRate')return {$type:type,$struct:true,numerator:0,denominator:0};
         if(type==='Resolution')return {$type:type,$struct:true,width:0,height:0,refreshRateRatio:zero('RefreshRate')};
         if(type==='Touch')return {$type:type,$struct:true,position:v2(),rawPosition:v2(),deltaPosition:v2()};
+        if(type==='PenData')return {$type:type,$struct:true,position:v2(),tilt:v2(),deltaPos:v2(),
+            pressure:0,twist:0,contactType:0,penStatus:0};
         if(type==='InputSystem.EnhancedTouch.Touch')return {$type:type,valid:false};
         if(type==='Random+State')return {$type:type,$struct:true,s0:0,s1:0,s2:0,s3:0};
         if(type==='RaycastHit')return {$type:type,$struct:true,normal:v(),point:v(),distance:0,collider:null,transform:null,
@@ -1799,8 +1854,11 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.cameraRig)S.cinema.hydrate(n,remap);
         if(n.universal)S.cameras.hydrate(n,remap);
         if(n.raw.postVolumes&&S.post)S.post.hydrate(n,remap);
+        if(n.raw.imageLayer&&S.post?.classic)S.post.classic.layer(n,remap);
         if(n.fx&&!n.fx.graph){
             S.particles.contacts?.hydrate(n,remap);
+            S.particles.links?.hydrate(n,remap);
+            S.particles.triggers?.hydrate(n,remap);
             S.particles.surfaces?.hydrate(n,remap);
         }
         if(n.constraints)S.constraints.hydrate(n,remap);
@@ -1830,7 +1888,6 @@ function polyScene(doc,program,adapter={},native=null) {
         for(const key of ['lightmapST','realLightmapST','lightmapIndex','realtimeLightmapIndex'])
             if(n[key]!==undefined)raw[key]=Array.isArray(n[key])?n[key].slice():n[key];
         if(n.componentSlots)raw.componentOrder=(candidates(n,'Component')||[]).map(c=>c.$type);
-        if(n.isStatic!==undefined)raw.isStatic=n.isStatic;
         if(n.raw.scripts||n.scripts.length)raw.scripts=n.scripts.map(s=>({...s.$record,enabled:s.$enabled,sequence:0}));
         if(n.parts){
             delete raw.block;delete raw.indexed;
@@ -1889,6 +1946,7 @@ function polyScene(doc,program,adapter={},native=null) {
         else if(raw.videoPlayers)delete raw.videoPlayers;
         if(raw.video)delete raw.video;
         if(n.volumes)raw.postVolumes=S.post.snapshot(n);
+        if(n.imageLayer)raw.imageLayer={enabled:n.imageLayer.$enabled,mask:n.imageLayer.mask,trigger:n.imageLayer.trigger};
         if(n.projection)S.cameras.snapshot(n,raw);
         if(n.reflection)raw.reflection=S.probes.snapshot(n);
         if(n.light)raw.light={...n.light,color:ar(n.light.color)};
@@ -2101,7 +2159,7 @@ function polyScene(doc,program,adapter={},native=null) {
             changed(old);changed(parent);
         }
     }
-    function invoke(script,name,args=[]) {
+    function invoke(script,name,args=[],manualStart=false) {
         const method=own(hooks,script.$type)?hooks[script.$type][name]:undefined;
         if(!Number.isInteger(method))return;
         // Animation, collision and other callbacks can run outside Update.
@@ -2120,7 +2178,7 @@ function polyScene(doc,program,adapter={},native=null) {
             if(S.panel)S.inputReader=priorReader;
             if(ownBatch){S.spatialRead=false;physics.endRead()}
         }
-        if(name==='Start'&&isRoutine(result))coroutine(script,result);
+        if(!manualStart&&name==='Start'&&isRoutine(result))coroutine(script,result);
         return result;
     }
     function hook(n,name,args,contactMessage=false) {
@@ -2150,6 +2208,9 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function beginActivation(s,on){
         if(s.$dead||s.$dying||s.$retiring||s.$node.retiring||s.$node.dying)return -1;
+        // UI action references take effect in the module's own OnEnable
+        // slot, including scene loads split over multiple frames.
+        if(s.$module){S.ui.navigation.modules.active(s.$node);return -1}
         if(on&&!s.$awake){s.$awake=true;return 1}
         return 0;
     }
@@ -2220,7 +2281,13 @@ function polyScene(doc,program,adapter={},native=null) {
         if(!on&&n.shapes)physics.deactivate2D(n);
         if(!on&&n.body&&doc.physicsVersion>=67)physics.retireActor(n.body);
         if(!on&&S.interaction)S.interaction.deactivate(n);
-        if(S.actions)S.actions.activate(n);
+        if(S.actions){
+            if(n.uiModule&&defer&&S.ui?.navigation?.modules){
+                const spec=n.raw.moduleInput;
+                defer.push({$module:true,$node:n,$order:spec?.order||0,$sequence:spec?.sequence||0x7fffffff,$serial:orderSerial++});
+            }
+            S.actions.activate(n,!!defer);
+        }
         // Toggling one component during Awake must not start unrelated
         // siblings before their turn in the hierarchy's activation queue.
         if(only){
@@ -2526,25 +2593,30 @@ function polyScene(doc,program,adapter={},native=null) {
             obj=callNamed(owner,table[label],argument);
             if(obj==null)return null;
         }
+        return drain(beginRoutine(owner,obj,label));
+    }
+    function* beginRoutine(owner,obj,label){
         if(!isRoutine(obj))throw S.exception('StartCoroutine requires a compiled iterator');
         if(!active(owner.$node))return null;
         if(routines.size>=8192)throw Error('Concurrent coroutine limit');
         const routine={$type:'Coroutine',owner,iterator:obj,label,stack:[obj],done:false};
-        routines.add(routine);advance(routine);
+        routines.add(routine);yield* advance(routine);
         return routine.done?null:routine;
     }
     let yieldSerial=0;
-    function advance(r){
-        try{moveNext(r)}
+    function* advance(r){
+        try{yield* moveNext(r)}
         catch(error){
             routines.delete(r);r.done=true;
             reportCallback(error,'MoveNext');
         }
     }
-    function moveNext(r){
+    function* moveNext(r){
         while(r.stack.length&&!r.done){
             const it=r.stack[r.stack.length-1];
-            if(!S.nextItem(it)){r.stack.pop();continue}
+            const next=it?.$box?it.value?.$next:it?.$next;
+            const moved=renderSteps?.has(next)?yield* S.loadCall(next,[S.receiver(it)]):S.nextItem(it);
+            if(!moved){r.stack.pop();continue}
             if(r.done)return;
             // AsyncOperationHandle<T> is a value type. A C# iterator boxes it
             // when assigning Current, while native AsyncOperation is a class.
@@ -2563,7 +2635,7 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         routines.delete(r);r.done=true;
     }
-    function resume(phase){
+    function* resume(phase){
         if(!routines.size&&!tasks.length)return;
         // Waiting for a frame and waiting for scaled seconds use separate
         // queues. For timed resumptions Unity compares the due times, then
@@ -2620,7 +2692,7 @@ function polyScene(doc,program,adapter={},native=null) {
                 try{if(truth(broadcast(w.predicate,[]))===w.whileTrue)continue}
                 catch(error){routines.delete(r);r.done=true;reportCallback(error,'keepWaiting');continue}
             }
-            advance(r);
+            yield* advance(r);
         }
         if(tasks.length)tasks=tasks.filter(t=>!t.canceled);
     }
@@ -2678,6 +2750,7 @@ function polyScene(doc,program,adapter={},native=null) {
         }
         if(paused&&S.contacts)S.contacts.suspend();
         if(paused&&S.actions)S.actions.suspend();
+        else if(!paused)S.actions?.events?.resume();
         if(paused&&S.ui)S.ui.reset();
         input.held=input.down=input.up=false;
         S.screen.mouse=null;input.source=null;
@@ -2728,6 +2801,10 @@ function polyScene(doc,program,adapter={},native=null) {
     }
     function tick(dt) {
         if(adapter.layoutOnly||paused||S.host?.quit||!Number.isFinite(dt)||dt<0)return;
+        if(S.waitingForRender){
+            resumeDraw();
+            return;
+        }
         if(S.screen.resize)S.screen.resize();
         if(pendingLoad){
             if(!pendingLoad.paused)resumeLoad(dt);
@@ -2833,7 +2910,57 @@ function polyScene(doc,program,adapter={},native=null) {
         if(doc.mathVersion<67||!doc.mathVersion)return dt;
         return Math.max(1,Math.round(dt*141120000))/141120000;
     }
+    function* scheduled(name,marker,body){
+        for(const _ of S.scheduling.boundaries(name,marker))yield* body();
+    }
+    function submitDisplay(){
+        if(!adapter.sync)return;
+        if(S.host?.meters)S.host.meters.start('Render');
+        if(physics.smooth.size)physics.present(accumulator,state=>adapter.sync(state));
+        else adapter.sync(S);
+        if(S.host?.meters)S.host.meters.end('Render');
+    }
+    // A render wait advances the display only. Keep the guest's clock,
+    // fixed-step remainder, coroutine queue, input and instruction budget
+    // on the same Unity frame, even for multiple draws in one Update.
+    S.waitingForRender=false;
+    let held=null;
     function finishTick(dt,realDelta){
+        frameSteps=frameLoop(dt,realDelta);
+        resumeDraw();
+    }
+    function resumeDraw(){
+        let error;
+        if(held){
+            if(adapter.drawReady&&!adapter.drawReady(held.draw)){
+                if(++held.wait<8)return;
+                error=S.exception('Camera draw timed out before pixel transfer.');
+            }
+            S.$exceptions=held.handlers;
+            S.inputReader=held.reader;
+            depth=held.depth;
+            held=null;
+        }
+        S.waitingForRender=false;
+        try{
+            const item=error?frameSteps.throw(error):frameSteps.next();
+            if(item.done){frameSteps=null;return}
+            if(!item.value?.draw||!adapter.sync)throw Error('Invalid render suspension');
+            // Callbacks caused by presentation do not belong to the
+            // suspended method's exception or input stack.
+            held={draw:item.value.draw,wait:0,depth,handlers:S.$exceptions,reader:S.inputReader};
+            depth=0;S.$exceptions=null;S.inputReader=null;
+            S.waitingForRender=true;
+            if(S.spatialRead){S.spatialRead=false;physics.endRead()}
+            if(S.ui)S.ui.refresh();
+            if(S.worldText)S.worldText.refresh();
+            if(S.toolkit)S.toolkit.refresh();
+            submitDisplay();
+        }catch(e){
+            frameSteps=null;held=null;S.waitingForRender=false;throw e;
+        }
+    }
+    function* frameLoop(dt,realDelta){
         if(S.spawn)S.spawn.tick();
         S.readbacks?.tick();
         if(S.scheduling){
@@ -2857,8 +2984,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.addresses)S.addresses.tick();
         if(S.sounds)S.sounds.tick(realDelta);
         interpolating=false;
-        if(S.scheduling)S.scheduling.phase('EarlyUpdate',startScripts,'ScriptRunDelayedStartupFrame');
-        else startScripts();
+        if(S.scheduling)yield* scheduled('EarlyUpdate','ScriptRunDelayedStartupFrame',startScripts);
+        else if(awaitingStart.size)yield* startScripts();
         if(S.interaction)S.interaction.start();
         for(const msg of pending.splice(0))for(const n of nodes)hook(n,'OnLensMessage',msg);
         if(S.spatial)S.spatial.updateHands(0);
@@ -2903,19 +3030,19 @@ function polyScene(doc,program,adapter={},native=null) {
             time.fixedUnscaledTime=boundary;
             time.inFixedTimeStep=1;time.deltaTime=time.fixedDeltaTime;time.time=time.fixedTime;
             time.unscaledDeltaTime=time.fixedUnscaledDeltaTime;
-            const fixed=()=>{
+            const fixed=function* (){
                 if(S.actions?.settings.updateMode===2)S.actions.tick();
                 if(S.constants3D?.size)fixedForces();
                 if(physics.planar?.fields)physics.planar.fields.fixed();
-                phase('FixedUpdate');
+                yield* phase('FixedUpdate');
                 if(S.animation)S.animation.tick(true);
                 if(S.interaction)S.interaction.fixed(time.fixedDeltaTime);
                 physics.step(time.fixedDeltaTime);
-                resume('fixed');
+                if(routines.size||tasks.length)yield* resume('fixed');
                 S.awaits?.phase('fixed');
             };
-            if(S.scheduling)S.scheduling.phase('FixedUpdate',fixed,'ScriptRunBehaviourFixedUpdate');
-            else fixed();
+            if(S.scheduling)yield* scheduled('FixedUpdate','ScriptRunBehaviourFixedUpdate',fixed);
+            else yield* fixed();
         }
         time.inFixedTimeStep=0;time.deltaTime=frame;time.time=now;time.unscaledDeltaTime=unscaled;
         if(physics.spatialSettings.simulationMode===1)physics.simulate3D(frame);
@@ -2923,25 +3050,27 @@ function polyScene(doc,program,adapter={},native=null) {
         // Dynamic input arrives after the catch-up steps. Run the UI and
         // interaction consumers once, even if the game clock is paused.
         if(S.actions?.settings.updateMode===1)S.actions.tick();
-        if(S.actions)deliverInput();
+        const eventModule=ordered&&S.actions&&S.ui?.navigation?.input();
+        const order=eventModule?(eventModule.$node.raw.events?.order??-1000):undefined;
+        if(S.actions&&!eventModule)deliverInput();
         if(S.nav)S.nav.tick(frame);
-        const update=()=>{
+        const update=function* (){
             if(physics.smooth.size){
                 interpolating=true;
                 physics.prepare(accumulator);
             }
             if(S.post)S.post.tick();
-            phase('Update');
+            yield* phase('Update',order);
             if(S.comfort)S.comfort.tick();
-            resume('update');
+            if(routines.size||tasks.length)yield* resume('update');
             S.awaits?.phase('update');
             if(S.requests)S.requests.notify();
             if(S.bundles)S.bundles.notify();
         };
         if(S.scheduling){
             S.scheduling.phase('PreUpdate');
-            S.scheduling.phase('Update',update,'ScriptRunBehaviourUpdate');
-        }else update();
+            yield* scheduled('Update','ScriptRunBehaviourUpdate',update);
+        }else yield* update();
         flushDestroyed();
         if(S.animation)S.animation.tick(false);
         if(S.directors)S.directors.tick();
@@ -2953,10 +3082,10 @@ function polyScene(doc,program,adapter={},native=null) {
         for(const n of clips)if(active(n))animate(n);
         if(S.constraints)S.constraints.tick();
         if(S.ik)S.ik.tick();
-        if(S.scheduling)S.scheduling.phase('PreLateUpdate',()=>phase('LateUpdate'),'ScriptRunBehaviourLateUpdate');
-        else phase('LateUpdate');
+        if(S.scheduling)yield* scheduled('PreLateUpdate','ScriptRunBehaviourLateUpdate',()=>phase('LateUpdate'));
+        else yield* phase('LateUpdate');
         if(S.fabric)S.fabric.tick(fabricTime);
-        resume('late');
+        if(routines.size||tasks.length)yield* resume('late');
         if(S.imgui)S.imgui.frame(sequence(phases.OnGUI),invoke);
         if(S.interaction)S.interaction.late();
         if(S.cinema)S.cinema.tick();
@@ -2977,8 +3106,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.doc.renderHooks)S.targets.finishFrame();
         else if(S.doc.aoSamples||S.post)S.cameras.prepareViews();
         if(S.doc.animationCull&&S.animation)S.animation.visibility();
-        if(S.scheduling)S.scheduling.phase('PostLateUpdate',()=>resume('end'),'ScriptRunDelayedDynamicFrameRate');
-        else resume('end');
+        if(S.scheduling)yield* scheduled('PostLateUpdate','ScriptRunDelayedDynamicFrameRate',()=>resume('end'));
+        else if(routines.size||tasks.length)yield* resume('end');
         flushDestroyed();
         input.down=input.up=false;
         if(S.locomotion)S.locomotion.rebase();
@@ -2992,12 +3121,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.ui)S.ui.refresh();
         if(S.worldText)S.worldText.refresh();
         if(S.doc.skinBuffers)S.meshes.skins.retain();
-        if(adapter.sync){
-            if(S.host?.meters)S.host.meters.start('Render');
-            if(physics.smooth.size)physics.present(accumulator,state=>adapter.sync(state));
-            else adapter.sync(S);
-            if(S.host?.meters)S.host.meters.end('Render');
-        }
+        submitDisplay();
         if(S.gizmos)S.gizmos.present();
         if(S.playables)S.playables.flush();
         if(S.pointers)S.pointers.endFrame();

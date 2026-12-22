@@ -395,7 +395,7 @@ function polyAnimation(M,S){
     function high(c,s,data=sample(c,s)){
         const state=s.state;
         return {$type:'AnimatorStateInfo',$struct:true,nameHash:hash(state.name),name:state.name,full:state.full,tag:state.tag||'',shortNameHash:hash(state.name),fullPathHash:hash(state.full),tagHash:hash(state.tag),
-            normalizedTime:s.t,length:data.length,speed:state.speed,speedMultiplier:data.mult,loop:+data.loop};
+            normalizedTime:s.t,length:data.length/Math.abs(c.speed*data.speed),speed:state.speed,speedMultiplier:data.mult,loop:+data.loop};
     }
     // A clip contributes a delta from its own reference, never a delta from
     // the previous frame. Resolve each child before blending a motion tree.
@@ -524,8 +524,8 @@ function polyAnimation(M,S){
         c.pendingLayers=null;
         const lower=c.layers.length>1?Object.create(null):null;
         for(const {l,a,b,fraction,weight} of layers){
-            resolvePose(l,a);
-            if(b)resolvePose(l,b);
+            if(!a.pose)resolvePose(l,a);
+            if(b&&!b.pose)resolvePose(l,b);
             applyLayer(c,l,a,b,fraction,c.hiddenPose,lower,weight);
         }
     }
@@ -603,7 +603,7 @@ function polyAnimation(M,S){
         // Unity hashes the Entry path of an Any State transition, but
         // exposes AnyState in its short name. Scripted fades have no name.
         const any=!!tr&&layer.layer.any.includes(tr);
-        const target=blend?.target.state,from=layer?.current?.state;
+        const target=blend?.target.state,from=blend?.origin?.state||layer?.current?.state;
         const short=tr&&!blend.explicit?(any?'AnyState':from.name)+' -> '+target.name:'';
         const full=tr&&!blend.explicit?(any?'Entry':from.full)+' -> '+target.full:'';
         return {$type:'AnimatorTransitionInfo',$struct:true,
@@ -636,32 +636,77 @@ function polyAnimation(M,S){
         }
         return l.layer.states[edge?.to]?{id:edge.to,messages,guards}:null;
     }
-    function transition(c,l,previous){
-        const {from,to,data}=previous;
-        const candidates=l.layer.any.concat(l.current.state.transitions);
-        for(const tr of candidates){
-            if(!tr.self&&tr.to===l.current.id)continue;
-            let overshoot=0,threshold=-1;
-            if(tr.exit>=0){
-                threshold=tr.exit>=1?tr.exit:tr.exit+Math.max(0,Math.floor(to-tr.exit+1e-7));
-                if(from>=threshold-1e-7&&!(tr.exit===0&&from===0)||to<threshold-1e-7)continue;
-                overshoot=Math.max(0,(to-threshold)*data.length/Math.max(1e-6,data.speed));
+    function transition(c,l,previous,next=null){
+        const active=l.blend?.source;
+        const any=l.layer.any;
+        const order=active?.interrupt;
+        if(next&&(!order||order==='None'))return null;
+        const stop=active&&active.ordered!==false;
+        // Any State has first refusal. A match with the current edge ends
+        // ordered lookup even when its old condition has already cleared.
+        function scan(edges,state,span,isAny){
+            const {from,to,data}=span;
+            for(const tr of edges){
+                const same=active===tr;
+                if(same&&(!isAny||!tr.self)){
+                    if(stop)return false;
+                    continue;
+                }
+                let overshoot=0,threshold=-1;
+                if(tr.exit>=0){
+                    threshold=tr.exit>=1?tr.exit:tr.exit+Math.max(0,Math.floor(to-tr.exit+1e-7));
+                    if(from>=threshold-1e-7&&!(tr.exit===0&&from===0)||to<threshold-1e-7)continue;
+                    overshoot=Math.max(0,(to-threshold)*data.length/Math.max(1e-6,data.speed));
+                }
+                if(!tr.conditions.every(test=>condition(c,test))){
+                    if(same&&stop)return false;
+                    continue;
+                }
+                const path=tr.to==null?route(c,l,tr):null;
+                const id=path?.id??tr.to;
+                if(id==null||isAny&&!tr.self&&(id===state.id||id===l.blend?.target.id)){
+                    if(same&&stop)return false;
+                    continue;
+                }
+                return {tr,path,state,threshold,overshoot,duration:tr.fixed?tr.duration:tr.duration*data.length};
             }
-            if(!tr.conditions.every(test=>condition(c,test)))continue;
-            const path=tr.to==null?route(c,l,tr):null;
-            if(tr.to==null&&(!path||!tr.self&&path.id===l.current.id))continue;
-            return {tr,path,threshold,overshoot,duration:tr.fixed?tr.duration:tr.duration*data.length};
+            return null;
         }
-        return null;
+        const global=scan(any,l.current,previous,true);
+        if(global!==null)return global;
+        const source=()=>scan(l.current.state.transitions,l.current,previous,false);
+        if(!next)return source();
+        const target=l.blend.target,destination=()=>scan(target.state.transitions,target,next,false);
+        switch(order){
+            case 'Source':return source();
+            case 'Destination':return destination();
+            case 'SourceThenDestination':return source()??destination();
+            case 'DestinationThenSource':return destination()??source();
+            default:return null;
+        }
     }
-    function check(c,l,previous){
-        const candidate=transition(c,l,previous);
-        if(!candidate)return false;
+    function beginTransition(c,l,candidate){
         const {tr,path,overshoot,duration}=candidate;
         l.route=path?.messages;
-        for(const [name] of path?tr.conditions.concat(path.guards):tr.conditions)if(c.config.parameters.some(x=>x.name===name&&x.type==='Trigger'))set(c,name,0);
+        for(const [name] of path?tr.conditions.concat(path.guards):tr.conditions)
+            if(c.config.parameters.some(x=>x.name===name&&x.type==='Trigger'))set(c,name,0);
         fade(l,path?.id??tr.to,duration,tr.offset,0,overshoot,false,tr);
-        return true;
+    }
+    // A cascade of interruptions still holds one local pose per layer.
+    // Cache the result before applying additive or layer weights. Retaining
+    // the sampled states here would replay old events and moving roots.
+    function snapshot(c,l,a,b,fraction){
+        if(!a.pose)resolvePose(l,a);
+        if(!b.pose)resolvePose(l,b);
+        const pose=Object.create(null);
+        for(const p of l.props){
+            const av=a.pose[p.id],bv=b.pose[p.id];
+            if(av===undefined&&bv===undefined)continue;
+            const basis=l.layer.additive?relative(p,p.rest,p.rest):p.parameter!=null?c.parameters[p.parameter]:rest(p.n,p.key);
+            const start=av??basis;
+            pose[p.id]=tween(p,start,bv??(p.parameter!=null||l.layer.additive?basis:start),fraction);
+        }
+        return pose;
     }
     function applyLayer(c,l,a,b,fraction,out,lower,weight){
         for(const p of l.props){
@@ -705,22 +750,59 @@ function polyAnimation(M,S){
                 departing.t=Math.fround(departing.t+Math.fround(dt*old.speed/old.length));
             }
         }
-        l.retired=l.current.seek&&l.current.first?sample(c,l.current).clips.length:0;
-        const source=l.current;
-        let a=advance(c,l,source,dt,pending);
-        if(l.current!==source)return; // a callback requested a different state
-        if(!l.blend&&check(c,l,a)&&l.current!==source)a=advance(c,l,l.current,0,pending);
-        let b=null,fraction=0;
+        l.restored=l.interruptedEnd;
+        l.retired=l.restored?.length||0;
+        l.interruptedEnd=null;
+        if(l.current.seek&&l.current.first)l.retired=sample(c,l.current).clips.length;
+        const source=l.current,active=l.blend;
+        // A stored source pose no longer plays a clip. Advancing that
+        // state would fire animation events and apply root motion twice.
+        let a=active?.frozen?{pose:active.frozen,from:source.t,to:source.t,data:sample(c,source),delta:null,write:source.state.write}:
+            advance(c,l,source,dt,pending);
+        if(l.current!==source)return;
+        if(!l.blend){
+            const start=transition(c,l,a);
+            if(start){
+                beginTransition(c,l,start);
+                if(l.current!==source)a=advance(c,l,l.current,0,pending);
+            }
+        }
+        let b=null,fraction=0,interrupted=null;
         if(l.blend){
             const blend=l.blend;
             const delta=blend.initial==null?dt:blend.initial;blend.initial=null;
             b=advance(c,l,blend.target,delta,pending);
-            // The controller accumulates normalized single-precision progress.
             blend.progress=Math.fround(blend.progress+Math.fround(Math.abs(delta)/blend.duration));
             fraction=clamp(blend.progress);
-            if(fraction>=1&&l.blend===blend){l.retired=a.data.clips.length;l.current=blend.target;l.blend=null}
+            const replacement=active===blend&&l.blend===blend&&transition(c,l,a,b);
+            if(replacement){
+                interrupted=blend.target;
+                const pose=replacement.duration>1e-7?blend.lastPose||snapshot(c,l,a,b,fraction):null;
+                beginTransition(c,l,replacement);
+                if(l.blend){
+                    const incoming=l.blend;
+                    incoming.frozen=a.pose=pose;
+                    incoming.origin=replacement.state;
+                    const elapsed=incoming.initial;incoming.initial=null;
+                    b=advance(c,l,incoming.target,elapsed,pending);
+                    incoming.progress=Math.fround(Math.abs(elapsed)/incoming.duration);
+                    fraction=clamp(incoming.progress);
+                }else{
+                    a=advance(c,l,l.current,0,pending);
+                    b=null;fraction=0;
+                }
+            }
+            if(fraction>=1&&l.blend){
+                if(l.blend.frozen)l.interruptedEnd=a.data.clips;
+                else l.retired=a.data.clips.length;
+                l.current=l.blend.target;l.blend=null;
+            }else if(l.blend?.source?.interrupt){
+                // The interruption source is the last evaluated pose of this
+                // layer, before the clock advance that accepts the new edge.
+                l.blend.lastPose=snapshot(c,l,a,b,fraction);
+            }
         }
-        if(c.listeners)listeners.frame(c,l,departing,l.blend?.target||(l.current!==departing?l.current:null),l.route,dt);
+        if(c.listeners)listeners.frame(c,l,departing,l.blend?.target||(l.current!==departing?l.current:null),l.route,dt,interrupted);
         if(c.motion)humans.layer(c,l,a,b,fraction);
         if(pending)pending.push({l,a,b,fraction,weight:l.weight});
         else applyLayer(c,l,a,b,fraction,out,lower,l.weight);
@@ -795,12 +877,12 @@ function polyAnimation(M,S){
         if(!l)return false;
         const state=a===0?l.current?.id:stateIndex(l.layer,a);
         if(state==null||state<0)return false;
-        const duration=sample(c,entry(l.layer.states[state],state)).length;
+        const timing=sample(c,entry(l.layer.states[state],state));
         const fixed=name.endsWith('InFixedTime');
         const isFade=name.startsWith('CrossFade');
         let t=isFade?e:d;
         if(!Number.isFinite(t))t=l.current?.id===state?l.current.t:0;
-        else if(fixed)t/=Math.max(duration,.00001);
+        else if(fixed)t=t*Math.abs(c.speed*timing.speed)/Math.max(timing.length,.00001);
         const span=isFade?b*(fixed||!l.current?1:sample(c,l.current).length):0;
         // Animator.Play is a request. The old state stays observable
         // until the controller evaluates, including during a callback.
@@ -855,19 +937,23 @@ function polyAnimation(M,S){
             const layer=c.layers[a],next=name.startsWith('GetNext');
             const state=next?layer?.blend?.target:layer?.current;
             const fraction=layer?.blend?.progress||0;
-            const clips=state?sample(c,state).clips:[];
-            // At the transition boundary Unity returns the previous slot
-            // count with zero contribution until the next evaluation.
-            const retired=next&&!state?layer?.retired||0:0;
-            if(name.endsWith('Count'))return clips.length+retired;
+            const frozen=!next&&(layer?.blend?.frozen||layer?.interruptedEnd);
+            const clips=state&&!frozen?sample(c,state).clips:[];
+            // Get*ClipInfoCount reports graph slots. At a seek or blend
+            // boundary those slots can outlive the contributing clip list.
+            // An interrupted source is a pose without a live mixer input.
+            if(name.endsWith('Count')){
+                if(next&&layer?.blend?.frozen)return 0;
+                return clips.length+(next&&!state?layer?.retired||0:0);
+            }
+            const retired=next&&!state?layer?.restored:null;
             const arr=b||[];arr.length=0;
-            for(const entry of clips){
+            for(const entry of retired||clips){
                 const base=c.asset?.base||c.asset;
                 const original=base?.clips[entry.index];
                 const clip=c.asset?.changes?.get(original)||original;
                 arr.push({$type:'AnimatorClipInfo',$struct:true,clip,weight:entry.weight*(next?fraction:1-fraction)});
             }
-            for(let i=0;i<retired;i++)arr.push({$type:'AnimatorClipInfo',$struct:true,clip:null,weight:0});
             if(b)arr.$version=(arr.$version||0)+1;
             return arr;
         }

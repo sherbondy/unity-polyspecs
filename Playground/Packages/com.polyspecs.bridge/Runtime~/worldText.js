@@ -55,9 +55,42 @@ function polyWorldText(M,S){
         face.requested.set([result.index,size,style].join('/'),result);
         return copy(result);
     }
+    // A Lens can use exported glyph pages only. Keep runtime requests as
+    // separate Font objects, sharing immutable coverage but never the mutable
+    // name list, character requests, replacement table or material slot.
+    let families;
+    function included(){
+        if(!families){
+            families=new Map();
+            for(const f of fonts)if(f.dynamic&&f.world?.glyphs){
+                for(const name of [f.name,...(f.world.names||[])]){
+                    const key=name?.trim().toLowerCase();
+                    if(key&&!families.has(key))families.set(key,f);
+                }
+            }
+        }
+        return families;
+    }
+    function dynamic(requested,pixels){
+        const names=Array.isArray(requested)?requested.slice():[requested];
+        const known=included();
+        let face;
+        for(const name of names)if(typeof name==='string'){
+            face=known.get(name.trim().toLowerCase());
+            if(face)break;
+        }
+        if(!face)face=builtin;
+        if(!face?.world)throw S.exception('No packaged dynamic Font is available','System.NotSupportedException');
+        const size=pixels>0?pixels:face.fontSize;
+        const factor=size/Math.max(1,face.fontSize);
+        return {...face,$clone:true,$runtimeFont:true,name:names[0]||face.name,requested:new Map(),manual:null,
+            world:{...face.world,names},fontSize:size,ascent:Math.round(face.ascent*factor),
+            lineHeight:Math.round(face.lineHeight*factor)};
+    }
     function font(name,f,args){
         const [a,b,c,d]=args;
         switch(name){
+            case 'CreateDynamicFontFromOSFont':return dynamic(a,b);
             case 'GetMaxVertsForString':return 4*((a?.length||0)+1);
             case 'get_fontNames':return f.world.names.slice();
             case 'get_material':return f.material;
@@ -85,7 +118,7 @@ function polyWorldText(M,S){
         if(n.worldText)return n.components.TextMesh;
         const settings={...defaults};
         for(const k in settings)if(source[k]!==undefined)settings[k]=source[k];
-        const face=fonts[source.face]||builtin;
+        const face=source.runtimeFace||fonts[source.face]||builtin;
         n.kind='MeshRenderer';
         if(!n.components.MeshRenderer)S.attach(n,'MeshRenderer');
         const c=n.components.TextMesh||S.attach(n,'TextMesh');
@@ -104,6 +137,7 @@ function polyWorldText(M,S){
     function snapshot(n,raw){
         const d=n.worldText;
         raw.worldText={...d.settings,face:d.font?.id};
+        if(d.font?.$runtimeFont)raw.worldText.runtimeFace=d.font;
         raw.kind='TextMesh';raw.label={...n.label,color:ar(n.label.color)};
     }
     function detach(n){

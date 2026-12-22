@@ -87,7 +87,21 @@ namespace PolySpecs.Editor
         void ParticleContacts(JObject em,PS system,List<string> gaps)
         {
             var hit=system.collision;
-            if(system.trigger.enabled)gaps.Add("trigger volume events");
+            var trigger=system.trigger;
+            if(Standalone&&(trigger.enabled||trigger.colliderCount>0)){
+                data["particleTriggers"]=true;
+                var bounds=new JArray();
+                for(int i=0;i<trigger.colliderCount;i++){
+                    var component=trigger.GetCollider(i);
+                    if(component&&!(component is Collider)&&!(component is Collider2D))gaps.Add("trigger slot without a Collider");
+                    bounds.Add(Reference(component,system.name+".trigger["+i+"]"));
+                }
+                em["overlap"]=new JObject{
+                    {"enabled",trigger.enabled},{"inside",(int)trigger.inside},{"outside",(int)trigger.outside},
+                    {"enter",(int)trigger.enter},{"exit",(int)trigger.exit},{"radiusScale",trigger.radiusScale},
+                    {"colliderQueryMode",(int)trigger.colliderQueryMode},{"colliders",bounds}
+                };
+            }
             if(!hit.enabled||live)return;
             bool world=hit.type==ParticleSystemCollisionType.World;
             if(world&&hit.mode!=ParticleSystemCollisionMode.Collision3D){

@@ -18,7 +18,7 @@ function polyTypography(M,S){
     function attach(n,u){
         if(u.legacy){
             const d=u.legacy={...u.legacy};
-            u.face=fonts[d.face]||null;
+            u.face=d.runtimeFace||fonts[d.face]||null;
             u.fontRevision=1;
         }
         if(u.effects){
@@ -224,6 +224,7 @@ function polyTypography(M,S){
         if(k==='font'){
             u.face=a||null;
             d.face=a?.id??-1;
+            d.runtimeFace=a?.$runtimeFont?a:null;
         }else{
             d[k]=bools.has(k)?!!a:a;
             if(k==='alignment')u.alignment=a;

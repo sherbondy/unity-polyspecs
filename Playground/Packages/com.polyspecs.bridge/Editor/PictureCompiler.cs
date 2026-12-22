@@ -191,7 +191,7 @@ namespace PolySpecs.Editor
                 if(data["builtins"]==null)data["builtins"]=new JObject();
                 data["builtins"][key]=assets.TextureId(image);
             }
-            bool white=data["pictures"]!=null&&(program.Contains("\"get_mainTexture\"")||program.Contains("\"SetNativeSize\""));
+            bool white=(data["pictures"]!=null||data["graphicMeshes"]!=null)&&(program.Contains("\"get_mainTexture\"")||program.Contains("\"SetNativeSize\""));
             Builtin("whiteTexture",Texture2D.whiteTexture,white);
             Builtin("blackTexture",Texture2D.blackTexture);
             Builtin("grayTexture",Texture2D.grayTexture);

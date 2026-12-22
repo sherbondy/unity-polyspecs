@@ -237,7 +237,7 @@ function polyInputState(M,S,P,h){
         return 1;
     }
     function store(block,value,bytes,offset){
-        const [start,shift,size,format]=block,pos=start-offset;
+        const [start,bitOffset,size,format]=block,shift=bitOffset&7,pos=start+(bitOffset>>>3)-offset;
         if(pos<0||pos+Math.ceil((size+shift)/8)>bytes.length)fault('Control is outside the event');
         const view=data(bytes);
         if((format==='BIT '||format==='SBIT')&&size>1&&size<=32){
@@ -269,7 +269,7 @@ function polyInputState(M,S,P,h){
     function sample(control,bytes,offset=0,processed=0){
         const block=h.block(control);
         if(!block)return null;
-        const [start,shift,size,format]=block,pos=start-offset;
+        const [start,bitOffset,size,format]=block,shift=bitOffset&7,pos=start+(bitOffset>>>3)-offset;
         if(pos<0||pos+Math.ceil((size+shift)/8)>bytes.length)return null;
         const view=data(bytes),name=control.name;
         const float=at=>view.getFloat32(at,true);
@@ -358,11 +358,15 @@ function polyInputState(M,S,P,h){
     function toEvent(c,e,value){
         const p=payload(e),block=h.block(c);
         if(!block||!accepts(c,p))fault('Wrong state event format');
+        writeControl(c,value,p.bytes,p.offset);
+    }
+    function writeControl(c,value,bytes,offset){
+        const block=h.block(c);
         if(h.library&&h.profile(c)){
             value=h.library.encode(value,h.profile(c).p);
             if(packed(c)&&block[3]!=='FLT '&&block[3]!=='DBL ')value=discrete(value,block[2],block[3]);
         }
-        store(block,value,p.bytes,p.offset);
+        store(block,value,bytes,offset);
     }
-    return {putTouch,takeTouch,zero,four,fourCall,structure,unpack,describe,full,part,payload,fromEvent,toEvent,sample,statePacket,store,neutral,same,defaults,resetInEvent};
+    return {putTouch,takeTouch,zero,four,fourCall,structure,unpack,describe,full,part,payload,fromEvent,toEvent,accepts,writeControl,sample,statePacket,store,neutral,same,defaults,resetInEvent};
 }

@@ -286,7 +286,8 @@ namespace PolySpecs.Editor
                             edge["exit"]=blend.hasExitTime?blend.exitTime:-1f;
                             edge["fixed"]=blend.hasFixedDuration;edge["duration"]=blend.duration;edge["offset"]=blend.offset;
                             if(blend.interruptionSource!=TransitionInterruptionSource.None)
-                                Warn("PS136","Transition interruption priority is simplified. An active blend runs to completion.");
+                                edge["interrupt"]=blend.interruptionSource.ToString();
+                            if(!blend.orderedInterruption)edge["ordered"]=false;
                         }
                         result.Add(edge);
                     }

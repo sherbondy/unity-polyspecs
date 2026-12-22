@@ -73,9 +73,42 @@ namespace PolySpecs.Editor
             }
         }
 
+        // Converters are indexed by their closed argument types. A converter
+        // for StyleEnum<DisplayStyle> must never handle StyleEnum<Visibility>.
+        static string BindingType(Type type)
+        {
+            var name=TypeKey(type);
+            if(type.IsGenericType&&!type.IsGenericTypeDefinition&&
+               (name=="UIElements.StyleEnum`1"||name=="UIElements.StyleList`1"))
+                return name+"<"+TypeKey(type.GetGenericArguments()[0])+">";
+            return name;
+        }
+
+        void CaptureStylePaths()
+        {
+            if(types["$stylePaths"]!=null||!bindings.TryGetValue("UIElements.IStyle",out var access))return;
+            var supported=new HashSet<string>(access.Split(' '),StringComparer.Ordinal);
+            var inputs=new JObject();
+            foreach(var property in typeof(UIE.IStyle).GetProperties(Instance).OrderBy(p=>p.Name,StringComparer.Ordinal)){
+                var key=property.Name;
+                if(!supported.Contains("set_"+key)||!supported.Contains("get_"+key))continue;
+                // Include only descriptors handled by inline and resolved
+                // style readers. Additional UI modules are feature-gated.
+                var type=property.PropertyType;
+                var name=TypeKey(type);
+                if(name is not ("UIElements.StyleColor" or "UIElements.StyleFloat" or "UIElements.StyleLength" or
+                       "UIElements.StyleEnum`1" or "UIElements.StyleInt" or "UIElements.StyleTextShadow" or
+                       "UIElements.StyleTransformOrigin" or "UIElements.StyleScale" or "UIElements.StyleRotate" or "UIElements.StyleTranslate"))
+                    continue;
+                inputs[key]=BindingType(type);
+            }
+            types["$stylePaths"]=inputs;
+        }
+
         void FinishPanelData()
         {
             if(!UsesPanelData)return;
+            CaptureStylePaths();
             foreach(var t in receivers.OrderBy(TypeKey,StringComparer.Ordinal).ToArray()){
                 if(!sourceTypes.Add(t))continue;
                 CaptureBagEntry(t);
@@ -87,7 +120,7 @@ namespace PolySpecs.Editor
                         if(!Has(p,"CreateProperty")||p.GetIndexParameters().Length>0||members[p.Name]!=null||Has(p,"DontCreateProperty"))continue;
                         var getter=p.GetGetMethod(true);
                         var setter=p.GetSetMethod(true);
-                        var member=new JObject{{"type",TypeKey(p.PropertyType)}};
+                        var member=new JObject{{"type",BindingType(p.PropertyType)}};
                         MayVisit(t,p.PropertyType);
                         if(readsBags)member["shape"]=ValueShape(p.PropertyType);
                         if(getter!=null)member["get"]=Id(getter);
@@ -97,7 +130,7 @@ namespace PolySpecs.Editor
                     foreach(var f in c.GetFields(Instance|BindingFlags.DeclaredOnly).OrderBy(f=>f.MetadataToken)){
                         if((!f.IsPublic&&!Has(f,"CreateProperty"))||Has(f,"DontCreateProperty")||members[f.Name]!=null)continue;
                         if(f.FieldType.IsPointer||typeof(Delegate).IsAssignableFrom(f.FieldType))continue;
-                        members[f.Name]=new JObject{{"type",TypeKey(f.FieldType)},{"field",true},{"readOnly",f.IsInitOnly}};
+                        members[f.Name]=new JObject{{"type",BindingType(f.FieldType)},{"field",true},{"readOnly",f.IsInitOnly}};
                         MayVisit(t,f.FieldType);
                         if(readsBags)members[f.Name]["shape"]=ValueShape(f.FieldType);
                     }
@@ -120,6 +153,8 @@ namespace PolySpecs.Editor
 
         void PanelDataCall(string type,string name)
         {
+            if(type=="Unity.Properties.PropertyContainer"&&name is "GetProperty" or "TryGetProperty")
+                readsBags=UsesValueContracts=true;
             if(type=="Unity.Properties.PropertyContainer"&&name is "Accept" or "TryAccept"){
                 readsBags=visitBags=UsesValueContracts=true;
             }

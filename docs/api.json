@@ -835,6 +835,11 @@
           "signature": "bool drawGizmos"
         },
         {
+          "name": "emojiFallback",
+          "kind": "Field",
+          "signature": "EmojiFallbackMode emojiFallback"
+        },
+        {
           "name": "endpoint",
           "kind": "Field",
           "signature": "string endpoint"
@@ -1287,6 +1292,30 @@
           "name": "unity",
           "kind": "Field",
           "signature": "string unity"
+        }
+      ]
+    },
+    {
+      "assembly": "PolySpecs.Editor",
+      "ns": "PolySpecs.Editor",
+      "name": "EmojiFallbackMode",
+      "family": "enum",
+      "interfaces": [],
+      "members": [
+        {
+          "name": "Always",
+          "kind": "Value",
+          "signature": "Always = 1"
+        },
+        {
+          "name": "Disabled",
+          "kind": "Value",
+          "signature": "Disabled = 2"
+        },
+        {
+          "name": "WhenMissing",
+          "kind": "Value",
+          "signature": "WhenMissing = 0"
         }
       ]
     },

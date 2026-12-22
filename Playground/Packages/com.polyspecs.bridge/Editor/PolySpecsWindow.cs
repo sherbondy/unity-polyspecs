@@ -329,6 +329,8 @@ namespace PolySpecs.Editor
         }
         static void FallbackFonts(BuildOptions options)
         {
+            options.emojiFallback=(EmojiFallbackMode)EditorGUILayout.EnumPopup(new GUIContent("Noto Emoji",
+                "Add a monochrome fallback when a saved label needs it. Choose Always for chat or player names. The full face adds about 2 MB before compression."),options.emojiFallback);
             var paths=options.fallbackFontPaths??Array.Empty<string>();
             var title=new GUIContent("Text fallback fonts","Ordered project fonts for TextCore fallback lookups. Drag a font here to include it in the Lens.");
             EditorGUILayout.LabelField(title,EditorStyles.boldLabel);

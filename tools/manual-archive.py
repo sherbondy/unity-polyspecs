@@ -18,10 +18,12 @@ if (not isinstance(_names, list) or not all(isinstance(n, str) and re.fullmatch(
     raise ValueError('Expected unique C# example names')
 TEXT_FILES = {f'examples/{n}.cs.txt': ROOT / 'Validation/Runtime' / f'{n}.cs' for n in _names}
 TEXT_FILES['reports/sensor-timing.ndjson.txt'] = ROOT / 'Validation/Fixtures/sensor-timing.ndjson'
-TEXT_FILES['reports/dispatch.txt'] = ROOT / 'Validation/Fixtures/dispatch.txt'
-TEXT_FILES['examples/ContactChecks.cs.txt'] = ROOT / 'Validation/PlayMode/ContactChecks.cs'
-for _test in ('contact-lifetime', 'kinematic-contacts', 'contact-receivers'):
-    TEXT_FILES[f'examples/{_test}.test.mjs.txt'] = ROOT / 'tests' / f'{_test}.test.mjs'
+for _source, _name in json.loads((ROOT / 'docs/comparison-files.json').read_bytes()):
+    if (not re.fullmatch(r'(?:Validation/(?:Runtime|PlayMode|Interop|Fixtures)/(?:Clients/)?|tests/)[a-zA-Z0-9.-]+\.(?:txt|cs|patch|mjs|js)', _source)
+            or not re.fullmatch(r'(?:reports|examples)/(?:clients/)?[a-zA-Z0-9.-]+\.txt', _name)
+            or _name in TEXT_FILES or (ROOT / _source).resolve() != ROOT / _source):
+        raise ValueError('Invalid comparison source ' + _source)
+    TEXT_FILES[_name] = ROOT / _source
 
 
 def require(ok, message):

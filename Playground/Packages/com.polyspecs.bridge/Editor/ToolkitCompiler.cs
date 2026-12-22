@@ -411,6 +411,27 @@ namespace PolySpecs.Editor
                     fields["themeStyleSheet"]=Reference(panel.themeStyleSheet,path);
 #endif
                 fields["resolution"]=V(panel.referenceResolution);
+                fields["scaleMode"]=(int)panel.scaleMode;
+                fields["screenMatchMode"]=(int)panel.screenMatchMode;
+                fields["scale"]=panel.scale;
+                fields["referenceDpi"]=panel.referenceDpi;
+                fields["fallbackDpi"]=panel.fallbackDpi;
+                fields["referenceSpritePixelsPerUnit"]=panel.referenceSpritePixelsPerUnit;
+                fields["targetDisplay"]=panel.targetDisplay;
+                fields["clearColor"]=panel.clearColor;
+                fields["colorClearValue"]=V(panel.colorClearValue);
+                fields["clearDepthStencil"]=panel.clearDepthStencil;
+                fields["depthClearValue"]=panel.depthClearValue;
+                if(Standalone){
+                    data["panelViews"]=true;
+                    if(panel.targetTexture){
+                        if(panel.targetTexture.dimension!=UnityEngine.Rendering.TextureDimension.Tex2D)
+                            throw new NotSupportedException("Use a 2D RenderTexture for the UI Toolkit panel target.");
+                        fields["targetTexture"]=Reference(panel.targetTexture,path);
+                        data["hasDisplay"]=true;
+                        if(data["targets"]==null)data["targets"]=TargetProfile();
+                    }
+                }
                 fields["sortingOrder"]=panel.sortingOrder;
                 fields["match"]=panel.match;
                 fields["matchScreen"]=panel.scaleMode==UIE.PanelScaleMode.ScaleWithScreenSize&&panel.screenMatchMode==UIE.PanelScreenMatchMode.MatchWidthOrHeight;
@@ -480,7 +501,8 @@ namespace PolySpecs.Editor
         {
             var settings=original?Object.Instantiate(original):ScriptableObject.CreateInstance<UIE.PanelSettings>();
             settings.hideFlags=HideFlags.HideAndDontSave;
-            var size=settings.referenceResolution;
+            var size=!world&&settings.targetTexture?
+                new Vector2Int(settings.targetTexture.width,settings.targetTexture.height):settings.referenceResolution;
             if(!original||size.x<=0||size.y<=0)size=new Vector2Int(1080,720);
             // The panel and its pointer share the full display. Perspective
             // cameras can also present a game screen or change at runtime.
@@ -810,7 +832,12 @@ namespace PolySpecs.Editor
                 }
                 PanelDefaults(visibility.Select(item=>(item.element,item.node)),sheetStart,Measure);
                 if(warnings.Count>0)report.Warn("PS147",path,(source?source.name:"Runtime panel")+" requires visual review for "+string.Join(", ",warnings.OrderBy(v=>v))+".");
-                return new JObject{{"width",Finite(root.layout.width,size.x)},{"height",Finite(root.layout.height,size.y)},{"root",result}};
+                var output=new JObject{{"width",Finite(root.layout.width,size.x)},{"height",Finite(root.layout.height,size.y)},{"root",result}};
+                if(Standalone&&inherited==null){
+                    output["defaults"]=ControlDefaults(panel,Measure);
+                    data["styleSheets"]=true;
+                }
+                return output;
             }finally{
                 Object.DestroyImmediate(go);
                 Object.DestroyImmediate(settings);

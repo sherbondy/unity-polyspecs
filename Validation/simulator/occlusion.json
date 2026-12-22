@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.occlusion",
-  "packageSha256": "649f3584a6fa4b2f913635a5894dab2977819e10bc36040ae72064de7cc4c43b",
-  "scriptSha256": "5f25c18d58539619ddfe00da544d4c6d8c5ef4f933810c5210b7fd48d19d3ef9",
-  "packageBytes": 1028683,
+  "packageSha256": "90029d368a6492babc704d2ba835858f0d12f439fe1f0b85e6aa62b104518ec8",
+  "scriptSha256": "5d2149dac3418ad9aa7b2e42895002ebd1aeda0416263e870bf599460213a030",
+  "packageBytes": 1043978,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -30,7 +30,7 @@
     "Occlusion | 90 checks, 360 measurements PASS"
   ],
   "usage": {
-    "id": "6b4c1edca5b0f548a85a82d4e042d9b033714b30c097c710bc9ec83d036ae263",
+    "id": "2df46cf9c9eccf58ac00e21080d9102c51eb65942161165df8a85f914289de15",
     "slots": 40,
     "methods": 9,
     "bits": "/3/l/zJ/AQ==",
@@ -45,7 +45,7 @@
       "Runtime/OcclusionTrial.cs": "f63d53c9eb2c886b905e5cea15eccbc17a67ddf283e2cef297b36fb5e18f2a9b",
       "Runtime/HallTrial.cs": "9de559c84b363892d2839e515d2f1d997186fce51aba3cd1ce612379af05ff45",
       "Runtime/HallCapture.cs": "ff8fba820e678b4b981f68e8ed110f0e1772cd38ec4acd8dde015c05f7e15d4b",
-      "Editor/HallTrials.cs": "362da7322f564a6de152620d3ce3cf45c616d307dae1d7aaff99b24cc17616b9",
+      "Editor/HallTrials.cs": "e4f1bf34507d87a9cb484b4bc4a9a0d109adf6f327dd08d833c147a3dc80a23b",
       "Interop/HallTrace.js": "31d3ed57a381c4a4bbe089af2cfcf6efb2839ca33076536953aa0c9cefac5312"
     },
     "checks": 90,

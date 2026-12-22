@@ -711,6 +711,52 @@ Use the same Editor, standalone target and bridge package as the tile tests. The
 4. Exit Unity. From the repository root run `node tools/hall-reference.mjs "$OUTPUT"` with `OUTPUT` set to that directory. Run this only on a local build you trust. The tool starts one silent Metal player per scene. Unity keeps shader globals and batching state across scene loads, so a single warm process would test different startup behavior. Each run verifies the observation counts, phase offsets and complete reference digest before proceeding.
 5. Open one output project at a time in the SPECS Simulator. For each label run `node tools/accept.mjs "$OUTPUT/$LABEL/Project" "$LABEL" "$MARKER" "$MARKER" 97000`. Use the exact final line, for example `Inversion | 40 checks, 160 measurements PASS`. The [comparison](../tools/player-measures.mjs) verifies the player data, scene sources, phase boundaries and every Lens measurement. The recordings compare application behavior and explicit camera targets. They cannot measure the wearer’s view, the device speaker or headset frame times.
 
+### Compare input, UI and rendering in the Showroom
+
+The Showroom uses the same Hall project and a separate exporter. It runs 35 URP scenes plus a Built-in post-processing scene. Six scenes open the original Unity Input System samples. The tests save instrumented copies in a temporary folder and verify the original files again after export. The other scenes isolate controls, XRI interaction, text, animation, particles and rendering. A comparison covers the values in each trial. It cannot verify every pixel or physical hand pose.
+
+1. Follow the [Hall setup](#compare-camera-lighting-navigation-binding-and-audio-clients). Install the matching PolySpecs XR package, XR Hands 1.10.0, XR Interaction Toolkit 3.7.0, XR Management 4.5.4, OpenXR 1.16.1 and Post Processing 3.5.4. Use **Both** for Active Input Handling. Import TMP Essential Resources from uGUI 2.7.0. Save and close Unity so its imported font assets are on disk.
+2. From the repository root, run `node tools/showroom-inputs.mjs --copy`. This copies SimpleDemo, GamepadMouseCursor and InGameHints from Input System 6.7.0, plus the XRI Starter Assets scripts for the multi-anchor teleport reticle and poke affordance. It preserves their meta files and refuses changed files. Run it without `--copy` to check the 159 input files against [their hashes](Fixtures/showroom-inputs.json). If a font differs, check the installed Editor, imported essential resources and asset serialization before proceeding.
+3. Copy [Clients](Runtime/Clients) to `Assets/Clients`. Copy `showroom-inputs.json` to `Inputs`. Put [ShowroomTrials.cs](Editor/ShowroomTrials.cs) and [BuiltinProfile.cs](Editor/BuiltinProfile.cs) under `AgentScripts`. In a clean batch Editor, evaluate RenderProfile and then ShowroomTrials. Save the returned output directory as `URP`. Evaluate BuiltinProfile to clear the pipeline in this disposable project, then run ShowroomTrials again. Save this second output directory as `BUILTIN`. Restore RenderProfile and exit the Editor.
+4. Run each trusted local build once. Each scene launches an independent silent player. A matching exit code alone is insufficient. The tool checks the reference digest, check count and phase boundaries against [showroom-controls.mjs](../tools/showroom-controls.mjs).
+
+```sh
+node tools/hall-reference.mjs "$URP" showroom
+node tools/hall-reference.mjs "$BUILTIN" builtin
+```
+
+5. Open one generated Lens at a time in Lens Studio. Follow the Hall playback step with the matching label, output directory and completion line. For the In-Game Hints pickup the command is
+
+```sh
+marker='Reach | 21 checks, 893 measurements PASS'
+node tools/accept.mjs "$URP/reach/Project" reach "$marker" "$marker" 97000
+```
+
+6. Run `node --test tests/rig-measures.test.mjs`. The [comparison code](../tools/player-measures.mjs) keeps both streams. The absolute error limit is 0.00001 for these trials. In the Built-in test the final image pass adds dithering, so each RGB byte may differ by one level. Alpha must match exactly. A changed client, exporter, input manifest, reference value or phase boundary invalidates the comparison.
+
+### Compare the Prefab Workflows UI demo
+
+Use a disposable copy at `.work/Unity67/Carousel`. Keep the [original assets](https://github.com/UnityTechnologies/PrefabWorkflows_UIDemo/tree/7dea6d18e89608cd025a8e32f807b2c6d053e51d) and your local DOTween installation outside version control. The measured scene is `Assets/Scenes/DemoScene_UI_final.unity`.
+
+1. Create a Built-in 3D project for macOS in Unity 6000.7.1f1. Use Metal, linear color and **Both** for Active Input Handling. Install the bridge, uGUI 2.7.0, Input System 6.7.0 and Post Processing 3.5.4. Bring across the sample's assets and its settings for tags, input, time, physics and audio. Use DOTween 1.3.045 in `Assets/DOTween`. Keep the nine modules in the same directory layout. Let Unity import the assets. The Editor can update texture importer settings, DOTween settings and TMP sprite data.
+2. In the disposable project apply the [uGUI 2.7 migration](Fixtures/ugui27.patch) with `patch -p1 -i "$REPO/Validation/Fixtures/ugui27.patch"`, where `REPO` points to this checkout. It replaces the obsolete Mesh overload of `OnPopulateMesh` with the VertexHelper overload in `UIParticles.cs`. Clear the helper, use `Graphic.workerMesh` as the mesh input to the original particle bake and return on an empty mesh. Construct a temporary VertexHelper from the baked mesh. Use `GetUIVertexStream` with a cleared, reusable list, then call `AddUIVertexTriangleStream` on the destination. Dispose the temporary helper. Keep all other game scripts unchanged. The desktop and Lens builds use this same migration. Check the [input digests](Fixtures/carousel-inputs.json) for the source and migrated graphic, scenes, prefabs, animations and dependencies.
+3. Copy [WheelReference.cs](Runtime/WheelReference.cs) to `Assets`, [Carousel.js](Interop/Carousel.js) to `Inputs` and [ExportCarousel.cs](Editor/ExportCarousel.cs) to `AgentScripts`. Run the exporter in a clean batch Editor. It signs a Lens and builds a separate desktop player. Exit Unity. Assign the output path to `OUTPUT` and run the local build you just produced.
+
+```sh
+"$OUTPUT/Wheel.app/Contents/MacOS/Carousel Trial" -batchmode -force-metal -noaudio \
+  -screen-width 1280 -screen-height 720 -logFile "$OUTPUT/capture.log"
+```
+
+4. Check for one line reading `Wheel recorded 26 frames and 0 errors`. The player writes one array per sample in `wheel.ndjson`. Open the generated project in Lens Studio with the SPECS Simulator. Run
+
+```sh
+node tools/accept.mjs "$OUTPUT/Project" carousel "Wheel measured" "Wheel measured" 99000
+node tools/release-summary.mjs --write
+node --test tests/carousel-measures.test.mjs
+```
+
+[The comparison](../tools/carousel-measures.mjs) checks the pinned player stream and all 702 values. It reports real frame intervals separately from the 30 Hz game clock. See the [menu walkthrough](../Manual/Projects.md#try-a-card-carousel) for the difference between the two input drivers.
+
 ### Compare the API clients
 
 1. Use a separate Unity project at `.work/Unity67/Room`. Install Input System, Unity UI, XR Hands and the bridge. Copy the following files from [Runtime](Runtime) to `Assets` and put [Ridge.mixer](Fixtures/Ridge.mixer) in `Assets/Resources`.

@@ -11,9 +11,9 @@ function polyXRFeedback(M,S){
             target,pokeInteractionPoint:copy(point),axisAlignedPokeInteractionPoint:copy(aligned),
             axisNormal:copy(normal),interactionStrength:strength,meetsRequirements:+pressed};
     }
-    function contact(x,tip,axis,origin,distance,depth,armed,pressed){
+    function contact(x,tip,axis,origin,distance,depth,armed,pressed,depthOffset=x.filter.offset){
         const amount=armed?clamp(distance/Math.max(.00001,depth)):1;
-        const offset=amount<1&&!pressed?x.filter.offset||0:0;
+        const offset=amount<1&&!pressed?depthOffset||0:0;
         const position=add(origin,scale(axis,clamp(amount*depth+offset,0,depth)));
         return data(S.component(x.$node,'Transform'),tip,position,axis,1-amount,pressed);
     }
@@ -25,6 +25,9 @@ function polyXRFeedback(M,S){
         return group.get(target);
     }
     function strength(x,p){
+        return x.inputStrengths?.get(p)??rawStrength(x,p);
+    }
+    function rawStrength(x,p){
         if(p?.selected===x)return 1;
         if(!p||p.hovered!==x)return 0;
         if(p.pokeSample&&p.config.nativePoke)return p.pokeSample.interactionStrength;
@@ -43,7 +46,17 @@ function polyXRFeedback(M,S){
         for(let item=n;item;item=S.map[item.parent])if(item===parent)return true;
         return false;
     }
-    function update(pointers){
+    function update(pointers,targets,filters){
+        // One evaluation per active pair. Accessors and the largest-value
+        // signal read the same result even for stateful managed filters.
+        if(filters&&targets)for(const x of targets){
+            x.inputStrengths?.clear();
+            if(!x.filterLists?.interactionStrength?.items.length)continue;
+            const values=x.inputStrengths||(x.inputStrengths=new Map());
+            for(const list of [x.selectors,x.hovers])for(const p of list.slice()){
+                if(!values.has(p))values.set(p,filters.test(x,'interactionStrength',p,x,rawStrength(x,p)));
+            }
+        }
         for(const c of regions){
             if(dead(c)){regions.delete(c);continue}
             S.reactive.set(c.selectionRegion,c.selected?(c.near?1:2):0);
@@ -82,6 +95,11 @@ function polyXRFeedback(M,S){
     }
     function call(type,name,x,args){
         const [a,b]=args;
+        if(name==='get_pokeStateData'||name==='GetPokeStateDataForTarget'){
+            const service='XR.Interaction.Toolkit.Filtering.'+(name==='get_pokeStateData'?'IPokeStateDataProvider':'IMultiPokeStateDataProvider');
+            const method=S.serviceMethod(service,x,name);
+            if(method!=null)return S.run(method,[x,...args]);
+        }
         switch(name){
             case 'get_pokeStateData':return stream(x,null);
             case 'GetPokeStateDataForTarget':return stream(x,a);

@@ -170,6 +170,31 @@ function polyInputPaths(M,S,h){
         }
         return node.control;
     }
+    function rebindInfo(c){
+        const node=description(c);
+        if(!node?.parent)return null;
+        const {row,root,device}=node;
+        return {layout:row[2],synthetic:!!(row[9]&2),noisy:!!(row[9]&1),device:device.layout,
+            exact:fullPath(node),relative:node.path,usages:root.usages};
+    }
+    function bindingFor(c,exact){
+        const data=rebindInfo(c);
+        if(!data||exact)return data?.exact;
+        // The most general device that still declares the control keeps
+        // saved overrides usable with other compatible models.
+        let layout=data.device;
+        const visited=new Set();
+        while(layout&&!visited.has(layout)){
+            visited.add(layout);
+            const parent=parents.get(lower(layout))||h.layouts?.call('GetNameOfBaseLayout',[layout]);
+            if(!parent||!entries.has(lower(parent)))break;
+            const base=tree(h.device(parent));
+            const value=base.byName.get(lower(data.relative));
+            if(!value||lower(value.row[2])!==lower(data.layout))break;
+            layout=parent;
+        }
+        return '<'+layout+'>'+data.usages.map(name=>'{'+name+'}').join('')+'/'+data.relative;
+    }
     function fullPath(node){
         return '/'+node.device.name+(node.path?'/'+node.path:'');
     }
@@ -476,7 +501,9 @@ function polyInputPaths(M,S,h){
         return pass;
     }
     function variable(path){
-        return typeof path==='string'&&(path.includes('*')||path.includes('#(')||
+        // Exact device names (from a non-generalized rebind) resolve to
+        // the current device's internal slot, including after a hotplug.
+        return typeof path==='string'&&(path.startsWith('/')||path.includes('*')||path.includes('#(')||
             path.includes('/<')||path.includes('/{')||/^<[^>]+>\{(?!LeftHand\}|RightHand\})/i.test(path));
     }
     function expand(path,allowed){
@@ -506,6 +533,16 @@ function polyInputPaths(M,S,h){
     const block=c=>description(c)?.row[12];
     const owner=c=>description(c)?.device;
     const children=d=>tree(d).all.slice(1).map(instance);
+    // Use the actual device tree, including overrides installed after
+    // loading the scene. A control can share a byte with unrelated buttons.
+    function retained(d){
+        const ranges=[];
+        for(const {row} of tree(d).all){
+            if(!row[12]||row[9]&4)continue;
+            if(row[9]&17||row[13]?.keep)ranges.push(row[12]);
+        }
+        return ranges;
+    }
     function leaves(d){
         const root=tree(d);
         if(!root.leaves){
@@ -520,5 +557,5 @@ function polyInputPaths(M,S,h){
         if(!rows){parents.delete(key);entries.delete(key);definitions.delete(key);return}
         parents.set(key,base);entries.set(key,rows);definitions.set(key,items);
     }
-    return {call,pass,install,bindingPath,expand,depends,block,profile:c=>description(c)?.row[13],owner,children,leaves,isButton:c=>!!(description(c)?.row[9]&8),roots:d=>tree(d).children,instance,valueType:c=>description(c)?.row[11]};
+    return {call,pass,install,rebindInfo,bindingFor,bindingPath,expand,depends,block,profile:c=>description(c)?.row[13],owner,children,leaves,retained,isButton:c=>!!(description(c)?.row[9]&8),roots:d=>tree(d).children,instance,valueType:c=>description(c)?.row[11]};
 }

@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "4b61455d535a3681f9e82c86eeb996360ad7025f2351d5fe7ad7d8dbbbdac24a",
+  "sourcesSha256": "5b127b05a0990b4d0c829d01993a27e65e52f1cbd5eed6c01dac2732a3deb79d",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 12594,
-      "matchingNameUnused": 10633
+      "matchingName": 12724,
+      "matchingNameUnused": 10763
     },
     "Unity packages": {
       "methods": 35861,
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 15504,
-      "matchingNameUnused": 15117
+      "matchingName": 15610,
+      "matchingNameUnused": 15223
     },
     ".NET": {
       "methods": 24194,
@@ -16931,6 +16931,11 @@
         10
       ],
       "members": {
+        "CreateDynamicFontFromOSFont": [
+          2,
+          0,
+          0
+        ],
         "GetCharacterInfo": [
           3,
           1,
@@ -22604,6 +22609,11 @@
         1
       ],
       "members": {
+        "CompareValue": [
+          1,
+          0,
+          0
+        ],
         "EvaluateMagnitude": [
           2,
           0,
@@ -22614,6 +22624,21 @@
           0,
           0
         ],
+        "ReadValueFromBufferAsObject": [
+          1,
+          0,
+          0
+        ],
+        "ReadValueFromStateAsObject": [
+          1,
+          0,
+          0
+        ],
+        "ReadValueFromStateIntoBuffer": [
+          1,
+          0,
+          0
+        ],
         "ToString": [
           1,
           0,
@@ -22621,6 +22646,16 @@
         ],
         "TryGetChildControl": [
           2,
+          0,
+          0
+        ],
+        "WriteValueFromBufferIntoState": [
+          1,
+          0,
+          0
+        ],
+        "WriteValueFromObjectIntoState": [
+          1,
           0,
           0
         ],
@@ -22718,12 +22753,32 @@
         0
       ],
       "members": {
+        "AccumulateValueInEvent": [
+          1,
+          0,
+          0
+        ],
         "CheckStateIsAtDefault": [
           2,
           0,
           0
         ],
         "CheckStateIsAtDefaultIgnoringNoise": [
+          2,
+          0,
+          0
+        ],
+        "CompareState": [
+          2,
+          0,
+          0
+        ],
+        "CompareStateIgnoringNoise": [
+          1,
+          0,
+          0
+        ],
+        "CopyState": [
           2,
           0,
           0
@@ -22748,6 +22803,11 @@
           0,
           0
         ],
+        "GetStatePtrFromStateEvent": [
+          1,
+          0,
+          0
+        ],
         "HasButtonPress": [
           1,
           0,
@@ -22758,12 +22818,22 @@
           0,
           0
         ],
+        "HasValueChangeInState": [
+          1,
+          0,
+          0
+        ],
         "IsActuated": [
           1,
           0,
           0
         ],
         "IsPressed": [
+          1,
+          0,
+          0
+        ],
+        "QueueValueChange": [
           1,
           0,
           0
@@ -22793,6 +22863,11 @@
           0,
           0
         ],
+        "ReadValueIntoBuffer": [
+          1,
+          0,
+          0
+        ],
         "ResetToDefaultStateInEvent": [
           1,
           0,
@@ -22800,6 +22875,11 @@
         ],
         "WriteValueIntoEvent": [
           2,
+          0,
+          0
+        ],
+        "WriteValueIntoState": [
+          5,
           0,
           0
         ]
@@ -23303,10 +23383,35 @@
           0,
           0
         ],
+        "ReadUnprocessedValueFromState": [
+          1,
+          0,
+          0
+        ],
+        "ReadUnprocessedValueFromStateWithCaching": [
+          1,
+          0,
+          0
+        ],
         "ReadValue": [
           1,
           1,
           1
+        ],
+        "ReadValueFromState": [
+          1,
+          0,
+          0
+        ],
+        "ReadValueFromStateWithCaching": [
+          1,
+          0,
+          0
+        ],
+        "WriteValueIntoState": [
+          1,
+          0,
+          0
         ],
         "get_value": [
           1,
@@ -23543,6 +23648,11 @@
           0,
           0
         ],
+        "get_backgroundBehavior": [
+          1,
+          0,
+          0
+        ],
         "get_buttonReleaseThreshold": [
           1,
           0,
@@ -23604,6 +23714,11 @@
           0
         ],
         "get_updateMode": [
+          1,
+          0,
+          0
+        ],
+        "set_backgroundBehavior": [
           1,
           0,
           0
@@ -26504,6 +26619,11 @@
       ],
       "members": {
         "MakeCurrent": [
+          1,
+          0,
+          0
+        ],
+        "WarpCursorPosition": [
           1,
           0,
           0
@@ -33510,6 +33630,21 @@
           1,
           0,
           0
+        ],
+        "GetSafeTriggerParticlesSize": [
+          1,
+          0,
+          0
+        ],
+        "GetTriggerParticles": [
+          2,
+          0,
+          0
+        ],
+        "SetTriggerParticles": [
+          2,
+          0,
+          0
         ]
       }
     },
@@ -33591,6 +33726,11 @@
           0
         ],
         "Stop": [
+          3,
+          0,
+          0
+        ],
+        "TriggerSubEmitter": [
           3,
           0,
           0
@@ -33705,6 +33845,11 @@
           0,
           0
         ],
+        "get_subEmitters": [
+          1,
+          0,
+          0
+        ],
         "get_textureSheetAnimation": [
           1,
           0,
@@ -33716,6 +33861,11 @@
           0
         ],
         "get_trails": [
+          1,
+          0,
+          0
+        ],
+        "get_trigger": [
           1,
           0,
           0
@@ -33825,6 +33975,25 @@
           0
         ],
         "set_time": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "ParticleSystem+ColliderData": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "GetCollider": [
+          1,
+          0,
+          0
+        ],
+        "GetColliderCount": [
           1,
           0,
           0
@@ -36791,6 +36960,80 @@
         ]
       }
     },
+    "ParticleSystem+SubEmittersModule": {
+      "totals": [
+        27,
+        0,
+        0
+      ],
+      "members": {
+        "AddSubEmitter": [
+          2,
+          0,
+          0
+        ],
+        "GetSubEmitterEmitProbability": [
+          1,
+          0,
+          0
+        ],
+        "GetSubEmitterProperties": [
+          1,
+          0,
+          0
+        ],
+        "GetSubEmitterSystem": [
+          1,
+          0,
+          0
+        ],
+        "GetSubEmitterType": [
+          1,
+          0,
+          0
+        ],
+        "RemoveSubEmitter": [
+          2,
+          0,
+          0
+        ],
+        "SetSubEmitterEmitProbability": [
+          1,
+          0,
+          0
+        ],
+        "SetSubEmitterProperties": [
+          1,
+          0,
+          0
+        ],
+        "SetSubEmitterSystem": [
+          1,
+          0,
+          0
+        ],
+        "SetSubEmitterType": [
+          1,
+          0,
+          0
+        ],
+        "get_enabled": [
+          1,
+          0,
+          0
+        ],
+        "get_subEmittersCount": [
+          1,
+          0,
+          0
+        ],
+        "set_enabled": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "ParticleSystem+TextureSheetAnimationModule": {
       "totals": [
         43,
@@ -37227,6 +37470,110 @@
           0
         ],
         "set_capacity": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "ParticleSystem+TriggerModule": {
+      "totals": [
+        21,
+        0,
+        0
+      ],
+      "members": {
+        "AddCollider": [
+          1,
+          0,
+          0
+        ],
+        "GetCollider": [
+          1,
+          0,
+          0
+        ],
+        "RemoveCollider": [
+          2,
+          0,
+          0
+        ],
+        "SetCollider": [
+          1,
+          0,
+          0
+        ],
+        "get_colliderCount": [
+          1,
+          0,
+          0
+        ],
+        "get_colliderQueryMode": [
+          1,
+          0,
+          0
+        ],
+        "get_enabled": [
+          1,
+          0,
+          0
+        ],
+        "get_enter": [
+          1,
+          0,
+          0
+        ],
+        "get_exit": [
+          1,
+          0,
+          0
+        ],
+        "get_inside": [
+          1,
+          0,
+          0
+        ],
+        "get_outside": [
+          1,
+          0,
+          0
+        ],
+        "get_radiusScale": [
+          1,
+          0,
+          0
+        ],
+        "set_colliderQueryMode": [
+          1,
+          0,
+          0
+        ],
+        "set_enabled": [
+          1,
+          0,
+          0
+        ],
+        "set_enter": [
+          1,
+          0,
+          0
+        ],
+        "set_exit": [
+          1,
+          0,
+          0
+        ],
+        "set_inside": [
+          1,
+          0,
+          0
+        ],
+        "set_outside": [
+          1,
+          0,
+          0
+        ],
+        "set_radiusScale": [
           1,
           0,
           0
@@ -75381,6 +75728,56 @@
         7
       ],
       "members": {
+        "FindSelectableOnDown": [
+          1,
+          0,
+          0
+        ],
+        "FindSelectableOnLeft": [
+          1,
+          0,
+          0
+        ],
+        "FindSelectableOnRight": [
+          1,
+          0,
+          0
+        ],
+        "FindSelectableOnUp": [
+          1,
+          0,
+          0
+        ],
+        "OnBeginDrag": [
+          1,
+          0,
+          0
+        ],
+        "OnDrag": [
+          1,
+          0,
+          0
+        ],
+        "OnInitializePotentialDrag": [
+          1,
+          0,
+          0
+        ],
+        "OnMove": [
+          1,
+          0,
+          0
+        ],
+        "OnPointerDown": [
+          1,
+          0,
+          0
+        ],
+        "OnPointerUp": [
+          1,
+          0,
+          0
+        ],
         "SetDirection": [
           1,
           1,
@@ -75678,6 +76075,46 @@
         11
       ],
       "members": {
+        "FindSelectableOnDown": [
+          1,
+          0,
+          0
+        ],
+        "FindSelectableOnLeft": [
+          1,
+          0,
+          0
+        ],
+        "FindSelectableOnRight": [
+          1,
+          0,
+          0
+        ],
+        "FindSelectableOnUp": [
+          1,
+          0,
+          0
+        ],
+        "OnDrag": [
+          1,
+          0,
+          0
+        ],
+        "OnInitializePotentialDrag": [
+          1,
+          0,
+          0
+        ],
+        "OnMove": [
+          1,
+          0,
+          0
+        ],
+        "OnPointerDown": [
+          1,
+          0,
+          0
+        ],
         "SetDirection": [
           1,
           0,
@@ -77516,6 +77953,11 @@
           0,
           0
         ],
+        "TrySetValue": [
+          1,
+          0,
+          0
+        ],
         "get_description": [
           1,
           0,
@@ -77556,6 +77998,11 @@
           0
         ],
         "TryGetConverterGroup": [
+          1,
+          0,
+          0
+        ],
+        "TrySetValueGlobal": [
           1,
           0,
           0
@@ -77876,6 +78323,11 @@
           0
         ],
         "get_dispatch": [
+          1,
+          0,
+          0
+        ],
+        "get_imguiEvent": [
           1,
           0,
           0
@@ -79015,6 +79467,16 @@
           0,
           0
         ],
+        "get_altitudeAngle": [
+          1,
+          0,
+          0
+        ],
+        "get_azimuthAngle": [
+          1,
+          0,
+          0
+        ],
         "get_button": [
           1,
           0,
@@ -79060,6 +79522,11 @@
           0,
           0
         ],
+        "get_penStatus": [
+          1,
+          0,
+          0
+        ],
         "get_pointerId": [
           1,
           0,
@@ -79085,7 +79552,32 @@
           0,
           0
         ],
+        "get_radius": [
+          1,
+          0,
+          0
+        ],
+        "get_radiusVariance": [
+          1,
+          0,
+          0
+        ],
         "get_shiftKey": [
+          1,
+          0,
+          0
+        ],
+        "get_tangentialPressure": [
+          1,
+          0,
+          0
+        ],
+        "get_tilt": [
+          1,
+          0,
+          0
+        ],
+        "get_twist": [
           1,
           0,
           0
@@ -81248,6 +81740,39 @@
         ]
       }
     },
+    "UIElements.MouseDownEvent": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "GetPooled": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.MouseEnterEvent": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "UIElements.MouseEventBase`1": {
       "totals": [
         16,
@@ -81255,6 +81780,11 @@
         0
       ],
       "members": {
+        "GetPooled": [
+          3,
+          0,
+          0
+        ],
         "get_actionKey": [
           1,
           0,
@@ -81322,6 +81852,20 @@
         ]
       }
     },
+    "UIElements.MouseLeaveEvent": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "UIElements.MouseManipulator": {
       "totals": [
         1,
@@ -81330,6 +81874,72 @@
       ],
       "members": {
         "get_activators": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.MouseMoveEvent": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "GetPooled": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.MouseOutEvent": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.MouseOverEvent": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.MouseUpEvent": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "GetPooled": [
           1,
           0,
           0
@@ -81612,7 +82222,47 @@
         0
       ],
       "members": {
+        "SetScreenToPanelSpaceFunction": [
+          1,
+          0,
+          0
+        ],
+        "SetScreenToPanelSpaceFunction3D": [
+          1,
+          0,
+          0
+        ],
+        "get_clearColor": [
+          1,
+          0,
+          0
+        ],
+        "get_clearDepthStencil": [
+          1,
+          0,
+          0
+        ],
+        "get_colorClearValue": [
+          1,
+          0,
+          0
+        ],
+        "get_depthClearValue": [
+          1,
+          0,
+          0
+        ],
+        "get_fallbackDpi": [
+          1,
+          0,
+          0
+        ],
         "get_match": [
+          1,
+          0,
+          0
+        ],
+        "get_referenceDpi": [
           1,
           0,
           0
@@ -81622,7 +82272,37 @@
           0,
           0
         ],
+        "get_referenceSpritePixelsPerUnit": [
+          1,
+          0,
+          0
+        ],
+        "get_scale": [
+          1,
+          0,
+          0
+        ],
+        "get_scaleMode": [
+          1,
+          0,
+          0
+        ],
+        "get_screenMatchMode": [
+          1,
+          0,
+          0
+        ],
         "get_sortingOrder": [
+          1,
+          0,
+          0
+        ],
+        "get_targetDisplay": [
+          1,
+          0,
+          0
+        ],
+        "get_targetTexture": [
           1,
           0,
           0
@@ -81632,12 +82312,91 @@
           0,
           0
         ],
+        "set_clearColor": [
+          1,
+          0,
+          0
+        ],
+        "set_clearDepthStencil": [
+          1,
+          0,
+          0
+        ],
+        "set_colorClearValue": [
+          1,
+          0,
+          0
+        ],
+        "set_fallbackDpi": [
+          1,
+          0,
+          0
+        ],
         "set_match": [
           1,
           0,
           0
         ],
+        "set_referenceDpi": [
+          1,
+          0,
+          0
+        ],
+        "set_referenceResolution": [
+          1,
+          0,
+          0
+        ],
+        "set_referenceSpritePixelsPerUnit": [
+          1,
+          0,
+          0
+        ],
+        "set_scale": [
+          1,
+          0,
+          0
+        ],
+        "set_scaleMode": [
+          1,
+          0,
+          0
+        ],
+        "set_screenMatchMode": [
+          1,
+          0,
+          0
+        ],
+        "set_sortingOrder": [
+          1,
+          0,
+          0
+        ],
+        "set_targetDisplay": [
+          1,
+          0,
+          0
+        ],
+        "set_targetTexture": [
+          1,
+          0,
+          0
+        ],
         "set_themeStyleSheet": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.PointerCancelEvent": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
           1,
           0,
           0
@@ -81692,6 +82451,34 @@
         ]
       }
     },
+    "UIElements.PointerDownEvent": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.PointerEnterEvent": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "UIElements.PointerEventBase`1": {
       "totals": [
         30,
@@ -81699,12 +82486,27 @@
         0
       ],
       "members": {
+        "GetPooled": [
+          4,
+          0,
+          0
+        ],
         "get_actionKey": [
           1,
           0,
           0
         ],
         "get_altKey": [
+          1,
+          0,
+          0
+        ],
+        "get_altitudeAngle": [
+          1,
+          0,
+          0
+        ],
+        "get_azimuthAngle": [
           1,
           0,
           0
@@ -81759,6 +82561,11 @@
           0,
           0
         ],
+        "get_penStatus": [
+          1,
+          0,
+          0
+        ],
         "get_pointerId": [
           1,
           0,
@@ -81784,7 +82591,102 @@
           0,
           0
         ],
+        "get_radius": [
+          1,
+          0,
+          0
+        ],
+        "get_radiusVariance": [
+          1,
+          0,
+          0
+        ],
         "get_shiftKey": [
+          1,
+          0,
+          0
+        ],
+        "get_tangentialPressure": [
+          1,
+          0,
+          0
+        ],
+        "get_tilt": [
+          1,
+          0,
+          0
+        ],
+        "get_twist": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.PointerLeaveEvent": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.PointerMoveEvent": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.PointerOutEvent": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.PointerOverEvent": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.PointerUpEvent": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
           1,
           0,
           0
@@ -84695,6 +85597,30 @@
         ],
         "Instantiate": [
           2,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.WheelEvent": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "GetPooled": [
+          1,
+          0,
+          0
+        ],
+        "get_delta": [
+          1,
           0,
           0
         ]
@@ -117119,6 +118045,11 @@
           0,
           0
         ],
+        "GetProperty": [
+          2,
+          0,
+          0
+        ],
         "GetValue": [
           4,
           0,
@@ -117130,6 +118061,11 @@
           0
         ],
         "TryAccept": [
+          3,
+          0,
+          0
+        ],
+        "TryGetProperty": [
           3,
           0,
           0
@@ -117352,6 +118288,25 @@
           0
         ],
         "get_Name": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Unity.Properties.TypeConversion": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "Register": [
+          1,
+          0,
+          0
+        ],
+        "TryConvert": [
           1,
           0,
           0
@@ -122575,6 +123530,107 @@
         ]
       }
     },
+    "XR.Interaction.Toolkit.Filtering.IXRFilterList`1": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        "Add": [
+          1,
+          0,
+          0
+        ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "GetAll": [
+          1,
+          0,
+          0
+        ],
+        "GetAt": [
+          1,
+          0,
+          0
+        ],
+        "MoveTo": [
+          1,
+          0,
+          0
+        ],
+        "Remove": [
+          1,
+          0,
+          0
+        ],
+        "get_count": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.Interaction.Toolkit.Filtering.IXRHoverFilter": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "Process": [
+          1,
+          0,
+          0
+        ],
+        "get_canProcess": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.Interaction.Toolkit.Filtering.IXRInteractionStrengthFilter": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "Process": [
+          1,
+          0,
+          0
+        ],
+        "get_canProcess": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.Interaction.Toolkit.Filtering.IXRSelectFilter": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "Process": [
+          1,
+          0,
+          0
+        ],
+        "get_canProcess": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "XR.Interaction.Toolkit.Filtering.IXRTargetFilter": {
       "totals": [
         4,
@@ -122781,7 +123837,22 @@
         0
       ],
       "members": {
+        "Process": [
+          2,
+          0,
+          0
+        ],
+        "get_canProcess": [
+          1,
+          0,
+          0
+        ],
         "get_pokeCollider": [
+          1,
+          0,
+          0
+        ],
+        "get_pokeConfiguration": [
           1,
           0,
           0
@@ -122792,6 +123863,21 @@
           0
         ],
         "get_pokeStateData": [
+          1,
+          0,
+          0
+        ],
+        "set_pokeCollider": [
+          1,
+          0,
+          0
+        ],
+        "set_pokeConfiguration": [
+          1,
+          0,
+          0
+        ],
+        "set_pokeInteractable": [
           1,
           0,
           0
@@ -123908,6 +124994,11 @@
         0
       ],
       "members": {
+        "AttachCustomReticle": [
+          1,
+          0,
+          0
+        ],
         "GetAttachPoseOnSelect": [
           1,
           0,
@@ -123963,6 +125054,11 @@
           0,
           0
         ],
+        "RemoveCustomReticle": [
+          1,
+          0,
+          0
+        ],
         "get_activated": [
           1,
           0,
@@ -123989,6 +125085,11 @@
           0
         ],
         "get_colliders": [
+          1,
+          0,
+          0
+        ],
+        "get_customReticle": [
           1,
           0,
           0
@@ -124063,12 +125164,22 @@
           0,
           0
         ],
+        "get_hoverFilters": [
+          1,
+          0,
+          0
+        ],
         "get_interactionGroupsFocusing": [
           1,
           0,
           0
         ],
         "get_interactionManager": [
+          1,
+          0,
+          0
+        ],
+        "get_interactionStrengthFilters": [
           1,
           0,
           0
@@ -124138,6 +125249,26 @@
           0,
           0
         ],
+        "get_selectFilters": [
+          1,
+          0,
+          0
+        ],
+        "get_startingHoverFilters": [
+          1,
+          0,
+          0
+        ],
+        "get_startingInteractionStrengthFilters": [
+          1,
+          0,
+          0
+        ],
+        "get_startingSelectFilters": [
+          1,
+          0,
+          0
+        ],
         "get_timeToAutoDeselectGaze": [
           1,
           0,
@@ -124154,6 +125285,11 @@
           0
         ],
         "set_allowGazeSelect": [
+          1,
+          0,
+          0
+        ],
+        "set_customReticle": [
           1,
           0,
           0
@@ -124189,6 +125325,21 @@
           0
         ],
         "set_overrideTimeToAutoDeselectGaze": [
+          1,
+          0,
+          0
+        ],
+        "set_startingHoverFilters": [
+          1,
+          0,
+          0
+        ],
+        "set_startingInteractionStrengthFilters": [
+          1,
+          0,
+          0
+        ],
+        "set_startingSelectFilters": [
           1,
           0,
           0
@@ -125098,6 +126249,35 @@
         ]
       }
     },
+    "XR.Interaction.Toolkit.Interactors.Visuals.CurveVisualController": {
+      "totals": [
+        63,
+        0,
+        0
+      ],
+      "members": {
+        "AttachCustomReticle": [
+          1,
+          0,
+          0
+        ],
+        "RemoveCustomReticle": [
+          1,
+          0,
+          0
+        ],
+        "get_defaultReticle": [
+          1,
+          0,
+          0
+        ],
+        "set_defaultReticle": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "XR.Interaction.Toolkit.Interactors.Visuals.ICurveInteractionDataProvider": {
       "totals": [
         7,
@@ -125127,6 +126307,25 @@
         ]
       }
     },
+    "XR.Interaction.Toolkit.Interactors.Visuals.IXRCustomReticleProvider": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "AttachCustomReticle": [
+          1,
+          0,
+          0
+        ],
+        "RemoveCustomReticle": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "XR.Interaction.Toolkit.Interactors.Visuals.XRInteractorLineVisual": {
       "totals": [
         57,
@@ -125134,7 +126333,27 @@
         0
       ],
       "members": {
+        "AttachCustomReticle": [
+          1,
+          0,
+          0
+        ],
+        "RemoveCustomReticle": [
+          1,
+          0,
+          0
+        ],
+        "get_blockedReticle": [
+          1,
+          0,
+          0
+        ],
         "get_reticle": [
+          1,
+          0,
+          0
+        ],
+        "set_blockedReticle": [
           1,
           0,
           0
@@ -125401,6 +126620,11 @@
           0,
           0
         ],
+        "get_hoverFilters": [
+          1,
+          0,
+          0
+        ],
         "get_interactablesHovered": [
           1,
           0,
@@ -125437,6 +126661,21 @@
           0
         ],
         "get_selectExited": [
+          1,
+          0,
+          0
+        ],
+        "get_selectFilters": [
+          1,
+          0,
+          0
+        ],
+        "get_startingHoverFilters": [
+          1,
+          0,
+          0
+        ],
+        "get_startingSelectFilters": [
           1,
           0,
           0
@@ -125482,6 +126721,16 @@
           0
         ],
         "set_keepSelectedTargetValid": [
+          1,
+          0,
+          0
+        ],
+        "set_startingHoverFilters": [
+          1,
+          0,
+          0
+        ],
+        "set_startingSelectFilters": [
           1,
           0,
           0
@@ -127336,6 +128585,20 @@
         ]
       }
     },
+    "XR.Interaction.Toolkit.Locomotion.Teleportation.ITeleportationVolumeAnchorFilter": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "GetDestinationAnchorIndex": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationAnchor": {
       "totals": [
         5,
@@ -127392,12 +128655,27 @@
           0,
           0
         ],
+        "get_destinationEvaluationFilter": [
+          1,
+          0,
+          0
+        ],
         "get_destinationEvaluationProgress": [
           1,
           0,
           0
         ],
+        "get_destinationEvaluationSettings": [
+          1,
+          0,
+          0
+        ],
         "remove_destinationAnchorChanged": [
+          1,
+          0,
+          0
+        ],
+        "set_destinationEvaluationSettings": [
           1,
           0,
           0
@@ -128605,7 +129883,27 @@
           0,
           0
         ],
+        "get_hoverFilters": [
+          1,
+          0,
+          0
+        ],
         "get_lastFocused": [
+          1,
+          0,
+          0
+        ],
+        "get_selectFilters": [
+          1,
+          0,
+          0
+        ],
+        "get_startingHoverFilters": [
+          1,
+          0,
+          0
+        ],
+        "get_startingSelectFilters": [
           1,
           0,
           0
@@ -128616,6 +129914,16 @@
           0
         ],
         "remove_focusLost": [
+          1,
+          0,
+          0
+        ],
+        "set_startingHoverFilters": [
+          1,
+          0,
+          0
+        ],
+        "set_startingSelectFilters": [
           1,
           0,
           0

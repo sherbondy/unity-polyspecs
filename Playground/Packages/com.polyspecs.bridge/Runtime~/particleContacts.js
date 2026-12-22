@@ -107,6 +107,7 @@ function polyParticleContacts(M,S,value){
             pos=add(add(pos,scale(d,hit.distance)),scale(hit.normal,hit.push));
             if(c.messages)remember(f,hit,pos,speed,radius);
             dt=Math.max(0,dt-hit.distance/length);
+            if(f.links?.enabled)S.particles.links.signal(f,p,1,pos,dt);
             const amount=(1+Math.max(0,value(c.bounce,t,p.k)))*dot(hit.normal,speed);
             const damp=1-clamp(value(c.dampen,t,p.k));
             speed=scale(sub(speed,scale(hit.normal,amount)),damp);

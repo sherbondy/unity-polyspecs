@@ -161,6 +161,16 @@ Check `player.devices`, `player.currentControlScheme` and `player.hasMissingRequ
 
 The [pairing test](../Validation/simulator/pairing.json) covers prefab joins, four notification modes, device changes, replacing an action asset at runtime and registered C# processors. Its two players use distinct logical devices. [PlayerInputManager](Multiplayer.md#join-a-local-game) supports automatic and manual joins, separate logical controllers and split camera layouts. The experimental Bluetooth path supplies one physical gamepad. Attach the [UI input module](InputMenus.md#connect-the-actions) to a single active EventSystem. Use Play to Lens for simultaneous per-player EventSystems or devices that need a custom driver.
 
+## Keep two keyboards separate
+
+A path such as `<Keyboard>/space` matches a control layout. In a local two-player game, keep the action map scoped to the player's devices. To save a binding to the exact selected device, call `WithoutGeneralizingPathOfSelectedControl()` on the rebinding operation. If that device disappears, offer the player another binding. A device name can change after reconnecting.
+
+1. Disable the action before starting. Set a cancel control with `WithCancelingThrough` and exclude controls such as `anyKey` that should never win.
+2. When several controls respond, inspect the candidates in `OnPotentialMatch`. Complete or cancel the operation explicitly if you handle candidate selection yourself. Check that a button held when the picker opened has returned to rest.
+3. Re-enable the action on both completion and cancellation. Dispose the operation, save the override JSON and test loading it into the original map. Press the same key on both devices.
+
+[ReassignTrial.cs](../Validation/Runtime/Clients/ReassignTrial.cs) runs the exact-device and generalized paths in a single map. Compare [the signed recording](../Validation/simulator/reassign.json) with the [candidate and timeout tests](../tests/device-state.test.mjs) when tracking an unexpected winner.
+
 ## Test coverage and limits
 
 - The [Rebinding UI comparison](InputMenus.md#what-the-comparison-covers) tests the full Input System 6.7.0 sample scene through 25 menu and gameplay checkpoints.

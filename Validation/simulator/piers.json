@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.piers",
-  "packageSha256": "f66859f6a3cc97718fa938c66c1b178a5ab0e8143e93445b3b5da2a82073a880",
-  "scriptSha256": "d57ab7b0932e64bfd94f54ed36d36653ca12f8849665cc48ee5306f07f0614e0",
-  "packageBytes": 1394992,
+  "packageSha256": "ba8a42fc06948631f09e9ca3058f5370f917d540f2ee6669ad43313a913441d5",
+  "scriptSha256": "665030876a8a99859f56ee4556c72f43f3bf7f58820c5a790170c1fd9147c123",
+  "packageBytes": 1409330,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 844,
@@ -27,7 +27,7 @@
     "Piers | 130 checks, 109 measurements PASS"
   ],
   "usage": {
-    "id": "658ce7d8c76a270b6e9d427401d3b01d985db7e62c92afe9efcf306154c4cf6c",
+    "id": "0adca9e3734012730467e266156477d5f36796b362badfdab4ef52b07a182b2e",
     "slots": 171,
     "methods": 17,
     "bits": "/+///////////////6fO//////////0P",
@@ -42,7 +42,7 @@
       "Runtime/PiersTrial.cs": "8708be40840d6eb57e3109766d03460af699b1c811fdbacbdfc899c2b533203c",
       "Runtime/HallTrial.cs": "9de559c84b363892d2839e515d2f1d997186fce51aba3cd1ce612379af05ff45",
       "Runtime/HallCapture.cs": "ff8fba820e678b4b981f68e8ed110f0e1772cd38ec4acd8dde015c05f7e15d4b",
-      "Editor/HallTrials.cs": "362da7322f564a6de152620d3ce3cf45c616d307dae1d7aaff99b24cc17616b9",
+      "Editor/HallTrials.cs": "e4f1bf34507d87a9cb484b4bc4a9a0d109adf6f327dd08d833c147a3dc80a23b",
       "Interop/HallTrace.js": "31d3ed57a381c4a4bbe089af2cfcf6efb2839ca33076536953aa0c9cefac5312"
     },
     "checks": 130,

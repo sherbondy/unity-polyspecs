@@ -148,6 +148,8 @@ function polyNavigation(M,S,controls,slots,usable,text){
         if(c.nav.mode===4)return c.nav['selectOn'+direction]||null;
         const i=directions.indexOf(direction);
         if(i===-1||!(c.nav.mode&(i%2?2:1)))return null;
+        if(c.nav.mode===3&&(c.$type==='UI.Slider'||c.$type==='UI.Scrollbar')&&
+           (i%2===0)===(c.direction<2))return null;
         return nearest(c,rotate(S.world(c.$node).q,axes[i]));
     }
     function call(type,name,x,args){
@@ -210,7 +212,7 @@ function polyNavigation(M,S,controls,slots,usable,text){
             const along=range&&horizontal===(c.direction<2);
             // On its own axis the automatic Slider/Scrollbar consumes
             // movement. An explicit neighbour can still take the focus.
-            const dest=dir&&(!along||c.nav.mode===4)&&neighbour(c,dir);
+            const dest=dir&&neighbour(c,dir);
             if(dir&&along&&!dest&&usable(c)){
                 const step=c.$type==='UI.Scrollbar'?
                     (c.config.steps>1?1/(c.config.steps-1):.1):c.whole?1:(c.max-c.min)*.1;

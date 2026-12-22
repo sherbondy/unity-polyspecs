@@ -37,6 +37,8 @@ namespace PolySpecs.Editor
             ContentPages.Validate(options,report);
             if(options.frameTestSeconds!=0&&(options.frameTestSeconds<15||options.frameTestSeconds>3600||options.mode!=BuildMode.Standalone))
                 report.Error("PS490","Frame test","Use a standalone build and 15–3600 seconds, or set frameTestSeconds to zero.");
+            if(!Enum.IsDefined(typeof(EmojiFallbackMode),options.emojiFallback))
+                report.Error("PS483","Build","Select WhenMissing, Always or Disabled for the emoji fallback.");
             if(!Regex.IsMatch(options.packageId??"",@"\A[a-z][a-z0-9]*(\.[a-z][a-z0-9]*){2,}\z"))
                 report.Error("PS300","Package ID","Use a lowercase reverse DNS package id with at least three segments.");
             if(!Regex.IsMatch(options.version??"",@"\A[0-9]+\.[0-9]+\.[0-9]+\z"))
@@ -723,12 +725,17 @@ namespace PolySpecs.Editor
                 js.AppendLine("// @input Asset.Material litSprite\n// @input Asset.Material litBatch");
                 js.AppendLine(Source("lightPass.js"));
             }
-            if(live||litPanel||scene?.data["gizmos"]!=null||scene?.data["painter"]!=null||scene?.data["graphicEffects"]!=null||scene?.data["graphicMeshes"]!=null||scene?.data["mutableMeshes"]!=null||scene?.data["lines"]!=null||scene?.data["particles"]!=null||scene?.data["tiles"]!=null||scene?.data["comfort"]!=null)
+            // Theme borders and rounded corners can generate colored
+            // geometry even when no UXML or Painter2D call was exported.
+            if(live||litPanel||scene?.data["gizmos"]!=null||scene?.data["toolkit"]!=null||
+                scene?.data["painter"]!=null||scene?.data["graphicEffects"]!=null||scene?.data["graphicMeshes"]!=null||scene?.data["mutableMeshes"]!=null||scene?.data["lines"]!=null||scene?.data["particles"]!=null||scene?.data["tiles"]!=null||scene?.data["comfort"]!=null)
             {
                 VertexColorMaterial(assets,presets);
                 js.AppendLine("// @input Asset.Material vertex");
                 if(live||scene?.data["particleModels"]!=null)js.AppendLine(Source("particleModels.js"));
                 if(scene?.data["particleContacts"]!=null)js.AppendLine(Source("particleContacts.js"));
+                if(scene?.data["particleLinks"]!=null)js.AppendLine(Source("particleLinks.js"));
+                if(scene?.data["particleTriggers"]!=null)js.AppendLine(Source("particleTriggers.js"));
                 if(scene?.data["surfaceEmission"]!=null)js.AppendLine(Source("surfaceEmission.js"));
                 if(live||scene?.data["particleTrails"]!=null)js.AppendLine(Source("particleTrails.js"));
                 if(live||scene?.data["particles"]!=null)js.AppendLine(Source("particles.js"));
@@ -772,6 +779,10 @@ namespace PolySpecs.Editor
                     js.AppendLine(Source("listViews.js"));
                 }
                 if(scene.data["editFields"]!=null)js.AppendLine(Source("textFields.js"));
+                if(scene.data["panelNavigation"]!=null||scene.data["moduleInput"]!=null)
+                    js.AppendLine(Source("panelNavigation.js"));
+                if(scene.data["panelViews"]!=null)js.AppendLine(Source("panelViews.js"));
+                if(scene.data["panelPointers"]!=null)js.AppendLine(Source("panelPointers.js"));
                 js.AppendLine(Source("panelEvents.js"));
                 if(scene.data["panelGrid"]!=null)js.AppendLine(Source("panelGrid.js"));
                 if(scene.data["panelSurfaces"]!=null)js.AppendLine(Source("panelSurfaces.js"));
@@ -932,6 +943,7 @@ namespace PolySpecs.Editor
             if(scene?.data["hierarchy"]!=null)js.AppendLine(Source("hierarchy.js"));
             if(scene?.data["rectArrays"]!=null)js.AppendLine(Source("rectArrays.js"));
             if(scene?.data["commands"]!=null)js.AppendLine(Source("drawCommands.js"));
+            if(scene?.data["post"]?["classic"]!=null)js.AppendLine(Source("imageEffects.js"));
             if(scene?.data["post"]!=null)js.AppendLine(Source("postProcessing.js"));
             if(scene?.data["features"]!=null)js.AppendLine(Source("rendererFeatures.js"));
             if(scene?.data["fullScreenPasses"]!=null)js.AppendLine(Source("filterSurface.js"));
@@ -1052,6 +1064,7 @@ namespace PolySpecs.Editor
                 if(!live&&scene?.data["xr"]?["follow"]!=null)js.AppendLine(Source("xrFollow.js"));
                 if(!live&&scene?.data["xr"]?["rig"]!=null)js.AppendLine(Source("xrPaths.js")).AppendLine(Source("xrManipulation.js")).AppendLine(Source("xrRig.js"));
                 if(scene?.data["xr"]?["limits"]!=null)js.AppendLine(Source("handshapes.js"));
+                if(scene?.data["xr"]?["filterLists"]!=null)js.AppendLine(Source("xrFilters.js"));
                 js.AppendLine(Source("spatial.js")).AppendLine(Source("xrManagers.js")).AppendLine(Source("xrTargets.js")).AppendLine(Source("interaction.js")).AppendLine(Source("tracking.js"));
                 js.AppendLine("var polyHands=[requireAsset('./Tracking/HandLeft.handTracking3D'),requireAsset('./Tracking/HandRight.handTracking3D')];");
             }
@@ -1077,6 +1090,8 @@ namespace PolySpecs.Editor
                 IncludeNotice("libogg","libogg");
                 IncludeNotice("libvorbis","libvorbis");
             }
+            if((bool?)scene?.data["fontEngine"]?["emojiFallback"]==true)
+                IncludeNotice("noto-emoji","Noto Emoji · Copyright 2013 Google LLC");
             if(faces){
                 IncludeNotice("freetype","FreeType");
                 IncludeNotice("harfbuzz","HarfBuzz");
@@ -1315,10 +1330,11 @@ namespace PolySpecs.Editor
                 var errors=Regex.Matches(log,@"(?m)^[EF] \d\d:[^\r\n]*");
                 if(exitCode==0&&errors.Count==0)
                     return Directory.GetFiles(binary,"*.spk",SearchOption.AllDirectories).Single();
-                // Studio can exit successfully with an independent Qt or analytics disconnect.
+                // Studio can exit successfully after an unrelated network task fails.
                 // Never approve that attempt or retry diagnostics from the exporter.
                 if(attempt==0&&exitCode==0&&errors.Count>0&&errors.Cast<Match>().All(m=>
                     Regex.IsMatch(m.Value,"^"+PartialAnalytics+"$")||
+                    Regex.IsMatch(m.Value,@"^E \d\d:\d\d:\d\d\.\d{3} StudioPlugins/MyLenses/Impl/Src/UserProfileProvider\.cpp:\d+ \(@def-pool\d+\) Es::MyLenses::getProfile\] Failed to fetch user profile: failed to connect to all addresses; last error: UNAVAILABLE: Operation timed out, attempt: \d+, retrying in \d+ ms$")||
                     Regex.IsMatch(m.Value,@"^E \d\d:\d\d:\d\d\.\d{3} \(@QNetworkAccessManager thread\) connection error: GOAWAY invalid stream/error code$")||
                     Regex.IsMatch(m.Value,@"^E \d\d:\d\d:\d\d\.\d{3} StudioKit/Analytics/Src/Blizzard/SCATokenProvider\.cpp:\d+ Es::Blizzard::SCATokenProvider::onFinished\] Failed to fetch SCA token: (?:Host us-central1-gcp\.api\.snapchat\.com not found|Connection closed)$"))){
                     File.Copy(logFile,Path.ChangeExtension(logFile,"retry.log"),true);
@@ -1353,6 +1369,7 @@ namespace PolySpecs.Editor
             opts.textureLimit=int.Parse(Option("-polyTexture","512"));
             opts.native=bool.Parse(Option("-polyNative","true"));
             opts.nativePluginRoots=Option("-polyNativePluginRoots","");
+            opts.emojiFallback=(EmojiFallbackMode)Enum.Parse(typeof(EmojiFallbackMode),Option("-polyEmojiFallback","WhenMissing"),true);
             opts.fallbackFontPaths=Option("-polyFallbackFonts","").Split(new[]{';'},StringSplitOptions.RemoveEmptyEntries);
             opts.includeAudio=bool.Parse(Option("-polyAudio","true"));
             opts.audioEncoding=(AudioEncoding)Enum.Parse(typeof(AudioEncoding),Option("-polyAudioEncoding","Adaptive"),true);

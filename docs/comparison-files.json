@@ -1,0 +1,23 @@
+[
+  ["Validation/Runtime/WheelReference.cs","examples/WheelReference.cs.txt"],
+  ["Validation/Interop/Carousel.js","examples/Carousel.js.txt"],
+  ["Validation/Fixtures/ugui27.patch","examples/ugui27.patch.txt"],
+  ["Validation/Runtime/Clients/AccessRule.cs","examples/clients/AccessRule.cs.txt"],
+  ["Validation/Runtime/Clients/AfterglowTrial.cs","examples/clients/AfterglowTrial.cs.txt"],
+  ["Validation/Runtime/Clients/BillboardTrial.cs","examples/clients/BillboardTrial.cs.txt"],
+  ["Validation/Runtime/Clients/EmotesTrial.cs","examples/clients/EmotesTrial.cs.txt"],
+  ["Validation/Runtime/Clients/FluxTrial.cs","examples/clients/FluxTrial.cs.txt"],
+  ["Validation/Runtime/Clients/KartMeter.cs","examples/clients/KartMeter.cs.txt"],
+  ["Validation/Runtime/Clients/LoadoutTrial.cs","examples/clients/LoadoutTrial.cs.txt"],
+  ["Validation/Runtime/Clients/ReachTrial.cs","examples/clients/ReachTrial.cs.txt"],
+  ["Validation/Runtime/Clients/ReassignTrial.cs","examples/clients/ReassignTrial.cs.txt"],
+  ["Validation/Runtime/Clients/ResetsTrial.cs","examples/clients/ResetsTrial.cs.txt"],
+  ["Validation/Runtime/Clients/ShuttersTrial.cs","examples/clients/ShuttersTrial.cs.txt"],
+  ["Validation/Runtime/Clients/SkyburstTrial.cs","examples/clients/SkyburstTrial.cs.txt"],
+  ["Validation/PlayMode/ContactChecks.cs","examples/ContactChecks.cs.txt"],
+  ["Validation/Fixtures/dispatch.txt","reports/dispatch.txt"],
+  ["tests/contact-lifetime.test.mjs","examples/contact-lifetime.test.mjs.txt"],
+  ["tests/kinematic-contacts.test.mjs","examples/kinematic-contacts.test.mjs.txt"],
+  ["tests/contact-receivers.test.mjs","examples/contact-receivers.test.mjs.txt"],
+  ["tests/device-state.test.mjs","examples/device-state.test.mjs.txt"]
+]

@@ -91,7 +91,7 @@ function polyPostProcessing(M,S){
         for(let j=0;j<8;j++){
             const c=tracks[j];
             for(let i=0;i<128;i++){
-                const x=c?sample(c,i/128):j<4?i/128:.5;
+                const x=c?.table?c.table[i]:c?sample(c,i/128):j<4?i/128:.5;
                 const bytes=Math.round(clamp(x*.25+.25,0,1)*65535);
                 const start=(j<4?0:512)+i*4+(j%4);
                 data[start]=bytes>>8;data[start+1024]=bytes&255;
@@ -234,7 +234,9 @@ function polyPostProcessing(M,S){
     }
     function attach(n,row){
         const list=n.volumes||(n.volumes=[]);
-        const v=list.length?{$node:n,$type:volume}:S.attach(n,volume);
+        const type=row?.effects==null?volume:'Rendering.PostProcessing.PostProcessVolume';
+        const v=n.components[type]?{$node:n,$type:type}:S.attach(n,type);
+        if(row?.effects!=null)v.effects=row.effects;
         list.push(v);v.$priority=0;
         v.isGlobal=+(row?.isGlobal!==false);v.weight=row?.weight??1;
         v.blendDistance=row?.blendDistance??0;v.priority=row?.priority??0;
@@ -253,7 +255,7 @@ function polyPostProcessing(M,S){
         // Unity serializes sharedProfile. Volume.profile is a lazy,
         // per-instance clone and must not leak into the new component.
         return n.volumes.map(c=>({isGlobal:!!c.isGlobal,enabled:!!c.$enabled,weight:c.weight,
-            priority:c.priority,blendDistance:c.blendDistance,sharedProfile:c.sharedProfile}));
+            priority:c.priority,blendDistance:c.blendDistance,sharedProfile:c.sharedProfile,effects:c.effects}));
     }
     function hydrate(n,remap){
         for(let i=0;i<n.volumes.length;i++){
@@ -372,8 +374,9 @@ function polyPostProcessing(M,S){
         item.$dead=true;
         const n=item.$node;
         n.volumes.splice(n.volumes.indexOf(item),1);
-        if(n.volumes.length)n.components[volume]=n.volumes[0];
-        else delete n.components[volume];
+        const peer=n.volumes.find(v=>v.$type===item.$type);
+        if(peer)n.components[item.$type]=peer;
+        else delete n.components[item.$type];
     }
     function tick(){
         for(const item of registry){
@@ -400,13 +403,13 @@ function polyPostProcessing(M,S){
         result.dirty=false;
         return result;
     }
-    function localWeight(volume,point){
+    function localWeight(volume,point,factor=1){
         let nearest=Infinity;
         for(const c of volume.colliders){
             if(dead(c)||!c.shape?.enabled||c.$node.dead)continue;
             const q=S.call('Collider','ClosestPoint',c,[point]);
             const x=point.x-q.x,y=point.y-q.y,z=point.z-q.z;
-            nearest=Math.min(nearest,x*x+y*y+z*z);
+            nearest=Math.min(nearest,(x*x+y*y+z*z)*factor);
             if(!nearest)break;
         }
         const range=volume.blendDistance*volume.blendDistance;
@@ -418,7 +421,7 @@ function polyPostProcessing(M,S){
         prepare(stack);
         const point=trigger?.$node?S.world(trigger.$node).p:null;
         for(const v of sorted(mask)){
-            if(v.weight<=0||!v.isGlobal&&!point)continue;
+            if(v.effects!=null||v.weight<=0||!v.isGlobal&&!point)continue;
             const p=reference(v);
             if(dead(p))continue;
             const t=v.isGlobal?1:localWeight(v,point);
@@ -445,7 +448,12 @@ function polyPostProcessing(M,S){
         if(!data.volumeStack?.isValid)data.volumeStack=cached.pop()||allocate();
         update(data.volumeStack,data.volumeTrigger||node.components.Transform,data.volumeLayerMask);
     }
+    const classic=info.classic?polyImageEffects(M,S,info.classic,sorted,localWeight,compose):null;
     function camera(n){
+        if(classic&&n.imageLayer){
+            n.projection.post=classic.camera(n);
+            return;
+        }
         const data=n.universal;
         if(S.cameras.automatic(data)){
             manager.stack=original;
@@ -550,44 +558,73 @@ function polyPostProcessing(M,S){
         const parts=stack.components;
         if(!parts[U+'ColorAdjustments'])return null;
         const tone=parts[U+'Tonemapping'],lens=parts[U+'LensDistortion'],vig=parts[U+'Vignette'];
-        const mix=parts[U+'ChannelMixer'],grade=parts[U+'ColorAdjustments'],filter=grade.colorFilter.value;
+        const channels=parts[U+'ChannelMixer'],grade=parts[U+'ColorAdjustments'];
         const white=parts[U+'WhiteBalance'],wheels=parts[U+'LiftGammaGain'],areas=parts[U+'ShadowsMidtonesHighlights'];
-        const split=parts[U+'SplitToning'],dark=split.shadows.value,bright=split.highlights.value;
-        const bloom=parts[U+'Bloom'],grain=parts[U+'FilmGrain'],edge=vig.color.value;
-        const amount=lens.intensity.value,theta=M.rad*Math.min(160,Math.max(Math.abs(amount)*160,1.6));
-        const coeff=balance(white.temperature.value,white.tint.value);
+        const split=parts[U+'SplitToning'],bloom=parts[U+'Bloom'],grain=parts[U+'FilmGrain'];
+        const pano=parts[U+'PaniniProjection'],lookup=parts[U+'ColorLookup'],active=isActive(lookup);
+        const mix={};
+        for(const channel of ['red','green','blue'])for(const tap of ['Red','Green','Blue']){
+            const k=channel+'Out'+tap+'In';
+            mix[k]=channels[k].value;
+        }
+        return compose(n,{
+            filter:grade.colorFilter.value,tone:tone.mode.value,mix,curves:parts[U+'ColorCurves'],
+            exposure:Math.pow(2,grade.postExposure.value),contrast:grade.contrast.value,saturation:grade.saturation.value,
+            hue:grade.hueShift.value,temperature:white.temperature.value,tint:white.tint.value,
+            center:vig.center.value,edge:vig.color.value,vignette:vig.intensity.value,smoothness:vig.smoothness.value,
+            rounded:vig.rounded.value,roundness:1,
+            shadows:areas.shadows.value,midtones:areas.midtones.value,highlights:areas.highlights.value,
+            ranges:[areas.shadowsStart.value,areas.shadowsEnd.value,areas.highlightsStart.value,areas.highlightsEnd.value],
+            lift:wheels.lift.value,gamma:wheels.gamma.value,gain:wheels.gain.value,
+            dark:split.shadows.value,bright:split.highlights.value,split:split.balance.value,splitOn:isActive(split),
+            offsetX:2*lens.center.value.x-1,offsetY:2*lens.center.value.y-1,fx:lens.xMultiplier.value,fy:lens.yMultiplier.value,
+            amount:lens.intensity.value,scale:lens.scale.value,lensOn:isActive(lens),
+            chromatic:parts[U+'ChromaticAberration'].intensity.value,grain:grain.intensity.value,response:grain.response.value,
+            threshold:bloom.threshold.value,bloom:bloom.intensity.value,scatter:bloom.scatter.value,limit:bloom.clamp.value,
+            glow:bloom.tint.value,knee:.5,panini:pano.distance.value,crop:pano.cropToFit.value,
+            lookup:active?lookup.texture.value.id:null,contribution:active?lookup.contribution.value:0
+        });
+    }
+    // Shared Lens shader layout for built-in and SRP camera pipelines.
+    function compose(n,p){
+        const {mix,filter,dark,bright,edge,amount}=p;
+        const theta=M.rad*Math.min(160,Math.max(Math.abs(amount)*160,1.6));
         const data=[
-            Math.pow(2,grade.postExposure.value),1+grade.contrast.value*.01,1+grade.saturation.value*.01,1,
-            linear(filter.r),linear(filter.g),linear(filter.b),grade.hueShift.value/360,
-            ...coeff,tone.mode.value,
-            vig.center.value.x,vig.center.value.y,vig.intensity.value*3,vig.smoothness.value*5,
-            edge.r,edge.g,edge.b,+!!vig.rounded.value
+            // Skip a lossy round-trip through the color cube when
+            // the original camera only uses lens and screen effects.
+            p.exposure,1+p.contrast*.01,1+p.saturation*.01,p.grade===false?2:1,
+            linear(filter.r),linear(filter.g),linear(filter.b),p.hue/360,
+            ...balance(p.temperature,p.tint),p.tone,
+            p.center.x,p.center.y,p.vignette*3,p.smoothness*5,
+            edge.r,edge.g,edge.b,+!!p.rounded
         ];
-        for(const channel of ['red','green','blue'])data.push(mix[channel+'OutRedIn'].value*.01,
-            mix[channel+'OutGreenIn'].value*.01,mix[channel+'OutBlueIn'].value*.01,0);
-        data.push(...wheel(areas.shadows.value,0),0,...wheel(areas.midtones.value,0),0,...wheel(areas.highlights.value,0),0,
-            areas.shadowsStart.value,areas.shadowsEnd.value,areas.highlightsStart.value,areas.highlightsEnd.value,
-            ...wheel(wheels.lift.value,1),0,...wheel(wheels.gamma.value,2),0,...wheel(wheels.gain.value,3),0,
-            dark.r,dark.g,dark.b,split.balance.value*.01,bright.r,bright.g,bright.b,+isActive(split),
-            2*lens.center.value.x-1,2*lens.center.value.y-1,Math.max(lens.xMultiplier.value,.0001),Math.max(lens.yMultiplier.value,.0001),
-            theta,2*Math.tan(theta*.5),1/lens.scale.value,isActive(lens)?amount:0,
-            parts[U+'ChromaticAberration'].intensity.value*.05,grain.intensity.value,grain.response.value,grain.intensity.value?S.time.frameCount%256:0,
-            linear(bloom.threshold.value),bloom.intensity.value,bloom.scatter.value,bloom.clamp.value);
-        const c=bloom.tint.value,r=linear(c.r),g=linear(c.g),b=linear(c.b),l=r*.21267+g*.71515+b*.07218;
+        for(const channel of ['red','green','blue'])data.push(mix[channel+'OutRedIn']*.01,
+            mix[channel+'OutGreenIn']*.01,mix[channel+'OutBlueIn']*.01,0);
+        data.push(...wheel(p.shadows,0),0,...wheel(p.midtones,0),0,...wheel(p.highlights,0),0,
+            ...p.ranges,...wheel(p.lift,1),0,...wheel(p.gamma,2),0,...wheel(p.gain,3),0,
+            dark.r,dark.g,dark.b,p.split*.01,bright.r,bright.g,bright.b,+p.splitOn,
+            p.offsetX,p.offsetY,Math.max(p.fx,.0001),Math.max(p.fy,.0001),
+            theta,2*Math.tan(theta*.5),1/p.scale,p.lensOn?amount:0,
+            p.chromatic*.05,p.grain,p.response,p.grain?S.time.frameCount%256:0,
+            linear(p.threshold),p.bloom,p.scatter,p.limit);
+        const c=p.glow,r=linear(c.r),g=linear(c.g),b=linear(c.b),l=r*.21267+g*.71515+b*.07218;
         if(l>0)data.push(r/l,g/l,b/l,0);else data.push(1,1,1,0);
-        const pano=parts[U+'PaniniProjection'],d=pano.distance.value;
+        const d=p.panini;
         if(d>0){
             const aspect=S.cameras.call('get_pixelWidth',n,[])/Math.max(1,S.cameras.call('get_pixelHeight',n,[]));
             const half=aspect*Math.tan(M.rad*.5*S.cameras.call('get_fieldOfView',n,[]));
             const fit=(1+d)/(1+d*Math.hypot(1,half));
-            data.push(d,half,1+pano.cropToFit.value*(fit-1),0);
+            data.push(d,half,1+p.crop*(fit-1),0);
         }else data.push(0,0,1,0);
+        data[87]=2*p.knee-1;
+        // SRP leaves alpha alone. A positive exponent selects the
+        // Built-in stack's rounded vignette and its edge alpha rule.
+        data[91]=p.classic?1+5*(1-p.roundness):0;
         const old=n.projection.post;
-        const lookup=parts[U+'ColorLookup'],active=isActive(lookup);
-        data.lookup=active?lookup.texture.value.id:null;
-        data.amount=active?lookup.contribution.value:0;
-        data.curves=curveTable(parts[U+'ColorCurves'],old?.curves);
+        data.lookup=p.lookup;
+        data.amount=p.contribution;
+        data.curves=p.grade===false?null:curveTable(p.curves,old?.curves);
         return old&&old.curves===data.curves&&old.amount===data.amount&&old.lookup===data.lookup&&old.length===data.length&&old.every((v,i)=>v===data[i])?old:data;
     }
-    return {handles,call,assetType,create,attach,activate,detach,tick,hydrate,initialize,camera,manual,dispose,assign,release,snapshot};
+    return {classic,handles,call,assetType,create,attach,activate,detach,tick,hydrate,initialize,camera,manual,dispose,assign,release,snapshot};
 }

@@ -27,7 +27,7 @@ function make(configure){
             interactorVisual:{type:xr+'Interactors.Visuals.CurveVisualController',line:12,pointer:5,length:3,rest:.4,start:.035,end:.01,
                 hover:{colors:[[0,1,0,1]]},select:{colors:[[0,.5,1,1]],widths:[.008,.005]}}}
     ];
-    configure?.(doc,base,extras,target);
+    configure?.(doc,base,extras,target,program);
     doc.nodes.push(...extras);
     const events=[];
     const s=polyScene(doc,program,{interaction:(id,name,e)=>events.push([id,name,e?.isCanceled])});
@@ -321,4 +321,59 @@ test('None rejects focus and a fresh empty squeeze clears a prior focus without 
     step(testFrame(.3,true,[0,0,0,0,1,0]));
     assert.equal(x.focusing.length,0);
     assert.equal(events.find(e=>e[1]==='focusExited')[2],0);
+});
+
+test('A managed reticle instance follows the ray endpoint and detaches on hover loss',()=>{
+    const changes=[];
+    const {s,step,p,x,l}=make((doc,base,extra,target,program)=>{
+        const id=program.length;
+        program.push((_,[marker,owner,provider])=>changes.push(['in',marker.$node.id,owner.$node.id,provider.$node.id]),
+            (_,[marker])=>changes.push(['out',marker.$node.id]));
+        doc.types.Marker={};
+        (doc.types.$services??={})[xr+'Interactables.Visuals.IXRInteractableCustomReticle']={
+            Marker:{OnReticleAttached:id,OnReticleDetaching:id+1}};
+        extra.find(n=>n.id===12).parent=5;
+        extra.push({id:28,name:'Pin',prefab:true,scripts:[{type:'Marker',enabled:true,fields:{}}]});
+        target.interactable.customReticle={$id:28,kind:'GameObject'};
+    });
+    step(testFrame());
+    assert.equal(changes.length,1);
+    const v=l.interactorVisual,first=v.displayed;
+    assert.ok(first&&first!==x.customReticle);
+    assert.deepEqual(changes[0],['in',first.$node.id,6,12]);
+    close(s.world(first.$node).p,p.pose.position);
+    assert.equal(first.$node.active,true);
+    step(testFrame());assert.equal(changes.length,1);
+    step(lost);step(lost);
+    assert.deepEqual(changes[1],['out',first.$node.id]);
+    assert.ok(first.$node.dead);
+    assert.ok(!v.displayed&&!x.markers.size);
+    step(testFrame());
+    assert.ok(v.displayed!==first&&v.displayed?.$node.active);
+    step(lost);
+    assert.equal(changes.length,4);
+    assert.ok(!s.map[28].dead&&s.map[28].prefab);
+});
+test('Line visuals instantiate authored pointers, switch state overrides and hide them after tracking loss',()=>{
+    const {s,step,p,l}=make((doc,base,extra)=>{
+        const config=extra.find(n=>n.id===12).interactorVisual;
+        config.defaultCursor={$id:28,kind:'GameObject'};
+        config.select.reticle={$id:29,kind:'GameObject'};
+        extra.push({id:28,name:'Aim',prefab:true},{id:29,name:'Hold',prefab:true});
+    });
+    const view=l.interactorVisual;
+    step(testFrame());
+    const aim=view.reticle,held=view.overrides.select;
+    assert.ok(view.displayed===aim&&aim.$node!==s.map[28]);
+    assert.ok(aim.$node.active&&!held.$node.active);
+    close(s.world(aim.$node).p,p.pose.position);
+    step(testFrame(.3,true));
+    assert.ok(view.displayed===held);
+    assert.ok(!aim.$node.active&&held.$node.active);
+    step(lost);
+    assert.ok(!aim.$node.active&&!held.$node.active&&!view.displayed);
+    s.rig.detach(l,view);
+    step(lost);
+    assert.ok(aim.$node.dead&&held.$node.dead);
+    assert.ok(!s.map[28].dead&&!s.map[29].dead);
 });

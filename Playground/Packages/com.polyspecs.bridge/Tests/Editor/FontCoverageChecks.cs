@@ -68,6 +68,41 @@ namespace PolySpecs.Checks.Editor
         }
 
         [Test]
+        public void PortableFaceCoversMissingLabelsAndPreservesUnrelatedWarnings()
+        {
+            var gaps=new Coverage(Labels("😊\\U0001F64C漢"),null);
+            Assert.AreEqual(3,gaps.Unresolved);
+            var faces=new JArray(new JObject{{"font",0},{"file","polyspecs-notoemoji.ttf"}});
+            Assert.IsFalse(SceneCompiler.AppendEmoji(faces,gaps,EmojiFallbackMode.Disabled));
+            Assert.IsTrue(SceneCompiler.AppendEmoji(faces,gaps,EmojiFallbackMode.WhenMissing));
+            Assert.AreEqual(2,faces.Count);
+            Assert.AreEqual("PolySpecs-NotoEmoji-1.ttf",(string)faces.Last["file"]);
+            Assert.AreEqual("Noto Emoji",(string)faces.Last["family"]);
+            Assert.AreEqual(-1,(int)faces.Last["font"]);
+            Assert.AreEqual(1,gaps.Unresolved);
+            Assert.IsFalse(SceneCompiler.AppendEmoji(faces,gaps,EmojiFallbackMode.Always));
+            var report=new BuildReport();
+            gaps.Report(report);
+            StringAssert.Contains("U+6F22",report.issues.Single().message);
+        }
+
+        [Test]
+        public void PortableFaceCanBeKeptForDynamicTextAndSkipsUnsupportedOrAssignedCharacters()
+        {
+            var faces=new JArray();
+            var empty=new Coverage(Labels("New game"),null);
+            Assert.IsFalse(SceneCompiler.AppendEmoji(faces,empty,EmojiFallbackMode.WhenMissing));
+            var missing=new Coverage(Labels("漢"),null);
+            Assert.IsFalse(SceneCompiler.AppendEmoji(faces,missing,EmojiFallbackMode.WhenMissing));
+            var assets=JArray.Parse("[{'fields':{'m_CharacterTable':[{'m_Unicode':128522}]}}]");
+            Assert.IsFalse(SceneCompiler.AppendEmoji(faces,new Coverage(Labels("😊"),assets),EmojiFallbackMode.WhenMissing));
+            Assert.IsEmpty(faces);
+            Assert.IsTrue(SceneCompiler.AppendEmoji(faces,empty,EmojiFallbackMode.Always));
+            var style=JArray.Parse("[{'fields':{'m_UseOSFontFallbacks':0}}]");
+            Assert.IsFalse(new Coverage(Labels("😊"),style).AllowsFallback);
+        }
+
+        [Test]
         public void ImportedFallbackRejectsSystemPathsAndTraversal()
         {
             foreach(string name in new[]{"/System/Library/Fonts/Test.ttf","../font.ttf","Assets/../Test.ttf",

@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.daylight",
-  "packageSha256": "8af7e47fd300875149d147894a4d23fb42fe7e20bc20a9afe76f040f4b7c7771",
-  "scriptSha256": "efa69f4b226790ad2fa2715d49af53012fd906a45083fda3911297250197ab95",
-  "packageBytes": 1219305,
+  "packageSha256": "4de11166fae63fe8806c35f5dbb7eb3046a813d061ee4d320b28cce61054be9c",
+  "scriptSha256": "4d66cf3a88ea27e22e151f04fbcd8e51685681266eace9a72543372c0eeefec3",
+  "packageBytes": 1236996,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -28,7 +28,7 @@
     "Daylight | 749 checks, 555 measurements PASS"
   ],
   "usage": {
-    "id": "0033af15e6d565effba9aad3ac5c9d61eca196ad5fd7ef7b1c3fadca40bee6dc",
+    "id": "a490582fa96c3d7e9321ff555e6f1c2db726b8a01d29ef9654675ff9b5e38917",
     "slots": 106,
     "methods": 20,
     "bits": "/f///////////1Pn///7Pw==",
@@ -43,7 +43,7 @@
       "Runtime/DaylightTrial.cs": "f659c8763e180e2d9096f5619baee87b0a500e93662647badb7f1f1d0b95423d",
       "Runtime/HallTrial.cs": "9de559c84b363892d2839e515d2f1d997186fce51aba3cd1ce612379af05ff45",
       "Runtime/HallCapture.cs": "ff8fba820e678b4b981f68e8ed110f0e1772cd38ec4acd8dde015c05f7e15d4b",
-      "Editor/HallTrials.cs": "362da7322f564a6de152620d3ce3cf45c616d307dae1d7aaff99b24cc17616b9",
+      "Editor/HallTrials.cs": "e4f1bf34507d87a9cb484b4bc4a9a0d109adf6f327dd08d833c147a3dc80a23b",
       "Interop/HallTrace.js": "31d3ed57a381c4a4bbe089af2cfcf6efb2839ca33076536953aa0c9cefac5312"
     },
     "checks": 749,

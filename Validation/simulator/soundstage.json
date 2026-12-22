@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.soundstage",
-  "packageSha256": "554b9e50ee70a950785bba39ac0348adc50a8308a87aa7220e33323f9ee560f2",
-  "scriptSha256": "2c8bc3d6bffc202e2ab828d381b38a71473799ab24fd122db3392babc51cb581",
-  "packageBytes": 1243881,
+  "packageSha256": "92adb8555246f0cb2dc1b9766463564f5ed5e23536ca51da9b947edefdec2fdf",
+  "scriptSha256": "a45b54ee920037e40a086ed859f4eb776a66920c5cf6d9bc1d0a35dd5116403a",
+  "packageBytes": 1256899,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Soundstage | 70 checks, 278 measurements PASS"
   ],
   "usage": {
-    "id": "23d7f4fdd34f2a46a153284104e7733464f71ba36b0b03c034c675efb4379332",
+    "id": "f9be108fdaf9e8c6c7dd42cee045947c36b3ff4f53d85ef70e3816efd822bcee",
     "slots": 97,
     "methods": 12,
     "bits": "////////////y/9z9hs=",
@@ -40,7 +40,7 @@
       "Runtime/SoundstageTrial.cs": "97b8065171c8c0284b54806aa07d316a38b6587e2879aff14a42b19e3822c4f3",
       "Runtime/HallTrial.cs": "9de559c84b363892d2839e515d2f1d997186fce51aba3cd1ce612379af05ff45",
       "Runtime/HallCapture.cs": "ff8fba820e678b4b981f68e8ed110f0e1772cd38ec4acd8dde015c05f7e15d4b",
-      "Editor/HallTrials.cs": "362da7322f564a6de152620d3ce3cf45c616d307dae1d7aaff99b24cc17616b9",
+      "Editor/HallTrials.cs": "e4f1bf34507d87a9cb484b4bc4a9a0d109adf6f327dd08d833c147a3dc80a23b",
       "Interop/HallTrace.js": "31d3ed57a381c4a4bbe089af2cfcf6efb2839ca33076536953aa0c9cefac5312"
     },
     "checks": 70,

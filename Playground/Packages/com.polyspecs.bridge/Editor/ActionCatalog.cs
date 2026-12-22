@@ -16,6 +16,7 @@ namespace PolySpecs.Editor
         internal readonly JArray data=new JArray();
         internal bool hands,touches,lookups;
         internal Action RetainInteractions;
+        internal Func<string,bool> RetainDevicePath;
         readonly BuildReport report;
         readonly HashSet<string> optional=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public ActionCatalog(BuildReport target)=>report=target;
@@ -45,7 +46,7 @@ namespace PolySpecs.Editor
         internal static JObject Settings()
         {
             var s=InputSystem.settings;
-            var settings=new JObject{{"updateMode",(int)s.updateMode},
+            var settings=new JObject{{"updateMode",(int)s.updateMode},{"backgroundBehavior",(int)s.backgroundBehavior},
                 {"maxEventBytesPerUpdate",s.maxEventBytesPerUpdate},{"maxQueuedEventsPerUpdate",s.maxQueuedEventsPerUpdate},
                 {"defaultDeadzoneMin",s.defaultDeadzoneMin},{"defaultDeadzoneMax",s.defaultDeadzoneMax},
                 {"defaultButtonPressPoint",s.defaultButtonPressPoint},{"buttonReleaseThreshold",s.buttonReleaseThreshold},
@@ -120,6 +121,8 @@ namespace PolySpecs.Editor
                 }else{
                     bool hand=HandPath.IsMatch(control);
                     bool search=SearchPath.IsMatch(control);
+                    if(!hand&&!search&&!OtherPath.IsMatch(control)&&RetainDevicePath?.Invoke(control)==true)
+                        search=true;
                     lookups|=search||control.Contains("*")||control.Contains("/<")||control.Contains("/#(")||control.Contains("/{");
                     touches|=control.StartsWith("<Touchscreen>",StringComparison.OrdinalIgnoreCase)||
                         control.StartsWith("<TouchscreenGestureInputController>",StringComparison.OrdinalIgnoreCase);

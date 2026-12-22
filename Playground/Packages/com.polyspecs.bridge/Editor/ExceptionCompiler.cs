@@ -16,6 +16,7 @@ namespace PolySpecs.Editor
         sealed class ProtectedMethod
         {
             internal int start,length,firstCase,caseLength,slots;
+            internal bool stepped;
             internal string preamble,locals;
             internal List<ExceptionHandlingClause> regions;
         }
@@ -36,10 +37,11 @@ namespace PolySpecs.Editor
             int cursor=0;
             foreach(var method in protectedMethods){
                 result.Append(program,cursor,method.start-cursor);
-                result.Append("function(R,a){").Append(method.preamble);
+                result.Append(method.stepped?"function*(R,a){":"function(R,a){").Append(method.preamble);
                 if(method.locals.Length!=0)result.Append("var ").Append(method.locals).Append(';');
-                result.Append("var H=R.$exceptions||(R.$exceptions=polyExceptionFilters(R));return H.run(body);")
-                    .Append("function body(p,r0,f){var x,y,z");
+                result.Append("var H=R.$exceptions||(R.$exceptions=polyExceptionFilters(R));return ")
+                    .Append(method.stepped?"yield* H.steps(body);function*":"H.run(body);function")
+                    .Append(" body(p,r0,f){var x,y,z");
                 for(int i=1;i<method.slots;i++)result.Append(",r").Append(i);
                 foreach(var c in method.regions)result.Append(",h").Append(c.HandlerOffset);
                 result.Append(";if(f)f.search=function(e){");
@@ -49,7 +51,7 @@ namespace PolySpecs.Editor
                     if(c.Flags!=ExceptionHandlingClauseOptions.Clause&&c.Flags!=ExceptionHandlingClauseOptions.Filter)continue;
                     result.Append("if(").Append(ProtectsPC(c))
                         .Append(c.Flags==ExceptionHandlingClauseOptions.Filter
-                            ?"&&H.test(body,"+c.FilterOffset+",e)":MatchesError(c))
+                            ?(method.stepped?"&&H.predicate(body,":"&&H.test(body,")+c.FilterOffset+",e)":MatchesError(c))
                         .Append(")return ").Append(c.HandlerOffset).Append(';');
                 }
                 result.Append("return -1;};for(;;){R.step();try{switch(p){")

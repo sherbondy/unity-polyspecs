@@ -8,7 +8,7 @@ import {basename,dirname,join,resolve} from 'node:path';
 import {hallControls} from './player-measures.mjs';
 
 assert.equal(process.platform,'darwin','Build the standalone macOS reference on a Mac');
-assert.equal(process.argv.length,3,'Pass the Hall-… output folder');
+assert([3,4].includes(process.argv.length),'Pass a fresh Hall export and optionally showroom or builtin');
 const directory=resolve(process.argv[2]);
 const root=resolve('.work/Unity67/Hall/Builds');
 assert.equal(dirname(directory),root);
@@ -17,7 +17,7 @@ const check=path=>assert.equal(realpathSync(path),path,'Unexpected path '+path);
 const exe=join(directory,'Hall.app/Contents/MacOS/Hall');
 check(exe);
 const digest=data=>createHash('sha256').update(data).digest('hex');
-const inputs=hallControls();
+const inputs=hallControls(process.argv[3]);
 const output=join(directory,'capture.log');
 assert(!existsSync(output),'Choose a fresh Hall export');
 const folders=readdirSync(directory).filter(k=>existsSync(join(directory,k,'analysis.json')));

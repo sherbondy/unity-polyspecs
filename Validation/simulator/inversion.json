@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.inversion",
-  "packageSha256": "b6dad2c294db165a3c70897fa88a8e2c265872e55dae3e18a00b7c445d8294a7",
-  "scriptSha256": "7599b613b317ecf3207c449ce8a73b8adaec398661c8b82df63b8bc6f2974230",
-  "packageBytes": 1003411,
+  "packageSha256": "373fbb6212790dc90ac0fb735d815305b592adcf76c0cb822c5a4f3bc3bdd380",
+  "scriptSha256": "82877dfd149452b121e6b6c8e1b488e8d2b2ceeea2024a8183488890b69b275a",
+  "packageBytes": 1020235,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -30,7 +30,7 @@
     "Inversion | 40 checks, 160 measurements PASS"
   ],
   "usage": {
-    "id": "a5b240183f28d52af0a324f3f6ce6f71a45d404fcc04ea55789a1e647c33c1b0",
+    "id": "7f1e98388284c5f2bcbf9de791d78b3dbf6f919c33950cba287d5375e3c0d465",
     "slots": 34,
     "methods": 9,
     "bits": "////yPwF",
@@ -45,7 +45,7 @@
       "Runtime/InversionTrial.cs": "0c3a19d7127049980c4873770c0fc694d3a8af18dab39bdee91699baa0d7d576",
       "Runtime/HallTrial.cs": "9de559c84b363892d2839e515d2f1d997186fce51aba3cd1ce612379af05ff45",
       "Runtime/HallCapture.cs": "ff8fba820e678b4b981f68e8ed110f0e1772cd38ec4acd8dde015c05f7e15d4b",
-      "Editor/HallTrials.cs": "362da7322f564a6de152620d3ce3cf45c616d307dae1d7aaff99b24cc17616b9",
+      "Editor/HallTrials.cs": "e4f1bf34507d87a9cb484b4bc4a9a0d109adf6f327dd08d833c147a3dc80a23b",
       "Interop/HallTrace.js": "31d3ed57a381c4a4bbe089af2cfcf6efb2839ca33076536953aa0c9cefac5312"
     },
     "checks": 40,

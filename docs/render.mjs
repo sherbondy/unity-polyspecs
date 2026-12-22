@@ -22,12 +22,14 @@ if(!Array.isArray(exampleNames)||new Set(exampleNames).size!==exampleNames.lengt
     throw Error('Expected unique C# example names');
 // The downloadable manual keeps the checks and the Unity traces it cites
 // together. Only these reviewed sources are published as plain text.
-export const comparisonFiles=[
-    ['Validation/PlayMode/ContactChecks.cs','examples/ContactChecks.cs.txt'],
-    ['Validation/Fixtures/dispatch.txt','reports/dispatch.txt'],
-    ...['contact-lifetime','kinematic-contacts','contact-receivers'].map(name=>
-        ['tests/'+name+'.test.mjs','examples/'+name+'.test.mjs.txt'])
-];
+export const comparisonFiles=JSON.parse(readFileSync(new URL('./comparison-files.json',import.meta.url),'utf8'));
+const destinations=new Set(exampleNames.map(name=>'examples/'+name+'.cs.txt'));
+for(const [file,out] of comparisonFiles){
+    if(!/^(?:Validation\/(?:Runtime|PlayMode|Interop|Fixtures)\/(?:Clients\/)?|tests\/)[a-zA-Z0-9.-]+\.(?:txt|cs|patch|mjs|js)$/.test(file)||
+       !/^(?:reports|examples)\/(?:clients\/)?[a-zA-Z0-9.-]+\.txt$/.test(out)||destinations.has(out))
+        throw Error('Invalid comparison source '+file);
+    destinations.add(out);
+}
 const sources=new Map(exampleNames.map(name=>['../Validation/Runtime/'+name+'.cs','/examples/'+name+'.cs.txt']));
 const routes={...manual,'../Validation/README':'/validation/','../Validation/device':'/validation/device/'};
 export function route(href){

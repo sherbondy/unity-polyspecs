@@ -186,7 +186,7 @@ The Lens fetches up to 2 MiB per request and verifies each page before applying 
 
 ## Verify the exact artifact
 
-If Lens Studio exits cleanly with only its network manager’s GOAWAY error, the exporter tries signing once more in a fresh directory. Check `build.retry.log` for that first attempt. Other export errors and a repeated disconnect stop the build.
+If Lens Studio returns exit code zero and reports only a recognized network manager disconnect, analytics interruption or My Lenses profile timeout, the exporter discards the attempt and retries once in a fresh directory. Check `build.retry.log` for the first attempt and `build.log` for the second. A nonzero exit, another export error or a repeated disconnect stops the build.
 
 A successful report has **accepted** and **signatureVerified** set, a nonzero package byte count within budget, and a SHA-256 digest of those bytes. In **Advanced settings**, choose **Verify existing SPK** to repeat the check with the current package ID, version and budget. The inspector validates the embedded signature and payload, manifest and required native library. Check the signing identity separately.
 

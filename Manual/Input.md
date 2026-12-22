@@ -124,6 +124,23 @@ public sealed class Steering : MonoBehaviour
 
 For a game with two players, see [PlayerInputManager](Multiplayer.md#join-a-local-game) and [two independent cars](Multiplayer.md#drive-two-cars).
 
+## Run the Unity input samples
+
+Open **Package Manager → Input System → Samples**. Start with **Simple Demo**. Use the same stick and button sequence in each scene. The signed comparisons below use the original Unity scenes with a test driver that supplies a virtual gamepad and records the result.
+
+| Scene | What to check |
+| --- | --- |
+| [Using State](../Validation/simulator/readpad.json) | Read the current device directly. |
+| [Using Actions](../Validation/simulator/directpad.json) | Enable actions and compare the callbacks. |
+| [Using Action Asset](../Validation/simulator/mappedpad.json) | Follow the bindings in the serialized action asset. |
+| [Using Player Input](../Validation/simulator/playerpad.json) | Check the player’s own actions and paired gamepad. |
+
+For **In-Game Hints**, move toward the cube. Check that the prompt changes at pickup range. Pick up the cube, turn, then throw it. The [recording](../Validation/simulator/reach.json) compares the prompts, parenting, kinematic state and motion. The [input driver](../Validation/Runtime/Clients/ReachTrial.cs) shows the sequence.
+
+For **Gamepad Mouse Cursor**, follow the [Virtual Mouse Input](https://docs.unity3d.com/Packages/com.unity.inputsystem@6.7/api/UnityEngine.InputSystem.UI.VirtualMouseInput.html) component. Use its software cursor and send the virtual mouse through the EventSystem. Click each button once, then scroll the list. Check the [cursor, button counts and list position](../Validation/simulator/menupointer.json). If a button fires twice, look for a second binding that submits the selection while the virtual mouse clicks.
+
+These checks supply device state in software. To try the same controls on glasses, [pair a gamepad](#test-haptics-and-a-bluetooth-gamepad) or map hand input to the actions. The Simulator results do not measure Bluetooth latency.
+
 ## Steer and press at the same time
 
 For WASD and arrow keys on separate sticks, [try a two-handed game](Games.md). Use the [input timing guide](Games.md#choose-when-to-read-input) for actions read in FixedUpdate or after a manual update.
@@ -226,6 +243,14 @@ The standalone host accepts complete states. Send neutral values for a release a
 | `setKeys(["a", "space"])` | The set of held key names. Use an empty array to release all keys. |
 | `setGaze(pose)` | A Unity world position in metres and a normalized rotation in x, y, z, w order. This requires a real source or an explicit test pose. |
 | `setMouse(state)` | Optional world pose, `scroll` pair, `click`, `secondaryClick` and `tertiaryClick` for spatial mouse bindings. |
+
+## Reset a device without firing a tap
+
+Use `InputSystem.ResetDevice(device)` to cancel actions driven by that device. For a mouse, a soft reset clears the button state and preserves position. Use `InputSystem.ResetDevice(mouse, true)` to include controls marked `dontReset`. Read the change reason in `InputSystem.onDeviceChange` if the UI needs to distinguish a soft reset from a hard reset.
+
+Try resetting a held mouse while a gamepad is still driving a second action. The mouse action should cancel without completing a tap. The gamepad action should remain pressed. Compare the [reset sequence](../Validation/Runtime/Clients/ResetsTrial.cs) and [recorded phases](../Validation/simulator/resets.json).
+
+When implementing a replay, keep raw device bytes separate from processed values. A stick's input processor can change the value returned by `ReadValue()`. Consume event pointers inside the callback and copy any state you need later. The [packet comparison](../Validation/simulator/packets.json) covers state edits, button bits and changes against the current device.
 
 ## Read a mouse packet
 

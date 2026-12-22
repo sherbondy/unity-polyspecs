@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {play,polyMath} from '../tools/runtime.mjs';
+import {play,polyMath,loadExample} from '../tools/runtime.mjs';
 
 const M=polyMath(),{v,v2,sub,len,rotate}=M;
 const fixture='../Validation/Fixtures/motion';
@@ -84,4 +84,55 @@ test('climb assist owns a teleport volume only during the climb and cancels safe
         const dst=v(1,0,1);
         assert.equal(len(sub(s.locomotion.ground(),dst))<1e-6,end==='release');
     }
+});
+
+test('Destination filters are read at runtime with one dwell per change and an independent poll clock',()=>{
+    const {doc,program}=loadExample(fixture);
+    const xr='XR.Interaction.Toolkit.Locomotion.Teleportation.';
+    const volume=xr+'TeleportationMultiAnchorVolume';
+    const spec=doc.nodes.find(n=>n.name==='Climb volume').interactable.teleport;
+    const put=fn=>program.push(fn)-1;
+    const calls=[];
+    const slot=put((_,[rule,zone])=>{
+        calls.push(rule.$type);
+        assert.equal(zone.anchorTransforms.length,2);
+        return rule.choice;
+    });
+    (doc.types.$services??={})[xr+'ITeleportationVolumeAnchorFilter']={Policy:{GetDestinationAnchorIndex:slot}};
+    const fields={};
+    for(const key of ['enableDestinationEvaluationDelay','destinationEvaluationDelayTime','pollForDestinationChange',
+        'destinationPollFrequency','destinationEvaluationFilter'])fields[key]=put((_,[settings])=>settings[key]);
+    spec.profile={read:put((_,[asset])=>asset.values),fields,value:{values:{
+        enableDestinationEvaluationDelay:true,destinationEvaluationDelayTime:.06,
+        pollForDestinationChange:true,destinationPollFrequency:.25}}};
+    spec.defaultFilter={$type:'Policy',choice:0};
+    spec.anchorTransforms.push({$id:6,kind:'Transform'});
+    const s=play(fixture,new Map(),{},{doc,program}).state;
+    const zone=s.find('Climb volume').target,events=[];
+    const call=(k,...args)=>s.call(volume,k,zone,args);
+    const settings=call('get_destinationEvaluationSettings').values;
+    call('add_destinationAnchorChanged',{$nativeDelegate:z=>events.push(z.destinationAnchor?.$node.id||0)});
+    const time=t=>{s.time.time=t;s.locomotion.tick()};
+    zone.hovers.push({});
+    time(0);time(.03);
+    assert.equal(zone.destinationEvaluationProgress,.5);
+    assert.deepEqual(events,[0]);
+    time(.061);assert.deepEqual(events,[0,15]);
+    assert.equal(zone.destinationAnchor.$node.id,15);
+    const swap={$type:'Policy',choice:1};
+    settings.destinationEvaluationFilter=swap;
+    assert.ok(call('get_destinationEvaluationFilter')===swap);
+    time(.17);assert.equal(calls.length,1);
+    time(.32);assert.deepEqual(events,[0,15,0]);
+    assert.equal(zone.destinationEvaluationProgress,0);
+    time(.39);assert.deepEqual(events,[0,15,0,6]);
+    swap.choice=-1;settings.enableDestinationEvaluationDelay=false;
+    time(.65);assert.equal(zone.destinationAnchor,null);assert.equal(zone.destinationEvaluationProgress,1);
+    settings.pollForDestinationChange=false;
+    swap.choice=0;time(1);assert.equal(zone.destinationAnchor,null);
+    zone.hovers.length=0;time(2);assert.equal(zone.destinationEvaluationProgress,0);
+    call('set_destinationEvaluationSettings',{values:{...settings,destinationEvaluationFilter:swap}});
+    zone.hovers.push({});time(3);
+    assert.deepEqual(events,[0,15,0,6,0,0,0,15]);
+    assert.equal(calls.length,5);
 });

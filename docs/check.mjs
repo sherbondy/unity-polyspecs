@@ -277,7 +277,7 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/renderer-features/#compare-camera-passes" aria-label="Compare camera passes in Unity and Lens Studio"'));
+    assert(get('/index.html').includes('href="/input/#run-the-unity-input-samples" aria-label="Run the Unity Input System samples"'));
     const pane=get('/projects/index.html');
     assert(pane.includes('data-run-lab=')&&pane.includes('data-run-plot'));
     assert(pane.includes('data-run-tab="3" aria-pressed="true">Match 3</button>'));

@@ -428,6 +428,11 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     function releaseTarget(id){
         delete textures[id];display?.release(id);
     }
+    function drawReady(source){
+        if(!display||source.$dead||!source.created)return true;
+        const asset=display.target(world.doc,source.id);
+        return !asset?.control?.getLoadStatus||asset.control.getLoadStatus()===LoadStatus.Loaded;
+    }
     function readTexture(source){
         const id=source?.id;
         if(!id||source.$dead)return null;
@@ -1590,7 +1595,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             clipData:id=>tracks[id].bytes?.slice()||Base64.decode(JSON.parse(tracks[id].encoded.getString()).song),
             unloadClip:id=>{if(tracks[id]?.decoded)tracks[id].decoded=null},
             webAudio:doc.webDecoders&&doc.voices?polyLensWebAudio:null,
-            online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,openPlanar,openCloth,bakeNavigation,openFace,compute,archive,images,openPlugins,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:decodeBytes,log,sync,destroy,audio:doc.voices?null:audio,upload,readTexture,releaseCube,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
+            online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,deferDraw:true,drawReady,openPlanar,openCloth,bakeNavigation,openFace,compute,archive,images,openPlugins,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:decodeBytes,log,sync,destroy,audio:doc.voices?null:audio,upload,readTexture,releaseCube,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
             hapticAvailable:side=>extension?.haptic?extension.hapticAvailable?.(side)===true:!!pad?.connected(),
             shadowMesh:id=>vertices(doc,id,null,true),openMovie,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
         if(layoutOnly){
@@ -1746,9 +1751,9 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         if(disposed||failed)return;
         try{
             if(content){content.update?.(getDeltaTime());return}
-            if(world?.loadingScene){
+            if(world?.loadingScene||world?.waitingForRender){
                 world.tick(getDeltaTime());
-                if(!world.loadingScene)frameDone();
+                if(!world.loadingScene&&!world.waitingForRender)frameDone();
                 return;
             }
             if(stage&&(placementFrames>0||world&&world.doc.followViewer)){
@@ -1784,7 +1789,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 const dt=frame?.frameDelta??getDeltaTime();
                 if(!Number.isFinite(dt)||dt<0)throw Error('Invalid frame interval');
                 world.tick(dt);
-                if(!world.loadingScene)frameDone();
+                if(!world.loadingScene&&!world.waitingForRender)frameDone();
             }
         }catch(error){meter?.interrupt();failed=true;log('FAULT '+error+' '+error.stack);throw error}
     });

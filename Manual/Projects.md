@@ -24,9 +24,9 @@ The two automated rounds use Unity’s bot. The hand recording alternates a simu
 
 | Round | Moves used | Score | Glass left | Result | Simulator fps | Frame p95 | Slowest frame |
 | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |
-| [Score](../Validation/simulator/matchmoves.json) | 4 | 10,200 | — | win | 27.15 | 39.65 ms | 1284.15 ms |
-| [Glass](../Validation/simulator/matchglass.json) | 9 | 6,000 | 0 | win | 23.74 | 33.00 ms | 1343.65 ms |
-| [Glass with hands](../Validation/simulator/matchtouch.json) | 10 | 5,600 | 10 | loss | 40.27 | 32.79 ms | 426.46 ms |
+| [Score](../Validation/simulator/matchmoves.json) | 4 | 10,200 | — | win | 27.95 | 40.98 ms | 1034.74 ms |
+| [Glass](../Validation/simulator/matchglass.json) | 9 | 6,000 | 0 | win | 25.69 | 33.03 ms | 1089.20 ms |
+| [Glass with hands](../Validation/simulator/matchtouch.json) | 10 | 5,600 | 10 | loss | 39.26 | 33.01 ms | 587.25 ms |
 
 For a hands-on timing check, use **Glass with hands**. In both automated rounds, every pause longer than half a second coincided with a bot move. The bot checks possible swaps across the grid. The slowest frame column keeps those pauses visible even when they affect fewer than 5% of frames.
 
@@ -67,11 +67,11 @@ The first table uses a 30 fps preview limit. The Simulator rates include stalls 
 
 | Scene | Lens size | Simulator fps | Frame p95 | Late intervals |
 | --- | ---: | ---: | ---: | ---: |
-| [Brick](../Validation/simulator/bricktiles.json) | 1.32 MB | 28.68 | 44.06 ms | 88 / 216 |
-| [Palette Swap](../Validation/simulator/tilepalette.json) | 1.42 MB | 28.70 | 46.12 ms | 107 / 216 |
-| [Destructible](../Validation/simulator/digtiles.json) | 1.26 MB | 21.91 | 56.30 ms | 183 / 216 |
-| [Animated Tile](../Validation/simulator/cascade.json) | 0.95 MB | 24.47 | 52.72 ms | 147 / 180 |
-| [Design patterns](../Validation/simulator/patterns.json) | 14.10 MB | 25.64 | 44.99 ms | 1,915 / 2,124 |
+| [Brick](../Validation/simulator/bricktiles.json) | 1.34 MB | 28.93 | 40.91 ms | 101 / 216 |
+| [Palette Swap](../Validation/simulator/tilepalette.json) | 1.46 MB | 29.00 | 37.45 ms | 121 / 216 |
+| [Destructible](../Validation/simulator/digtiles.json) | 1.28 MB | 28.06 | 42.03 ms | 96 / 216 |
+| [Animated Tile](../Validation/simulator/cascade.json) | 0.96 MB | 29.02 | 38.43 ms | 99 / 180 |
+| [Design patterns](../Validation/simulator/patterns.json) | 14.17 MB | 29.60 | 38.27 ms | 874 / 2,124 |
 
 ### Check the preview limit
 
@@ -81,11 +81,11 @@ The [second recording](../Validation/preview-cadence.json) uses the same signed 
 
 | Scene | 60 fps limit | Frame p95 | Late intervals | Slowest frame |
 | --- | ---: | ---: | ---: | ---: |
-| Brick | 41.90 fps | 32.34 ms | 9 / 216 | 285.61 ms |
-| Palette Swap | 57.00 fps | 19.55 ms | 3 / 216 | 112.28 ms |
-| Destructible | 49.57 fps | 25.85 ms | 6 / 216 | 240.49 ms |
-| Animated Tile | 57.18 fps | 17.84 ms | 2 / 180 | 107.32 ms |
-| Design patterns | 26.67 fps | 65.29 ms | 883 / 2,124 | 604.13 ms |
+| Brick | 56.31 fps | 22.43 ms | 3 / 216 | 131.10 ms |
+| Palette Swap | 57.06 fps | 18.31 ms | 3 / 216 | 121.55 ms |
+| Destructible | 50.69 fps | 22.56 ms | 6 / 216 | 218.61 ms |
+| Animated Tile | 57.35 fps | 19.36 ms | 2 / 180 | 73.15 ms |
+| Design patterns | 52.63 fps | 23.60 ms | 26 / 2,124 | 596.96 ms |
 
 ## Prepare a baseline
 
@@ -252,6 +252,20 @@ Start with the two scripts that move the follower and particles. This isolates j
 3. To repeat the experiment with your own points, follow the [recording instructions](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#reproduce-collections-and-job-tests). Record a new baseline before comparing a changed curve.
 
 This validates a small effect in a separate scene. The complete Atrio demo has no standalone result.
+
+## Try a card carousel
+
+Unity’s [Prefab Workflows UI Demo](https://github.com/UnityTechnologies/PrefabWorkflows_UIDemo/tree/7dea6d18e89608cd025a8e32f807b2c6d053e51d) puts character portraits, skill icons, a world-space carousel and a screen-space menu in one scene. It exercises DOTween, TMP, prefab references and particle graphics together.
+
+1. Open a copy in Unity 6.7 with the Built-in pipeline, uGUI 2.7, Post Processing 3.5.4 and DOTween. Use **Both** for Active Input Handling.
+2. Apply the [uGUI migration](../Validation/Fixtures/ugui27.patch) to move the particle graphic to [OnPopulateMesh(VertexHelper)](UI.md#draw-a-custom-graphic). The original Mesh override no longer compiles with this uGUI version. This one script changes in both the desktop and Lens projects. The other twelve game scripts and the final scene are unchanged.
+3. Open `DemoScene_UI_final`. Build a 16∶9 game view with a 1,024-pixel texture limit. Bind Left Arrow, Right Arrow and Return to three panel buttons. Rotate past both ends, activate each card and check that the selected character, skills, medal animation and activation prompt stay together.
+
+| [Carousel recording](../Validation/simulator/carousel.json) | Values compared | Simulator fps | Frame p95 | Late intervals |
+| --- | ---: | ---: | ---: | ---: |
+| 4.81 MB | 702 / 702 | 20.80 | 68.94 ms | 95 / 192 |
+
+The [desktop observer](../Validation/Runtime/WheelReference.cs) sends commands to the original action methods. The [Lens observer](../Validation/Interop/Carousel.js) sends key presses through the game’s Update loop. Both advance simulation at a fixed 1/30 second. The table measures actual delivery intervals for 192 updates, including stalls. Each of the 26 samples compares IDs, fingerprints of labels and icons, button color, visibility, emitter state and the carousel’s forward direction. This test checks menu behavior. Check the rendered particles and material appearance separately before using the scene on SPECS.
 
 ## Test a menu and a first move
 

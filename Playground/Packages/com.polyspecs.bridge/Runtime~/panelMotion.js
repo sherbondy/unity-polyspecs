@@ -13,8 +13,8 @@ function polyPanelMotion(M,S,read,dirty){
         const f=(x,y)=>Math.fround(x+(y-x)*t);
         if(typeof b==='number')return f(a,b);
         if(b?.r!==undefined)return color(f(a.r,b.r),f(a.g,b.g),f(a.b,b.b),f(a.a,b.a));
-        if(b?.w!==undefined)return M.slerp(a,b,t,false,true);
-        if(b?.width!==undefined)return {x:f(a.x,b.x),y:f(a.y,b.y),width:f(a.width,b.width),height:f(a.height,b.height)};
+        if(b?.w!==undefined)return M.quat('SlerpUnclamped',null,[a,b,t]);
+        if(b?.width!==undefined&&b.$type!==styleType)return {x:f(a.x,b.x),y:f(a.y,b.y),width:f(a.width,b.width),height:f(a.height,b.height)};
         if(b?.z!==undefined)return v(f(a.x,b.x),f(a.y,b.y),f(a.z,b.z));
         if(b?.y!==undefined)return v2(f(a.x,b.x),f(a.y,b.y));
         if(b?.$type===styleType){

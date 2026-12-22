@@ -6,6 +6,7 @@ import {join,resolve,basename} from 'node:path';
 import {createHash} from 'node:crypto';
 import {requireComparison} from './simulator-receipt.mjs';
 import {readTrace} from './trace-blocks.mjs';
+import {showroom} from './showroom-controls.mjs';
 
 // The window player projects between local and screen pixel grids.
 // Only these transformed positions use a subpixel bound. Matrices,
@@ -21,6 +22,7 @@ function windowCoordinate(s,i){
     return [0,1,2,3,4,5,8,9].includes(j%20);
 }
 const specs={
+    ...showroom,
     daylight:{checks:749,count:555,key:'Hall',title:'Daylight',
         clients:['DaylightTrial.cs','HallTrial.cs','HallCapture.cs'],
         phases:[[9,6],[17,19],[19,32],[735,435],[740,500],[742,513],[744,527],[745,540],[747,554],[749,555]],
@@ -132,18 +134,20 @@ const specs={
 };
 const resultLine=({title,checks,count})=>title+' | '+checks+' checks, '+count+' measurements PASS';
 const driver=s=>s.key==='Hall'?'HallTrace.js':s.key==='Rigs'?'RigTrace.js':s.key==='Cells'?'CellTrace.js':s.key==='Selection'?'GrabSelectionTrace.js':s.key==='Skin'?'SkinTrace.js':s.key==='Clock'?'FrameSeriesTrace.js':'TreeTrace.js';
-const exporter=s=>s.key==='Hall'?'HallTrials.cs':s.key==='Rigs'?'RigTrials.cs':s.key==='Cells'?'CellTrials.cs':s.key==='Selection'?'GrabSelectionTrials.cs':s.title+'Trials.cs';
+const exporter=s=>s.group?'ShowroomTrials.cs':s.key==='Hall'?'HallTrials.cs':s.key==='Rigs'?'RigTrials.cs':s.key==='Cells'?'CellTrials.cs':s.key==='Selection'?'GrabSelectionTrials.cs':s.title+'Trials.cs';
 const hash=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
 const read=file=>readFileSync(file,'utf8');
 // The isolated controls use fixed public digests. Return copies so a host
 // script cannot change the reference used by a later receipt comparison.
-export function hallControls(){
-    return Object.fromEntries(Object.entries(specs).filter(([,s])=>s.key==='Hall')
+export function hallControls(group='hall'){
+    assert(['hall','showroom','builtin'].includes(group));
+    return Object.fromEntries(Object.entries(specs).filter(([,s])=>s.key==='Hall'&&(s.group||'hall')===group)
         .map(([key,{checks,count,phases,digest}])=>[key,{checks,count,phases:phases.map(row=>row.slice()),digest}]));
 }
 
 function sources(s){
     const files=[...s.clients.map(x=>'Runtime/'+x),'Editor/'+exporter(s),'Interop/'+driver(s)];
+    if(s.group)files.push('Fixtures/showroom-inputs.json');
     if(s.fixture)files.push('Fixtures/'+s.fixture);
     return Object.fromEntries(files.map(path=>[path,hash('Validation/'+path)]));
 }
@@ -202,6 +206,16 @@ export function verifySamples(proof){
             else if(attachments&&[251,252,254,255].includes(i)){
                 orderDifferences++;
                 continue;
+            }
+            // The final PPv2 pass dithers RGB, even with grain disabled.
+            // Keep both byte streams. Permit only adjacent byte levels
+            // for this output and leave alpha and every other test alone.
+            else if(proof.label==='afterglow'){
+                assert.notEqual(i%4,3,'Alpha must match at channel '+i);
+                for(const x of [a[i],b[i]]){
+                    assert(x>=0&&x<=1&&Math.fround(Math.round(x*255)/255)===x,'Expected an 8-bit channel');
+                }
+                assert.equal(Math.abs(Math.round(a[i]*255)-Math.round(b[i]*255)),1,'Dithered pixel '+i);
             }
             else assert(error<=(windowCoordinate(s,i)?1e-4:1e-5),'Phase '+q.phases.findIndex(p=>p[1]>i)+' sample '+i+' differs by '+error);
             worst=Math.max(worst,error);
@@ -322,6 +336,14 @@ function capturePhases(lines,proof,folder,s){
     for(const [i,p] of phases.entries()){
         assert.deepEqual([offsets.readInt32LE(8*i),offsets.readInt32LE(8*i+4)],p);
         assert.equal(stages[i],title+' phase '+i+' '+p.join(' '));
+    }
+    if(s.group){
+        const input=join(project,'Inputs/showroom-inputs.json');
+        assert.equal(hash(input),hash('Validation/Fixtures/showroom-inputs.json'));
+        for(const [file,digest] of Object.entries(JSON.parse(read(input)))){
+            assert(file.startsWith('Assets/')&&!file.includes('..'));
+            assert.equal(hash(join(project,file)),digest,'Changed sample '+file);
+        }
     }
     const board=s.key==='Cells',root=join(project,board?'Assets/BoardValidation':'Assets');
     for(const name of clients)assert.equal(hash(join(root,name)),hash('Validation/Runtime/'+name));

@@ -340,6 +340,11 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
     'hand-frames','forward','forward-layers','live-material','simulator/lit','simulator/lit-layers','simulator/ribbons','simulator/wrist','simulator/xr-wrist','simulator/graphics','simulator/canvas-space','simulator/hand-lab-skin','hand-skin','hand-simulation','simulator/xr-hand-visualizer-clean','simulator/xr-gestures-clean',
     'simulator/xr-hand-visualizer','simulator/xr-gestures-poses','edit-mode','farm','board','stencil','lighting','normals','shadows','physics','native-physics','mechanisms','planar-player','planar-simulator',
     ...['pointerowners','lettercase','posechain','shortcut','interactionqueue','compositebindings','controlpaths','rayvalues','xr-start','xr-ui','xr-keys','xr-hands','xr-gestures','xr-visualizer',
+        'afterglow','badges','beacon','billboard','caption','carddrag','cargolist','carousel',
+        'counterplay','cursor','dashboard','directpad','dyes','emotes','faders','flux',
+        'insignia','interlock','loadout','mappedpad','menupointer','meters','packets','placard',
+        'playerpad','properties','reach','readpad','reassign','resets','shutters','skyburst',
+        'tactile','teamlist','tempo','theme','wayfinding',
         'xr-start-input','xr-hands-input','xr-keys-input','xr-ui-input','gem-scenes','harvest-scenes','gem-swipe','harvest-walk',
         'inputs','follow','rays','manipulation','motion','travel','capsules','responses','morphs','camera','layout','bindings','panels','highlights','drag','slices',
         'terrain','constraints','video','tiles','contours','pressure','toolkit','levels','pixels','storage','lights','particles','lines','noise','composite',
@@ -367,7 +372,9 @@ const browserHelpers=new Map(Object.entries({
     graphicMeshes:'canvasUpdates',comparisons:'comparisons',deepLinks:'deepLinks',preferences:'preferences',storage:'storage',
     mutableMeshes:'procedural',skinSources:'skinSources',groundFeet:'groundFeet',characters:'characters',
     typography:'typography',worldText:'worldText',values:'values',collections:'collections',curves:'curves',
-    panelData:'panelData',toolkit:'panelTransitions',guids:'guids',graphicsFormats:'graphicsFormats'
+    panelData:'panelData',toolkit:'panelTransitions',guids:'guids',graphicsFormats:'graphicsFormats',
+    panelPointers:'panelPointers',panelViews:'panelViews',panelNavigation:'panelNavigation',
+    particleTriggers:'particleTriggers',particleLinks:'particleLinks'
 }));
 function browserRuntime(modules,...scenes){
     const selected=new Set(modules);
@@ -375,6 +382,8 @@ function browserRuntime(modules,...scenes){
         const doc=JSON.parse(text);
         for(const [flag,file] of browserHelpers)if(doc[flag]!=null)selected.add(file);
         if(doc.xr?.grabs)selected.add('xrGrabs');
+        if(doc.xr?.filterLists)selected.add('xrFilters');
+        if(doc.post?.classic)selected.add('imageEffects');
         if(doc.xr?.devices)selected.add('trackedDevices');
         if(doc.voices?.environment)selected.add('acoustics');
         if(doc.voices?.filters)selected.add('audioFilters');

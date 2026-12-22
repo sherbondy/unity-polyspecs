@@ -1,0 +1,75 @@
+{
+  "label": "skyburst",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.skyburst",
+  "packageSha256": "97d6321418f067a31823f0c750ecd58bf984ebd246ad74998c7f7e0935ddad6e",
+  "scriptSha256": "72e3edd5fcb1ceb7db13d0999742e0911e9a47af229d1e40ec7335a0b462a689",
+  "packageBytes": 1140194,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 6,
+  "scripts": 1,
+  "methods": 11,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "skyburst ready | 6 objects | 0 meshes | 11 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 6 objects",
+    "Skyburst | 32 checks, 104 measurements PASS"
+  ],
+  "usage": {
+    "id": "34ace0c80fd1742075ed06f3d27f048b5c9e4f9f05427f768d39f9fe6459d8af",
+    "slots": 56,
+    "methods": 11,
+    "bits": "//////845/8F",
+    "siteDeclarations": 56,
+    "reached": 49,
+    "emittedMethods": 11,
+    "entered": 10,
+    "enteredPublicDeclarations": 1
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/Clients/SkyburstTrial.cs": "36da5452a744da7fdb7ad9021220dc9c906333f59b982a0c548ad7e320887c8f",
+      "Runtime/HallTrial.cs": "9de559c84b363892d2839e515d2f1d997186fce51aba3cd1ce612379af05ff45",
+      "Runtime/HallCapture.cs": "ff8fba820e678b4b981f68e8ed110f0e1772cd38ec4acd8dde015c05f7e15d4b",
+      "Editor/ShowroomTrials.cs": "e339f099a0c801f067d39291d101501f4f8b9809b94cce02077912007f37d131",
+      "Interop/HallTrace.js": "31d3ed57a381c4a4bbe089af2cfcf6efb2839ca33076536953aa0c9cefac5312",
+      "Fixtures/showroom-inputs.json": "eaead250b5d89d1679db8e54ef7fa5b75849d29c66de5bf63d9c9203a1ae628c"
+    },
+    "checks": 32,
+    "count": 104,
+    "phases": [
+      [
+        8,
+        21
+      ],
+      [
+        13,
+        41
+      ],
+      [
+        19,
+        64
+      ],
+      [
+        26,
+        84
+      ],
+      [
+        32,
+        104
+      ]
+    ],
+    "player": "StandaloneOSX",
+    "reference": "AACAPwAAAEAAAAAAAAAAAAAAAAAAAIA/AADAQAAAQEAAAMA/AADAQAAAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMBAAABAQAAAwD8AAMBAAABAQAAAAEEAAIBAAAAAQAAAAEEAAIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIC/AAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAACAPwAAwEAAAEBAAADAPwAAwEAAAEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACBBAACAPwAAIEAAACBBAACwQAAAAEAAAAAAAAAAAAAAAAAAAIA/AADAQAAAQEAAAMA/AADAQAAAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+    "simulator": "AACAPwAAAEAAAAAAAAAAAAAAAAAAAIA/AADAQAAAQEAAAMA/AADAQAAAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMBAAABAQAAAwD8AAMBAAABAQAAAAEEAAIBAAAAAQAAAAEEAAIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIC/AAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAACAPwAAwEAAAEBAAADAPwAAwEAAAEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACBBAACAPwAAIEAAACBBAACwQAAAAEAAAAAAAAAAAAAAAAAAAIA/AADAQAAAQEAAAMA/AADAQAAAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+  }
+}

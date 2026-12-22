@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.reframe",
-  "packageSha256": "8ba9228d2311faec9f2707ded6ba5b4a086e6fe10d447af6c6250a07c1d3f87a",
-  "scriptSha256": "a4d03fc09f10f963a73dc87b2e82fc4c1d2b101bcfe9a7518f15a422e62397d5",
-  "packageBytes": 1136537,
+  "packageSha256": "4a31ff7d043da5afaee244c592c0b35e4fa6832a795ed0232a966c6de69844df",
+  "scriptSha256": "50f9516e4f065aecdfc5f34673d28c3aac9cedccc3177a54026c63f469642821",
+  "packageBytes": 1151047,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -27,7 +27,7 @@
     "Reframe | 63 checks, 722 measurements PASS"
   ],
   "usage": {
-    "id": "8eea3a289d000f690c5938d6716d1aa6fcd5347524eeaaf15b4f5c33a0cee5fc",
+    "id": "4fe75d1da9db5b511a2c4818d2919f604bb599bf1df64a81610307d7366596ad",
     "slots": 82,
     "methods": 20,
     "bits": "/////8///z/+8+/7Pw==",
@@ -42,7 +42,7 @@
       "Runtime/ReframeTrial.cs": "7acb26310d2a6545a18cd05bd917e83449f7343d2e2891d53071f3940a99e870",
       "Runtime/HallTrial.cs": "9de559c84b363892d2839e515d2f1d997186fce51aba3cd1ce612379af05ff45",
       "Runtime/HallCapture.cs": "ff8fba820e678b4b981f68e8ed110f0e1772cd38ec4acd8dde015c05f7e15d4b",
-      "Editor/HallTrials.cs": "362da7322f564a6de152620d3ce3cf45c616d307dae1d7aaff99b24cc17616b9",
+      "Editor/HallTrials.cs": "e4f1bf34507d87a9cb484b4bc4a9a0d109adf6f327dd08d833c147a3dc80a23b",
       "Interop/HallTrace.js": "31d3ed57a381c4a4bbe089af2cfcf6efb2839ca33076536953aa0c9cefac5312"
     },
     "checks": 63,

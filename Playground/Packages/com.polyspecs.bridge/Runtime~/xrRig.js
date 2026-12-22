@@ -66,7 +66,12 @@ function polyXRRig(M,S){
         const visual=n.interactorVisual;
         if(visual){
             visual.pointer=node(visual.config.pointer)?.pointer;
-            visual.reticle=S.component(node(visual.config.reticle),'GameObject');
+            visual.reticle=visual.config.defaultCursor?S.decode(visual.config.defaultCursor,remap):S.component(node(visual.config.reticle),'GameObject');
+            visual.blockedReticle=S.decode(visual.config.blockedCursor,remap)||null;
+            for(const key of ['idle','hover','select','ui','press']){
+                const obj=visual.config[key]?.reticle;
+                if(obj)(visual.overrides??={})[key]=S.decode(obj,remap);
+            }
             visual.target=node(visual.config.line);
         }
     }
@@ -326,6 +331,113 @@ function polyXRRig(M,S){
     }
     // Unity's reticle is a separate root instance, not a point on the line
     // renderer. Keep its activation independent of the source prefab.
+    const customProvider='XR.Interaction.Toolkit.Interactors.Visuals.IXRCustomReticleProvider';
+    const customView='XR.Interaction.Toolkit.Interactables.Visuals.IXRInteractableCustomReticle';
+    const alive=o=>o?.$node&&!o.$node.dead;
+    function script(n,contract,method){
+        return n.scripts?.find(item=>!item.$dead&&S.serviceMethod(contract,item,method)!=null);
+    }
+    function providerBelow(n){
+        if(!n||n.dead)return null;
+        const value=n.interactorVisual||script(n,customProvider,'AttachCustomReticle');
+        if(value)return value;
+        for(const child of S.childNodes(n)){
+            const result=providerBelow(child);
+            if(result)return result;
+        }
+        return null;
+    }
+    function activeMarker(obj,on){
+        if(alive(obj)&&obj.$node.active!==on)S.enable(obj.$node,on);
+    }
+    function useMarker(v,obj){
+        if(v.displayed!==obj){
+            activeMarker(v.displayed,false);
+            v.displayed=obj;
+        }
+        activeMarker(obj,true);
+    }
+    function provide(v,instance,attach){
+        const method=attach?'AttachCustomReticle':'RemoveCustomReticle';
+        const id=S.serviceMethod(customProvider,v,method);
+        if(id!=null)return S.run(id,attach?[v,instance]:[v]);
+        if(!v||v.$node.interactorVisual!==v)return 0;
+        v.preferCustom=!!attach;
+        v.customInstance=attach?instance:null;
+        if(!attach)useMarker(v,null);
+        return 1;
+    }
+    function removeMarker(x,p){
+        const cache=x.markers,item=cache?.get(p);
+        if(!item)return;
+        cache.delete(p);
+        const {obj,provider}=item;
+        if(alive(obj)){
+            const handler=script(obj.$node,customView,'OnReticleDetaching');
+            if(handler)S.run(S.serviceMethod(customView,handler,'OnReticleDetaching'),[handler]);
+            if(alive(obj))S.destroyObject(obj);
+        }
+        if(alive(provider)&&!cache.has(p))provide(provider,null,false);
+    }
+    function customMarker(x,p,on){
+        removeMarker(x,p);
+        if(!on||!alive(x.customReticle))return;
+        const provider=providerBelow(p?.$node);
+        if(!provider)return;
+        const prefab=x.customReticle;
+        if(prefab.$node===p.$node||prefab.$node===x.$node)
+            throw S.exception('A reticle cannot clone its owner.','System.InvalidOperationException');
+        // One prefab instance per interactor. Both hands may point at the
+        // same target and each must release its own event subscriptions.
+        const obj=S.duplicate(prefab.$node,[],null,prefab);
+        if(!obj)return;
+        (x.markers??=new Map()).set(p,{obj,provider});
+        provide(provider,obj,true);
+        const handler=script(obj.$node,customView,'OnReticleAttached');
+        if(handler)S.run(S.serviceMethod(customView,handler,'OnReticleAttached'),[handler,x,provider]);
+    }
+    function forgetMarkers(x){
+        if(x.markers)for(const p of Array.from(x.markers.keys()))removeMarker(x,p);
+    }
+    function prepareMarker(c,obj){
+        if(!alive(obj))return null;
+        if(obj.$node.prefab){
+            if(!c.instances)c.instances=new Map();
+            if(alive(c.instances.get(obj)))return c.instances.get(obj);
+            const source=obj;
+            obj=S.duplicate(obj.$node,[],null,obj);
+            c.instances.set(source,obj);
+        }
+        activeMarker(obj,false);
+        return obj;
+    }
+    function markerProperty(c,key,source){
+        if(c[key]===source)return;
+        if(c.displayed===c[key])useMarker(c,null);
+        c[key]=prepareMarker(c,source);
+    }
+    function markers(c){
+        if(c.hasMarkers)return;
+        c.hasMarkers=true;
+        for(const k of ['reticle','blockedReticle'])c[k]=prepareMarker(c,c[k]);
+        if(c.overrides)for(const k of Object.keys(c.overrides))
+            c.overrides[k]=prepareMarker(c,c.overrides[k]);
+    }
+    function updateMarker(c,key,point,normal){
+        if(key==='idle'||!point){useMarker(c,null);return}
+        const target=c.pointer?.hovered;
+        const blocked=target&&target.selectors.length&&!target.config.multiple&&!target.selectors.includes(c.pointer);
+        const obj=c.preferCustom?c.customInstance:blocked?c.blockedReticle:c.overrides?.[key]||c.reticle;
+        if(!alive(obj)){useMarker(c,null);return}
+        S.move(obj.$node,point);
+        if(normal&&len(normal)>1e-6)S.turn(obj.$node,look(scale(normal,-1),v(0,1,0)));
+        useMarker(c,obj);
+    }
+    function freeMarkers(c){
+        useMarker(c,null);
+        if(c.instances)for(const item of c.instances.values())if(alive(item))S.destroyObject(item);
+        c.instances=null;
+    }
     function show(c,on){
         c.reticleActive=!!on;
         const n=c.instance?.$node;
@@ -412,18 +524,19 @@ function polyXRRig(M,S){
         for(const c of reticles)reticle(c);
         for(const visual of visuals){
             const p=visual.pointer,n=visual.target;
-            if(!n||!n.line||n.dead)continue;
+            if(!n||!n.line||n.dead){useMarker(visual,null);continue}
+            markers(visual);
             const slot=p&&slotFor(p);
             const assisted=p?.assisted?.frame===S.time.frameCount?p.assisted:null;
             const shown=live(visual)&&live(p)&&!p.hideCursor&&!p.blocked&&slot&&slot.Tracked&&!slot.Canceled&&!p.near&&!p.uiNear&&far(p);
-            if(!shown){n.visible=false;continue}
+            if(!shown){n.visible=false;useMarker(visual,null);continue}
             const cfg=visual.config,origin=assisted?.hand.origin||slot.Ray.origin;
             const aim=p.uiTarget?S.ui?.slots[p.config.source]?.hit?.point:p.hovered||p.selected?p.pose.position:null;
             const max=cfg.length||p.config.distance||10;
             const end=aim||add(origin,scale(slot.Ray.direction,cfg.extend?max:Math.min(max,cfg.rest??.3)));
             const diff=sub(end,origin),span=Math.min(max,len(diff)),dir=unit(diff);
             const start=Math.max(0,cfg.start||0),finish=span-Math.max(0,cfg.end||0);
-            if(!p.config.lineType&&finish<=start){n.visible=false;continue}
+            if(!p.config.lineType&&finish<=start){n.visible=false;useMarker(visual,null);continue}
             const line=n.line;
             line.world=true;line.loop=false;line.localZ=false;
             const drawRay=assisted?{origin,direction:slot.Ray.direction}:slot.Ray;
@@ -431,6 +544,8 @@ function polyXRRig(M,S){
             n.visible=line.points.length>1;
             const key=p.uiTarget?(p.pressed?'press':'ui'):p.selected?'select':p.hovered?'hover':'idle';
             line.revision++;
+            const hit=p.uiTarget?S.ui?.slots[p.config.source]?.hit:p.currentHit;
+            updateMarker(visual,key,aim,hit?.normal||scale(dir,-1));
             if(key===visual.key)continue;
             visual.key=key;
             const style=cfg[key],base=n.raw.line;
@@ -441,6 +556,7 @@ function polyXRRig(M,S){
         }
     }
     function deactivate(n,component){
+        if(n.interactorVisual&&(!component||component===n.interactorVisual||component===n.pointer))useMarker(n.interactorVisual,null);
         if(n.reticleVisual&&(!component||component===n.reticleVisual||component===n.pointer))show(n.reticleVisual,false);
         const g=n.interactionGroup;
         if(g&&(!component||component===g))g.active=null;
@@ -449,6 +565,7 @@ function polyXRRig(M,S){
         if(n.modality&&(!component||n.modality===component))n.modality.state=-1;
     }
     function detach(n,component=null){
+        if(n.interactorVisual&&(!component||component===n.interactorVisual))freeMarkers(n.interactorVisual);
         if(n.reticleVisual&&(!component||component===n.reticleVisual))detachReticle(n.reticleVisual);
         if(n.snapVolume&&(!component||component===n.snapVolume))setSnap(n.snapVolume,null);
         for(const c of [n.pointer,n.interactionGroup])if(c&&(!component||component===c)){
@@ -465,6 +582,6 @@ function polyXRRig(M,S){
         if(follow)follow.dispose(n);
         detach(n);
     }
-    return {attach,hydrate,awake,reticleCall,detach,show,follow,manipulation,modalitiesChanged,poses,assist,slotFor,near,far,uiOrder,interact,paths,volumeCall,volumeFor,snapPoint,
+    return {attach,hydrate,awake,reticleCall,detach,show,provide,customMarker,forgetMarkers,markerProperty,markers,follow,manipulation,modalitiesChanged,poses,assist,slotFor,near,far,uiOrder,interact,paths,volumeCall,volumeFor,snapPoint,
         cast:(p,ray,boxes,many=false)=>paths.cast(p,ray,filterVolumes(p,boxes),many),draw,deactivate,dispose};
 }

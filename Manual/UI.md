@@ -204,6 +204,12 @@ Use `SetValueWithoutNotify` to restore a saved selection without running the gam
 
 The [menu replay](../Validation/simulator/choices.json) checks 25 script conditions including a copy of an edited dropdown and a copy of that copy. It selects an option by poke, then combines, selects all and clears flags using both hands. Compare the [Unity test](../Validation/play-mode.json). Test custom row scripts, complex nested layouts and fonts independently. A missing or invalid template can use generic rows in the portable runtime.
 
+## Check the ends of a slider
+
+Grab the edge of the handle and move it slowly. The handle should keep the initial grab offset. Check **Direction**, **Whole Numbers** and **Navigation** before adjusting hit areas. For a Scrollbar, set a large handle size and check that the available travel shrinks. A second button press should leave the original drag alone.
+
+Compare [Faders](../Validation/simulator/faders.json) for handle motion and [Placard](../Validation/simulator/placard.json) for a uGUI scoreboard that changes text, size and layout during play.
+
 ## Read a screen pointer
 
 Move the yellow line or choose **Masked edge**. The inspector runs the exported C# test scene and queries the PolySpecs EventSystem. The result list shows every hit in dispatch order. The dashed rectangle marks a RectMask2D. The striped ribbon extends beyond its visible area.
@@ -261,6 +267,10 @@ public sealed class Signal : MaskableGraphic
 ```
 
 The [installed SDK test](../Validation/simulator/kit-pick.json) compiles both examples directly from this guide. Its probe queries the center of **Signal**, disables the graphic’s Raycast Target, then queries the same point again. Only the first call should return the triangle.
+
+If a mesh generator fills [Graphic.workerMesh](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Graphic.html), treat it as shared scratch space. Clear it before generating, copy the results to the supplied helper and keep any persistent geometry in a mesh you own. Clear the helper even when the new frame is empty. Use `SetMaterialDirty()` when a custom `mainTexture` changes.
+
+The [meter implementation](../Validation/Runtime/Clients/KartMeter.cs) builds a segmented display. Its [comparison](../Validation/simulator/meters.json) checks indices, vertices, color changes and pixels in the target texture. See [reading a camera target](Cameras.md) if the measurement depends on the latest frame.
 
 Check the [VertexHelper operations](https://polyspecs.dev/bindings/unityengine-ui/#type-ui-vertexhelper) before combining streams. In uGUI 2.7, `AddUIVertexStream` replaces each nonempty input independently. To keep your vertices and update only the triangles, pass a null vertex list and the new index list. A nonempty `AddUIVertexTriangleStream` replaces both lists. Keep the result under 65,000 vertices. A clipped triangle can produce more vertices.
 

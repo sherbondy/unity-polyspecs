@@ -1,7 +1,7 @@
 // UI Toolkit events share hit testing with uGUI. Event coordinates remain
 // in each document's top-left pixel space, including when a captured hand
 // crosses a panel boundary or the document is rotated in the room.
-function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
+function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,bounds,change){
     const {v,v2,copy}=M,api='UIElements.';
     const captures=new Map(),held=new Map(),repeat=new Map(),primaryPress=new Map();
     const releasing=new Set();
@@ -10,18 +10,21 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
         held.delete(id);primaryPress.delete(id);
         if(id===trackedOwner)trackedOwner=-1;
     }
-    const names={OnPointerEnter:'PointerEnter',OnPointerExit:'PointerLeave',
-        OnPointerDown:'PointerDown',OnPointerUp:'PointerUp',OnPointerClick:'Click'};
+    const names={OnPointerDown:'PointerDown',OnPointerUp:'PointerUp',OnPointerClick:'Click'};
     // UI Toolkit reserves separate ID ranges for mouse, touch, pen and XR.
     // XR hands occupy the first two tracked pointer slots in Unity 6.
     const pointerId=data=>data.$panelId??(data.pointerId?22+data.pointerId:0);
     const now=()=>Math.floor(S.time.unscaledTime*1000);
     const clickables=e=>e.clickable?[e.clickable,...e.manipulators||[]]:e.manipulators||[];
-    const canFocus=e=>!!e?.focusable&&enabled(e)&&e.tabIndex>=0&&displayed(e);
+    // tabIndex < 0 excludes sequential navigation, not programmatic focus.
+    const canFocus=e=>!!e?.focusable&&enabled(e)&&displayed(e);
     const controller=panel=>panel&&(panel.focus||(panel.focus={$type:api+'FocusController',focusedElement:null}));
     const valueTypes={TextElement:'System.String',Button:'System.String',Label:'System.String',Toggle:'System.Boolean',Slider:'System.Single',SliderInt:'System.Int32',MinMaxSlider:'Vector2',DropdownField:'System.String',EnumField:'System.Enum',
         TextField:'System.String',IntegerField:'System.Int32',UnsignedIntegerField:'System.UInt32',LongField:'System.Int64',
         UnsignedLongField:'System.UInt64',FloatField:'System.Single',DoubleField:'System.Double'};
+    const navigation=S.doc.panelNavigation||S.doc.moduleInput?
+        polyPanelNavigation(M,S,bounds,canFocus,focus,change,pooled,send):null;
+    const synthetic=S.doc.panelPointers?polyPanelPointers(M,S,held,captures,findAt,emit,deliver,capture,focus,canFocus,activate,transition):null;
     function pooled(kind,valueType,args){
         const [a,b,c]=args,change=kind==='ChangeEvent`1';
         const event=kind.replace(/Event(?:`1)?$/,'');
@@ -48,6 +51,8 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
             data.character=a?.character??a??0;
             data.keyCode=a?.keyCode??b??0;
             data.modifiers=a?.modifiers??c??0;
+        }else if(synthetic&&(pointer||event==='Wheel'||event.startsWith('Mouse'))){
+            synthetic.pool(data,args);
         }else if(pointer){
             data.pointerId=0;data.pointerType='';data.position=data.localPosition=data.deltaPosition=v();
             data.clickCount=data.pressedButtons=data.deltaTime=data.pressure=0;
@@ -60,10 +65,16 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
         if(event.dispatch)throw S.exception('Cannot redispatch a UI event','System.InvalidOperationException');
         if(!source?.panel)return;
         const panel=source.panel;
+        if(synthetic&&event.$event!=='Click'&&(event.position||event.mousePosition))
+            return synthetic.post(panel,event);
         const target=event.target||controller(panel)?.focusedElement||panel.root;
         if(!target||target.panel!==panel)return;
-        event.target=target;
-        emit(target,event.$event,event,event.bubbles,!event.bubbles&&!event.tricklesDown,event);
+        // BaseField delegates focus to its visual input. The enclosing
+        // field remains the public focus owner while observers of the
+        // navigation event see the element the action actually targeted.
+        const child=event.$event?.startsWith('Navigation')&&target.fieldBody;
+        event.target=child||target;
+        emit(event.target,event.$event,event,event.bubbles,!event.bubbles&&!event.tricklesDown,event);
     }
     function emit(e,event,detail={},bubble=false,direct=false,posted=null,mouse=null){
         const data=posted||{$type:api+event+'Event',target:e,timestamp:now(),...detail};
@@ -88,8 +99,8 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
             if(detail.world&&p.node){
                 const local=S.project(p.node,detail.world,true);
                 data.localPosition=v(local.x+p.bounds.width/2,p.bounds.height/2-local.y,local.z);
-            }else if(detail.position){
-                const pos=coords(p,detail.position,-1);
+            }else if(detail.position||detail.mousePosition){
+                const pos=coords(p,detail.position||detail.mousePosition,-1);
                 data.localPosition=v(pos.x,pos.y);
             }
             if(data.mousePosition&&data.localPosition)data.localMousePosition=v2(data.localPosition.x,data.localPosition.y);
@@ -119,11 +130,17 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
             }
             invoke(e,true);
             if(!data.immediate)invoke(e,false);
+            const owner=e.parent?.fieldBody===e?e.parent:e;
+            if(navigation&&(event==='NavigationMove'||event==='NavigationSubmit')&&owner===e)navigation.target(e,data,event);
             if(event==='NavigationSubmit'&&e.kind==='Button'&&enabled(e)&&!data.immediate&&!data.defaultPrevented){
                 if(e.clickable)invokeClick(e.clickable,data);
                 data.stopped=true;
             }
-            if(bubble)for(let i=1;i<path.length&&!data.stopped;i++)invoke(path[i],false);
+            if(bubble)for(let i=1;i<path.length&&!data.stopped;i++){
+                invoke(path[i],false);
+                if(navigation&&path[i]===owner&&(event==='NavigationMove'||event==='NavigationSubmit'))navigation.target(owner,data,event);
+            }
+            if(event==='NavigationMove'&&navigation)navigation.move(owner,data);
             return data;
         }finally{
             data.currentTarget=null;data.dispatch=false;data.propagationPhase=0;
@@ -158,6 +175,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
                 if(next&&next.panel===panel&&canFocus(next))emit(next,'FocusIn',{relatedTarget:old},true);
                 if(next&&(next.panel!==panel||!canFocus(next)))next=null;
                 c.focusedElement=next;
+                if(navigation)navigation.changed(old,next);
                 if(old)emit(old,'Blur',{relatedTarget:next});
                 if(old?.entry)S.toolkit.fields.finish(old);
                 if(next&&(next.panel!==panel||!canFocus(next))){c.focusedElement=null;continue}
@@ -182,6 +200,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
         }
     }
     function detach(e){
+        if(synthetic)synthetic.detach(e);
         if(e.panel?.focus?.focusedElement===e)focus(e,false);
         for(const [id,owner] of captures)if(owner===e)capture(id,null);
         for(const [id,owner] of held)if(owner===e)forget(id);
@@ -209,6 +228,40 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
             isPrimary:+primary,button:-1,
             pressedButtons:held.has(id)?1:0,pressure:data.$pressure||0,clickCount:0,
             deltaTime:S.time.unscaledDeltaTime||0,direct};
+    }
+    // A hit changes once per pointer, even if several ancestors also
+    // receive uGUI events. Over/out bubble. Enter/leave visit only the
+    // branches below the common ancestor and never bubble.
+    function transition(before,after,from,to){
+        if(before===after)return;
+        const exits=[],entries=[];
+        for(let p=before;p;p=p.parent)exits.push(p);
+        for(let p=after;p;p=p.parent)entries.push(p);
+        while(exits.length&&entries.length&&exits[exits.length-1]===entries[entries.length-1]){
+            exits.pop();entries.pop();
+        }
+        if(before?.panel)paired(before,'PointerOut',from,true);
+        if(after?.panel)paired(after,'PointerOver',to,true);
+        for(const e of exits)if(e.panel)paired(e,'PointerLeave',from,false);
+        for(let i=entries.length-1;i>=0;i--)if(entries[i].panel)paired(entries[i],'PointerEnter',to,false);
+    }
+    function hover(before,after,data){
+        if(!before?.panel)before=null;
+        if(!after?.panel)after=null;
+        if(before===after)return;
+        const source=before&&info(before,data),target=after&&info(after,data);
+        transition(before,after,source,target);
+    }
+    function wheel(e,data,rate){
+        if(!e?.panel||Math.abs(rate)<1e-5)return false;
+        const detail=info(e,data),p=detail.position;
+        // The uGUI EventSystem expresses scroll in module units. Toolkit
+        // uses three units per tick with positive y pointing down.
+        const mousePosition=v2(p.x,p.y),scale=3/rate;
+        const delta=v(data.scrollDelta.x*scale,-data.scrollDelta.y*scale);
+        const result=emit(e,'Wheel',{...detail,mousePosition,localMousePosition:mousePosition,
+            originalMousePosition:mousePosition,mouseDelta:v2(),button:0,delta,ignoreDisabledElements:true},true);
+        return result.stopped||result.defaultPrevented;
     }
     function move(e,data){
         const cap=captures.get(pointerId(data));
@@ -270,9 +323,8 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
         const id=pointerId(data);
         if(event==='PointerUp'||event==='PointerDown')e=captures.get(id)||e;
         if(!e?.panel||!enabled(e))return;
-        const enter=event==='PointerEnter',leave=event==='PointerLeave';
         const detail=info(e,data);
-        if(!enter&&!leave){
+        {
             detail.button=data.button||0;
             // PanelEventHandler receives uGUI's previous count on down.
             // Its activation filters expect the new click, including the first.
@@ -287,7 +339,7 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
             detail.pressedButtons=1;e.clickEvent=null;
         }
         if(event==='PointerUp'||event==='Click')detail.pressedButtons=0;
-        const result=paired(e,event,detail,!enter&&!leave);
+        const result=paired(e,event,detail,true);
         if(event==='Click'){
             e.clickEvent=result;
             if(result.defaultPrevented)data.$preventClick=true;
@@ -377,13 +429,13 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
         try{return deliver(e,name,detail,bubble)}
         finally{releasing.delete(id)}
     }
-    function deliver(e,name,detail,bubble){
-        if(!detail.isPrimary||name==='Click')return emit(e,name,detail,bubble);
+    function deliver(e,name,detail,bubble,posted=null){
+        if(!detail.isPrimary||name==='Click')return emit(e,name,detail,bubble,false,posted);
         const event=name==='PointerCancel'?'MouseUp':name.replace(/^Pointer/,'Mouse');
         const p=detail.position,d=detail.deltaPosition,mousePosition=v2(p.x,p.y);
         const mouse={...detail,$event:event,$type:api+event+'Event',button:Math.max(0,detail.button),
             mousePosition,originalMousePosition:mousePosition,localMousePosition:mousePosition,mouseDelta:v2(d.x,d.y)};
-        return emit(e,name,detail,bubble,false,null,mouse);
+        return emit(e,name,detail,bubble,false,posted,mouse);
     }
     function setButton(e,item){
         if(e.clickable===item)return;
@@ -414,7 +466,13 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
             return x.focusedElement;
         }
         if(kind==='Focusable'||kind==='VisualElement'){
-            if(name==='Focus'||name==='Blur')return focus(x,name==='Focus');
+            if(name==='Focus'){
+                let e=x;
+                if(kind==='VisualElement')while(e&&!canFocus(e))e=e.parent;
+                if(e)return focus(e,true);
+                return;
+            }
+            if(name==='Blur')return focus(x,false);
             if(k==='focusController')return controller(x.panel)||null;
             if(k==='canGrabFocus')return +canFocus(x);
             if(name.startsWith('get_'))return k==='tabIndex'?x.tabIndex:+!!x[k];
@@ -434,6 +492,16 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
             x[event]=S.combine(x[event],a,name.startsWith('remove_'));return;
         }
         if(name.startsWith('get_')){
+            if(k==='imguiEvent')return x.imguiEvent??null;
+            if(k==='tilt'||k==='radius'||k==='radiusVariance')return x[k]?copy(x[k]):v2();
+            if(k==='altitudeAngle'||k==='azimuthAngle'){
+                const a=x.tilt?.x||0,b=x.tilt?.y||0;
+                if(k==='altitudeAngle')return Math.PI/2-Math.acos(Math.cos(a)*Math.cos(b));
+                if(a===0)return 0;
+                const angle=Math.atan2(Math.cos(a)*Math.sin(b),Math.cos(b)*Math.sin(a));
+                return angle<0?angle+2*Math.PI:angle;
+            }
+            if(k==='tangentialPressure'||k==='twist'||k==='penStatus')return x[k]??0;
             if(k==='modifiers')return modifiers(x);
             if(k==='shiftKey')return +(!!(modifiers(x)&1));
             if(k==='ctrlKey')return +(!!(modifiers(x)&2));
@@ -449,5 +517,5 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed){
             x.stopped=true;if(name==='StopImmediatePropagation')x.immediate=true;
         }
     }
-    return {controller,call,emit,send,pooled,detach,activate,move,pointer,capture:id=>captures.get(id),cancel,end,focus,tick,clickable,getTarget,setTarget,setButton};
+    return {navigation,controller,call,emit,send,pooled,detach,activate,hover,wheel,move,pointer,capture:id=>captures.get(id),cancel,end,focus,tick,clickable,getTarget,setTarget,setButton};
 }

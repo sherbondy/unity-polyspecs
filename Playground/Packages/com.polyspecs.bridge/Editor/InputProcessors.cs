@@ -41,19 +41,19 @@ namespace PolySpecs.Editor
             // Processors can be registered or replaced by player code. Look
             // them up in the running registry when the expression is used.
             string kind="invalid",registration=null;
-            if(typeof(InputProcessor).IsAssignableFrom(source)){
+            if(ResolveContract(source,typeof(InputProcessor))!=null){
                 kind="processor";
                 UsesInputProcessors=true;
                 InputProcessorType(source);
-            }else if(typeof(IInputInteraction).IsAssignableFrom(source)){
+            }else if(ResolveContract(source,typeof(IInputInteraction))!=null){
                 kind="interaction";
                 foreach(var name in InputSystem.ListInteractions())
-                    if(InputSystem.TryGetInteraction(name)==source){registration=name;break;}
-            }else if(typeof(InputBindingComposite).IsAssignableFrom(source)){
+                    if(InputSystem.TryGetInteraction(name)==EditorType(source)){registration=name;break;}
+            }else if(ResolveContract(source,typeof(InputBindingComposite))!=null){
                 kind="composite";
                 foreach(var name in new[]{"1DAxis","2DVector","3DVector","ButtonWithOneModifier",
                     "ButtonWithTwoModifiers","OneModifier","TwoModifiers"})
-                    if(InputSystem.TryGetBindingComposite(name)==source){registration=name;break;}
+                    if(InputSystem.TryGetBindingComposite(name)==EditorType(source)){registration=name;break;}
             }
             if(kind=="interaction"&&scripts.Contains(source.Assembly)){
                 InputInteractionType(source);
@@ -87,8 +87,9 @@ namespace PolySpecs.Editor
                         spec.Add(values);
                     }
                     if(parts!=null&&field.FieldType==typeof(int)){
-                        var part=field.GetCustomAttribute<UnityEngine.InputSystem.Layouts.InputControlAttribute>();
-                        parts[name]=new JArray(field.Name,field.IsPublic?part?.layout:null);
+                        var part=field.CustomAttributes.FirstOrDefault(a=>EditorType(a.AttributeType)==typeof(UnityEngine.InputSystem.Layouts.InputControlAttribute));
+                        var layout=part?.NamedArguments.FirstOrDefault(a=>a.MemberName=="layout").TypedValue.Value as string;
+                        parts[name]=new JArray(field.Name,field.IsPublic?layout:null);
                         if(part!=null)continue;
                     }
                     fields[name]=spec;
@@ -101,17 +102,18 @@ namespace PolySpecs.Editor
         // decided at runtime by the game's initialization code.
         void InputProcessorType(Type type)
         {
-            if(!typeof(InputProcessor).IsAssignableFrom(type)||type.ContainsGenericParameters||
+            if(ResolveContract(type,typeof(InputProcessor))==null||type.ContainsGenericParameters||
                 type.IsAbstract||!scripts.Contains(type.Assembly))return;
             type=PlayerType(type);
             var key=TypeKey(type);
             if(types["$processors"]?[key]!=null)return;
             Type current=type;
-            while(current!=null&&(!current.IsGenericType||current.GetGenericTypeDefinition()!=typeof(InputProcessor<>)))
+            while(current!=null&&(!current.IsGenericType||EditorType(current.GetGenericTypeDefinition())!=typeof(InputProcessor<>)))
                 current=current.BaseType;
             if(current==null)return;
             Type value=current.GetGenericArguments()[0];
-            var process=type.GetMethod("Process",BindingFlags.Public|BindingFlags.Instance,null,new[]{value,typeof(InputControl)},null);
+            var control=current.Assembly.GetType(typeof(InputControl).FullName,true);
+            var process=type.GetMethod("Process",BindingFlags.Public|BindingFlags.Instance,null,new[]{value,control},null);
             var ctor=type.GetConstructor(Type.EmptyTypes);
             if(ctor==null||process==null||process.IsAbstract||!scripts.Contains(process.DeclaringType.Assembly))
                 throw new NotSupportedException(type.Name+" must have a public parameterless constructor and a compiled Process implementation.");

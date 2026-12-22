@@ -76,3 +76,69 @@ test('Overlay scroll rails preserve the viewport and use their authored inset',(
     assert.equal(bars[1].high,150);
     assert.equal(bars[0].node?.on??false,false);
 });
+
+// Button has its own caption. Changes through the explicit interface
+// update TextElement's buffer and report the virtual getter as the old value.
+for(const control of ['TextElement','Label','Button']){
+    test(control+' forwards silent, ordinary and polymorphic changes to the displayed string',()=>{
+        const table=[],changes=[];
+        const {s,panel,tick}=view({rect:[0,0,360,240],children:[
+            {type:api+control,rect:[6,12,90,42],auto:0,text:'Start'},
+            {name:'Nearby',rect:[103,12,112,42]}
+        ]},{},{},table);
+        const [label,other]=panel.children;
+        const call=(type,method,...args)=>s.call(api+type,method,label,args,'System.String');
+        const field=(method,...args)=>call('INotifyValueChanged`1',method,...args);
+        const handler={id:table.push((_,[e])=>{
+            changes.push([e.previousValue,e.newValue,field('get_value')]);
+        })-1,args:1};
+        s.call(api+'INotifyValueChangedExtensions','RegisterValueChangedCallback',null,[label,handler],'System.String');
+        tick(); // Finish listener registration before the first change.
+        const epoch=panel.panel.epoch,otherLayout=other.local;
+        assert.equal(field('get_value'),'Start');
+        field('SetValueWithoutNotify','Ready');
+        tick();
+        assert.equal(call(control,'get_text'),control==='Button'?'Start':'Ready');
+        assert.equal(label.node.label.text,'Ready');
+        assert.deepEqual(changes,[]);
+        field('set_value','Go');
+        call(control,'set_text','Go');
+        call(control,'set_text','Stop');
+        call('TextElement','set_text','Win');
+        tick();
+        assert.equal(label.node.label.text,'Win');
+        assert.deepEqual(changes,control==='Button'?
+            [['Start','Go','Go'],['Stop','Stop','Stop'],['Win','Win','Win']]:
+            [['Ready','Go','Go'],['Go','Stop','Stop'],['Stop','Win','Win']]);
+        assert.equal(panel.panel.epoch,epoch);
+        assert.equal(other.local,otherLayout);
+    });
+}
+
+test('Enable requests keep focus and geometry until the effective state changes',()=>{
+    const {s,panel,tick}=view({rect:[0,0,360,240],children:[
+        {type:api+'Button',rect:[4,8,80,42]}
+    ]});
+    const button=panel.children[0];
+    const enabled=(x,flag)=>s.call(api+'VisualElement','SetEnabled',x,[flag]);
+    const state=()=>s.call(api+'VisualElement','get_enabledInHierarchy',button,[]);
+    const current=()=>panel.panel.focus?.focusedElement;
+    s.call(api+'Focusable','Focus',button,[]);tick();
+    assert.equal(current(),button);
+    const first=panel.panel.epoch;
+    enabled(button,1);tick();
+    assert.equal(current(),button);
+    assert.equal(first,panel.panel.epoch);
+    enabled(panel,0);tick();
+    assert.equal(state(),0);
+    assert.notEqual(current(),button);
+    const second=panel.panel.epoch;
+    enabled(panel,0);tick();
+    assert.equal(second,panel.panel.epoch);
+    enabled(button,0);enabled(panel,1);tick();
+    assert.equal(state(),0);
+    enabled(button,1);tick();
+    assert.equal(state(),1);
+    s.call(api+'VisualElement','ReleaseResources',button,[]);
+    assert.throws(()=>enabled(button,1),/released/i);
+});

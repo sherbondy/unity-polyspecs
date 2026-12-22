@@ -42,19 +42,20 @@ function polyInputEvents(M,S,h){
         const root=/^<([^>]+)>(?:\{[^}]+\})?\//.exec(path);
         if(!root)return false;
         const family=root[1].toLowerCase();
-        return added.some(d=>d.device===family||family==='pointer'&&isPointer(d));
+        return added.some(d=>d.device===family||d.layout.toLowerCase()===family||family==='pointer'&&isPointer(d));
     }
     const isPointer=d=>d.device==='pen'||d.device==='touchscreen'||d.device==='mouse';
     function makeCurrent(d){
         h.library?.hook(d,'MakeCurrent');
         latest.set(d.layout,d);
+        if(d.family)latest.set(d.family,d);
         if(isPointer(d))latest.set('Pointer',d);
     }
     const current=layout=>{
         const last=latest.get(layout);
         if(present(last))return last;
         if(layout==='Pointer')return devices().filter(isPointer).pop()||null;
-        return devices().filter(d=>d.layout===layout).pop()||null;
+        return devices().filter(d=>d.layout===layout||d.family===layout).pop()||null;
     };
     let processing=false,sequence=0,stepCount=0,updateType=0,dispatchTime=null,suppressedDevice=null;
     function listen(key,callback,on){
@@ -68,7 +69,9 @@ function polyInputEvents(M,S,h){
     function create(layout,name,description,previous){
         if(!layout)fail('Missing input device layout','ArgumentNullException');
         const labelType=String(layout).replace(/^(?:InputSystem\.(?:XR\.)?|XR\.Hands\.)/,'').toLowerCase();
-        const kind=families.find(k=>k.toLowerCase()===labelType)||h.library?.device(layout);
+        const kind=families.find(k=>k.toLowerCase()===labelType)||h.library?.device(layout)||
+            Object.keys(S.doc.inputPaths||{}).find(k=>k.toLowerCase()===labelType&&S.doc.inputPaths[k]?.[0]?.[12]);
+        const family=kind&&!families.includes(kind)?families.find(k=>h.layouts?.basedOn(kind,k)):null;
         const root=kind&&(h.library?.source(kind)||S.doc.inputPaths?.[kind])?.[0];
         if(tracked.includes(kind)&&!root?.[12])fail('Missing exported XR layout '+layout,'NotSupportedException');
         if(!kind)fail('Cannot create a device for '+layout,'NotSupportedException');
@@ -82,9 +85,11 @@ function polyInputEvents(M,S,h){
         const slot='local-'+id+(previous?'-v'+(++revision):'');
         // Unity can construct internal FastKeyboard/FastMouse layouts.
         // The same public class must work for both live and replay devices.
-        const type=tracked.includes(kind)||!families.includes(kind)?root[7]:'InputSystem.'+kind;
-        const d={$type:type,$device:true,$local:true,deviceId:id,path:'<'+slot+'>',
-            side:0,layout:kind,device:kind.toLowerCase(),name:label,description};
+        const type=tracked.includes(kind)||!families.includes(kind)&&!family?root[7]:'InputSystem.'+(family||kind);
+        // Preserve a custom device's own CLR type and lifecycle hooks.
+        const owned=family&&root[7]&&root[7]!=='InputSystem.Fast'+family;
+        const d={$type:owned?root[7]:type,$device:true,$local:true,deviceId:id,path:'<'+slot+'>',
+            side:0,layout:kind,family,device:(family||kind).toLowerCase(),name:label,description};
         byName.set(slot,d);
         try{
             h.library?.hook(d,'ctor');
@@ -132,8 +137,9 @@ function polyInputEvents(M,S,h){
             added.splice(added.indexOf(d),1);
         }else removed.add(d);
         if(latest.get(d.layout)===d)latest.delete(d.layout);
+        if(d.family&&latest.get(d.family)===d)latest.delete(d.family);
         if(latest.get('Pointer')===d)latest.delete('Pointer');
-        forget(d);hardwareSamples.delete(d);d.state=null;
+        forget(d);background.delete(d);hardwareSamples.delete(d);d.state=null;
         h.dirty(d);
         h.library?.hook(d,'OnRemoved');
         h.notify(d,1);
@@ -145,20 +151,48 @@ function polyInputEvents(M,S,h){
         if(!present(d))fail('Device has not been added','InvalidOperationException');
         return d;
     }
+    const resetting=new Set(),background=new Set();
     function reset(d,hard){
         checked(d);
-        if(d.device==='touchscreen'){cancelContacts(d);h.notify(d,hard?9:8);return}
-        const buffer=new Uint8Array(state.describe(d).stateSizeInBytes);
-        h.library?.init(d,buffer,state.store,hard?null:d.state);
-        if(!hard&&(d.device==='mouse'||d.device==='pen')&&d.state)buffer.set(d.state.subarray(0,8));
-        d.state=buffer;d.processedSticks=0;
-        h.dirty(d);h.step();h.notify(d,hard?9:8);
+        if(resetting.has(d))return;
+        resetting.add(d);
+        try{
+            // Unity reports a hard reset even for ResetDevice(d) if the
+            // device has no preserved controls. Notify before replacing
+            // bytes so a reset can't complete a tap or a release binding.
+            const ranges=hard?[]:paths.retained(d);
+            if(!hard&&(d.device==='mouse'||d.device==='pen')&&!ranges.length)ranges.push([0,0,64]);
+            h.resetting(d);
+            h.notify(d,!hard&&(ranges.length||d.device==='touchscreen')?8:9);
+            if(!present(d))return;
+            if(d.device==='touchscreen'){cancelContacts(d);return}
+            const buffer=state.defaults(d).slice();
+            if(d.state)for(const [start,shift,bits] of ranges){
+                const lo=start*8+shift;
+                for(let j=lo;j<lo+bits&&j<buffer.length*8;j++){
+                    const i=j>>>3,mask=1<<(j&7);
+                    buffer[i]=buffer[i]&~mask|d.state[i]&mask;
+                }
+            }
+            // State monitors observe this synthetic state change, but
+            // it is not a queued event and does not take device focus.
+            const e=state.statePacket(state.describe(d).stateFormat,buffer);
+            apply(d,{...e,time:now(),deviceId:d.deviceId,id:0,valid:true,handled:false},undefined,false);
+        }finally{resetting.delete(d)}
     }
     function enable(d,enabled,keep=false){
         checked(d);
-        if(!d.disabled===enabled)return;
-        if(!enabled)reset(d,false);
-        d.disabled=!enabled;d.keepEvents=!enabled&&keep;h.notify(d,enabled?4:5);
+        if(!enabled)background.delete(d);
+        if(!d.disabled===enabled){
+            if(!enabled)d.keepEvents=!!keep;
+            return;
+        }
+        // Software devices have no backend to synchronize their state on
+        // re-enable. Restore their defaults and preserve dontReset controls.
+        reset(d,false);
+        if(!present(d))return;
+        d.disabled=!enabled;d.keepEvents=!enabled&&keep;
+        h.dirty(d);h.notify(d,enabled?4:5);
     }
     function read(c){
         if(!c.sourceDevice?.$local&&!families.some(k=>k.toLowerCase()===c.device))return;
@@ -337,14 +371,14 @@ function polyInputEvents(M,S,h){
         dispatchTime=e.time;
         try{
             notify('onEvent',pointer(e),d);
-            if(!present(d))return false;
+            if(!present(d)||e.handled&&e.dropRebindState)return false;
             if(h.users?.waiting()&&state.payload(e)){
                 const ptr=pointer(e);
                 h.users.activity(d,ptr,()=>inEvent(controlsInEvent(ptr,2,d,.0001)));
                 if(!present(d))return false;
             }
             if(e.type===P.code('TEXT')){
-                if(d.layout==='Keyboard'&&e.payload.length===4){
+                if(d.device==='keyboard'&&e.payload.length===4){
                     const ch=new DataView(e.payload.buffer,e.payload.byteOffset).getUint32(0,true);
                     if(ch<=0x10ffff){
                         const message=String.fromCodePoint(ch);
@@ -358,7 +392,7 @@ function polyInputEvents(M,S,h){
                 return false;
             }
             if(e.type===P.code('IMES')){
-                if(d.layout==='Keyboard'){
+                if(d.device==='keyboard'){
                     const message=binary.composition(e);
                     if(d.$local)S.broadcast(d.onIme,[message]);
                     else S.softInput?.receive('OnIMECompositionChanged',message);
@@ -568,6 +602,38 @@ function polyInputEvents(M,S,h){
         }
         return first?null:result;
     }
+    // A rebind is an event listener, not a poll of the winning action.
+    // Expose every eligible control while the original event is valid.
+    // Changes carry the complete and delta byte ranges used by monitors.
+    function rebindWatch(before,after,on){
+        listen('onEvent',before,on);
+        listen('onAfterUpdate',after,on);
+    }
+    function rebindInputs(e,d,noisy){
+        const list=state.payload(e);
+        if(!list)return [];
+        let offset=list.offset;
+        if(list.format!==state.describe(d).stateFormat){
+            offset=contactOffset(d,list);
+            if(offset==null)return [];
+        }
+        const ptr=pointer(e),items=[],seen=new Set();
+        for(const c of inEvent(controlsInEvent(ptr,4|16|(noisy?8:0),d,0))){
+            if(seen.has(c))continue;
+            seen.add(c);
+            const span=paths.block(c);
+            if(!span||span[0]<offset||span[0]+Math.ceil((span[1]+span[2])/8)>offset+list.bytes.length)continue;
+            const sample=state.sample(c,list.bytes,offset,e.processedSticks);
+            if(!sample)continue;
+            const previous=d.state?state.sample(c,d.state,0,d.processedSticks)?.value:state.neutral(c);
+            const magnitude=v=>typeof v==='number'?Math.abs(v):v?.x==null?-1:Math.hypot(v.x,v.y,v.z||0,v.w||0);
+            const data=paths.rebindInfo(c);
+            if(!data||!noisy&&data.noisy)continue;
+            items.push({...data,ptr,c,prior:magnitude(previous),value:magnitude(sample.value),
+                changed:!state.same(sample.value,previous),neutral:!changed(span,list.bytes,state.defaults(d),offset)});
+        }
+        return items;
+    }
     function controlIter(name,x){
         switch(name){
             case 'get_eventPtr':return x.p;
@@ -652,8 +718,20 @@ function polyInputEvents(M,S,h){
             d.state.fill(0);h.dirty(d);
         }
         // A hand or panel press seen just before tracking stopped must not
-        // fire after resume. Leave programmatic and replay devices intact.
+        // fire after resume. Queued software events remain independent.
         discardHardware();
+        const behavior=h.settings.backgroundBehavior;
+        if(behavior===2)return;
+        for(const d of added.slice()){
+            if(!d.added||d.disabled||!behavior&&h.library?.background(d))continue;
+            enable(d,false);
+            if(d.added&&d.disabled)background.add(d);
+        }
+    }
+    function resume(){
+        for(const d of Array.from(background)){
+            if(background.delete(d)&&d.added&&d.disabled)enable(d,true);
+        }
     }
     function discardHardware(device){
         let kept=0;
@@ -814,7 +892,190 @@ function polyInputEvents(M,S,h){
         }
         return true;
     }
+
+    // State pointers address device-relative bytes. Unity can hand a
+    // control a delta whose first byte is in the middle of its device. Keep
+    // the logical origin while restricting all access to the actual packet.
+    const memory=S.pointers;
+    const requirePtr=p=>{
+        if(!p)fail('Null input state pointer','ArgumentNullException');
+        return memory.convert(p);
+    };
+    function controlSpan(c){
+        if(!c)fail('Missing control','ArgumentNullException');
+        const block=paths.block(c);
+        if(!block)fail('No state block for '+c.path,'NotSupportedException');
+        const [byte,bit,bits,format]=block,start=byte+(bit>>>3),shift=bit&7;
+        return {start,shift,bits,format,length:Math.ceil((shift+bits)/8)};
+    }
+    function eventAddress(c,p){
+        const e=p?.event;
+        if(!c||!e?.valid)fail('Expected a control and valid input event','ArgumentNullException');
+        const ref=state.payload(e);
+        if(!ref)fail('Expected a state event or delta state event');
+        if(!state.accepts(c,ref))return 0;
+        const span=controlSpan(c);
+        if(span.start<ref.offset||span.start+span.length>ref.offset+ref.bytes.length)return 0;
+        const addr=memory.borrow(ref.bytes,e,()=>{
+            if(!e.valid)fail('Input event has expired','ObjectDisposedException');
+        });
+        return memory.add(addr,-ref.offset);
+    }
+    function sliceAt(span,addr){
+        const {start,length}=span;
+        if(addr instanceof Uint8Array)return addr.subarray(start,start+length);
+        return memory.bytes(memory.add(requirePtr(addr),start),length);
+    }
+    function readState(c,addr,raw=false){
+        const span=controlSpan(c);
+        const values=state.sample(c,sliceAt(span,addr),span.start);
+        if(!values)fail('Cannot read '+span.format+' on '+c.path,'NotSupportedException');
+        return raw?values.raw:values.value;
+    }
+    function writeState(c,value,addr){
+        const span=controlSpan(c);
+        const point=memory.add(requirePtr(addr),span.start);
+        // Read-modify-write so changing one button never drops its neighbors.
+        const bytes=memory.bytes(point,span.length);
+        state.writeControl(c,value,bytes,span.start);
+        memory.transfer(point,bytes,true);
+    }
+    function equalBytes(a,b){return a.length===b.length&&a.every((v,i)=>v===b[i])}
+    function compareState(c,first,second,mask,ignoreNoise){
+        const span=controlSpan(c),{shift,bits,start}=span;
+        const a=sliceAt(span,first),b=sliceAt(span,second),filters=mask&&sliceAt(span,mask);
+        function same(offset,count){
+            for(let pos=offset;pos<offset+count;){
+                const index=pos>>>3,n=Math.min(8-(pos&7),count+offset-pos);
+                let test=((1<<n)-1)<<(pos&7);
+                if(filters)test&=bits===1?~filters[index]:filters[index];
+                if((a[index]^b[index])&test)return false;
+                pos+=n;
+            }
+            return true;
+        }
+        if(ignoreNoise){
+            const low=start*8+shift,high=low+bits;
+            for(const {row} of paths.leaves(paths.owner(c))){
+                const block=row[12];
+                if(!block||row[9]&1)continue;
+                const pos=block[0]*8+block[1],lo=Math.max(pos,low),hi=Math.min(pos+block[2],high);
+                if(lo<hi&&!same(lo-start*8,hi-lo))return false;
+            }
+            return true;
+        }
+        return same(shift,bits);
+    }
+    // These buffers contain the CLR value, not the packed device bits.
+    // In particular one button bit is a four-byte float in a value buffer.
+    function valueFormat(c){
+        const type=paths.call('InputSystem.InputControl','get_valueType',c,[]);
+        switch(type){
+            case 'System.Single':return ['FLT ',4];
+            case 'System.Double':return ['DBL ',8];
+            case 'System.Int32':case 'InputSystem.TouchPhase':return ['INT ',4];
+            case 'System.UInt32':return ['UINT',4];
+            case 'Vector2':return ['VEC2',8];
+            case 'Vector3':return ['VEC3',12];
+            case 'Quaternion':return ['QUAT',16];
+            case 'InputSystem.LowLevel.TouchState':return ['TOUC',56];
+            default:fail('Unknown buffer layout '+type,'NotSupportedException');
+        }
+    }
+    function encodeValue(c,value){
+        const [format,size]=valueFormat(c),bytes=new Uint8Array(size);
+        state.store([0,0,size*8,format],value,bytes,0);
+        return bytes;
+    }
+    function valueBuffer(c,ptr,capacity,save){
+        const [format,size]=valueFormat(c);
+        ptr=requirePtr(ptr);
+        if(!Number.isInteger(capacity)||capacity<size)fail('Input value needs '+size+' bytes');
+        if(save!==undefined){memory.transfer(ptr,encodeValue(c,save),true);return}
+        const bytes=memory.bytes(ptr,size),view=new DataView(bytes.buffer);
+        const f=index=>view.getFloat32(index,true);
+        switch(format){
+            case 'FLT ':return f(0);
+            case 'DBL ':return view.getFloat64(0,true);
+            case 'INT ':return view.getInt32(0,true);
+            case 'UINT':return view.getUint32(0,true);
+            case 'VEC2':return {x:f(0),y:f(4)};
+            case 'VEC3':return M.v(f(0),f(4),f(8));
+            case 'QUAT':return M.q(f(0),f(4),f(8),f(12));
+            case 'TOUC':return state.takeTouch(view);
+        }
+    }
+    const boxed=(c,v)=>S.boxes.wrap(h.kind(c,v),v);
+    const currentBytes=c=>binary.currentBytes(paths.owner(c));
+    function controlMemory(name,c,args){
+        const [a,b,d]=args;
+        switch(name){
+            case 'ReadValueFromState':case 'ReadValueFromStateWithCaching':return readState(c,a);
+            case 'ReadUnprocessedValueFromState':case 'ReadUnprocessedValueFromStateWithCaching':return readState(c,a,true);
+            case 'ReadValueFromStateAsObject':return boxed(c,readState(c,a));
+            case 'ReadValueFromStateIntoBuffer':return valueBuffer(c,b,d,readState(c,a));
+            case 'ReadValueFromBufferAsObject':return boxed(c,valueBuffer(c,a,b));
+            case 'WriteValueFromBufferIntoState':return writeState(c,valueBuffer(c,a,b),d);
+            case 'WriteValueFromObjectIntoState':{
+                if(a==null)fail('Missing input value','ArgumentNullException');
+                const value=a.$box?a.value:a;
+                const type=paths.call('InputSystem.InputControl','get_valueType',c,[]);
+                if(type.startsWith('System.')&&typeof value!=='number'){
+                    if(!Number.isFinite(Number(value)))fail('Incompatible value type','InvalidCastException');
+                    return writeState(c,Number(value),b);
+                }
+                if(type==='Vector2'&&value?.y===undefined||type==='Vector3'&&value?.z===undefined||
+                    type==='Quaternion'&&value?.w===undefined)fail('Incompatible control type','InvalidCastException');
+                return writeState(c,value,b);
+            }
+            case 'WriteValueIntoState':return writeState(c,a,b);
+            case 'CompareValue':
+                return +!equalBytes(encodeValue(c,readState(c,a)),encodeValue(c,readState(c,b)));
+            case 'EvaluateMagnitude':
+                if(args.length)return h.magnitude(readState(c,a));
+        }
+        return pass;
+    }
+    function stateAccess(name,args){
+        const [c,a,b,d]=args;
+        switch(name){
+            case 'GetStatePtrFromStateEvent':return eventAddress(c,a);
+            case 'ReadValueIntoBuffer':return valueBuffer(c,a,b,readState(c,currentBytes(c)));
+            case 'HasValueChangeInState':return controlMemory('CompareValue',c,[currentBytes(c),a]);
+            case 'CompareStateIgnoringNoise':return +compareState(c,currentBytes(c),a,null,true);
+            case 'CompareState':return args.length===4?+compareState(c,a,b,d):+compareState(c,currentBytes(c),a,b);
+            case 'CheckStateIsAtDefault':case 'CheckStateIsAtDefaultIgnoringNoise':
+                if(args.length>1)return +compareState(c,state.defaults(paths.owner(c)),a,b,name.endsWith('Noise'));
+                break;
+            case 'WriteValueIntoState':{
+                if(args.length===2)return writeState(c,readState(c,currentBytes(c)),a);
+                if(!b?.$ref)return writeState(c,a,b);
+                const source=S.get(b),packet=binary.queueState(source,source.$type);
+                const span=controlSpan(c);
+                if(span.start+span.length>state.payload(packet).bytes.length)fail('State is too small');
+                state.toEvent(c,packet,a);
+                S.write(b,binary.unpack(source.$type,{...packet,valid:true}));
+                return;
+            }
+            case 'QueueValueChange':{
+                if(!c)fail('Missing control','ArgumentNullException');
+                const owner=paths.owner(c);
+                const packet=state.statePacket(state.describe(owner).stateFormat,binary.currentBytes(owner));
+                state.toEvent(c,packet,a);
+                submit(owner,packet,b);return;
+            }
+            case 'AccumulateValueInEvent':{
+                if(!c||!b?.event?.valid)fail('Expected control and event','ArgumentNullException');
+                const v=state.fromEvent(c,b.event,true);
+                if(v!==undefined)state.toEvent(c,b.event,readState(c,a,true)+v);
+                return;
+            }
+        }
+        return pass;
+    }
     function extension(name,args){
+        const result=stateAccess(name,args);
+        if(result!==pass)return result;
         const [a,b,c]=args;
         if(name==='CheckStateIsAtDefault'||name==='CheckStateIsAtDefaultIgnoringNoise')return +atDefault(a,name.endsWith('Noise'));
         if(name==='ReadDefaultValueAsObject'){
@@ -911,6 +1172,10 @@ function polyInputEvents(M,S,h){
     }
     function call(type,name,x,args,generic,target,param){
         const [a,b]=args;
+        if(x&&(type==='InputSystem.InputControl'||type==='InputSystem.InputControl`1'||type.startsWith('InputSystem.Controls.'))){
+            const value=controlMemory(name,x,args);
+            if(value!==pass)return value;
+        }
         if(type===trace||type.startsWith(trace+'+'))return traces.call(type,name,x,args,param);
         if(type===ns+'InputEventPtr'){
             if(x?.event&&!x.event.payload)return pass;
@@ -938,7 +1203,7 @@ function polyInputEvents(M,S,h){
         }
         if(type==='InputSystem.InputSystem')return system(name,args,generic);
         if(name==='ReadDefaultValue'&&x)return defaultValue(x);
-        if(type==='InputSystem.InputControlExtensions')return extension(name,args);
+        if(type==='InputSystem.InputControlExtensions')return name==='CopyState'?binary.copyState(args,generic):extension(name,args);
         if(type==='InputSystem.InputDevice'){
             if(name==='get_enabled')return +(!x.disabled&&present(x));
             if(name==='get_lastUpdateTime')return x.lastInputTime||0;
@@ -956,6 +1221,13 @@ function polyInputEvents(M,S,h){
             if(label==='Joystick'&&name==='get_all')return devices().filter(d=>d.layout==='Joystick');
             if(name.startsWith('get_')&&sensor(label).split(' ').includes(name.slice(4)))
                 return paths.call('InputSystem.InputControl','TryGetChildControl',x,[name.slice(4)]);
+        }
+        if(type==='InputSystem.Mouse'&&name==='WarpCursorPosition'){
+            // SPECS has no operating system cursor. Queue just the software
+            // position, preserving button, click, wheel and pointer state.
+            if(!Number.isFinite(a?.x)||!Number.isFinite(a?.y))fail('Expected a finite cursor position');
+            const d=checked(x);
+            return submit(d,state.part(h.control(d.path+'/position'),a));
         }
         if(name==='get_current'&&type==='InputSystem.Pointer')return current('Pointer');
         if(name==='get_current'&&families.includes(type.slice(12)))return current(type.slice(12));
@@ -977,5 +1249,5 @@ function polyInputEvents(M,S,h){
         return pass;
     }
     const suppressed=c=>!!suppressedDevice&&!!c&&(c.sourceDevice||paths.owner(c))===suppressedDevice;
-    return {sensor,create,recreate,remove,capture,suspend,get deferred(){return deferred()},suppressed,get processing(){return processing},get updateCount(){return stepCount},get dispatchTime(){return dispatchTime},call,pass,zero:type=>state.zero(type)||binary.zero(type)||h.library?.zero(type),iter,dispose,disposable,named,multiple,devices,read,update};
+    return {sensor,create,recreate,remove,rebindWatch,rebindInputs,capture,suspend,resume,get deferred(){return deferred()},suppressed,get processing(){return processing},get updateCount(){return stepCount},get dispatchTime(){return dispatchTime},call,pass,zero:type=>state.zero(type)||binary.zero(type)||h.library?.zero(type),iter,dispose,disposable,named,multiple,devices,read,update};
 }

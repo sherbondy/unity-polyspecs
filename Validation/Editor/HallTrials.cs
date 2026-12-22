@@ -17,12 +17,17 @@ var path=previous.path;
 const string assets="Assets/HallTests";
 var root=Path.GetFullPath("Builds/Hall-"+Guid.NewGuid().ToString("N"));
 if(Directory.Exists(root)||Directory.Exists(assets))throw new InvalidOperationException("Choose a fresh output.");
+var requested=new[]{
+    "daylight","folio","inversion","luma","occlusion","piers","plates",
+    "reframe","signal","soundstage","stash","swatch","theatre"
+};
 var clients=typeof(HallTrial).Assembly.GetTypes()
     .Where(t=>!t.IsAbstract&&typeof(HallTrial).IsAssignableFrom(t)&&t.Name.EndsWith("Trial",StringComparison.Ordinal))
+    .Where(t=>requested.Contains(t.Name.Substring(0,t.Name.Length-5).ToLowerInvariant()))
     .OrderBy(t=>t.Name,StringComparer.Ordinal).ToArray();
 var labels=clients.Select(t=>t.Name.Substring(0,t.Name.Length-5).ToLowerInvariant()).ToArray();
-if(labels.Length==0||labels.Distinct().Count()!=labels.Length||labels.Any(k=>!System.Text.RegularExpressions.Regex.IsMatch(k,"^[a-z][a-z0-9]+$")))
-    throw new InvalidOperationException("Check client names.");
+if(!labels.OrderBy(s=>s,StringComparer.Ordinal).SequenceEqual(requested))
+    throw new InvalidOperationException("Incomplete trial set.");
 Directory.CreateDirectory(root);
 if(String.IsNullOrEmpty(AssetDatabase.CreateFolder("Assets","HallTests")))
     throw new InvalidOperationException("Cannot create generated assets.");

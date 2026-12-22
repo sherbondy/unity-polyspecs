@@ -62,7 +62,7 @@ function polyTouches(M,S,settings,screen,control,parent=null){
             if(events.length>=246)return false;
         }else links.delete(source);
         p.x=x;p.y=y;p.pressure=pressure;
-        events.push({id:p.id,source,phase,x,y,pressure,lost});
+        events.push({id:p.id,source,phase,x,y,pressure,lost,panel:true});
         inUse=true;
         return true;
     }
@@ -104,6 +104,9 @@ function polyTouches(M,S,settings,screen,control,parent=null){
         if(began){
             c.startTime=now;c.startPosition=point;c.down=current();c.index=i;
             c.delta=zero;c.source=e.source;c.touchId=e.id;
+            // Only host samples routed into the compatibility pointer are
+            // aliases. Device packets have their own independent lifetime.
+            c.panel=!!e.panel;c.mirrored=c.panel&&e.source===S.input.source;
             if(!live(main)){primary=e.id;orphan=false}
         }else{
             const supplied=x?.delta&&(x.delta.x||x.delta.y);
@@ -219,13 +222,13 @@ function polyTouches(M,S,settings,screen,control,parent=null){
         inUse=true;
         return write({id:x.touchId,phase:x.phaseId,source:source?.source??(parent?undefined:0),
             x:x.position.x/S.screen.width,y:x.position.y/height(),pressure:x.pressure,lost:source?.lost,
-            contact:x,time,step});
+            contact:x,time,step,panel:source?.panel});
     }
     // InputState.Change and a full device state write do not allocate
     // contacts. They replace the indicated state block as supplied.
     function replace(i,x,time){
         const c=all[i+1],held=live(c);
-        Object.assign(c,{touchId:x.touchId,position:x.position,delta:x.delta,pressure:x.pressure,radius:x.radius,
+        Object.assign(c,{panel:false,mirrored:false,touchId:x.touchId,position:x.position,delta:x.delta,pressure:x.pressure,radius:x.radius,
             phase:x.phaseId,tapCount:x.tapCount,displayIndex:x.displayIndex,flags:x.flags,
             startPosition:x.startPosition,startTime:x.startTime,time,index:i,updateStepCount:x.updateStepCount,
             pulsing:!!(x.flags&16),isTap:!!(x.flags&16)});
@@ -393,7 +396,10 @@ function polyTouches(M,S,settings,screen,control,parent=null){
             Viewport:v2(c.position.x/S.screen.width,c.position.y/height()),Up:c.up===current()}));
     }
     const api={extra,join,leave,fingers,screen,clearHistory,begin,drain,ingest,replace,finish,get active(){return active},
-        tick,input,sample,end,read,call,stamp,suspend,gestureSlots,source:name=>raw(name).source,get revision(){return revision},get simulateMouse(){return asMouse}};
+        tick,input,sample,end,read,call,stamp,suspend,gestureSlots,source:name=>raw(name).source,promoted:name=>{
+            const t=raw(name);
+            return t.panel&&!t.mirrored&&live(t)&&t.source===S.input.source;
+        },mirrored:name=>!!raw(name).mirrored,get revision(){return revision},get simulateMouse(){return asMouse}};
     join();
     return api;
 }

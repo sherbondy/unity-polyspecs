@@ -179,6 +179,10 @@ namespace PolySpecs.Editor
         void ScriptedParticleModules(string program)
         {
             if(scripts.UsesEmitterSources)data["surfaceEmission"]=true;
+            if(program.Contains("ParticleSystem+TriggerModule")||program.Contains("\"get_trigger\"")||
+                program.Contains("TriggerParticles"))data["particleTriggers"]=true;
+            if(program.Contains("ParticleSystem+SubEmittersModule")||program.Contains("\"get_subEmitters\"")||
+                program.Contains("\"TriggerSubEmitter\""))data["particleLinks"]=true;
             bool trail=program.Contains("ParticleSystem+Trail")||program.Contains("\"get_trails\"")||program.Contains("\"GetTrails\"")||
                 program.Contains("\"SetTrails\"")||program.Contains("SetParticlesAndTrails")||program.Contains("trailMaterial")||
                 program.Contains("VertexStreams")||program.Contains("BakeTrailsMesh")||

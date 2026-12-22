@@ -459,6 +459,14 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.FontCoverageChecks.PortableFaceCanBeKeptForDynamicTextAndSkipsUnsupportedOrAssignedCharacters",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.FontCoverageChecks.PortableFaceCoversMissingLabelsAndPreservesUnrelatedWarnings",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.FontCoverageChecks.ScalarsIncludeBothEscapedAndLiteralLabels",
       "result": "Passed"
     },

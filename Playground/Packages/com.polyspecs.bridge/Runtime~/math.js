@@ -190,6 +190,14 @@ function polyMath(native=null,version=0) {
         const m=f32(Math.sqrt(d));
         return m>0?q(f32(x/m),f32(y/m),f32(z/m),f32(w/m)):q();
     }
+    // The managed API, UI Toolkit and the transform animation helpers
+    // all observe the same single-precision angle in degrees.
+    function toAngleAxis(value){
+        const r=localRotation(value),s=Math.hypot(r.x,r.y,r.z);
+        const angle=f32(2*f32(Math.acos(clamp(r.w,-1,1)))*f32(deg));
+        const axis=s>1e-7?v(f32(r.x/s),f32(r.y/s),f32(r.z/s)):v(1,0,0);
+        return {angle,axis};
+    }
     function transformProduct(a,b){
         const x=f32(f32(f32(mul32(a.y,b.z)-mul32(a.z,b.y))+mul32(a.w,b.x))+mul32(a.x,b.w));
         const y=f32(f32(f32(mul32(a.z,b.x)-mul32(a.x,b.z))+mul32(a.w,b.y))+mul32(a.y,b.w));
@@ -756,5 +764,5 @@ function polyMath(native=null,version=0) {
             default:return Math[name.toLowerCase()](...(Array.isArray(a)?a:args));
         }
     }
-    return {transformBasis,transformColumn,localMatrix,composeMatrix,transformScale,matrixScale,matrixRotation,orthoNormalize,localRotation,transformProduct,transformPoint,rad,deg,axes,round,single,rotationProduct,rotationBetween,rotation,vectorOps,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,rgbToHsv,floatHash,scalar,half,unhalf};
+    return {toAngleAxis,transformBasis,transformColumn,localMatrix,composeMatrix,transformScale,matrixScale,matrixRotation,orthoNormalize,localRotation,transformProduct,transformPoint,rad,deg,axes,round,single,rotationProduct,rotationBetween,rotation,vectorOps,clamp,mix,v,v2,vec,q,color,ar,copy,v3,mul,div,add,sub,scale,dot,len,unit,cross,qnorm,inv,product,rotate,axisAngle,euler,angles,fromTo,look,slerp,quat,vector,tint,rgbToHsv,floatHash,scalar,half,unhalf};
 }

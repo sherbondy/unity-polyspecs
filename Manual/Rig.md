@@ -59,7 +59,17 @@ The filter multiplies weighted scores and puts the highest score first. A negati
 
 On [XR Ray Interactor](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/xr-ray-interactor.html), clear **Hit Closest Only** to let a filter rank several hits. Test once with an ordinary solid collider between them. The ray stops at the obstruction. For curved rays, candidates come from the first segment with a hit. On [Near-Far Interactor](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/near-far-interactor.html), compare the near sorting strategy with and without a filter.
 
-Use one built-in filter per GameObject. A custom filter or custom evaluator needs a separate implementation. Check [PS487](https://polyspecs.dev/diagnostics/#PS487) before export.
+Use one built-in **XR Target Filter** per GameObject. Custom target ranking and custom target evaluators require Unity. [PS487](https://polyspecs.dev/diagnostics/#PS487) identifies these configurations.
+
+## Gate selection with C# filters
+
+To let a locked chest highlight while blocking a grab, leave the hover path open and add an [IXRSelectFilter](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/interaction-filters.html) to the chest’s **Starting Select Filters**. Put a rule on the Interaction Manager instead when it should apply to every candidate. An interactor can add a rule for one hand.
+
+- Check `canProcess` first. A filter that cannot run is skipped. Return false from `Process` to reject a candidate.
+- Test `IsHoverPossible` and `IsSelectPossible` separately. Use `IXRHoverFilter` to gate hover. An `IXRInteractionStrengthFilter` can adjust the intensity that drives the visible affordance.
+- For dynamic rules, update the runtime lists such as `selectFilters`. Keep a reference for removal. [AccessRule.cs](../Validation/Runtime/Clients/AccessRule.cs) and the [filter recording](../Validation/simulator/interlock.json) exercise the manager, interactor and interactable paths.
+
+For tactile feedback, assign **XR Poke Follow Affordance** to a movable surface. Keep the collider on the fixed parent so that a press does not move the hit plane. Check the surface in local space after LateUpdate. Compare the [poke recording](../Validation/simulator/tactile.json), including release under non-uniform scale. The [teleport recording](../Validation/simulator/beacon.json) follows Unity's **Multi Anchor Teleport Reticle** as the selected destination changes. Both comparisons run the original XRI Starter Assets scripts with programmatic inputs.
 
 ## Start with an object in a socket
 

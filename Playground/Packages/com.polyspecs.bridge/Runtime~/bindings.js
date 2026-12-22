@@ -1314,7 +1314,8 @@ function polyBindings(M,S) {
         if(type==='LineRenderer')return S.lines.call(n,name,args);
         if(type==='VFX.VisualEffect')return S.graphs.call(name,x,args);
         if(type==='ParticleSystemRenderer')return S.particleApi.renderer(n,name,args);
-        if(type==='ParticlePhysicsExtensions')return S.particles.contacts.read(name,args);
+        if(type==='ParticlePhysicsExtensions')return name.includes('TriggerParticles')?
+            S.particles.triggers.transfer(name,args):S.particles.contacts.read(name,args);
         if(type==='ParticleCollisionEvent')return copy(x[name.slice(4)]);
         if(type.startsWith('U2D.Animation.Sprite')&&type!=='U2D.Animation.SpriteSkin')return S.libraries.call(type,name,x,args);
         if(type==='U2D.Animation.SpriteSkin'){
@@ -1532,12 +1533,15 @@ function polyBindings(M,S) {
                 return S.ui.raycasters.call(x,name,args);
         }
         if(type==='UI.VertexHelper')return S.graphicMeshes.call(name,x,args);
+        if(type==='UI.Graphic'&&name==='get_workerMesh')return S.graphicMeshes.worker();
         if(type==='UI.Graphic'||type==='UI.MaskableGraphic'){
             if(name==='.ctor'||name==='OnDestroy')return;
             if(name==='OnBeforeTransformParentChanged'||name==='OnTransformParentChanged')
                 return S.canvasUpdates?.parentChanged(x,name==='OnBeforeTransformParentChanged',type==='UI.MaskableGraphic');
             if(name==='SetAllDirty'&&S.canvasUpdates)return S.canvasUpdates.dirtyAll(x);
             if(name==='OnPopulateMesh')return S.graphicMeshes.populate(n,a);
+            if(name==='get_useLegacyMeshGeneration')return +(x.$legacy??(S.doc.ugui<27||!S.doc.ugui));
+            if(name==='set_useLegacyMeshGeneration'){x.$legacy=!!a;return}
             if(name==='get_depth')return S.ui.raycasters.depth(n);
             if(name==='get_color'&&(n.ui?.customGraphic||n.ui?.meshGraphic))return copy(n.ui.ink);
             if(name==='set_color')return graphicColor(x,a);
@@ -1559,6 +1563,13 @@ function polyBindings(M,S) {
         if((type==='UI.Button'||type==='UI.Selectable')&&second===true&&name.startsWith('On')){
             const user=n?.control?.derived,method=user&&doc.types?.[user.$type]?.[name];
             if(Number.isInteger(method))return S.run(method,[user,...args]);
+            // A virtual pointer press on a Selectable must also run the
+            // concrete control's hit test. The latter invokes the base
+            // selection behavior once and handles its own grab offset.
+            const control=n?.control;
+            if((control?.$type==='UI.Slider'||control?.$type==='UI.Scrollbar')&&
+               (name==='OnPointerDown'||name==='OnPointerUp'))
+                return S.ui.call(control.$type,name,x,args);
             // callvirt may name the Selectable declaration even when a
             // concrete InputField receives the pointer or focus message.
             if(n?.control?.$type==='UI.InputField'&&
@@ -2555,8 +2566,10 @@ function polyBindings(M,S) {
             case 'get_layer':return n.layer;
             case 'set_layer':n.layer=a;return;
             case 'CompareTag':return +(n.tag===(a?.$type==='TagHandle'?tagName(a):a));
-            case 'get_isStatic':return +(n.isStatic??!!n.raw.isStatic);
-            case 'set_isStatic':n.isStatic=!!a;return;
+            // Unity 6.7 standalone players expose neither the authored
+            // StaticEditorFlags nor runtime writes to that editor property.
+            case 'get_isStatic':return 0;
+            case 'set_isStatic':return;
             case 'get_transformHandle':return S.hierarchy.handle(n);
             case 'GetComponentIndex':case 'GetComponentAtIndex':case 'GetComponentCount':{
                 const list=S.candidates(n,'Component')||[];
@@ -2789,9 +2802,9 @@ function polyBindings(M,S) {
             return;
         }
         if(name==='ToAngleAxis'){
-            const r=M.qnorm(x),mag=Math.hypot(r.x,r.y,r.z);
-            S.write(a,2*M.deg*Math.acos(clamp(r.w,-1,1)));
-            S.write(b,mag>1e-7?v(r.x/mag,r.y/mag,r.z/mag):v(1,0,0));
+            const pair=M.toAngleAxis(x);
+            S.write(a,pair.angle);
+            S.write(b,pair.axis);
             return;
         }
         const value=M.quat(name,x,args);

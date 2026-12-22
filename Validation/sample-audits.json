@@ -1,7 +1,7 @@
 {
   "unity": "6000.7.1f1",
-  "release": "0.64.0",
-  "bindings": "ebf34ff72ece3720499d2f8eb74d62ad8cc447a66a5db27cbb1bef2847673a2b",
+  "release": "0.65.0",
+  "bindings": "50fd488f0d5328350927a313e1c55cde99ea18b1aeffe7cebff95068dc660046",
   "mode": "Standalone",
   "urp": "17.7.0",
   "scope": "Edit Mode analysis on a clean scene. Counts include repeated diagnostics. An error-free analysis alone cannot verify playability.",
@@ -27,7 +27,7 @@
       "scene": "Gestures",
       "missing": 0,
       "objects": 4224,
-      "methods": 1038,
+      "methods": 1039,
       "errors": 0,
       "warnings": 89,
       "diagnostics": {
@@ -49,8 +49,8 @@
       "sample": "XR Interaction Toolkit 3.7.0",
       "scene": "Starter Assets",
       "missing": 0,
-      "objects": 523,
-      "methods": 1177,
+      "objects": 540,
+      "methods": 1211,
       "errors": 0,
       "warnings": 18,
       "diagnostics": {
@@ -75,8 +75,8 @@
       "sample": "XR Interaction Toolkit 3.7.0",
       "scene": "Hands Interaction Demo",
       "missing": 0,
-      "objects": 926,
-      "methods": 1474,
+      "objects": 933,
+      "methods": 1483,
       "errors": 0,
       "warnings": 31,
       "diagnostics": {
@@ -105,8 +105,8 @@
       "sample": "XR Interaction Toolkit 3.7.0",
       "scene": "World Space UI",
       "missing": 0,
-      "objects": 360,
-      "methods": 1596,
+      "objects": 367,
+      "methods": 1605,
       "errors": 0,
       "warnings": 31,
       "diagnostics": {
@@ -138,8 +138,8 @@
       "sample": "XR Interaction Toolkit 3.7.0",
       "scene": "Spatial Keyboard",
       "missing": 0,
-      "objects": 968,
-      "methods": 1715,
+      "objects": 975,
+      "methods": 1716,
       "errors": 0,
       "warnings": 25,
       "diagnostics": {

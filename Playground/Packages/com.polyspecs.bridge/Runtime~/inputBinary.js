@@ -161,6 +161,35 @@ function polyInputEventData(S,P,state,sys){
         bytes.set(p.bytes.subarray(0,spec.size));
         return spec.codec.read(new DataView(bytes.buffer),0);
     }
+    // Device snapshots use raw, unprocessed state. Read the same bytes
+    // StateEvent.From would allocate, without allocating an event.
+    function currentBytes(d){
+        if(d.state)return d.state;
+        const packet=hardwarePacket(d);
+        if(!packet)invalid('Missing hardware state for '+d.layout);
+        return state.payload(packet).bytes;
+    }
+    function copyState(args,type){
+        const [d,out,capacity]=args;
+        if(!d)fail('Missing device','ArgumentNullException');
+        if(!d.$device)fail('Expected a device');
+        if(!sys.present(d))invalid('Device has not been added');
+        const meta=state.describe(d);
+        if(capacity!==undefined){
+            if(!Number.isInteger(capacity)||capacity<=0)fail('Capacity must be positive');
+            const bytes=currentBytes(d),size=Math.min(capacity,P.align(meta.stateSizeInBytes));
+            // InputStateBlock alignment can include padding after a
+            // device's last control. Never read the next device slot.
+            const copy=new Uint8Array(size);
+            copy.set(bytes.subarray(0,size));
+            S.pointers.transfer(out,copy,true);
+            return;
+        }
+        const spec=layout(type);
+        const format=spec?fourCode(spec.format,S.zero(type)):state.structure(type,'get_Format',null,[]).code;
+        if(format!==meta.stateFormat)fail('Input state type and device formats differ');
+        S.write(out,unpack(type,{valid:true,...state.statePacket(format,currentBytes(d))}));
+    }
     function allocate(c,out,allocator,delta,defaults){
         if(!c)fail('Missing control','ArgumentNullException');
         const d=c.$device?c:paths.owner(c);
@@ -171,15 +200,7 @@ function polyInputEventData(S,P,state,sys){
         const size=Math.ceil((bits+bit)/8);
         const data=new Uint8Array(size);
         if(defaults)data.set(state.defaults(d).subarray(start,start+size));
-        else{
-            let current=d.state;
-            if(!current){
-                const packet=hardwarePacket(d);
-                if(!packet)invalid('Missing hardware state for '+d.layout);
-                current=state.payload(packet).bytes;
-            }
-            data.set(current.subarray(start,start+size));
-        }
+        else data.set(currentBytes(d).subarray(start,start+size));
         const source=state.statePacket(meta.stateFormat,data,delta?start:undefined);
         const n=P.size(source);
         if(n>65535)fail('Input event exceeds 65535 bytes');
@@ -223,5 +244,5 @@ function polyInputEventData(S,P,state,sys){
         }
         throw Error('Unknown input data operation '+type+'.'+name);
     }
-    return {call,zero,encode,resetFlag,composition,eventType,queueState,deltaState};
+    return {call,zero,encode,resetFlag,composition,eventType,queueState,deltaState,copyState,unpack,currentBytes};
 }

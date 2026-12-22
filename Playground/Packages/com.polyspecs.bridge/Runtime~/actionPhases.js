@@ -194,7 +194,7 @@ function polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players,inter
     }
     function advance(a,s){
         const {entry,strength,used,value}=s;
-        const changed=a.driving!==entry||!equal(a.raw,s.raw);
+        const changed=s.forward||a.driving!==entry||!equal(a.raw,s.raw);
         const start=a.driving!==entry;
         const point=threshold(entry,used);
         if(changed)physical(a,strength,point);
@@ -220,7 +220,7 @@ function polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players,inter
         else if(p||a.kind===1){
             if(changed)button(a,strength,p,point);
         }else if(a.kind===2){
-            if(changed&&(strength||a.phase===3)){
+            if(changed&&(s.forward||strength||a.phase===3)){
                 a.start=clock();a.value=value;a.activeControl=used;fire(a,3);
             }
         }else if(strength>1e-6){
@@ -231,7 +231,14 @@ function polyActionPhases(M,S,settings,pipeline,frame,clock,notify,players,inter
         if(a.phase===1)reset(a);
     }
     function step(a){
-        const s=pipeline.sample(a),c=s.used;
+        if(a.kind===2){
+            if(!a.plan)a.plan=pipeline.compile(a);
+            if(a.plan.forward)return pipeline.forward(a,process,frame());
+        }
+        process(a,pipeline.sample(a));
+    }
+    function process(a,s){
+        const c=s.used;
         // Queued events have already run one phase step per state. The
         // synthetic pulse is only for a host snapshot with both edge flags.
         // Other devices can step this action again within the same update.

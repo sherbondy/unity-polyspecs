@@ -120,3 +120,35 @@ test('Hover and class selectors interpolate styles, yield to script overrides, a
     assert.equal(read().r,.2);
     assert(!Object.hasOwn(button.style,'backgroundColor'));
 });
+
+test('Large cascades preserve rule order across name, class, type, state and import buckets',()=>{
+    const {s,base,dawn,day,root,target,button,sheets,tick}=panel();
+    // Same rank exercises source order, including multiple rules in the
+    // same sheet whose only distinguishing condition is an ancestor.
+    const list=[
+        [[0,'#Go']],[[0,'.caption']],[[0,'Button']],[[0,':enabled']],
+        [[0,'.rack'],[1,'Button','.caption']],[[0,'#Board'],[2,'#Go']],
+        [[0,'.untouched']],[[0,':disabled']],[[0,'.dynamic']],
+        [[0,'#Go',':disabled']],[[0,'#Go'],[2,'.caption']],[[0,'#Board'],[2,'.other']]
+    ];
+    function reset(sheet,offset){
+        sheet.rules=list.map((parts,index)=>({specificity:11,index,parts}));
+        sheet.declarations=list.map((_,i)=>({opacity:(offset+i)/100}));
+    }
+    reset(base,10);reset(dawn,30);reset(day,60);
+    const change=(name,...args)=>{s.call(t,name,button,args);tick()};
+    const opacity=n=>assert.equal(button.skin.opacity,n/100);
+    sheets('Add',dawn);tick();
+    opacity(35);
+    change('AddToClassList','dynamic');opacity(38);
+    change('SetEnabled',false);opacity(39);
+    change('AddToClassList','other');opacity(41);
+    sheets('Add',day);tick();opacity(71);
+    change('RemoveFromClassList','other');opacity(69);
+    change('set_name','Go2');opacity(68);
+    change('RemoveFromClassList','dynamic');opacity(67);
+    change('SetEnabled',true);opacity(64);
+    s.call(t,'RemoveFromClassList',target,['rack']);tick();opacity(63);
+    s.call(t,'set_name',root,['Other']);tick();opacity(63);
+    sheets('Remove',day);tick();opacity(33);
+});

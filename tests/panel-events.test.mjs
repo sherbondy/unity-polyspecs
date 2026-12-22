@@ -4,9 +4,9 @@ import {polyScene,polyMath} from '../tools/runtime.mjs';
 const M=polyMath();
 const el='UIElements.VisualElement',focusable='UIElements.Focusable',capture='UIElements.PointerCaptureHelper';
 
-function setup(){
+function setup(panelPointers=false){
     const table=[];
-    const s=polyScene({v:1,scale:100,origin:[0,0,0],rotation:[0,0,0,1],ui:true,
+    const s=polyScene({v:1,scale:100,origin:[0,0,0],rotation:[0,0,0,1],ui:true,panelPointers,
         toolkit:{graphic:{mesh:'unit'}},xr:{hands:true},aspect:1.6,ortho:1,
         nodes:[{id:1,name:'Panel',document:{enabled:true,layout:{width:480,height:300,
             root:{rect:[0,0,480,300],children:[
@@ -205,4 +205,226 @@ test('activation filters check minimum clicks, all modifier combinations, and th
     assert.equal(call('Matches',null),0);
     assert.equal(call('Equals',{...filter}),1);
     assert.equal(call('op_Inequality',filter,{...filter,modifiers:2}),1);
+});
+
+const route='UIElements.CallbackEventHandler',pbase='UIElements.PointerEventBase`1',mbase='UIElements.MouseEventBase`1';
+function simulated(){
+    const scene=setup(true),{s,root}=scene;
+    const pointer=(name,...args)=>s.call(pbase,'GetPooled',null,args,'UIElements.Pointer'+name+'Event');
+    const mouse=(name,...args)=>s.call(mbase,'GetPooled',null,args,'UIElements.Mouse'+name+'Event');
+    const send=(evt,source=root)=>s.call(route,'SendEvent',source,[evt]);
+    const pen=(contactType,penStatus,extra={})=>({$type:'PenData',contactType,penStatus,position:M.v2(120,48),...extra});
+    const touch=(fingerId,phase,extra={})=>({$type:'Touch',fingerId,phase,position:M.v2(128,61),...extra});
+    const event=(type,button=0,extra={})=>({$type:'Event',type,rawType:type,button,mousePosition:M.v2(135,61),...extra});
+    return {...scene,pointer,mouse,send,pen,touch,event};
+}
+test('Touch factories isolate pointer state and copy coordinates, radii and pressure into a new event',()=>{
+    const {pointer,touch,s}=simulated();
+    const first=pointer('Down',touch(0,0,{deltaPosition:M.v2(2,5),tapCount:2,pressure:.7,maximumPossiblePressure:2,
+        radius:10,radiusVariance:.75,altitudeAngle:.4,azimuthAngle:.9,deltaTime:.03}),3);
+    const second=pointer('Down',touch(1,0),0);
+    assert.deepEqual([first.pointerId,first.pointerType,first.button,first.pressedButtons,!!first.isPrimary],[1,'touch',0,1,true]);
+    assert.deepEqual([second.pointerId,second.button,second.pressedButtons,!!second.isPrimary,second.pressure],[2,0,1,false,1]);
+    assert.deepEqual([first.pressure,first.deltaTime,first.clickCount,first.altitudeAngle,first.azimuthAngle],[.35,.03,2,.4,.9]);
+    assert.deepEqual(s.call(pbase,'get_radius',first,[]),M.v2(10,10));
+    assert.deepEqual(s.call('UIElements.IPointerEvent','get_radiusVariance',first,[]),M.v2(.75,.75));
+    const clone=pointer('Move',first);
+    assert.equal(clone.modifiers,3);
+    assert.deepEqual(clone.deltaPosition,M.v(2,5));
+    assert.equal(clone.localPosition.x,128);
+    first.position.x=7;first.radius.x=9;
+    assert.equal(clone.position.x,128);assert.equal(clone.radius.x,10);
+    const move=pointer('Move',touch(1,1),0),up=pointer('Up',touch(0,3),0);
+    assert.deepEqual([move.button,move.pressedButtons,up.pressedButtons],[-1,1,0]);
+    assert.equal(pointer('Move',touch(1,2),0).pressedButtons,1);
+    assert.equal(pointer('Cancel',touch(1,4),0).pressedButtons,0);
+});
+test('Posted pointer drag uses panel picking, tracks capture outside the button and suppresses secondary mouse events',()=>{
+    const {root,stop,go,on,pointer,touch,send,s}=simulated(),trace=[];
+    const captured=id=>s.call(capture,'HasPointerCapture',null,[go,id]);
+    on(go,'PointerDown',e=>{
+        trace.push(['down',e.pointerId,e.localPosition.x,e.localPosition.y]);
+        s.call(capture,'CapturePointer',null,[go,e.pointerId]);
+    });
+    on(go,'PointerMove',e=>trace.push(['move',e.pointerId,e.localPosition.x]));
+    on(go,'PointerUp',e=>trace.push(['up',e.pointerId,!!captured(e.pointerId)]));
+    on(go,'PointerCaptureOut',e=>trace.push(['out',e.pointerId]));
+    on(stop,'PointerDown',e=>trace.push(['other',e.pointerId]));
+    on(root,'MouseDown',e=>trace.push(['mouse',e.mousePosition.x]));
+    const down=pointer('Down',touch(0,0),0);
+    send(down);
+    assert.equal(down.target,go);assert.equal(down.currentTarget,null);
+    assert(captured(1));
+    const other={position:M.v2(254,62)};
+    send(pointer('Down',touch(1,0,other),0));
+    send(pointer('Move',touch(0,1,other),0));
+    send(pointer('Up',touch(0,3,other),0));
+    assert(!captured(1));
+    assert.deepEqual(trace,[['down',1,38,26],['mouse',128],['other',2],['move',1,164],['up',1,true],['out',1]]);
+});
+test('IMGUI, explicit and copied mouse events use local panel coordinates, independent modifiers and wheel deltas',()=>{
+    const {pointer,event,mouse,send,s,on,go,inner}=simulated();
+    const evt=event(0,1,{clickCount:2,delta:M.v2(5,2),modifiers:5});
+    const down=pointer('Down',evt);
+    assert.deepEqual([down.pointerType,down.button,down.pressedButtons,down.pressure],['mouse',1,2,.5]);
+    assert.equal(pointer('Down',event(0)).pressedButtons,3);
+    assert.equal(pointer('Up',event(1,1)).pressedButtons,1);
+    assert.equal(pointer('Move',event(2)).button,-1);
+    assert.equal(pointer('Up',event(1)).pressure,0);
+    const explicit=mouse('Move',M.v2(130,64),1,2,M.v2(-3,2),4);
+    const clone=mouse('Move',explicit);
+    const seen=[];
+    for(const e of [go,inner])on(e,'MouseMove',x=>seen.push([x.localMousePosition.x,x.localMousePosition.y,x.clickCount,x.button,x.modifiers]));
+    explicit.mousePosition.y=25;
+    send(clone);
+    assert.deepEqual(seen,[[40,29,2,1,4],[60,39,2,1,4]]);
+    const wheel=s.call('UIElements.WheelEvent','GetPooled',null,[event(6,0,{delta:M.v2(3,-4)})]);
+    assert.deepEqual(s.call('UIElements.WheelEvent','get_delta',wheel,[]),M.v(3,-4));
+    send(wheel);
+    assert.equal(wheel.target,go);
+});
+test('Pen input carries pressure, twist, barrel and eraser flags without changing touch or mouse state',()=>{
+    const {pointer,pen,touch,mouse,s}=simulated();
+    const down=pointer('Down',pen(1,2,{pressure:.8,tilt:M.v2(.25,.75),twist:.3}),0);
+    assert.deepEqual([down.pointerId,down.pointerType,down.button,down.pressedButtons,down.pressure,down.twist],[21,'pen',0,3,.8,.3]);
+    assert.deepEqual(s.call(pbase,'get_tilt',down,[]),M.v2(.25,.75));
+    assert.equal(mouse('Down',M.v2(5,6),0,1,M.v2(),0).pressedButtons,0);
+    assert.equal(pointer('Move',touch(0,1),0).pressedButtons,0);
+    assert.equal(pointer('Move',pen(0,8),0).pressedButtons,33);
+    assert.equal(pointer('Up',pen(2,0),0).pressedButtons,0);
+});
+test('Button click fires once after a synthetic tap and cancellation clears the pending activation',()=>{
+    const {pointer,touch,s,go,on,send,fn}=simulated();
+    let count=0,clicked=0;
+    s.call('UIElements.Button','add_clicked',go,[fn(()=>count++)]);
+    on(go,'Click',()=>clicked++);
+    for(const phase of [3,4]){
+        send(pointer('Down',touch(0,0),0));
+        send(pointer(phase===3?'Up':'Cancel',touch(0,phase),0));
+    }
+    assert.equal(count,1);assert.equal(clicked,1);
+});
+
+test('Tracked hands switch between siblings with one bubbling over/out pair and no common-parent leave',()=>{
+    const {s,go,stop,inner,root,hit,on}=setup();
+    const events=[];
+    for(const e of [go,stop,inner]){
+        for(const name of ['PointerEnter','PointerLeave','PointerOver','PointerOut'])
+            on(e,name,evt=>events.push([name,e.name,evt.target.name,evt.pointerId]));
+    }
+    hit(go,false,0,0,1);
+    assert.deepEqual(events.map(x=>x.slice(0,2)),[
+        ['PointerOver','Go'],['PointerOver','Inner'],['PointerEnter','Inner'],['PointerEnter','Go']]);
+    events.length=0;
+    hit(stop,false,0,0,1);
+    assert.deepEqual(events,[
+        ['PointerOut','Go','Go',23],['PointerOut','Inner','Go',23],
+        ['PointerOver','Stop','Stop',23],['PointerOver','Inner','Stop',23],
+        ['PointerLeave','Go','Go',23],['PointerEnter','Stop','Stop',23]]);
+    events.length=0;
+    hit(stop,false,0,0,1);
+    assert.deepEqual(events,[]);
+    hit(go,false,0,0,2);
+    assert(events.length>=4&&events.every(x=>x[3]===24));
+    assert(!events.some(x=>x[0]==='PointerLeave'));
+});
+test('Wheel normalizes module scroll units and delivery is cancellable before the parent scroll view moves',()=>{
+    const {s,go,inner,on}=setup();
+    const path=[];
+    on(go,'Wheel',evt=>{
+        path.push([evt.delta.x,evt.delta.y]);
+        s.call('UIElements.EventBase','StopPropagation',evt,[]);
+    });
+    on(inner,'Wheel',()=>path.push('parent'));
+    const data={$panelId:0,$last:M.v(121,56),scrollDelta:M.v2(3,-6)};
+    assert(s.toolkit.input.wheel(go,data,6));
+    assert.equal(s.toolkit.input.wheel(go,data,0),false);
+    assert.deepEqual(path,[[1.5,3]]);
+});
+test('Touch hover drains at contact end and a new touch can enter the same target',()=>{
+    const {go,on,pointer,send,touch}=simulated(),events=[];
+    for(const name of ['PointerOver','PointerEnter','PointerOut','PointerLeave']){
+        on(go,name,e=>events.push([name,e.$type,e.pointerId,e.currentTarget===go]));
+    }
+    for(let k=0;k<2;k++){
+        send(pointer('Down',touch(0,0),0));send(pointer('Up',touch(0,3),0));
+    }
+    const once=['PointerOver','PointerEnter','PointerOut','PointerLeave'].map(x=>[x,'UIElements.'+x+'Event',1,true]);
+    assert.deepEqual(events,[...once,...once]);
+});
+
+function lobby(){
+    const table=[];
+    const controls=[['Play','Button',10,10,0],['Co-op','Toggle',150,10,1],['Back','Button',290,10,2],
+        ['Speed','SliderInt',10,90,0],['Alpha','Slider',150,90,0],['Skip','Button',290,90,-1]];
+    const s=polyScene({v:1,scale:100,origin:[0,0,0],rotation:[0,0,0,1],ui:true,panelNavigation:true,panelRanges:true,
+        toolkit:{graphic:{mesh:'unit'}},aspect:1.6,ortho:1,
+        nodes:[{id:1,name:'HUD',document:{enabled:true,layout:{width:480,height:300,
+            root:{rect:[0,0,480,300],children:controls.map(([name,kind,x,y,tabIndex])=>({
+                type:'UIElements.'+kind,rect:[x,y,120,50],tabIndex,name,low:0,
+                high:kind==='Slider'?1:100,value:kind==='Slider' ? .5 :kind==='SliderInt'?10:0
+            }))}}}}]},table);
+    const tick=()=>s.tick(1/60);
+    tick();
+    const panel=s.map[1].document.panel,root=panel.root;
+    const [play,toggle,back,speed,alpha,skip]=root.children;
+    const input=s.toolkit.input;
+    const focus=e=>s.call(el,'Focus',e,[]);
+    const focused=()=>input.controller(panel).focusedElement;
+    const handle=f=>({id:table.push((r,args)=>f(...args))-1,args:1});
+    const on=(e,name,f)=>s.call('UIElements.CallbackEventHandler','RegisterCallback',e,[handle(f),0],
+        'UIElements.'+name+'Event','UIElements.EventCallback`1');
+    const action=(name,...args)=>{
+        const evt=s.call('UIElements.Navigation'+name+'Event','GetPooled',null,args);
+        s.call('UIElements.CallbackEventHandler','SendEvent',root,[evt]);return evt;
+    };
+    return {s,panel,root,play,toggle,back,speed,alpha,skip,focus,focused,tick,on,handle,input,action,
+        move:(dir,m=0)=>action('Move',dir,m),submit:()=>action('Submit')};
+}
+test('Sequential focus honors explicit tab order, skips disabled and negative entries and wraps',()=>{
+    const {s,play,toggle,back,speed,alpha,skip,move,focus,focused}=lobby();
+    focus(toggle);
+    for(const next of [back,play,speed,alpha,toggle]){
+        move(5);assert.equal(focused()?.name,next.name);
+    }
+    s.call(el,'SetEnabled',back,[0]);
+    move(5);assert.equal(focused()?.name,'Play');
+    move(6);assert.equal(focused()?.name,'Co-op');
+    assert(s.call(focusable,'get_canGrabFocus',skip,[]));
+    focus(skip);assert(focused()===skip);
+    move(5);assert(focused()===toggle);
+});
+test('Spatial navigation stays in the current lane, wraps, respects dead zones and can be declined',()=>{
+    const {s,play,toggle,back,speed,alpha,focus,focused,move,input,panel,on}=lobby();
+    focus(play);
+    for(const [dir,next] of [[M.v2(.2,0),play],[3,toggle],[3,back],[3,play],[4,speed],[3,alpha],[2,toggle]]){
+        if(focused()===speed)input.navigation.moduleEvent(null,{event:'OnSubmit'});
+        move(dir);assert.equal(focused()?.name,next.name);
+    }
+    on(toggle,'NavigationMove',event=>s.call('UIElements.FocusController','IgnoreEvent',input.controller(panel),[event]));
+    move(3);assert(focused()===toggle);
+});
+test('Submit toggles values and edits a focused slider until a direction crosses its limit',()=>{
+    const {play,toggle,back,speed,alpha,focus,focused,move,submit}=lobby();
+    focus(toggle);submit();assert.equal(+toggle.value,1);submit();assert.equal(+toggle.value,0);
+    focus(speed);move(3);assert.equal(speed.value,11);
+    move(1,1);assert.equal(speed.value,10);
+    move(1,1);assert.equal(speed.value,0);assert(focused()===speed);
+    move(1);assert(focused()===alpha);
+    move(3);assert(Math.abs(alpha.value-.51)<1e-6);
+    submit();move(1);assert(focused()===speed);
+    move(2);assert(focused()===play);
+});
+test('Input module routes actions to the focused panel only and avoids a second uGUI activation',()=>{
+    const {s,play,toggle,back,input,focus,focused,handle}=lobby();
+    let n=0;
+    s.call('UIElements.Button','add_clicked',play,[handle(()=>n++)]);
+    focus(play);
+    const action={event:'OnSubmit',used:0};
+    assert(input.navigation.moduleEvent(null,action));assert.equal(n,1);assert.equal(action.used,1);
+    assert(!input.navigation.moduleEvent({name:'Canvas'},action));assert.equal(n,1);
+    assert(input.navigation.moduleEvent(play.node,{event:'OnMove',moveVector:M.v2(1,0)}));
+    assert(focused()===toggle);
+    input.navigation.moduleEvent(play.node,{event:'OnSubmit'});
+    assert.equal(+toggle.value,1);assert.equal(n,1);
 });

@@ -40,12 +40,19 @@ ROOM = ('acoustics', 'batchqueries', 'devices', 'filters', 'formation',
         'geometry', 'savegraph', 'sheetgui', 'trackednodes', 'valley')
 MATCH = ('matchmoves', 'matchglass', 'matchtouch')
 HALL = ('daylight', 'folio', 'inversion', 'luma', 'occlusion', 'piers',
-        'plates', 'reframe', 'signal', 'soundstage', 'stash', 'swatch', 'theatre')
+        'plates', 'reframe', 'signal', 'soundstage', 'stash', 'swatch', 'theatre',
+        'afterglow', 'badges', 'beacon', 'billboard', 'caption', 'carddrag',
+        'cargolist', 'counterplay', 'cursor', 'dashboard', 'directpad', 'dyes',
+        'emotes', 'faders', 'flux', 'insignia', 'interlock', 'loadout',
+        'mappedpad', 'menupointer', 'meters', 'packets', 'placard', 'playerpad',
+        'properties', 'reach', 'readpad', 'reassign', 'resets', 'shutters',
+        'skyburst', 'tactile', 'teamlist', 'tempo', 'theme', 'wayfinding')
 CLIENTS = {'SampleLab': PLAYGROUND + SAMPLE, 'Catalog': CATALOG, 'Levels': LEVELS,
            'Events': EVENTS, 'Films': FILMS, 'ContactGame': CONTACT, 'Rigs': RIGS,
            'Playroom': GAMES + ('sequence',), 'Paddle': PADDLE, 'Warriors': ('warriors', 'deformation'),
            'Stations': ('xr-selection',) + STATIONS, 'Streams': STREAMS, 'Accessors': ('accessor',),
-           'Tiles': TILES + CELLS, 'Patterns': PATTERNS, 'Room': ROOM, 'Match': MATCH, 'Hall': HALL}
+           'Tiles': TILES + CELLS, 'Patterns': PATTERNS, 'Room': ROOM, 'Match': MATCH, 'Hall': HALL,
+           'Carousel': ('carousel',)}
 PROBES = tuple(name for labels in CLIENTS.values() for name in labels)
 check(len(PROBES) == len(set(PROBES)), 'Duplicate simulator client')
 PROFILES = {name: profile for profile, labels in CLIENTS.items() for name in labels}
@@ -96,6 +103,8 @@ def report_for_input(testing, name):
         check(build.parent.parent == folder and re.fullmatch(suite + r'-[a-f0-9]{32}', build.parent.name)
               and build.name == name, 'Unexpected game comparison ' + name)
         expected = build.parent
+    if name == 'carousel':
+        check(re.fullmatch(r'Carousel-[a-f0-9]{32}', build.name), 'Unexpected UI demo')
     if name == 'accessor':
         check(re.fullmatch(r'AccessorCase-[a-f0-9]{32}', build.name), 'Unexpected control suite')
     if name in STREAMS:

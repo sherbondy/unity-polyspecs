@@ -138,10 +138,12 @@ namespace PolySpecs.XR.Editor
             }
         }
 
-        static JObject Profile(LineProperties properties)
+        static JObject Profile(LineProperties properties,SceneCompiler scene,string path)
         {
             var value=new JObject();
             if(properties==null)return value;
+            if(scene.Standalone&&properties.reticleOverride)
+                value["reticle"]=scene.Reference(properties.reticleOverride,path+".reticleOverride");
             if(properties.adjustGradient&&properties.gradient!=null){
                 value["colors"]=new JArray(Enumerable.Range(0,9).Select(i=>V(properties.gradient.Evaluate(i/8f))));
             }
@@ -219,12 +221,14 @@ namespace PolySpecs.XR.Editor
                     {"line",scene.Id(visual.lineRenderer.transform)},{"pointer",scene.Id(interactor.transform)},
                     {"length",visual.maxVisualCurveDistance},{"rest",visual.restingVisualLineLength},
                     {"extend",visual.extendLineToEmptyHit},{"start",visual.curveStartOffset},{"end",visual.curveEndOffset}};
+                if(scene.Standalone&&visual.defaultReticle)
+                    props["defaultCursor"]=scene.Reference(visual.defaultReticle,path+".defaultReticle");
                 if(visual.customizeLinePropertiesForState){
-                    props["idle"]=Profile(visual.noValidHitProperties);
-                    props["hover"]=Profile(visual.hoverHitProperties);
-                    props["select"]=Profile(visual.selectHitProperties);
-                    props["ui"]=Profile(visual.uiHitProperties);
-                    props["press"]=Profile(visual.uiPressHitProperties);
+                    props["idle"]=Profile(visual.noValidHitProperties,scene,path);
+                    props["hover"]=Profile(visual.hoverHitProperties,scene,path);
+                    props["select"]=Profile(visual.selectHitProperties,scene,path);
+                    props["ui"]=Profile(visual.uiHitProperties,scene,path);
+                    props["press"]=Profile(visual.uiPressHitProperties,scene,path);
                 }
                 node["interactorVisual"]=props;
                 return true;
@@ -240,7 +244,8 @@ namespace PolySpecs.XR.Editor
                 var valid=State(ray.validColorGradient);
                 node["interactorVisual"]=new JObject{{"type",TypeKey(ray.GetType())},{"enabled",ray.enabled},
                     {"line",scene.Id(line.transform)},{"pointer",scene.Id(provider.transform)},
-                    {"reticle",scene.Id(ray.reticle?ray.reticle.transform:null)},
+                    {"defaultCursor",scene.Standalone?scene.Reference(ray.reticle,path+".reticle"):null},
+                    {"blockedCursor",scene.Standalone?scene.Reference(ray.blockedReticle,path+".blockedReticle"):null},
                     {"length",ray.overrideInteractorLineLength?ray.lineLength:provider.maxRaycastDistance},
                     {"extend",true},{"idle",State(ray.invalidColorGradient)},{"hover",valid},{"select",valid},
                     {"ui",valid},{"press",valid}};

@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import {boardIdle,boardSummary,wellSummary} from './route-intervals.mjs';
 import {verifyReceiptTarget} from './simulator-receipt.mjs';
 import {hasRuntimeFailure,projectPrints} from './preview-lines.mjs';
+import {showroom} from './showroom-controls.mjs';
 import {readUsage} from '../Playground/Packages/com.polyspecs.bridge/Tools~/api-usage.mjs';
 
 const [folder,label,marker,waitFor,windowArg]=process.argv.slice(2);
@@ -39,7 +40,7 @@ const observing=process.argv.slice(7).includes('--observe-running');
 const groupGame=label==='sequence';
 const recordedExample=['patterns','bricktiles','digtiles','tilepalette','cascade'].includes(label);
 const matchedGame=['matchmoves','matchglass','matchtouch'].includes(label);
-const pairedSamples=recordedExample||matchedGame||label==='accessor'||/^(?:stream|seek[1-4])$/.test(label)||['daylight','folio','inversion','luma','occlusion','piers','plates','reframe','signal','soundstage','stash','swatch','theatre','trackednodes','filters','batchqueries','savegraph','formation','valley','devices','sheetgui','geometry','acoustics','queryarrays','polygonpaths','tileedits','hierarchy','duration','deformation','warriors','xr-selection'].includes(label)||/^station0[1-489]$/.test(label);
+const pairedSamples=label==='carousel'||Object.hasOwn(showroom,label)||recordedExample||matchedGame||label==='accessor'||/^(?:stream|seek[1-4])$/.test(label)||['daylight','folio','inversion','luma','occlusion','piers','plates','reframe','signal','soundstage','stash','swatch','theatre','trackednodes','filters','batchqueries','savegraph','formation','valley','devices','sheetgui','geometry','acoustics','queryarrays','polygonpaths','tileedits','hierarchy','duration','deformation','warriors','xr-selection'].includes(label)||/^station0[1-489]$/.test(label);
 const viewSeries=label==='relay';
 const physicsBodies=/^bodies-(native|script)$/.test(label);
 const playthrough=/^(stars|barrage|pitch|descent|merchant|labyrinth|matchroom|matchclock)$/.test(label);
@@ -687,7 +688,10 @@ try{
         captureExample(lines,proof,folder);
     }else if(pairedSamples){
         assert(!result.rotated&&result.untilTextSeen,'Incomplete Simulator run');
-        if(matchedGame){
+        if(label==='carousel'){
+            const {captureCarousel}=await import('./carousel-measures.mjs');
+            captureCarousel(lines,proof,folder);
+        }else if(matchedGame){
             const {captureMatch}=await import('./match-measures.mjs');
             captureMatch(lines,proof,folder);
         }else if(label==='trackednodes'){

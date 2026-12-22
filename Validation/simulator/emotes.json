@@ -1,0 +1,84 @@
+{
+  "label": "emotes",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.emotes",
+  "packageSha256": "77196263dd4f76f4134e2279621b109266bd54543be2597bd7831cc36c1dbf65",
+  "scriptSha256": "40360cb10b673b5f1afdcdc0634c33e35bd2036f585b9a2aa9aa3aa1bb122629",
+  "packageBytes": 4143520,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 6,
+  "textures": 4,
+  "nativeBytes": 1207640,
+  "objects": 3,
+  "scripts": 2,
+  "methods": 876,
+  "diagnostics": [
+    "PS327",
+    "PS226",
+    "PS325",
+    "PS325",
+    "PS167",
+    "PS324",
+    "PS153",
+    "PS327"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "emotes ready | 3 objects | 0 meshes | 876 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 4 objects",
+    "Emotes | 113 checks, 80 measurements PASS"
+  ],
+  "usage": {
+    "id": "79222663c7884b67a1c36fccb5f1ae8ac3405393a6bd5ee916db335ecaf4bb48",
+    "slots": 956,
+    "methods": 876,
+    "bits": "f/7/+v////7/////8/+jHwAA+Obl/03c/2P/P+x/LUD+h6j0+///8Mfc///b/34EvP+V8////////////w/HXwAABJLgP0394z8AgAAAAKa////+H/DzAfhz3Nk1/P8bYMDhmQELHvgZ4gDAATAAAGAAwB4ACPt/ABy//F/8f3wCAP///P8RHADw/8ETQPzw/bdfD4CvKKX9/xAcBLzl/v+fAQAAQIBIwA8k5FwWUeMDAAAAAAAAAMG/D2g/XwMABBioVb8pAAAA/uFT+AoAD0PkG0DAAQAA4AMLBuABAOAOcIP37w==",
+    "siteDeclarations": 956,
+    "reached": 577,
+    "emittedMethods": 876,
+    "entered": 361,
+    "enteredPublicDeclarations": 188
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/Clients/EmotesTrial.cs": "9468863f876f0d53a6fbcd3bc5dff2c86b1d6a7c9272f1c5b5336ffe92e0b6b6",
+      "Runtime/HallTrial.cs": "9de559c84b363892d2839e515d2f1d997186fce51aba3cd1ce612379af05ff45",
+      "Runtime/HallCapture.cs": "ff8fba820e678b4b981f68e8ed110f0e1772cd38ec4acd8dde015c05f7e15d4b",
+      "Editor/ShowroomTrials.cs": "e339f099a0c801f067d39291d101501f4f8b9809b94cce02077912007f37d131",
+      "Interop/HallTrace.js": "31d3ed57a381c4a4bbe089af2cfcf6efb2839ca33076536953aa0c9cefac5312",
+      "Fixtures/showroom-inputs.json": "eaead250b5d89d1679db8e54ef7fa5b75849d29c66de5bf63d9c9203a1ae628c"
+    },
+    "checks": 113,
+    "count": 80,
+    "phases": [
+      [
+        19,
+        14
+      ],
+      [
+        44,
+        33
+      ],
+      [
+        75,
+        52
+      ],
+      [
+        94,
+        66
+      ],
+      [
+        113,
+        80
+      ]
+    ],
+    "player": "StandaloneOSX",
+    "reference": "AAAAAAAAgD8AAABBAACAPwAAgD8AAABAAACAQAAAQEAAAIA/AAAAQQAAQEAAAIA/AAAAQAAAAAAAAIA/AAAAAAAAAEAAAEBBAAAAQAAAgD8AAIBAAACAPwAAQEAAAABAAABAQQAAgD8AAKBAAAAAQAAAQEEAAIBAAABAQAAAAEAAAAAAAAAAAAAAgD8AAKBBAACAPwAAgD8AAKBBAAAAQAAAgD8AAKBBAABAQAAAgD8AAKBBAACAQAAAgD8AAKBBAACgQAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAQQAAgD8AAIA/AAAAQQAAgD8AAABAAAAAQAAAgEAAAEBAAACAPwAAAEAAAAAAAAAAAAAAgD8AAABBAACAPwAAgD8AAABAAACAQAAAQEAAAIA/AAAAQQAAQEAAAIA/AAAAQAAAAAA=",
+    "simulator": "AAAAAAAAgD8AAABBAACAPwAAgD8AAABAAACAQAAAQEAAAIA/AAAAQQAAQEAAAIA/AAAAQAAAAAAAAIA/AAAAAAAAAEAAAEBBAAAAQAAAgD8AAIBAAACAPwAAQEAAAABAAABAQQAAgD8AAKBAAAAAQAAAQEEAAIBAAABAQAAAAEAAAAAAAAAAAAAAgD8AAKBBAACAPwAAgD8AAKBBAAAAQAAAgD8AAKBBAABAQAAAgD8AAKBBAACAQAAAgD8AAKBBAACgQAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAQQAAgD8AAIA/AAAAQQAAgD8AAABAAAAAQAAAgEAAAEBAAACAPwAAAEAAAAAAAAAAAAAAgD8AAABBAACAPwAAgD8AAABAAACAQAAAQEAAAIA/AAAAQQAAQEAAAIA/AAAAQAAAAAA="
+  }
+}

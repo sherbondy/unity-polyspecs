@@ -43,6 +43,17 @@ namespace PolySpecs.XR.Editor
             return config;
         }
 
+        static JObject Settings<TValue,TAsset>(SceneCompiler scene,
+            Unity.XR.CoreUtils.Datums.DatumProperty<TValue,TAsset> property,string path,params string[] fields)
+            where TAsset : Unity.XR.CoreUtils.Datums.Datum<TValue>
+        {
+            if(property==null)return null;
+            foreach(var root in new[]{property.GetType(),typeof(TAsset),typeof(TValue)})
+                for(var type=root;type!=null&&type!=typeof(object)&&type!=typeof(ScriptableObject);type=type.BaseType)
+                    scene.scripts.IncludeImplementation(type);
+            return scene.ManagedSettings(property,typeof(TValue),path,fields);
+        }
+
         static void ConfigureTransformers(SceneCompiler scene)
         {
             var xr=Xr(scene);
@@ -120,6 +131,20 @@ namespace PolySpecs.XR.Editor
             }
             return map;
         }
+        static void FilterLists(SceneCompiler scene,JObject settings,string path,
+            List<UnityEngine.Object> hover,List<UnityEngine.Object> select,List<UnityEngine.Object> strength=null)
+        {
+            if(!scene.Standalone)return;
+            void Capture(string key,List<UnityEngine.Object> items){
+                if(items==null||items.Count==0)return;
+                Xr(scene)["filterLists"]=true;
+                settings[key]=new JArray(items.Select(item=>scene.Reference(item,path+"."+key)));
+            }
+            Capture("startingHoverFilters",hover);
+            Capture("startingSelectFilters",select);
+            Capture("startingInteractionStrengthFilters",strength);
+        }
+
         static void Interactable(XRBaseInteractable x,JObject node,SceneCompiler scene,string path)
         {
             bool grab=x is XRGrabInteractable;
@@ -151,6 +176,7 @@ namespace PolySpecs.XR.Editor
                     ("firstFocusEntered",x.firstFocusEntered),("lastFocusExited",x.lastFocusExited),
                     ("focusEntered",x.focusEntered),("focusExited",x.focusExited),("activated",x.activated),("deactivated",x.deactivated))}
             };
+            FilterLists(scene,value,path,x.startingHoverFilters,x.startingSelectFilters,x.startingInteractionStrengthFilters);
             value["allowGazeInteraction"]=x.allowGazeInteraction;
             value["allowGazeSelect"]=x.allowGazeSelect;
             value["allowGazeAssistance"]=x.allowGazeAssistance;
@@ -177,10 +203,14 @@ namespace PolySpecs.XR.Editor
                         "OnFocusEntering","OnFocusEntered","OnFocusExiting","OnFocusExited","OnActivated","OnDeactivated");
                 }
             }
+            if(scene.Standalone&&x.customReticle){
+                Rig(scene);
+                value["customReticle"]=scene.Reference(x.customReticle,path+".customReticle");
+            }
             if(x is ClimbInteractable climb)CaptureClimb(climb,value,scene,path);
             else if(!custom&&!grab&&!(x is XRSimpleInteractable)&&!CaptureTeleport(x as BaseTeleportationInteractable,value,scene,path))
                 scene.Report.Warn("PS401",path,x.GetType().Name+" maps to a simple interactable. Custom interaction logic requires Unity.");
-            var filter=x.GetComponentsInChildren<XRPokeFilter>(true).FirstOrDefault(p=>p.enabled&&
+            var filter=x.GetComponentsInChildren<XRPokeFilter>(true).OrderByDescending(p=>p.enabled).FirstOrDefault(p=>
                 (p.pokeInteractable?p.pokeInteractable==x:p.GetComponentInParent<XRBaseInteractable>(true)==x));
             if(filter){
                 var data=filter.pokeConfiguration?.Value;
@@ -254,6 +284,7 @@ namespace PolySpecs.XR.Editor
                     ("selectEntered",interactor.selectEntered),("selectExited",interactor.selectExited),
                     ("hoverEntered",interactor.hoverEntered),("hoverExited",interactor.hoverExited))}};
             if(scene.Standalone){
+                FilterLists(scene,settings,path,interactor.startingHoverFilters,interactor.startingSelectFilters);
                 settings["manager"]=scene.Id(interactor.interactionManager?interactor.interactionManager.transform:null);
                 settings["createAttach"]=!(interactor is SpecsInteractor);
                 settings["disableVisualsWhenBlockedInGroup"]=interactor.disableVisualsWhenBlockedInGroup;
@@ -485,6 +516,9 @@ namespace PolySpecs.XR.Editor
                 Xr(scene);
                 node["pokeProvider"]=new JObject{{"enabled",filter.enabled},{"type",TypeKey(filter.GetType())},
                     {"collider",scene.Reference(filter.pokeCollider,path)},{"owner",scene.Reference(filter.pokeInteractable,path)}};
+                if(scene.Standalone)
+                    node["pokeProvider"]["profile"]=Settings(scene,filter.pokeConfiguration,path+".pokeConfiguration",
+                        "pokeDirection","interactionDepthOffset","enablePokeAngleThreshold","pokeAngleThreshold");
                 return true;
             }
             if(component is SpecsPokeDriver)return true;
@@ -545,7 +579,8 @@ namespace PolySpecs.XR.Editor
             }
             if(component is XRInteractionManager manager)
             {
-                Xr(scene);node["manager"]=true;node["managerEnabled"]=manager.enabled;return true;
+                Xr(scene);node["manager"]=true;node["managerEnabled"]=manager.enabled;
+                FilterLists(scene,node,path,manager.startingHoverFilters,manager.startingSelectFilters);return true;
             }
             if(component is XRBaseTargetFilter filterAsset)
             {
@@ -610,7 +645,7 @@ namespace PolySpecs.XR.Editor
             // pass through the normal C# compiler and its diagnostics.
             var assembly=type.Assembly.GetName().Name;
             if(assembly=="Unity.XR.Interaction.Toolkit"||assembly=="Unity.XR.Hands"||
-               assembly=="Unity.XR.CoreUtils"||assembly=="Unity.InputSystem"||
+               assembly=="Unity.XR.CoreUtils"||
                assembly=="Unity.XR.Management"||assembly=="Unity.XR.OpenXR")
             {
                 Xr(scene);

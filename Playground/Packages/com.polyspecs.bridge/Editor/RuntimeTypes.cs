@@ -171,7 +171,7 @@ namespace PolySpecs.Editor
         }
 
         internal static readonly string[] GraphicOverrides={
-            "OnPopulateMesh","OnRectTransformDimensionsChange","Rebuild","LayoutComplete","GraphicUpdateComplete",
+            "OnPopulateMesh","get_mainTexture","OnRectTransformDimensionsChange","Rebuild","LayoutComplete","GraphicUpdateComplete",
             "Cull","SetClipRect","SetClipSoftness","RecalculateClipping","RecalculateMasking","OnCullingChanged","UpdateMaterial","UpdateGeometry","SetMaterialDirty","SetVerticesDirty","SetLayoutDirty","SetAllDirty"
         };
         internal void LinkFieldValidation()

@@ -90,6 +90,9 @@ function polyModuleInput(M,S,slots){
     }
     function run(m,data){
         const sys=m.eventSystem,n=sys.currentSelectedGameObject?.$node,c=n?.control;
+        // A focused Toolkit control may have no uGUI GameObject.
+        // Let its panel consume the action before Selectable navigation.
+        if((!n||S.active(n))&&S.toolkit?.input.navigation?.moduleEvent(n,data))return;
         if(!n||!S.active(n))return;
         const name=data.event;
         if(c&&S.doc.types?.[c.config.derived]?.[name]==null){
@@ -119,7 +122,7 @@ function polyModuleInput(M,S,slots){
                 m.lastMove=now;m.direction=dir;m.repeats++;
             }
         }else m.repeats=0;
-        if(used||!sys.currentSelectedGameObject)return;
+        if(used||!sys.currentSelectedGameObject&&!S.toolkit?.input.navigation?.receiver(null))return;
         const cancel=action(m,'cancel'),submit=action(m,'submit');
         if(!performed(cancel)&&!performed(submit))return;
         const e={$type:'EventSystems.BaseEventData',event:'OnCancel',used:0,device:device(performed(cancel)?cancel:submit)};
@@ -162,9 +165,13 @@ function polyModuleInput(M,S,slots){
     // Feeding that value back into this module would send two clicks.
     function primary(m,input,cam){
         const a=action(m,'point');
-        if(!m.listening||m.eventSystem.currentInputModule!==m||!a?.enabled||!cam||input?.Canceled)return null;
+        if(!m.listening||m.eventSystem.currentInputModule!==m||!a?.enabled||!cam)return null;
         let ctrl=a.activeControl,position=a.value;
-        if(ctrl?.device==='touchscreen'||S.spatial&&S.input.source!==0){
+        // A programmatically created pointer owns its own state. Its
+        // position is independent of the compatibility hand projection.
+        const local=ctrl?.sourceDevice?.$local;
+        if(input?.Canceled&&!local)return null;
+        if(ctrl?.device==='touchscreen'||!local&&S.spatial&&S.input.source!==0){
             const last=m.previousPointers?.[0];
             const entry=last?.pointerType===1&&actions().entries(a).find(e=>e.c===last.control);
             if(!entry)return null;

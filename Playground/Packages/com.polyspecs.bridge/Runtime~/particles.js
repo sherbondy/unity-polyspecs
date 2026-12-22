@@ -29,6 +29,10 @@ function polyParticles(M,S){
         return color(mix(a.r,b.r,k),mix(a.g,b.g,k),mix(a.b,b.b,k),mix(a.a,b.a,k));
     }
     const times=(a,b)=>color(a.r*b.r,a.g*b.g,a.b*b.b,a.a*b.a);
+    const triggers=typeof polyParticleTriggers==='function'&&S.doc.particleTriggers?
+        polyParticleTriggers(M,S,{sizeAt,retire}):null;
+    const links=typeof polyParticleLinks==='function'&&S.doc.particleLinks?
+        polyParticleLinks(M,S,{value,rand,times,sizeAt,colorAt,emit,fire}):null;
     const surfaces=typeof polySurfaceEmission==='function'?polySurfaceEmission(M,S,rand,times):null;
     const xyz=(raw,t,k)=>v(value(raw[0],t,k),value(raw[1],t,k),value(raw[2],t,k));
     function sphere(f,half=false){
@@ -127,7 +131,7 @@ function polyParticles(M,S){
         return paint;
     }
     const appearance=(c,p,t,tint)=>({dimensions:sizeAt(c,p,t,true),rgba:times(colorAt(c,p,t),tint)});
-    function emit(f,count,phase,params,birth){
+    function emit(f,count,phase,params,birth,source=null){
         const c=f.cfg,w=S.world(f.n);
         count=Math.min(Math.max(0,Math.floor(count)),c.ringBufferMode?4096:Math.min(c.capacity-f.items.length,4096-used));
         const frame=count&&c.shape&&c.shape.enabled!==false&&surfaces?.source(c.shape)?surfaces.prepare(f,c.shape):null;
@@ -143,8 +147,9 @@ function polyParticles(M,S){
                 velocity=rotate(w.q,velocity);d=rotate(w.q,d);
             }
             const width=value(c.size,phase,rand(f));
-            if(c.world&&c.inherit?.enabled&&!c.inherit.mode&&f.motion)
-                velocity=add(velocity,scale(f.motion,value(c.inherit.curve,phase,t)));
+            const inherited=source?.velocity||f.motion;
+            if(c.inherit?.enabled&&!c.inherit.mode&&inherited&&(c.world||source))
+                velocity=add(velocity,scale(c.world?inherited:rotate(inv(w.q),inherited),value(c.inherit.curve,phase,t)));
             const item={p,d,velocity,age:0,life,width,height:c.height===undefined?width:value(c.height,phase,rand(f)),
                 spin:value(c.spin,phase,rand(f))*(rand(f)<c.flip?-1:1),base:tint(c.tint,phase,rand(f)),
                 gravity:value(c.gravity,phase,rand(f)),start:value(c.startFrame,phase,rand(f)),k:rand(f),u:rand(f)};
@@ -163,6 +168,7 @@ function polyParticles(M,S){
                 const u=phaseOf(c.lifeSpeed.range,len(f.overrideMotion||f.motion||v()));
                 item.life*=value(c.lifeSpeed.curve,u,item.k);
             }
+            if(source)links.locate(c,item,w,source);
             if(params)S.particleApi.override(item,params,c,w);
             if(!(item.life>0))continue;
             if(birth)item.birthStep=fp(birth(i));
@@ -180,6 +186,7 @@ function polyParticles(M,S){
                 f.items.push(item);used++;
             }
             if(c.trails?.enabled)trails?.born(f,item,w);
+            if(f.links?.enabled)links.born(f,item);
         }
         if(c.trails?.enabled&&c.ringBufferMode)trails?.step(f,0,w);
         if(f.items.length)active.add(f);
@@ -187,6 +194,7 @@ function polyParticles(M,S){
     function clear(f){
         used-=f.items.length;
         f.items.length=0;f.cursor=0;f.events?.clear();
+        triggers?.reset(f);
         if(f.history)trails.clear(f);
     }
     function begin(f,restart=false,due=null){
@@ -321,6 +329,7 @@ function polyParticles(M,S){
             const percent=advanceAge(p,dt);
             if(p.leaving||!c.ringBufferMode){
                 if(percent>100){
+                    if(f.links?.enabled)links.signal(f,p,2,null,clamp(p.age-p.life,0,dt));
                     if(!c.trails?.enabled||!trails?.retain(f,p)){retire(items,index--);continue}
                     p.age=p.life;p.afterglow=true;
                     continue;
@@ -350,7 +359,10 @@ function polyParticles(M,S){
             if(c.limit?.enabled)speed=limit(c,p,t,dt,w,speed);
             p.total=speed;
             if(space&&travel>0){
-                if(!contacts.move(f,p,space,travel,t,sizeAt(c,p,t))){retire(items,index--);continue}
+                if(!contacts.move(f,p,space,travel,t,sizeAt(c,p,t))){
+                    if(f.links?.enabled)links.signal(f,p,2);
+                    retire(items,index--);continue;
+                }
             }else p.p=add(p.p,scale(speed,travel));
             if(c.trails?.enabled){
                 p.p.x=Math.fround(p.p.x);p.p.y=Math.fround(p.p.y);p.p.z=Math.fround(p.p.z);
@@ -374,38 +386,39 @@ function polyParticles(M,S){
             if(x)p.spinX=(p.spinX||0)+x*dt;
             if(y)p.spinY=(p.spinY||0)+y*dt;
             p.spin+=z*dt;
+            if(f.links?.enabled)links.feed(f,p,dt);
         }
     }
-    function fire(f,a,b,dist,remaining,frame){
-        const c=f.cfg,dur=fp(Math.max(.0001,c.duration)),phase=clamp(b/dur);
+    function fire(f,a,b,dist,remaining,frame,clock=f,source=null,duration=f.cfg.duration){
+        const c=f.cfg,dur=fp(Math.max(.0001,duration)),phase=clamp(b/dur);
         if(c.emitting){
             const rate=Math.max(0,fp(value(c.rate,phase,rand(f))));
             const travel=Math.max(0,value(c.distance,phase,rand(f)))*dist;
             const elapsed=fp(b-a);
-            f.fraction=fp(f.fraction+fp(rate*elapsed)+travel);
-            const count=Math.floor(f.fraction);
-            f.fraction-=count;
+            clock.fraction=fp(clock.fraction+fp(rate*elapsed)+travel);
+            const count=Math.floor(clock.fraction);
+            clock.fraction-=count;
             if(count){
                 const interval=elapsed/fp(rate*elapsed+travel);
                 // Rate births fill aligned groups before the partial group.
                 // Keep Unity's order for GetParticles and for ribbon strips.
                 const gap=Math.min(count,(4-(f.items.length&3))&3);
-                emit(f,count,phase,null,i=>Math.min(frame,Math.max(frame*1e-6,remaining+(f.fraction+(i+count-gap)%count)*interval)));
+                emit(f,count,phase,null,i=>Math.min(frame,Math.max(frame*1e-6,remaining+(clock.fraction+(i+count-gap)%count)*interval)),source);
             }
             for(const burst of c.bursts){
-                const start=f.first?0:Math.max(0,Math.floor((a-burst.at)/Math.max(.0001,burst.every)));
+                const start=clock.first?0:Math.max(0,Math.floor((a-burst.at)/Math.max(.0001,burst.every)));
                 const end=Math.min((burst.cycles||Infinity)-1,start+1023);
                 for(let i=start;i<=end;i++){
                     const when=fp(fp(burst.at)+fp(i*fp(Math.max(.0001,burst.every))));
                     if(when>=b||when>=dur)break;
                     if(when<a||rand(f)>=burst.probability)continue;
                     const tick=when/dur;
-                    const age=f.wrap&&when===0?frame:Math.min(frame,Math.max(0,fp(b-when)+remaining));
-                    emit(f,Math.round(value(burst.count,tick,rand(f))),tick,null,()=>age);
+                    const age=clock.wrap&&when===0?frame:Math.min(frame,Math.max(0,fp(b-when)+remaining));
+                    emit(f,Math.round(value(burst.count,tick,rand(f))),tick,null,()=>age,source);
                 }
             }
         }
-        f.first=false;f.wrap=false;
+        clock.first=false;clock.wrap=false;
     }
     function step(f,dt,batch){
         const c=f.cfg,w=S.world(f.n),dur=fp(Math.max(.0001,c.duration));
@@ -446,10 +459,37 @@ function polyParticles(M,S){
         }
         if(c.ringBufferMode)advance(f,dt,w,batch);
         else if(f.items.length>first)advance(f,dt,w,batch,first);
+        if(f.overlap?.enabled)triggers.step(f,w);
         if(c.trails?.enabled||f.history)trails?.step(f,dt,w);
         if(!f.running&&!f.items.length){
             if(batch)batch.space=null; // a stop callback can move a collider and restart
             finish(f);
+        }
+    }
+    function simulateGroup(root,t,restart,fixed){
+        const group=[];
+        each(root.n,true,f=>group.push(f));
+        // Restart every child before the first parent burst. A linked
+        // child has a buffer and lifetime but no independent startup rate.
+        const limit=Math.max(.001,S.time.maximumParticleDeltaTime||.1);
+        const duration=clamp(t,0,60);
+        const dt=fixed?Math.max(.001,S.time.fixedDeltaTime):duration/Math.max(1,Math.ceil(duration/limit-1e-6));
+        for(const fx of group){
+            if(restart){
+                if(links.linked(fx)){
+                    clear(fx);fx.running=false;fx.clock=0;fx.state=fx.cfg.seed||1;
+                }else begin(fx,true);
+            }
+            contacts?.begin(fx);triggers?.begin(fx);
+        }
+        let left=duration;
+        while(left>1e-8){
+            const d=Math.min(dt,left);
+            for(const fx of group)if(!fx.n.dead&&(fx.items.length||fx.running))step(fx,d,null);
+            left-=d;
+        }
+        for(const fx of group)if(!fx.n.dead){
+            contacts?.flush(fx);triggers?.flush(fx);fx.paused=true;
         }
     }
     function simulate(f,t,fixed){
@@ -458,7 +498,7 @@ function polyParticles(M,S){
     // Only automatic prewarm inside a sliced scene switch can yield.
     // Ordinary Simulate, Play and the initial scene finish synchronously.
     function* simulateSteps(f,t,fixed,due){
-        contacts?.begin(f);
+        contacts?.begin(f);triggers?.begin(f);
         let left=Math.min(Math.max(t,0),60);
         const max=Math.max(.001,S.time.maximumParticleDeltaTime||.1);
         const dt=fixed?Math.max(.001,S.time.fixedDeltaTime):left/Math.max(1,Math.ceil(left/max-1e-6));
@@ -467,7 +507,7 @@ function polyParticles(M,S){
             const d=Math.min(dt,left);step(f,d,batch);left-=d;
             if(due&&left>1e-8&&due())yield;
         }
-        contacts?.flush(f);
+        contacts?.flush(f);triggers?.flush(f);
     }
     function attach(n,raw){
         const cfg=S.decode(raw),c=S.attach(n,'ParticleSystem');
@@ -481,10 +521,11 @@ function polyParticles(M,S){
         f.enabled=on;
         if(f.cfg.live)return;
         if(!on){clear(f);finish(f,false)}
-        else if(f.cfg.auto)return begin(f,false,due);
+        else if(f.cfg.auto&&!links?.linked(f))return begin(f,false,due);
     }
     function release(n){
         const f=n.fx;
+        if(links)links.unlink(f);
         if(!f.cfg.live)clear(f);
         else if(f.history)trails.clear(f);
         active.delete(f);
@@ -517,6 +558,8 @@ function polyParticles(M,S){
     }
     function call(type,name,x,args){
         const f=x.$node.fx,c=f.cfg,[a,b,d,fixed]=args;
+        if(links&&(type==='ParticleSystem+SubEmittersModule'||name==='get_subEmitters'||name==='TriggerSubEmitter'))
+            return links.call(f,name,args);
         const k=name.slice(4);
         if(type==='ParticleSystem+EmissionModule'){
             if(name==='get_enabled')return +c.emitting;
@@ -549,7 +592,9 @@ function polyParticles(M,S){
             case 'get_useAutoRandomSeed':return +!c.seed;
             case 'set_useAutoRandomSeed':c.seed=a?0:f.state||1;return;
             case 'Emit':if(f.paused)f.paused=false;emit(f,b===undefined?a:b,clamp(f.clock/c.duration),b===undefined?null:a);return;
-            case 'Simulate':each(f.n,b===undefined||b,fx=>{
+            case 'Simulate':
+                if(links&&(b===undefined||b))return simulateGroup(f,a,d===undefined||d,fixed===undefined||fixed);
+                each(f.n,b===undefined||b,fx=>{
                 if(d===undefined||d)begin(fx,true);
                 simulate(fx,a,fixed===undefined||fixed);fx.paused=true;
             });return;
@@ -557,7 +602,10 @@ function polyParticles(M,S){
         let alive=false;
         each(f.n,a===undefined||a,fx=>{
             switch(name){
-                case 'Play':begin(fx);break;
+                case 'Play':
+                    if(links?.linked(fx)){fx.paused=false;if(fx.items.length)active.add(fx)}
+                    else begin(fx);
+                    break;
                 case 'Stop':fx.running=false;
                     if(b===0)clear(fx);
                     if(!fx.items.length)finish(fx);
@@ -783,5 +831,5 @@ function polyParticles(M,S){
         if(f.cfg.trails?.enabled)trails?.step(f,0,S.world(f.n));
         if(count)active.add(f);
     }
-    return {attach,enable,call,live,release,tick,geometry,faces,trails,replace,value,tint,times,models,surfaces,contacts,sizeAt,colorAt};
+    return {attach,enable,call,live,release,tick,geometry,faces,trails,links,triggers,replace,value,tint,times,models,surfaces,contacts,sizeAt,colorAt};
 }

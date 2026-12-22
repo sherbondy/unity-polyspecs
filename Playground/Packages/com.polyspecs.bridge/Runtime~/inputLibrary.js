@@ -435,24 +435,13 @@ function polyInputLibrary(M,S,layouts,paths,values,events,pipeline){
             initial:c.defaultState?.type?Number(c.defaultState.value):null};
     }
     const stateLayouts=new WeakMap();
-    function init(d,buffer,store,previous){
+    function init(d,buffer,store){
         const rows=stateLayouts.get(d)||devices.get(lower(d.layout));
         if(!rows)return;
         stateLayouts.set(d,rows);
         for(const row of rows){
             const a=row[13],block=row[12];
             if(a?.initial!=null)store(block,a.initial,buffer,0);
-        }
-        if(!previous)return;
-        // Preserve individual bits. A neighboring button sharing one byte
-        // may reset independently.
-        for(const row of rows){
-            if(!row[13]?.keep)continue;
-            const [start,shift,bits]=row[12],lo=start*8+shift;
-            for(let j=lo;j<lo+bits;j++){
-                const i=j>>>3,mask=1<<(j&7);
-                buffer[i]=buffer[i]&~mask|previous[i]&mask;
-            }
         }
     }
     function sample(c,raw,a){
@@ -752,5 +741,5 @@ function polyInputLibrary(M,S,layouts,paths,values,events,pipeline){
         if(type===named||type===expression)return utilsCall(type,name,x,args,generic);
         return pass;
     }
-    return {call,pass,zero,match,device,source,init,sample,encode,hook};
+    return {call,pass,zero,match,device,source,init,sample,encode,hook,background:d=>!!load(d.layout)?.canRunInBackground};
 }

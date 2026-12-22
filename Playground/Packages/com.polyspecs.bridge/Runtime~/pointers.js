@@ -26,6 +26,11 @@ function polyPointers(S){
         }
         return constants.get(id);
     }
+    // The backing store belongs to a packet. Two views of the same event
+    // compare equal and observe each other's writes until its owner expires.
+    function borrow(bytes,key,validate){
+        return pointer({key,begin:0,end:size(bytes.length),bytes,check:validate});
+    }
     function native(v){
         if(v?.$ref)return local(v);
         if(v?.$ptr||!v)return v;
@@ -499,5 +504,5 @@ function polyPointers(S){
         }
         return result;
     }
-    return {argument,typed,opaque,listHeader,encode,decode,window,readString,buffer,permanent,constant,bind,retype,arithmetic,width:shape=>element(shape).size,native,mark,array,reference,receiver,utility,stack,compare,add,local,convert,load,store,bytes,transfer,gc,endFrame,check};
+    return {argument,borrow,typed,opaque,listHeader,encode,decode,window,readString,buffer,permanent,constant,bind,retype,arithmetic,width:shape=>element(shape).size,native,mark,array,reference,receiver,utility,stack,compare,add,local,convert,load,store,bytes,transfer,gc,endFrame,check};
 }

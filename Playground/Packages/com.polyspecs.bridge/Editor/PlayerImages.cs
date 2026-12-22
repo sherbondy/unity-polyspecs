@@ -68,9 +68,39 @@ namespace PolySpecs.Editor
             return null;
         }
 
+        // Loading a package after the game assembly has been inspected is
+        // common for inspector-only types. If B derives from A<X,BData>
+        // where BData must extend AData<X>, both sides of that constraint
+        // need the same A image, even if A first appeared in another scene.
+        // Share only the metadata identity. This never roots entry points or
+        // compiles unrelated SDK code as managed scripts.
+        static HashSet<string> LinkedGenerics(Assembly[] sources,Dictionary<string,byte[]> available)
+        {
+            var names=new HashSet<string>(sources.Select(a=>a.GetName().Name).Where(available.ContainsKey),StringComparer.Ordinal);
+            var pending=new Queue<Assembly>(sources.Where(a=>names.Contains(a.GetName().Name)));
+            while(pending.Count!=0){
+                var owner=pending.Dequeue();
+                Type[] types;
+                try{types=owner.GetTypes();}
+                catch(ReflectionTypeLoadException ex){types=ex.Types;}
+                foreach(var type in types){
+                    var parent=type?.BaseType;
+                    if(parent==null||!parent.IsConstructedGenericType||parent.Assembly==owner||
+                        !parent.GetGenericArguments().Any(a=>a.Assembly==owner))continue;
+                    var peer=parent.Assembly.GetName().Name;
+                    if(names.Contains(peer)||!available.ContainsKey(peer))continue;
+                    if(!parent.GetGenericTypeDefinition().GetGenericArguments().Any(p=>
+                        p.GetGenericParameterConstraints().Any(c=>c.IsConstructedGenericType)))continue;
+                    names.Add(peer);
+                    if(!images.ContainsKey(peer))pending.Enqueue(parent.Assembly);
+                }
+            }
+            return names;
+        }
+
         static void BindImages(Assembly[] sources, Dictionary<string,byte[]> originals, string directory)
         {
-            var names=new HashSet<string>(sources.Select(a=>a.GetName().Name).Where(originals.ContainsKey),StringComparer.Ordinal);
+            var names=LinkedGenerics(sources,originals);
             if(names.Count==0)return;
             // Use the Cecil that ships with the Editor, as for native arrays.
             // Read the actual player references, including #if !UNITY_EDITOR.
@@ -109,7 +139,7 @@ namespace PolySpecs.Editor
             var binaries=new List<(string name,byte[] bytes)>();
             try
             {
-                foreach(var name in names.OrderBy(n=>n,StringComparer.Ordinal))
+                foreach(var name in names.Where(n=>!images.ContainsKey(n)).OrderBy(n=>n,StringComparer.Ordinal))
                 {
                     var input=new MemoryStream(originals[name],false);
                     streams.Add(input);

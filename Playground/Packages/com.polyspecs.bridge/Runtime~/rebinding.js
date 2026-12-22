@@ -1,5 +1,5 @@
 // Rebinding operates on the copied action graph owned by one Lens instance.
-// Only explicit input snapshots and tracked hands can become candidates.
+// Snapshot input, queued device state and replay events share scoring and completion.
 function polyRebinding(M,S,h,B){
     const active=new Set(),mutations=new Set(),blocked=new Map();
     const lower=value=>String(value||'').toLowerCase();
@@ -214,6 +214,9 @@ function polyRebinding(M,S,h,B){
         return true;
     }
     function release(op){
+        if(op.watch){
+            op.watch();op.watch=null;op.baseline=null;
+        }
         active.delete(op);op.started=false;op.starts=op.previous=op.pending=null;
         op.items.length=0;op.startTime=-1;
     }
@@ -225,6 +228,7 @@ function polyRebinding(M,S,h,B){
             const c=op.selectedControl;
             if(!canceled&&c){
                 let path=op.generate&&S.broadcast(op.generate,[c]);
+                if(!path&&c.sourceDevice)path=h.paths?.bindingFor(c,op.exact);
                 if(!path)path=op.exact?h.sources.describe(c).path:c.path;
                 if(op.apply)S.broadcast(op.apply,[op,path]);
                 else if(op.adding)S.actions.call('InputSystem.InputActionSetupExtensions','AddBinding',null,[op.action,path,null,null,op.group]);
@@ -249,6 +253,7 @@ function polyRebinding(M,S,h,B){
         op.previous=new Map(op.starts);op.pending=null;op.startTime=h.clock();
         op.started=true;op.canceled=op.completed=false;op.selectedControl=op.items[0]?.control||null;
         active.add(op);
+        listen(op);
         return op;
     }
     function operation(op,name,args,generic){
@@ -291,7 +296,8 @@ function polyRebinding(M,S,h,B){
             case 'WithControlsHavingToMatchPath':op.filters.push(required(a));break;
             case 'WithControlsExcluding':op.exclude.push(required(a));break;
             case 'WithMatchingEventsBeingSuppressed':op.suppressEvents=a===undefined||!!a;break;
-            case 'WithActionEventNotificationsBeingSuppressed':op.notifyOnly=a===undefined||!!a;break;
+            case 'WithActionEventNotificationsBeingSuppressed':
+                op.notifyOnly=a===undefined||!!a;op.dropState=!op.notifyOnly;break;
             case 'WithCancelingThrough':op.cancelPath=typeof a==='string'?a:a?.path;break;
             case 'WithBindingMask':op.mask=a?M.copy(a):null;break;
             case 'WithBindingGroup':op.mask={groups:a};break;
@@ -305,6 +311,64 @@ function polyRebinding(M,S,h,B){
             }
         }
         return op;
+    }
+    function process(op,changed,now){
+        if(!op.started)return;
+        if(changed){
+            rank(op);
+            if(op.potential)S.broadcast(op.potential,[op]);
+            else if(!(op.wait>0))finish(op,false);
+        }
+        if(!op.watch)deadline(op,now);
+    }
+    function deadline(op,now){
+        if(!op.started)return;
+        if(op.pending==null&&op.timeout>0&&now-op.startTime>op.timeout)finish(op,true);
+        else if(op.pending!=null&&now-op.pending+1e-8>=op.wait)finish(op,false);
+    }
+    function listen(op){
+        const stream=h.stream?.();
+        if(!stream)return;
+        const after=()=>deadline(op,S.time.unscaledTime);
+        const before=(e,d)=>{
+            // Host snapshots and tracked hands share the adapter path in
+            // tick(). State events from added devices and playback keep
+            // their own byte payloads and per-device control identities.
+            if(!op.started||e.hardware)return;
+            const now=S.time.unscaledTime;
+            let changed=false,suppressEvent=false;
+            const consume=()=>{
+                e.handled=true;
+                if(op.dropState)e.dropRebindState=true;
+            };
+            for(const item of stream.rebindInputs(e,d,op.noisy)){
+                const {c,layout,value,prior,neutral,ptr}=item;
+                const matches=(p,exact=false)=>h.paths.call('InputSystem.InputControlPath',
+                    exact?'Matches':'MatchesPrefix',null,[p,c]);
+                if(op.cancelPath&&item.changed&&(op.cancelPath===c.path||matches(op.cancelPath,true))){
+                    consume();finish(op,true);return;
+                }
+                if(op.exclude.some(p=>matches(p))||op.filters.length&&!op.filters.some(p=>matches(p)))continue;
+                const expected=op.expectedControlType;
+                if(expected&&lower(expected)!==lower(layout)&&!h.layouts?.basedOn(layout,expected)&&
+                    !(lower(expected)==='button'&&h.paths.isButton(c)))continue;
+                if(neutral){op.baseline.set(c,0);continue}
+                if(op.suppressEvents)suppressEvent=true;
+                if(!op.baseline.has(c))op.baseline.set(c,prior);
+                if(value>=0&&Math.abs(value-op.baseline.get(c))<op.threshold)continue;
+                const score=op.score?S.broadcast(op.score,[c,ptr]):value+(item.synthetic?0:1);
+                if(!op.started)return;
+                if(candidate(op,c,score,value,false)){
+                    changed=true;
+                    if(op.wait>0)op.pending=now;
+                }
+            }
+            if(suppressEvent)consume();
+            process(op,changed,now);
+        };
+        op.baseline=new Map();
+        op.watch=()=>stream.rebindWatch(before,after,false);
+        stream.rebindWatch(before,after,true);
     }
     let serial=0;
     function eventFor(control,now){
@@ -359,14 +423,7 @@ function polyRebinding(M,S,h,B){
             }
             if(!op.started)continue;
             op.previous=current;
-            if(changed){
-                rank(op);
-                if(op.potential)S.broadcast(op.potential,[op]);
-                else if(!(op.wait>0))finish(op,false);
-            }
-            if(!op.started)continue;
-            if(op.pending==null&&op.timeout>0&&now-op.startTime>op.timeout)finish(op,true);
-            else if(op.pending!=null&&now-op.pending+1e-8>=op.wait)finish(op,false);
+            process(op,changed,now);
         }
     }
     function suppress(c,action=false){

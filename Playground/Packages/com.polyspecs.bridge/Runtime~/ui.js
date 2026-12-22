@@ -476,6 +476,9 @@ function polyUI(M,S){
         return v(dot(p,plane.x),dot(p,plane.y),dot(p,plane.normal));
     }
     function project(n,ray,tip){
+        const doc=n.element&&panelOf(n);
+        if(!tip&&doc?.settings?.mapToPanel&&!doc.space&&S.toolkit?.views)
+            return S.toolkit.views.project(doc.panel,ray);
         const w=S.world(n),plane=hitPlane(n,w);
         if(plane.empty)return null;
         const normal=plane.normal;
@@ -549,9 +552,23 @@ function polyUI(M,S){
     }
     function intersect(ray,tip,range,mask,trackedOnly,only=null,rows=null){
         let best=null;
+        const views=S.toolkit?.views;
+        if(views&&!tip&&!trackedOnly&&!only){
+            best=views.pick(ray,range,mask);
+            if(best){
+                best.control=parentControl(best.n);
+                if(!allowed(best.n,'blocks'))best=null;
+            }
+        }
         const origin=tip||ray.origin,direction=ray?.direction;
         for(const n of rayTargets){
             if(!n.ui.ray||!n.visible||n.ui.cull||!(mask&(1<<n.layer)))continue;
+            // The proxy geometry of an offscreen document exists only for
+            // its camera. Pick the displayed surface in panel coordinates.
+            if(views){
+                const doc=panelOf(n);
+                if(doc?.panel.output||!doc?.space&&doc?.settings?.mapToPanel||n.ui.toolkit&&!doc&&views.owner(n))continue;
+            }
             if(ray?.overlayOnly!=null&&ray.overlayOnly!==S.cameras.isOverlay(n))continue;
             const w=S.world(n),plane=hitPlane(n,w);
             if(plane.empty)continue;
@@ -602,17 +619,91 @@ function polyUI(M,S){
             if(!best||depth<best.depth-.00001||Math.abs(depth-best.depth)<.00001&&n.ui.order>best.n.ui.order)
                 best={n,depth,point,caster,signed:tip?d:undefined,normal:tip?copy(k):undefined,control:parentControl(n)};
         }
+        if(best?.panelPoint)best.depth=best.panelDepth;
         return best;
+    }
+    // A grabbed handle keeps its offset from the contact. Resolve the offset
+    // in handle space, but the travel in its parent's space. Both script
+    // callbacks and tracked pointers use the same conversion to values.
+    function grab(c,point){
+        const thumb=at(c.handle),r=thumb?.rect;
+        if(!point||!r||point.x<r[0]||point.y<r[1]||point.x>r[0]+r[2]||point.y>r[1]+r[3])return null;
+        return c.$type==='UI.Scrollbar'?v2(point.x-r[0]-r[2]*.5,point.y-r[1]-r[3]*.5):v2(point.x,point.y);
+    }
+    function slide(c,r,p,offset){
+        const i=c.direction>=2?1:0,k=i?'y':'x';
+        let travel=r[i+2],along=p[k]-r[i]-(offset?.[k]||0);
+        if(c.$type==='UI.Scrollbar'){
+            along-=travel*c.size*.5;
+            travel*=1-c.size;
+        }
+        if(!(travel>0))return;
+        let t=clamp(along/travel);
+        if(c.direction&1)t=1-t;
+        set(c,c.min+t*(c.max-c.min));
     }
     function drag(c,ray,tip,pointer,down){
         const track=at(c.track)||c.$node;
         const pos=project(track,ray,tip);if(!pos)return;
         const p=local(track,pos.point),axis=c.direction>=2?1:0,r=track.rect;
-        let t=clamp(((axis?p.y:p.x)-r[axis])/Math.max(.00001,r[axis+2]));
-        if(c.size)t=clamp((t-c.size*.5)/Math.max(.00001,1-c.size));
-        if(c.direction&1)t=1-t;
-        if(c.element?.range&&!c.element.ownerBar)return S.toolkit.ranges.drag(c.element,t,pointer,down,r[axis+2]);
-        set(c,c.min+t*(c.max-c.min));
+        if(c.element?.range&&!c.element.ownerBar){
+            let t=clamp(((axis?p.y:p.x)-r[axis])/Math.max(.00001,r[axis+2]));
+            if(c.size)t=clamp((t-c.size*.5)/Math.max(.00001,1-c.size));
+            if(c.direction&1)t=1-t;
+            return S.toolkit.ranges.drag(c.element,t,pointer,down,r[axis+2]);
+        }
+        if(down){
+            const thumb=at(c.handle),start=thumb&&project(thumb,ray,tip);
+            pointer.grab=grab(c,start&&local(thumb,start.point));
+            if(pointer.grab)return;
+        }
+        slide(c,r,p,pointer.grab);
+    }
+    function eventCamera(data,press){
+        const cast=(press?data.pointerPressRaycast:data.pointerCurrentRaycast)?.module;
+        if(cast?.$caster)return raycasters.camera(cast);
+        return cast?.eventCamera??(press?data.pressEventCamera:data.enterEventCamera)??null;
+    }
+    function moveThumb(c,screen,cam){
+        const parent=at(at(c.handle)?.parent||at(c.fill)?.parent);
+        if(!parent?.rect||!screen)return;
+        const hit=S.canvasSpace.intersect(parent,screen,cam);
+        if(hit)slide(c,parent.rect,hit.local,c.grab);
+    }
+    function hold(c){
+        const {screen,cam}=c.repeat;
+        const thumb=at(c.handle);
+        if(!thumb||!usable(c)){c.repeat=null;return}
+        if(!grab(c,S.canvasSpace.intersect(thumb,screen,cam)?.local))moveThumb(c,screen,cam);
+    }
+    function rangeEvent(c,name,x,data){
+        const bar=c.$type==='UI.Scrollbar';
+        if(name==='OnInitializePotentialDrag'){data.useDragThreshold=0;return}
+        if(name==='OnPointerUp'){
+            c.repeat=null;
+            return call('UI.Selectable',name,x,[data]);
+        }
+        if(name==='OnBeginDrag')c.repeat=null;
+        if(!usable(c)||data.button)return;
+        const cam=eventCamera(data,true);
+        if(name==='OnDrag')return moveThumb(c,data.position,cam);
+        const screen=data.pointerPressRaycast?.screenPosition||data.position;
+        const enter=eventCamera(data,false);
+        if(name==='OnPointerDown'){
+            call('UI.Selectable',name,x,[data]);
+            c.grab=null;
+            if(bar){
+                c.repeat={screen:copy(screen),cam:enter};
+                return hold(c);
+            }
+        }
+        const thumb=at(c.handle);
+        c.grab=thumb&&grab(c,S.canvasSpace.intersect(thumb,screen,enter)?.local);
+        if(c.grab&&cam!==enter){
+            const hit=S.canvasSpace.intersect(thumb,screen,cam);
+            c.grab=hit&&(bar?v2(hit.local.x-thumb.rect[0]-.5*thumb.rect[2],
+                hit.local.y-thumb.rect[1]-.5*thumb.rect[3]):hit.local);
+        }else if(!c.grab&&!bar)moveThumb(c,data.position,cam);
     }
     const gameObject=n=>S.component(n,'GameObject');
     // Enter/exit bubble through the ancestor chain. Down/up and drag are
@@ -641,6 +732,7 @@ function polyUI(M,S){
         const old=p.path||[],data=p.data;
         if(data.delta&&(data.delta.x||data.delta.y))for(const n of old)pointerMove(n,data);
         if(old[0]===next[0])return;
+        if(S.toolkit)S.toolkit.input.hover(old.find(n=>n.element)?.element,next.find(n=>n.element)?.element,data);
         for(const n of old)if(!next.includes(n))route(n,'OnPointerExit',data);
         data.pointerEnter=gameObject(next[0]);
         for(const n of next)if(!old.includes(n)){
@@ -728,7 +820,8 @@ function polyUI(M,S){
             else data.$panelId=input.screenDirect?1+(input.touchIndex??Math.max(0,index-3)):0;
             const cap=toolkit.capture(data.$panelId);
             const receiver=cap||hit?.n?.element;
-            data.$world=cap?project(cap.node,ray,tip)?.point:hit?.point;
+            data.$world=cap&&(!hit?.panelPoint||cap.panel!==hit.n.element?.panel)?
+                project(cap.node,ray,tip)?.point:hit?.panelPoint||hit?.point;
             data.$direct=p.direct;data.$pressure=input.Strength??(p.held?1:0);
             data.$preventClick=false;
             if(receiver)toolkit.move(receiver,data);
@@ -741,7 +834,9 @@ function polyUI(M,S){
             p.path=next;
         }else hoverPath(p,next);
         if(data.scrollDelta.x||data.scrollDelta.y){
-            const first=next.find(n=>scrolling?.ready(n.scroll)||handler([n],'OnScroll'));
+            const taken=toolkit&&toolkit.wheel(next.find(n=>n.element)?.element,data,
+                module&&!p.owner?module.scrollDeltaPerTick??1:1);
+            const first=!taken&&next.find(n=>scrolling?.ready(n.scroll)||handler([n],'OnScroll'));
             if(first){
                 route(first,'OnScroll',data);
                 if(first.scroll)scrolling.wheel(first.scroll,data.scrollDelta);
@@ -863,6 +958,7 @@ function polyUI(M,S){
         if(a&&S.rig&&(a.rayOrigin||a.assisted))ray=S.rig.slotFor(a)?.Ray||ray;
         const cfg=a?a.config:{},mask=cfg.mask??-5;
         let candidate=near||null;
+        if(ray&&input.Viewport&&S.toolkit?.views)ray={...ray,panelViewport:input.Viewport};
         if(!near&&cfg.mode!==1&&cfg.mode!==3&&input.Viewport&&S.cameras.separateOverlay()){
             // A HUD spans the display once. Its plane is expressed in the
             // primary camera's coordinates, even over a different viewport.
@@ -887,7 +983,7 @@ function polyUI(M,S){
                 const doc=candidate&&panelOf(candidate.n);
                 const owner=doc?.space&&S.doc.xr?.toolkit!==false&&doc.$node.target?doc.$node:null;
                 const span=candidate?candidate.depth-.0001:chord.length;
-                const blocked=span>0&&!candidate?.caster&&(owner?S.physics.cast(chord,span,mask,2,false,-Infinity,Infinity,boxes).some(h=>h.collider.$node!==owner):
+                const blocked=span>0&&!candidate?.caster&&!candidate?.panelPoint&&(owner?S.physics.cast(chord,span,mask,2,false,-Infinity,Infinity,boxes).some(h=>h.collider.$node!==owner):
                     S.physics.raycast(chord,span,mask,2,boxes));
                 if(blocked){candidate=null;break}
                 if(candidate){
@@ -935,7 +1031,7 @@ function polyUI(M,S){
         const release=immediate||up;
         dispatchPointer(p,index,input,candidate,down,release,ray,near||p.scroll?.direct?tip:null);
         if(release){
-            const prev=p.capture;p.capture=null;p.range=null;
+            const prev=p.capture;p.capture=null;p.range=null;p.grab=null;
             if(prev&&p.hover===prev&&!p.data?.$preventClick)click(prev);
         }
         if(input.pointerType===1||input.RightHeld||input.RightDown||input.MiddleHeld||input.MiddleDown||p.buttons){
@@ -1001,6 +1097,7 @@ function polyUI(M,S){
     function tick(){
         if(navigation)navigation.check(true);
         if(text)text.tick();
+        for(const c of controls)if(c.repeat)hold(c);
         if(!graphics.size){touches();for(const p of slots)if(p.hit||p.capture||p.owner)cancel(p);return}
         if(menu&&!usable(menu.owner))hide();
         const module=navigation?.modules&&navigation.input();
@@ -1186,7 +1283,11 @@ function polyUI(M,S){
                 if(!['get_value','set_value','SetValueWithoutNotify','get_onValueChanged'].includes(name))return choices.dropdown(c,name,a);
             }
         }
-        if(name==='get_mainTexture'&&type==='UI.Graphic')return S.visual.texture(n.parts?.[0]?.texture||S.doc.builtins?.whiteTexture);
+        if(name==='get_mainTexture'&&type==='UI.Graphic'){
+            // A managed override calling base.mainTexture asks for the
+            // Graphics default, never the last image it uploaded itself.
+            return S.visual.texture(!n.ui?.customGraphic&&n.parts?.[0]?.texture||S.doc.builtins?.whiteTexture);
+        }
         if(pictures&&(type==='UI.Image'||type==='UI.RawImage'||name==='SetNativeSize'&&n.parts))return pictures.call(n,name,args);
         if(type==='CanvasRenderer'){
             const tint=u.tint||white;
@@ -1343,6 +1444,9 @@ function polyUI(M,S){
         }
         if(name==='IsInteractable')return +usable(c);
         if(c&&slider(c)){
+            if(name.startsWith('FindSelectableOn')||name==='OnMove')return navigation.call(type,name,x,args);
+            if(name==='OnInitializePotentialDrag'||name==='OnBeginDrag'||name==='OnDrag'||
+                name==='OnPointerDown'||name==='OnPointerUp')return rangeEvent(c,name,x,a);
             if(name==='get_numberOfSteps')return c.config.steps||0;
             if(name==='set_numberOfSteps'){c.config.steps=a;set(c,c.rawValue??c.value);update(c);return}
             if(name==='SetDirection'){

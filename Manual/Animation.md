@@ -61,6 +61,16 @@ Use one unambiguous method per name. Receivers can take no argument, or one `int
 
 `clip.events` returns copies. Assign the edited array back or use `AddEvent`. Clip edits affect every player sharing that clip. Instantiate a copy if only one character should hear the new cue. Literal method names help the exporter keep the right callbacks. Building names at runtime may keep additional methods and increase the package size.
 
+## Interrupt a transition
+
+Suppose a character is blending from idle into a run when a hit arrives. Select the idle-to-run transition in the Animator. Set [Interruption Source](https://docs.unity3d.com/6000.0/Documentation/Manual/class-Transition.html) to **Current State Then Next State** if the hit transition from idle should take priority over one from run. Check **Ordered Interruption** and the order of the arrows leaving each state.
+
+Send the hit during the blend. Log `IsInTransition(0)`, the current and next state hashes, and `GetAnimatorTransitionInfo(0).normalizedTime`. Compare the pose immediately before and after the hit. The incoming blend should start from the evaluated pose. If a trigger survives, check whether its transition was eligible and won the interruption.
+
+- [Counterplay](../Validation/simulator/counterplay.json) compares transition order, trigger consumption and poses across several interruption policies.
+- [Tempo](../Validation/simulator/tempo.json) varies controller speed, state speed and the speed parameter independently. Compare the state’s `speedMultiplier` as well as its normalized time.
+- [Loadout](../Validation/simulator/loadout.json) switches animation overrides at runtime. Check the [authored clips and controller changes](../Validation/Runtime/Clients/LoadoutTrial.cs) when reusing one controller for several characters.
+
 ## Reuse a character
 
 - Set `animator.enabled = false` to pause its clock.

@@ -5,6 +5,7 @@ function polyPanelData(M,S){
     const sources=S.doc.types?.$sources||Object.create(null);
     const own=(x,k)=>Object.prototype.hasOwnProperty.call(x,k);
     const fail=message=>{throw S.exception('UI Toolkit data binding: '+message)};
+    const stylePaths=S.doc.types?.$stylePaths;
     const bindings=new Set(),groups=new Map(),globalConverters=new Map();
     const missing=Symbol('missing'),unset=Symbol('unset');
     const prop=properties+'PropertyPath',bind=api+'BindingId';
@@ -212,11 +213,11 @@ function polyPanelData(M,S){
     }
     function itemMethod(entry,name,...args){
         const spec=itemSpec(entry);
-        if(!spec.member)return S.run(spec[name],[entry,...args]);
+        if(!spec.member&&!spec.segment)return S.run(spec[name],[entry,...args]);
         if(name==='get_Name')return spec.name;
         if(name==='get_IsReadOnly')return +!!spec.readOnly;
         const o=S.get(args[0]);
-        const slot=memberSlot(o,spec.name,spec.member);
+        const slot=spec.segment?leaf(o,spec.segment,args[0]):memberSlot(o,spec.name,spec.member);
         if(name==='GetValue')return slot.get();
         if(!slot.set)invalid('Read-only property '+spec.name);
         slot.set(args[1]);
@@ -347,6 +348,10 @@ function polyPanelData(M,S){
             if(!type)return null;
             return {type,get:()=>S.toolkit.call(api+o.kind,'get_'+k,o,[]),set:v=>S.toolkit.call(api+o.kind,'set_'+k,o,[v])};
         }
+        if(o.$owner?.style===o&&stylePaths&&own(stylePaths,k)){
+            return {type:stylePaths[k],get:()=>S.toolkit.call(api+'IStyle','get_'+k,o,[]),
+                set:v=>S.toolkit.call(api+'IStyle','set_'+k,o,[v])};
+        }
         if(o.$owner?.style===o&&own(fieldTypes,k)){
             return {type:fieldTypes[k],get:()=>S.toolkit.call(api+'IResolvedStyle','get_'+k,o,[]),
                 set:v=>S.toolkit.call(api+'IStyle','set_'+k,o,[v])};
@@ -382,12 +387,29 @@ function polyPanelData(M,S){
     }
     const newGroup=(id='',displayName=null,description=null)=>({$type:api+'ConverterGroup',id,displayName,description,map:new Map()});
     const signature=(a,b)=>a+'|'+b;
-    function convert(value,source,dest,group){
+    function styleValue(value,source,dest){
+        const name=dest.slice(api.length);
+        let raw=value;
+        if(name==='StyleFloat'||name==='StyleInt'){
+            if(typeof value!=='number')return missing;
+            raw=name==='StyleInt'?Math.trunc(value):Math.fround(value);
+        }else if(name==='StyleLength'){
+            if(typeof value==='number')raw={$type:api+'Length',$struct:true,value,unit:0};
+            else if(source!==api+'Length')return missing;
+        }else if(name.startsWith('StyleEnum`1<')){
+            if(name.slice(12,-1)!==source)return missing;
+        }else if(name==='StyleColor'){
+            if(source!=='Color')return missing;
+        }else if(source!==api+name.slice(5))return missing;
+        return {$style:true,$struct:true,$type:dest.split('<')[0],keyword:0,value:M.copy(raw)};
+    }
+    function convert(value,source,dest,group,registry=globalConverters){
         const sig=signature(source,dest);
-        const converter=group?.map.get(sig)||globalConverters.get(sig);
+        const converter=group?.map.get(sig)||registry.get(sig);
         if(converter)return S.broadcast(converter,[S.ref([M.copy(value)],0)]);
         if(dest===source||dest==='System.Object'||dest==='System.Collections.IList'&&Array.isArray(value))return M.copy(value);
         if(value==null)return refType(dest)?null:missing;
+        if(registry===globalConverters&&dest.startsWith(api+'Style'))return styleValue(value,source,dest);
         if(dest===str)return source===bool?value?'True':'False':
             source==='System.Int64'&&S.i64?S.i64.string(value):String(value);
         if(dest===bool){
@@ -447,13 +469,64 @@ function polyPanelData(M,S){
         for(let j=parents.length-1;j>=0;j--)parents[j][0].set(S.get(parents[j][1]));
         return result(0);
     }
-    function property(name,args,generic){
-        const [root,route,value,code]=args,slot=resolve(S.get(root),path(S.get(route)),root);
+    // Unity.Properties and UI Toolkit have separate global registries.
+    // Calling TryConvert on a ConverterGroup is a lookup in that group
+    // alone. Applying the group to a binding also allows the UI defaults.
+    const propertyConverters=new Map();
+    function direct(source,dest,x,from,to,propertiesOnly=false){
+        const key=signature(source,dest);
+        const registry=propertiesOnly?propertyConverters:x?x.map:globalConverters;
+        const custom=registry.get(key);
+        // Direct calls pass a ref to the caller's variable. A property
+        // visitor instead passes a scratch copy of the source value.
+        const v=custom?S.broadcast(custom,[from]):x?missing:
+            convert(S.get(from),source,dest,null,registry);
+        S.write(to,v===missing?zero(dest):v);
+        return +(v!==missing);
+    }
+    function descriptor(root,route,location){
+        if(root==null||!route.parts.length)return null;
+        let owner=root;
+        for(let i=0;i<route.parts.length;i++){
+            const p=route.parts[i];
+            if(!owner||owner.$dead)return null;
+            if(i===route.parts.length-1){
+                if(p.kind===0){
+                    const entry=reflectedBag(owner.$type)?.map.get(p.value);
+                    if(entry)return entry;
+                }
+                const slot=leaf(owner,p,i===0?location:null);
+                if(!slot)return null;
+                const name=partName(p),value=slot.type;
+                return {$type:bagItem,attributes:[],$member:{container:valueType(owner),
+                    name,value,readOnly:!slot.set,shape:[value],segment:p}};
+            }
+            const parent=leaf(owner,p,i===0?location:null);
+            if(!parent?.get)return null;
+            owner=parent.get();
+        }
+        return null;
+    }
+    function property(name,args,generic,group,registry=propertyConverters){
+        const [root,route,value,code]=args,owner=S.get(root),parts=path(S.get(route));
         const type=generic.split('|')[1],read=name.includes('Get'),optional=name.startsWith('Try');
+        if(name==='TryGetProperty'||name==='GetProperty'){
+            const entry=descriptor(owner,parts,root);
+            const error=owner==null?1:!entry?4:0;
+            if(code)S.write(code,error);
+            if(!optional){
+                if(error)fail('cannot access '+key(route));
+                return entry;
+            }
+            S.write(value,entry);
+            return +!error;
+        }
+        const slot=parts.parts.length?resolve(owner,parts,root):null;
         const src=read?slot?.type:type,dst=read?type:slot?.type;
-        const raw=read?slot?.get?slot.get():missing:value;
-        const converted=!slot||raw===missing?missing:convert(raw,src,dst);
-        const error=S.get(root)==null?1:!slot?4:read&&!slot.get||!read&&!slot.set?6:converted===missing?5:0;
+        let error=!parts.parts.length?4:owner==null?1:!slot?4:read&&!slot.get||!read&&!slot.set?6:0;
+        // Read-only and missing destinations must not invoke a converter.
+        const converted=error?missing:convert(read?slot.get():value,src,dst,group,registry);
+        if(!error&&converted===missing)error=5;
         if(code)S.write(code,error);
         if(error&&!optional)fail('cannot access '+key(route));
         if(read){
@@ -468,11 +541,10 @@ function polyPanelData(M,S){
         if(name==='RegisterConverterGroup'){groups.set(a.id,a);return}
         if(name==='TryGetConverterGroup'){S.write(b,groups.get(a)||null);return +groups.has(a)}
         if(name==='RegisterGlobalConverter'||name==='AddConverter'){map.set(generic,a);return}
+        if(name==='TrySetValue'||name==='TrySetValueGlobal')return property(name,args,generic,x,globalConverters);
         if(name==='TryConvert'){
             const [source,dest]=generic.split('|');
-            const v=convert(S.get(a),source,dest,x);
-            S.write(b,v===missing?zero(dest):v);
-            return +(v!==missing);
+            return direct(source,dest,x,a,b);
         }
         return x[name.slice(4)];
     }
@@ -628,6 +700,11 @@ function polyPanelData(M,S){
         if(type===properties+'PropertyContainer'){
             if(name==='Accept'||name==='TryAccept')return visit(name,args,generic,param===properties+'IPropertyVisitor');
             return property(name,args,generic);
+        }
+        if(type===properties+'TypeConversion'){
+            if(name==='Register'){propertyConverters.set(generic,a);return}
+            const [source,dest]=generic.split('|');
+            return direct(source,dest,null,a,b,true);
         }
         if(type===properties+'TypeConverter`2')return name==='.ctor'?{id:b,receiver:a,args:1}:S.broadcast(x,args);
         if(type.startsWith(properties))return bagCall(type,name,x,args,generic,set);

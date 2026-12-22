@@ -37,6 +37,7 @@ namespace PolySpecs.Editor
                     var assembly=ScriptCompiler.ModuleName(type.Assembly);
                     var source=UnityEditor.MonoScript.FromScriptableObject(asset);
                     var project=source&&UnityEditor.AssetDatabase.GetAssetPath(source).StartsWith("Assets/",StringComparison.Ordinal);
+                    if(!project)scripts.IncludeAssetBody(type);
                     if(!project&&!scripts.Compiles(type)&&assembly.StartsWith("Unity.",StringComparison.Ordinal)||assembly.StartsWith("UnityEngine.",StringComparison.Ordinal)||
                        assembly.StartsWith("UnityEditor.",StringComparison.Ordinal)||asset is UnityEngine.Rendering.RenderPipelineAsset)
                         throw new NotSupportedException("No standalone asset adapter for "+type.FullName+".");

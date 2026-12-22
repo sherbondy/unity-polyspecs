@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.64.0.zip",
-  "sha256": "1c30b577942162c94fe932420bf300a3debbbba5c23a4d463487dade0f1320ba",
-  "bytes": 14548041,
+  "file": "polyspecs-arcade-0.65.0.zip",
+  "sha256": "2dfa9db0781c7e356b76f38ba32c79263cbc2a35226dc25a34e12c40b620248f",
+  "bytes": 15833310,
   "unity": "6000.7.1f1",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.64.0",
+      "version": "0.65.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.64.0",
+      "version": "0.65.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.64.0",
+      "version": "0.65.0",
       "source": "Embedded"
     }
   ],
@@ -101,7 +101,7 @@
     {
       "scene": "Hand Lab",
       "objects": 247,
-      "methods": 33,
+      "methods": 41,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -302,6 +302,6 @@
   ],
   "exported": "Orbit Foundry",
   "simulation": "kit-starter.json",
-  "packageBytes": 1567313,
-  "packageSha256": "125960cc91a29ea668160029def4279eb5aa552fe574c2fe4201f0685151bfc4"
+  "packageBytes": 1586120,
+  "packageSha256": "687fa8e18173d101dea9663a2454ee0cd3feae4b3904d1db59563e7ff415dd73"
 }

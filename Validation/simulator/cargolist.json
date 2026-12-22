@@ -1,0 +1,79 @@
+{
+  "label": "cargolist",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.cargolist",
+  "packageSha256": "3e5414ec6dcc7d51f60c060f2b376515a741769ea7b62f1de2c85551fc652bb9",
+  "scriptSha256": "fee353aa23fb320b77ce34244fd2a28d974beb59c514da4fdde52694e0a0974e",
+  "packageBytes": 1429082,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 66,
+  "textures": 30,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 25,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "cargolist ready | 2 objects | 1 meshes | 25 methods | NDK | 2 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 12 objects",
+    "CargoList | 23 checks, 118 measurements PASS"
+  ],
+  "usage": {
+    "id": "85f57ee54952e973f4820250f1dc0ba85f09cd98d80732d564cb6db36e595d68",
+    "slots": 82,
+    "methods": 25,
+    "bits": "//////////P3//2//wM=",
+    "siteDeclarations": 82,
+    "reached": 78,
+    "emittedMethods": 25,
+    "entered": 23,
+    "enteredPublicDeclarations": 9
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/Clients/CargoListTrial.cs": "ba1d9195822afa52fdd8cee84c578c30dfe0dcfb537d67bf5f4b9a502b57858c",
+      "Runtime/HallTrial.cs": "9de559c84b363892d2839e515d2f1d997186fce51aba3cd1ce612379af05ff45",
+      "Runtime/HallCapture.cs": "ff8fba820e678b4b981f68e8ed110f0e1772cd38ec4acd8dde015c05f7e15d4b",
+      "Editor/ShowroomTrials.cs": "e339f099a0c801f067d39291d101501f4f8b9809b94cce02077912007f37d131",
+      "Interop/HallTrace.js": "31d3ed57a381c4a4bbe089af2cfcf6efb2839ca33076536953aa0c9cefac5312",
+      "Fixtures/showroom-inputs.json": "eaead250b5d89d1679db8e54ef7fa5b75849d29c66de5bf63d9c9203a1ae628c"
+    },
+    "checks": 23,
+    "count": 118,
+    "phases": [
+      [
+        5,
+        19
+      ],
+      [
+        14,
+        42
+      ],
+      [
+        16,
+        61
+      ],
+      [
+        18,
+        80
+      ],
+      [
+        20,
+        99
+      ],
+      [
+        23,
+        118
+      ]
+    ],
+    "player": "StandaloneOSX",
+    "reference": "AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACgQAAAEEEAAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAEEAABBBAAAAAAAAgD8AAAAAAACAPwAAAAAAAAAAAADAQAAAAAAAAIBAAACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AABgQQAAEEEAAIA/AACAPwAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAYEEAABBBAACAPwAAgD8AAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAGBBAAAQQQAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPw==",
+    "simulator": "AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACgQAAAEEEAAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAEEAABBBAAAAAAAAgD8AAAAAAACAPwAAAAAAAAAAAADAQAAAAAAAAIBAAACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AABgQQAAEEEAAIA/AACAPwAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAYEEAABBBAACAPwAAgD8AAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAGBBAAAQQQAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPw=="
+  }
+}

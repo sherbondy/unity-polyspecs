@@ -1,0 +1,81 @@
+{
+  "label": "tactile",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.tactile",
+  "packageSha256": "4a9bb5c775cf5727688ca99c6b69670a62f4f6bb6e0dc8218f5de219c7aaf985",
+  "scriptSha256": "93c9f3a4187a814d559a0db9df53e9786c603ac04d8a94b1b8f02571a5778f29",
+  "packageBytes": 1126821,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 7,
+  "scripts": 2,
+  "methods": 34,
+  "diagnostics": [
+    "PS405"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "tactile ready | 7 objects | 0 meshes | 34 methods | NDK | 2 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 9 objects",
+    "Tactile | 15 checks, 39 measurements PASS"
+  ],
+  "usage": {
+    "id": "63b20049224d80f3d43cf94fc81924097cdb7b8f6ce8f8991dc849241172b5d2",
+    "slots": 100,
+    "methods": 34,
+    "bits": "////////M6jH+T/+//v+/yY=",
+    "siteDeclarations": 100,
+    "reached": 83,
+    "emittedMethods": 34,
+    "entered": 29,
+    "enteredPublicDeclarations": 14
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/Clients/TactileTrial.cs": "af83897a410da914288b8392a6cc9c22fa5cdeecdb9e4355c5ddb685400a4d3a",
+      "Runtime/HallTrial.cs": "9de559c84b363892d2839e515d2f1d997186fce51aba3cd1ce612379af05ff45",
+      "Runtime/HallCapture.cs": "ff8fba820e678b4b981f68e8ed110f0e1772cd38ec4acd8dde015c05f7e15d4b",
+      "Editor/ShowroomTrials.cs": "e339f099a0c801f067d39291d101501f4f8b9809b94cce02077912007f37d131",
+      "Interop/HallTrace.js": "31d3ed57a381c4a4bbe089af2cfcf6efb2839ca33076536953aa0c9cefac5312",
+      "Fixtures/showroom-inputs.json": "eaead250b5d89d1679db8e54ef7fa5b75849d29c66de5bf63d9c9203a1ae628c"
+    },
+    "checks": 15,
+    "count": 39,
+    "phases": [
+      [
+        9,
+        3
+      ],
+      [
+        10,
+        9
+      ],
+      [
+        11,
+        15
+      ],
+      [
+        12,
+        21
+      ],
+      [
+        13,
+        27
+      ],
+      [
+        15,
+        39
+      ]
+    ],
+    "player": "StandaloneOSX",
+    "reference": "9ijcPgAAjEJvEoM7BYbRMoAkTzPNzMy8bxIDO28SgzsK1yM8AAAYMwAAxLMrYGU8bxIDO28SgzsK1yM8bxIDO28SgzsK1yM8bxIDO28SgzsK1yM8AADcs6uq6rL21iO9bxIDO28SgzsK1yM8AADcs6uq6rL21iO9bxIDO28SgzsK1yM8bxIDO28SgzsK1yM8bxIDO28SgzsK1yM8",
+    "simulator": "9ijcPgAAjEJvEoM7BYbRMn8kTzPNzMy8bxIDO28SgzsK1yM8AAAYMwAAxLMrYGU8bxIDO28SgzsK1yM8bxIDO28SgzsK1yM8bxIDO28SgzsK1yM8AADcs6uq6rL21iO9bxIDO28SgzsK1yM8AADcs6uq6rL21iO9bxIDO28SgzsK1yM8bxIDO28SgzsK1yM8bxIDO28SgzsK1yM8"
+  }
+}

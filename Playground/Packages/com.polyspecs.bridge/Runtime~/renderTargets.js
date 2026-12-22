@@ -459,6 +459,7 @@ function polyRenderTargets(M,S){
         manual.clear();
         if(S.commands)for(const pass of S.commands.passes.values())list.push(pass);
         if(S.features)S.features.append(list);
+        S.toolkit?.views?.append(list,limit);
         S.cubes?.append(list,limit);
         for(const entry of list){
             appendView(entry.info);
@@ -480,10 +481,25 @@ function polyRenderTargets(M,S){
         requireTarget(t);
         if(t.width>1024||t.height>1024)fail('Readback and CPU copies require render targets no larger than 1024 per edge');
     }
+    // Camera.Render snapshots are submitted on the Lens render thread.
+    // A synchronous CPU consumer may need to wait for that particular
+    // submission. Ordinary sampling, cached pixels and unrelated surfaces
+    // must never wait. Inspect both surfaces for partial texture copies.
+    function pending(type,name,args){
+        if(!manual.size)return null;
+        const queued=t=>t?.target&&manual.has(t.id)?t:null;
+        if(type==='Texture2D')return queued(active);
+        if(type==='Graphics'){
+            if(name==='Blit')return args[2]?.$type==='Material'?null:queued(args[0]);
+            if(name==='CopyTexture')return queued(args[0])||queued(args[args.length===12?7:args.length/2]);
+        }
+        return null;
+    }
     function data(src){
         if(!src||src.$dead)fail('Missing source texture');
         if(src.dimension===4)fail('Select a cubemap face before copying pixels');
         if(src.target){
+            if(S.adapter.deferDraw&&manual.has(src.id))fail('Readback during a synchronous callback cannot wait for Camera.Render');
             if(src.panel)fail('Use an explicit render target for a readable source');
             cpuSize(src);
             if(src.cpu)return src.cpu;
@@ -668,6 +684,6 @@ function polyRenderTargets(M,S){
         }
         throw Error('Unknown render operation '+type+'.'+name);
     }
-    return {draws,primaryView,capturable,call,make,request,attachments,transfer,data,draw,uploaded,read,render,passes,pool,create,release,resizeAll,isVisible,finishFrame,describe,descriptor,select,blit,clear,encodeClear,canSee,selection,planesFor,get finalImage(){return finalImage},get active(){return active},
+    return {draws,pending,primaryView,capturable,call,make,request,attachments,transfer,data,draw,uploaded,read,render,passes,pool,create,release,resizeAll,isVisible,finishFrame,describe,descriptor,select,blit,clear,encodeClear,canSee,selection,planesFor,get finalImage(){return finalImage},get active(){return active},
         get allocated(){return allocated},get invert(){return invert}};
 }

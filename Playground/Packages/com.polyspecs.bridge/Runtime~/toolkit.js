@@ -4,6 +4,7 @@
 function polyToolkit(M,S){
     const {v,v2,q,copy,ar,vec,scale,add,sub,rotate,clamp,color}=M;
     const panels=new Set(),scheduled=new Set();
+    const views=S.doc.panelViews?polyPanelViews(M,S,panels,findAt):null;
     const api='UIElements.',unit=S.doc.toolkit.graphic;
     const white=[1,1,1,1],clear=[0,0,0,0],zeros=[0,0,0,0];
     const painter=S.doc.painter?polyPainter(M,S,unit):null;
@@ -40,7 +41,14 @@ function polyToolkit(M,S){
     // the panel conservatively on hierarchy, selector or scrolling changes.
     function dirty(e,field){
         const panel=e?.panel;
-        if(!panel||panel.dirty)return;
+        if(!panel)return;
+        if(field==='translate'||field==='rotate'||field==='scale'||field==='transformOrigin')updateTransform(e,panel);
+        if(panel.dirty)return;
+        // An explicitly sized label can change its glyphs without
+        // affecting flex or grid tracks. Auto dimensions and list rows
+        // still participate in their normal measurement pass.
+        if(field==='text'&&!automatic(e,0)&&!automatic(e,1)&&!e.row&&!e.entry&&!e.fieldOwner)
+            field='repaint';
         const measure=field==='width'||field==='height'||field==='text';
         if(!measure&&!paintKeys.has(field)&&field!=='repaint'&&
             !(offsets.has(field)&&(e.style.position??e.raw.position)===1&&!e.parent?.body)){
@@ -80,7 +88,7 @@ function polyToolkit(M,S){
         for(let p=e;p;p=p.parent)if((p.style?.display??p.raw?.display)===1)return false;
         return visibility(e)===0;
     }
-    const input=polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed);
+    const input=polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,bounds,change);
     const {emit,pointer}=input;
     const transitions=polyPanelTransitions(M,S,read,dirty,emit,angle=>degrees(angle));
     const styles=S.doc.styleSheets?polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue):null;
@@ -98,9 +106,9 @@ function polyToolkit(M,S){
         if(a?.angle&&a?.axis)return rotation(a.angle,a.axis);
         const out=S.zero(api+'Rotate');
         if(a?.w!==undefined){
-            const r=M.qnorm(a),length=Math.sqrt(r.x*r.x+r.y*r.y+r.z*r.z);
-            out.angle=angleOf(length>1e-7?2*Math.atan2(length,r.w)*M.deg:0);
-            out.axis=length>1e-7?v(r.x/length,r.y/length,r.z/length):v(1,0,0);
+            const pair=M.toAngleAxis(a);
+            out.angle=angleOf(pair.angle);
+            out.axis=pair.axis;
         }else{
             out.angle=a?.unit!=null?copy(a):angleOf(a||0);
             out.axis=axis?copy(axis):v(0,0,1);
@@ -338,6 +346,28 @@ function polyToolkit(M,S){
         const same=equalLength;
         const l=raw(a),r=b&&raw(b),equal=!!r&&(!style||a.keyword===b.keyword)&&same(l.x,r.x)&&same(l.y,r.y)&&l.z===r.z;
         return +(name==='op_Inequality'?!equal:equal);
+    }
+    function placeTransform(e,node,w,h,x,y,pw,ph,z){
+        const style=e.style,raw=e.raw;
+        node.p=v(x+w*.5-pw*.5,ph*.5-y-h*.5,z);
+        const zoom=style.scale??raw.scale??[1,1,1],a=Array.isArray(zoom)?zoom:ar(zoom);
+        node.s=v(a[0],a[1],a[2]??1);
+        const rot=panelRotation(e);
+        node.q=q(-rot.x,rot.y,-rot.z,rot.w);
+        if(style.transformOrigin||raw.origin){
+            const origin=resolvedOrigin(e),offset=v(origin.x-w/2,h/2-origin.y,origin.z);
+            node.p=add(node.p,sub(offset,rotate(node.q,M.mul(node.s,offset))));
+        }
+    }
+    function updateTransform(e,panel){
+        // Applying a transform changes picking and WorldToLocal within
+        // the ongoing event. Keep the most recent layout rectangle until
+        // the next geometry pass, including for percentage translations.
+        const r=e.placement,node=e.node;
+        if(!node||!e.local||r&&r.epoch!==panel.epoch)return;
+        const {width:w,height:h}=e.bounds;
+        const t=transform(e,'get_position','position');
+        placeTransform(e,node,w,h,e.local.x+t.x,e.local.y+t.y,r?.pw??panel.width,r?.ph??panel.height,number(t.z));
     }
     function panelRotation(e){
         const r=e.style.rotate;
@@ -946,6 +976,7 @@ function polyToolkit(M,S){
     function bindTree(c,layout){
         const panel=c.panel;
         c.connected=false;
+        panel.defaults=layout.defaults;
         c.root=panel.root=element(layout.root||{rect:[0,0,panel.width,panel.height]});
         if(c.renderer){
             c.root.renderer=c;
@@ -1192,7 +1223,7 @@ function polyToolkit(M,S){
     function opts(e){
         const type=e.entry?'InputField':{Button:'Button',Slider:'Slider',SliderInt:'Slider',MinMaxSlider:'Slider',Toggle:'Toggle',DropdownField:'Dropdown',EnumField:'Dropdown'}[e.kind];
         if(!type&&!e.row&&!e.manipulators?.length&&!Object.keys(e.handlers).some(name=>
-            (name==='Click'||name.startsWith('Pointer')||name.startsWith('Mouse'))&&e.handlers[name].length))return null;
+            (name==='Click'||name==='Wheel'||name.startsWith('Pointer')||name.startsWith('Mouse'))&&e.handlers[name].length))return null;
         const value=menu(e)?e.index:e.kind==='MinMaxSlider'?e.value.x:e.value;
         return {type:'UI.'+(type||'Button'),value,min:e.low,max:e.high,direction:e.raw.vertical?2:0,
             whole:e.kind==='SliderInt',options:menu(e)?e.choices:null,panel:unit.mesh,
@@ -1720,7 +1751,7 @@ function polyToolkit(M,S){
         const c=panel.document,camera=S.map[S.doc.camera];
         const frame=S.cameras.screenPlane(camera,(camera?.projection?.near??.3)+.25);
         const sx=frame.width/panel.width,sy=frame.height/panel.height;
-        const px=c.settings?.matchScreen?Math.pow(sx,1-c.settings.match)*Math.pow(sy,c.settings.match):Math.min(sx,sy);
+        const px=!views&&c.settings?.matchScreen?Math.pow(sx,1-c.settings.match)*Math.pow(sy,c.settings.match):Math.min(sx,sy);
         panel.draw.p=frame.p;panel.draw.q=frame.q;panel.draw.s=v(px,px,px);
     }
     function layout(panel,partial=false){
@@ -1764,6 +1795,7 @@ function polyToolkit(M,S){
         }
         const position=vec(doc.origin),orientation=vec(doc.rotation);
         panel.draw.s=v(px,px,px);
+        panel.draw.panelOutput=panel.output?c.settings:null;
         if(c.space){
             const pivot=c.space.pivot;
             const x=[1,4,6].includes(pivot)?.5:[3,5,8].includes(pivot)?-.5:0;
@@ -1775,7 +1807,8 @@ function polyToolkit(M,S){
                 panel.collider.shape.center=copy(panel.draw.p);
                 panel.collider.shape.size=v(width*px,height*px,Math.max(.0001,px*.1));
             }
-        }else if(doc.display)alignPanel(panel);
+        }else if(panel.output)views.position(panel);
+        else if(doc.display)alignPanel(panel);
         else{
             panel.draw.p=add(position,rotate(orientation,v(0,0,z)));
             panel.draw.q=orientation;
@@ -1783,7 +1816,8 @@ function polyToolkit(M,S){
         panel.dirty=false;
         if(styles)styles.tree(c.root);
         reflow(c.root);
-        order=(doc.display?10000000:10000)+Math.round(c.order)*1024;
+        order=(doc.display?10000000:10000)+Math.round(c.order)*1024+
+            Math.round(c.settings?.sortingOrder||0)*65536;
         if(surfaces)surfaces.stack(c.root,order+4);
         function changed(e,current){
             const old=e.detachedLayout?null:e.local;
@@ -1840,8 +1874,10 @@ function polyToolkit(M,S){
                     if(style.left!=null||right!=null)x+=size(style.left,width,-size(right,width,0))-prior[0];
                     if(style.top!=null||bottom!=null)y+=size(style.top,height,-size(bottom,height,0))-prior[1];
                 }else{
-                    x=size(style.left??anchors?.left,pw,right!=null?pw-w-size(right,pw,0):x);
-                    y=size(style.top??anchors?.top,ph,bottom!=null?ph-h-size(bottom,ph,0):y);
+                    const left=style.left??anchors?.left,top=style.top??anchors?.top;
+                    const margin=e.dynamic&&!raw.rect?spacing(e,'margin',pw):zeros;
+                    x=size(left,pw,right!=null?pw-w-size(right,pw,0):x)+(left==null&&right!=null?-margin[2]:margin[0]);
+                    y=size(top,ph,bottom!=null?ph-h-size(bottom,ph,0):y)+(top==null&&bottom!=null?-margin[3]:margin[1]);
                 }
             }
             x+=tx;y+=ty;
@@ -1859,15 +1895,7 @@ function polyToolkit(M,S){
                 const vector=image?.$type===api+'VectorImage'?image:image?.vectorImage;
                 if(e.generate||e.paint||vector||painter.meshes||node.label?.face||node.label?.letterSpacing)painter.render(e,w,h,ink,order+1,vector);
             }
-            node.p=v(x+w*.5-pw*.5,ph*.5-y-h*.5,number(trans?.z??xform[2]));
-            const zoom=style.scale??raw.scale??[1,1,1],a=Array.isArray(zoom)?zoom:ar(zoom);
-            node.s=v(a[0],a[1],a[2]??1);
-            const rot=panelRotation(e);
-            node.q=q(-rot.x,rot.y,-rot.z,rot.w);
-            if(style.transformOrigin||raw.origin){
-                const origin=resolvedOrigin(e),offset=v(origin.x-w/2,h/2-origin.y,origin.z);
-                node.p=add(node.p,sub(offset,rotate(node.q,M.mul(node.s,offset))));
-            }
+            placeTransform(e,node,w,h,x,y,pw,ph,number(trans?.z??xform[2]));
             S.enable(node,!hidden||e.children.length>0);
             // Static list controls and the scrolling rows share a visual
             // tree, but only rows live beneath the clipped viewport.
@@ -1937,7 +1965,7 @@ function polyToolkit(M,S){
             const c=panel.document;
             if(c.renderer&&c.root?.released&&connected(c))replaceTree(c,c.asset,true);
             notifyPanel(c);
-            const visible=connected(c)&&!!c.root;
+            const visible=connected(c)&&!!c.root&&(!views||views.metrics(panel));
             if(visible&&styles)styles.pointers(panel);
             if(visible){
                 // Geometry callbacks see the completed layout of the entire
@@ -1946,7 +1974,7 @@ function polyToolkit(M,S){
                 for(let pass=0;pass<10;pass++){
                     if(!panel.dirty&&panel.updates?.size)layout(panel,true);
                     if(panel.dirty)layout(panel);
-                    else if(!c.space&&S.doc.display&&panel.draw)alignPanel(panel);
+                    else if(!c.space&&!panel.output&&S.doc.display&&panel.draw)alignPanel(panel);
                     const queued=panel.geometry;
                     if(!queued?.size)break;
                     panel.geometry=null;
@@ -2096,7 +2124,7 @@ function polyToolkit(M,S){
             if(input.Tracked&&!input.Canceled){
                 if(slot.hit?.n?.element){point=slot.hit.point;panel=slot.hit.n.element.panel}
                 else for(const screen of panels){
-                    if(!screen.shown)continue;
+                    if(!screen.shown||screen.output||screen.document.settings?.mapToPanel)continue;
                     const filter=screen.document.space&&S.doc.panelInput;
                     if(filter&&(!filter.enabled||!(filter.layers&(1<<screen.document.$node.layer))))continue;
                     const draw=S.world(screen.draw),normal=rotate(draw.q,v(0,0,1)),ray=input.Ray;
@@ -2279,8 +2307,10 @@ function polyToolkit(M,S){
         const kind=short(type),x=S.get(target),[a,b,c,d]=args,k=name.slice(4),get=name.startsWith('get_');
         const set=value=>{if(target?.$ref)S.write(target,value);return value};
         if(name==='SendEvent'&&(kind==='IEventHandler'||kind==='CallbackEventHandler'))return input.send(x,a);
-        if(name==='GetPooled'||name==='.ctor'&&['NavigationMoveEvent','NavigationSubmitEvent','NavigationCancelEvent','ClickEvent','GeometryChangedEvent','ChangeEvent`1'].includes(kind)){
-            const inherited=['EventBase`1','NavigationEventBase`1','KeyboardEventBase`1'].includes(kind);
+        if(name==='GetPooled'||name==='.ctor'&&(/^(Pointer|Mouse)(Down|Move|Up|Cancel|Over|Out|Enter|Leave)Event$/.test(kind)||
+            ['WheelEvent','NavigationMoveEvent','NavigationSubmitEvent','NavigationCancelEvent','ClickEvent','GeometryChangedEvent','ChangeEvent`1'].includes(kind))){
+            const inherited=['EventBase`1','NavigationEventBase`1','KeyboardEventBase`1',
+                'PointerEventBase`1','MouseEventBase`1'].includes(kind);
             const created=input.pooled(inherited?short(generic):kind,inherited?eventValue:generic,args);
             if(name==='.ctor'&&x)return Object.assign(x,created);
             return created;
@@ -2353,6 +2383,14 @@ function polyToolkit(M,S){
             x.panel.dirty=true;return;
         }
         if(kind==='PanelSettings'){
+            if(views&&k!=='themeStyleSheet'&&k!=='extraVertexChannels'){
+                if(name==='SetScreenToPanelSpaceFunction'||name==='SetScreenToPanelSpaceFunction3D'){
+                    x.mapToPanel=a;
+                    return;
+                }
+                if(get)return views.get(x,k);
+                return views.set(x,k,a);
+            }
             if(get)return k==='referenceResolution'?vec(x.resolution):x[k]??(k==='themeStyleSheet'?null:0);
             if(k==='themeStyleSheet'||k==='extraVertexChannels'){
                 const before=x[k];if(before===a)return;
@@ -2490,7 +2528,7 @@ function polyToolkit(M,S){
         }
         if(kind==='RuntimePanelUtils'){
             const w=S.call('Screen','get_width',null,[]),h=S.call('Screen','get_height',null,[]);
-            const map=(x,y)=>v2(x*a.width/w,y*a.height/h);
+            const map=(x,y)=>views&&!a.document?.space?views.screen(a,x,y):v2(x*a.width/w,y*a.height/h);
             // ScreenToPanel accepts a top-left origin. WorldToScreenPoint
             // uses Unity's lower-left origin, including for cameras with a
             // partial viewport. Flip the projected position exactly once.
@@ -2520,7 +2558,7 @@ function polyToolkit(M,S){
         }
         if(['PointerManipulator','MouseManipulator','ManipulatorActivationFilter','MouseEventBase`1','IMouseEvent',
             'Clickable','Manipulator','IManipulator','Focusable','FocusController','PointerCaptureHelper','MouseCaptureController','MouseCaptureEventBase`1','EventBase',
-            'IPointerEvent','PointerEventBase`1','PointerCaptureEventBase`1','FocusEventBase`1'].includes(kind)||
+            'IPointerEvent','PointerEventBase`1','PointerCaptureEventBase`1','FocusEventBase`1','WheelEvent'].includes(kind)||
             kind==='VisualElement'&&['get_focusController','get_canGrabFocus','Focus'].includes(name))
             return input.call(kind,name,x,args,param);
         if(kind==='TimerState')return timerState(name,x,a,b);
@@ -2572,14 +2610,30 @@ function polyToolkit(M,S){
             if(name==='Init')return initMenu(x,a,b);
             if(name==='get_text')return menuText(x);
         }
-        if(kind==='TextElement'&&name==='set_text'&&!x?.fieldOwner){
-            const previousValue=x.text;
-            if(previousValue===a)return;
-            x.text=a;
-            if(S.panelData)S.panelData.changed(x,'text');
-            dirty(x,'text');
-            if(x.panel)emit(x,'Change',{previousValue,newValue:a},true);
-            return;
+        // Button.text owns the caption. The explicit TextElement
+        // interface can update the underlying display string independently.
+        // Keep that distinction across both silent and notifying writes.
+        const textTarget=kind==='TextElement'||kind==='Label'||kind==='Button'||
+            kind==='INotifyValueChanged\x601'&&['TextElement','Label','Button'].includes(x?.kind);
+        if(textTarget&&name!=='.ctor'){
+            if(x.kind==='Button'){
+                if(name==='get_text')return x.caption??x.text??'';
+                if(name==='set_text')x.caption=a??'';
+                else if(name==='set_value'||name==='SetValueWithoutNotify')x.caption??=x.text??'';
+            }
+            if(name==='get_value'||name==='get_text')return x.text??'';
+            if(!x?.fieldOwner&&(name==='set_text'||name==='set_value'||name==='SetValueWithoutNotify')){
+                const previousValue=x.caption??x.text??'',value=a??'';
+                if((x.text??'')===value)return;
+                x.text=value;
+                dirty(x,'text');
+                if(name!=='SetValueWithoutNotify'){
+                    if(x.panel)emit(x,'Change',{previousValue,newValue:value,valueType:'System.String'},true);
+                    S.panelData?.changed(x,'text');
+                    S.panelData?.changed(x,'value');
+                }
+                return;
+            }
         }
         if(scrollers&&name!=='.ctor'){
             if(kind==='Scroller')return scrollers.barCall(x,name,a);
@@ -2697,7 +2751,13 @@ function polyToolkit(M,S){
                 return null;
             }
             case 'ContainsPoint':return +(a.x>=0&&a.y>=0&&a.x<x.bounds.width&&a.y<x.bounds.height);
-            case 'set_enabledSelf':case 'SetEnabled':x.enabled=!!a;if(!x.enabled)visit(x,input.detach);dirty(x);return;
+            case 'set_enabledSelf':case 'SetEnabled':
+                if(x.released)throw S.exception('Cannot change enabledSelf after resources have been released','System.InvalidOperationException');
+                if(x.enabled===!!a)return;
+                x.enabled=!!a;
+                if(!x.enabled)visit(x,input.detach);
+                S.panelData?.changed(x,'enabledSelf');
+                dirty(x);return;
             case 'get_enabledSelf':return +x.enabled;
             case 'get_enabledInHierarchy':return +enabled(x);
             case 'get_layout':return copy(x.local||x.bounds);
@@ -2718,8 +2778,8 @@ function polyToolkit(M,S){
                 owner.pendingScroll=p;dirty(owner);return;
             }
             case 'get_contentRect':{
-                const pad=x.raw.padding||zeros,r=x.bounds;
-                const [l,t,rgt,b]=['Left','Top','Right','Bottom'].map((k,i)=>size(x.style['padding'+k],r.width,pad[i]));
+                const r=x.bounds;
+                const [l,t,rgt,b]=contentInsets(x,x.parent?.bounds.width??r.width);
                 return {x:l,y:t,width:Math.max(0,r.width-l-rgt),height:Math.max(0,r.height-t-b)};
             }
             case 'get_localBound':return bounds(x,0);
@@ -2778,5 +2838,5 @@ function polyToolkit(M,S){
         }
         throw Error('Missing UI Toolkit binding '+type+'.'+name);
     }
-    return {attach,hydrate,release,notifyPanel,refresh,tick,feedback,pointer,control,call,panels,input,fields,ranges,lists,motion,styles,clips,surfaces,grid,styleKey};
+    return {views,attach,hydrate,release,notifyPanel,refresh,tick,feedback,pointer,control,call,panels,input,fields,ranges,lists,motion,styles,clips,surfaces,grid,styleKey};
 }

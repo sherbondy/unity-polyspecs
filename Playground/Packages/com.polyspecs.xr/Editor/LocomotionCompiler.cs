@@ -233,19 +233,28 @@ namespace PolySpecs.XR.Editor
                 spec["teleportAnchorTransform"]=scene.Reference(anchor.teleportAnchorTransform,path);
                 if(!anchor.teleportAnchorTransform)scene.Report.Warn("PS432",path,"Teleportation Anchor has no destination Transform.");
             }else if(target is TeleportationMultiAnchorVolume volume){
-                var settings=volume.destinationEvaluationSettings?.Value;
-                spec["anchorTransforms"]=new JArray(volume.anchorTransforms.Where(t=>t).Select(t=>scene.Reference(t,path)));
-                spec["delay"]=settings!=null&&settings.enableDestinationEvaluationDelay?settings.destinationEvaluationDelayTime:0;
-                spec["poll"]=settings!=null&&settings.pollForDestinationChange?settings.destinationPollFrequency:0;
-                var filter=volume.destinationEvaluationFilter;
-                if(filter is GazeTeleportationAnchorFilter gaze){
-                    spec["angle"]=gaze.maxGazeAngle;
-                    scene.data["curves"]=true;
-                    if(gaze.gazeAngleScoreCurve!=null)spec["gaze"]=CurveData.Curve(gaze.gazeAngleScoreCurve);
-                    if(gaze.enableDistanceWeighting&&gaze.distanceWeightCurve!=null)
-                        spec["distance"]=CurveData.Curve(gaze.distanceWeightCurve);
-                }else if(filter!=null&&!(filter is FurthestTeleportationAnchorFilter)){
-                    scene.Report.Warn("PS432",path,"Custom teleport volume filter uses the farthest active anchor on SPECS.");
+                spec["anchorTransforms"]=new JArray(volume.anchorTransforms.Select(t=>t?scene.Reference(t,path):null));
+                if(scene.Standalone){
+                    // Resolve both built-in and game-defined policies through
+                    // the real player interface. Both operate on the live list.
+                    scene.scripts.IncludeImplementation(typeof(FurthestTeleportationAnchorFilter),
+                        typeof(GazeTeleportationAnchorFilter),
+                        typeof(UnityEngine.XR.Interaction.Toolkit.Utilities.LocomotionUtility),
+                        typeof(UnityEngine.XR.Interaction.Toolkit.Utilities.BurstMathUtility));
+                    spec["profile"]=Settings(scene,volume.destinationEvaluationSettings,path+".destinationEvaluationSettings",
+                        "enableDestinationEvaluationDelay","destinationEvaluationDelayTime","pollForDestinationChange",
+                        "destinationPollFrequency","destinationEvaluationFilter");
+                    // XRI supplies one shared fallback object after Awake.
+                    // Authoring a scene does not guarantee Awake has run.
+                    var fallback=scene.data["teleportDefault"];
+                    if(fallback==null){
+                        var asset=ScriptableObject.CreateInstance<FurthestTeleportationAnchorFilter>();
+                        try{
+                            asset.name=nameof(FurthestTeleportationAnchorFilter);
+                            scene.data["teleportDefault"]=fallback=scene.Reference(asset,path+".defaultFilter");
+                        }finally{Object.DestroyImmediate(asset);}
+                    }
+                    spec["defaultFilter"]=fallback.DeepClone();
                 }
             }else if(!(target is TeleportationArea))return false;
             value["teleport"]=spec;

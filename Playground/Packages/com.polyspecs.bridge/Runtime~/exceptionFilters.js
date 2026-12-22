@@ -9,6 +9,16 @@ function polyExceptionFilters(R){
         try{return body(0,null,frame)}
         finally{stack.pop()}
     }
+    function* steps(body){
+        const frame={search:null,incoming:null};
+        stack.push(frame);
+        try{return yield* body(0,null,frame)}
+        finally{stack.pop()}
+    }
+    // An exception filter must run synchronously on the first pass.
+    function predicate(body,offset,error){
+        return test((p,e,f)=>R.drain(body(p,e,f)),offset,error);
+    }
     function test(body,offset,error){
         // Calls inside a predicate can have catches of their own. A managed
         // exception escaping the predicate means false, with the original
@@ -39,5 +49,5 @@ function polyExceptionFilters(R){
         if(stack.length-1>floor)stack[stack.length-2].incoming=plan;
         throw plan.error;
     }
-    return {run,test,search,propagate};
+    return {run,test,search,propagate,steps,predicate};
 }

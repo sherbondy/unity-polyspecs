@@ -57,6 +57,16 @@ Call `Dim(true)` on entry and `Dim(false)` on exit. Disabling the override resto
 
 Check [camera data](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.7/api/UnityEngine.Rendering.Universal.UniversalAdditionalCameraData.html) for the mask, trigger and update mode. In **Via Scripting** mode, call `camera.UpdateVolumeStack()` after a trigger or profile change. Inspect the effective values on the camera's stack. The [volume test](../Validation/simulator/viewstudio.json) checks profile ownership, priority, layer selection, local falloff and manual updates.
 
+## Use a Built-in camera
+
+For an existing Built-in Render Pipeline game, keep **Post Processing** installed. The test project uses package 3.5.4. The Lens reads the saved `PostProcessLayer`, `PostProcessVolume` and `PostProcessProfile` settings directly.
+
+1. On the camera, set **Layer** to include your volume objects. Set **Trigger** to the transform that should drive the effect.
+2. Create a global volume with a vignette. Add a higher-priority local volume on the same layer with a trigger collider. Override its vignette color and choose a blend distance.
+3. Enter the local volume, disable it, then leave it and turn it back on. Compare the edges and center of the camera image in Unity and Simulator. The [Afterglow scene](../Validation/Runtime/Clients/AfterglowTrial.cs) exercises six such states.
+
+The Lens color pass handles saved settings for bloom, color grading, vignette, grain, chromatic aberration and lens distortion. Test the image under motion. Bloom uses a single neighborhood filter, grain uses a different noise pattern, and Unity’s final dithering can change byte values in a flat color. Custom image effects, scripting changes to individual profile parameters, masked vignettes, external HDR lookup tables and custom tonemapping are outside this path. Check [PS447](https://polyspecs.dev/diagnostics/#PS447) and [PS448](https://polyspecs.dev/diagnostics/#PS448) before shipping.
+
 ## Inspect an HDRP profile
 
 Keep the original render pipeline installed when testing an HDRP project. Check the **Volume** components in each scene. The exporter keeps the included profiles and their built-in HDRP parameters, including non-public fields. A script can copy a profile, query its components and blend supported values. Check [PS443](https://polyspecs.dev/diagnostics/#PS443) for parameter values that need individual review.

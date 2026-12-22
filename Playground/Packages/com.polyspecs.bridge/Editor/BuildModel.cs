@@ -82,6 +82,9 @@ namespace PolySpecs.Editor
         DualStick
     }
 
+    /// <summary>Include a monochrome face when saved text needs it, for dynamic text, or never.</summary>
+    public enum EmojiFallbackMode { WhenMissing, Always, Disabled }
+
     /// <summary>Build policy. The deployment limit cannot be raised by a profile.</summary>
     [Serializable]
     public sealed class BuildOptions
@@ -93,6 +96,8 @@ namespace PolySpecs.Editor
         public string nativePluginRoots = "";
         /// <summary>Ordered project font paths for TextCore OS fallback lookups. Include only redistributable font assets with Include Font Data enabled.</summary>
         public string[] fallbackFontPaths=Array.Empty<string>();
+        /// <summary>Portable final fallback for TextCore system font requests. Project fonts are checked first.</summary>
+        public EmojiFallbackMode emojiFallback=EmojiFallbackMode.WhenMissing;
         /// <summary>Platform identity used by runtime Application.platform checks.</summary>
         public PlayerProfile playerProfile = PlayerProfile.Mobile;
         /// <summary>Managed player compilation target. Application.platform and Lens native compilation are independent.</summary>

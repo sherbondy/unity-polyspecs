@@ -307,8 +307,9 @@ function polyClipPlayables(M,S){
                 Object.assign(rig.layers[i],{weight,current,blend});
             }
         }
-        // Binding an override must not replace rest values with the current pose.
-        if(props)for(const key of Object.keys(rig.props)){
+        // A controller assignment preserves existing transform defaults.
+        // Rebuilding an override map binds against the pose at ApplyOverrides.
+        if(!changed&&props)for(const key of Object.keys(rig.props)){
             const prior=props[key];
             if(prior&&(keep||prior.parameter==null))rig.props[key].rest=prior.rest;
         }

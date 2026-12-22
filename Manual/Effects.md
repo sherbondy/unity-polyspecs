@@ -119,6 +119,16 @@ public sealed class PaperContacts : MonoBehaviour
 
 Compare the point, incoming velocity and normal in world space. The [folded mesh trial](../Validation/simulator/confetti.json) checks a translated callback, 1,728 position coordinates, 432 motion values and 106 ring positions against Unity. Contact motion is approximate. Each substep resolves at most three impacts per particle. Large steps, changing collider motion, shallow contacts and thin geometry can diverge.
 
+## Spawn sparks and track a trigger
+
+In the [Sub Emitters module](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/ParticleSystem.SubEmittersModule.html), start with a **Birth** flash and a **Death** plume. Give each child a short lifetime and choose which properties it inherits. Test one particle first. Then fire several overlapping particles, let the parent stop emitting and check that its existing effects can finish.
+
+Use `TriggerSubEmitter` to fire a manual effect for a chosen particle. [Skyburst](../Validation/Runtime/Clients/SkyburstTrial.cs) compares active counts, inherited values and motion in the [signed replay](../Validation/simulator/skyburst.json).
+
+For trigger volumes, enable the event types you need. In `OnParticleTrigger`, use `GetTriggerParticles` with the matching event type. Request collider data to distinguish overlapping volumes. Return edits with `SetTriggerParticles` for the **same** event type. Keep the list for reuse between frames.
+
+The [Flux test](../Validation/Runtime/Clients/FluxTrial.cs) moves part of a group through two volumes using a particle job, checks Inside, Outside, Enter and Exit, then changes the particles again in the callback. The [recording](../Validation/simulator/flux.json) checks simulation values. Inspect the child's material, transparency and sorting separately in the Simulator.
+
 ## Keep the frame small
 
 - Prefer one triangle submesh and one material. Each emitter accepts up to 16 source meshes. Each source may use up to 65,535 vertices and 131,072 triangles. The renderer splits 16-bit batches and stops at 131,072 vertices or 262,144 triangles per emitter per frame.

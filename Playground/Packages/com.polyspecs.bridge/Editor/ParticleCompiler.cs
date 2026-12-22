@@ -67,6 +67,28 @@ namespace PolySpecs.Editor
                 noiseNotice=true;
             }
         }
+        void LinkedEmitters(JObject em,PS system,string path)
+        {
+            var links=system.subEmitters;
+            if(!links.enabled&&links.subEmittersCount==0)return;
+            data["particleLinks"]=true;
+            var rows=new JArray();
+            for(int i=0;i<links.subEmittersCount;i++){
+                var child=links.GetSubEmitterSystem(i);
+                int id=child?Id(child.transform):0;
+                if(id!=0&&(child==system||!child.transform.IsChildOf(system.transform))){
+                    report.Error("PS142",path,"A sub-emitter must be a separate descendant Particle System.");
+                    id=0;
+                }
+                if(id==0)report.Warn("PS142",path,"Sub-emitter slot "+i+" has no Particle System in this export.");
+                rows.Add(new JObject{
+                    {"id",id},{"type",(int)links.GetSubEmitterType(i)},{"flags",(int)links.GetSubEmitterProperties(i)},
+                    {"chance",links.GetSubEmitterEmitProbability(i)}
+                });
+            }
+            em["subEmitters"]=new JObject{{"enabled",links.enabled},{"slots",rows}};
+        }
+
         void Particles(JObject node,PS system,ParticleSystemRenderer renderer,string path)
         {
             data["curves"]=true;
@@ -133,7 +155,7 @@ namespace PolySpecs.Editor
             }
             ParticleContacts(em,system,gaps);
             if(live&&system.trails.enabled)gaps.Add("trails reconstructed from streamed particle positions");
-            if(system.subEmitters.enabled)gaps.Add("sub-emitters");
+            if(Standalone)LinkedEmitters(em,system,path);
             if(system.lights.enabled)gaps.Add("lights");
             var limit=system.limitVelocityOverLifetime;
             if(limit.enabled){

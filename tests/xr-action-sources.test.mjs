@@ -97,3 +97,52 @@ test('nested OpenXR pose controls keep availability and return tracking-space po
     assert.equal(s.actions.at(2).activeControl,null);
     assert.equal(s.exceptionCount,0);
 });
+
+function mouseAndTouch(reverse=false){
+ const input=[{type:'asset',maps:[1]},{type:'map',name:'Pointer',actions:[2,3,4]}];
+ for(const part of ['press','position','press']){
+   const t={path:'<Touchscreen>/touch*/'+part},m={path:'<Mouse>/'+(part==='press'?'leftButton':'position')};
+   input.push({type:'action',map:1,name:'Bind'+input.length,kind:2,
+      bindings:input.length===4?[t]:reverse?[t,m]:[m,t]});
+ }
+ const s=polyScene({v:1,xr:{hands:true},input,touches:true,projectActions:0,
+    nodes:[{id:1}]},[]);
+ const send=s.broadcast;
+ s.broadcast=(fn,args)=>typeof fn==='function'?fn(args[0]):send(fn,args);
+ const events=[],tick=()=>{s.tick(1/60);assert.equal(s.exceptionCount,0);return events.splice(0)};
+ for(const i of [2,3,4])s.actions.at(i).performed=ctx=>events.push([i,ctx.control.device,ctx.control.name,
+    i===3?Math.round(ctx.value.x):ctx.value]);
+ const sendHand=(slot,held,x=.5)=>s.spatial.update({slot,x,y:.5,held,ray:[0,0,0,0,0,1]});
+ tick();
+ return {s,tick,sendHand};
+}
+
+test('PassThrough observes one press per projected pointer, across touch slots and primary handoff',()=>{
+    for(const reverse of [false,true]){
+        const {s,tick,sendHand}=mouseAndTouch(reverse);
+        const clicks=events=>events.filter(([id])=>id===2).map(([,device,,value])=>[device,value]);
+        const mouse=value=>[['mouse',value]],finger=value=>[['touchscreen',value]];
+
+        // Unity's destructible tile project listens for mouse and all
+        // touches on the same action. The press creates nine objects.
+        s.pointer(.4,.5,true);
+        const start=tick();
+        assert.deepEqual(clicks(start),mouse(1));
+        assert.equal(start.filter(([id])=>id===3).length,1);
+        assert.equal(start.filter(([id])=>id===4).length,1,'other actions still see the finger');
+        assert.deepEqual(clicks(tick()),[]);
+        s.pointer(.4,.5,false);
+        assert.deepEqual(clicks(tick()),mouse(0));
+
+        sendHand(2,true,.6);assert.deepEqual(clicks(tick()),mouse(1));
+        sendHand(1,true,.3);assert.deepEqual(clicks(tick()),finger(1));
+        sendHand(2,false,.6);assert.deepEqual(clicks(tick()),mouse(0));
+        sendHand(1,true,.3);assert.deepEqual(clicks(tick()),[]);
+        sendHand(1,false,.3);assert.deepEqual(clicks(tick()),finger(0));
+
+        s.actions.setMouse({click:true});s.pointer(.2,.5,true);
+        assert.deepEqual(clicks(tick()).sort(),[...mouse(1),...finger(1)]);
+        s.actions.setMouse({click:false});s.pointer(.2,.5,false);
+        assert.deepEqual(clicks(tick()).sort(),[...mouse(0),...finger(0)]);
+    }
+});

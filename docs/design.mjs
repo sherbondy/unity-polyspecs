@@ -94,7 +94,7 @@ export function home(version,block,example,parity){
     <section class="hero"><div class="space"></div><div class="hero-copy">
     <div class="release-row">
     <a class="eyebrow release" href="/releases/"><b></b><span class="edition">Developer preview</span> v${version}</a>
-    <a class="release-feature" href="/renderer-features/#compare-camera-passes" aria-label="Compare camera passes in Unity and Lens Studio">Camera passes ${icon('arrow')}</a>
+    <a class="release-feature" href="/input/#run-the-unity-input-samples" aria-label="Run the Unity Input System samples">Input samples ${icon('arrow')}</a>
     </div>
     <h1>PolySpecs</h1><p>Build games for <strong>Snap SPECS</strong> in Unity 6.7 LTS. Bring your C# gameplay, 3D scenes and hand interactions to the glasses.</p>
     <div class="actions">${pill('/start/','Get started','primary')}${pill('/api/',icon('code')+'API reference')}</div>

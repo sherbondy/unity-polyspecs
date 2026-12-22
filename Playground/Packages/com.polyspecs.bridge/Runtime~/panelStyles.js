@@ -426,11 +426,70 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
             (left.valueType||generic)===(value.valueType||generic);
         return +(name==='op_Inequality'?!same:same);
     }
+    // A style sheet is an immutable asset. Index one mandatory token per
+    // rightmost compound selector. Every candidate still checks all its
+    // state and ancestor conditions, including the active import scope.
+    const ruleTables=new WeakMap();
+    function indexRules(rules){
+        let table=ruleTables.get(rules);
+        if(table&&table.count===rules.length)return table;
+        table={count:rules.length,buckets:new Map()};
+        for(let i=0;i<rules.length;i++){
+            const rule=rules[i],tail=rule.parts[rule.parts.length-1];
+            let key='';
+            for(let j=1;j<tail.length;j++){
+                const part=tail[j],kind=part[0];
+                if(kind===':')continue;
+                if(kind==='#'){key=part;break}
+                if(kind==='.'||!key)key=part;
+            }
+            let bucket=table.buckets.get(key);
+            if(!bucket)table.buckets.set(key,bucket=[]);
+            bucket.push(i);
+        }
+        ruleTables.set(rules,table);
+        return table;
+    }
+    function collect(e,sheet,scope,list,order){
+        const entries=sheet.rules;
+        function push(index){
+            const rule=entries[index];
+            if(matches(e,rule.parts,scope))
+                list.push({props:sheet.declarations[rule.index],rank:rule.specificity,order,index});
+        }
+        if(entries.length<=8){
+            for(let i=0;i<entries.length;i++)push(i);
+            return;
+        }
+        const {buckets}=indexRules(entries);
+        function append(key){
+            const indices=buckets.get(key);
+            if(indices)for(const index of indices)push(index);
+        }
+        append('');
+        if(e.name)append('#'+e.name);
+        if(e.kind)append(e.kind);
+        if(e.$type){
+            const type=e.$type.slice(e.$type.lastIndexOf('.')+1);
+            if(type&&type!==e.kind)append(type);
+        }
+        for(const name of e.classes)append('.'+name);
+    }
     function apply(e){
         const skin=e.skin;
         for(const k in skin)delete skin[k];
         // The snapshot has the original class values. Only differing
         // defaults are recorded, with authored inline declarations intact.
+        // Runtime controls inherit the panel theme on attach. UXML already
+        // includes these measurements, and must not receive a second inset.
+        const defaults=e.dynamic&&!e.raw.rect?e.panel?.defaults?.[e.kind]:null;
+        if(defaults){
+            for(const k of Object.keys(defaults))if(k[0]!==':')skin[k]=value(k,defaults[k]);
+            for(const key of [':focus',':hover',':active',':disabled']){
+                const row=defaults[key];
+                if(row&&hasState(e,key,null))for(const k of Object.keys(row))skin[k]=value(k,row[k]);
+            }
+        }
         const base=e.raw.styleBase;
         if(base)for(const k of Object.keys(base))skin[k]=value(k,base[k]);
         const inline=e.raw.inline;
@@ -443,18 +502,16 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
         if(parent)for(const k of inherited)if(parent.style[k]!=null&&!locked(k))skin[k]=parent.style[k];
         const cascade=e.cascade=e.sheets.length?(parent?.cascade||[]).concat(e):parent?.cascade||[];
         const rules=[],seen=new Set();
-        let count=0;
+        let count=0,order=0;
         function include(sheet,scope){
             if(seen.has(sheet)||++count>256)fail('Invalid or excessive sheet imports');
             seen.add(sheet);
             if(sheet.imports)for(const asset of sheet.imports)include(resolve(asset),scope);
-            for(const rule of sheet.rules)if(matches(e,rule.parts,scope)){
-                rules.push({props:sheet.declarations[rule.index],rank:rule.specificity,order:rules.length});
-            }
+            collect(e,sheet,scope,rules,order++);
             seen.delete(sheet);
         }
         for(const scope of cascade)for(const sheet of scope.sheets)include(sheet,scope);
-        rules.sort((a,b)=>a.rank-b.rank||a.order-b.order);
+        rules.sort((a,b)=>a.rank-b.rank||a.order-b.order||a.index-b.index);
         const vars=parent?.variables||null;
         let environment=null;
         for(const {props} of rules)if(props.$vars){

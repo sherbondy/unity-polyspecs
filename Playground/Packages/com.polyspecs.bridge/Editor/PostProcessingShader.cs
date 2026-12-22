@@ -62,6 +62,7 @@ namespace PolySpecs.Editor
             emit("if(pp0Input.w>0.5 && pp20Input.y>0.0){");
             emit("vec2 haloStep=ppExtentInput.xy*(1.0+3.0*pp20Input.z);");
             emit("vec3 halo=vec3(0.0);");
+            emit("float softness=max(0.0,0.5*(pp21Input.w+1.0)*pp20Input.x);");
             for(int i=0;i<9;i++)
             {
                 string tap="glow"+i;
@@ -69,8 +70,8 @@ namespace PolySpecs.Editor
                 linearize(tap);
                 emit($"{tap}.rgb=min({tap}.rgb,vec3(pp20Input.w));");
                 emit($"float p{i}=max({tap}.r,max({tap}.g,{tap}.b));");
-                emit($"float knee{i}=clamp(p{i}-0.5*pp20Input.x,0.0,pp20Input.x);");
-                emit($"float brightness{i}=max(p{i}-pp20Input.x,knee{i}*knee{i}/(2.0*pp20Input.x+0.0001));");
+                emit($"float knee{i}=clamp(p{i}-pp20Input.x+softness,0.0,2.0*softness);");
+                emit($"float brightness{i}=max(p{i}-pp20Input.x,knee{i}*knee{i}/(4.0*softness+0.0001));");
                 int w=(i%3==1?2:1)*(i/3==1?2:1);
                 emit($"halo+={tap}.rgb*(brightness{i}/max(p{i},0.0001))*{w}.0;");
             }
@@ -233,8 +234,11 @@ namespace PolySpecs.Editor
             emit("vec3 lumW=vec3(0.2126729,0.7151522,0.0721750);");
             emit("vec2 offsetV=(viewportUV-pp3Input.xy)*pp3Input.z;");
             emit("offsetV.x*=mix(1.0,ppExtentInput.z,pp4Input.w);");
+            emit("if(pp22Input.w>0.0) offsetV=pow(clamp(abs(offsetV),vec2(0.0),vec2(1.0)),vec2(pp22Input.w));");
             emit("float falloffV=pow(clamp(1.0-dot(offsetV,offsetV),0.0,1.0),max(0.0001,pp3Input.w));");
             emit("rgb*=mix(pp4Input.xyz,vec3(1.0),falloffV)*pp0Input.x;");
+            emit("if(pp22Input.w>0.0) grade.a=mix(1.0,grade.a,falloffV);");
+            emit("if(pp0Input.w<1.5){");
             if(wide)
                 emit("rgb=clamp(0.0734997*log2(max(rgb*5.555556+0.047996,vec3(0.000001)))+0.386036,vec3(0.0),vec3(1.0));");
             else
@@ -252,6 +256,7 @@ namespace PolySpecs.Editor
             emit("vec3 second=ppLutInput.sample((origin1+cell)/ppGridInput.xy).rgb;");
             emit("rgb=mix(first,second,lattice.b-nearBlue);");
             if(wide)Look(emit);
+            emit("}");
             emit("float grey=dot(rgb,lumW);");
             emit("if(pp19Input.y>0.0){");
             emit("vec3 h=fract(vec3(puv.xyx+pp19Input.w)*vec3(0.1031,0.11369,0.13787)*517.0);");

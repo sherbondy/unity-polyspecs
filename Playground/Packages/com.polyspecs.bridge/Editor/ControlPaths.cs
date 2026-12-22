@@ -24,19 +24,19 @@ namespace PolySpecs.Editor
         // child named in GamepadState (e.g. OpenXR DPad and Input System
         // Dpad). Resolve both layers without registering or removing a
         // layout, rebuilding a user's devices, or changing active bindings.
-        internal static JObject ControlCatalog(bool includeState=false,bool includeSensors=false)
+        internal static JObject ControlCatalog(bool includeState=false,bool includeSensors=false,IEnumerable<string> extra=null)
         {
             var current=InputSystem.LoadLayout("Dpad");
             if(current?.type==null||!typeof(InputDevice).IsAssignableFrom(current.type))
-                return CollectLayouts(includeState,null,includeSensors);
-            return GamepadCatalog(includeState,includeSensors);
+                return CollectLayouts(includeState,null,includeSensors,extra);
+            return GamepadCatalog(includeState,includeSensors,extra);
         }
 
-        internal static JObject GamepadCatalog(bool includeState,bool includeSensors=false)
+        internal static JObject GamepadCatalog(bool includeState,bool includeSensors=false,IEnumerable<string> extra=null)
         {
             var pad=InputControlLayout.FromType("Dpad",typeof(UnityEngine.InputSystem.Controls.DpadControl));
             pad.MergeLayout(InputSystem.LoadLayout("Vector2"));
-            return WithChildLayout(pad,()=>CollectLayouts(includeState,pad,includeSensors));
+            return WithChildLayout(pad,()=>CollectLayouts(includeState,pad,includeSensors,extra));
         }
 
         // InputDevice.Build resolves children through a ref-counted cache.
@@ -70,11 +70,12 @@ namespace PolySpecs.Editor
             }
         }
 
-        static JObject CollectLayouts(bool includeState,InputControlLayout pad,bool includeSensors)
+        static JObject CollectLayouts(bool includeState,InputControlLayout pad,bool includeSensors,IEnumerable<string> extra)
         {
             var controlFlags=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
             var linked=typeof(InputControl).GetProperty("usesStateFromOtherControl",controlFlags);
             var button=typeof(InputControl).GetProperty("isButton",controlFlags);
+            var keep=typeof(InputControl).GetProperty("dontReset",controlFlags);
             var available=new HashSet<string>(InputSystem.ListLayouts(),StringComparer.OrdinalIgnoreCase);
             var methods=typeof(InputDevice).GetMethods(BindingFlags.Static|BindingFlags.NonPublic|BindingFlags.Public);
             var signature=new[]{typeof(string),typeof(string),typeof(InputDeviceDescription),typeof(bool)};
@@ -83,7 +84,9 @@ namespace PolySpecs.Editor
             if(build==null)throw new NotSupportedException("Cannot construct detached controls in the installed Input System.");
             var create=build.MakeGenericMethod(typeof(InputDevice));
             var layouts=new JObject();
-            foreach(string label in includeSensors?ControlDevices.Concat(SensorLayouts):ControlDevices){
+            IEnumerable<string> selected=includeSensors?ControlDevices.Concat(SensorLayouts):ControlDevices;
+            if(extra!=null)selected=selected.Union(extra,StringComparer.OrdinalIgnoreCase);
+            foreach(string label in selected){
                 if(!available.Contains(label))continue;
                 var device=(InputDevice)create.Invoke(null,new object[]{label,null,null,false});
                 if(device==null||device.added)throw new InvalidOperationException("Expected a detached "+label+" layout.");
@@ -96,6 +99,7 @@ namespace PolySpecs.Editor
                     int flags=(control.noisy?1:0)|(control.synthetic?2:0);
                     if(includeState){
                         if(linked?.GetValue(control) is true)flags|=4;
+                        if(keep?.GetValue(control) is true)flags|=16;
                         if(button?.GetValue(control) is true||control is UnityEngine.InputSystem.Controls.ButtonControl)flags|=8;
                     }
                     rows.Add(new JArray(control.parent==null?-1:index[control.parent],
@@ -142,7 +146,7 @@ namespace PolySpecs.Editor
         void CollectControlPaths(bool includeState)
         {
             try{
-                var paths=ControlCatalog(includeState,scripts.UsesSensors);
+                var paths=ControlCatalog(includeState,scripts.UsesSensors,scripts.ReferencedDeviceLayouts().ToArray());
                 data["inputPaths"]=paths;
                 if(scripts.UsesLayoutLibrary)data["inputLibrary"]=LayoutLibrary(paths,scripts.RequestedLayouts,scripts.DeviceLayouts);
             }catch(Exception ex){
@@ -154,6 +158,36 @@ namespace PolySpecs.Editor
 
     internal sealed partial class ScriptCompiler
     {
+        static readonly string[] BaseDevices={"Keyboard","Mouse","Pen","Touchscreen","Gamepad","Joystick"};
+        readonly HashSet<string> deviceLayouts=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        static bool CompatibleLayout(string name)
+        {
+            if(!BaseDevices.Any(parent=>InputSystem.IsFirstLayoutBasedOnSecond(name,parent)))return false;
+            return InputSystem.LoadLayout(name)?.type?.Assembly==typeof(InputSystem).Assembly;
+        }
+        internal bool RetainDevicePath(string path)
+        {
+            if(!path.StartsWith("<",StringComparison.Ordinal))return false;
+            int end=path.IndexOf('>');
+            if(end<2||end==path.Length-1||path[end+1]!='/'&&path[end+1]!='{')return false;
+            string key=path.Substring(1,end-1);
+            if(deviceLayouts.Contains(key))return true;
+            string name=InputSystem.ListLayouts().FirstOrDefault(n=>string.Equals(n,key,StringComparison.OrdinalIgnoreCase));
+            if(name==null||!CompatibleLayout(name))return false;
+            deviceLayouts.Add(name);
+            RequireEventQueue();
+            return true;
+        }
+        internal IEnumerable<string> ReferencedDeviceLayouts()
+        {
+            if(!UsesInputEvents)yield break;
+            // A string overload such as AddDevice("ArcadePad") can refer
+            // to a derived layout registered by the installed package.
+            // Include only named devices based on supported families.
+            var names=new HashSet<string>(literalNames,StringComparer.OrdinalIgnoreCase);
+            foreach(string name in InputSystem.ListLayouts().OrderBy(k=>k,StringComparer.Ordinal))
+                if(deviceLayouts.Contains(name)||names.Contains(name)&&CompatibleLayout(name))yield return name;
+        }
         internal bool UsesInputPaths {get;private set;}
         void ControlPathCall(string type,string name)
         {

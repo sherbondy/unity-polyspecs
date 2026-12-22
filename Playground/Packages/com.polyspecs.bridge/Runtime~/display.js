@@ -837,7 +837,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
     // independent of the game resolution. Keep its texture across frames.
     function colorTable(crop,post){
         const pass=crop.quad.pass;
-        if(!post){
+        if(!post||post[3]===2){
             if(crop.lut===undefined){pass.ppLut=white;pass.ppUser=white}
             return;
         }
@@ -1327,7 +1327,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         const drawn=new Set();
         if(state.video||moviePool.length)movieTargets(state,drawn);
         function prepare(n,tex,order,capture,pass){
-            if(!n||!n.projection&&!pass?.face||!state.active(n)||!pass&&!n.components.Camera.$enabled||!tex)return;
+            if(!n||!n.projection&&!pass?.face&&!pass?.info?.panelSettings||!state.active(n)||!pass&&!n.components.Camera.$enabled||!tex)return;
             const viewInfo=pass?.base&&n===primary&&substitute||pass?.info||(n===primary&&substitute)||n.projection;
             const output=state.features&&!pass?.featureCopy?state.features.output(n,viewInfo):viewInfo;
             let info=polyScreenSurface(output,!!pass?.base&&!capture,doc.transparentScreen);
@@ -1337,7 +1337,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             if(!entry.used||entry.mask!==info.mask){dirty=true;entry.used=true;entry.mask=info.mask}
             const image=state.cameras.output(info,w);
             entry.info=info;entry.pose=w;entry.node=n;entry.image=image;entry.detail=pass?.detail;
-            if(info.onlyDraws||info.featureList||info.captured)filters=true;
+            if(info.onlyDraws||info.featureList||info.captured||info.panelSettings)filters=true;
             entry.planes=info.hud?null:state.cameras.clipPlanes(info,w);
             entry.depthAxis=info.layerCullDistances&&!info.layerCullSpherical?M.rotate(w.q,M.v(0,0,1)):null;
             if(entry.planes||info.layerCullDistances)filters=true;
@@ -1418,7 +1418,8 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             }
             entry.t.setLocalPosition(xyz(w.p));
             entry.t.setLocalRotation(rot(w.q));
-            if(state.video||entry.movies)moviePlanes(state,entry,size);
+            if(info.panelSettings){if(entry.movies)hideMovies(entry,0)}
+            else if(state.video||entry.movies)moviePlanes(state,entry,size);
             c.enabled=!capture||requiresScene||!!state.graphs?.needsBackdrop();
             drawSky(entry,sky&&state.harmonics?.skyFaces,w,image);
             return entry;
@@ -1474,7 +1475,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             }
         }
         if(state.targets)for(const pass of state.targets.passes(8-next,substitute)){
-            state.secondaryMask|=pass.info.mask;
+            if(!pass.info.panelSettings)state.secondaryMask|=pass.info.mask;
             const out=target(doc,pass.info.target);
             drive(pass.n,out,camera.renderOrder-22+next,false,pass);
         }
@@ -1516,19 +1517,25 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
     }
     function exclusions(n,elements){
         if(elements.cuts)elements.cuts.length=0;
-        if(!filters&&!n.onlyCamera)return n.levelMask||0;
+        const output=(n.ui||n.element||n.raw?.panelProxy)&&runtime.toolkit?.views?.owner(n);
+        if(!filters&&!n.onlyCamera&&!output)return n.levelMask||0;
         // Explicit URP command draws belong to the attachment that
         // received them, including copies. They bypass the culling mask.
         let bounds=null,mask=n.onlyCamera&&n.onlyCamera.id!==runtime.doc.camera?512:0;
         if(n.graphDraw&&(n.onlyCamera?.projection?.target||!n.onlyCamera?.components?.Camera?.$enabled||
             !runtime.features?.output(n.onlyCamera,{}).graphDraws?.has(n)))mask|=512;
         if(n.captured&&!n.captured.main||substitute&&!n.onlyCamera&&runtime.targets.capturable(n))mask|=512;
-        mask|=n.levelMask||0;
+        if(output)mask|=512;
+        else mask|=n.levelMask||0;
         const renderer=n.visible&&n.kind&&!n.ui&&runtime.hasRenderer(n);
         const hud=splitHUD&&!!(n.ui||n.element)&&runtime.cameras.isOverlay(n);
         for(let i=0;i<views.length;i++){
             const e=views[i];
             if(!e.used||mask&(1<<i))continue;
+            if(output||e.info.panelSettings){
+                if(output!==e.info.panelSettings)mask|=1<<i;
+                continue;
+            }
             if(splitHUD&&!!e.info.hud!==hud){mask|=1<<i;continue}
             if(n.graphDraw){
                 if(!e.info.graphDraws?.has(n))mask|=1<<i;

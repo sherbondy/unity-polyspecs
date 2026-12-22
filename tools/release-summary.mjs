@@ -9,10 +9,12 @@ import {cameraNote} from './rig-evidence.mjs';
 import {verifyViews} from './view-measures.mjs';
 import {verifyStation} from './station-measures.mjs';
 import {verifySamples} from './player-measures.mjs';
+import {showroom} from './showroom-controls.mjs';
 import {compareCadence} from './preview-cadence.mjs';
 import {verifyExample} from './example-measures.mjs';
 import {verifyMatch} from './match-measures.mjs';
 import {verifyTrackedNodes} from './node-measures.mjs';
+import {verifyCarousel} from './carousel-measures.mjs';
 import {verifyWarriors} from './warrior-measures.mjs';
 import {verifySequence} from './sequence-evidence.mjs';
 import {verifySceneOrder} from './scene-order.mjs';
@@ -216,7 +218,7 @@ export function reachByArea(data,usage){
     }
     assert.equal(names.size,Object.keys(data.survey).length);
     const lines=['## Signed calls by area','',
-        'Each of the '+number(names.size)+' surveyed member names appears in one row. **Observed** means at least one signed replay in the [Unity 6.7 inventory](../Validation/bindings67.json) reached a binding or entered a compiled C# body. Other demonstrations and earlier Unity profiles are outside this count. The result of the call, other overloads and hardware support require separate checks.','',
+        'Each of the '+number(names.size)+' surveyed member names appears in one row. **Observed** means at least one signed replay in the [Unity 6.7 inventory](../Validation/bindings67.json) reached a binding or entered a compiled C# body. This is cumulative across SDK releases. Each replay identifies the signed package it exercised. Only Unity 6.7 recordings count. The result of the call, other overloads and hardware support require separate checks.','',
         'Select an example to inspect a name with no recorded call. Examples come from the most source projects in each row, with static uses breaking ties. Missing evidence alone does not establish an incompatibility.','',
         '| Area | Observed | Share | Example without a recorded call |',
         '| --- | ---: | ---: | --- |'];
@@ -250,7 +252,7 @@ export function replayCoverage(data,parity){
     const ratio=(100*n/rows.length).toFixed(1);
     return '**'+number(n)+' of '+number(rows.length)+' survey names ('+ratio+'%)** appeared in calls observed across '+
         number(Object.keys(data.programs).length)+' signed replays. '+number(count(r=>r[4]))+' reached compiled C# bodies. '+
-        '[Compare API areas](Usage.md#signed-calls-by-area) or [inspect individual names](Usage.md#explore-member-names). A recorded call alone cannot verify its result.';
+        '[Compare API areas](Usage.md#signed-calls-by-area) or [inspect individual names](Usage.md#explore-member-names). The totals include retained Unity 6.7 replays. Check the linked scenarios for results and limits.';
 }
 
 export function usageSummary(text,parity){
@@ -325,12 +327,24 @@ export function exampleGuide(text,readCase){
     return first.slice(0,from)+second.join('\n')+first.slice(to);
 }
 
+export function carouselGuide(text,readCase){
+    const title='| [Carousel recording](../Validation/simulator/carousel.json) | Values compared | Simulator fps | Frame p95 | Late intervals |';
+    const start=text.indexOf(title),end=text.indexOf('\n\n',start);
+    assert(start>0&&end>start&&start===text.lastIndexOf(title),'Expected one carousel comparison');
+    const proof=readCase('carousel');
+    const t=verifyCarousel(proof),n=proof.comparison.microseconds.length;
+    const row='| '+(proof.packageBytes/1e6).toFixed(2)+' MB | '+number(t.values)+' / '+number(t.values)+' | '+
+        t.fps.toFixed(2)+' | '+(t.p95Microseconds/1000).toFixed(2)+' ms | '+t.late+' / '+n+' |';
+    return text.slice(0,start)+[title,'| --- | ---: | ---: | ---: | ---: |',row].join('\n')+text.slice(end);
+}
+
 export function measurementGuide(text,readCase){
     const heading='| Unity API check | Checks | Exact values | Largest difference | Export warnings |';
     const start=text.indexOf(heading),end=text.indexOf('\n\n',start);
     assert(start>0&&end>start&&text.lastIndexOf(heading)===start,'Expected one API comparison');
     const rows=[heading,'| --- | ---: | ---: | ---: | --- |'];
-    const titles={acoustics:'Mixer snapshots and source curves',filters:'Filters and reverb',
+    const titles={...Object.fromEntries(Object.entries(showroom).map(([key,r])=>[key,r.topic])),
+        acoustics:'Mixer snapshots and source curves',filters:'Filters and reverb',
         batchqueries:'Ray, shape and overlap batches',geometry:'Mesh combination and tags',
         devices:'Input System layouts',savegraph:'JSON and object references',
         sheetgui:'IMGUI layout and scrolling',formation:'Formation math',valley:'Noise and terrain math',
@@ -459,7 +473,7 @@ export function checkSummary(write=false){
     const current=manual.slice(0,start)+expected+'\n'+manual.slice(end);
     const projectsPath='Manual/Projects.md',projects=readFileSync(projectsPath,'utf8');
     const readCase=id=>read('Validation/simulator/'+id+'.json');
-    const examples=matchGuide(exampleGuide(projects,readCase),readCase);
+    const examples=carouselGuide(matchGuide(exampleGuide(projects,readCase),readCase),readCase);
     const board=boardGuide(examples,read('Validation/board.json'),read('Validation/simulator/gem-scenes.json'),
         read('Validation/simulator/gem-swipe.json'),boardResult(),read('Validation/gem-effects.json'));
     const perfPath='Manual/Performance.md',guide=readFileSync(perfPath,'utf8');

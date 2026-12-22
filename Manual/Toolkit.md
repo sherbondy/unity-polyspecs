@@ -55,6 +55,14 @@ void Drag(PointerMoveEvent evt)
 
 Compare [PointerCaptureHelper in PolySpecs](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-pointercapturehelper) with [Unity’s pointer capture reference](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/UIElements.PointerCaptureHelper.html). The [world-space UI run](../Validation/simulator/xr-ui-input.json) exercises the XRI example. For Canvas buttons, use [Poke and Unity UI](UI.md).
 
+## Navigate without a pointer
+
+Give the initial control focus and bind Move, Submit and Cancel in the Input System UI module. Use [navigation events](https://docs.unity3d.com/6000.0/Documentation/Manual/UIE-Navigation-Events.html) on a modal to keep movement inside the dialog. Test the return path after closing it.
+
+1. Move across a disabled item, then move between rows. Check where focus lands. Explicit tab order controls sequential traversal. Spatial navigation also depends on the layout.
+2. Edit a slider and continue past its limit. Check the next control's focus and confirm that one Submit produces one action. Compare [Wayfinding](../Validation/simulator/wayfinding.json).
+3. Switch to a pointer, drag outside the element and release. Try a second drag and cancel it. [Card Drag](../Validation/simulator/carddrag.json) checks the event sequence. For a scroll view, prevent the default wheel action if the child consumes that turn.
+
 ## Bind the score
 
 Give the stage one data source. Descendants inherit it, so changing the flight updates both the hint and the progress bar. These excerpts use `Unity.Properties` and `UnityEngine.UIElements`.
@@ -86,6 +94,14 @@ The runtime also handles selected converter groups, property-change notification
 For a two-way binding, change one field through the panel, detach the panel, update the model and attach it again. Check that each edit reaches the other controls once. The [loadout example](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/StashTrial.cs) uses a view hash and change notifications on the same model. [Compare its 21 snapshots](../Validation/simulator/stash.json), including an update with notifications suppressed.
 
 Use the [UIElements binding table](https://polyspecs.dev/bindings/unityengine-uielements/#type-uielements-databinding), [Unity.Properties table](https://polyspecs.dev/bindings/unity-properties/#type-unity-properties-propertypath) and [Unity runtime binding manual](https://docs.unity3d.com/6000.7/Documentation/Manual/UIE-runtime-binding.html) together.
+
+For a two-way binding, register both conversion directions and test what happens when a conversion fails. [Cargo List](../Validation/simulator/cargolist.json) exercises converter groups and view updates. For a long ListView, make the binding callback replace all state on a recycled row. Clear old listeners when unbinding. [Team List](../Validation/simulator/teamlist.json) updates an offscreen selection, scrolls back and then shortens the source.
+
+## Display a panel on a mesh
+
+Assign a RenderTexture to `PanelSettings.targetTexture` and use that texture on the display material. When a panel moves to a new texture, verify the scale mode and input mapping against the new resolution. Use separate Panel Settings assets for displays that need independent targets.
+
+[Billboard](../Validation/Runtime/Clients/BillboardTrial.cs) swaps two live targets and compares pixels, point mapping and picked elements in the [same run](../Validation/simulator/billboard.json). [Insignia](../Validation/simulator/insignia.json) checks panel colors. These comparisons sample selected pixels.
 
 ## Draw on demand
 

@@ -37,7 +37,9 @@ def inspect(folder, row):
     for path in sorted(folder.rglob('*')):
         require(not path.is_symlink(), f'Unexpected link in {label}')
         name = path.relative_to(folder).as_posix()
-        if path.is_dir() or name in ('PolySpecs.spk', 'build.log', 'report.json'):
+        # The first CLI attempt has a separate log after a successful
+        # retry. Only root diagnostics are outside the generated project.
+        if path.is_dir() or name in ('PolySpecs.spk', 'build.log', 'build.retry.log', 'report.json'):
             continue
         require(path.is_file() and (name in ('Licenses.txt', 'scene.json', 'methods.js', 'Project/PolySpecs.esproj')
                                     or name.startswith('Project/Assets/')), f'Use an unopened Lens project for {label}')

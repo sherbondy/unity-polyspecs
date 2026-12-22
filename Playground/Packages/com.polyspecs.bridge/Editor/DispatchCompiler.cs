@@ -113,7 +113,12 @@ namespace PolySpecs.Editor
             var service=TypeKey(contract);
             if(service is not ("Playables.INotificationReceiver" or "Playables.INotification" or
                 "Timeline.INotificationOptionProvider" or "Timeline.IMarker" or "Timeline.ITimeControl" or
-                "AddressableAssets.IKeyEvaluator"))return;
+                "AddressableAssets.IKeyEvaluator" or "XR.Interaction.Toolkit.Interactables.Visuals.IXRInteractableCustomReticle" or
+                "XR.Interaction.Toolkit.Interactors.Visuals.IXRCustomReticleProvider" or
+                "XR.Interaction.Toolkit.Filtering.IXRHoverFilter" or "XR.Interaction.Toolkit.Filtering.IXRSelectFilter" or
+                "XR.Interaction.Toolkit.Filtering.IXRInteractionStrengthFilter" or
+                "XR.Interaction.Toolkit.Filtering.IPokeStateDataProvider" or "XR.Interaction.Toolkit.Filtering.IMultiPokeStateDataProvider" or
+                "XR.Interaction.Toolkit.Locomotion.Teleportation.ITeleportationVolumeAnchorFilter"))return;
             var map=t.GetInterfaceMap(contract);
             var entries=new JObject();
             for(int index=0;index<map.InterfaceMethods.Length;index++){

@@ -8,14 +8,20 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
     const raw=readFileSync('Validation/bindings67.json','utf8');
     assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
     const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
-    assert.equal(Object.keys(latest.programs).length,322);
+    assert.equal(Object.keys(latest.programs).length,359);
     for(const id of ['replay-forms','replay-ownership','replay-surface','queryarrays','polygonpaths','tileedits',
         'bricktiles','tilepalette','digtiles','cascade','patterns',
         'acoustics', 'batchqueries', 'devices', 'filters', 'formation',
         'geometry', 'savegraph', 'sheetgui', 'trackednodes', 'valley',
-        'matchmoves', 'matchglass', 'matchtouch',
+        'matchmoves', 'matchglass', 'matchtouch', 'carousel',
         'daylight', 'folio', 'inversion', 'luma', 'occlusion', 'piers',
-        'plates', 'reframe', 'signal', 'soundstage', 'stash', 'swatch', 'theatre']){
+        'plates', 'reframe', 'signal', 'soundstage', 'stash', 'swatch', 'theatre',
+        'afterglow', 'badges', 'beacon', 'billboard', 'caption', 'carddrag',
+        'cargolist', 'counterplay', 'cursor', 'dashboard', 'directpad', 'dyes',
+        'emotes', 'faders', 'flux', 'insignia', 'interlock', 'loadout',
+        'mappedpad', 'menupointer', 'meters', 'packets', 'placard', 'playerpad',
+        'properties', 'reach', 'readpad', 'reassign', 'resets', 'shutters',
+        'skyburst', 'tactile', 'teamlist', 'tempo', 'theme', 'wayfinding']){
         const proof=JSON.parse(readFileSync('Validation/simulator/'+id+'.json'));
         assert.equal(proof.packageSha256,latest.programs[id].packageSha256);
     }
@@ -34,7 +40,7 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
     assert.equal(latest.inputs.Films.unity,'6000.7.1f1');
     assert.equal(latest.inputs.ContactGame.unity,'6000.7.1f1');
     for(const [profile,assemblies,expected] of [['Warriors',260,36],['Stations',269,47],['Streams',251,27],['Accessors',251,27],
-        ['Tiles',255,31],['Patterns',259,35],['Room',240,16],['Match',253,29],['Hall',260,36]]){
+        ['Tiles',255,31],['Patterns',259,35],['Room',240,16],['Match',253,29],['Hall',272,48],['Carousel',254,29]]){
         assert.equal(latest.inputs[profile].assemblies,assemblies);
         assert.equal(latest.inputs[profile].unity,'6000.7.1f1');
         assert.equal(latest.inputs[profile].compiled,expected);
@@ -94,8 +100,10 @@ rejects(lambda x: x['inputs'].pop('Accessors'))
 rejects(lambda x: x['programs'].pop('accessor'))
 for name in ('acoustics','batchqueries','devices','filters','formation','geometry','savegraph','sheetgui','trackednodes','valley','matchmoves','matchglass','matchtouch'):
     rejects(lambda x: x['programs'].pop(name))
+rejects(lambda x: x['inputs'].pop('Carousel'))
+rejects(lambda x: x['programs'].pop('carousel'))
 rejects(lambda x: x['inputs'].pop('Hall'))
-for name in ('daylight', 'folio', 'inversion', 'luma', 'occlusion', 'piers', 'plates', 'reframe', 'signal', 'soundstage', 'stash', 'swatch', 'theatre'):
+for name in audit['HALL']:
     rejects(lambda x: x['programs'].pop(name))
 rejects(lambda x: x['inputs'].pop('Streams'))
 rejects(lambda x: x['programs'].pop('seek4'))

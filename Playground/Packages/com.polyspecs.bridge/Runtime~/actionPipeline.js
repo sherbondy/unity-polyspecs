@@ -116,6 +116,9 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
             else continue;
             result.push(entry);
         }
+        // A PassThrough without explicit interactions bypasses magnitude
+        // arbitration. Each binding keeps its own change history.
+        if(a.kind===2&&result.length&&result.every(e=>e.c&&!e.interactions.length))result.forward=true;
         return result;
     }
     const isButton=c=>c.device==='keyboard'||/(press(ed)?|touched|activated|button|click|touch|firm|tip)$/.test(c.name)||/^button/.test(c.name);
@@ -124,9 +127,12 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
     // initial state check on the same device.
     function arm(a,reset=false){
         a.initial=null;
-        if(!reset&&(a.wantsInitialStateCheck||S.time.frameCount===0))return;
+        if(!reset&&a.wantsInitialStateCheck)return;
         if(!a.plan)a.plan=compile(a);
         function remember(c){
+            // A virtual device may already be present before this binding
+            // is enabled. External frames only arrive after activation.
+            if(!reset&&S.time.frameCount===0&&!c.sourceDevice?.$local)return;
             if(!available(c))return;
             const v=read(c,a);
             if(!magnitude(v))return;
@@ -218,6 +224,57 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
         if(value&&typeof value==='object')return value.w!==undefined?M.q(0,0,0,0):value.z!==undefined?v():v2();
         return 0;
     }
+    // PassThrough observes every independent control. One host pointer
+    // can also drive a compatibility touch slot. Keep its state current
+    // without dispatching the same physical change twice to one action.
+    const field=c=>c.name.replace(/^(?:primarytouch|touch[0-9])\//,'');
+    const pointer=c=>!c.sourceDevice&&!c.physical&&
+        (c.device==='mouse'&&!hasMouse()||c.device==='pointer');
+    function sharedPointer(plan,entry,size){
+        const c=entry.c;
+        if(!S.contacts)return false;
+        if(c.device==='touchscreen'){
+            if(c.sourceDevice?.$local||!S.contacts.mirrored(c.name))return false;
+            const part=field(c);
+            if(part!=='press'&&part!=='position'&&part!=='delta')return false;
+            return plan.some(({c:p})=>pointer(p)&&available(p)&&
+                (p.name===part||part==='press'&&(p.name==='leftbutton'||p.name==='click')));
+        }
+        if(!pointer(c))return false;
+        const press=c.name==='leftbutton'||c.name==='click'||c.name==='press';
+        if(!press&&c.name!=='position'&&c.name!=='delta')return false;
+        // A second contact can acquire the compatibility pointer while
+        // already held. Its original touch slot owns the release too.
+        if(press&&!size){
+            const skip=entry.handoff;
+            entry.handoff=false;
+            return skip;
+        }
+        const skip=plan.some(({c:t})=>t.device==='touchscreen'&&!t.sourceDevice?.$local&&
+            field(t)===(press?'press':c.name)&&available(t)&&S.contacts.promoted(t.name));
+        if(press)entry.handoff=skip;
+        return skip;
+    }
+    function forward(a,emit,now){
+        const plan=a.plan;
+        for(const entry of plan){
+            const c=entry.c;
+            if(!available(c))continue;
+            const raw=read(c,a);
+            const initial=a.initial?.has(c);
+            if(idle(a,c,raw))continue;
+            const size=magnitude(raw);
+            const pulse=!c.sourceDevice&&!c.eventDriven&&!size&&c.down===now&&c.up===now&&entry.pulse!==now;
+            if(!pulse&&(entry.last===undefined?!initial&&!size:equal(entry.last,raw))){
+                entry.last=raw;continue;
+            }
+            entry.last=raw;
+            if(pulse)entry.pulse=c.down;
+            if(sharedPointer(plan,entry,size))continue;
+            emit(a,{entry,used:c,strength:size,raw,value:process(entry.pipe,raw,c),forward:true});
+            if(!a.enabled||a.plan!==plan)return;
+        }
+    }
     function sample(a){
         if(!a.plan)a.plan=compile(a);
         let best=null;
@@ -246,5 +303,5 @@ function polyActionPipeline(M,S,settings,control,read,magnitude,available,proces
         best.value=process(best.entry.pipe,best.value,best.entry.c);
         return best;
     }
-    return {normalize,prepare,process,sample,zero,expand,arm,compile,project:(entry,raw)=>process(entry.pipe,raw,entry.c)};
+    return {normalize,prepare,process,sample,forward,zero,expand,arm,compile,project:(entry,raw)=>process(entry.pipe,raw,entry.c)};
 }

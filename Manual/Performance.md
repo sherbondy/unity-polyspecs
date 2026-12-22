@@ -114,7 +114,7 @@ Choose a recording and a stage. The blue bars show complete frame intervals. The
 | [Dusk Rally with native Box2D](../Validation/simulator/rally-native.json) | Drive and park | 30.05 fps | 35.55 ms | 2.71 ms | Average only |
 | [Dusk Rally with script Box2D](../Validation/simulator/rally-script.json) | Drive and park | 29.79 fps | 36.80 ms | 5.67 ms | Neither |
 | [Gem Hunter Match](../Validation/simulator/gem-pace.json) | Play the first move | 30.02 fps | 38.57 ms | 14.68 ms | Average only |
-| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 30.01 fps | 35.96 ms | 2.43 ms | Average only |
+| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 29.98 fps | 35.70 ms | 2.27 ms | Neither |
 | [Rebinding UI](../Validation/simulator/remapping.json) | Remap, reset and play | 30.03 fps | 36.08 ms | 6.53 ms | Average only |
 | [Input parameters](../Validation/simulator/parameters.json) | Check 70 values | 29.99 fps | 34.98 ms | 0.28 ms | Neither |
 | [IME Input](../Validation/simulator/composition.json) | Compose and commit | 29.92 fps | 36.64 ms | 0.86 ms | Neither |
@@ -192,6 +192,42 @@ Open a warning code to see what changes during export. A repeated code shows how
 
 | Unity API check | Checks | Exact values | Largest difference | Export warnings |
 | --- | ---: | ---: | ---: | --- |
+| [In-Game Hints movement and pickup](../Validation/simulator/reach.json) | 21 | 891 / 893 | 9.252e-9 | [PS108](https://polyspecs.dev/diagnostics/#PS108), [PS110](https://polyspecs.dev/diagnostics/#PS110), [PS340](https://polyspecs.dev/diagnostics/#PS340), [PS452](https://polyspecs.dev/diagnostics/#PS452) |
+| [Gamepad Mouse Cursor clicks and scroll](../Validation/simulator/menupointer.json) | 34 | 219 / 219 | 0 | [PS110](https://polyspecs.dev/diagnostics/#PS110), [PS340](https://polyspecs.dev/diagnostics/#PS340) |
+| [Simple Demo with direct device reads](../Validation/simulator/readpad.json) | 93 | 664 / 842 | 2.384e-7 | [PS108](https://polyspecs.dev/diagnostics/#PS108), [PS333](https://polyspecs.dev/diagnostics/#PS333), [PS340](https://polyspecs.dev/diagnostics/#PS340), [PS452](https://polyspecs.dev/diagnostics/#PS452) |
+| [Simple Demo with input actions](../Validation/simulator/directpad.json) | 93 | 664 / 842 | 2.384e-7 | [PS108](https://polyspecs.dev/diagnostics/#PS108), [PS333](https://polyspecs.dev/diagnostics/#PS333), [PS231](https://polyspecs.dev/diagnostics/#PS231), [PS340](https://polyspecs.dev/diagnostics/#PS340), [PS452](https://polyspecs.dev/diagnostics/#PS452) |
+| [Simple Demo with an action asset](../Validation/simulator/mappedpad.json) | 93 | 664 / 842 | 2.384e-7 | [PS108](https://polyspecs.dev/diagnostics/#PS108), [PS333](https://polyspecs.dev/diagnostics/#PS333), [PS231](https://polyspecs.dev/diagnostics/#PS231), [PS340](https://polyspecs.dev/diagnostics/#PS340), [PS452](https://polyspecs.dev/diagnostics/#PS452) |
+| [Simple Demo with PlayerInput](../Validation/simulator/playerpad.json) | 93 | 664 / 842 | 2.384e-7 | [PS108](https://polyspecs.dev/diagnostics/#PS108), [PS333](https://polyspecs.dev/diagnostics/#PS333), [PS231](https://polyspecs.dev/diagnostics/#PS231), [PS340](https://polyspecs.dev/diagnostics/#PS340), [PS452](https://polyspecs.dev/diagnostics/#PS452) |
+| [Virtual mouse and gamepad pairing](../Validation/simulator/cursor.json) | 90 | 61 / 61 | 0 | [PS110](https://polyspecs.dev/diagnostics/#PS110) |
+| [Input event state and controls](../Validation/simulator/packets.json) | 27 | 20 / 26 | 2.980e-8 | None |
+| [Soft and hard device resets](../Validation/simulator/resets.json) | 13 | 165 / 165 | 0 | None |
+| [Interactive rebinding and cancellation](../Validation/simulator/reassign.json) | 30 | 44 / 44 | 0 | None |
+| [Teleport destination and reticle](../Validation/simulator/beacon.json) | 71 | 54 / 54 | 0 | [PS405](https://polyspecs.dev/diagnostics/#PS405) ×2 |
+| [XRI hover, select and strength filters](../Validation/simulator/interlock.json) | 28 | 50 / 50 | 0 | [PS405](https://polyspecs.dev/diagnostics/#PS405) |
+| [Poke follow affordance](../Validation/simulator/tactile.json) | 15 | 38 / 39 | 3.553e-15 | [PS405](https://polyspecs.dev/diagnostics/#PS405) |
+| [Custom uGUI geometry and pixel readback](../Validation/simulator/meters.json) | 46 | 265 / 265 | 0 | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS179](https://polyspecs.dev/diagnostics/#PS179) |
+| [uGUI sliders and scrollbars](../Validation/simulator/faders.json) | 30 | 189 / 189 | 0 | None |
+| [Dynamic uGUI scoreboard](../Validation/simulator/placard.json) | 27 | 145 / 145 | 0 | [PS327](https://polyspecs.dev/diagnostics/#PS327) |
+| [TMP editing, overflow and layout](../Validation/simulator/caption.json) | 57 | 1,244 / 1,244 | 0 | [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS324](https://polyspecs.dev/diagnostics/#PS324) ×2, [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS337](https://polyspecs.dev/diagnostics/#PS337), [PS334](https://polyspecs.dev/diagnostics/#PS334), [PS336](https://polyspecs.dev/diagnostics/#PS336), [PS231](https://polyspecs.dev/diagnostics/#PS231) |
+| [TMP fallback glyphs and visible quads](../Validation/simulator/emotes.json) | 113 | 80 / 80 | 0 | [PS327](https://polyspecs.dev/diagnostics/#PS327) ×2, [PS226](https://polyspecs.dev/diagnostics/#PS226), [PS325](https://polyspecs.dev/diagnostics/#PS325) ×2, [PS167](https://polyspecs.dev/diagnostics/#PS167), [PS324](https://polyspecs.dev/diagnostics/#PS324), [PS153](https://polyspecs.dev/diagnostics/#PS153) |
+| [Gamepad navigation and focus](../Validation/simulator/wayfinding.json) | 58 | 1,071 / 1,073 | 2.980e-8 | None |
+| [Pointer capture and drag events](../Validation/simulator/carddrag.json) | 8 | 773 / 785 | 1.192e-7 | [PS231](https://polyspecs.dev/diagnostics/#PS231) |
+| [UI Toolkit change events](../Validation/simulator/dashboard.json) | 27 | 626 / 626 | 0 | None |
+| [Two-way bindings and converters](../Validation/simulator/cargolist.json) | 23 | 118 / 118 | 0 | None |
+| [UI Toolkit styles and property paths](../Validation/simulator/theme.json) | 42 | 186 / 186 | 0 | None |
+| [Virtualized roster and selection](../Validation/simulator/teamlist.json) | 26 | 97 / 97 | 0 | None |
+| [Style animation and coordinates](../Validation/simulator/badges.json) | 7 | 482 / 567 | 8.583e-6 | None |
+| [UI Toolkit panel pixels](../Validation/simulator/insignia.json) | 18 | 180 / 180 | 0 | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS179](https://polyspecs.dev/diagnostics/#PS179) |
+| [Live panel render targets](../Validation/simulator/billboard.json) | 36 | 540 / 540 | 0 | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS179](https://polyspecs.dev/diagnostics/#PS179) |
+| [Animator transition interruptions](../Validation/simulator/counterplay.json) | 135 | 1,270 / 1,270 | 0 | None |
+| [Clip speed and playback direction](../Validation/simulator/tempo.json) | 42 | 924 / 924 | 0 | None |
+| [Runtime animation overrides](../Validation/simulator/loadout.json) | 20 | 289 / 292 | 2.384e-7 | None |
+| [Particle sub-emitters](../Validation/simulator/skyburst.json) | 32 | 104 / 104 | 0 | None |
+| [Particle jobs and trigger contacts](../Validation/simulator/flux.json) | 16 | 188 / 199 | 8.345e-7 | None |
+| [Submesh colors and property blocks](../Validation/simulator/dyes.json) | 57 | 528 / 528 | 0 | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS179](https://polyspecs.dev/diagnostics/#PS179) |
+| [GameObject static flags in a player](../Validation/simulator/properties.json) | 15 | 52 / 52 | 0 | None |
+| [Same-frame camera reads, copies and blits](../Validation/simulator/shutters.json) | 51 | 109 / 109 | 0 | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS179](https://polyspecs.dev/diagnostics/#PS179) |
+| [Built-in post-processing volumes](../Validation/simulator/afterglow.json) | 216 | 197 / 216 | 3.922e-3 | [PS448](https://polyspecs.dev/diagnostics/#PS448), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS179](https://polyspecs.dev/diagnostics/#PS179) |
 | [Mixer snapshots and source curves](../Validation/simulator/acoustics.json) | 84 | 651 / 666 | 5.960e-8 | None |
 | [Filters and reverb](../Validation/simulator/filters.json) | 79 | 1,069 / 1,069 | 0 | [PS374](https://polyspecs.dev/diagnostics/#PS374) |
 | [Ray, shape and overlap batches](../Validation/simulator/batchqueries.json) | 262 | 781 / 781 | 0 | None |
@@ -215,7 +251,7 @@ Open a warning code to see what changes during export. A repeated code shows how
 | [Render Objects depth comparisons](../Validation/simulator/occlusion.json) | 90 | 360 / 360 | 0 | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS449](https://polyspecs.dev/diagnostics/#PS449), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS179](https://polyspecs.dev/diagnostics/#PS179) |
 | [Full-screen draw and pixel readback](../Validation/simulator/folio.json) | 7 | 1,642 / 1,642 | 0 | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS193](https://polyspecs.dev/diagnostics/#PS193) ×4, [PS182](https://polyspecs.dev/diagnostics/#PS182), [PS179](https://polyspecs.dev/diagnostics/#PS179) |
 
-An exact value has zero numerical difference after conversion to a 32-bit float. The allowed absolute difference is 0.00001, or 0.0001 for the panel coordinates that Unity rounds to the window pixel grid. A successful check covers the recorded inputs. For example, a match on audio filter parameters cannot establish that two speakers sound alike.
+An exact value has zero numerical difference after conversion to a 32-bit float. The allowed absolute difference is 0.00001, or 0.0001 for the panel coordinates that Unity rounds to the window pixel grid. The Built-in post-processing test permits a one-level difference in an 8-bit RGB channel for dithering and requires exact alpha. A successful check covers the recorded inputs. For example, a match on audio filter parameters cannot establish that two speakers sound alike.
 
 The [XR device recording](../Validation/simulator/trackednodes.json) uses a different comparison. It checks the Lens against known hand poses, including when tracking stops and resumes. See [how to read the devices](Input.md#read-an-xr-hand).
 

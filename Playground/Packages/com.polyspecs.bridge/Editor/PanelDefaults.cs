@@ -46,6 +46,70 @@ namespace PolySpecs.Editor
                 foreach(var entry in changed)entry.element.styleSheets.Add(entry.sheet);
             }
         }
+
+        // A C#-created control has no UXML rectangle. Measure the installed
+        // theme on the temporary panel, without the document's own USS
+        // (the script can add/remove those sheets after construction).
+        static JObject ControlDefaults(UIE.IPanel panel,Action measure)
+        {
+            var host=new UIE.VisualElement();
+            host.style.position=UIE.Position.Absolute;
+            host.style.width=400;host.style.height=1200;
+            var elements=new UIE.VisualElement[]{
+                new UIE.TextElement(),new UIE.Label(),new UIE.Button(),
+                new UIE.Toggle(),new UIE.Slider(),new UIE.SliderInt(),new UIE.MinMaxSlider(),
+                new UIE.TextField(),new UIE.IntegerField(),new UIE.FloatField(),
+                new UIE.EnumField(),new UIE.DropdownField(),new UIE.RadioButton(),new UIE.ProgressBar()
+            };
+            var defaults=new JObject();
+            try{
+                foreach(var e in elements)host.Add(e);
+                panel.visualTree.Add(host);
+                measure();
+                var basis=VisualValues(host.resolvedStyle);
+                JObject Read(UIE.VisualElement e,JObject prior){
+                    var row=VisualValues(e.resolvedStyle);
+                    foreach(var prop in row.Properties().ToArray()){
+                        string k=prop.Name;
+                        bool spacing=k.StartsWith("padding",StringComparison.Ordinal)||k.StartsWith("margin",StringComparison.Ordinal)||
+                                     k.StartsWith("border",StringComparison.Ordinal);
+                        bool inherited=k is "fontSize" or "color";
+                        bool appearance=k is "unityTextAlign" or "backgroundColor" or "whiteSpace" or "flexShrink" or "flexGrow" or "alignSelf";
+                        if(!(spacing||appearance||inherited)||((!inherited||prior!=null)&&JToken.DeepEquals(prop.Value,prior?[k]??basis[k])))prop.Remove();
+                    }
+                    return row;
+                }
+                var normal=elements.Select(e=>Read(e,null)).ToArray();
+                for(int i=0;i<elements.Length;i++)defaults[elements[i].GetType().Name]=normal[i];
+                void Save(string selector)
+                {
+                    measure();
+                    for(int i=0;i<elements.Length;i++){
+                        var diff=Read(elements[i],normal[i]);
+                        if(diff.HasValues)normal[i][selector]=diff;
+                    }
+                }
+                // Some custom themes override default hover/focus/press
+                // colors without a USS rule on the source document. Apply
+                // their pseudo states on the temporary controls only.
+                const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.Instance|
+                    System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Public;
+                var state=typeof(UIE.VisualElement).GetProperty("pseudoStates",flags);
+                if(state?.CanWrite==true&&state.CanRead&&state.PropertyType.IsEnum){
+                    var initial=elements.Select(e=>state.GetValue(e)).ToArray();
+                    foreach(string name in new[]{"Focus","Hover","Active"}){
+                        if(!Enum.TryParse(state.PropertyType,name,out var bit))continue;
+                        for(int i=0;i<elements.Length;i++)
+                            state.SetValue(elements[i],Enum.ToObject(state.PropertyType,Convert.ToInt32(initial[i])|Convert.ToInt32(bit)));
+                        Save(":"+name.ToLowerInvariant());
+                    }
+                    for(int i=0;i<elements.Length;i++)state.SetValue(elements[i],initial[i]);
+                }
+                foreach(var e in elements)e.SetEnabled(false);
+                Save(":disabled");
+                return defaults;
+            }finally{host.RemoveFromHierarchy();}
+        }
         static JObject VisualValues(UIE.IResolvedStyle s)
         {
             var t=s.translate;

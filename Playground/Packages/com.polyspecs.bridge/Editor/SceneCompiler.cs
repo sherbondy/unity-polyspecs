@@ -61,7 +61,10 @@ namespace PolySpecs.Editor
             };
             if(!live)scripts.BundleManifestPath=opts.assetBundleManifestPath;
             inputs=new ActionCatalog(report);
-            if(Standalone)inputs.RetainInteractions=scripts.RequireInteractionContext;
+            if(Standalone){
+                inputs.RetainInteractions=scripts.RequireInteractionContext;
+                inputs.RetainDevicePath=scripts.RetainDevicePath;
+            }
             adapters=TypeCache.GetTypesDerivedFrom<ISceneAdapter>().Where(t=>!t.IsAbstract&&!t.IsInterface)
                 .OrderBy(t=>t.FullName,StringComparer.Ordinal).Select(t=>(ISceneAdapter)Activator.CreateInstance(t)).ToArray();
             views=adapters.OfType<IViewAdapter>().ToArray();
@@ -194,10 +197,12 @@ namespace PolySpecs.Editor
             report.scene=scene.name;report.mode=options.mode.ToString();report.unity=Application.unityVersion;
             report.budgetBytes=options.Budget; report.packageId=options.packageId;
             report.textureLimit=assets.Limit;
+            // Evaluate the installed UI package independently of the Editor.
+            // The vertex-stream and text-limit rules changed in uGUI 2.7
+            // when the legacy Graphic mesh callback was removed.
+            if(typeof(Graphic).GetMethod("OnPopulateMesh",BindingFlags.NonPublic|BindingFlags.Instance,
+                null,new[]{typeof(Mesh)},null)==null)data["ugui"]=27;
 #if UNITY_6000_7_OR_NEWER
-            // uGUI 2.7 changes vertex stream replacement and which
-            // characters count towards InputField.characterLimit.
-            data["ugui"]=27;
             // Physics changes include inactive actors, Slide on steep
             // surfaces and penetration inside scaled convex hulls.
             data["physicsVersion"]=67;
@@ -318,6 +323,7 @@ namespace PolySpecs.Editor
                     UnityEngine.InputSystem.InputSystem.settings.updateMode!=UnityEngine.InputSystem.InputSettings.UpdateMode.ProcessEventsInDynamicUpdate)
                     scripts.RequireEventQueue();
                 if(scripts.loadSteps.Count!=0)data["loadSteps"]=scripts.loadSteps;
+                if(scripts.renderSteps.Count!=0)data["renderSteps"]=scripts.renderSteps;
                 if(report.apiUsageSlots!=null){
                     // Tie the map to this exact emitted program and slot order.
                     report.apiUsageId=Hash(System.Text.Encoding.UTF8.GetBytes(
@@ -386,6 +392,9 @@ namespace PolySpecs.Editor
                 if(scripts.UsesVoices)EnableVoices();
                 if(scripts.UsesVoiceEffects&&options.includeAudio)CheckSoundEffects("AudioSource");
                 if(scripts.UsesPanelMotion)data["panelMotion"]=true;
+                if(scripts.UsesPanelPointers)data["panelPointers"]=true;
+                if(scripts.UsesPanelNavigation)data["panelNavigation"]=true;
+                if(scripts.UsesPanelViews)data["panelViews"]=true;
                 if(scripts.UsesPanelClips)PanelClips();
                 if(scripts.UsesPanelGrid)data["panelGrid"]=true;
                 if(scripts.UsesPanelRanges)data["panelRanges"]=true;
@@ -518,6 +527,12 @@ namespace PolySpecs.Editor
                 if(scripts.UsesRectArrays)data["rectArrays"]=true;
                 if(scripts.UsesOrdering)data["ordering"]=true;
                 if(scripts.UsesReaders)data["readers"]=true;
+                if(scripts.UsesFilterLists||(bool?)data["xr"]?["filterLists"]==true){
+                    data["xr"]??=new JObject();
+                    data["xr"]["filterLists"]=true;
+                    data["feedback"]=true;
+                    data["reactive"]=true;
+                }
                 if(scripts.UsesFeedback)data["feedback"]=true;
                 if(scripts.UsesReactive)data["reactive"]=true;
                 if(scripts.UsesVideo)data["video"]=true;
@@ -577,7 +592,7 @@ namespace PolySpecs.Editor
                     }
                     if(scripts.ReviewTargets)report.Warn("PS178",scene.name,"Lens render targets use a bounded 2D color surface, one mip level and a maximum edge of 1024. Camera.Render schedules a draw at the end of the frame. Test the target format and camera passes in Preview.");
                 }
-                if(scripts.TargetReadback)report.Warn("PS179",scene.name,"ReadPixels reads a completed explicit render target. Wait for a rendered frame after Camera.Render. Reading the headset view is unavailable. Limit synchronous readbacks on glasses.");
+                if(scripts.TargetReadback)report.Warn("PS179",scene.name,"ReadPixels requires an explicit render target. Direct player loop and coroutine reads can suspend the game tick until Camera.Render finishes. In synchronous callbacks read a previously completed frame. The headset view is unavailable.");
                 if(scripts.CameraHints)report.Warn("PS180",scene.name,"Camera queries use Unity matrices. Shifted views resolve through a second texture. The tracked viewer controls stereo. Physical lens settings retain their values. Exposure, shutter blur and bokeh depend on the available rendering passes. Check custom clipping on animated geometry in Preview.");
                 if(scripts.UsesLocomotion)data["locomotion"]=true;
                 if(scripts.CreatesEnding("TunnelingVignetteController")||program.Contains("XR.Interaction.Toolkit.Locomotion.Comfort."))data["comfort"]=true;
@@ -603,7 +618,8 @@ namespace PolySpecs.Editor
                 }
                 if(program.Contains("\"RectTransformUtility\"")||program.Contains("\"Canvas\"")||program.Contains("\"UI.CanvasScaler\"")||program.Contains("\"SetDirection\"")||
                     program.Contains("\"get_pressEventCamera\"")||program.Contains("\"get_enterEventCamera\"")||
-                    program.Contains("\"GetPixelAdjustedRect\"")){
+                    program.Contains("\"GetPixelAdjustedRect\"")||program.Contains("\"UI.Slider\"")||
+                    program.Contains("\"UI.Scrollbar\"")){
                     data["canvasApi"]=true;data["layout"]=true;data["ui"]=true;
                 }
                 if(scripts.UsesLayoutCallbacks||scripts.MeasuresLayout||program.Contains("\"RectTransform\"")||
@@ -1054,7 +1070,9 @@ namespace PolySpecs.Editor
                 {"id",Id(t)},{"parent",Id(t.parent)},{"name",go.name},{"active",go.activeSelf},
                 {"p",V(t.localPosition)},{"q",V(t.localRotation)},{"s",V(t.localScale)},{"tag",go.tag},{"layer",go.layer}
             };
-            if(go.isStatic)n["isStatic"]=true;
+            // Player builds strip editor-only static flags. Baked lighting
+            // and renderer batching are exported independently.
+            if(!Standalone&&go.isStatic)n["isStatic"]=true;
             if(templates.Contains(t))n["prefab"]=true;
             else if(Bundled&&sceneIndices.TryGetValue(go.scene,out var index))n["scene"]=index;
             if(t is RectTransform rtSource){
@@ -1459,6 +1477,17 @@ namespace PolySpecs.Editor
             }
             return n;
         }
+        int ScriptOrder(MonoBehaviour behaviour)
+        {
+            var type=behaviour.GetType();
+            if(!execution.TryGetValue(type,out int order)){
+                var source=MonoScript.FromMonoBehaviour(behaviour);
+                order=source?MonoImporter.GetExecutionOrder(source):0;
+                if(order==0)order=type.GetCustomAttribute<DefaultExecutionOrder>()?.order??0;
+                execution.Add(type,order);
+            }
+            return order;
+        }
         // A component adapter can implement the SDK base class and ask the
         // normal C# compiler to retain fields and overrides from the game.
         // This deliberately excludes private native state owned by the base.
@@ -1474,12 +1503,7 @@ namespace PolySpecs.Editor
             var list=(JArray)node["scripts"]??new JArray();
             var item=new JObject{{"type",TypeKey(type)},{"enabled",behaviour.enabled},{"fields",fields}};
             if(overrides.Length>0)item["extension"]=TypeKey(boundary);
-            if(!execution.TryGetValue(type,out int order)){
-                var source=MonoScript.FromMonoBehaviour(behaviour);
-                order=source?MonoImporter.GetExecutionOrder(source):0;
-                if(order==0)order=type.GetCustomAttribute<DefaultExecutionOrder>()?.order??0;
-                execution.Add(type,order);
-            }
+            int order=ScriptOrder(behaviour);
             if(order!=0)item["order"]=order;
             if(Standalone&&HasSceneId(behaviour)&&!string.IsNullOrEmpty(behaviour.gameObject.scene.path))
                 sceneScripts.Add((behaviour,behaviour.gameObject.scene,item));
@@ -1622,6 +1646,20 @@ namespace PolySpecs.Editor
         }
         static JObject Shape(Vector3 center,Vector3 size,bool sphere,bool trigger,bool enabled,float bounce,bool d2)=>
             new JObject{{"center",V(center)},{"size",V(size)},{"sphere",sphere},{"trigger",trigger},{"enabled",enabled},{"bounce",bounce},{"d2",d2}};
+        // A profile may be inline or backed by an asset shared by several
+        // components. Capture it with the ordinary serializer and read it
+        // through its actual player getters, including inherited generics.
+        internal JObject ManagedSettings(object instance,Type valueType,string path,params string[] properties)
+        {
+            if(instance==null)return null;
+            var cls=instance.GetType();
+            return new JObject{
+                {"value",Value(instance,path,0)},
+                {"read",scripts.ManagedGetter(cls,"Value")},
+                {"fields",new JObject(properties.Select(name=>new JProperty(name,scripts.ManagedGetter(valueType,name))))}
+            };
+        }
+
         internal JToken Reference(Object o,string path)
         {
             if(!o)return JValue.CreateNull();

@@ -39,6 +39,8 @@ Download the **polyspecs-manual** ZIP from the [same release](https://github.com
 
 ## Bring your own project
 
+[Run Unity’s Input System samples](Manual/Input.md#run-the-unity-input-samples). Pick up and throw a cube, click a menu with the gamepad cursor or compare four ways to drive the same player. For hand interaction, [keep hover feedback on a locked control](Manual/Rig.md#gate-selection-with-c-filters).
+
 For a URP game, [highlight a target behind a wall](Manual/RendererFeatures.md#highlight-an-object-behind-a-wall) or animate a full-screen flash. [Compare sampled colors](https://polyspecs.dev/renderer-features/#compare-camera-passes) from the Unity player and Lens Studio as the target moves.
 
 For sound, [crossfade two clips](Manual/Playables.md#crossfade-two-sounds) or [cue dialogue on a Timeline](Manual/Playables.md#cue-sound-on-a-timeline). Check playback on the glasses.

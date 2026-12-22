@@ -90,7 +90,15 @@ Call `SetScore(0)` at the start of the round. Call it again after an award. Unit
 2. In the font asset’s Inspector, check the character table. Add a project font with the missing characters to **Fallback Font Assets**. For a dynamic fallback, include its source face in the player. Use fonts you have permission to distribute.
 3. Export the label, look for missing character warnings and inspect the fallback submesh in the Simulator. Recheck the [size report](Build.md) after adding fonts.
 
-The desktop may use an installed system font when a character is missing. A standalone Lens can only use fonts included in the build. To check the difference, inspect the final glyph in [12a - Text Interactions](https://polyspecs.dev/packages/#player-sample-tmp12a). Its U+1F60A is absent from all six exported faces.
+The desktop can use installed system fonts. A standalone Lens needs the font bytes in the package. In **Build and Preview → Scenes and code**, choose a **Noto Emoji** mode for games using TextCore system fallback.
+
+| Mode | When to choose it |
+| --- | --- |
+| **When Missing** | The default. With native modules and system fallback enabled, include the face only when it fills a detected gap in saved text. |
+| **Always** | Chat, player names and other runtime text. The exported program still needs a TextCore fallback lookup. |
+| **Disabled** | You supply every fallback face. |
+
+Budget about 2 MB before compression for the monochrome face. Its glyph shapes, spacing and line breaks can differ from the host OS. The [emoji test](../Validation/Runtime/Clients/EmotesTrial.cs) checks whether the label generates visible glyphs. It does not establish color emoji support or exact desktop typography.
 
 ### Supply a fallback font
 
@@ -102,11 +110,12 @@ The list applies to TextCore requests for a system fallback. The first listed fo
 
 ```csharp
 var options = new PolySpecs.Editor.BuildOptions {
+    emojiFallback = PolySpecs.Editor.EmojiFallbackMode.WhenMissing,
     fallbackFontPaths = new[] { "Assets/Fonts/Symbols.ttf", "Assets/Fonts/Body.otf" }
 };
 ```
 
-For a command-line build, pass `-polyFallbackFonts "Assets/Fonts/Symbols.ttf;Assets/Fonts/Body.otf"`. Separate project paths under `Assets/` or `Packages/` with a semicolon. The exporter never searches the Mac’s system fonts.
+For a command-line build, set `-polyEmojiFallback WhenMissing`, `Always` or `Disabled`. For project fonts, pass `-polyFallbackFonts "Assets/Fonts/Symbols.ttf;Assets/Fonts/Body.otf"`. Separate project paths under `Assets/` or `Packages/` with a semicolon. The exporter never searches the Mac’s system fonts.
 
 **Analyze** checks the first 16,384 distinct non-ASCII characters in saved labels against character tables, sprite tables and the first face of each embedded font. It can’t predict text supplied at runtime or which glyphs a shaping engine will select. Preview the actual strings in your game. The [signed fallback replay](../Validation/simulator/lettercase.json) compares 240 measurements for four symbols against Unity using the same fonts.
 

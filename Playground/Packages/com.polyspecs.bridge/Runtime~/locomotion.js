@@ -37,6 +37,7 @@ function polyLocomotion(M,S){
             const x=n.target;
             Object.assign(x,S.decode(x.config.teleport,remap));
             if(x.anchorTransforms){
+                x.destinationEvaluationSettings=x.profile?.value||null;
                 x.destinationAnchor=null;x.destinationEvaluationProgress=0;
                 volumes.add(x);
             }
@@ -214,7 +215,26 @@ function polyLocomotion(M,S){
         S.broadcast(c.afterStepLocomotion,[c]);
         state(c,3);
     }
-    function destination(x){
+    const volumeService='XR.Interaction.Toolkit.Locomotion.Teleportation.ITeleportationVolumeAnchorFilter';
+    function volumeSettings(x){
+        if(!x.profile)return null;
+        return S.settingsValue(x.profile,x.destinationEvaluationSettings);
+    }
+    function anchorFilter(x,profile=volumeSettings(x)){
+        return profile?.destinationEvaluationFilter||x.defaultFilter;
+    }
+    function anchorIndex(filter,x){
+        if(!filter||!x)S.nullCall();
+        const id=S.serviceMethod(volumeService,filter,'GetDestinationAnchorIndex');
+        if(id==null)throw S.exception('No anchor selection method on '+filter.$type,'System.MissingMethodException');
+        return S.run(id,[filter,x]);
+    }
+    function destination(x,profile){
+        if(x.profile){
+            const slot=anchorIndex(anchorFilter(x,profile),x);
+            return Number.isInteger(slot)&&slot>=0&&slot<x.anchorTransforms.length?x.anchorTransforms[slot]:null;
+        }
+        // Exports without a profile carry the original scalar policy.
         const anchors=x.anchorTransforms.filter(a=>at(a)&&S.active(a.$node));
         if(!anchors.length)return null;
         const foot=ground(),eye=head(),dist=anchors.map(a=>{
@@ -239,24 +259,46 @@ function polyLocomotion(M,S){
         return result;
     }
     function setDestination(x,anchor){
-        if(x.destinationAnchor===anchor)return;
         x.destinationAnchor=anchor;
+        if(!anchor)x.destinationEvaluationProgress=0;
         S.broadcast(x.destinationAnchorChanged,[x]);
     }
     function evaluate(x){
         if(!x.hovers.length||!live(x)){
-            x.began=null;x.destinationEvaluationProgress=0;setDestination(x,null);return;
+            if(x.evaluating){
+                x.evaluating=false;x.began=null;setDestination(x,null);
+            }
+            return;
         }
-        const now=S.time.time;
-        if(x.began==null){x.began=now;x.next=now}
-        const progress=x.delay?clamp((now-x.began)/x.delay):1;
-        x.destinationEvaluationProgress=progress;
-        if(progress<1||now<x.next)return;
-        const choice=destination(x);
-        if(x.destinationAnchor&&choice!==x.destinationAnchor&&x.delay>0){
-            setDestination(x,null);x.began=now;x.destinationEvaluationProgress=0;
-        }else setDestination(x,choice);
-        x.next=x.poll>0?now+x.poll:Infinity;
+        const now=S.time.time,policy=volumeSettings(x);
+        const delay=policy&&!x.assisted?(policy.enableDestinationEvaluationDelay?policy.destinationEvaluationDelayTime:0):x.delay;
+        const poll=policy&&!x.assisted?(policy.pollForDestinationChange?policy.destinationPollFrequency:null):x.poll>0?x.poll:null;
+        const accept=choice=>{
+            x.began=null;x.lastEvaluation=now;x.destinationEvaluationProgress=1;
+            if(choice)setDestination(x,choice);
+        };
+        if(!x.evaluating){
+            x.evaluating=true;setDestination(x,null);
+            if(!x.evaluating)return;
+            if(delay>0)x.began=now;
+            else accept(destination(x,policy));
+            return;
+        }
+        if(x.began!=null){
+            x.destinationEvaluationProgress=delay>0?clamp((now-x.began)/delay):1;
+            if(x.destinationEvaluationProgress>=1)accept(destination(x,policy));
+            return;
+        }
+        if(poll==null||now-x.lastEvaluation<=poll)return;
+        x.lastEvaluation=now;
+        const choice=destination(x,policy);
+        if(choice&&x.destinationAnchor===choice)return;
+        setDestination(x,null);
+        if(!x.evaluating)return;
+        // A changed target starts the complete dwell interval. Polling
+        // resumes only once a new destination has been evaluated.
+        if(delay>0)x.began=now;
+        else accept(choice);
     }
     function provider(x){
         if(at(x.teleportationProvider))return x.teleportationProvider;
@@ -368,6 +410,9 @@ function polyLocomotion(M,S){
             case 'GetAttachTransform':return c.teleportAnchorTransform||c.destinationAnchor||component(c.$node);
             case 'get_teleporting':return {signals:c.events,key:'teleporting'};
             case 'get_teleportationProvider':return provider(c);
+            case 'get_destinationEvaluationFilter':return anchorFilter(c);
+            case 'GetDestinationAnchorIndex':return anchorIndex(c,a);
+            case 'set_destinationEvaluationSettings':c.destinationEvaluationSettings=a;return;
             case 'get_teleportRequest':return copy(c.teleportRequest);
             case 'get_mediator':return c.mediator||mediator;
             case 'get_xrOrigin':return c.xrOrigin||c.bodyTransformer?.xrOrigin||origin;

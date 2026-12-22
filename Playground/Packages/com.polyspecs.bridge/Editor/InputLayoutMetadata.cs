@@ -165,7 +165,7 @@ namespace PolySpecs.Editor
         void DeviceLayoutType(Type type)
         {
             if(type==null||type.IsAbstract||type.ContainsGenericParameters||
-                !typeof(InputDevice).IsAssignableFrom(type)||!scripts.Contains(type.Assembly))return;
+                ResolveContract(type,typeof(InputDevice))==null||!scripts.Contains(type.Assembly))return;
             type=PlayerType(type);
             var key=TypeKey(type);
             if(DeviceLayouts.ContainsKey(key))return;
@@ -183,16 +183,16 @@ namespace PolySpecs.Editor
                 if(hook!=null&&hook.IsVirtual&&!hook.IsAbstract&&scripts.Contains(hook.DeclaringType.Assembly))
                     spec[method]=Id(hook);
             }
-            var attr=type.GetCustomAttribute<InputControlLayoutAttribute>(true);
-            var state=attr?.stateType;
-            if(state!=null&&typeof(UnityEngine.InputSystem.LowLevel.IInputStateTypeInfo).IsAssignableFrom(state)
-                &&string.IsNullOrEmpty(attr.stateFormat)){
-                var get=state.GetInterfaceMap(typeof(UnityEngine.InputSystem.LowLevel.IInputStateTypeInfo)).TargetMethods.Single();
+            var attr=EditorType(type).GetCustomAttribute<InputControlLayoutAttribute>(true);
+            var state=PlayerType(attr?.stateType);
+            var info=state==null?null:ResolveContract(state,typeof(UnityEngine.InputSystem.LowLevel.IInputStateTypeInfo));
+            if(info!=null&&string.IsNullOrEmpty(attr.stateFormat)){
+                var get=state.GetInterfaceMap(info).TargetMethods.Single();
                 if(Compiles(get.DeclaringType)){
                     Observe(state);
                     spec["format"]=Id(get);
                     spec["state"]=TypeKey(state);
-                }else if(state.Assembly!=typeof(InputDevice).Assembly)
+                }else if(EditorType(state).Assembly!=typeof(InputDevice).Assembly)
                     throw new NotSupportedException("No managed input format for "+key+". Use a declared stateFormat or include the state assembly.");
             }
         }

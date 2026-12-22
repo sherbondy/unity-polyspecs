@@ -120,7 +120,37 @@ public sealed class GameMonitor : MonoBehaviour
 }
 ```
 
-This component owns the dedicated camera and texture for its lifetime. Set the Raw Image rectangle to a 16∶9 aspect. For a one-shot feed, leave the camera disabled and call [Camera.Render](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Camera.Render.html) with its target assigned. PolySpecs snapshots the camera settings and schedules rendering at frame end. Leave at least one complete rendered frame before reading pixels. The [Aperture test](../Validation/simulator/aperture.json) compares two feeds with different projection, layer and update settings.
+This component owns the dedicated camera and texture for its lifetime. Set the Raw Image rectangle to a 16∶9 aspect. For a one-shot feed, leave the camera disabled and call [Camera.Render](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Camera.Render.html) with its target assigned. PolySpecs captures the camera settings when you call `Render`. The Lens submits the draw to the GPU. The [Aperture test](../Validation/simulator/aperture.json) compares two feeds with different projection, layer and update settings.
+
+## Read a camera image in the same tick
+
+A photo booth can render its subject, read the pixels and hand a texture to the UI in one call. Assign an explicit render target to a disabled camera. Allocate a readable `Texture2D` once with the same dimensions.
+
+```csharp
+void TakePhoto(Camera camera, Texture2D photo)
+{
+    RenderTexture previous = RenderTexture.active;
+    try
+    {
+        camera.Render();
+        RenderTexture.active = camera.targetTexture;
+        photo.ReadPixels(new Rect(0, 0, photo.width, photo.height), 0, 0, false);
+        photo.Apply(false);
+    }
+    finally
+    {
+        RenderTexture.active = previous;
+    }
+}
+```
+
+Call this from `Update` when the shutter is pressed. PolySpecs can pause the current game tick while a draw finishes. The next statement sees the completed image and the same `Time.frameCount`. Each additional draw followed by a CPU read can cost another display update. Keep the live view on the GPU by binding a Raw Image directly to the render target.
+
+- The compiler follows direct C# calls from `Start`, `FixedUpdate`, `Update`, `LateUpdate` and resumed coroutines. It checks the target of `ReadPixels`, `Graphics.CopyTexture` and CPU-backed blits. A pending draw to an unrelated target does not delay the read.
+- In synchronous event listeners and native callbacks, set a request flag and read it from `Update`, or consume a previously completed image. A callback that cannot suspend fails if it tries to read an outstanding draw.
+- Read from an explicit game texture up to 1,024 pixels per edge. The optical view is unavailable. Use [asynchronous readback](GPU.md#keep-a-readback-valid) for recurring transfers.
+
+See the [shutter test](../Validation/Runtime/Clients/ShuttersTrial.cs) for repeated draws, texture copies and cleanup when a read is followed by an exception.
 
 ## Put a control over an object
 

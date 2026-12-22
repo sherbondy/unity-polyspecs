@@ -23,27 +23,27 @@ The public [survey](../Validation/usage.json) contains 4,222 C# files in 41 pinn
 | Listed | The declaring type and method name appear in the [standalone binding list](https://polyspecs.dev/bindings/). Overloads are grouped. Test arguments, return values, callbacks and performance separately. |
 | Unlisted | No exact name match. An editor-only path, translation rule, alias or unused script can make the result irrelevant to the game. Check **Analyze** in the real scene. |
 
-The bindings list matches **3,361 of 3,536** distinct names and **56,393 of 57,125** recorded uses. A name can cover several overloads with different behavior. An unlisted method can also run as compiled C# from a package. For example, the [Focus test](Packages.md#what-ran-in-the-simulator) compiles `TMPro.TMP_Text.set_text(System.String)`. Check the local build report for the overload your project uses. Check the [feature limits](Compatibility.md) and test the call with real inputs.
+The bindings list matches **3,369 of 3,536** distinct names and **56,401 of 57,125** recorded uses. A name can cover several overloads with different behavior. An unlisted method can also run as compiled C# from a package. For example, the [Focus test](Packages.md#what-ran-in-the-simulator) compiles `TMPro.TMP_Text.set_text(System.String)`. Check the local build report for the overload your project uses. Check the [feature limits](Compatibility.md) and test the call with real inputs.
 
 ## Signed calls by area
 
-Each of the 3,536 surveyed member names appears in one row. **Observed** means at least one signed replay in the [Unity 6.7 inventory](../Validation/bindings67.json) reached a binding or entered a compiled C# body. Other demonstrations and earlier Unity profiles are outside this count. The result of the call, other overloads and hardware support require separate checks.
+Each of the 3,536 surveyed member names appears in one row. **Observed** means at least one signed replay in the [Unity 6.7 inventory](../Validation/bindings67.json) reached a binding or entered a compiled C# body. This is cumulative across SDK releases. Each replay identifies the signed package it exercised. Only Unity 6.7 recordings count. The result of the call, other overloads and hardware support require separate checks.
 
 Select an example to inspect a name with no recorded call. Examples come from the most source projects in each row, with static uses breaking ties. Missing evidence alone does not establish an incompatibility.
 
 | Area | Observed | Share | Example without a recorded call |
 | --- | ---: | ---: | --- |
-| UI Toolkit | 158 / 400 | 39.5% | [UIElements.StyleEnum.op_Implicit](https://polyspecs.dev/usage/?replay=none&member=UIElements.StyleEnum%601.op_Implicit#explore-member-names) |
-| Input System | 218 / 320 | 68.1% | [InputSystem.InputAction.CallbackContext.get_phase](https://polyspecs.dev/usage/?replay=none&member=InputSystem.InputAction%2BCallbackContext.get_phase#explore-member-names) |
-| XR | 92 / 202 | 45.5% | [XR.InputDevices.remove_deviceConnected](https://polyspecs.dev/usage/?replay=none&member=XR.InputDevices.remove_deviceConnected#explore-member-names) |
+| UI Toolkit | 269 / 400 | 67.3% | [UIElements.StyleEnum.op_Implicit](https://polyspecs.dev/usage/?replay=none&member=UIElements.StyleEnum%601.op_Implicit#explore-member-names) |
+| Input System | 238 / 320 | 74.4% | [InputSystem.Keyboard.get_leftCtrlKey](https://polyspecs.dev/usage/?replay=none&member=InputSystem.Keyboard.get_leftCtrlKey#explore-member-names) |
+| XR | 116 / 202 | 57.4% | [XR.InputDevices.remove_deviceConnected](https://polyspecs.dev/usage/?replay=none&member=XR.InputDevices.remove_deviceConnected#explore-member-names) |
 | Unity Mathematics | 153 / 176 | 86.9% | [Unity.Mathematics.float4x4..ctor](https://polyspecs.dev/usage/?replay=none&member=Unity.Mathematics.float4x4..ctor#explore-member-names) |
-| Collections and jobs | 113 / 212 | 53.3% | [Unity.Collections.NativeList.AsArray](https://polyspecs.dev/usage/?replay=none&member=Unity.Collections.NativeList%601.AsArray#explore-member-names) |
+| Collections and jobs | 119 / 212 | 56.1% | [Unity.Collections.NativeList.AsArray](https://polyspecs.dev/usage/?replay=none&member=Unity.Collections.NativeList%601.AsArray#explore-member-names) |
 | Rendering | 49 / 152 | 32.2% | [Rendering.CoreUtils.CreateEngineMaterial](https://polyspecs.dev/usage/?replay=none&member=Rendering.CoreUtils.CreateEngineMaterial#explore-member-names) |
-| uGUI and events | 105 / 138 | 76.1% | [UI.Text.set_fontSize](https://polyspecs.dev/usage/?replay=none&member=UI.Text.set_fontSize#explore-member-names) |
+| uGUI and events | 130 / 138 | 94.2% | [Events.UnityAction.Invoke](https://polyspecs.dev/usage/?replay=none&member=Events.UnityAction%603.Invoke#explore-member-names) |
 | Navigation | 47 / 83 | 56.6% | [AI.NavMeshLinkInstance.Remove](https://polyspecs.dev/usage/?replay=none&member=AI.NavMeshLinkInstance.Remove#explore-member-names) |
 | Playables and Timeline | 40 / 66 | 60.6% | [Playables.ScriptPlayable.op_Implicit](https://polyspecs.dev/usage/?replay=none&member=Playables.ScriptPlayable%601.op_Implicit#explore-member-names) |
-| TextMesh Pro | 31 / 40 | 77.5% | [TMPro.TMP_Text.set_fontSizeMax](https://polyspecs.dev/usage/?replay=none&member=TMPro.TMP_Text.set_fontSizeMax#explore-member-names) |
-| Core and other APIs | 907 / 1,747 | 51.9% | [Debug.LogError](https://polyspecs.dev/usage/?replay=none&member=Debug.LogError#explore-member-names) |
+| TextMesh Pro | 38 / 40 | 95.0% | [TMPro.TMP_Text.ForceMeshUpdate](https://polyspecs.dev/usage/?replay=none&member=TMPro.TMP_Text.ForceMeshUpdate#explore-member-names) |
+| Core and other APIs | 965 / 1,747 | 55.2% | [Debug.LogError](https://polyspecs.dev/usage/?replay=none&member=Debug.LogError#explore-member-names) |
 
 ## Follow a compiled call
 
@@ -67,7 +67,7 @@ Open a namespace such as [UnityEngine.Networking](https://polyspecs.dev/bindings
 
 The type summary includes all its public method declarations, even those reached through managed code or missing from the binding list. It excludes fields, inherited declarations and members that Unity marks obsolete with a compile error. Deprecated members that still compile can appear. **No matching public declaration** means the installed player profile did not supply an exact match. An alias or an inherited member can still work. Check the owning type, the selected player target and the build report.
 
-Choose a **Test set** to see which methods ran under that Unity version. The default [Unity 6.7 LTS inventory](../Validation/bindings67.json) includes 128 focused engine tests and 194 [package replays](Packages.md#check-dependency-coverage). The [Unity 6.2 set](../Validation/api-surface.json) has a different mix of tests. A change in the counts alone cannot establish a regression or a fix.
+Choose a **Test set** to see which methods ran under that Unity version. The default [Unity 6.7 LTS inventory](../Validation/bindings67.json) includes 165 focused engine tests and 194 [package replays](Packages.md#check-dependency-coverage). The [Unity 6.2 set](../Validation/api-surface.json) has a different mix of tests. A change in the counts alone cannot establish a regression or a fix.
 
 For example, open [UnityWebRequest](https://polyspecs.dev/bindings/unityengine-networking/?evidence=1#type-networking-unitywebrequest), find **method** and check the read and write counts. A call with an invalid argument can reach a method, throw the expected exception and tell you nothing about a valid upload. Compare [observed HTTP outcomes](Requests.md#read-the-coverage-report) and verify the actual operation.
 

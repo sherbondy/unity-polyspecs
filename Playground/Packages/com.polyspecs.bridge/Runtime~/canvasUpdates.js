@@ -304,6 +304,8 @@ function polyCanvasUpdates(M,S){
             case 'UpdateMaterial':{
                 const r=n.components.CanvasRenderer;
                 if(r&&'graphicMaterial' in u)renderer('SetMaterial',r,[u.graphicMaterial||defaultMaterial(),0]);
+                if(r&&u.customGraphic&&hook(x,'get_mainTexture')!=null)
+                    renderer('SetTexture',r,[invoke(x,'get_mainTexture')]);
                 return;
             }
             case 'UpdateGeometry':
@@ -336,7 +338,7 @@ function polyCanvasUpdates(M,S){
         }
         const image=(x.$node.kind==='UI.Image'||x.$node.kind==='UI.RawImage')&&'graphicMaterial' in (u||{});
         if(phase!==1&&(image&&(flags&2)||hook(x,'Rebuild')!=null||u?.customGraphic&&
-            (hook(x,'UpdateGeometry')!=null||hook(x,'UpdateMaterial')!=null))){
+            (hook(x,'UpdateGeometry')!=null||hook(x,'UpdateMaterial')!=null||flags&2&&hook(x,'get_mainTexture')!=null))){
             install();queues[1].add(x);
         }
     }

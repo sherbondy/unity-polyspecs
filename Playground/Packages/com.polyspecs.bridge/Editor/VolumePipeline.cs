@@ -58,7 +58,7 @@ namespace PolySpecs.Editor
 
         bool CaptureVolume(Behaviour component,JObject node,string path)
         {
-            if(component.GetType().FullName!="UnityEngine.Rendering.Volume")return false;
+            if(component.GetType().FullName!="UnityEngine.Rendering.Volume")return CaptureImageEffects(component,node,path);
             if(!Standalone)return true;
             scripts.RequireVolumeStack();
             var item=new JObject{{"isGlobal",ReadMember(component,"isGlobal",true)},
@@ -205,6 +205,10 @@ namespace PolySpecs.Editor
             var components=new JObject();
             var info=new JObject{{"components",components}};
             data["post"]=info;
+            if(imageStack){
+                info["classic"]=new JObject{{"profiles",effectProfiles},{"defaults",effectDefaults}};
+                info["lutSize"]=32;
+            }
             if(pipeline)
             {
                 var standard=GlobalProfile(pipeline);

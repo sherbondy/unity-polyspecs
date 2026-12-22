@@ -1,0 +1,87 @@
+{
+  "label": "properties",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.properties",
+  "packageSha256": "1b6720e5b80d33ba21e73fb4d7f10f056600fef246da734e958f646a2b971e55",
+  "scriptSha256": "f5228831e9776cec714d09432e6d8527c0cd1adf82670c54229efdedb96d7cb4",
+  "packageBytes": 1017202,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 9,
+  "scripts": 1,
+  "methods": 9,
+  "diagnostics": [],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "properties ready | 9 objects | 0 meshes | 9 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 11 objects",
+    "Properties | 15 checks, 52 measurements PASS"
+  ],
+  "usage": {
+    "id": "0fc406ccb0d1e8924398a0ba76394281556163c90b9f2f6d421ccb8cd92c5c31",
+    "slots": 26,
+    "methods": 9,
+    "bits": "/19O/AM=",
+    "siteDeclarations": 26,
+    "reached": 18,
+    "emittedMethods": 9,
+    "entered": 8,
+    "enteredPublicDeclarations": 1
+  },
+  "comparison": {
+    "sources": {
+      "Runtime/Clients/PropertiesTrial.cs": "41caf9bb22d41c410f7e40f632c550729da80fd921fe5a8fe7027551d426e654",
+      "Runtime/HallTrial.cs": "9de559c84b363892d2839e515d2f1d997186fce51aba3cd1ce612379af05ff45",
+      "Runtime/HallCapture.cs": "ff8fba820e678b4b981f68e8ed110f0e1772cd38ec4acd8dde015c05f7e15d4b",
+      "Editor/ShowroomTrials.cs": "e339f099a0c801f067d39291d101501f4f8b9809b94cce02077912007f37d131",
+      "Interop/HallTrace.js": "31d3ed57a381c4a4bbe089af2cfcf6efb2839ca33076536953aa0c9cefac5312",
+      "Fixtures/showroom-inputs.json": "eaead250b5d89d1679db8e54ef7fa5b75849d29c66de5bf63d9c9203a1ae628c"
+    },
+    "checks": 15,
+    "count": 52,
+    "phases": [
+      [
+        2,
+        7
+      ],
+      [
+        4,
+        14
+      ],
+      [
+        6,
+        21
+      ],
+      [
+        8,
+        28
+      ],
+      [
+        10,
+        35
+      ],
+      [
+        12,
+        42
+      ],
+      [
+        14,
+        49
+      ],
+      [
+        15,
+        52
+      ]
+    ],
+    "player": "StandaloneOSX",
+    "reference": "AAAAQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+    "simulator": "AAAAQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgQQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  }
+}

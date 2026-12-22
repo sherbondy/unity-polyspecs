@@ -80,6 +80,45 @@ namespace PolySpecs.Editor
             return false;
         }
         bool ScriptBody(Type t)=>scripts.Contains(t.Assembly)||Implements(t);
+        // A package may put gameplay components and a native-facing API in
+        // the same player assembly. Root the component and its managed base
+        // classes without loading the subsystem's private startup callbacks
+        // or replacing registered API boundaries with their engine-side IL.
+        readonly Dictionary<Assembly,bool> mixedModules=new Dictionary<Assembly,bool>();
+        bool ComponentModule(Assembly owner)
+        {
+            if(scripts.Contains(owner)||!playerModules.Contains(ModuleName(owner)))return false;
+            if(mixedModules.TryGetValue(owner,out bool found))return found;
+            Type[] available;
+            try{available=owner.GetTypes();}
+            catch(ReflectionTypeLoadException ex){available=ex.Types;}
+            found=available.Any(t=>t!=null&&bindings.ContainsKey(TypeKey(t)));
+            return mixedModules[owner]=found;
+        }
+        // A serializable generic package asset can be reached through a
+        // game field before the referencing component has been captured.
+        // Include its actual per-type implementation and storage hierarchy.
+        internal void IncludeAssetBody(Type type)
+        {
+            if(!typeof(ScriptableObject).IsAssignableFrom(type)||Implements(type)||
+                !type.Assembly.GetName().Name.StartsWith("Unity.",StringComparison.Ordinal)||
+                !playerModules.Contains(ModuleName(type.Assembly)))return;
+            var chain=new List<Type>();
+            for(var t=type;t!=null&&t!=typeof(ScriptableObject);t=t.BaseType){
+                if(!playerModules.Contains(ModuleName(t.Assembly))||bindings.ContainsKey(TypeKey(t)))return;
+                chain.Add(t);
+            }
+            if(chain.Any(t=>t.IsConstructedGenericType))IncludeImplementation(chain.ToArray());
+        }
+        void IncludeComponentBody(Type type)
+        {
+            if(!typeof(MonoBehaviour).IsAssignableFrom(type)||type==typeof(MonoBehaviour)||
+                Implements(type)||!ComponentModule(type.Assembly))return;
+            for(var t=type;t!=null&&t!=typeof(MonoBehaviour);t=t.BaseType){
+                if(t!=type&&bindings.ContainsKey(TypeKey(t)))break;
+                if(!ScriptBody(t))IncludeImplementation(t);
+            }
+        }
         internal void IncludeTileHierarchy(Type tile)
         {
             // A custom tile may inherit a rule implementation in a different
@@ -197,10 +236,12 @@ namespace PolySpecs.Editor
             // Compile the installed Input System's observable operators,
             // including captured callbacks, through ordinary CLR dispatch.
             // Only attaching to the device event stream needs a host call.
-            if(type.Assembly==typeof(UnityEngine.InputSystem.InputSystem).Assembly){
+            if(ModuleName(type.Assembly)=="Unity.InputSystem"){
+                if(StandardInteraction(EditorType(type)))return true;
                 if(ManagedObservable(type))return true;
-                if(type.DeclaringType==typeof(UnityEngine.InputSystem.LowLevel.InputState)||
-                    type.DeclaringType==typeof(UnityEngine.InputSystem.InputSystem)&&
+                var owner=EditorType(type.DeclaringType);
+                if(owner==typeof(UnityEngine.InputSystem.LowLevel.InputState)||
+                    owner==typeof(UnityEngine.InputSystem.InputSystem)&&
                     type.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute),false))return true;
             }
             // UnityEvent serialization normalizes qualified type names in

@@ -1,0 +1,23 @@
+diff --git a/Assets/Scripts/UIParticles.cs b/Assets/Scripts/UIParticles.cs
+--- a/Assets/Scripts/UIParticles.cs
++++ b/Assets/Scripts/UIParticles.cs
+@@ -25,3 +25,7 @@
+-    protected override void OnPopulateMesh(Mesh m)
++    readonly System.Collections.Generic.List<UIVertex> stream = new System.Collections.Generic.List<UIVertex>();
++
++    protected override void OnPopulateMesh(VertexHelper vertices)
+     {
++        vertices.Clear();
++        Mesh m = workerMesh;
+         if (particleSystemRenderer)
+@@ -29,3 +33,9 @@
+             particleSystemRenderer.BakeMesh(m, useTransform);
+-            //particleSystemRenderer.BakeTrailsMesh
++            if (m.vertexCount == 0) return;
++            using (var baked = new VertexHelper(m))
++            {
++                stream.Clear();
++                baked.GetUIVertexStream(stream);
++                vertices.AddUIVertexTriangleStream(stream);
++            }
+         }

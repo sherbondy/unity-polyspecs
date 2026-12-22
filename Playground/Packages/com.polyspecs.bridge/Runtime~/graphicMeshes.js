@@ -36,6 +36,11 @@ function polyGraphicMeshes(M,S){
         }
         h.vertices.push(point);
     }
+    let work=null;
+    function worker(){
+        if(!work||work.$dead)work=S.meshes.create('Shared UI Mesh');
+        return work;
+    }
     function fromMesh(m,slice=0){
         const h=make(),read=name=>S.meshes.call('Mesh',name,m,[]);
         const points=read('get_vertices'),normals=read('get_normals'),tangents=read('get_tangents'),colors=read('get_colors32');
@@ -119,7 +124,20 @@ function polyGraphicMeshes(M,S){
         }
         fail('unsupported operation '+name);
     }
+    function draw(n,h){
+        const method=S.doc.types?.[n.kind]?.$OnPopulateMesh;
+        if(method!=null)S.run(method,[n.components[n.kind],h]);
+        else populate(n,h);
+    }
     function populate(n,h){
+        // A call to base.OnPopulateMesh(Mesh) dispatches the virtual
+        // VertexHelper overload first. It must never recurse into Mesh.
+        if(h?.$type==='Mesh'){
+            const helper=make();
+            try{draw(n,helper);fill(helper,h)}
+            finally{call('Dispose',helper,[])}
+            return;
+        }
         const rect=S.canvasSpace.pixelRect(n),p=rect.x,qy=rect.y,w=rect.width,t=rect.height;
         const center=n.ui.ink;
         const tint=color(...M.ar(center).map(k=>M.scalar('Round',[255*clamp(k)])));
@@ -157,12 +175,20 @@ function polyGraphicMeshes(M,S){
                 if(!n.parts[0].picture)n.parts[0].picture=pack(helper);
                 return;
             }
-            if(hooks?.$OnPopulateMesh!=null)S.run(hooks.$OnPopulateMesh,[script,helper]);
-            else populate(n,helper);
-            n.parts[0].picture=pack(helper);
+            if(hooks?.$OnPopulateMeshLegacy!=null&&script.$legacy!==false){
+                // Reuse the working mesh. CanvasRenderer takes a value
+                // snapshot of the upload, including colors and UVs.
+                const mesh=worker();
+                S.run(hooks.$OnPopulateMeshLegacy,[script,mesh]);
+                n.parts[0].picture=mesh.vertexCount?pack(fromMesh(mesh)):pack(helper);
+            }else{
+                draw(n,helper);
+                if(work)fill(helper,worker());
+                n.parts[0].picture=pack(helper);
+            }
         }finally{
             call('Dispose',helper,[]);u.building=false;
         }
     }
-    return {blank,simple,call,populate,render,pack,fromMesh};
+    return {blank,simple,call,populate,render,pack,fromMesh,worker};
 }
