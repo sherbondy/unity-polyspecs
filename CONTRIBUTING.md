@@ -63,7 +63,7 @@ GitHub Pages builds the public manual from a [stable release](https://github.com
 
 1. Build and check the manual, then run `npm run test:pages` with the same Chrome setup as `test:docs`. This checks project URLs, search, namespace links, interactive reports and download verification in a disposable directory.
 2. Tag the tested commit on `main` as `vX.Y.Z`. Attach the SDK, Arcade, three Unity packages, offline manual and checksums to the draft release. Publish it as the latest stable release using GitHub or `gh`. Pushes, pull requests and prereleases leave the public site unchanged.
-3. Check **Actions → Publish documentation**. The [workflow](.github/workflows/pages.yml) builds from the release tag, compares all five install downloads against GitHub’s sizes and SHA-256 digests, and deploys only the checked manual. Verify the version on the landing page and in `downloads/packages.json` at the deployment URL.
+3. Check **Actions → Publish documentation**. The [workflow](.github/workflows/pages.yml) builds from the release tag, compares all five install downloads against GitHub’s sizes and SHA-256 digests, and deploys only the checked manual. The **verify** job checks the published pages, search index and downloads over HTTPS against that same build. If it fails, check the listed URLs and the Pages domain settings. The deployment may already be live.
 
 For a documentation correction, a domain change or a retry, choose **Run workflow → main** or run `gh workflow run pages.yml --ref main`. The current branch must still match the latest stable SDK and Arcade downloads. Use this manual trigger if another workflow publishes the release with its built-in GitHub token.
 

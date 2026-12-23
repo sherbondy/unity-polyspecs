@@ -5,7 +5,8 @@ import {mkdtempSync,readFileSync,readdirSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,relative,sep} from 'node:path';
 import {chromium} from 'playwright-core';
-import {stagePages,verifyRelease} from '../docs/pages.mjs';
+import {publication,stagePages,verifyRelease} from '../docs/pages.mjs';
+import {verifyPublication} from './check-publication.mjs';
 
 const tmp=mkdtempSync(join(tmpdir(),'polyspecs-pages-'));
 const root=join(tmp,'public'),base='/unity-polyspecs',origin='https://pages.test';
@@ -37,6 +38,36 @@ function checkFiles(){
         for(const item of [row.sdk,row.arcade,...(row.packages||[])])if(item?.url)check(item.url);
     }
     return {files,resolve};
+}
+
+async function checkPublication(assets){
+    const proof=publication(root,base);
+    const calls=new Map();
+    let waits=0;
+    async function request(url,options){
+        assert.equal(options.redirect,'error');
+        assert(url.href.startsWith(prefix+'/'));
+        const path=url.pathname.slice(base.length+1);
+        calls.set(path,1+(calls.get(path)||0));
+        if(path===''&&calls.get(path)===1)return new Response('Old deployment');
+        if(path==='assets/search.json'&&calls.get(path)===1)return new Response('Pending',{status:404});
+        const file=path===''||path.endsWith('/')?path+'index.html':path;
+        return new Response(readFileSync(join(root,file)));
+    }
+    const count=await verifyPublication(prefix,proof,{request,wait:async()=>waits++,attempts:2});
+    assert.equal(count,proof.files.length);
+    assert.equal(calls.size,count);
+    assert.equal(waits,1);
+    assert.equal(calls.get(''),2);
+    assert.equal(calls.get('assets/search.json'),2);
+    for(const asset of assets)assert.equal(calls.get('downloads/'+asset.name),1);
+    const manifest=proof.files.find(f=>f.path==='downloads/packages.json');
+    const onlyManifest={...proof,files:[manifest]};
+    const wrong={attempts:1,request:async()=>new Response(new Uint8Array(manifest.bytes))};
+    await assert.rejects(verifyPublication(prefix,onlyManifest,wrong),/Content differs/);
+    await assert.rejects(verifyPublication(origin,onlyManifest,wrong),/Deployment path/);
+    await assert.rejects(verifyPublication(prefix.replace('https:','http:'),onlyManifest,wrong),/HTTPS/);
+    await assert.rejects(verifyPublication(prefix,{...proof,files:[manifest,{...manifest,path:'../'}]},wrong),/Invalid public path/);
 }
 
 async function exercise(page,{files,resolve}){
@@ -95,6 +126,7 @@ try{
     assert.throws(()=>verifyRelease({...release,prerelease:true},tag));
     assert.throws(()=>verifyRelease({...release,tag_name:'v0.0.0'},tag));
     assert.throws(()=>verifyRelease({...release,assets:assets.slice(1)},tag));
+    await checkPublication(assets);
     assets[0].digest='sha256:'+'0'.repeat(64);
     assert.throws(()=>verifyRelease(release,tag));
     browser=await chromium.launch({headless:true,executablePath:process.env.POLYSPECS_CHROMIUM||undefined});

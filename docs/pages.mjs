@@ -2,13 +2,14 @@
 // the account root (custom domain) or under the repository name (project URL).
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {constants,copyFileSync,mkdirSync,readdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {appendFileSync,constants,copyFileSync,mkdirSync,readdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {dirname,join,relative} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 const source='docs/dist';
 const read=name=>readFileSync(join(source,name),'utf8');
 const packages=()=>JSON.parse(read('downloads/packages.json'));
+const downloads=kit=>[{...kit,file:kit.bundle},kit.starter,...kit.packages];
 
 export function verifyRelease(release,tag){
     const kit=packages();
@@ -17,7 +18,7 @@ export function verifyRelease(release,tag){
     assert.equal(release.tag_name,tag,'Only the latest stable release can replace the website');
     assert.equal(release.prerelease,false);
     assert.equal(release.draft,false);
-    const files=[{...kit,file:kit.bundle},kit.starter,...kit.packages];
+    const files=downloads(kit);
     for(const {file,bytes,sha256} of files){
         const asset=release.assets.find(item=>item.name===file);
         assert.equal(asset?.state,'uploaded','Missing release asset '+file);
@@ -65,8 +66,25 @@ export function stagePages(output,base){
     return {version:packages().version,base,pages,links};
 }
 
+// Carry fingerprints from the checked build to a read-only job. This catches
+// a stale deployment even when a documentation correction keeps the same tag.
+export function publication(output,base){
+    const kit=JSON.parse(readFileSync(join(output,'downloads/packages.json'),'utf8'));
+    const paths=['','start/','bindings/unityengine/','engine/','downloads/','archive/',
+        'assets/styles.css','assets/guide.js','assets/search.json','downloads/packages.json','downloads/history.json'];
+    const files=paths.map(path=>{
+        const data=readFileSync(join(output,path===''||path.endsWith('/')?path+'index.html':path));
+        return {path,bytes:data.length,sha256:createHash('sha256').update(data).digest('hex')};
+    });
+    for(const {file,bytes,sha256} of downloads(kit))files.push({path:'downloads/'+file,bytes,sha256});
+    return {base,version:kit.version,files};
+}
+
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
     const [output,base,metadata,tag]=process.argv.slice(2);
     const assets=verifyRelease(JSON.parse(readFileSync(metadata,'utf8')),tag);
     console.log({...stagePages(output,base),assets});
+    if(process.env.GITHUB_OUTPUT){
+        appendFileSync(process.env.GITHUB_OUTPUT,'publication='+JSON.stringify(publication(output,base))+'\n');
+    }
 }
