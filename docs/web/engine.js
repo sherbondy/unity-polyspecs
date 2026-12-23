@@ -1,3 +1,4 @@
+import {sitePath} from './site-path.js';
 // The module table renders at build time. Load individual signatures and
 // Unity's page IDs only when a reader drills down or searches.
 const root=document.querySelector('[data-engine]');
@@ -8,7 +9,7 @@ const measurements=JSON.parse(root.dataset.measurements);
 // Each file is a complete pair of recordings. A browser can inflate the
 // requested batch independently, without loading the other 10,000 methods.
 async function readSampleFile(path){
-    const response=await fetch('/reports/'+path+'.bin');
+    const response=await fetch(sitePath('/reports/')+path+'.bin');
     if(!response.ok)throw Error('Missing numeric measurements');
     const content=response.body.pipeThrough(new DecompressionStream('gzip'));
     return new Response(content).json();
@@ -55,7 +56,7 @@ function samples(item){
     }
     function render(code,rows){
         const info=node('div',null,'ev-info');
-        const source=anchor('Test source ↗','/reports/'+prefix+'.cs.txt');
+        const source=anchor('Test source ↗',sitePath('/reports/')+prefix+'.cs.txt');
         source.target='_blank';
         source.rel='noopener';
         info.append(node('span',id==='compass'?'UnityEngine':'Unity.Mathematics'),source);
@@ -97,7 +98,7 @@ function samples(item){
             bar.append(key);
         }
         const caption=node('div',null,'ev-caption');
-        caption.append(node('span','Values follow the test’s write order. '),anchor('How to read results','/numerics/#read-a-result'));
+        caption.append(node('span','Values follow the test’s write order. '),anchor('How to read results',sitePath('/numerics/#read-a-result')));
         section.replaceChildren(info,node('code',code.replace(/;\s*(?=\S)/g,';\n').replace(/,(?=\S)/g,', '),'ev-call'),bar,stat,table,caption);
         const first=rows.findIndex(([a,b])=>a.some((v,i)=>v!==b[i]));
         select(first<0?0:first);
@@ -119,7 +120,7 @@ const presentKinds=['ran','built','none'];
 const kinds=['Observed','Compiled only','No evidence'];
 const findKey=text=>text.toLowerCase().replace(/(?:get_|set_|add_|remove_)/g,'').replace(/::|\+/g,'.').replace(/\s/g,'');
 const read=async path=>{
-    const result=await fetch('/reports/'+path+'.json');
+    const result=await fetch(sitePath('/reports/')+path+'.json');
     if(!result.ok)throw Error(path);
     return result.json();
 };
@@ -164,7 +165,7 @@ function reference(label,page){
 function link(params){
     const query=new URLSearchParams();
     for(const [key,value] of Object.entries(params))if(value)query.set(key,value);
-    return '/engine/'+(query.size?'?'+query:'');
+    return sitePath('/engine/')+(query.size?'?'+query:'');
 }
 function destination(item){
     return link({module:item.group,type:item.owner,state:state.value});
@@ -299,12 +300,12 @@ function filter(replace=false){
         type:assembly.value===scope.get('module')?scope.get('type'):''}),{replace});
 }
 root.addEventListener('click',event=>{
-    const internal=event.target.closest('a[href^="/engine/?"]');
+    const internal=event.target.closest('a[href^="'+sitePath('/engine/?')+'"]');
     if(!internal||event.button||event.altKey||event.metaKey||event.shiftKey||event.ctrlKey)return;
     event.preventDefault();
     navigate(internal.href,{scroll:true});
 });
-form.addEventListener('reset',e=>{e.preventDefault();navigate('/engine/');q.focus()});
+form.addEventListener('reset',e=>{e.preventDefault();navigate(sitePath('/engine/'));q.focus()});
 form.addEventListener('submit',e=>{e.preventDefault();filter(true)});
 q.addEventListener('input',()=>filter(true));
 for(const el of [state,assembly])el.addEventListener('change',()=>filter());

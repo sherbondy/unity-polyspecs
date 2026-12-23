@@ -1,3 +1,4 @@
+import {sitePath} from './site-path.js';
 // Read the stored Unity and Simulator samples independently. A column
 // selects the same tile in both recordings as the scene state changes.
 for(const lab of document.querySelectorAll('[data-pass-reader]')){
@@ -27,7 +28,7 @@ for(const lab of document.querySelectorAll('[data-pass-reader]')){
         for(const key of ['unity','lens'])read(key).textContent=pixel(key,selected).toUpperCase();
         read('title').textContent=(q.area===2?'Depth comparison':'Source color')+' · RGBA8';
         read('exact').textContent=q.exact+' / '+q.count+' exact channel readings';
-        read('link').href='/reports/'+q.label+'.json';
+        read('link').href=sitePath('/reports/')+q.label+'.json';
     }
     function setup(){
         const q=cases[feature.selectedIndex];

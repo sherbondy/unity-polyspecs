@@ -1,3 +1,4 @@
+import {sitePath} from './site-path.js';
 // The positions are the original player floats and the signed int16 values
 // read from the Lens render mesh. Playback selects complete recorded frames.
 const cols=13,rows=11,count=cols*rows,frames=110;
@@ -138,7 +139,7 @@ function clothReplay(root){
         try{
             let data=cache.get(option.value);
             if(!data){
-                const res=await fetch('/reports/cloth/sheet-'+Number(option.value)+'.bin');
+                const res=await fetch(sitePath('/reports/cloth/sheet-')+Number(option.value)+'.bin');
                 if(!res.ok)throw Error('Missing recording');
                 data=decode(await res.arrayBuffer(),option);
                 cache.set(option.value,data);

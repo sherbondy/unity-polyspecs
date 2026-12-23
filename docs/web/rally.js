@@ -1,7 +1,8 @@
+import {sitePath} from './site-path.js';
 async function mount(root){
     const query=selector=>root.querySelector(selector);
     const each=selector=>Array.from(root.querySelectorAll(selector));
-    const result=await fetch('/reports/rally-motion.json');
+    const result=await fetch(sitePath('/reports/rally-motion.json'));
     if(!result.ok)throw Error('No recorded braking trials');
     const data=await result.json();
     const slider=query('input'),play=query('[data-drive]'),summary=query('[data-summary]'),zone=query('[data-zone]');

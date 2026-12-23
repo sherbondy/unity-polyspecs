@@ -1,9 +1,10 @@
+import {sitePath} from './site-path.js';
 async function portReplay(root){
     const find=k=>root.querySelector('[data-'+k+']');
     const slider=find('release'),clock=find('time'),button=find('drop'),stats=find('summary');
     const presets=[...root.querySelectorAll('[data-at]')];
     const courses=[...root.querySelectorAll('[data-crane]')];
-    const file=stem=>'/reports/'+stem+'-motion.json';
+    const file=stem=>sitePath('/reports/')+stem+'-motion.json';
     const traces=new Map();
     let rows,hz,comparison,current;
     const reference=find('unity-pose');

@@ -95,7 +95,7 @@ for(const [index,raw] of recordedCloth.entries()){
     assert(readFileSync(join(base,name)).equals(raw),'Check '+name);
 }
 assert(!get('/assets/orbit.js').includes('LensStudio:InternetModule'));
-assert(siteBytes<248*1024*1024,'Leave room for the Sites archive headers');
+assert(siteBytes<950_000_000,'Leave space below the 1 GB GitHub Pages limit');
 const search=json('/assets/search.json');
 for(const [title,tag,url] of search){assert(title&&tag&&url);links.push(['/',url])}
 assert.equal(search.length,new Set(search.map(row=>row[2])).size);

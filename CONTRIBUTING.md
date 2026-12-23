@@ -40,7 +40,7 @@ Use the path to your Node include directory if your headers are installed separa
 python3 -m http.server 8080 --bind 127.0.0.1 --directory docs/dist
 ```
 
-Open [localhost](http://127.0.0.1:8080/). The build combines the [guides](Manual), [API reference](docs/reference.mjs), [catalog](docs/catalog.mjs) and selected exported games. Edit the sources and rebuild. Publish only the checked `docs/dist` directory.
+Open [localhost](http://127.0.0.1:8080/). The build combines the [guides](Manual), [API reference](docs/reference.mjs), [catalog](docs/catalog.mjs) and selected exported games. Edit the sources and rebuild. GitHub Pages stages the checked `docs/dist` directory for [publication](#publish-the-website).
 
 - Run `npm exec -- playwright-core install --only-shell chromium` once, then `npm run test:docs`. To use an installed Chromium, set `POLYSPECS_CHROMIUM` to its executable path. Add `-- --screenshots` to capture phone and desktop layouts under `.work/qa`.
 - Run `npm run check:binding-links` to verify the Unity and Microsoft links. This optional network check visits several thousand pages and caches results for seven days. Use `-- --offline` for a local check or `-- --refresh` to revalidate.
@@ -56,6 +56,18 @@ For C# API changes, run [ApiCatalog.cs](Validation/Editor/ApiCatalog.cs) through
 2. Run `python3 -B tools/parity.py --history --write --all --open` from a full clone. Review [the result](Validation/parity.json). Each new pass needs an executable check against recorded evidence. Keep the v1 inputs, case definitions and weights fixed. Publish new criteria under a separate benchmark version.
 3. After rebuilding the package survey, run `npm run release:summary` to update the [release note](Manual/Releases.md). Confirm the workflow score, both scene references, open priorities and test scope. Review [the current gaps](Manual/Benchmark.md). Run the [release checks](#bound-temporary-storage).
 4. After the documentation checks, run `npm run test:manual` to extract the offline manual in temporary storage and run the browser tests. Run `npm run package:manual` to write the verified ZIP under `Builds/Manual`. Include that ZIP in the release checksums alongside the SDK, Arcade and all three tarballs. Its archive page loads the current release locally and links to older SDK ZIPs on GitHub.
+
+### Publish the website
+
+GitHub Pages builds the public manual from a [stable release](https://github.com/sherbondy/unity-polyspecs/releases/latest). Keep **Settings → Pages → Source** set to **GitHub Actions**. The `github-pages` environment allows the `main` branch and `v*.*.*` tags.
+
+1. Build and check the manual, then run `npm run test:pages` with the same Chrome setup as `test:docs`. This checks project URLs, search, namespace links, interactive reports and download verification in a disposable directory.
+2. Tag the tested commit on `main` as `vX.Y.Z`. Attach the SDK, Arcade, three Unity packages, offline manual and checksums to the draft release. Publish it as the latest stable release using GitHub or `gh`. Pushes, pull requests and prereleases leave the public site unchanged.
+3. Check **Actions → Publish documentation**. The [workflow](.github/workflows/pages.yml) builds from the release tag, compares all five install downloads against GitHub’s sizes and SHA-256 digests, and deploys only the checked manual. Verify the version on the landing page and in `downloads/packages.json` at the deployment URL.
+
+For a documentation correction, a domain change or a retry, choose **Run workflow → main** or run `gh workflow run pages.yml --ref main`. The current branch must still match the latest stable SDK and Arcade downloads. Use this manual trigger if another workflow publishes the release with its built-in GitHub token.
+
+GitHub supplies the base path for each deployment. Set the custom domain in **Settings → Pages**, then rerun publishing before changing DNS. The [GitHub custom domain guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site) covers DNS and HTTPS. Keep DNS records for email intact. To revert to the project URL, move DNS away from Pages before removing the custom domain and rebuilding.
 
 ### Choose a playable test
 

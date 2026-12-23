@@ -1,3 +1,4 @@
+import {sitePath} from './site-path.js';
 import './pass-readback.js';
 import {unpackRGB} from '../../tools/rgb-rows.mjs';
 
@@ -5,7 +6,7 @@ const root=document.querySelector('[data-color-grid]');
 async function load(){
     const find=query=>root.querySelector(query);
     const grade=find('[data-grade]'),frame=find('[data-frame]');
-    const response=await fetch('/reports/renderer-colors.json');
+    const response=await fetch(sitePath('/reports/renderer-colors.json'));
     if(!response.ok)throw Error('Color data unavailable');
     const trials=await response.json();
     const grid=find('[data-swatches]'),planes=[...root.querySelectorAll('[data-plane]')];
@@ -76,7 +77,7 @@ async function load(){
         find('[data-setting]').textContent=show;
         const error=images?peaks[phase]:gap(rows[1],rows[2]);
         find('[data-peak]').textContent=(images?'Frame':'Sample')+' max Δ '+error+' / 255';
-        find('[data-proof]').href='/reports/urp-'+key+'.json';
+        find('[data-proof]').href=sitePath('/reports/urp-')+key+'.json';
     }
     function point(e){
         const rect=canvas.getBoundingClientRect();

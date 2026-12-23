@@ -1,6 +1,7 @@
+import {sitePath} from './site-path.js';
 import {namespace,namespacePath,memberName,splitCall,qualified,unityReference} from '../symbols.mjs';
 const read=async name=>{
-    const r=await fetch('/reports/'+name+'.json');
+    const r=await fetch(sitePath('/reports/')+name+'.json');
     if(!r.ok)throw Error('Report unavailable');
     return r.json();
 };
@@ -172,7 +173,7 @@ async function usageExplorer(root){
         browse.hidden=!sections.has(section);
         if(browse.hidden)browse.removeAttribute('href');
         else {
-            browse.href=namespacePath(section);
+            browse.href=sitePath(namespacePath(section));
             browse.textContent='Browse '+section+' ↗';
         }
         const results=candidates.filter(([name])=>(scope.value==='any'||list.has(name)===(scope.value==='listed'))&&matchesReplay(name)&&names.get(name).search.includes(q));
@@ -184,7 +185,7 @@ async function usageExplorer(root){
         for(const [name,files,sites,ids] of results.slice(start,stop)){
             const card=node('div',null,'usage-item'),matched=list.has(name);
             const title=node('code',name),status=node(matched?'a':'span',matched?'Listed ↗':'Unlisted');
-            if(matched)status.href=list.get(name);
+            if(matched)status.href=sitePath(list.get(name));
             const links=node('div',null,'usage-links');
             links.append(status);
             if(docs){

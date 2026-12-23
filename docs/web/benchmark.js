@@ -1,3 +1,4 @@
+import {sitePath} from './site-path.js';
 const panel=document.querySelector('[data-parity]');
 const find=key=>panel.querySelector(key);
 const {releases,total,version,scope,priorities}=JSON.parse(find('[data-results]').textContent);
@@ -19,7 +20,7 @@ function update(key){
     find('[data-passes]').textContent=pass.size+' of '+total+' checks met';
     find('[data-delta]').textContent=before?(change?(change>0?'+':'')+change+' points':'Unchanged')+' vs '+before:'First release';
     find('[data-delta]').title='Change in percentage points';
-    find('[data-release-link]').href='/archive/#v-'+ver.replaceAll('.','-');
+    find('[data-release-link]').href=sitePath('/archive/#v-')+ver.replaceAll('.','-');
     focus.replaceChildren();
     for(const [id,label] of Object.entries(priorities[ver])){
         const link=document.createElement('a');

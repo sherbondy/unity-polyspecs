@@ -1,3 +1,4 @@
+import {sitePath} from './site-path.js';
 // Recorded stimuli from the signed Lens. Never synthesize intermediate
 // positions, and never join a hand change or a jump to the next object.
 function show(root){
@@ -72,7 +73,7 @@ function show(root){
         const kind=Array.isArray(v0)?check.label==='aim'?'Direction':'Unity position':'Recorded value';
         ui('result').textContent=kind+' · '+(Array.isArray(v0)?v0.map(fmt).join(', '):fmt(v0));
         ui('stats').textContent=timing;
-        ui('proof').href='/reports/station'+run.id+'.json';
+        ui('proof').href=sitePath('/reports/station')+run.id+'.json';
         prev.disabled=check.order===1;
         next.disabled=check.order===run.checks;
         map.setAttribute('aria-label',run.name+' · '+check.label+' · '+ui('values').textContent);

@@ -1,3 +1,4 @@
+import {sitePath,currentRoute} from './site-path.js';
 import './bindings.js';
 import './path.js';
 import './panel.js';
@@ -87,7 +88,7 @@ const field=$('input',search),list=$('#matches');
 let records=null,loading=null,current=0;
 async function loadSearch(){
     if(records)return;
-    if(!loading)loading=fetch('/assets/search.json').then(r=>{
+    if(!loading)loading=fetch(sitePath('/assets/search.json')).then(r=>{
         if(!r.ok)throw Error('Search unavailable');
         return r.json();
     }).then(rows=>{
@@ -120,7 +121,7 @@ function results(){
     }
     for(const [i,r] of found.entries()){
         const a=document.createElement('a'),title=document.createElement('span'),tag=document.createElement('small');
-        a.href=r.path;a.id='option-'+i;
+        a.href=sitePath(r.path);a.id='option-'+i;
         a.setAttribute('role','option');a.tabIndex=-1;
         title.textContent=r.title;tag.textContent=r.tag;
         a.append(title,tag);list.append(a);
@@ -187,9 +188,9 @@ const rail=$('.rail'),active=$('.rail [aria-current]');
 if(rail&&active&&active.offsetTop>rail.clientHeight*.75)rail.scrollTop=active.offsetTop-rail.clientHeight*.36;
 
 // Keep browser bookmarks useful on static hosts that serve our 404 document.
-const olderProject=/^\/downloads\/polyspecs-arcade-(\d+\.\d+\.\d+)\.zip$/.exec(location.pathname);
-if(olderProject)location.replace('/archive/#v-'+olderProject[1].replaceAll('.','-'));
-if(location.pathname==='/releases/'){
+const olderProject=/^\/downloads\/polyspecs-arcade-(\d+\.\d+\.\d+)\.zip$/.exec(currentRoute());
+if(olderProject)location.replace(sitePath('/archive/#v-')+olderProject[1].replaceAll('.','-'));
+if(currentRoute()==='/releases/'){
     const version=/^#(\d+-\d+-\d+)(?:-|$)/.exec(location.hash);
-    if(version)location.replace('/archive/#v-'+version[1]);
+    if(version)location.replace(sitePath('/archive/#v-')+version[1]);
 }

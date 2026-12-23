@@ -1,10 +1,11 @@
+import {sitePath} from './site-path.js';
 const root=document.querySelector('[data-billboards]');
 if(root)load(root).catch(()=>{
     root.querySelector('[data-caption]').textContent='Could not load this comparison. Download the measurements below to inspect them offline.';
 });
 
 async function load(el){
-    const file=await fetch('/reports/billboards.json');
+    const file=await fetch(sitePath('/reports/billboards.json'));
     if(!file.ok)throw Error('Missing measurements');
     const data=await file.json();
     const $=s=>el.querySelector(s);

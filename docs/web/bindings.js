@@ -1,3 +1,4 @@
+import {sitePath} from './site-path.js';
 import {qualified,namespace,namespacePath,typeLabel,memberName,memberLabel} from '../symbols.mjs';
 
 const key=value=>value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -25,7 +26,7 @@ function followAnchor(){
 function records(groups){
     const namespaces=new Map(),rows=[];
     for(const [kind,slug,methods] of groups){
-        const ns=namespace(kind),path=namespacePath(ns),label=typeLabel(kind);
+        const ns=namespace(kind),path=sitePath(namespacePath(ns)),label=typeLabel(kind);
         namespaces.set(ns,{title:ns,detail:'Namespace',url:path,name:key(ns)});
         const title=ns+'.'+label;
         const byName=new Map();
@@ -79,7 +80,7 @@ function directory(controls,input,report){
     const messages=all('.hook-links [id]').map(el=>({title:el.textContent,detail:'Unity message',url:'#'+el.id,name:key(el.textContent)}));
     let loading;
     function load(){
-        return loading??=fetch('/reports/catalog.json').then(r=>{
+        return loading??=fetch(sitePath('/reports/catalog.json')).then(r=>{
             if(!r.ok)throw Error('Missing catalog');
             return r.json();
         }).then(data=>[...records(data),...messages]).catch(()=>{loading=null;return null});

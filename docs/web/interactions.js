@@ -1,3 +1,4 @@
+import {sitePath} from './site-path.js';
 for(const root of document.querySelectorAll('[data-action-record]')){
     const recordings=JSON.parse(root.dataset.actionRecord);
     let unity,lens;
@@ -107,7 +108,7 @@ for(const root of document.querySelectorAll('[data-action-record]')){
         slider.max=lens.length-1;
         get('[data-frame-info]').textContent=lens.length+' frames · 20 ms steps';
         get('[data-end]').textContent=(lens.length-1)*20+' ms';
-        get('[data-record-source]').href='/reports/'+(section.shared?'shortcut':'interactionqueue')+'.json';
+        get('[data-record-source]').href=sitePath('/reports/')+(section.shared?'shortcut':'interactionqueue')+'.json';
         modes.forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
         const strips=get('[data-strips]');
         strips.replaceChildren();

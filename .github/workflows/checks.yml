@@ -73,6 +73,7 @@ jobs:
             npm exec -- playwright-core install --only-shell chromium
           fi
           npm run test:docs
+          npm run test:pages
           npm run test:manual
       - run: cd Builds/Unity && sha256sum -c SHA256SUMS
       - run: cmake -S Playground/Packages/com.polyspecs.bridge/Native~ -B .work/native

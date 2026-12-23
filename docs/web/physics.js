@@ -1,8 +1,9 @@
+import {sitePath} from './site-path.js';
 async function casts(root){
     const find=k=>root.querySelector('[data-'+k+']');
     const select=find('target'),height=find('row'),preset=find('column'),plot=find('plot');
     const buttons=Array.from(root.querySelectorAll('[data-cast]'));
-    const res=await fetch('/reports/casts.json');
+    const res=await fetch(sitePath('/reports/casts.json'));
     if(!res.ok)throw Error('Physics fixture unavailable');
     const {targets,rows,largest}=await res.json();
     let shape=2;

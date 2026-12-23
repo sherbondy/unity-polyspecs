@@ -1,7 +1,8 @@
+import {sitePath} from './site-path.js';
 const root=document.querySelector('[data-volume-lab]');
 async function load(){
     const $=q=>root.querySelector(q);
-    const response=await fetch('/reports/volume-colors.json');
+    const response=await fetch(sitePath('/reports/volume-colors.json'));
     if(!response.ok)throw Error('Missing samples');
     const data=await response.json();
     const profile=$('[data-profile]'),step=$('[data-effect]'),offset=$('[data-grade-point]'),peak=$('[data-peak-point]');

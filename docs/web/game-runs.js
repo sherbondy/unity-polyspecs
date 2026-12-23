@@ -1,3 +1,4 @@
+import {sitePath} from './site-path.js';
 function start(root){
     const {items,catalog}=JSON.parse(root.dataset.gameLab),find=key=>root.querySelector('[data-'+key+']');
     const run=find('run'),track=find('track'),frame=find('frame'),map=find('route');
@@ -70,7 +71,7 @@ function start(root){
         const player=reference.value==='player';
         find('accuracy').textContent=reference.selectedOptions[0].dataset.total+' checkpoints within limits';
         find('baseline').textContent=player?'○ Player':'○ Editor';
-        find('game-json').href='/reports/'+(player?'sequence':game.id)+'.json';
+        find('game-json').href=sitePath('/reports/')+(player?'sequence':game.id)+'.json';
         frame.setAttribute('aria-valuetext',find('count').textContent);
     }
     function select(){

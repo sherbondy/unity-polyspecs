@@ -1,3 +1,4 @@
+import {sitePath} from './site-path.js';
 const root=document.querySelector('[data-arc-map]');
 const elm=what=>root.querySelector('[data-arc-'+what+']');
 const caption=elm('caption');
@@ -69,7 +70,7 @@ function update(rows,index){
         ' contacts, '+row.gap.toFixed(3)+' micrometres maximum position difference');
 }
 async function data(file){
-    const response=await fetch('/reports/'+file+'.json');
+    const response=await fetch(sitePath('/reports/')+file+'.json');
     if(!response.ok)throw Error('Missing sample');
     return response.json();
 }

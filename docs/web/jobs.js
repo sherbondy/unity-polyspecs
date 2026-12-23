@@ -1,3 +1,4 @@
+import {sitePath} from './site-path.js';
 function mountJobsViewer(root){
     const data=JSON.parse(root.dataset.seekLab);
     const el=name=>root.querySelector('[data-seek-'+name+']');
@@ -38,7 +39,7 @@ function mountJobsViewer(root){
         el('coords').textContent=id+' · '+point(...selected)+' m';
         const {exact,choices,points}=run.summary;
         el('stats').textContent=choices?exact+' / '+choices+' exact matches':points+' positions compared';
-        el('proof').href='/reports/seek'+run.stage+'.json';
+        el('proof').href=sitePath('/reports/seek')+run.stage+'.json';
         map.setAttribute('aria-label',run.name+', frame '+frame+'. '+id+' at '+point(...selected)+' metres. '+
             (hits?'Target at '+point(...pts[goal])+' metres. ':'')+dist);
         step.setAttribute('aria-valuetext','Frame '+frame);

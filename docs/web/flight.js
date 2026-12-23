@@ -1,3 +1,4 @@
+import {sitePath} from './site-path.js';
 import {intervalView} from './interval-view.js';
 
 function activate(plot){
@@ -53,7 +54,7 @@ for(const gallery of document.querySelectorAll('[data-recordings]')){
         // by the static page. Scene names are text, including in options.
         chart.innerHTML=intervalView(row);
         activate(chart.querySelector('[data-flight]'));
-        link.href='/reports/'+report+'.json';
+        link.href=sitePath('/reports/')+report+'.json';
         const n=entries.length;
         description.textContent='Intervals '+first+'–'+(first+n-1);
         description.setAttribute('aria-label',row.name+', '+s.fps.toFixed(3)+' fps, '+s.missed+' over budget');

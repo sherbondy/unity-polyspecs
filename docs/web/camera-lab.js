@@ -1,3 +1,4 @@
+import {sitePath} from './site-path.js';
 const legends={R:'A',G:'B',B:'C',Y:'D'};
 const captions=[
     'A fills the surface. Each letter marks one sampled pixel.',
@@ -74,7 +75,7 @@ function setup(root){
             block.append(bar);
             results.append(block);
         }
-        one('[data-camera-data]').href='/reports/'+scene.id+'.json';
+        one('[data-camera-data]').href=sitePath('/reports/')+scene.id+'.json';
     }
     recording();
     source.addEventListener('change',()=>{recording();show()});
