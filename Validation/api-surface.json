@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "1a15dee26ac24023af359402f9760ea1d7afba3cad546e0cfa6b1e0cc808388d",
+  "sourcesSha256": "db7a31cf058ffaa5b049e653db1be5bdbc98cce33382b0deaca441d836d3f842",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 12762,
-      "matchingNameUnused": 10801
+      "matchingName": 13754,
+      "matchingNameUnused": 11793
     },
     "Unity packages": {
       "methods": 35861,
@@ -1663,8 +1663,8 @@
       "observedSceneFields": 2,
       "observedMatchedPlayerFields": 2,
       "observedCombinedFields": 57,
-      "matchingName": 4270,
-      "matchingNameUnused": 2819
+      "matchingName": 4445,
+      "matchingNameUnused": 2994
     },
     "UniTask": {
       "methods": 1835,
@@ -4373,6 +4373,220 @@
         ]
       }
     },
+    "Animations.AnimationHumanStream": {
+      "totals": [
+        41,
+        0,
+        0
+      ],
+      "members": {
+        "GetGoalLocalPosition": [
+          1,
+          0,
+          0
+        ],
+        "GetGoalLocalRotation": [
+          1,
+          0,
+          0
+        ],
+        "GetGoalPosition": [
+          1,
+          0,
+          0
+        ],
+        "GetGoalPositionFromPose": [
+          1,
+          0,
+          0
+        ],
+        "GetGoalRotation": [
+          1,
+          0,
+          0
+        ],
+        "GetGoalRotationFromPose": [
+          1,
+          0,
+          0
+        ],
+        "GetGoalWeightPosition": [
+          1,
+          0,
+          0
+        ],
+        "GetGoalWeightRotation": [
+          1,
+          0,
+          0
+        ],
+        "GetHintPosition": [
+          1,
+          0,
+          0
+        ],
+        "GetHintWeightPosition": [
+          1,
+          0,
+          0
+        ],
+        "GetMuscle": [
+          1,
+          0,
+          0
+        ],
+        "ResetToStancePose": [
+          1,
+          0,
+          0
+        ],
+        "SetGoalLocalPosition": [
+          1,
+          0,
+          0
+        ],
+        "SetGoalLocalRotation": [
+          1,
+          0,
+          0
+        ],
+        "SetGoalPosition": [
+          1,
+          0,
+          0
+        ],
+        "SetGoalRotation": [
+          1,
+          0,
+          0
+        ],
+        "SetGoalWeightPosition": [
+          1,
+          0,
+          0
+        ],
+        "SetGoalWeightRotation": [
+          1,
+          0,
+          0
+        ],
+        "SetHintPosition": [
+          1,
+          0,
+          0
+        ],
+        "SetHintWeightPosition": [
+          1,
+          0,
+          0
+        ],
+        "SetLookAtBodyWeight": [
+          1,
+          0,
+          0
+        ],
+        "SetLookAtClampWeight": [
+          1,
+          0,
+          0
+        ],
+        "SetLookAtEyesWeight": [
+          1,
+          0,
+          0
+        ],
+        "SetLookAtHeadWeight": [
+          1,
+          0,
+          0
+        ],
+        "SetLookAtPosition": [
+          1,
+          0,
+          0
+        ],
+        "SetMuscle": [
+          1,
+          0,
+          0
+        ],
+        "SolveIK": [
+          1,
+          0,
+          0
+        ],
+        "get_bodyLocalPosition": [
+          1,
+          0,
+          0
+        ],
+        "get_bodyLocalRotation": [
+          1,
+          0,
+          0
+        ],
+        "get_bodyPosition": [
+          1,
+          0,
+          0
+        ],
+        "get_bodyRotation": [
+          1,
+          0,
+          0
+        ],
+        "get_humanScale": [
+          1,
+          0,
+          0
+        ],
+        "get_isValid": [
+          1,
+          0,
+          0
+        ],
+        "get_leftFootHeight": [
+          1,
+          0,
+          0
+        ],
+        "get_leftFootVelocity": [
+          1,
+          0,
+          0
+        ],
+        "get_rightFootHeight": [
+          1,
+          0,
+          0
+        ],
+        "get_rightFootVelocity": [
+          1,
+          0,
+          0
+        ],
+        "set_bodyLocalPosition": [
+          1,
+          0,
+          0
+        ],
+        "set_bodyLocalRotation": [
+          1,
+          0,
+          0
+        ],
+        "set_bodyPosition": [
+          1,
+          0,
+          0
+        ],
+        "set_bodyRotation": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Animations.AnimationLayerMixerPlayable": {
       "totals": [
         10,
@@ -4504,6 +4718,207 @@
           0
         ],
         "op_Implicit": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Animations.AnimationSceneHandleUtility": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "ReadEntityIds": [
+          1,
+          0,
+          0
+        ],
+        "ReadFloats": [
+          1,
+          0,
+          0
+        ],
+        "ReadInts": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Animations.AnimationScriptPlayable": {
+      "totals": [
+        10,
+        0,
+        0
+      ],
+      "members": {
+        "Create": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          1,
+          0,
+          0
+        ],
+        "GetHandle": [
+          1,
+          0,
+          0
+        ],
+        "GetJobData": [
+          1,
+          0,
+          0
+        ],
+        "GetProcessInputs": [
+          1,
+          0,
+          0
+        ],
+        "SetJobData": [
+          1,
+          0,
+          0
+        ],
+        "SetProcessInputs": [
+          1,
+          0,
+          0
+        ],
+        "get_Null": [
+          1,
+          0,
+          0
+        ],
+        "op_Explicit": [
+          1,
+          0,
+          0
+        ],
+        "op_Implicit": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Animations.AnimationStream": {
+      "totals": [
+        14,
+        0,
+        0
+      ],
+      "members": {
+        "AsHuman": [
+          1,
+          0,
+          0
+        ],
+        "CopyAnimationStreamMotion": [
+          1,
+          0,
+          0
+        ],
+        "GetInputStream": [
+          1,
+          0,
+          0
+        ],
+        "GetInputWeight": [
+          1,
+          0,
+          0
+        ],
+        "get_angularVelocity": [
+          1,
+          0,
+          0
+        ],
+        "get_deltaTime": [
+          1,
+          0,
+          0
+        ],
+        "get_inputStreamCount": [
+          1,
+          0,
+          0
+        ],
+        "get_isHumanStream": [
+          1,
+          0,
+          0
+        ],
+        "get_isValid": [
+          1,
+          0,
+          0
+        ],
+        "get_rootMotionPosition": [
+          1,
+          0,
+          0
+        ],
+        "get_rootMotionRotation": [
+          1,
+          0,
+          0
+        ],
+        "get_velocity": [
+          1,
+          0,
+          0
+        ],
+        "set_angularVelocity": [
+          1,
+          0,
+          0
+        ],
+        "set_velocity": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Animations.AnimationStreamHandleUtility": {
+      "totals": [
+        6,
+        0,
+        0
+      ],
+      "members": {
+        "ReadEntityIds": [
+          1,
+          0,
+          0
+        ],
+        "ReadFloats": [
+          1,
+          0,
+          0
+        ],
+        "ReadInts": [
+          1,
+          0,
+          0
+        ],
+        "WriteEntityIds": [
+          1,
+          0,
+          0
+        ],
+        "WriteFloats": [
+          1,
+          0,
+          0
+        ],
+        "WriteInts": [
           1,
           0,
           0
@@ -4694,6 +5109,75 @@
         ]
       }
     },
+    "Animations.AnimatorJobExtensions": {
+      "totals": [
+        14,
+        0,
+        0
+      ],
+      "members": {
+        "AddJobDependency": [
+          1,
+          0,
+          0
+        ],
+        "BindCustomStreamProperty": [
+          1,
+          0,
+          0
+        ],
+        "BindSceneProperty": [
+          2,
+          0,
+          0
+        ],
+        "BindSceneTransform": [
+          1,
+          0,
+          0
+        ],
+        "BindStreamProperty": [
+          2,
+          0,
+          0
+        ],
+        "BindStreamTransform": [
+          1,
+          0,
+          0
+        ],
+        "CloseAnimationStream": [
+          1,
+          0,
+          0
+        ],
+        "OpenAnimationStream": [
+          1,
+          0,
+          0
+        ],
+        "ResolveAllSceneHandles": [
+          1,
+          0,
+          0
+        ],
+        "ResolveAllStreamHandles": [
+          1,
+          0,
+          0
+        ],
+        "UnbindAllSceneHandles": [
+          1,
+          0,
+          0
+        ],
+        "UnbindAllStreamHandles": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Animations.ConstraintSource": {
       "totals": [
         4,
@@ -4717,6 +5201,25 @@
           0
         ],
         "set_weight": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Animations.IAnimationJobPlayable": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "GetJobData": [
+          1,
+          0,
+          0
+        ],
+        "SetJobData": [
           1,
           0,
           0
@@ -4915,6 +5418,45 @@
           0
         ],
         "set_worldUpObject": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Animations.MuscleHandle": {
+      "totals": [
+        10,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          5,
+          0,
+          0
+        ],
+        "GetMuscleHandles": [
+          1,
+          0,
+          0
+        ],
+        "get_dof": [
+          1,
+          0,
+          0
+        ],
+        "get_humanPartDof": [
+          1,
+          0,
+          0
+        ],
+        "get_muscleHandleCount": [
+          1,
+          0,
+          0
+        ],
+        "get_name": [
           1,
           0,
           0
@@ -5179,6 +5721,119 @@
         ]
       }
     },
+    "Animations.PropertySceneHandle": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        "GetBool": [
+          1,
+          0,
+          0
+        ],
+        "GetEntityId": [
+          1,
+          0,
+          0
+        ],
+        "GetFloat": [
+          1,
+          0,
+          0
+        ],
+        "GetInt": [
+          1,
+          0,
+          0
+        ],
+        "IsResolved": [
+          1,
+          0,
+          0
+        ],
+        "IsValid": [
+          1,
+          0,
+          0
+        ],
+        "Resolve": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Animations.PropertyStreamHandle": {
+      "totals": [
+        12,
+        0,
+        0
+      ],
+      "members": {
+        "GetBool": [
+          1,
+          0,
+          0
+        ],
+        "GetEntityId": [
+          1,
+          0,
+          0
+        ],
+        "GetFloat": [
+          1,
+          0,
+          0
+        ],
+        "GetInt": [
+          1,
+          0,
+          0
+        ],
+        "GetReadMask": [
+          1,
+          0,
+          0
+        ],
+        "IsResolved": [
+          1,
+          0,
+          0
+        ],
+        "IsValid": [
+          1,
+          0,
+          0
+        ],
+        "Resolve": [
+          1,
+          0,
+          0
+        ],
+        "SetBool": [
+          1,
+          0,
+          0
+        ],
+        "SetEntityId": [
+          1,
+          0,
+          0
+        ],
+        "SetFloat": [
+          1,
+          0,
+          0
+        ],
+        "SetInt": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Animations.RotationConstraint": {
       "totals": [
         19,
@@ -5381,6 +6036,184 @@
           0
         ],
         "set_weight": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Animations.TransformSceneHandle": {
+      "totals": [
+        10,
+        0,
+        0
+      ],
+      "members": {
+        "GetGlobalTR": [
+          1,
+          0,
+          0
+        ],
+        "GetLocalPosition": [
+          1,
+          0,
+          0
+        ],
+        "GetLocalRotation": [
+          1,
+          0,
+          0
+        ],
+        "GetLocalScale": [
+          1,
+          0,
+          0
+        ],
+        "GetLocalTRS": [
+          1,
+          0,
+          0
+        ],
+        "GetLocalToParentMatrix": [
+          1,
+          0,
+          0
+        ],
+        "GetLocalToWorldMatrix": [
+          1,
+          0,
+          0
+        ],
+        "GetPosition": [
+          1,
+          0,
+          0
+        ],
+        "GetRotation": [
+          1,
+          0,
+          0
+        ],
+        "IsValid": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Animations.TransformStreamHandle": {
+      "totals": [
+        22,
+        0,
+        0
+      ],
+      "members": {
+        "GetGlobalTR": [
+          1,
+          0,
+          0
+        ],
+        "GetLocalPosition": [
+          1,
+          0,
+          0
+        ],
+        "GetLocalRotation": [
+          1,
+          0,
+          0
+        ],
+        "GetLocalScale": [
+          1,
+          0,
+          0
+        ],
+        "GetLocalTRS": [
+          1,
+          0,
+          0
+        ],
+        "GetLocalToParentMatrix": [
+          1,
+          0,
+          0
+        ],
+        "GetLocalToWorldMatrix": [
+          1,
+          0,
+          0
+        ],
+        "GetPosition": [
+          1,
+          0,
+          0
+        ],
+        "GetPositionReadMask": [
+          1,
+          0,
+          0
+        ],
+        "GetRotation": [
+          1,
+          0,
+          0
+        ],
+        "GetRotationReadMask": [
+          1,
+          0,
+          0
+        ],
+        "GetScaleReadMask": [
+          1,
+          0,
+          0
+        ],
+        "IsResolved": [
+          1,
+          0,
+          0
+        ],
+        "IsValid": [
+          1,
+          0,
+          0
+        ],
+        "Resolve": [
+          1,
+          0,
+          0
+        ],
+        "SetGlobalTR": [
+          1,
+          0,
+          0
+        ],
+        "SetLocalPosition": [
+          1,
+          0,
+          0
+        ],
+        "SetLocalRotation": [
+          1,
+          0,
+          0
+        ],
+        "SetLocalScale": [
+          1,
+          0,
+          0
+        ],
+        "SetLocalTRS": [
+          1,
+          0,
+          0
+        ],
+        "SetPosition": [
+          1,
+          0,
+          0
+        ],
+        "SetRotation": [
           1,
           0,
           0
@@ -5689,6 +6522,11 @@
           1,
           1
         ],
+        "get_feetPivotActive": [
+          1,
+          0,
+          0
+        ],
         "get_fireEvents": [
           1,
           0,
@@ -5769,6 +6607,11 @@
           0,
           0
         ],
+        "get_playableGraph": [
+          1,
+          0,
+          0
+        ],
         "get_rightFeetBottomHeight": [
           1,
           0,
@@ -5834,6 +6677,11 @@
           1,
           1
         ],
+        "set_feetPivotActive": [
+          1,
+          0,
+          0
+        ],
         "set_fireEvents": [
           1,
           0,
@@ -5897,6 +6745,21 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
         "get_defaultBool": [
           1,
           0,
@@ -5923,6 +6786,26 @@
           0
         ],
         "get_type": [
+          1,
+          0,
+          0
+        ],
+        "set_defaultBool": [
+          1,
+          0,
+          0
+        ],
+        "set_defaultFloat": [
+          1,
+          0,
+          0
+        ],
+        "set_defaultInt": [
+          1,
+          0,
+          0
+        ],
+        "set_type": [
           1,
           0,
           0
@@ -6163,6 +7046,11 @@
           0,
           0
         ],
+        "add_unloading": [
+          1,
+          0,
+          0
+        ],
         "add_wantsToQuit": [
           1,
           0,
@@ -6193,6 +7081,11 @@
           0,
           0
         ],
+        "get_consoleLogPath": [
+          1,
+          0,
+          0
+        ],
         "get_dataPath": [
           1,
           1,
@@ -6203,7 +7096,22 @@
           0,
           0
         ],
+        "get_genuineCheckAvailable": [
+          1,
+          0,
+          0
+        ],
         "get_identifier": [
+          1,
+          0,
+          0
+        ],
+        "get_installMode": [
+          1,
+          0,
+          0
+        ],
+        "get_installerName": [
           1,
           0,
           0
@@ -6216,6 +7124,11 @@
         "get_isBatchMode": [
           1,
           1,
+          0
+        ],
+        "get_isConsolePlatform": [
+          1,
+          0,
           0
         ],
         "get_isEditor": [
@@ -6258,10 +7171,20 @@
           0,
           0
         ],
+        "get_sandboxType": [
+          1,
+          0,
+          0
+        ],
         "get_streamingAssetsPath": [
           1,
           1,
           1
+        ],
+        "get_systemLanguage": [
+          1,
+          0,
+          0
         ],
         "get_targetFrameRate": [
           1,
@@ -6309,6 +7232,11 @@
           0
         ],
         "remove_quitting": [
+          1,
+          0,
+          0
+        ],
+        "remove_unloading": [
           1,
           0,
           0
@@ -6428,6 +7356,763 @@
           0
         ],
         "set_useGlobalAngle": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "ArticulationBody": {
+      "totals": [
+        142,
+        0,
+        0
+      ],
+      "members": {
+        "AddForce": [
+          2,
+          0,
+          0
+        ],
+        "AddForceAtPosition": [
+          2,
+          0,
+          0
+        ],
+        "AddRelativeForce": [
+          2,
+          0,
+          0
+        ],
+        "AddRelativeTorque": [
+          2,
+          0,
+          0
+        ],
+        "AddTorque": [
+          2,
+          0,
+          0
+        ],
+        "GetAccumulatedForce": [
+          2,
+          0,
+          0
+        ],
+        "GetAccumulatedTorque": [
+          2,
+          0,
+          0
+        ],
+        "GetClosestPoint": [
+          1,
+          0,
+          0
+        ],
+        "GetDenseJacobian": [
+          1,
+          0,
+          0
+        ],
+        "GetDofStartIndices": [
+          1,
+          0,
+          0
+        ],
+        "GetDriveForces": [
+          1,
+          0,
+          0
+        ],
+        "GetDriveTargetVelocities": [
+          1,
+          0,
+          0
+        ],
+        "GetDriveTargets": [
+          1,
+          0,
+          0
+        ],
+        "GetJointAccelerations": [
+          1,
+          0,
+          0
+        ],
+        "GetJointCoriolisCentrifugalForces": [
+          1,
+          0,
+          0
+        ],
+        "GetJointExternalForces": [
+          1,
+          0,
+          0
+        ],
+        "GetJointForces": [
+          1,
+          0,
+          0
+        ],
+        "GetJointForcesForAcceleration": [
+          1,
+          0,
+          0
+        ],
+        "GetJointGravityForces": [
+          1,
+          0,
+          0
+        ],
+        "GetJointPositions": [
+          1,
+          0,
+          0
+        ],
+        "GetJointVelocities": [
+          1,
+          0,
+          0
+        ],
+        "GetPointVelocity": [
+          1,
+          0,
+          0
+        ],
+        "GetRelativePointVelocity": [
+          1,
+          0,
+          0
+        ],
+        "IsSleeping": [
+          1,
+          0,
+          0
+        ],
+        "PublishTransform": [
+          1,
+          0,
+          0
+        ],
+        "ResetCenterOfMass": [
+          1,
+          0,
+          0
+        ],
+        "ResetInertiaTensor": [
+          1,
+          0,
+          0
+        ],
+        "SetDriveDamping": [
+          1,
+          0,
+          0
+        ],
+        "SetDriveForceLimit": [
+          1,
+          0,
+          0
+        ],
+        "SetDriveLimits": [
+          1,
+          0,
+          0
+        ],
+        "SetDriveStiffness": [
+          1,
+          0,
+          0
+        ],
+        "SetDriveTarget": [
+          1,
+          0,
+          0
+        ],
+        "SetDriveTargetVelocities": [
+          1,
+          0,
+          0
+        ],
+        "SetDriveTargetVelocity": [
+          1,
+          0,
+          0
+        ],
+        "SetDriveTargets": [
+          1,
+          0,
+          0
+        ],
+        "SetJointForces": [
+          1,
+          0,
+          0
+        ],
+        "SetJointPositions": [
+          1,
+          0,
+          0
+        ],
+        "SetJointVelocities": [
+          1,
+          0,
+          0
+        ],
+        "Sleep": [
+          1,
+          0,
+          0
+        ],
+        "SnapAnchorToClosestContact": [
+          1,
+          0,
+          0
+        ],
+        "TeleportRoot": [
+          1,
+          0,
+          0
+        ],
+        "WakeUp": [
+          1,
+          0,
+          0
+        ],
+        "get_anchorPosition": [
+          1,
+          0,
+          0
+        ],
+        "get_anchorRotation": [
+          1,
+          0,
+          0
+        ],
+        "get_angularDamping": [
+          1,
+          0,
+          0
+        ],
+        "get_angularVelocity": [
+          1,
+          0,
+          0
+        ],
+        "get_automaticCenterOfMass": [
+          1,
+          0,
+          0
+        ],
+        "get_automaticInertiaTensor": [
+          1,
+          0,
+          0
+        ],
+        "get_centerOfMass": [
+          1,
+          0,
+          0
+        ],
+        "get_collisionDetectionMode": [
+          1,
+          0,
+          0
+        ],
+        "get_computeParentAnchor": [
+          1,
+          0,
+          0
+        ],
+        "get_dofCount": [
+          1,
+          0,
+          0
+        ],
+        "get_driveForce": [
+          1,
+          0,
+          0
+        ],
+        "get_excludeLayers": [
+          1,
+          0,
+          0
+        ],
+        "get_immovable": [
+          1,
+          0,
+          0
+        ],
+        "get_includeLayers": [
+          1,
+          0,
+          0
+        ],
+        "get_index": [
+          1,
+          0,
+          0
+        ],
+        "get_inertiaTensor": [
+          1,
+          0,
+          0
+        ],
+        "get_inertiaTensorRotation": [
+          1,
+          0,
+          0
+        ],
+        "get_isRoot": [
+          1,
+          0,
+          0
+        ],
+        "get_jointAcceleration": [
+          1,
+          0,
+          0
+        ],
+        "get_jointForce": [
+          1,
+          0,
+          0
+        ],
+        "get_jointFriction": [
+          1,
+          0,
+          0
+        ],
+        "get_jointPosition": [
+          1,
+          0,
+          0
+        ],
+        "get_jointType": [
+          1,
+          0,
+          0
+        ],
+        "get_jointVelocity": [
+          1,
+          0,
+          0
+        ],
+        "get_linearDamping": [
+          1,
+          0,
+          0
+        ],
+        "get_linearLockX": [
+          1,
+          0,
+          0
+        ],
+        "get_linearLockY": [
+          1,
+          0,
+          0
+        ],
+        "get_linearLockZ": [
+          1,
+          0,
+          0
+        ],
+        "get_linearVelocity": [
+          1,
+          0,
+          0
+        ],
+        "get_mass": [
+          1,
+          0,
+          0
+        ],
+        "get_matchAnchors": [
+          1,
+          0,
+          0
+        ],
+        "get_maxAngularVelocity": [
+          1,
+          0,
+          0
+        ],
+        "get_maxDepenetrationVelocity": [
+          1,
+          0,
+          0
+        ],
+        "get_maxJointVelocity": [
+          1,
+          0,
+          0
+        ],
+        "get_maxLinearVelocity": [
+          1,
+          0,
+          0
+        ],
+        "get_parentAnchorPosition": [
+          1,
+          0,
+          0
+        ],
+        "get_parentAnchorRotation": [
+          1,
+          0,
+          0
+        ],
+        "get_sleepThreshold": [
+          1,
+          0,
+          0
+        ],
+        "get_solverIterations": [
+          1,
+          0,
+          0
+        ],
+        "get_solverVelocityIterations": [
+          1,
+          0,
+          0
+        ],
+        "get_swingYLock": [
+          1,
+          0,
+          0
+        ],
+        "get_swingZLock": [
+          1,
+          0,
+          0
+        ],
+        "get_twistLock": [
+          1,
+          0,
+          0
+        ],
+        "get_useGravity": [
+          1,
+          0,
+          0
+        ],
+        "get_velocity": [
+          1,
+          0,
+          0
+        ],
+        "get_worldCenterOfMass": [
+          1,
+          0,
+          0
+        ],
+        "get_xDrive": [
+          1,
+          0,
+          0
+        ],
+        "get_yDrive": [
+          1,
+          0,
+          0
+        ],
+        "get_zDrive": [
+          1,
+          0,
+          0
+        ],
+        "set_anchorPosition": [
+          1,
+          0,
+          0
+        ],
+        "set_anchorRotation": [
+          1,
+          0,
+          0
+        ],
+        "set_angularDamping": [
+          1,
+          0,
+          0
+        ],
+        "set_angularVelocity": [
+          1,
+          0,
+          0
+        ],
+        "set_automaticCenterOfMass": [
+          1,
+          0,
+          0
+        ],
+        "set_automaticInertiaTensor": [
+          1,
+          0,
+          0
+        ],
+        "set_centerOfMass": [
+          1,
+          0,
+          0
+        ],
+        "set_collisionDetectionMode": [
+          1,
+          0,
+          0
+        ],
+        "set_computeParentAnchor": [
+          1,
+          0,
+          0
+        ],
+        "set_excludeLayers": [
+          1,
+          0,
+          0
+        ],
+        "set_immovable": [
+          1,
+          0,
+          0
+        ],
+        "set_includeLayers": [
+          1,
+          0,
+          0
+        ],
+        "set_inertiaTensor": [
+          1,
+          0,
+          0
+        ],
+        "set_inertiaTensorRotation": [
+          1,
+          0,
+          0
+        ],
+        "set_jointForce": [
+          1,
+          0,
+          0
+        ],
+        "set_jointFriction": [
+          1,
+          0,
+          0
+        ],
+        "set_jointPosition": [
+          1,
+          0,
+          0
+        ],
+        "set_jointType": [
+          1,
+          0,
+          0
+        ],
+        "set_jointVelocity": [
+          1,
+          0,
+          0
+        ],
+        "set_linearDamping": [
+          1,
+          0,
+          0
+        ],
+        "set_linearLockX": [
+          1,
+          0,
+          0
+        ],
+        "set_linearLockY": [
+          1,
+          0,
+          0
+        ],
+        "set_linearLockZ": [
+          1,
+          0,
+          0
+        ],
+        "set_linearVelocity": [
+          1,
+          0,
+          0
+        ],
+        "set_mass": [
+          1,
+          0,
+          0
+        ],
+        "set_matchAnchors": [
+          1,
+          0,
+          0
+        ],
+        "set_maxAngularVelocity": [
+          1,
+          0,
+          0
+        ],
+        "set_maxDepenetrationVelocity": [
+          1,
+          0,
+          0
+        ],
+        "set_maxJointVelocity": [
+          1,
+          0,
+          0
+        ],
+        "set_maxLinearVelocity": [
+          1,
+          0,
+          0
+        ],
+        "set_parentAnchorPosition": [
+          1,
+          0,
+          0
+        ],
+        "set_parentAnchorRotation": [
+          1,
+          0,
+          0
+        ],
+        "set_sleepThreshold": [
+          1,
+          0,
+          0
+        ],
+        "set_solverIterations": [
+          1,
+          0,
+          0
+        ],
+        "set_solverVelocityIterations": [
+          1,
+          0,
+          0
+        ],
+        "set_swingYLock": [
+          1,
+          0,
+          0
+        ],
+        "set_swingZLock": [
+          1,
+          0,
+          0
+        ],
+        "set_twistLock": [
+          1,
+          0,
+          0
+        ],
+        "set_useGravity": [
+          1,
+          0,
+          0
+        ],
+        "set_velocity": [
+          1,
+          0,
+          0
+        ],
+        "set_xDrive": [
+          1,
+          0,
+          0
+        ],
+        "set_yDrive": [
+          1,
+          0,
+          0
+        ],
+        "set_zDrive": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "ArticulationJacobian": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "get_Item": [
+          1,
+          0,
+          0
+        ],
+        "get_columns": [
+          1,
+          0,
+          0
+        ],
+        "get_elements": [
+          1,
+          0,
+          0
+        ],
+        "get_rows": [
+          1,
+          0,
+          0
+        ],
+        "set_Item": [
+          1,
+          0,
+          0
+        ],
+        "set_columns": [
+          1,
+          0,
+          0
+        ],
+        "set_elements": [
+          1,
+          0,
+          0
+        ],
+        "set_rows": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "ArticulationReducedSpace": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          3,
+          0,
+          0
+        ],
+        "get_Item": [
+          1,
+          0,
+          0
+        ],
+        "set_Item": [
           1,
           0,
           0
@@ -11951,6 +13636,11 @@
           1,
           1
         ],
+        "get_attachedArticulationBody": [
+          1,
+          0,
+          0
+        ],
         "get_attachedRigidbody": [
           1,
           1,
@@ -12439,6 +14129,11 @@
         ],
         "GetContacts": [
           2,
+          0,
+          0
+        ],
+        "get_articulationBody": [
+          1,
           0,
           0
         ],
@@ -15057,6 +16752,988 @@
         ]
       }
     },
+    "Device.Application": {
+      "totals": [
+        69,
+        0,
+        0
+      ],
+      "members": {
+        "CanStreamedLevelBeLoaded": [
+          2,
+          0,
+          0
+        ],
+        "GetStackTraceLogType": [
+          1,
+          0,
+          0
+        ],
+        "IsPlaying": [
+          1,
+          0,
+          0
+        ],
+        "OpenURL": [
+          1,
+          0,
+          0
+        ],
+        "Quit": [
+          2,
+          0,
+          0
+        ],
+        "SetStackTraceLogType": [
+          1,
+          0,
+          0
+        ],
+        "add_deepLinkActivated": [
+          1,
+          0,
+          0
+        ],
+        "add_focusChanged": [
+          1,
+          0,
+          0
+        ],
+        "add_logMessageReceived": [
+          1,
+          0,
+          0
+        ],
+        "add_logMessageReceivedThreaded": [
+          1,
+          0,
+          0
+        ],
+        "add_onBeforeRender": [
+          1,
+          0,
+          0
+        ],
+        "add_quitting": [
+          1,
+          0,
+          0
+        ],
+        "add_unloading": [
+          1,
+          0,
+          0
+        ],
+        "add_wantsToQuit": [
+          1,
+          0,
+          0
+        ],
+        "get_absoluteURL": [
+          1,
+          0,
+          0
+        ],
+        "get_backgroundLoadingPriority": [
+          1,
+          0,
+          0
+        ],
+        "get_buildGUID": [
+          1,
+          0,
+          0
+        ],
+        "get_cloudProjectId": [
+          1,
+          0,
+          0
+        ],
+        "get_companyName": [
+          1,
+          0,
+          0
+        ],
+        "get_consoleLogPath": [
+          1,
+          0,
+          0
+        ],
+        "get_dataPath": [
+          1,
+          0,
+          0
+        ],
+        "get_exitCancellationToken": [
+          1,
+          0,
+          0
+        ],
+        "get_genuineCheckAvailable": [
+          1,
+          0,
+          0
+        ],
+        "get_identifier": [
+          1,
+          0,
+          0
+        ],
+        "get_installMode": [
+          1,
+          0,
+          0
+        ],
+        "get_installerName": [
+          1,
+          0,
+          0
+        ],
+        "get_internetReachability": [
+          1,
+          0,
+          0
+        ],
+        "get_isBatchMode": [
+          1,
+          0,
+          0
+        ],
+        "get_isConsolePlatform": [
+          1,
+          0,
+          0
+        ],
+        "get_isEditor": [
+          1,
+          0,
+          0
+        ],
+        "get_isFocused": [
+          1,
+          0,
+          0
+        ],
+        "get_isMobilePlatform": [
+          1,
+          0,
+          0
+        ],
+        "get_isPlaying": [
+          1,
+          0,
+          0
+        ],
+        "get_persistentDataPath": [
+          1,
+          0,
+          0
+        ],
+        "get_platform": [
+          1,
+          0,
+          0
+        ],
+        "get_productName": [
+          1,
+          0,
+          0
+        ],
+        "get_runInBackground": [
+          1,
+          0,
+          0
+        ],
+        "get_sandboxType": [
+          1,
+          0,
+          0
+        ],
+        "get_streamingAssetsPath": [
+          1,
+          0,
+          0
+        ],
+        "get_systemLanguage": [
+          1,
+          0,
+          0
+        ],
+        "get_targetFrameRate": [
+          1,
+          0,
+          0
+        ],
+        "get_temporaryCachePath": [
+          1,
+          0,
+          0
+        ],
+        "get_unityVersion": [
+          1,
+          0,
+          0
+        ],
+        "get_version": [
+          1,
+          0,
+          0
+        ],
+        "remove_deepLinkActivated": [
+          1,
+          0,
+          0
+        ],
+        "remove_focusChanged": [
+          1,
+          0,
+          0
+        ],
+        "remove_logMessageReceived": [
+          1,
+          0,
+          0
+        ],
+        "remove_logMessageReceivedThreaded": [
+          1,
+          0,
+          0
+        ],
+        "remove_onBeforeRender": [
+          1,
+          0,
+          0
+        ],
+        "remove_quitting": [
+          1,
+          0,
+          0
+        ],
+        "remove_unloading": [
+          1,
+          0,
+          0
+        ],
+        "remove_wantsToQuit": [
+          1,
+          0,
+          0
+        ],
+        "set_backgroundLoadingPriority": [
+          1,
+          0,
+          0
+        ],
+        "set_runInBackground": [
+          1,
+          0,
+          0
+        ],
+        "set_targetFrameRate": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Device.Screen": {
+      "totals": [
+        36,
+        0,
+        0
+      ],
+      "members": {
+        "GetDisplayLayout": [
+          1,
+          0,
+          0
+        ],
+        "SetResolution": [
+          5,
+          0,
+          0
+        ],
+        "get_autorotateToLandscapeLeft": [
+          1,
+          0,
+          0
+        ],
+        "get_autorotateToLandscapeRight": [
+          1,
+          0,
+          0
+        ],
+        "get_autorotateToPortrait": [
+          1,
+          0,
+          0
+        ],
+        "get_autorotateToPortraitUpsideDown": [
+          1,
+          0,
+          0
+        ],
+        "get_currentResolution": [
+          1,
+          0,
+          0
+        ],
+        "get_cutouts": [
+          1,
+          0,
+          0
+        ],
+        "get_dpi": [
+          1,
+          0,
+          0
+        ],
+        "get_fullScreen": [
+          1,
+          0,
+          0
+        ],
+        "get_fullScreenMode": [
+          1,
+          0,
+          0
+        ],
+        "get_height": [
+          1,
+          0,
+          0
+        ],
+        "get_mainWindowDisplayInfo": [
+          1,
+          0,
+          0
+        ],
+        "get_mainWindowPosition": [
+          1,
+          0,
+          0
+        ],
+        "get_msaaSamples": [
+          1,
+          0,
+          0
+        ],
+        "get_orientation": [
+          1,
+          0,
+          0
+        ],
+        "get_resolutions": [
+          1,
+          0,
+          0
+        ],
+        "get_safeArea": [
+          1,
+          0,
+          0
+        ],
+        "get_width": [
+          1,
+          0,
+          0
+        ],
+        "set_autorotateToLandscapeLeft": [
+          1,
+          0,
+          0
+        ],
+        "set_autorotateToLandscapeRight": [
+          1,
+          0,
+          0
+        ],
+        "set_autorotateToPortrait": [
+          1,
+          0,
+          0
+        ],
+        "set_autorotateToPortraitUpsideDown": [
+          1,
+          0,
+          0
+        ],
+        "set_fullScreen": [
+          1,
+          0,
+          0
+        ],
+        "set_fullScreenMode": [
+          1,
+          0,
+          0
+        ],
+        "set_orientation": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Device.SystemInfo": {
+      "totals": [
+        114,
+        0,
+        0
+      ],
+      "members": {
+        "GetCompatibleFormat": [
+          2,
+          0,
+          0
+        ],
+        "GetGraphicsFormat": [
+          1,
+          0,
+          0
+        ],
+        "GetRenderTextureSupportedMSAASampleCount": [
+          1,
+          0,
+          0
+        ],
+        "IsFormatSupported": [
+          2,
+          0,
+          0
+        ],
+        "SupportsBlendingOnRenderTextureFormat": [
+          1,
+          0,
+          0
+        ],
+        "SupportsRandomWriteOnRenderTextureFormat": [
+          1,
+          0,
+          0
+        ],
+        "SupportsRenderTextureFormat": [
+          1,
+          0,
+          0
+        ],
+        "SupportsTextureFormat": [
+          1,
+          0,
+          0
+        ],
+        "SupportsVertexAttributeFormat": [
+          1,
+          0,
+          0
+        ],
+        "get_batteryLevel": [
+          1,
+          0,
+          0
+        ],
+        "get_batteryStatus": [
+          1,
+          0,
+          0
+        ],
+        "get_computeSubGroupSize": [
+          1,
+          0,
+          0
+        ],
+        "get_constantBufferOffsetAlignment": [
+          1,
+          0,
+          0
+        ],
+        "get_copyTextureSupport": [
+          1,
+          0,
+          0
+        ],
+        "get_deviceModel": [
+          1,
+          0,
+          0
+        ],
+        "get_deviceName": [
+          1,
+          0,
+          0
+        ],
+        "get_deviceType": [
+          1,
+          0,
+          0
+        ],
+        "get_deviceUniqueIdentifier": [
+          1,
+          0,
+          0
+        ],
+        "get_foveatedRenderingCaps": [
+          1,
+          0,
+          0
+        ],
+        "get_graphicsDeviceID": [
+          1,
+          0,
+          0
+        ],
+        "get_graphicsDeviceName": [
+          1,
+          0,
+          0
+        ],
+        "get_graphicsDeviceType": [
+          1,
+          0,
+          0
+        ],
+        "get_graphicsDeviceVendor": [
+          1,
+          0,
+          0
+        ],
+        "get_graphicsDeviceVendorID": [
+          1,
+          0,
+          0
+        ],
+        "get_graphicsDeviceVersion": [
+          1,
+          0,
+          0
+        ],
+        "get_graphicsMemorySize": [
+          1,
+          0,
+          0
+        ],
+        "get_graphicsMultiThreaded": [
+          1,
+          0,
+          0
+        ],
+        "get_graphicsShaderLevel": [
+          1,
+          0,
+          0
+        ],
+        "get_graphicsUVStartsAtTop": [
+          1,
+          0,
+          0
+        ],
+        "get_hasDynamicUniformArrayIndexingInFragmentShaders": [
+          1,
+          0,
+          0
+        ],
+        "get_hasHiddenSurfaceRemovalOnGPU": [
+          1,
+          0,
+          0
+        ],
+        "get_hasMipMaxLevel": [
+          1,
+          0,
+          0
+        ],
+        "get_hasTiledGPU": [
+          1,
+          0,
+          0
+        ],
+        "get_hdrDisplaySupportFlags": [
+          1,
+          0,
+          0
+        ],
+        "get_maxAnisotropyLevel": [
+          1,
+          0,
+          0
+        ],
+        "get_maxComputeBufferInputsCompute": [
+          1,
+          0,
+          0
+        ],
+        "get_maxComputeBufferInputsDomain": [
+          1,
+          0,
+          0
+        ],
+        "get_maxComputeBufferInputsFragment": [
+          1,
+          0,
+          0
+        ],
+        "get_maxComputeBufferInputsGeometry": [
+          1,
+          0,
+          0
+        ],
+        "get_maxComputeBufferInputsHull": [
+          1,
+          0,
+          0
+        ],
+        "get_maxComputeBufferInputsVertex": [
+          1,
+          0,
+          0
+        ],
+        "get_maxComputeWorkGroupSize": [
+          1,
+          0,
+          0
+        ],
+        "get_maxComputeWorkGroupSizeX": [
+          1,
+          0,
+          0
+        ],
+        "get_maxComputeWorkGroupSizeY": [
+          1,
+          0,
+          0
+        ],
+        "get_maxComputeWorkGroupSizeZ": [
+          1,
+          0,
+          0
+        ],
+        "get_maxConstantBufferSize": [
+          1,
+          0,
+          0
+        ],
+        "get_maxCubemapSize": [
+          1,
+          0,
+          0
+        ],
+        "get_maxGraphicsBufferSize": [
+          1,
+          0,
+          0
+        ],
+        "get_maxTexture3DSize": [
+          1,
+          0,
+          0
+        ],
+        "get_maxTextureArraySlices": [
+          1,
+          0,
+          0
+        ],
+        "get_maxTextureSize": [
+          1,
+          0,
+          0
+        ],
+        "get_npotSupport": [
+          1,
+          0,
+          0
+        ],
+        "get_operatingSystem": [
+          1,
+          0,
+          0
+        ],
+        "get_operatingSystemFamily": [
+          1,
+          0,
+          0
+        ],
+        "get_processorCount": [
+          1,
+          0,
+          0
+        ],
+        "get_processorFrequency": [
+          1,
+          0,
+          0
+        ],
+        "get_processorType": [
+          1,
+          0,
+          0
+        ],
+        "get_renderingThreadingMode": [
+          1,
+          0,
+          0
+        ],
+        "get_supportedRandomWriteTargetCount": [
+          1,
+          0,
+          0
+        ],
+        "get_supportedRenderTargetCount": [
+          1,
+          0,
+          0
+        ],
+        "get_supports2DArrayTextures": [
+          1,
+          0,
+          0
+        ],
+        "get_supports32bitsIndexBuffer": [
+          1,
+          0,
+          0
+        ],
+        "get_supports3DRenderTextures": [
+          1,
+          0,
+          0
+        ],
+        "get_supports3DTextures": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsAccelerometer": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsAnisotropicFilter": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsAsyncCompute": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsAsyncGPUReadback": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsAudio": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsCompressed3DTextures": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsComputeShaders": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsConservativeRaster": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsCubemapArrayTextures": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsDepthFetchInRenderPass": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsGeometryShaders": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsGpuRecorder": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsGraphicsFence": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsGyroscope": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsHardwareQuadTopology": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsIndirectArgumentsBuffer": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsIndirectDispatchRays": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsInlineRayTracing": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsInstancing": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsLocationService": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsMipStreaming": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsMotionVectors": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsMultisampleAutoResolve": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsMultisampleResolveDepth": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsMultisampleResolveStencil": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsMultisampled2DArrayTextures": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsMultisampledBackBuffer": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsMultisampledTextures": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsMultiview": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsParallelPSOCreation": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsRawShadowDepthSampling": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsRayTracing": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsRayTracingShaders": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsRenderTargetArrayIndexFromVertexShader": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsSeparatedRenderTargetsBlend": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsSetConstantBuffer": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsShadows": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsSparseTextures": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsStoreAndResolveAction": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsTessellationShaders": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsTextureWrapMirrorOnce": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsVariableRateShading": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsVibration": [
+          1,
+          0,
+          0
+        ],
+        "get_systemMemorySize": [
+          1,
+          0,
+          0
+        ],
+        "get_usesLoadStoreActions": [
+          1,
+          0,
+          0
+        ],
+        "get_usesReversedZBuffer": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Display": {
       "totals": [
         20,
@@ -15105,6 +17782,20 @@
           0
         ],
         "get_systemWidth": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "DisplayInfo": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "Equals": [
           1,
           0,
           0
@@ -16606,6 +19297,187 @@
           0
         ],
         "RemoveListener": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Experimental.AI.NavMeshLocation": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "get_polygon": [
+          1,
+          0,
+          0
+        ],
+        "get_position": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Experimental.AI.NavMeshQuery": {
+      "totals": [
+        21,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "BeginFindPath": [
+          1,
+          0,
+          0
+        ],
+        "CreateLocation": [
+          1,
+          0,
+          0
+        ],
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "EndFindPath": [
+          1,
+          0,
+          0
+        ],
+        "GetAgentTypeIdForPolygon": [
+          1,
+          0,
+          0
+        ],
+        "GetEdgesAndNeighbors": [
+          1,
+          0,
+          0
+        ],
+        "GetPathResult": [
+          1,
+          0,
+          0
+        ],
+        "GetPolygonType": [
+          1,
+          0,
+          0
+        ],
+        "GetPortalPoints": [
+          1,
+          0,
+          0
+        ],
+        "IsValid": [
+          2,
+          0,
+          0
+        ],
+        "MapLocation": [
+          1,
+          0,
+          0
+        ],
+        "MoveLocation": [
+          1,
+          0,
+          0
+        ],
+        "MoveLocations": [
+          1,
+          0,
+          0
+        ],
+        "MoveLocationsInSameAreas": [
+          1,
+          0,
+          0
+        ],
+        "PolygonLocalToWorldMatrix": [
+          1,
+          0,
+          0
+        ],
+        "PolygonWorldToLocalMatrix": [
+          1,
+          0,
+          0
+        ],
+        "Raycast": [
+          2,
+          0,
+          0
+        ],
+        "UpdateFindPath": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Experimental.AI.NavMeshWorld": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "AddDependency": [
+          1,
+          0,
+          0
+        ],
+        "GetDefaultWorld": [
+          1,
+          0,
+          0
+        ],
+        "IsValid": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Experimental.AI.PolygonId": {
+      "totals": [
+        6,
+        0,
+        0
+      ],
+      "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "IsNull": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
           1,
           0,
           0
@@ -28988,6 +31860,11 @@
           0,
           0
         ],
+        "get_connectedArticulationBody": [
+          1,
+          0,
+          0
+        ],
         "get_connectedBody": [
           1,
           1,
@@ -29051,6 +31928,11 @@
         "set_connectedAnchor": [
           1,
           1,
+          0
+        ],
+        "set_connectedArticulationBody": [
+          1,
+          0,
           0
         ],
         "set_connectedBody": [
@@ -33695,6 +36577,16 @@
         3
       ],
       "members": {
+        "AllocateAxisOfRotationAttribute": [
+          1,
+          0,
+          0
+        ],
+        "AllocateCustomDataAttribute": [
+          1,
+          0,
+          0
+        ],
         "AllocateMeshIndexAttribute": [
           1,
           0,
@@ -33717,6 +36609,11 @@
         ],
         "GetParticles": [
           6,
+          0,
+          0
+        ],
+        "GetPlaybackState": [
+          1,
           0,
           0
         ],
@@ -33752,6 +36649,11 @@
         ],
         "SetParticlesAndTrails": [
           6,
+          0,
+          0
+        ],
+        "SetPlaybackState": [
+          1,
           0,
           0
         ],
@@ -33800,7 +36702,22 @@
           1,
           1
         ],
+        "get_externalForces": [
+          1,
+          0,
+          0
+        ],
         "get_forceOverLifetime": [
+          1,
+          0,
+          0
+        ],
+        "get_has3DParticleRotations": [
+          1,
+          0,
+          0
+        ],
+        "get_hasNonUniformParticleSizes": [
           1,
           0,
           0
@@ -33831,6 +36748,11 @@
           0
         ],
         "get_lifetimeByEmitterSpeed": [
+          1,
+          0,
+          0
+        ],
+        "get_lights": [
           1,
           0,
           0
@@ -33896,6 +36818,11 @@
           0
         ],
         "get_time": [
+          1,
+          0,
+          0
+        ],
+        "get_totalTime": [
           1,
           0,
           0
@@ -34077,6 +37004,11 @@
           0,
           0
         ],
+        "get_colliderForce": [
+          1,
+          0,
+          0
+        ],
         "get_collidesWith": [
           1,
           0,
@@ -34112,12 +37044,37 @@
           0,
           0
         ],
+        "get_maxCollisionShapes": [
+          1,
+          0,
+          0
+        ],
         "get_maxKillSpeed": [
           1,
           0,
           0
         ],
         "get_minKillSpeed": [
+          1,
+          0,
+          0
+        ],
+        "get_mode": [
+          1,
+          0,
+          0
+        ],
+        "get_multiplyColliderForceByCollisionAngle": [
+          1,
+          0,
+          0
+        ],
+        "get_multiplyColliderForceByParticleSize": [
+          1,
+          0,
+          0
+        ],
+        "get_multiplyColliderForceByParticleSpeed": [
           1,
           0,
           0
@@ -34148,6 +37105,11 @@
           0
         ],
         "set_bounceMultiplier": [
+          1,
+          0,
+          0
+        ],
+        "set_colliderForce": [
           1,
           0,
           0
@@ -34187,12 +37149,37 @@
           0,
           0
         ],
+        "set_maxCollisionShapes": [
+          1,
+          0,
+          0
+        ],
         "set_maxKillSpeed": [
           1,
           0,
           0
         ],
         "set_minKillSpeed": [
+          1,
+          0,
+          0
+        ],
+        "set_mode": [
+          1,
+          0,
+          0
+        ],
+        "set_multiplyColliderForceByCollisionAngle": [
+          1,
+          0,
+          0
+        ],
+        "set_multiplyColliderForceByParticleSize": [
+          1,
+          0,
+          0
+        ],
+        "set_multiplyColliderForceByParticleSpeed": [
           1,
           0,
           0
@@ -34634,6 +37621,100 @@
         ]
       }
     },
+    "ParticleSystem+ExternalForcesModule": {
+      "totals": [
+        18,
+        0,
+        0
+      ],
+      "members": {
+        "AddInfluence": [
+          1,
+          0,
+          0
+        ],
+        "GetInfluence": [
+          1,
+          0,
+          0
+        ],
+        "IsAffectedBy": [
+          1,
+          0,
+          0
+        ],
+        "RemoveAllInfluences": [
+          1,
+          0,
+          0
+        ],
+        "RemoveInfluence": [
+          2,
+          0,
+          0
+        ],
+        "SetInfluence": [
+          1,
+          0,
+          0
+        ],
+        "get_enabled": [
+          1,
+          0,
+          0
+        ],
+        "get_influenceCount": [
+          1,
+          0,
+          0
+        ],
+        "get_influenceFilter": [
+          1,
+          0,
+          0
+        ],
+        "get_influenceMask": [
+          1,
+          0,
+          0
+        ],
+        "get_multiplier": [
+          1,
+          0,
+          0
+        ],
+        "get_multiplierCurve": [
+          1,
+          0,
+          0
+        ],
+        "set_enabled": [
+          1,
+          0,
+          0
+        ],
+        "set_influenceFilter": [
+          1,
+          0,
+          0
+        ],
+        "set_influenceMask": [
+          1,
+          0,
+          0
+        ],
+        "set_multiplier": [
+          1,
+          0,
+          0
+        ],
+        "set_multiplierCurve": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "ParticleSystem+ForceOverLifetimeModule": {
       "totals": [
         18,
@@ -34825,6 +37906,135 @@
           0
         ],
         "set_range": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "ParticleSystem+LightsModule": {
+      "totals": [
+        24,
+        0,
+        0
+      ],
+      "members": {
+        "get_alphaAffectsIntensity": [
+          1,
+          0,
+          0
+        ],
+        "get_enabled": [
+          1,
+          0,
+          0
+        ],
+        "get_intensity": [
+          1,
+          0,
+          0
+        ],
+        "get_intensityMultiplier": [
+          1,
+          0,
+          0
+        ],
+        "get_light": [
+          1,
+          0,
+          0
+        ],
+        "get_maxLights": [
+          1,
+          0,
+          0
+        ],
+        "get_range": [
+          1,
+          0,
+          0
+        ],
+        "get_rangeMultiplier": [
+          1,
+          0,
+          0
+        ],
+        "get_ratio": [
+          1,
+          0,
+          0
+        ],
+        "get_sizeAffectsRange": [
+          1,
+          0,
+          0
+        ],
+        "get_useParticleColor": [
+          1,
+          0,
+          0
+        ],
+        "get_useRandomDistribution": [
+          1,
+          0,
+          0
+        ],
+        "set_alphaAffectsIntensity": [
+          1,
+          0,
+          0
+        ],
+        "set_enabled": [
+          1,
+          0,
+          0
+        ],
+        "set_intensity": [
+          1,
+          0,
+          0
+        ],
+        "set_intensityMultiplier": [
+          1,
+          0,
+          0
+        ],
+        "set_light": [
+          1,
+          0,
+          0
+        ],
+        "set_maxLights": [
+          1,
+          0,
+          0
+        ],
+        "set_range": [
+          1,
+          0,
+          0
+        ],
+        "set_rangeMultiplier": [
+          1,
+          0,
+          0
+        ],
+        "set_ratio": [
+          1,
+          0,
+          0
+        ],
+        "set_sizeAffectsRange": [
+          1,
+          0,
+          0
+        ],
+        "set_useParticleColor": [
+          1,
+          0,
+          0
+        ],
+        "set_useRandomDistribution": [
           1,
           0,
           0
@@ -35223,6 +38433,11 @@
           0
         ],
         "get_useUnscaledTime": [
+          1,
+          0,
+          0
+        ],
+        "set_customSimulationSpace": [
           1,
           0,
           0
@@ -36355,6 +39570,11 @@
           0,
           0
         ],
+        "get_boxThickness": [
+          1,
+          0,
+          0
+        ],
         "get_donutRadius": [
           1,
           0,
@@ -36576,6 +39796,11 @@
           0
         ],
         "set_arcSpread": [
+          1,
+          0,
+          0
+        ],
+        "set_boxThickness": [
           1,
           0,
           0
@@ -37869,6 +41094,195 @@
         ]
       }
     },
+    "ParticleSystemForceField": {
+      "totals": [
+        37,
+        0,
+        0
+      ],
+      "members": {
+        "get_directionX": [
+          1,
+          0,
+          0
+        ],
+        "get_directionY": [
+          1,
+          0,
+          0
+        ],
+        "get_directionZ": [
+          1,
+          0,
+          0
+        ],
+        "get_drag": [
+          1,
+          0,
+          0
+        ],
+        "get_endRange": [
+          1,
+          0,
+          0
+        ],
+        "get_gravity": [
+          1,
+          0,
+          0
+        ],
+        "get_gravityFocus": [
+          1,
+          0,
+          0
+        ],
+        "get_length": [
+          1,
+          0,
+          0
+        ],
+        "get_multiplyDragByParticleSize": [
+          1,
+          0,
+          0
+        ],
+        "get_multiplyDragByParticleVelocity": [
+          1,
+          0,
+          0
+        ],
+        "get_rotationAttraction": [
+          1,
+          0,
+          0
+        ],
+        "get_rotationRandomness": [
+          1,
+          0,
+          0
+        ],
+        "get_rotationSpeed": [
+          1,
+          0,
+          0
+        ],
+        "get_shape": [
+          1,
+          0,
+          0
+        ],
+        "get_startRange": [
+          1,
+          0,
+          0
+        ],
+        "get_vectorField": [
+          1,
+          0,
+          0
+        ],
+        "get_vectorFieldAttraction": [
+          1,
+          0,
+          0
+        ],
+        "get_vectorFieldSpeed": [
+          1,
+          0,
+          0
+        ],
+        "set_directionX": [
+          1,
+          0,
+          0
+        ],
+        "set_directionY": [
+          1,
+          0,
+          0
+        ],
+        "set_directionZ": [
+          1,
+          0,
+          0
+        ],
+        "set_drag": [
+          1,
+          0,
+          0
+        ],
+        "set_endRange": [
+          1,
+          0,
+          0
+        ],
+        "set_gravity": [
+          1,
+          0,
+          0
+        ],
+        "set_gravityFocus": [
+          1,
+          0,
+          0
+        ],
+        "set_length": [
+          1,
+          0,
+          0
+        ],
+        "set_multiplyDragByParticleSize": [
+          1,
+          0,
+          0
+        ],
+        "set_multiplyDragByParticleVelocity": [
+          1,
+          0,
+          0
+        ],
+        "set_rotationAttraction": [
+          1,
+          0,
+          0
+        ],
+        "set_rotationRandomness": [
+          1,
+          0,
+          0
+        ],
+        "set_rotationSpeed": [
+          1,
+          0,
+          0
+        ],
+        "set_shape": [
+          1,
+          0,
+          0
+        ],
+        "set_startRange": [
+          1,
+          0,
+          0
+        ],
+        "set_vectorField": [
+          1,
+          0,
+          0
+        ],
+        "set_vectorFieldAttraction": [
+          1,
+          0,
+          0
+        ],
+        "set_vectorFieldSpeed": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "ParticleSystemJobs.IParticleSystemJobExtensions": {
       "totals": [
         3,
@@ -37896,6 +41310,11 @@
       ],
       "members": {
         "get_aliveTimePercent": [
+          1,
+          0,
+          0
+        ],
+        "get_axisOfRotations": [
           1,
           0,
           0
@@ -38027,6 +41446,16 @@
           0,
           0
         ],
+        "GetMeshWeightings": [
+          1,
+          0,
+          0
+        ],
+        "GetMeshes": [
+          1,
+          0,
+          0
+        ],
         "SetActiveTrailVertexStreams": [
           1,
           0,
@@ -38034,6 +41463,16 @@
         ],
         "SetActiveVertexStreams": [
           1,
+          0,
+          0
+        ],
+        "SetMeshWeightings": [
+          2,
+          0,
+          0
+        ],
+        "SetMeshes": [
+          2,
           0,
           0
         ],
@@ -38067,7 +41506,17 @@
           0,
           0
         ],
+        "get_mesh": [
+          1,
+          0,
+          0
+        ],
         "get_meshCount": [
+          1,
+          0,
+          0
+        ],
+        "get_meshDistribution": [
           1,
           0,
           0
@@ -38123,6 +41572,16 @@
           0
         ],
         "set_lengthScale": [
+          1,
+          0,
+          0
+        ],
+        "set_mesh": [
+          1,
+          0,
+          0
+        ],
+        "set_meshDistribution": [
           1,
           0,
           0
@@ -39776,6 +43235,40 @@
           0
         ],
         "set_useSideFriction": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "Playables.AnimationPlayableUtilities": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        "Play": [
+          1,
+          0,
+          0
+        ],
+        "PlayAnimatorController": [
+          1,
+          0,
+          0
+        ],
+        "PlayClip": [
+          1,
+          0,
+          0
+        ],
+        "PlayLayerMixer": [
+          1,
+          0,
+          0
+        ],
+        "PlayMixer": [
           1,
           0,
           0
@@ -53222,6 +56715,11 @@
         0
       ],
       "members": {
+        "GetDisplayLayout": [
+          1,
+          0,
+          0
+        ],
         "SetResolution": [
           5,
           0,
@@ -53275,6 +56773,21 @@
         "get_height": [
           1,
           1,
+          0
+        ],
+        "get_mainWindowDisplayInfo": [
+          1,
+          0,
+          0
+        ],
+        "get_mainWindowPosition": [
+          1,
+          0,
+          0
+        ],
+        "get_msaaSamples": [
+          1,
+          0,
           0
         ],
         "get_orientation": [
@@ -54808,6 +58321,16 @@
           1,
           1,
           1
+        ],
+        "get_IsFullyTrusted": [
+          1,
+          0,
+          0
+        ],
+        "get_IsHomogenous": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -57170,6 +60693,11 @@
           0,
           0
         ],
+        "FromBase64CharArray": [
+          1,
+          0,
+          0
+        ],
         "FromBase64String": [
           1,
           1,
@@ -57182,6 +60710,11 @@
         ],
         "IsDBNull": [
           1,
+          0,
+          0
+        ],
+        "ToBase64CharArray": [
+          2,
           0,
           0
         ],
@@ -57262,6 +60795,21 @@
         ],
         "ToUInt64": [
           19,
+          0,
+          0
+        ],
+        "TryFromBase64Chars": [
+          1,
+          0,
+          0
+        ],
+        "TryFromBase64String": [
+          1,
+          0,
+          0
+        ],
+        "TryToBase64Chars": [
+          1,
           0,
           0
         ]
@@ -58180,6 +61728,11 @@
           1,
           1
         ],
+        "DynamicInvoke": [
+          1,
+          0,
+          0
+        ],
         "Equals": [
           1,
           0,
@@ -58918,6 +62471,11 @@
           3,
           2,
           2
+        ],
+        "GetCultures": [
+          1,
+          0,
+          0
         ],
         "GetFormat": [
           1,
@@ -62671,6 +66229,11 @@
         1
       ],
       "members": {
+        "GetCustomAttributes": [
+          2,
+          0,
+          0
+        ],
         "GetExportedTypes": [
           1,
           0,
@@ -62691,7 +66254,22 @@
           1,
           1
         ],
+        "IsDefined": [
+          1,
+          0,
+          0
+        ],
+        "LoadWithPartialName": [
+          1,
+          0,
+          0
+        ],
         "get_FullName": [
+          1,
+          0,
+          0
+        ],
+        "get_ManifestModule": [
           1,
           0,
           0
@@ -62715,7 +66293,121 @@
         0
       ],
       "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "Clone": [
+          1,
+          0,
+          0
+        ],
+        "GetPublicKeyToken": [
+          1,
+          0,
+          0
+        ],
+        "ReferenceMatchesDefinition": [
+          1,
+          0,
+          0
+        ],
+        "SetPublicKeyToken": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_CultureInfo": [
+          1,
+          0,
+          0
+        ],
+        "get_CultureName": [
+          1,
+          0,
+          0
+        ],
+        "get_Flags": [
+          1,
+          0,
+          0
+        ],
+        "get_FullName": [
+          1,
+          0,
+          0
+        ],
         "get_Name": [
+          1,
+          0,
+          0
+        ],
+        "get_ProcessorArchitecture": [
+          1,
+          0,
+          0
+        ],
+        "get_Version": [
+          1,
+          0,
+          0
+        ],
+        "set_CultureInfo": [
+          1,
+          0,
+          0
+        ],
+        "set_CultureName": [
+          1,
+          0,
+          0
+        ],
+        "set_Flags": [
+          1,
+          0,
+          0
+        ],
+        "set_Name": [
+          1,
+          0,
+          0
+        ],
+        "set_ProcessorArchitecture": [
+          1,
+          0,
+          0
+        ],
+        "set_Version": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "System.Reflection.ConstructorInfo": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        "Invoke": [
+          2,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
           1,
           0,
           0
@@ -62741,6 +66433,85 @@
         ],
         "IsDefined": [
           6,
+          0,
+          0
+        ]
+      }
+    },
+    "System.Reflection.EventInfo": {
+      "totals": [
+        22,
+        0,
+        0
+      ],
+      "members": {
+        "AddEventHandler": [
+          1,
+          0,
+          0
+        ],
+        "GetAddMethod": [
+          2,
+          0,
+          0
+        ],
+        "GetRaiseMethod": [
+          2,
+          0,
+          0
+        ],
+        "GetRemoveMethod": [
+          2,
+          0,
+          0
+        ],
+        "RemoveEventHandler": [
+          1,
+          0,
+          0
+        ],
+        "get_AddMethod": [
+          1,
+          0,
+          0
+        ],
+        "get_Attributes": [
+          1,
+          0,
+          0
+        ],
+        "get_EventHandlerType": [
+          1,
+          0,
+          0
+        ],
+        "get_IsMulticast": [
+          1,
+          0,
+          0
+        ],
+        "get_IsSpecialName": [
+          1,
+          0,
+          0
+        ],
+        "get_RaiseMethod": [
+          1,
+          0,
+          0
+        ],
+        "get_RemoveMethod": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
           0,
           0
         ]
@@ -62875,6 +66646,25 @@
         ]
       }
     },
+    "System.Reflection.ICustomAttributeProvider": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "GetCustomAttributes": [
+          2,
+          0,
+          0
+        ],
+        "IsDefined": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "System.Reflection.MemberInfo": {
       "totals": [
         16,
@@ -62886,6 +66676,11 @@
           2,
           1,
           1
+        ],
+        "HasSameMetadataDefinitionAs": [
+          1,
+          0,
+          0
         ],
         "IsDefined": [
           1,
@@ -62906,6 +66701,11 @@
           1,
           1,
           1
+        ],
+        "get_Module": [
+          1,
+          0,
+          0
         ],
         "get_Name": [
           1,
@@ -62936,17 +66736,117 @@
         1
       ],
       "members": {
+        "GetGenericArguments": [
+          1,
+          0,
+          0
+        ],
+        "GetMethodFromHandle": [
+          2,
+          0,
+          0
+        ],
+        "GetParameters": [
+          1,
+          0,
+          0
+        ],
         "Invoke": [
           2,
           1,
           1
+        ],
+        "get_Attributes": [
+          1,
+          0,
+          0
+        ],
+        "get_CallingConvention": [
+          1,
+          0,
+          0
+        ],
+        "get_ContainsGenericParameters": [
+          1,
+          0,
+          0
+        ],
+        "get_IsAbstract": [
+          1,
+          0,
+          0
+        ],
+        "get_IsAssembly": [
+          1,
+          0,
+          0
+        ],
+        "get_IsConstructor": [
+          1,
+          0,
+          0
+        ],
+        "get_IsFamily": [
+          1,
+          0,
+          0
+        ],
+        "get_IsFamilyAndAssembly": [
+          1,
+          0,
+          0
+        ],
+        "get_IsFamilyOrAssembly": [
+          1,
+          0,
+          0
+        ],
+        "get_IsFinal": [
+          1,
+          0,
+          0
+        ],
+        "get_IsGenericMethod": [
+          1,
+          0,
+          0
+        ],
+        "get_IsGenericMethodDefinition": [
+          1,
+          0,
+          0
+        ],
+        "get_IsHideBySig": [
+          1,
+          0,
+          0
+        ],
+        "get_IsPrivate": [
+          1,
+          0,
+          0
         ],
         "get_IsPublic": [
           1,
           0,
           0
         ],
+        "get_IsSpecialName": [
+          1,
+          0,
+          0
+        ],
         "get_IsStatic": [
+          1,
+          0,
+          0
+        ],
+        "get_IsVirtual": [
+          1,
+          0,
+          0
+        ],
+        "get_MethodHandle": [
           1,
           0,
           0
@@ -62970,6 +66870,26 @@
         0
       ],
       "members": {
+        "GetBaseDefinition": [
+          1,
+          0,
+          0
+        ],
+        "GetGenericMethodDefinition": [
+          1,
+          0,
+          0
+        ],
+        "MakeGenericMethod": [
+          1,
+          0,
+          0
+        ],
+        "get_ReturnParameter": [
+          1,
+          0,
+          0
+        ],
         "get_ReturnType": [
           1,
           0,
@@ -62981,6 +66901,134 @@
           0
         ],
         "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "System.Reflection.Module": {
+      "totals": [
+        45,
+        0,
+        0
+      ],
+      "members": {
+        "GetCustomAttributes": [
+          2,
+          0,
+          0
+        ],
+        "IsDefined": [
+          1,
+          0,
+          0
+        ],
+        "get_Assembly": [
+          1,
+          0,
+          0
+        ],
+        "get_Name": [
+          1,
+          0,
+          0
+        ],
+        "op_Equality": [
+          1,
+          0,
+          0
+        ],
+        "op_Inequality": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "System.Reflection.ParameterInfo": {
+      "totals": [
+        23,
+        0,
+        0
+      ],
+      "members": {
+        "GetCustomAttributes": [
+          2,
+          0,
+          0
+        ],
+        "IsDefined": [
+          1,
+          0,
+          0
+        ],
+        "get_Attributes": [
+          1,
+          0,
+          0
+        ],
+        "get_DefaultValue": [
+          1,
+          0,
+          0
+        ],
+        "get_HasDefaultValue": [
+          1,
+          0,
+          0
+        ],
+        "get_IsIn": [
+          1,
+          0,
+          0
+        ],
+        "get_IsLcid": [
+          1,
+          0,
+          0
+        ],
+        "get_IsOptional": [
+          1,
+          0,
+          0
+        ],
+        "get_IsOut": [
+          1,
+          0,
+          0
+        ],
+        "get_IsRetval": [
+          1,
+          0,
+          0
+        ],
+        "get_Member": [
+          1,
+          0,
+          0
+        ],
+        "get_MetadataToken": [
+          1,
+          0,
+          0
+        ],
+        "get_Name": [
+          1,
+          0,
+          0
+        ],
+        "get_ParameterType": [
+          1,
+          0,
+          0
+        ],
+        "get_Position": [
+          1,
+          0,
+          0
+        ],
+        "get_RawDefaultValue": [
           1,
           0,
           0
@@ -63001,6 +67049,11 @@
         ],
         "GetGetMethod": [
           2,
+          0,
+          0
+        ],
+        "GetIndexParameters": [
+          1,
           0,
           0
         ],
@@ -63337,6 +67390,55 @@
           1,
           1,
           1
+        ]
+      }
+    },
+    "System.Runtime.CompilerServices.ConditionalWeakTable`2": {
+      "totals": [
+        8,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Add": [
+          1,
+          0,
+          0
+        ],
+        "AddOrUpdate": [
+          1,
+          0,
+          0
+        ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "GetOrCreateValue": [
+          1,
+          0,
+          0
+        ],
+        "GetValue": [
+          1,
+          0,
+          0
+        ],
+        "Remove": [
+          1,
+          0,
+          0
+        ],
+        "TryGetValue": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -67349,6 +71451,115 @@
         ]
       }
     },
+    "System.TimeZoneInfo": {
+      "totals": [
+        40,
+        0,
+        0
+      ],
+      "members": {
+        "ClearCachedData": [
+          1,
+          0,
+          0
+        ],
+        "ConvertTime": [
+          3,
+          0,
+          0
+        ],
+        "ConvertTimeBySystemTimeZoneId": [
+          3,
+          0,
+          0
+        ],
+        "ConvertTimeFromUtc": [
+          1,
+          0,
+          0
+        ],
+        "ConvertTimeToUtc": [
+          2,
+          0,
+          0
+        ],
+        "CreateCustomTimeZone": [
+          3,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
+        "FindSystemTimeZoneById": [
+          1,
+          0,
+          0
+        ],
+        "GetAmbiguousTimeOffsets": [
+          2,
+          0,
+          0
+        ],
+        "GetUtcOffset": [
+          2,
+          0,
+          0
+        ],
+        "HasSameRules": [
+          1,
+          0,
+          0
+        ],
+        "IsAmbiguousTime": [
+          2,
+          0,
+          0
+        ],
+        "IsInvalidTime": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_DaylightName": [
+          1,
+          0,
+          0
+        ],
+        "get_DisplayName": [
+          1,
+          0,
+          0
+        ],
+        "get_Id": [
+          1,
+          0,
+          0
+        ],
+        "get_Local": [
+          1,
+          0,
+          0
+        ],
+        "get_StandardName": [
+          1,
+          0,
+          0
+        ],
+        "get_Utc": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "System.Tuple": {
       "totals": [
         8,
@@ -67742,10 +71953,25 @@
         37
       ],
       "members": {
+        "Equals": [
+          2,
+          0,
+          0
+        ],
         "GetArrayRank": [
           1,
           1,
           1
+        ],
+        "GetConstructor": [
+          3,
+          0,
+          0
+        ],
+        "GetConstructors": [
+          2,
+          0,
+          0
         ],
         "GetElementType": [
           1,
@@ -67771,6 +71997,16 @@
           1,
           1,
           1
+        ],
+        "GetEvent": [
+          2,
+          0,
+          0
+        ],
+        "GetEvents": [
+          2,
+          0,
+          0
         ],
         "GetField": [
           2,
@@ -67807,10 +72043,25 @@
           1,
           1
         ],
+        "GetMember": [
+          3,
+          0,
+          0
+        ],
+        "GetMembers": [
+          2,
+          0,
+          0
+        ],
         "GetMethod": [
           10,
           2,
           1
+        ],
+        "GetMethods": [
+          2,
+          0,
+          0
         ],
         "GetProperties": [
           2,
@@ -67847,6 +72098,11 @@
           1,
           1
         ],
+        "IsEquivalentTo": [
+          1,
+          0,
+          0
+        ],
         "IsInstanceOfType": [
           1,
           1,
@@ -67857,10 +72113,25 @@
           1,
           1
         ],
+        "MakeArrayType": [
+          2,
+          0,
+          0
+        ],
+        "MakeByRefType": [
+          1,
+          0,
+          0
+        ],
         "MakeGenericType": [
           1,
           1,
           1
+        ],
+        "MakePointerType": [
+          1,
+          0,
+          0
         ],
         "get_Assembly": [
           1,
@@ -67886,6 +72157,16 @@
           1,
           1,
           1
+        ],
+        "get_DeclaringMethod": [
+          1,
+          0,
+          0
+        ],
+        "get_DefaultBinder": [
+          1,
+          0,
+          0
         ],
         "get_FullName": [
           1,
@@ -68138,6 +72419,11 @@
           0
         ],
         "get_IsVisible": [
+          1,
+          0,
+          0
+        ],
+        "get_Module": [
           1,
           0,
           0
@@ -68741,6 +73027,11 @@
           1,
           1
         ],
+        "GetRenderTextureSupportedMSAASampleCount": [
+          1,
+          0,
+          0
+        ],
         "IsFormatSupported": [
           2,
           1,
@@ -68766,6 +73057,31 @@
           1,
           1
         ],
+        "SupportsVertexAttributeFormat": [
+          1,
+          0,
+          0
+        ],
+        "get_batteryLevel": [
+          1,
+          0,
+          0
+        ],
+        "get_batteryStatus": [
+          1,
+          0,
+          0
+        ],
+        "get_computeSubGroupSize": [
+          1,
+          0,
+          0
+        ],
+        "get_constantBufferOffsetAlignment": [
+          1,
+          0,
+          0
+        ],
         "get_copyTextureSupport": [
           1,
           1,
@@ -68786,6 +73102,21 @@
           0,
           0
         ],
+        "get_deviceUniqueIdentifier": [
+          1,
+          0,
+          0
+        ],
+        "get_foveatedRenderingCaps": [
+          1,
+          0,
+          0
+        ],
+        "get_graphicsDeviceID": [
+          1,
+          0,
+          0
+        ],
         "get_graphicsDeviceName": [
           1,
           0,
@@ -68794,6 +73125,16 @@
         "get_graphicsDeviceType": [
           1,
           1,
+          0
+        ],
+        "get_graphicsDeviceVendor": [
+          1,
+          0,
+          0
+        ],
+        "get_graphicsDeviceVendorID": [
+          1,
+          0,
           0
         ],
         "get_graphicsDeviceVersion": [
@@ -68821,7 +73162,62 @@
           1,
           0
         ],
+        "get_hasDynamicUniformArrayIndexingInFragmentShaders": [
+          1,
+          0,
+          0
+        ],
+        "get_hasHiddenSurfaceRemovalOnGPU": [
+          1,
+          0,
+          0
+        ],
+        "get_hasMipMaxLevel": [
+          1,
+          0,
+          0
+        ],
+        "get_hasTiledGPU": [
+          1,
+          0,
+          0
+        ],
+        "get_hdrDisplaySupportFlags": [
+          1,
+          0,
+          0
+        ],
+        "get_maxAnisotropyLevel": [
+          1,
+          0,
+          0
+        ],
         "get_maxComputeBufferInputsCompute": [
+          1,
+          0,
+          0
+        ],
+        "get_maxComputeBufferInputsDomain": [
+          1,
+          0,
+          0
+        ],
+        "get_maxComputeBufferInputsFragment": [
+          1,
+          0,
+          0
+        ],
+        "get_maxComputeBufferInputsGeometry": [
+          1,
+          0,
+          0
+        ],
+        "get_maxComputeBufferInputsHull": [
+          1,
+          0,
+          0
+        ],
+        "get_maxComputeBufferInputsVertex": [
           1,
           0,
           0
@@ -68846,7 +73242,17 @@
           0,
           0
         ],
+        "get_maxConstantBufferSize": [
+          1,
+          0,
+          0
+        ],
         "get_maxCubemapSize": [
+          1,
+          0,
+          0
+        ],
+        "get_maxGraphicsBufferSize": [
           1,
           0,
           0
@@ -68862,6 +73268,11 @@
           0
         ],
         "get_maxTextureSize": [
+          1,
+          0,
+          0
+        ],
+        "get_npotSupport": [
           1,
           0,
           0
@@ -68886,7 +73297,27 @@
           0,
           0
         ],
+        "get_processorManufacturer": [
+          1,
+          0,
+          0
+        ],
+        "get_processorModel": [
+          1,
+          0,
+          0
+        ],
         "get_processorType": [
+          1,
+          0,
+          0
+        ],
+        "get_renderingThreadingMode": [
+          1,
+          0,
+          0
+        ],
+        "get_supportedRandomWriteTargetCount": [
           1,
           0,
           0
@@ -68901,12 +73332,27 @@
           0,
           0
         ],
+        "get_supports32bitsIndexBuffer": [
+          1,
+          0,
+          0
+        ],
         "get_supports3DRenderTextures": [
           1,
           1,
           0
         ],
         "get_supports3DTextures": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsAccelerometer": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsAnisotropicFilter": [
           1,
           0,
           0
@@ -68921,6 +73367,11 @@
           1,
           1
         ],
+        "get_supportsAudio": [
+          1,
+          0,
+          0
+        ],
         "get_supportsCompressed3DTextures": [
           1,
           0,
@@ -68931,7 +73382,57 @@
           1,
           1
         ],
+        "get_supportsConservativeRaster": [
+          1,
+          0,
+          0
+        ],
         "get_supportsCubemapArrayTextures": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsDepthFetchInRenderPass": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsGeometryShaders": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsGpuRecorder": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsGraphicsFence": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsGyroscope": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsHardwareQuadTopology": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsIndirectArgumentsBuffer": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsIndirectDispatchRays": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsInlineRayTracing": [
           1,
           0,
           0
@@ -68941,12 +73442,82 @@
           0,
           0
         ],
+        "get_supportsLocationService": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsMachineLearning": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsMipStreaming": [
+          1,
+          0,
+          0
+        ],
         "get_supportsMotionVectors": [
           1,
           1,
           0
         ],
+        "get_supportsMultisampleAutoResolve": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsMultisampleResolveDepth": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsMultisampleResolveStencil": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsMultisampled2DArrayTextures": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsMultisampledBackBuffer": [
+          1,
+          0,
+          0
+        ],
         "get_supportsMultisampledTextures": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsMultiview": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsParallelPSOCreation": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsRawShadowDepthSampling": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsRayTracing": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsRayTracingShaders": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsRenderTargetArrayIndexFromVertexShader": [
           1,
           0,
           0
@@ -68961,12 +73532,47 @@
           0,
           0
         ],
+        "get_supportsSeparatedRenderTargetsBlend": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsSetConstantBuffer": [
+          1,
+          0,
+          0
+        ],
         "get_supportsShadows": [
           1,
           0,
           0
         ],
         "get_supportsSparseTextures": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsStoreAndResolveAction": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsTessellationShaders": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsTextureWrapMirrorOnce": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsVariableRateShading": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsVibration": [
           1,
           0,
           0
@@ -77473,6 +82079,299 @@
         ]
       }
     },
+    "UIElements.BaseTreeView": {
+      "totals": [
+        31,
+        0,
+        0
+      ],
+      "members": {
+        "AddItem": [
+          1,
+          0,
+          0
+        ],
+        "AddToSelectionById": [
+          1,
+          0,
+          0
+        ],
+        "CollapseAll": [
+          1,
+          0,
+          0
+        ],
+        "CollapseItem": [
+          1,
+          0,
+          0
+        ],
+        "ExpandAll": [
+          1,
+          0,
+          0
+        ],
+        "ExpandItem": [
+          1,
+          0,
+          0
+        ],
+        "ExpandRootItems": [
+          1,
+          0,
+          0
+        ],
+        "GetChildrenIdsForIndex": [
+          1,
+          0,
+          0
+        ],
+        "GetIdForIndex": [
+          1,
+          0,
+          0
+        ],
+        "GetItemDataForId": [
+          1,
+          0,
+          0
+        ],
+        "GetItemDataForIndex": [
+          1,
+          0,
+          0
+        ],
+        "GetParentIdForIndex": [
+          1,
+          0,
+          0
+        ],
+        "GetRootIds": [
+          1,
+          0,
+          0
+        ],
+        "GetSelectedItems": [
+          1,
+          0,
+          0
+        ],
+        "GetTreeCount": [
+          1,
+          0,
+          0
+        ],
+        "IsExpanded": [
+          1,
+          0,
+          0
+        ],
+        "RemoveFromSelectionById": [
+          1,
+          0,
+          0
+        ],
+        "SetRootItems": [
+          1,
+          0,
+          0
+        ],
+        "SetSelectionById": [
+          2,
+          0,
+          0
+        ],
+        "SetSelectionByIdWithoutNotify": [
+          1,
+          0,
+          0
+        ],
+        "TryRemoveItem": [
+          1,
+          0,
+          0
+        ],
+        "add_itemExpandedChanged": [
+          1,
+          0,
+          0
+        ],
+        "get_autoExpand": [
+          1,
+          0,
+          0
+        ],
+        "get_itemsSource": [
+          1,
+          0,
+          0
+        ],
+        "get_viewController": [
+          1,
+          0,
+          0
+        ],
+        "remove_itemExpandedChanged": [
+          1,
+          0,
+          0
+        ],
+        "set_autoExpand": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.BaseTreeViewController": {
+      "totals": [
+        28,
+        0,
+        0
+      ],
+      "members": {
+        "CanChangeExpandedState": [
+          1,
+          0,
+          0
+        ],
+        "CollapseAll": [
+          1,
+          0,
+          0
+        ],
+        "CollapseItem": [
+          1,
+          0,
+          0
+        ],
+        "CollapseItemByIndex": [
+          1,
+          0,
+          0
+        ],
+        "Exists": [
+          1,
+          0,
+          0
+        ],
+        "ExpandAll": [
+          1,
+          0,
+          0
+        ],
+        "ExpandItem": [
+          1,
+          0,
+          0
+        ],
+        "ExpandItemByIndex": [
+          1,
+          0,
+          0
+        ],
+        "GetAllItemIds": [
+          1,
+          0,
+          0
+        ],
+        "GetChildIndexForId": [
+          1,
+          0,
+          0
+        ],
+        "GetChildrenIds": [
+          1,
+          0,
+          0
+        ],
+        "GetChildrenIdsByIndex": [
+          1,
+          0,
+          0
+        ],
+        "GetIdForIndex": [
+          1,
+          0,
+          0
+        ],
+        "GetIndentationDepth": [
+          1,
+          0,
+          0
+        ],
+        "GetIndentationDepthByIndex": [
+          1,
+          0,
+          0
+        ],
+        "GetIndexForId": [
+          1,
+          0,
+          0
+        ],
+        "GetParentId": [
+          1,
+          0,
+          0
+        ],
+        "GetRootItemIds": [
+          1,
+          0,
+          0
+        ],
+        "GetTreeItemsCount": [
+          1,
+          0,
+          0
+        ],
+        "HasChildren": [
+          1,
+          0,
+          0
+        ],
+        "HasChildrenByIndex": [
+          1,
+          0,
+          0
+        ],
+        "IsExpanded": [
+          1,
+          0,
+          0
+        ],
+        "IsExpandedByIndex": [
+          1,
+          0,
+          0
+        ],
+        "Move": [
+          1,
+          0,
+          0
+        ],
+        "RebuildTree": [
+          1,
+          0,
+          0
+        ],
+        "TryRemoveItem": [
+          1,
+          0,
+          0
+        ],
+        "get_itemsSource": [
+          1,
+          0,
+          0
+        ],
+        "set_itemsSource": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "UIElements.BaseVerticalCollectionView": {
       "totals": [
         79,
@@ -78065,6 +82964,409 @@
           0
         ],
         "set_itemsSource": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.Column": {
+      "totals": [
+        50,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "add_propertyChanged": [
+          1,
+          0,
+          0
+        ],
+        "get_bindCell": [
+          1,
+          0,
+          0
+        ],
+        "get_bindHeader": [
+          1,
+          0,
+          0
+        ],
+        "get_bindingPath": [
+          1,
+          0,
+          0
+        ],
+        "get_cellTemplate": [
+          1,
+          0,
+          0
+        ],
+        "get_collection": [
+          1,
+          0,
+          0
+        ],
+        "get_comparison": [
+          1,
+          0,
+          0
+        ],
+        "get_destroyCell": [
+          1,
+          0,
+          0
+        ],
+        "get_destroyHeader": [
+          1,
+          0,
+          0
+        ],
+        "get_headerTemplate": [
+          1,
+          0,
+          0
+        ],
+        "get_icon": [
+          1,
+          0,
+          0
+        ],
+        "get_makeCell": [
+          1,
+          0,
+          0
+        ],
+        "get_makeHeader": [
+          1,
+          0,
+          0
+        ],
+        "get_maxWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_minWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_name": [
+          1,
+          0,
+          0
+        ],
+        "get_optional": [
+          1,
+          0,
+          0
+        ],
+        "get_resizable": [
+          1,
+          0,
+          0
+        ],
+        "get_sortable": [
+          1,
+          0,
+          0
+        ],
+        "get_stretchable": [
+          1,
+          0,
+          0
+        ],
+        "get_title": [
+          1,
+          0,
+          0
+        ],
+        "get_unbindCell": [
+          1,
+          0,
+          0
+        ],
+        "get_unbindHeader": [
+          1,
+          0,
+          0
+        ],
+        "get_visible": [
+          1,
+          0,
+          0
+        ],
+        "get_width": [
+          1,
+          0,
+          0
+        ],
+        "remove_propertyChanged": [
+          1,
+          0,
+          0
+        ],
+        "set_bindCell": [
+          1,
+          0,
+          0
+        ],
+        "set_bindHeader": [
+          1,
+          0,
+          0
+        ],
+        "set_bindingPath": [
+          1,
+          0,
+          0
+        ],
+        "set_cellTemplate": [
+          1,
+          0,
+          0
+        ],
+        "set_comparison": [
+          1,
+          0,
+          0
+        ],
+        "set_destroyCell": [
+          1,
+          0,
+          0
+        ],
+        "set_destroyHeader": [
+          1,
+          0,
+          0
+        ],
+        "set_headerTemplate": [
+          1,
+          0,
+          0
+        ],
+        "set_icon": [
+          1,
+          0,
+          0
+        ],
+        "set_makeCell": [
+          1,
+          0,
+          0
+        ],
+        "set_makeHeader": [
+          1,
+          0,
+          0
+        ],
+        "set_maxWidth": [
+          1,
+          0,
+          0
+        ],
+        "set_minWidth": [
+          1,
+          0,
+          0
+        ],
+        "set_name": [
+          1,
+          0,
+          0
+        ],
+        "set_optional": [
+          1,
+          0,
+          0
+        ],
+        "set_resizable": [
+          1,
+          0,
+          0
+        ],
+        "set_sortable": [
+          1,
+          0,
+          0
+        ],
+        "set_stretchable": [
+          1,
+          0,
+          0
+        ],
+        "set_title": [
+          1,
+          0,
+          0
+        ],
+        "set_unbindCell": [
+          1,
+          0,
+          0
+        ],
+        "set_unbindHeader": [
+          1,
+          0,
+          0
+        ],
+        "set_visible": [
+          1,
+          0,
+          0
+        ],
+        "set_width": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.Columns": {
+      "totals": [
+        29,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Add": [
+          1,
+          0,
+          0
+        ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "Contains": [
+          2,
+          0,
+          0
+        ],
+        "CopyTo": [
+          1,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "IndexOf": [
+          1,
+          0,
+          0
+        ],
+        "Insert": [
+          1,
+          0,
+          0
+        ],
+        "IsPrimary": [
+          1,
+          0,
+          0
+        ],
+        "Remove": [
+          1,
+          0,
+          0
+        ],
+        "RemoveAt": [
+          1,
+          0,
+          0
+        ],
+        "ReorderDisplay": [
+          1,
+          0,
+          0
+        ],
+        "add_propertyChanged": [
+          1,
+          0,
+          0
+        ],
+        "get_Count": [
+          1,
+          0,
+          0
+        ],
+        "get_IsReadOnly": [
+          1,
+          0,
+          0
+        ],
+        "get_Item": [
+          2,
+          0,
+          0
+        ],
+        "get_primaryColumnName": [
+          1,
+          0,
+          0
+        ],
+        "get_reorderable": [
+          1,
+          0,
+          0
+        ],
+        "get_resizable": [
+          1,
+          0,
+          0
+        ],
+        "get_resizePreview": [
+          1,
+          0,
+          0
+        ],
+        "get_stretchMode": [
+          1,
+          0,
+          0
+        ],
+        "remove_propertyChanged": [
+          1,
+          0,
+          0
+        ],
+        "set_primaryColumnName": [
+          1,
+          0,
+          0
+        ],
+        "set_reorderable": [
+          1,
+          0,
+          0
+        ],
+        "set_resizable": [
+          1,
+          0,
+          0
+        ],
+        "set_resizePreview": [
+          1,
+          0,
+          0
+        ],
+        "set_stretchMode": [
           1,
           0,
           0
@@ -82086,6 +87388,157 @@
         ]
       }
     },
+    "UIElements.MultiColumnListView": {
+      "totals": [
+        15,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "add_columnSortingChanged": [
+          1,
+          0,
+          0
+        ],
+        "get_columns": [
+          1,
+          0,
+          0
+        ],
+        "get_sortColumnDescriptions": [
+          1,
+          0,
+          0
+        ],
+        "get_sortedColumns": [
+          1,
+          0,
+          0
+        ],
+        "get_sortingMode": [
+          1,
+          0,
+          0
+        ],
+        "get_viewController": [
+          1,
+          0,
+          0
+        ],
+        "remove_columnSortingChanged": [
+          1,
+          0,
+          0
+        ],
+        "set_sortingMode": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.MultiColumnListViewController": {
+      "totals": [
+        6,
+        0,
+        0
+      ],
+      "members": {
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "GetIdForIndex": [
+          1,
+          0,
+          0
+        ],
+        "GetIndexForId": [
+          1,
+          0,
+          0
+        ],
+        "GetItemForIndex": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.MultiColumnTreeView": {
+      "totals": [
+        15,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "add_columnSortingChanged": [
+          1,
+          0,
+          0
+        ],
+        "get_columns": [
+          1,
+          0,
+          0
+        ],
+        "get_sortColumnDescriptions": [
+          1,
+          0,
+          0
+        ],
+        "get_sortedColumns": [
+          1,
+          0,
+          0
+        ],
+        "get_sortingMode": [
+          1,
+          0,
+          0
+        ],
+        "get_viewController": [
+          1,
+          0,
+          0
+        ],
+        "remove_columnSortingChanged": [
+          1,
+          0,
+          0
+        ],
+        "set_sortingMode": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.MultiColumnTreeViewController": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "Dispose": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "UIElements.NavigationCancelEvent": {
       "totals": [
         1,
@@ -83308,6 +88761,139 @@
           0
         ],
         "set_pageSize": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.SortColumnDescription": {
+      "totals": [
+        12,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          3,
+          0,
+          0
+        ],
+        "add_propertyChanged": [
+          1,
+          0,
+          0
+        ],
+        "get_column": [
+          1,
+          0,
+          0
+        ],
+        "get_columnIndex": [
+          1,
+          0,
+          0
+        ],
+        "get_columnName": [
+          1,
+          0,
+          0
+        ],
+        "get_direction": [
+          1,
+          0,
+          0
+        ],
+        "remove_propertyChanged": [
+          1,
+          0,
+          0
+        ],
+        "set_columnIndex": [
+          1,
+          0,
+          0
+        ],
+        "set_columnName": [
+          1,
+          0,
+          0
+        ],
+        "set_direction": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.SortColumnDescriptions": {
+      "totals": [
+        13,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Add": [
+          1,
+          0,
+          0
+        ],
+        "Clear": [
+          1,
+          0,
+          0
+        ],
+        "Contains": [
+          1,
+          0,
+          0
+        ],
+        "CopyTo": [
+          1,
+          0,
+          0
+        ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "IndexOf": [
+          1,
+          0,
+          0
+        ],
+        "Insert": [
+          1,
+          0,
+          0
+        ],
+        "Remove": [
+          1,
+          0,
+          0
+        ],
+        "RemoveAt": [
+          1,
+          0,
+          0
+        ],
+        "get_Count": [
+          1,
+          0,
+          0
+        ],
+        "get_IsReadOnly": [
+          1,
+          0,
+          0
+        ],
+        "get_Item": [
           1,
           0,
           0
@@ -84894,6 +90480,148 @@
         ]
       }
     },
+    "UIElements.TreeView": {
+      "totals": [
+        14,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          3,
+          0,
+          0
+        ],
+        "get_bindItem": [
+          1,
+          0,
+          0
+        ],
+        "get_destroyItem": [
+          1,
+          0,
+          0
+        ],
+        "get_itemTemplate": [
+          1,
+          0,
+          0
+        ],
+        "get_makeItem": [
+          1,
+          0,
+          0
+        ],
+        "get_unbindItem": [
+          1,
+          0,
+          0
+        ],
+        "get_viewController": [
+          1,
+          0,
+          0
+        ],
+        "set_bindItem": [
+          1,
+          0,
+          0
+        ],
+        "set_destroyItem": [
+          1,
+          0,
+          0
+        ],
+        "set_itemTemplate": [
+          1,
+          0,
+          0
+        ],
+        "set_makeItem": [
+          1,
+          0,
+          0
+        ],
+        "set_unbindItem": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.TreeViewExpansionChangedArgs": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        "get_id": [
+          1,
+          0,
+          0
+        ],
+        "get_isAppliedToAllChildren": [
+          1,
+          0,
+          0
+        ],
+        "get_isExpanded": [
+          1,
+          0,
+          0
+        ],
+        "set_id": [
+          1,
+          0,
+          0
+        ],
+        "set_isAppliedToAllChildren": [
+          1,
+          0,
+          0
+        ],
+        "set_isExpanded": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.TreeViewItemData`1": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "get_children": [
+          1,
+          0,
+          0
+        ],
+        "get_data": [
+          1,
+          0,
+          0
+        ],
+        "get_hasChildren": [
+          1,
+          0,
+          0
+        ],
+        "get_id": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "UIElements.UIDocument": {
       "totals": [
         19,
@@ -84980,6 +90708,11 @@
         0
       ],
       "members": {
+        "Active": [
+          1,
+          0,
+          0
+        ],
         "AtIndex": [
           1,
           0,
@@ -84990,7 +90723,42 @@
           0,
           0
         ],
+        "Checked": [
+          1,
+          0,
+          0
+        ],
+        "Children": [
+          2,
+          0,
+          0
+        ],
+        "Class": [
+          1,
+          0,
+          0
+        ],
+        "Descendents": [
+          2,
+          0,
+          0
+        ],
+        "Enabled": [
+          1,
+          0,
+          0
+        ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
         "First": [
+          1,
+          0,
+          0
+        ],
+        "Focused": [
           1,
           0,
           0
@@ -85000,13 +90768,83 @@
           0,
           0
         ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "Hovered": [
+          1,
+          0,
+          0
+        ],
         "Last": [
+          1,
+          0,
+          0
+        ],
+        "Name": [
+          1,
+          0,
+          0
+        ],
+        "NotActive": [
+          1,
+          0,
+          0
+        ],
+        "NotChecked": [
+          1,
+          0,
+          0
+        ],
+        "NotEnabled": [
+          1,
+          0,
+          0
+        ],
+        "NotFocused": [
+          1,
+          0,
+          0
+        ],
+        "NotHovered": [
+          1,
+          0,
+          0
+        ],
+        "NotSelected": [
+          1,
+          0,
+          0
+        ],
+        "NotVisible": [
+          1,
+          0,
+          0
+        ],
+        "OfType": [
+          2,
+          0,
+          0
+        ],
+        "Selected": [
           1,
           0,
           0
         ],
         "ToList": [
           2,
+          0,
+          0
+        ],
+        "Visible": [
+          1,
+          0,
+          0
+        ],
+        "Where": [
+          1,
           0,
           0
         ],
@@ -85048,6 +90886,11 @@
           0,
           0
         ],
+        "Equals": [
+          2,
+          0,
+          0
+        ],
         "First": [
           1,
           0,
@@ -85058,13 +90901,57 @@
           0,
           0
         ],
+        "GetEnumerator": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
         "Last": [
+          1,
+          0,
+          0
+        ],
+        "RebuildOn": [
           1,
           0,
           0
         ],
         "ToList": [
           2,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.UQueryState`1+Enumerator": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "MoveNext": [
+          1,
+          0,
+          0
+        ],
+        "Reset": [
+          1,
+          0,
+          0
+        ],
+        "get_Current": [
+          1,
           0,
           0
         ]

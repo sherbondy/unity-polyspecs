@@ -4,6 +4,7 @@
 function polyWorld3D(M,S,api) {
     const {v,q,sub,add,scale,rotate,inv,product,qnorm}=M;
     const execute=S.native.openPhysics3D();
+    const links=api.articulations;
     const reply=new Float32Array(64),axes=M.axes.slice(0,3);
     const modelIds=new Map(),faceIds=new Map(),pending=new Set(),dynamic=new Map();
     const available=[];
@@ -304,6 +305,7 @@ function polyWorld3D(M,S,api) {
     // constraints, registration order or the next simulation timestamp.
     function prune(){
         if(!started||simulating||prepared||unpublished)return;
+        links?.prune();
         for(const [c,item] of shapes)if(item.b.n.dead){
             send([13,item.id]);shapes.delete(c);byId.delete(item.id);
         }
@@ -316,17 +318,31 @@ function polyWorld3D(M,S,api) {
         for(const key of pending)if(releaseMesh(key))pending.delete(key);
     }
     function detach(item) {
-        api.wheels?.remove(item.id);send([14,item.id]);actors.delete(item.n);index.delete(item.id);
+        if(item.link){links.retire(item);return}
+        api.wheels?.remove(item.id);send([14,item.id]);forget(item);
+    }
+    function forget(item){
+        actors.delete(item.n);index.delete(item.id);
         for(const entry of shapes.values())if(entry.props?.[0]===item.id)entry.props=null;
     }
     // Reproduce component registration, independently of the hierarchy used
     // for scene traversal. PhysX partitions constraints by insertion order.
     // Only new actors need ordering. Existing handles keep their places.
+    function register(n){
+        const old=actors.get(n);
+        if(old)detach(old);
+        const item={id:++serial,n,body:n.body,link:true};
+        actors.set(n,item);index.set(item.id,item);
+        return item;
+    }
+    if(links)links.open({send,register,forget,owns:api.owns,assign:api.assign,samePose,
+        refresh:()=>{if(!simulating&&!prepared&&!unpublished)synchronize()}});
     const newBodies=[];
     function synchronize(){
         initialize();stamp++;
         S.readSpace(()=>{
             newBodies.length=0;
+            links?.synchronize(stamp);
             for(const n of S.physical)if(n.body&&!n.body.d2&&S.active(n)&&api.owns(n,false)){
                 if(actors.get(n)?.body===n.body)syncActor(n);
                 else newBodies.push(n);
@@ -343,6 +359,7 @@ function polyWorld3D(M,S,api) {
             send([13,item.id]);shapes.delete(c);byId.delete(item.id);
         }
         for(const a of actors.values())if(a.stamp!==stamp)detach(a);
+        links?.attach();
         if(api.wheels)api.wheels.synchronize(send,actors,idFor,api.owns,same);
         if(api.joints3D)api.joints3D.synchronize(send,actors);
         for(const key of pending)if(releaseMesh(key))pending.delete(key);
@@ -385,6 +402,7 @@ function polyWorld3D(M,S,api) {
     let publication=0;
     function receive(data,publish){
         publication++;
+        links?.receive(publish);
         // The native registry does not promise hierarchy order. A child's
         // local transform must be computed against the parent's new pose.
         for(let i=0,k=3;i<data[0];i++,k+=25)index.get(data[k]).offset=k;
@@ -392,7 +410,7 @@ function polyWorld3D(M,S,api) {
         function pull(a){
             if(a.received===publication)return;
             a.received=publication;
-            if(a.controller)return;
+            if(a.controller||a.link)return;
             const n=a.n,b=a.body,k=a.offset;
             for(let p=S.map[n.parent];p;p=S.map[p.parent])if(p.body&&!p.body.d2){
                 const parent=actors.get(p);
@@ -471,7 +489,8 @@ function polyWorld3D(M,S,api) {
     function run(dt){
         const data=[20,dt,...xyz(S.gravity),0];
         let count=0;
-        for(const actor of actors.values())if(actor.body){
+        links?.load(dt);
+        for(const actor of actors.values())if(actor.body&&!actor.link){
             count++;
             apply(data,actor,actor.body);
         }else if(actor.controller){
@@ -547,9 +566,9 @@ function polyWorld3D(M,S,api) {
         send([15,idFor(a),idFor(b),+value]);
     }
     function close() {
-        api.wheels?.close();
+        links?.close();api.wheels?.close();
         send([99]);pending.clear();dynamic.clear();available.length=0;nextMesh=1;modelIds.clear();faceIds.clear();actors.clear();index.clear();shapes.clear();byId.clear();pairs.clear();
         started=prepared=unpublished=false;
     }
-    return {delta:()=>lastDelta,penetration,closest,sweep,raycast,overlap,step,force,settings,ignore,mass,retire,prune,close};
+    return {links,delta:()=>lastDelta,penetration,closest,sweep,raycast,overlap,step,force,settings,ignore,mass,retire,prune,close};
 }

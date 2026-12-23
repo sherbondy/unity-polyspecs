@@ -25,7 +25,7 @@ if(!Array.isArray(exampleNames)||new Set(exampleNames).size!==exampleNames.lengt
 export const comparisonFiles=JSON.parse(readFileSync(new URL('./comparison-files.json',import.meta.url),'utf8'));
 const destinations=new Set(exampleNames.map(name=>'examples/'+name+'.cs.txt'));
 for(const [file,out] of comparisonFiles){
-    if(!/^(?:Validation\/(?:Runtime|PlayMode|Interop|Fixtures)\/(?:Clients\/)?|tests\/)[a-zA-Z0-9.-]+\.(?:txt|cs|patch|mjs|js)$/.test(file)||
+    if(!/^(?:Validation\/(?:Runtime|PlayMode|Interop|Fixtures)\/(?:Clients\/)?|Validation\/(?:Packages|Players\/[A-Z][A-Za-z0-9]+)\/Runtime\/|tests\/)[a-zA-Z0-9.-]+\.(?:txt|cs|patch|mjs|js)$/.test(file)||
        !/^(?:reports|examples)\/(?:clients\/)?[a-zA-Z0-9.-]+\.txt$/.test(out)||destinations.has(out))
         throw Error('Invalid comparison source '+file);
     destinations.add(out);

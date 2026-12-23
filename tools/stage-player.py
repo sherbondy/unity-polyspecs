@@ -1,0 +1,116 @@
+"""Create a clean Unity 6.7 player lab with the same inputs as the public comparisons."""
+import argparse
+from hashlib import sha256
+import json
+from pathlib import Path
+import runpy
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+SDK = 'com.polyspecs.bridge'
+UPSTREAM = {'Cutscene': 'cutscene', 'Routes': 'routes', 'Sentry': 'sentry', 'Strands': 'animation-jobs'}
+EXTRA = {
+    'Cutscene': {'timeline': '6.7.0', 'shadergraph': '17.7.0', 'render-pipelines.universal': '17.7.0'},
+    'Routes': {'ai.navigation': '2.0.17', 'shadergraph': '17.7.0'},
+    'Sentry': {'xr.legacyinputhelpers': '2.1.11'},
+    'Strands': {},
+}
+LOCAL = ('Scribe', 'Gauge', 'Menus', 'WindTunnel', 'Cadence', 'Hoist')
+
+
+def package(sdk):
+    bridge = ROOT / 'Playground/Packages' / SDK
+    if not sdk:
+        return bridge
+    # Resolve the exact archive listed by the SDK, even when previous releases
+    # share the same output directory. Never pick a version by lexical order.
+    version = json.loads((bridge / 'package.json').read_bytes())['version']
+    records = json.loads((sdk / 'packages.json').read_bytes())
+    if isinstance(records, dict):
+        records = records['packages']
+    item, = [row for row in records if row['name'] == SDK]
+    filename = SDK + '-' + version + '.tgz'
+    archive = sdk.resolve() / filename
+    if (item['version'] != version or item['file'] != filename or archive.is_symlink()
+            or not archive.is_file() or archive.stat().st_size != item['bytes']
+            or sha256(archive.read_bytes()).hexdigest() != item['sha256']):
+        raise ValueError('Check the SDK version, file size and digest against this checkout.')
+    return archive
+
+
+def manifest(name, sdk):
+    base = json.loads((ROOT / 'Playground/Packages/manifest.json').read_bytes())['dependencies']
+    deps = {k: v for k, v in base.items() if k.startswith('com.unity.modules.') or
+            k in ('com.unity.inputsystem', 'com.unity.pipeline', 'com.unity.ugui')}
+    deps[SDK] = 'file:' + str(package(sdk))
+    additional = EXTRA.get(name, {'nuget.newtonsoft-json': '3.2.2'})
+    deps.update({'com.unity.' + k: v for k, v in additional.items()})
+    return {'dependencies': deps}
+
+
+def inputs(name):
+    readers = ('Cadence', 'Chorus') if name == 'Cadence' else (name,)
+    clients = ('Ledger', 'Archive', 'Quill', 'Census') if name == 'Scribe' else readers
+    yield 'Fixtures', name + '.asmdef', 'Assets'
+    for trial in clients:
+        yield 'Runtime', trial + 'Trial.cs', 'Assets'
+    for reader in readers:
+        yield 'Runtime', reader + 'Capture.cs', 'Assets'
+        yield 'Editor', reader + 'Export.cs', 'AgentScripts'
+        yield 'Interop', reader + 'Trace.js', 'Inputs'
+    if name == 'Cadence':
+        yield 'Runtime', 'ChorusCue.cs', 'Assets'
+    if name == 'Scribe':
+        yield 'Fixtures', 'Scribe.rsp', 'Assets'
+    if name == 'Menus':
+        for suffix in ('tss', 'uxml'):
+            yield 'Runtime', name + '.' + suffix, 'Assets'
+
+
+def build(name, parent, source=None, sdk=None):
+    if name not in UPSTREAM and name not in LOCAL:
+        raise ValueError('Unknown test project.')
+    if (name in UPSTREAM) != (source is not None):
+        raise ValueError('Supply --source only for Cutscene, Routes, Sentry or Strands.')
+    config = manifest(name, sdk)
+    validation = ROOT / 'Validation'
+    if name in ('Routes', 'Cadence'):
+        validation = validation / 'Players' / name
+    stage = None
+    if source is not None:
+        stage = runpy.run_path(str(ROOT / 'tools' / ('stage-' + UPSTREAM[name] + '.py')))['stage']
+        source = source.resolve(strict=True)
+    parent = parent.absolute()
+    result = parent / name
+    if result.exists() or result.is_symlink() or parent.resolve() != parent:
+        raise FileExistsError('Use a new private lab. Choose another checkout to preserve an existing project.')
+    parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='.staging-', dir=parent) as scratch:
+        lab = Path(scratch) / '.work/Unity67' / name
+        if name in UPSTREAM and name != 'Strands':
+            stage(source, Path(scratch), validation, config)
+        else:
+            for folder in ('Assets', 'AgentScripts', 'Inputs', 'Packages', 'ProjectSettings'):
+                (lab / folder).mkdir(parents=True)
+            (lab / 'ProjectSettings/ProjectVersion.txt').write_text('m_EditorVersion: 6000.7.1f1\n')
+            (lab / 'Packages/manifest.json').write_text(json.dumps(config, indent=2) + '\n')
+            if stage:
+                stage(source, lab)
+            for folder, file, where in inputs(name):
+                dst = lab / where / ('csc.rsp' if file == 'Scribe.rsp' else file)
+                with dst.open('xb') as output:
+                    output.write((validation / folder / file).read_bytes())
+        # Publish a complete directory only after source checks and copies succeed.
+        if result.exists() or result.is_symlink():
+            raise FileExistsError(result)
+        lab.rename(result)
+    return result
+
+
+if __name__ == '__main__':
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('lab', choices=sorted([*UPSTREAM, *LOCAL]))
+    cli.add_argument('--source', type=Path, help='Local upstream checkout or installed UPM directory')
+    cli.add_argument('--sdk', type=Path, help='Extracted SDK directory containing packages.json and tarballs')
+    args = cli.parse_args()
+    print('Ready', build(args.lab, ROOT / '.work/Unity67', args.source, args.sdk))

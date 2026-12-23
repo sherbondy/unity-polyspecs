@@ -251,6 +251,7 @@ namespace PolySpecs.Editor
                 string controls=ObjectNames.NicifyVariableName(options.screenControls.ToString());
                 if(Section(ref inputs,"Screen and input",options.bluetoothGamepad?controls+" + gamepad":controls))
                 {
+                    options.deviceLanguage=EditorGUILayout.Toggle(new GUIContent("Device language","Standalone only. Snap treats language as user data. Only read when a script requests Application.systemLanguage."),options.deviceLanguage);
                     options.bluetoothGamepad=EditorGUILayout.Toggle(new GUIContent("Bluetooth gamepad","Standalone only. Requests Snap's experimental GameControllerModule for one connected pad and rumble."),options.bluetoothGamepad);
                     options.gameView=EditorGUILayout.Toggle(new GUIContent("Game view on screen","Use the game camera, including perspective or runtime cameras, on a spatial screen. An active PolyVolume keeps room placement."),options.gameView);
                     options.displayAspect=EditorGUILayout.FloatField(new GUIContent("Screen aspect","Width / height. 0 uses the camera or player defaults."),options.displayAspect);

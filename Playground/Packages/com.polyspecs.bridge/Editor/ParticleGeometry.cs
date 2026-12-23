@@ -62,10 +62,11 @@ namespace PolySpecs.Editor
                 return;
             }
             var shapes=new Mesh[count];
-            var weights=new float[count];
+            var weights=new float[4];
             renderer.GetMeshes(shapes);
             bool weighted=renderer.meshDistribution==ParticleSystemMeshDistribution.NonUniformRandom;
-            if(weighted)renderer.GetMeshWeightings(weights);
+            renderer.GetMeshWeightings(weights);
+            em["meshWeights"]=new JArray(weights);
             var list=new JArray();
             foreach(var mesh in shapes){
                 var model=assets.ParticleModel(mesh);
@@ -73,7 +74,7 @@ namespace PolySpecs.Editor
                     gaps.Add("use a single triangle submesh under 65,536 vertices and 131,073 triangles per source, showing billboards");
                     return;
                 }
-                if(weighted)model["weight"]=Mathf.Max(0,weights[list.Count]);
+                if(weighted)model["weight"]=list.Count<weights.Length?Mathf.Max(0,weights[list.Count]):1f;
                 list.Add(model);
             }
             data["particleModels"]=true;
@@ -104,12 +105,15 @@ namespace PolySpecs.Editor
             }
             if(!hit.enabled||live)return;
             bool world=hit.type==ParticleSystemCollisionType.World;
-            if(world&&hit.mode!=ParticleSystemCollisionMode.Collision3D){
-                gaps.Add("2D particle collisions");
-                return;
-            }
+            if(world&&hit.mode==ParticleSystemCollisionMode.Collision2D)data["queries2D"]=true;
             var contacts=new JObject{
                 {"enabled",true},{"world",world},{"radiusScale",hit.radiusScale},
+                {"mode",(int)hit.mode},
+                {"maxCollisionShapes",hit.maxCollisionShapes},
+                {"colliderForce",hit.colliderForce},
+                {"multiplyColliderForceByCollisionAngle",hit.multiplyColliderForceByCollisionAngle},
+                {"multiplyColliderForceByParticleSize",hit.multiplyColliderForceByParticleSize},
+                {"multiplyColliderForceByParticleSpeed",hit.multiplyColliderForceByParticleSpeed},
                 {"bounce",Range(hit.bounce)},{"dampen",Range(hit.dampen)},{"lifetimeLoss",Range(hit.lifetimeLoss)},
                 {"mask",hit.collidesWith.value},{"dynamic",hit.enableDynamicColliders},
                 {"minKillSpeed",hit.minKillSpeed},{"maxKillSpeed",hit.maxKillSpeed},
@@ -125,7 +129,7 @@ namespace PolySpecs.Editor
                 }
                 contacts["planes"]=ids;
             }
-            if(hit.colliderForce!=0)gaps.Add("force on the struck rigidbody");
+            if(world&&hit.quality!=ParticleSystemCollisionQuality.High)gaps.Add("world collisions use full geometry instead of the voxel cache");
             em["contacts"]=contacts;
             data["particleContacts"]=true;
             if(world)data["sweeps"]=true;

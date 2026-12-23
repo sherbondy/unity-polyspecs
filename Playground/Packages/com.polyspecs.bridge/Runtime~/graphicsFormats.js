@@ -101,6 +101,10 @@ function polyGraphicsFormats(M,S){
     }
     function system(name,args,sig){
         const [fmt,usage]=args;
+        if(name==='GetTiledRenderTargetStorageSize'){
+            if(![1,2,4,8].includes(usage))return 0;
+            return renderable(fmt)?graphic('GetBlockSize',fmt)*usage:0;
+        }
         if(name==='GetGraphicsFormat')return data.defaults[fmt]??0;
         if(name==='SupportsTextureFormat')return +supportedTexture(fmt,false);
         if(name==='SupportsRandomWriteOnRenderTextureFormat')

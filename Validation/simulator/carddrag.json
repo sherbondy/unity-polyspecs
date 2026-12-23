@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.carddrag",
-  "packageSha256": "28b654c4456e4e77e1c35ffbcf25863d08e8248fb54f6483331dbe663f701ba6",
-  "scriptSha256": "553774678e58e8ac9ce3702c91960cf8b4eee2365b3f2a5cfe7e2fe099a512d9",
-  "packageBytes": 1587720,
+  "packageSha256": "2a345a527c722c3f5a40864c15de6becd0cc685a40c47abca60fcf80e3e0425a",
+  "scriptSha256": "6e167d4e95d00b75f66f01eb177035fc1b2612fbd01255461e4dcd50ba02122d",
+  "packageBytes": 1610769,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -27,7 +27,7 @@
     "CardDrag | 8 checks, 785 measurements PASS"
   ],
   "usage": {
-    "id": "843cbdc6d0ea4b937b7c72ab09954cf4d301c3b64301ddfb8fe3c3cf7f03f146",
+    "id": "3e5b05b876bfca29e6a27bc0f6ac4e17f3e5cc06fe1a971e44d4d22eff496289",
     "slots": 142,
     "methods": 32,
     "bits": "/////8f///////P/+f////////f/Pw==",

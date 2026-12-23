@@ -7,7 +7,7 @@ function polyNavMesh(M,S){
     const dataType='AI.NavMeshData',filterType='AI.NavMeshQueryFilter',hitType='AI.NavMeshHit';
     const dataInstance='AI.NavMeshDataInstance',linkInstance='AI.NavMeshLinkInstance';
     const fail=s=>{throw S.exception('NavMesh: '+s)};
-    const handles=type=>type.startsWith('AI.')||type.startsWith('Unity.AI.Navigation.');
+    const handles=type=>type.startsWith('AI.')||type.startsWith('Unity.AI.Navigation.')||type.startsWith('Experimental.AI.');
     const costs=config.costs.slice(),names=config.names;
     const ai=type=>config.settings.find(a=>a.agentTypeID===type);
     const area=i=>Number.isInteger(i)&&i>=0&&i<32?i:fail('invalid area index');
@@ -24,7 +24,9 @@ function polyNavMesh(M,S){
     const agents=polyNavAgents(M,S,state);
     const builder=config.builder||config.collector?polyNavBuilder(M,S,{struct,area,info,dirty,refresh:refreshSurface}):null;
 
+    const queries=config.queries?polyNavQueries(M,S,{...state,struct,links}):null;
     function zero(type){
+        if(queries?.handles(type))return queries.zero(type);
         if(type==='AI.NavMeshBuildSource')return struct(type,{component:null,sourceObject:null,shape:0,size:v(),
             area:0,generateLinks:false,transform:S.values?.zero('Matrix4x4')||null});
         if(type==='AI.NavMeshBuildMarkup')return struct(type,{root:null,area:0,overrideArea:false,overrideIgnore:true,
@@ -59,7 +61,7 @@ function polyNavMesh(M,S){
         if(!data?.raw||!ai(type)||!N.finite(p)||!r)return token;
         if(table.size>=1024)fail('surface limit exceeded');
         token.entry={$type:'navRegistration',valid:true,owner,data,agentTypeID:type,settings:ai(type),position:copy(p),rotation:copy(r)};
-        table.add(token.entry);dirty();return token;
+        table.add(token.entry);dirty();agents.registered(type);return token;
     }
     function addLink(data,p=v(),r=q(),owner=null,on=true,normal=rotate(r,v(0,1,0))){
         const token=zero(linkInstance);
@@ -70,8 +72,29 @@ function polyNavMesh(M,S){
             area:area(data.area),width:Math.max(0,data.width),bidirectional:!!data.bidirectional,costModifier:data.costModifier};
         links.add(token.entry);dirty();return token;
     }
+    function generated(mesh,raw){
+        const entries=raw.generatedLinks||[];
+        if(links.size-(mesh.generated?.length||0)+entries.length>4096)
+            fail('generated and manual links exceed the active link limit');
+        for(const link of mesh.generated||[]){
+            links.delete(link);
+            link.active=link.valid=false;
+        }
+        const normal=rotate(mesh.rotation,v(0,1,0));
+        mesh.generated=entries.map(row=>{
+            const p=vec(row.start),d=vec(row.end);
+            if(!N.finite(p)||!N.finite(d))fail('invalid generated link');
+            const link={$type:'navLink',valid:true,owner:mesh.owner,active:true,occupants:new Set(),
+                agentTypeID:mesh.agentTypeID,startPoint:N.toWorld(mesh,p),endPoint:N.toWorld(mesh,d),
+                normal,area:area(row.area),width:0,bidirectional:!!row.both,costModifier:-1,
+                generated:true,linkType:row.both?2:1};
+            links.add(link);
+            return link;
+        });
+    }
     function remove(entry){
         if(!entry?.valid)return;
+        if(entry.generated?.length)generated(entry,{});
         entry.valid=false;entry.active=false;entry.owner=null;
         links.delete(entry);table.delete(entry);dirty();
     }
@@ -91,7 +114,9 @@ function polyNavMesh(M,S){
             if(count>131072)fail('active triangle budget exceeded');
             if(!m.root||m.clipped||obstacles.size||m.geometry!==raw){
                 const cut=obstacles.size?agents.carve(m):null;
-                N.build(m,raw,cut);m.geometry=raw;m.clipped=!!cut;
+                N.build(m,raw,cut);
+                if(m.geometry!==raw&&(raw.generatedLinks?.length||m.generated?.length))generated(m,raw);
+                m.geometry=raw;m.clipped=!!cut;
             }else for(const t of m.cells)t.arcs.length=0;
             meshes.push(m);
         }
@@ -101,7 +126,9 @@ function polyNavMesh(M,S){
     function locate(p,f,radius,only){query();return N.closestPoint(meshes,p,f,radius,only)}
     function project(p,f,radius){
         const hit=locate(p,f,radius);
-        return hit?N.value(hit):N.miss();
+        if(!hit)return N.miss();
+        const point=N.ground(hit);
+        return N.value({...hit,point,distance:Math.sqrt(N.sq(point,p))});
     }
     function wall(p,f){return N.wallDistance(locate(p,f),f)}
     function ray(a,b,f){return N.cast(locate(a,f),b,f,a)}
@@ -141,13 +168,12 @@ function polyNavMesh(M,S){
         activate(n,S.active(n));
         return c;
     }
+    const parts=value=>Array.isArray(value)?value:[value];
     function attach(n,raw){
-        if(raw.navModifier){
-            const m=raw.navModifier;
-            n.navModifier=Object.assign(attachPart(n,m.kind,m,'modifier'),m,{size:vec(m.size),center:vec(m.center)});
+        if(raw.navModifier)for(const m of parts(raw.navModifier)){
+            Object.assign(attachPart(n,m.kind,m,'modifier'),m,{size:vec(m.size),center:vec(m.center)});
         }
-        if(raw.navSurface){
-            const info=raw.navSurface;
+        if(raw.navSurface)for(const info of parts(raw.navSurface)){
             const s=attachPart(n,info.kind,info,'surface');
             Object.assign(s,info,{size:vec(info.size),center:vec(info.center),
                 navMeshData:info.navMeshData?asset(info.navMeshData.$navAsset):null});
@@ -171,7 +197,13 @@ function polyNavMesh(M,S){
         remove(entry);
         s.instance=addData(s.navMeshData,pose.p,pose.q,s,s.agentTypeID);
     }
-    const same=(a,b)=>Math.abs(a.x*b.x+a.y*b.y+a.z*b.z+a.w*b.w)>1-1e-10;
+    // Scene quaternions come from single-precision Transforms. Compare
+    // directions without treating their normalization as a surface move.
+    function same(a,b){
+        const d=a.x*b.x+a.y*b.y+a.z*b.z+a.w*b.w;
+        const norm=q=>q.x*q.x+q.y*q.y+q.z*q.z+q.w*q.w;
+        return d*d>(1-2e-10)*norm(a)*norm(b);
+    }
     function refreshLink(c,force){
         const w=S.world(c.$node),entry=c.instance?.entry;
         const point=(t,p)=>t?.$node&&!t.$node.dead?S.world(t.$node).p:add(w.p,rotate(w.q,p));
@@ -197,9 +229,9 @@ function polyNavMesh(M,S){
     }
     function prepare(group){
         for(const n of group)if(n.navParts)for(const c of n.navParts)
-            if(c.role!=='agent')enable(c,c.$enabled&&S.active(n));
-        for(const n of group)if(n.navParts)for(const c of n.navParts)
             if(c.role==='agent')enable(c,c.$enabled&&S.active(n));
+        for(const n of group)if(n.navParts)for(const c of n.navParts)
+            if(c.role!=='agent')enable(c,c.$enabled&&S.active(n));
     }
     function activate(n,on){
         for(const c of n.navParts)enable(c,c.$enabled&&on);
@@ -301,6 +333,7 @@ function polyNavMesh(M,S){
     }
     function call(type,name,x,args,self){
         const [a,b]=args,key=name.slice(4);
+        if(queries?.handles(type))return queries.call(type,name,x,args,self);
         if(type==='AI.NavMeshBuilder')return builder.call(name,args);
         if(type==='AI.NavMesh')return staticCall(name,args);
         if(type===pathType){
@@ -327,7 +360,13 @@ function polyNavMesh(M,S){
             if(name==='get_valid')return +!!x.entry?.valid;
             if(name==='Remove')return remove(x.entry);
             if(name==='get_owner')return x.entry?.owner??null;
-            if(name==='set_owner'){if(x.entry?.valid)x.entry.owner=a;return}
+            if(name==='set_owner'){
+                if(x.entry?.valid){
+                    x.entry.owner=a;
+                    if(type===dataInstance)for(const link of x.entry.generated||[])link.owner=a;
+                }
+                return;
+            }
         }
         if(name==='get_activeSurfaces')return [...surfaces];
         if(x?.role==='surface'||x?.role==='link'||x?.role==='modifier')return partCall(x,name,a);

@@ -22,6 +22,10 @@ namespace PolySpecs.Editor
         int? FeatureValue(MethodBase call)
         {
             if(!call.IsStatic)return null;
+            if(call.DeclaringType.Assembly==typeof(System.Diagnostics.Trace).Assembly&&
+                call.DeclaringType.FullName=="System.Diagnostics.DiagnosticsConfiguration"&&
+                call.Name=="get_SystemDiagnosticsSection")return 0;
+            if(call.DeclaringType==typeof(System.Diagnostics.Debugger)&&call.Name=="IsLogging")return 0;
             if(PlatformFlag(call) is bool flag)return flag?1:0;
             if(FixedPlatform==null||call.GetParameters().Length!=0)return null;
             if(call.DeclaringType==typeof(UnityEngine.Application)){
@@ -67,6 +71,29 @@ namespace PolySpecs.Editor
                 targets.Add(c.TryOffset);targets.Add(c.TryOffset+c.TryLength);
                 targets.Add(c.HandlerOffset);targets.Add(c.HandlerOffset+c.HandlerLength);
                 if(c.Flags==ExceptionHandlingClauseOptions.Filter)targets.Add(c.FilterOffset);
+            }
+            // A platform probe stored in a local remains constant until a
+            // second write, an escaping address or a control-flow boundary.
+            // Retain the assignment for other uses. Erase only the load and
+            // branch when replacing the known decision below.
+            var locals=new Dictionary<int,int>();
+            var escaped=new HashSet<int>(il.Where(ins=>ins.code=="ldloca").Select(Slot));
+            for(int i=0;i<il.Count;i++){
+                var ins=il[i];
+                if(targets.Contains(ins.offset))locals.Clear();
+                if(ins.code.StartsWith("stloc",StringComparison.Ordinal)){
+                    int index=Slot(ins);
+                    if(!escaped.Contains(index)&&!targets.Contains(ins.offset)&&probes.TryGetValue(i-1,out int value)){
+                        var element=body.LocalVariables[index].LocalType;
+                        if(element==typeof(int)||element==typeof(bool)||element.IsEnum||!element.IsValueType){
+                            locals[index]=value;
+                            continue;
+                        }
+                    }
+                    locals.Remove(index);
+                }else if(ins.code!="ldloca"&&ins.code.StartsWith("ldloc",StringComparison.Ordinal)&&
+                         locals.TryGetValue(Slot(ins),out int known))probes[i]=known;
+                if(ins.opcode.FlowControl is FlowControl.Branch or FlowControl.Return or FlowControl.Throw)locals.Clear();
             }
             static void Erase(Instruction p){p.code="nop";p.opcode=OpCodes.Nop;p.operand=null;}
             foreach(var probe in probes){

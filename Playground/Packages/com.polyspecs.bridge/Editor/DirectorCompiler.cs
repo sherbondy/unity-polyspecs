@@ -17,6 +17,19 @@ namespace PolySpecs.Editor
         // The Timeline package is optional. Read its public asset API in
         // the Editor and keep only track data and reachable callbacks.
         const string TimelinePrefix="UnityEngine.Timeline.";
+        // A Timeline clip can appear on more than one track. Preserve all
+        // requested variants, including both values when the settings differ.
+        readonly Dictionary<AnimationClip,SortedSet<int>> timelineFeet=new Dictionary<AnimationClip,SortedSet<int>>();
+        bool TimelineFeet(AnimationClip clip,bool enabled)
+        {
+            if(clip&&clip.humanMotion){
+                if(!timelineFeet.TryGetValue(clip,out var flags))
+                    timelineFeet.Add(clip,flags=new SortedSet<int>());
+                flags.Add(enabled?1:0);
+            }
+            return enabled;
+        }
+
         static Type TimelineBase(Type type,string name)
         {
             for(var t=type;t!=null;t=t.BaseType)
@@ -154,7 +167,9 @@ namespace PolySpecs.Editor
             }
             else if(label==TimelinePrefix+"AnimationPlayableAsset"){
                 scripts.RequireDirector(true);
-                fields["clip"]=Reference(TimelineValue(asset,"clip") as AnimationClip,path);
+                var source=TimelineValue(asset,"clip") as AnimationClip;
+                fields["applyFootIK"]=TimelineFeet(source,TimelineValue(asset,"applyFootIK",true) is true);
+                fields["clip"]=Reference(source,path);
                 return true;
             }
             else if(label==TimelinePrefix+"AudioPlayableAsset"){
@@ -222,7 +237,16 @@ namespace PolySpecs.Editor
                 fields["offsetMode"]=TimelineName(track,"trackOffset");
                 if(TimelineValue(track,"infiniteClip") is AnimationClip infinite&&infinite){
                     fields["infinite"]=PlayableClipReference(infinite);
-                    CaptureOffsets(fields,track,"infiniteClipOffset");
+                    // This property is internal to the Timeline package.
+                    // The serialized flag also covers older track versions.
+                    using var serialized=new UnityEditor.SerializedObject(track);
+                    bool enabled=serialized.FindProperty("m_InfiniteClipApplyFootIK")?.boolValue??true;
+                    fields["infiniteFootIK"]=TimelineFeet(infinite,enabled);
+                    // An infinite clip can share its track with animated
+                    // subtracks. Its offset belongs to this clip alone.
+                    var placement=new JObject();
+                    CaptureOffsets(placement,track,"infiniteClipOffset");
+                    if(placement.HasValues)fields["infiniteOffset"]=placement;
                 }
 
             }
@@ -276,9 +300,8 @@ namespace PolySpecs.Editor
                         if(span<=0)continue;
                         data["mix"+side+"Duration"]=span;
                         if(TimelineValue(item,"mix"+side+"Curve") is AnimationCurve curve){
-                            var samples=new JArray();
-                            for(int i=0;i<=128;i++)samples.Add(curve.Evaluate(i/128f));
-                            data["mix"+side]=samples;
+                            this.data["curves"]=true;
+                            data["mix"+side]=CurveData.Curve(curve);
                         }
                     }
                     clips.Add(data);

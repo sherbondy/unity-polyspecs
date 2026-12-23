@@ -110,6 +110,100 @@ public class Lever : MonoBehaviour
 
 Transform position curves take ownership of the vector. Keep the child’s X and Z at zero or author those axes too. A repeating clip can keep a queued clip waiting indefinitely. To interrupt immediately, call `Play` or select `QueueMode.PlayNow`. A queued state has its own time, weight and speed. Retrieve and adjust the state that the queue call returns.
 
+## Add an animation job
+
+Use a job when a character needs a procedural adjustment after a clip has supplied the pose. For example, apply a recoil offset to an animated weapon mount. Keep the pose in the animation stream until the graph writes it back.
+
+1. Start with a Generic rig and a looping clip. Include a local position curve for a child called **Mount**. Keep the Transform exposed on an optimized rig.
+2. Save this component as `Recoil.cs`. Add it to the Animator object, assign the clip and drag **Mount** into the field. Use the graph as the Animator’s only source for this test.
+3. Call `Kick` from a button, a pinch or your fire action. Watch the mount move back along its parent’s Z axis, then return to the animated pose. Disable and enable the object to check graph cleanup.
+
+```csharp
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+
+[RequireComponent(typeof(Animator))]
+public sealed class Recoil : MonoBehaviour
+{
+    public AnimationClip clip;
+    public Transform mount;
+    PlayableGraph graph;
+    AnimationScriptPlayable effect;
+
+    struct Offset : IAnimationJob
+    {
+        public TransformStreamHandle handle;
+        public float distance;
+
+        public void ProcessRootMotion(AnimationStream stream) { }
+
+        public void ProcessAnimation(AnimationStream stream)
+        {
+            var p = handle.GetLocalPosition(stream);
+            p.z -= distance;
+            handle.SetLocalPosition(stream, p);
+        }
+    }
+
+    void OnEnable()
+    {
+        var animator = GetComponent<Animator>();
+        if (!clip || !mount || !mount.IsChildOf(transform)) return;
+        var job = new Offset { handle = animator.BindStreamTransform(mount) };
+        graph = PlayableGraph.Create("Recoil");
+        var source = AnimationClipPlayable.Create(graph, clip);
+        effect = AnimationScriptPlayable.Create(graph, job, 1);
+        graph.Connect(source, 0, effect, 0);
+        effect.SetInputWeight(0, 1f);
+        var output = AnimationPlayableOutput.Create(graph, "Pose", animator);
+        output.SetSourcePlayable(effect);
+        graph.Play();
+    }
+
+    public void Kick()
+    {
+        if (!graph.IsValid()) return;
+        var job = effect.GetJobData<Offset>();
+        job.distance = 0.06f;
+        effect.SetJobData(job);
+    }
+
+    void Update()
+    {
+        if (!graph.IsValid()) return;
+        var job = effect.GetJobData<Offset>();
+        job.distance = Mathf.MoveTowards(job.distance, 0f, Time.deltaTime * 0.3f);
+        effect.SetJobData(job);
+    }
+
+    void OnDisable()
+    {
+        if (graph.IsValid()) graph.Destroy();
+    }
+}
+```
+
+[AnimationScriptPlayable](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Animations.AnimationScriptPlayable.html) stores a copy of the job. Write it back after changing a field. Create a concrete [IAnimationJob](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Animations.IAnimationJob.html) struct in a player assembly. For a separate source package, [include its assembly](Packages.md#choose-additional-source-packages). The compiler keeps both callbacks, including explicit interface implementations. Execution in a Lens is sequential.
+
+Keep scene handles for external targets and stream handles for the animated hierarchy. Input streams are read-only. Read them during the callback and write to the output stream. Never cache an AnimationStream between frames. Before calling `AsHuman()`, check `stream.isHumanStream` and verify the [Avatar](Humanoid.md).
+
+### Check the supplied pose
+
+The [Unity Animation C# Jobs examples](https://github.com/Unity-Technologies/animation-jobs-samples/tree/8345d25a8e4898b9d10415eda1cdb64faa5a9fdf) run with the original job scripts. The Full Body IK controller uses an empty selection in both players because `UnityEditor.Selection` is available only inside the Editor. The [test exporter](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Editor/StrandsExport.cs) adds a recorder to a scene copy. It builds a macOS player and a signed Lens from that same copy.
+
+| Example | What to watch |
+| --- | --- |
+| [Damping](../Validation/simulator/springchain.json) | Successive joints follow the moving root. Check the end of the chain. |
+| [SimpleMixer](../Validation/simulator/pairmix.json) and [WeightedMaskMixer](../Validation/simulator/maskmix.json) | Compare the same joint under two clips and per-joint weights. |
+| [TwoBoneIK](../Validation/simulator/armreach.json) | Inspect the elbow as well as the hand. |
+| [LookAt](../Validation/simulator/neckaim.json) | Compare the neck rotation as the target moves. |
+| [FullBodyIK](../Validation/simulator/effector.json) | Follow hands and feet as the Humanoid job applies its goals. |
+
+All 10,600 joint observations in the six replays were within 1 mm and 0.25° of the Unity player. The recorder samples frame 1 and every eighth frame through 192. This check measures skeleton motion. Compare skinned vertices, materials and frame times separately.
+
+For controller-driven graphs, the [Chorus comparison](../Validation/simulator/chorus.json) covers 300 readings across parameter defaults, clip and mixer inputs, controller state, output weights and animation events. For a cinematic sequence, [inspect a Timeline](Playables.md#inspect-a-timeline).
+
 ## Test an optimized character
 
 Use [Unity’s Warriors project](https://github.com/UnityTechnologies/InputSystem_Warriors/tree/b7945bd71c7d47cc1876dd1d046c811fa3a311a4) to check a character with a weapon, camera effects and an input prompt. The [project snapshot](../Validation/warriors.lock.json) tracks the scene, models, shaders, controls and scripts. The character uses **Optimize Game Objects**. You can leave that setting enabled.

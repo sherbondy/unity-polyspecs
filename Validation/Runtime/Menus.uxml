@@ -1,0 +1,19 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+  <ui:VisualElement name="Desk" style="flex-grow:1; background-color:rgb(16,27,40); color:rgb(235,240,242);">
+    <ui:Label text="SPRINT  /  HEAT 07" style="position:absolute; top:16px; left:24px; width:740px; height:24px; color:rgb(115,235,206); font-size:15px;" />
+    <ui:Label text="Race results" style="position:absolute; top:40px; left:24px; width:740px; height:46px; font-size:32px;" />
+    <ui:MultiColumnListView name="Ratings" sorting-mode="Default" show-border="true" fixed-item-height="34" show-alternating-row-backgrounds="ContentOnly" style="position:absolute; left:24px; top:103px; width:354px; height:260px;">
+      <ui:Columns primary-column-name="name">
+        <ui:Column name="name" title="Team" width="168" stretchable="true" sortable="false" />
+        <ui:Column name="duration" title="Time (s)" width="112" min-width="80" max-width="170" />
+      </ui:Columns>
+    </ui:MultiColumnListView>
+    <ui:MultiColumnTreeView name="Roster" fixed-item-height="34" show-border="true" style="position:absolute; left:400px; top:103px; width:376px; height:260px;">
+      <ui:Columns primary-column-name="crew">
+        <ui:Column name="crew" title="Race crews" width="206" stretchable="true" />
+        <ui:Column name="classification" title="Role" width="121" />
+      </ui:Columns>
+    </ui:MultiColumnTreeView>
+    <ui:Label name="Result" text="Loading entries" style="position:absolute; top:382px; left:24px; width:740px; height:45px; color:rgb(115,235,206); font-size:21px;" />
+  </ui:VisualElement>
+</ui:UXML>

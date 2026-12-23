@@ -38,6 +38,7 @@ function polyHumanMotion(M,S){
     }
     function attach(c,data){
         c.rootMotion=!!data.rootMotion;
+        c.feetPivotActive=data.feetPivotActive??1;
         if(data.legacy)return;
         // The motion accumulator is common to both avatar types. A
         // Generic actor never gets the human pose, feet or IK bindings.
@@ -58,19 +59,66 @@ function polyHumanMotion(M,S){
             if(h.nodes[i]&&parts.includes(h.rig.regions?.[i]))exclude(h.nodes[i].id);
         }
     }
+    // The exporter shares one clock across densely keyed joints. Expand
+    // a channel once per scene, including when several actors use the clip.
+    const decoded=new WeakMap();
+    const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    let digits;
+    function unpack(row,times){
+        const source=row[2];
+        if(typeof source!=='string')return source;
+        if(decoded.has(row))return decoded.get(row);
+        if(!digits){
+            digits=new Int16Array(128).fill(-1);
+            for(let i=0;i<64;i++)digits[alphabet.charCodeAt(i)]=i;
+        }
+        function invalid(){throw S.exception('Invalid humanoid keyframe channel')}
+        let at=0;
+        function read(){
+            let n=0;
+            for(let shift=0;shift<=30;shift+=5){
+                const d=digits[source.charCodeAt(at++)];
+                if(!(d>=0)||shift===30&&d>3)invalid();
+                n|=(d&31)<<shift;
+                if(d<32)return n>>>0;
+            }
+            invalid();
+        }
+        const count=read(),stride=row[1]?5:4;
+        if(!times||count<2||count>times.length||count*stride>source.length-at)invalid();
+        const result=new Float32Array(stride*count);
+        const step=[0,0,0,0,0],value=[0,0,0,0,0];
+        let index=0;
+        for(let i=0;i<result.length;i+=stride){
+            const gap=read();
+            index+=gap;
+            if((i===0)!==(gap===0)||index>=times.length)invalid();
+            result[i]=times[index];
+            for(let k=1;k<stride;k++){
+                const n=read();
+                step[k]=(step[k]+((n>>>1)^-(n&1)))|0;
+                value[k]=(value[k]+step[k])|0;
+                result[i+k]=value[k]/1e7;
+            }
+        }
+        if(at!==source.length||index!==times.length-1)invalid();
+        decoded.set(row,result);
+        return result;
+    }
     function bind(c,raw,groups){
         const h=c.human||c.$node?.animator?.human;
         const variants=h&&clips[raw.human]?.[h.index];
         if(!variants)return null;
         const fallback=+Object.keys(variants)[0];
         for(const mode of Object.keys(variants)){
-            for(const [index,rotation,values] of variants[mode].channels){
+            for(const row of variants[mode].channels){
+                const [index,rotation]=row;
                 const n=h.nodes[index];
                 if(!n)continue;
                 const key=rotation?'q':'p',id=n.id+'_'+key;
                 const prop=c.props[id]||(c.props[id]={id,n,key,rest:copy(n[key])});
                 const group=groups[id]||(groups[id]={prop,tracks:[]});
-                (group.human||(group.human=[]))[mode]=values;
+                (group.human||(group.human=[]))[mode]=unpack(row,variants[mode].clock);
             }
         }
         return {variants,fallback};
@@ -80,7 +128,37 @@ function polyHumanMotion(M,S){
         const values=channel.human[mode];
         return values?key(values,t,channel.prop.key==='q'):copy(channel.prop.rest);
     }
-    function step(clip,flags,from,to,loop){
+    // Measure a sole's step in its own previous frame. The joint pose and
+    // the relative step are separate quantities when a mixer changes weight.
+    function soleStep(tracks,first,last,delta){
+        return tracks.map(k=>{
+            const sample=t=>({p:key(k.p,t,false),q:key(k.q,t,true)});
+            const a=sample(first),b=sample(last),step=concat(inverse(a),concat(delta,b));
+            return {p:b.p,q:b.q,shift:step.p,turn:step.q};
+        });
+    }
+    function setPivot(delta,absolute=0){
+        const [left,right]=delta.soles;
+        const length=a=>Math.hypot(a.x,a.y,a.z);
+        const l=length(left.shift),r=length(right.shift);
+        // An absolute placement has no preferred support foot of its own.
+        const w=l+r>1e-7?l/(l+r):delta.pivotWeight??.5;
+        delta.pivotWeight=mix(w,.5,absolute);
+        delta.pivot=add(left.p,scale(sub(right.p,left.p),delta.pivotWeight));
+        return delta;
+    }
+    function mixSoles(a,b,t,lerp){
+        if(!a||!b)return a||b;
+        function turn(x,y){
+            const k=(x.x*y.x+x.y*y.y+x.z*y.z+x.w*y.w)<0?-t:t;
+            return qnorm(q(x.x*(1-t)+y.x*k,x.y*(1-t)+y.y*k,x.z*(1-t)+y.z*k,x.w*(1-t)+y.w*k));
+        }
+        return a.map((x,i)=>{
+            const y=b[i];
+            return {p:lerp(x.p,y.p),q:turn(x.q,y.q),shift:lerp(x.shift,y.shift),turn:turn(x.turn,y.turn)};
+        });
+    }
+    function step(clip,flags,from,to,loop,placement=false){
         let tracks=clip?.motionRoot;
         if(clip?.human){
             const {variants,fallback}=clip.human;
@@ -96,6 +174,10 @@ function polyHumanMotion(M,S){
         // cycle would move a turning walk along a straight line.
         if(i!==j)b=concat(cycles(concat(at(1),inverse(at(0))),j-i),b);
         const delta=concat(inverse(a),b);
+        if(placement){
+            const end=i?concat(cycles(concat(at(1),inverse(at(0))),i),b):b;
+            delta.placement=concat(inverse(at(0)),end);
+        }
         delta.gravity=tracks.gravity??0;
         if(tracks.feet)delta.feet=feet.read(tracks.feet,t,sampled.q);
         if(tracks.goals)delta.goals=tracks.goals.map(g=>({axes:g.axes&&M.vec(g.axes),
@@ -108,15 +190,19 @@ function polyHumanMotion(M,S){
         if(tracks.bodyP){
             delta.bodyP=key(tracks.bodyP,t,false);delta.bodyQ=key(tracks.bodyQ,t,true);
         }
+        if(tracks.soles){
+            delta.soles=soleStep(tracks.soles,clamp(from-i),t,delta);
+            setPivot(delta);
+        }
         return delta;
     }
-    function blend(a,b,t){
+    function blend(a,b,t,absolute=0){
         if(!a&&!b)return null;
-        if(t>=1)return b;
+        if(t>=1)return absolute&&b?.soles?setPivot({...b},absolute):b;
         if(t<=0)return a;
         const left=a||identity(),right=b||identity();
         const mixV=(x,y)=>add(x,scale(sub(y,x),t));
-        return {p:mixV(left.p,right.p),q:slerp(left.q,right.q,t),gravity:mix(left.gravity||0,right.gravity||0,t),
+        const result={p:mixV(left.p,right.p),q:slerp(left.q,right.q,t),gravity:mix(left.gravity||0,right.gravity||0,t),
             feet:feet?.blend(a?.feet,b?.feet,t),
             goals:a?.goals&&b?.goals?a.goals.map((x,i)=>{
                 const y=b.goals[i];
@@ -127,6 +213,11 @@ function polyHumanMotion(M,S){
             pivotWeight:a&&b?mix(a.pivotWeight||0,b.pivotWeight||0,t):(a||b).pivotWeight,
             bodyP:a?.bodyP&&b?.bodyP?mixV(a.bodyP,b.bodyP):a?.bodyP||b?.bodyP,
             bodyQ:a?.bodyQ&&b?.bodyQ?slerp(a.bodyQ,b.bodyQ,t):a?.bodyQ||b?.bodyQ};
+        if(a?.soles||b?.soles){
+            result.soles=mixSoles(a?.soles,b?.soles,t,mixV);
+            setPivot(result,absolute);
+        }
+        return result;
     }
     function layer(c,l,a,b,fraction){
         if(l.excluded[c.$node.id]||!l.weight)return;
@@ -147,27 +238,46 @@ function polyHumanMotion(M,S){
         S.turn(n,qnorm(product(w.q,c.deltaRotation)));
         c.applied=true;
     }
+    function support(c,delta,previous,weight){
+        const contact=weight*(c.feetPivotActive??1);
+        if(!delta?.soles||!previous?.pivot||!(contact>0))return delta;
+        // Recover the start of this step in each foot's previous axes.
+        // Differencing two already blended poses would add an extra stride
+        // whenever the weight changes, including the first frame off a track.
+        const {p,q}=delta;
+        const [l,h]=delta.soles.map(s=>sub(s.p,rotate(product(s.q,inv(s.turn)),s.shift)));
+        const start=add(l,scale(sub(h,l),previous.pivotWeight));
+        const anchored=sub(previous.pivot,rotate(q,start));
+        const correction=rotate(q,sub(anchored,p));
+        // Elevation follows the authored climb or controller gravity.
+        correction.y=0;
+        return {...delta,p:add(p,scale(correction,contact))};
+    }
     function commit(c,dt,culled=false){
         const h=c.motion,n=c.$node;
-        const delta=h.pending;
+        let delta=h.pending;
+        if(dt&&c.human&&delta?.soles){
+            const weight=delta.placed?delta.support:(h.previous?.placed?1:0);
+            if(weight)delta=support(c,delta,h.previous,weight);
+        }
         h.pending=null;h.previous=delta;
         c.gravityWeight=delta?.gravity||0;c.animationDelta=dt;
         const callback=n.scripts.some(s=>s.$running&&!s.$dead&&!s.$retiring&&
             Number.isInteger(S.doc.types?.[s.$type]?.OnAnimatorMove));
         c.trackRoot=callback||c.rootMotion;
         c.deltaPosition=v();c.deltaRotation=q();c.velocity=v();c.angularVelocity=v();c.applied=false;
-        if(delta&&(callback||c.rootMotion)&&dt!==0){
+        if(delta&&(callback||c.rootMotion)&&(dt!==0||delta.placed)){
             const world=S.world(n);
             c.deltaPosition=rotate(world.q,mul(world.s,delta.p));
             let r=qnorm(delta.q);
             if(r.w<0)r=q(-r.x,-r.y,-r.z,-r.w);
             c.deltaRotation=r;
-            c.velocity=scale(c.deltaPosition,1/dt);
+            if(dt!==0)c.velocity=scale(c.deltaPosition,1/dt);
             const length=Math.hypot(r.x,r.y,r.z);
-            if(length>1e-9)c.angularVelocity=scale(v(r.x,r.y,r.z),2*Math.atan2(length,r.w)/(length*dt));
+            if(length>1e-9&&dt!==0)c.angularVelocity=scale(v(r.x,r.y,r.z),2*Math.atan2(length,r.w)/(length*dt));
         }
         if(callback)S.hook(n,'OnAnimatorMove');
-        else if(delta&&c.rootMotion&&dt!==0)apply(c);
+        else if(delta&&c.rootMotion&&(dt!==0||delta.placed))apply(c);
         if(c.listeners)S.animation.listeners.flush(c,'OnStateMove');
         if(c.human&&!culled)solve(c);
     }
@@ -202,6 +312,8 @@ function polyHumanMotion(M,S){
                 const bone=node?.socket||node;
                 return bone&&!bone.dead?S.component(bone,'Transform'):null;
             }
+            case 'get_feetPivotActive':return c.feetPivotActive;
+            case 'set_feetPivotActive':c.feetPivotActive=clamp(args[0]);return;
             case 'get_pivotWeight':return h?.previous?.pivotWeight||0;
             case 'get_pivotPosition':{
                 if(!h||!c.trackRoot)return v();
@@ -219,5 +331,5 @@ function polyHumanMotion(M,S){
                 throw Error('Animator.'+name);
         }
     }
-    return {attach,prepare,bind,pose,step,blend,layer,commit,solve,call,mask};
+    return {attach,prepare,bind,pose,key,step,blend,layer,commit,solve,call,mask};
 }

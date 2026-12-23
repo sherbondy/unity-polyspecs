@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+
+// All outputs live under TemporaryDirectory. No Unity install, package downloads
+// or upstream games are needed to exercise the preparation and refusal paths.
+function run(body) {
+    execFileSync('python3',['-B','-c',`
+import json, runpy, hashlib
+from pathlib import Path
+from tempfile import TemporaryDirectory
+tools = runpy.run_path('tools/stage-player.py')
+build = tools['build']
+def rejects(error, *args):
+    try:
+        build(*args)
+    except error:
+        return
+    raise AssertionError('staging unexpectedly succeeded')
+with TemporaryDirectory() as temp:
+    parent = Path(temp).resolve()
+${body.trimEnd().split('\n').map(line=>'    '+line).join('\n')}`],{stdio:'pipe'});
+}
+
+test('Every self-contained player has the same client, observer and batch scripts as its receipt',()=>{
+    run(`
+catalog = json.loads(Path('Validation/players67.json').read_bytes())
+for name in tools['LOCAL']:
+    dest = build(name, parent)
+    deps = json.loads((dest/'Packages/manifest.json').read_bytes())['dependencies']
+    assert deps['com.unity.pipeline'] == '1.1.0'
+    assert deps[tools['SDK']] == 'file:' + str(Path('Playground/Packages/com.polyspecs.bridge').resolve())
+    check = Path('Validation/Players/Cadence') if name == 'Cadence' else Path('Validation')
+    groups = [r for r in catalog['groups'] if r['lab']==name]
+    assert groups
+    for g in groups:
+        reader = 'WindTunnel' if g['reader']=='Wind' else g['reader']
+        for (folder, source, file) in [
+            ('AgentScripts','Editor',reader+'Export.cs'),
+            ('Inputs','Interop',reader+'Trace.js'),
+            ('Assets','Runtime',reader+'Capture.cs')]:
+            assert (dest/folder/file).read_bytes() == (check/source/file).read_bytes()
+        for case in g['clients'].values():
+            assert (dest/'Assets'/(case+'Trial.cs')).read_bytes() == (check/'Runtime'/(case+'Trial.cs')).read_bytes()
+assert (parent/'Scribe/Assets/csc.rsp').read_bytes() == Path('Validation/Fixtures/Scribe.rsp').read_bytes()
+assert (parent/'Menus/Assets/Menus.uxml').read_bytes() == Path('Validation/Runtime/Menus.uxml').read_bytes()
+`);
+});
+
+test('Lab staging preserves existing projects and refuses missing or modified upstream inputs',()=>{
+    run(`
+dest = parent/'Scribe'
+dest.mkdir()
+(dest/'user').write_text('keep')
+rejects(FileExistsError,'Scribe',parent)
+assert (dest/'user').read_text() == 'keep'
+(parent/'Menus').symlink_to(dest, target_is_directory=True)
+rejects(FileExistsError,'Menus',parent)
+rejects(ValueError,'../Other',parent)
+rejects(ValueError,'Routes',parent)
+wrong = parent/'UPM'
+wrong.mkdir()
+(wrong/'package.json').write_text('{"name":"com.unity.timeline","version":"6.7.0"}')
+(wrong/'Samples~/GameplaySequenceDemo').mkdir(parents=True)
+rejects(ValueError,'Cutscene',parent,wrong)
+assert not (parent/'Cutscene').exists() and not list(parent.glob('.staging-*'))
+`);
+});
+
+test('Packaged tests resolve only the recorded archive for this checkout',()=>{
+    run(`
+sdk = parent/'SDK'
+sdk.mkdir()
+name = tools['SDK']
+version = json.loads(Path('Playground/Packages',name,'package.json').read_bytes())['version']
+archive = sdk/(name+'-'+version+'.tgz')
+archive.write_bytes(b'test bytes')
+record = dict(name=name,version=version,file=archive.name,bytes=10,sha256=hashlib.sha256(archive.read_bytes()).hexdigest())
+(sdk/'packages.json').write_text(json.dumps([record]))
+(sdk/'unused.tgz').write_text('other')
+lab = build('Gauge',parent,None,sdk)
+assert json.loads((lab/'Packages/manifest.json').read_bytes())['dependencies'][name] == 'file:'+str(archive)
+archive.write_bytes(b'bad digest')
+rejects(ValueError,'Hoist',parent,None,sdk)
+assert not (parent/'Hoist').exists()
+`);
+});

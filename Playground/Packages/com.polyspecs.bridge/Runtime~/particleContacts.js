@@ -16,8 +16,19 @@ function polyParticleContacts(M,S,value){
         if(!c?.enabled||!f.items.length)return null;
         let colliders,index;
         if(c.world){
-            index=S.physics.indexed(c.mask,S.physics.domain(f.n,false));
-            colliders=index.list;
+            const two=c.mode===1;
+            const domain=S.physics.domain(f.n,two);
+            if(two)colliders=S.physics.all(true,c.mask,domain);
+            else {index=S.physics.indexed(c.mask,domain);colliders=index.list}
+            const budget=c.maxCollisionShapes??256;
+            if(two||colliders.length>budget){
+                const permitted=colliders.filter(b=>((c.mask??-1)&(1<<b.n.layer))&&!b.source.trigger&&(c.dynamic||!b.owner));
+                if(!two&&permitted.length>budget){
+                    const terrain=permitted.filter(b=>b.n.terrain);
+                    colliders=terrain.concat(permitted.filter(b=>!b.n.terrain)).slice(0,budget);
+                    index=null;
+                }else colliders=permitted.slice(0,budget);
+            }
         }else{
             colliders=[];
             for(const id of c.planes||[]){
@@ -34,18 +45,37 @@ function polyParticleContacts(M,S,value){
     function first(space,start,direction,distance,radius){
         const {c,colliders}=space;
         let best=null;
+        if(c.world&&c.mode===1)return S.queries2D.particleCast(colliders,start,radius,direction,distance);
         const sweep=c.world?S.physics.sweeps:null;
-        const ball=sweep?sweep.capsule(start,start,radius):null;
+        // The player sweeps a smaller sphere and advances its leading
+        // point by the omitted radius along the velocity. A normal hit
+        // still touches at full radius. Oblique travel reaches farther.
+        const inset=sweep?radius*.151:0;
+        const ball=sweep?sweep.capsule(start,start,radius-inset):null;
         // A read phase can expose a shared index for all layers. Test
         // masks here as well, after the conservative swept-sphere query.
-        const candidates=sweep?S.physics.subset(space.index,start,direction,distance,ball.h):colliders;
+        const candidates=sweep&&space.index?S.physics.subset(space.index,start,direction,distance+inset,ball.h):colliders;
         for(const b of candidates){
             if(sweep){
                 if(!((c.mask??-1)&(1<<b.n.layer))||b.source.trigger||(!c.dynamic&&b.owner))continue;
-                const hit=sweep.single(ball,b,direction,distance);
-                if(!hit||hit.distance>distance||dot(hit.normal,direction)>=-1e-7)continue;
-                distance=hit.distance;
-                best={n:b.n,collider:b.source.component,normal:hit.normal,distance,push:0};
+                let hit=sweep.single(ball,b,direction,distance+inset);
+                if(!hit)continue;
+                let ahead=inset;
+                const overlap=!!hit.initial;
+                if(hit.initial){
+                    // Recover an earlier impact for a particle emitted
+                    // slightly inside a collider. Never invert an exit.
+                    if(dot(hit.normal,direction)>=-1e-7)continue;
+                    const rewind=2*radius;
+                    const from=sub(start,scale(direction,rewind));
+                    const previous=sweep.single(sweep.capsule(from,from,radius-inset),b,direction,rewind+inset);
+                    if(!previous||previous.initial)continue;
+                    hit=previous;ahead+=rewind;
+                }
+                const travel=hit.distance-ahead;
+                if(travel>distance+1e-7||dot(hit.normal,direction)>=-1e-7)continue;
+                distance=travel;
+                best={n:b.n,owner:b.owner,collider:b.source.component,normal:hit.normal,distance,push:0,overlap};
             }else{
                 const closing=-dot(b.up,direction);
                 if(closing<1e-7)continue;
@@ -57,12 +87,32 @@ function polyParticleContacts(M,S,value){
         }
         return best;
     }
-    function remember(f,hit,center,v0,radius){
+    function push(c,hit,center,speed,dim,s){
+        if(!c.colliderForce||!hit.owner?.body)return;
+        let strength=c.colliderForce;
+        const incidence=-dot(hit.normal,unit(speed));
+        if(c.multiplyColliderForceByCollisionAngle)strength*=clamp(incidence);
+        if(c.multiplyColliderForceByParticleSize)strength*=Math.abs(dim.x*s.x);
+        if(c.multiplyColliderForceByParticleSpeed)strength*=len(speed);
+        if(!strength)return;
+        const type=c.mode===1?'Rigidbody2D':'Rigidbody';
+        const target=S.component(hit.owner,type);
+        if(!target)return;
+        let impulse=scale(hit.normal,-strength);
+        if(c.mode===1){
+            impulse=M.v2(impulse.x,impulse.y);
+            center=M.v2(center.x,center.y);
+        }
+        S.call(type,'AddForceAtPosition',target,[impulse,center,1]);
+    }
+    function remember(f,hit,center,v0){
         const table=f.events||(f.events=new Map());
         let rows=table.get(hit.n);
         if(!rows){rows=[];table.set(hit.n,rows)}
         rows.push({$type:'ParticleCollisionEvent',$struct:true,colliderComponent:hit.collider,
-            normal:copy(hit.normal),intersection:sub(center,scale(hit.normal,radius)),velocity:copy(v0)});
+            // A penetration query reports the incident surface toward
+            // the emitter. The impulse always uses the separating normal.
+            normal:hit.overlap?scale(hit.normal,-1):copy(hit.normal),intersection:copy(center),velocity:copy(v0)});
         f.pending=true;
     }
     function flush(f){
@@ -105,10 +155,12 @@ function polyParticleContacts(M,S,value){
             const hit=first(space,pos,d,dt*length,radius);
             if(!hit)break;
             pos=add(add(pos,scale(d,hit.distance)),scale(hit.normal,hit.push));
-            if(c.messages)remember(f,hit,pos,speed,radius);
+            if(c.messages)remember(f,hit,pos,speed);
+            if(c.colliderForce)push(c,hit,sub(pos,scale(hit.normal,radius)),speed,dim,s);
             dt=Math.max(0,dt-hit.distance/length);
             if(f.links?.enabled)S.particles.links.signal(f,p,1,pos,dt);
-            const amount=(1+Math.max(0,value(c.bounce,t,p.k)))*dot(hit.normal,speed);
+            const spring=Math.max(0,value(c.bounce,t,p.k));
+            const amount=(1+spring)*dot(hit.normal,speed);
             const damp=1-clamp(value(c.dampen,t,p.k));
             speed=scale(sub(speed,scale(hit.normal,amount)),damp);
             const exit=len(speed);
@@ -118,7 +170,11 @@ function polyParticleContacts(M,S,value){
                 p.age+=p.life*loss;
                 if(p.age>=p.life)return false;
             }
-            pos=add(pos,scale(hit.normal,.000002));
+            if(c.world){
+                // Reflect the untravelled displacement relative to the
+                // corrected time-of-impact center, including initial overlap.
+                if(hit.push)pos=add(pos,scale(hit.normal,hit.push*spring*damp));
+            }else pos=add(pos,scale(hit.normal,.000002));
         }
         if(previous===speed){p.p=add(p.p,scale(p.total,dt));return true}
         if(bounce<3)pos=add(pos,scale(speed,dt));

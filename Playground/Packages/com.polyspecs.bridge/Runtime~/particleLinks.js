@@ -38,21 +38,21 @@ function polyParticleLinks(M,S,{value,rand,times,sizeAt,colorAt,emit,fire}){
     const linked=f=>!!f.owners?.size;
     function origin(f,p){
         if(f.cfg.world)return p.p;
-        const w=S.world(f.n);
+        const w=S.particles.space(f);
         return add(w.p,rotate(w.q,mul(p.p,w.s)));
     }
     function source(f,p,row,position){
         const t=p.life>0?clamp(p.age/p.life):0;
         let velocity=p.total||p.velocity;
-        if(!f.cfg.world)velocity=rotate(S.world(f.n).q,velocity);
+        if(!f.cfg.world)velocity=rotate(S.particles.space(f).q,velocity);
         return {position:position||origin(f,p),velocity,flags:row.flags,
             color:row.flags&1?colorAt(f.cfg,p,t):null,
             size:row.flags&2?sizeAt(f.cfg,p,t):null,
             spin:p.spin,spinX:p.spinX,spinY:p.spinY,life:p.life};
     }
-    function locate(c,item,w,data){
+    function locate(c,item,w,data,offset=null){
         if(c.world)item.p=add(data.position,sub(item.p,w.p));
-        else item.p=add(item.p,div(rotate(inv(w.q),sub(data.position,w.p)),w.s));
+        else item.p=add(offset?sub(item.p,offset):item.p,div(rotate(inv(w.q),sub(data.position,w.p)),w.s));
         if(data.color)item.base=times(item.base,data.color);
         if(data.size){
             item.width*=data.size.x;item.height*=data.size.y;

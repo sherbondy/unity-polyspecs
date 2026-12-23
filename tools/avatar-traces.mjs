@@ -5,6 +5,7 @@ import {join,resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {humanoidRig} from './humanoid-replay.mjs';
 import {requireComparison} from './simulator-receipt.mjs';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 // The archived 6.2 runs used the pre-Flight selection list.
@@ -68,8 +69,7 @@ export function compareAvatar(a,b){
     return {stats,pivotWeight,reachDelta};
 }
 export function captureAvatar(lines,proof,parent){
-    const name=proof.label.slice(7);
-    assert.match(name,/^(dummy|pilot|teddy)$/);
+    const name=humanoidRig(proof,'avatar');
     const directory=dirname(parent),id='avatar'+name;
     assert.equal(resolve(readFileSync(join(directory,'latest-pkg'+id+'.txt'),'utf8').trim()),parent);
     const expected=readFileSync(join(directory,'reference-'+id+'.json'));
@@ -95,8 +95,7 @@ export function captureAvatar(lines,proof,parent){
     verifyAvatar(proof);
 }
 export function verifyAvatar(proof){
-    assert.match(proof.label,/^avatar-(dummy|pilot|teddy)$/);
-    requireComparison(proof,proof.label,'pkgavatar'+proof.label.slice(7));
+    requireComparison(proof,proof.label,'pkgavatar'+humanoidRig(proof,'avatar'));
     const a=proof.avatar;
     assert.equal(a.client,probe(proof.unity));
     assert.equal(a.measurements,total);

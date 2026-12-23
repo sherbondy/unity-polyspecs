@@ -44,6 +44,20 @@ function polyScheduling(S){
         return {id,receiver,args:0,$type:'System.Action',
             $nativeDelegate:()=>runIn(flow,()=>S.run(id,[receiver]),keepContext?ctx:current)};
     }
+    function namedLocal(name,key,value){
+        if(key==null)throw S.exception('A logical slot needs a name','System.ArgumentNullException');
+        // Named slots share the copy-on-write execution context with
+        // AsyncLocal handles. A string never aliases an object key.
+        if(name==='LogicalGetData')return locals?.get(key)??null;
+        if(name==='FreeNamedDataSlot'||name==='LogicalSetData'){
+            const next=new Map(locals);
+            if(name==='FreeNamedDataSlot')next.delete(key);
+            else next.set(key,value);
+            locals=next.size===0?null:next;
+            return;
+        }
+        fail('Unknown logical data operation','NotSupportedException');
+    }
     function asyncLocal(type,name,x,a,blank){
         if(type===valueChange){
             if(name==='get_CurrentValue')return S.val(x.value);
@@ -408,6 +422,32 @@ function polyScheduling(S){
         fail('Unavailable scheduling call '+type+'.'+name,'NotSupportedException');
     }
     function owns(type){return S.workQueue?.owns(type)||type===sourceType||type===regType||type===threading+'AsyncFlowControl'||type===threading+'ExecutionContext'}
-    return {call,phase,boundaries,close,release,dispose,owns,span,blank,drain,register,unreg,capture,runIn,machine,continuation,
+    // A Lens owns one execution thread. A writer can recurse, and a
+    // reader acquired by the writer contributes to its recursion count.
+    function readerWriter(name,x,timeout){
+        if(x==null)S.nullCall();
+        switch(name){
+            case 'get_IsReaderLockHeld':return +(x.reads>0);
+            case 'get_IsWriterLockHeld':return +(x.writes>0);
+            case 'get_WriterSeqNum':return x.sequence;
+            case 'AnyWritersSince':return +((x.sequence-timeout|0)>0);
+            case 'AcquireReaderLock':case 'AcquireWriterLock':
+                if(timeout< -1||timeout>2147483647)fail('Invalid lock timeout','ArgumentOutOfRangeException');
+                if(name==='AcquireReaderLock'&&!x.writes){x.reads++;return}
+                if(x.reads)fail('A reader cannot block the Lens thread waiting for itself','ApplicationException');
+                if(!x.writes)x.sequence=x.sequence+1|0;
+                x.writes++;
+                return;
+            case 'ReleaseReaderLock':
+                if(x.reads){x.reads--;return}
+                // A nested read entered under a write lock.
+            case 'ReleaseWriterLock':
+                if(!x.writes)fail('The lock is not held','ApplicationException');
+                x.writes--;
+                return;
+        }
+        fail('Unknown lock operation','NotSupportedException');
+    }
+    return {namedLocal,readerWriter,call,phase,boundaries,close,release,dispose,owns,span,blank,drain,register,unreg,capture,runIn,machine,continuation,
         context:()=>current,post:cb=>{if(!closed)work.push([cb,null])}};
 }

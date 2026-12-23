@@ -126,6 +126,8 @@ namespace PolySpecs.Editor
         public string addressableKeys = "";
         /// <summary>Opt into Snap's experimental Bluetooth game controller module for one local gamepad and rumble.</summary>
         public bool bluetoothGamepad;
+        /// <summary>Let Application.systemLanguage read the Lens device language. Off by default. Snap treats this as user data.</summary>
+        public bool deviceLanguage;
         /// <summary>Include the enabled Build Settings scenes in a single standalone Lens, starting in the active scene.</summary>
         public bool includeBuildScenes;
         /// <summary>Run a clean temporary desktop player build before exporting saved scenes. Unity rebuilds cached player data and runs the project's build callbacks. Off by default.</summary>

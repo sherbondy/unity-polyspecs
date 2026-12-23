@@ -68,9 +68,22 @@ Set position, rotation, weight and hint targets from [OnAnimatorIK](https://docs
 
 For [HumanPoseHandler](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/HumanPoseHandler.html), include the matching Animator in a scene or reachable prefab. The exporter samples that Avatar to map muscle channels to rotations. Check missing joints and twist bones with your own calibration. **PS331** marks this conversion.
 
-The [Unity 6.2 rig measurements](../Validation/package-survey.json) cover three Avatars. With a 1 mm position and 0.25° rotation tolerance, 120 of 120 reach targets matched. Across the same IK tests 943 of 1,248 whole-body bone samples matched. Accurate hand or foot placement can coexist with a different elbow or spine pose.
+### Check the whole pose
 
-In the separate muscle test, 1,464 of 1,464 bone samples matched after applying a pose. Reading the pose back matched 3,350 of 3,420 muscle values within 0.001. Keep the original channels for an exact round trip.
+Set a target for one hand, move it across the body, then compare the elbow and spine as well as the wrist. With a partial IK weight, the pose going into the solver matters. For a muscle-driven character, apply the pose and read it back separately. Keep the original channel values when you need an exact round trip.
+
+The following comparisons use Unity 6.7 Play Mode and standalone Lenses. Each cell links to the recorded measurements for that rig. A pose must agree within 1 mm and 0.25°. Muscle channel values must agree within 0.001.
+
+| Measurement | Dummy | Pilot | Teddy | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Reach targets | [40 / 40](../Validation/simulator/pkgavatardummy.json) | [40 / 40](../Validation/simulator/pkgavatarpilot.json) | [40 / 40](../Validation/simulator/pkgavatarteddy.json) | 120 / 120 |
+| IK bone poses | [416 / 416](../Validation/simulator/pkgavatardummy.json) | [320 / 416](../Validation/simulator/pkgavatarpilot.json) | [371 / 416](../Validation/simulator/pkgavatarteddy.json) | 1,107 / 1,248 |
+| Applied poses | [600 / 600](../Validation/simulator/pkgmuscledummy.json) | [648 / 648](../Validation/simulator/pkgmusclepilot.json) | [216 / 216](../Validation/simulator/pkgmuscleteddy.json) | 1,464 / 1,464 |
+| Channels read back | [1,123 / 1,140](../Validation/simulator/pkgmuscledummy.json) | [1,117 / 1,140](../Validation/simulator/pkgmusclepilot.json) | [1,110 / 1,140](../Validation/simulator/pkgmuscleteddy.json) | 3,350 / 3,420 |
+| Tilted idle | [144 / 144](../Validation/simulator/pkgslopedummy.json) | [144 / 144](../Validation/simulator/pkgslopepilot.json) | [144 / 144](../Validation/simulator/pkgslopeteddy.json) | 432 / 432 |
+| Tilted stride | [144 / 144](../Validation/simulator/pkgslopedummy.json) | [144 / 144](../Validation/simulator/pkgslopepilot.json) | [144 / 144](../Validation/simulator/pkgslopeteddy.json) | 432 / 432 |
+
+The [reach test](../Validation/Packages/Runtime/AvatarTrial.cs) measures endpoints and whole-body motion separately. The [muscle test](../Validation/Packages/Runtime/MuscleTrial.cs) records bone transforms and channel values. For the [slope test](../Validation/Packages/Runtime/SlopeTrial.cs), the character rotates through a series of inclinations while playing idle and stride clips. Test moving platforms and uneven ground in the game too.
 
 ## Check the measurements
 

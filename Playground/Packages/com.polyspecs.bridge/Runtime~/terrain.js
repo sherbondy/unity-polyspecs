@@ -445,5 +445,5 @@ function polyTerrain(M,S){
         }
         fail('unsupported operation '+name);
     }
-    return {call,attach,snapshot,data,layer,show,collider,clone,dispose,release,surface,bounds};
+    return {call,attach,snapshot,data,layer,show,collider,clone,dispose,release,surface,bounds,height,hole};
 }

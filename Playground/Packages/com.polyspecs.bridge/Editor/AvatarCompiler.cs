@@ -77,6 +77,11 @@ namespace PolySpecs.Editor
             }
             if(scripts.UsesPoseHandler&&humanRigs.Count>0)
                 report.Warn("PS331",report.scene,"Muscle conversion uses a calibration of the exported Avatar. Check joint limits, twist, omitted bones and edited poses against Unity.");
+            if(scripts.UsesStreamMuscles){
+                var handles=new UnityEngine.Animations.MuscleHandle[UnityEngine.Animations.MuscleHandle.muscleHandleCount];
+                UnityEngine.Animations.MuscleHandle.GetMuscleHandles(handles);
+                data["streamMuscles"]=new JArray(handles.Select(handle=>new JArray((int)handle.humanPartDof,handle.dof,handle.name)));
+            }
             if(!scripts.UsesHumanTraits)return;
             var bones=Enumerable.Range(0,HumanTrait.BoneCount);
             var muscles=Enumerable.Range(0,HumanTrait.MuscleCount);

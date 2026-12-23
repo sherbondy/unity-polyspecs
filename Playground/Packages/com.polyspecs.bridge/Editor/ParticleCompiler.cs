@@ -89,6 +89,50 @@ namespace PolySpecs.Editor
             em["subEmitters"]=new JObject{{"enabled",links.enabled},{"slots",rows}};
         }
 
+        void ParticleField(JObject node, ParticleSystemForceField field)
+        {
+            data["particles"]=data["particleFields"]=data["curves"]=true;
+            var cfg=new JObject{
+                {"enabled",field.enabled},{"shape",(int)field.shape},
+                {"startRange",field.startRange},{"endRange",field.endRange},{"length",field.length},
+                {"gravityFocus",field.gravityFocus},{"rotationRandomness",V(field.rotationRandomness)},
+                {"multiplyDragByParticleSize",field.multiplyDragByParticleSize},
+                {"multiplyDragByParticleVelocity",field.multiplyDragByParticleVelocity},
+                {"directionX",Range(field.directionX)},{"directionY",Range(field.directionY)},
+                {"directionZ",Range(field.directionZ)},{"gravity",Range(field.gravity)},
+                {"rotationSpeed",Range(field.rotationSpeed)},{"rotationAttraction",Range(field.rotationAttraction)},
+                {"drag",Range(field.drag)},{"vectorFieldSpeed",Range(field.vectorFieldSpeed)},
+                {"vectorFieldAttraction",Range(field.vectorFieldAttraction)}};
+            if(field.vectorField)cfg["vectorField"]=VolumeReference(field.vectorField);
+            node["field"]=cfg;
+        }
+
+        void ParticleForces(JObject em,PS system)
+        {
+            data["particleFields"]=true;
+            var module=system.externalForces;
+            var influences=new JArray();
+            for(int i=0;i<module.influenceCount;i++){
+                var field=module.GetInfluence(i);
+                influences.Add(field?Id(field.transform):0);
+            }
+            em["external"]=new JObject{{"enabled",module.enabled},
+                {"multiplierCurve",Range(module.multiplierCurve)},{"influenceMask",module.influenceMask.value},
+                {"influenceFilter",(int)module.influenceFilter},{"influences",influences}};
+        }
+
+        void ParticleLights(JObject em,PS system,string path)
+        {
+            data["particleFields"]=true;
+            var module=system.lights;
+            int light=module.light?(int)Reference(module.light,path)["$id"]:0;
+            em["lights"]=new JObject{{"enabled",module.enabled},{"light",light},
+                {"ratio",module.ratio},{"useRandomDistribution",module.useRandomDistribution},
+                {"useParticleColor",module.useParticleColor},{"sizeAffectsRange",module.sizeAffectsRange},
+                {"alphaAffectsIntensity",module.alphaAffectsIntensity},{"maxLights",module.maxLights},
+                {"range",Range(module.range)},{"intensity",Range(module.intensity)}};
+        }
+
         void Particles(JObject node,PS system,ParticleSystemRenderer renderer,string path)
         {
             data["curves"]=true;
@@ -120,9 +164,11 @@ namespace PolySpecs.Editor
             }
             var gaps=new List<string>();
             if(m.maxParticles>1024)gaps.Add("capacity over 1024");
+            if(m.customSimulationSpace)em["customSpace"]=Id(m.customSimulationSpace);
             if(m.simulationSpace==ParticleSystemSimulationSpace.Custom){
-                gaps.Add("custom space");
-                if(m.customSimulationSpace)em["customSpace"]=Id(m.customSimulationSpace);
+                em["custom"]=true;
+                if(!m.customSimulationSpace||em.Value<int>("customSpace")==0)
+                    gaps.Add("custom simulation transform outside the export, using local axes");
             }
             if(system.customData.enabled)ParticleCustomData(em,system);
             if(m.ringBufferMode!=ParticleSystemRingBufferMode.Disabled){
@@ -156,7 +202,10 @@ namespace PolySpecs.Editor
             ParticleContacts(em,system,gaps);
             if(live&&system.trails.enabled)gaps.Add("trails reconstructed from streamed particle positions");
             if(Standalone)LinkedEmitters(em,system,path);
-            if(system.lights.enabled)gaps.Add("lights");
+            if(Standalone&&(system.lights.enabled||system.lights.light)){
+                ParticleLights(em,system,path);
+                if(system.lights.enabled)gaps.Add("particle lights use the forward light budget");
+            }
             var limit=system.limitVelocityOverLifetime;
             if(limit.enabled){
                 em["limit"]=new JObject{
@@ -171,7 +220,10 @@ namespace PolySpecs.Editor
                 if(m.emitterVelocityMode==ParticleSystemEmitterVelocityMode.Rigidbody&&!system.GetComponentInParent<Rigidbody>()&&!system.GetComponentInParent<Rigidbody2D>())
                     em["motionMode"]=(int)ParticleSystemEmitterVelocityMode.Transform;
             }
-            if(system.externalForces.enabled)gaps.Add("external force fields");
+            if(Standalone&&system.externalForces.enabled){
+                ParticleForces(em,system);
+                gaps.Add("external force integration and field falloff");
+            }
             var colorSpeed=system.colorBySpeed;
             if(colorSpeed.enabled)em["colorSpeed"]=new JObject{{"range",V(colorSpeed.range)},{"tint",Tints(colorSpeed.color)}};
             var sizeSpeed=system.sizeBySpeed;

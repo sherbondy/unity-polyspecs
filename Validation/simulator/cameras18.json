@@ -4,14 +4,14 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cameras18",
-  "packageSha256": "e4404271514e8e19c608535e4a1ce60021b7f1d27989fafc740f5c7434b7b29e",
-  "scriptSha256": "819f0799b4d3d69fac9da56432eda165a364ee8b662b69c5cd7843836c349247",
-  "packageBytes": 3471429,
+  "packageSha256": "5f4adda972adddbb3e51e2614c8b737f775fc1fe75da9d7ea8a4f820e34ceb98",
+  "scriptSha256": "5026c58c4e25e09b840be67a0cf04353a62d3f0807dd9f4669bc8adebd8e92a2",
+  "packageBytes": 3529046,
   "signatureVerified": true,
   "meshCount": 18,
   "triangles": 2826,
   "textures": 34,
-  "nativeBytes": 2202632,
+  "nativeBytes": 2213720,
   "objects": 296,
   "scripts": 49,
   "methods": 640,
@@ -43,14 +43,14 @@
     "Course | 60 frames captured"
   ],
   "usage": {
-    "id": "f6179d41feeb3ed04b39ae0b1a581d923dc2a95a1b26abf329c5e952421f5703",
+    "id": "93343886c6f4593ea31d03a4ce1ee5649dea7b753b7e62e7724e8733960fed5d",
     "slots": 960,
     "methods": 640,
-    "bits": "v//9/Bf79/v//w////////////1+//953v///3/+H/z/p+c/////v//vf1G0/////z8/9fUOHz9/9uYJ4OjtwR/c/wAAkPu/AJwC/gCAEwAA8P9/AZgIEgAA+P83AuD//3sD2B9AWQAAUAAwAAAAAAAAAAAAAAAAW/v+v/vfe4CG93Y4/3fV+X6mjv/nWd/7f//3i7PD3wt+5nsYxH+vhP10gP/Jjjv437+DEi74B/z/6EjgX/A/fk8AAPgPAAA8AAAgDwAAAgA=",
+    "bits": "v//9/Bf79/v//w////////////1+//953v///3/+H/3/p+c/////v//vf9G0/////78/9fUOHz9/9uYJ4OjtwR/c/wAAkPu/AJwC/gCAEwAA8P//85kIEgAA+P/3AuD//3sz2B9AWQAAUAAwAAAAAAAAAAAAAAAAW/v+v/vfe4CG93Y4/3fV+X6mjv/nWd/7f//3i7PD3wt+5nsYxH+vhP10gP/Jjjv437+DEi74B/z/6Ujgf/B/fk8AAPgPAAA8AAAgDwAAAgA=",
     "siteDeclarations": 960,
-    "reached": 557,
+    "reached": 571,
     "emittedMethods": 640,
-    "entered": 356,
+    "entered": 359,
     "enteredPublicDeclarations": 153
   },
   "comparison": {
@@ -277,7 +277,7 @@
           "height": 768,
           "min": 23.666666666666668,
           "max": 254,
-          "light": 19014.999999999996,
+          "light": 19015.333333333332,
           "opaque": 144
         }
       }

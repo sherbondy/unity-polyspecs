@@ -99,6 +99,11 @@ function polyForward(M,settings,vector){
             if(lamps[i]!==entry){lamps[i]=entry;revision++}
             i++;
         }
+        state.particles?.fields?.illuminate((n,pose)=>{
+            const entry=light(n,pose);
+            if(lamps[i]!==entry){lamps[i]=entry;revision++}
+            i++;
+        });
         // URP exposes the incident direction. Lighting uses the opposite
         // vector from the surface towards the source.
         if(main!==sun){

@@ -32,7 +32,8 @@ struct Scene {
         return work<=32000000;
     }
     std::vector<Triangle> geometry;
-    std::vector<float> positions,indices;
+    std::vector<float> positions,indices,samples;
+    int format=1;
     std::vector<float> volumes;
 
     int unpack(std::span<const std::uint8_t> bytes) {
@@ -41,9 +42,10 @@ struct Scene {
         std::vector<float> data(bytes.size()/4);
         std::memcpy(data.data(),bytes.data(),bytes.size());
         for(float n:data)if(!std::isfinite(n)||std::abs(n)>100000)return -2;
-        if(data[0]!=1||!integer(data[14],maxInput)||!integer(data[15],maxVolumes))return -3;
+        if((data[0]!=1&&data[0]!=3&&data[0]!=4)||!integer(data[14],maxInput)||!integer(data[15],maxVolumes))return -3;
         int count=static_cast<int>(data[14]),modifiers=static_cast<int>(data[15]);
         if(int(data.size())!=header+count*10+modifiers*11)return -1;
+        format=int(data[0]);
         cs=data[1];ch=.5f*cs;slope=data[4];
         if(cs<.005f||cs>32||data[2]<0||data[2]/cs>64||data[3]<=0||data[3]/ch>255||
            slope<0||slope>89||data[5]<0||data[5]>data[3]||data[6]<0||
@@ -92,7 +94,7 @@ struct Scene {
         return 0;
     }
 
-    int emit(const rcPolyMesh& mesh) {
+    int emit(const rcPolyMesh& mesh,const rcPolyMeshDetail* detail) {
         // Preserve the convex polygon's vertex fan. The portable layer
         // recovers shared spans between cells and separate neighbouring tiles.
         for(int i=0;i<mesh.npolys;i++){
@@ -109,6 +111,34 @@ struct Scene {
                 if(indices.size()>=maxOutput*4)return -9;
                 indices.push_back(float(offset));indices.push_back(float(offset+j-1));
                 indices.push_back(float(offset+j));indices.push_back(float(mesh.areas[i]-1));
+            }
+            if(!detail)continue;
+            const auto* desc=detail->meshes+i*4;
+            const unsigned first=desc[0],points=desc[1],start=desc[2],count=desc[3];
+            const unsigned corners=unsigned(positions.size()/3-offset);
+            if(first+points>unsigned(detail->nverts)||start+count>unsigned(detail->ntris)||
+               corners>points||points>255||count>255)return -8;
+            // A flat polygon is already fully described by its fan. Detour
+            // uses the polygon's original corners, then the extra vertices.
+            if(corners==points){
+                bool level=true;
+                for(unsigned j=1;j<corners;j++)
+                    if(positions[(offset+j)*3+1]!=positions[offset*3+1])level=false;
+                if(level)continue;
+            }
+            if(samples.size()+count*10>maxOutput*10)return -9;
+            for(unsigned j=0;j<count;j++){
+                const auto* face=detail->tris+(start+j)*4;
+                samples.push_back(float(offset));
+                for(int k=0;k<3;k++){
+                    if(face[k]>=points)return -8;
+                    const auto* v=face[k]<corners?&positions[(offset+face[k])*3]:
+                        detail->verts+(first+face[k])*3;
+                    for(int axis=0;axis<3;axis++){
+                        if(!std::isfinite(v[axis]))return -8;
+                        samples.push_back(v[axis]);
+                    }
+                }
             }
         }
         return 0;
@@ -183,7 +213,15 @@ struct Scene {
         if(!contours.nconts)return 0;
         rcPolyMesh mesh;
         if(!rcBuildPolyMesh(&context,contours,6,mesh))return -7;
-        return emit(mesh);
+        if(format==1||!mesh.npolys)return emit(mesh,nullptr);
+        // Detail triangles refine the projected height. They never split a
+        // walkable polygon or change the topology passed to the pathfinder.
+        if(mesh.npolys>maxOutput-int(indices.size()/4))return -9;
+        rcPolyMeshDetail detail;
+        const float spacing=cs*(format==4?2.f:6.f);
+        if(!rcBuildPolyMeshDetail(&context,mesh,compact,spacing,ch,detail)||
+           detail.nmeshes!=mesh.npolys)return -7;
+        return emit(mesh,&detail);
     }
 };
 }
@@ -192,12 +230,12 @@ int bake(std::span<const std::uint8_t> source,std::span<std::uint8_t> dest) {
     if(auto error=scene.unpack(source))return error;
     for(int z=scene.tiles[2];z<scene.tiles[3];z++)for(int x=scene.tiles[0];x<scene.tiles[1];x++)
         if(auto error=scene.buildTile(x,z))return error;
-    const int count=3+int(scene.positions.size()+scene.indices.size());
+    const int count=3+int(scene.positions.size()+scene.indices.size()+scene.samples.size());
     if(dest.size()<count*4u)return count;
-    float info[3]={1,float(scene.positions.size()/3),float(scene.indices.size()/4)};
+    float info[3]={float(scene.format),float(scene.positions.size()/3),float(scene.indices.size()/4)};
     auto p=dest.data();
     std::memcpy(p,info,sizeof(info));p+=sizeof(info);
-    for(const auto& data:{&scene.positions,&scene.indices}){
+    for(const auto& data:{&scene.positions,&scene.indices,&scene.samples}){
         if(!data->empty())std::memcpy(p,data->data(),data->size()*4);
         p+=data->size()*4;
     }

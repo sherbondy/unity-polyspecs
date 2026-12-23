@@ -4,14 +4,14 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.contact",
-  "packageSha256": "e681f2a72f726a5c2989bdb6560bbdf38f632c8d381633d61914d2d9d8481b46",
-  "scriptSha256": "325a4563e831a6443ea94f6513ee8c5cee9e6869c7e6d797ddb0580cd72afabc",
-  "packageBytes": 3718950,
+  "packageSha256": "0c7568a4e9965f3cbd8375c041f43405d799796418db9573a33900ac278e59c3",
+  "scriptSha256": "b02f216a9e688cde66b33c0e5329aedda51a467bd12368d22401b3e21da0fd82",
+  "packageBytes": 3752675,
   "signatureVerified": true,
   "meshCount": 24,
   "triangles": 1220,
   "textures": 13,
-  "nativeBytes": 2202632,
+  "nativeBytes": 2213720,
   "objects": 123,
   "scripts": 76,
   "methods": 1024,
@@ -48,7 +48,7 @@
     "Contact | 31 checks, 39 measurements PASS"
   ],
   "usage": {
-    "id": "dffb13fb8552c8534aff000227300bd3995765752b769ce3ea027378fcc5eab9",
+    "id": "b375d03bf8dc740b8b698cbe4fa8889248edbb4a98ca4ee0456765a1ced67cee",
     "slots": 1166,
     "methods": 1024,
     "bits": "//////9/zv/////B//////////v////fP////x8AAP/f///7z//////+//n///8+f/zBzv/z////PxAA/P//d3j8/Om+d/8AAADg/99zBwAA/8PB/Q8AQP9/AAAAAuZ9AADAPwDgfxMAANNjgyAyAAAEgH4GAAAAAAAAAIAAAAYEAAAAAACA/X8DAAgAAAAAAMD/r//+//////+//w/////+7v//8////+eLH/////8HAAAA/H23/6+/3R6O/x+8BwDgL/zkOwzivtD/DwAAgE8AAAAA/yd77Pp/CgAAAAMA+H4AwDsCAAAAAAA/4ODgnAMAAIAAAKAABgAAAABAQAAAAAAAAAAAAAAAAADA/+zlIQ==",
@@ -67,32 +67,32 @@
     {
       "scene": "Menu",
       "intervals": 60,
-      "ms": 2036.891,
-      "p95": 36.874
+      "ms": 2034.683,
+      "p95": 38.083
     },
     {
       "scene": "Drawing",
       "intervals": 72,
-      "ms": 2380.079,
-      "p95": 39.568
+      "ms": 2401.259,
+      "p95": 41.883
     },
     {
       "scene": "Rolling",
       "intervals": 120,
-      "ms": 4011.579,
-      "p95": 35.983
+      "ms": 3996.137,
+      "p95": 36.105
     },
     {
       "scene": "Swiping",
-      "intervals": 101,
-      "ms": 3368.421,
-      "p95": 36.831
+      "intervals": 105,
+      "ms": 3487.794,
+      "p95": 36.895
     },
     {
       "scene": "Tapping",
       "intervals": 117,
-      "ms": 3916.845,
-      "p95": 36.232
+      "ms": 3899.769,
+      "p95": 36.887
     }
   ],
   "comparison": {

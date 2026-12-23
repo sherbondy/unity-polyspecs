@@ -4,7 +4,7 @@ function polyPlayables(M,S){
     const P='Playables.',A='Animations.',play=P+'Playable',output=P+'PlayableOutput',graph=P+'PlayableGraph',
         script=P+'ScriptPlayable`1',scriptOut=P+'ScriptPlayableOutput',animOut=A+'AnimationPlayableOutput';
     const graphs=new Set(),retiring=new Set(),behaviours=S.doc.types?.$playables||{};
-    const handles=type=>type.startsWith(P)||type.startsWith(A)&&(type.endsWith('Playable')||type===animOut)||!!audio?.handles(type);
+    const handles=type=>type.startsWith(P)||type===A+'IAnimationJobPlayable'||type.startsWith(A)&&(type.endsWith('Playable')||type===animOut)||!!audio?.handles(type);
     const fail=message=>{throw S.exception('Playables: '+message)};
     const limit=(n,max=4096)=>Number.isInteger(n)&&n>=0&&n<=max?n:fail('invalid port count '+n);
     const port=(list,k)=>Number.isInteger(k)&&k>=0&&k<list.length?k:fail('port '+k+' outside '+list.length);
@@ -30,17 +30,134 @@ function polyPlayables(M,S){
     const audio=S.doc.voices?.playables?polyAudioPlayables(M,S,{handle,graphOf,playable,destination,node,seek,finite,fail}):null;
     // An Animator has an implicit controller playable. Its lifetime and
     // clock belong to the Animator, outside the manually scheduled graphs.
+    // A state machine owns one layer mixer and two reusable state
+    // slots per layer. Expose the same leaf clips and weights as the
+    // active transition, including empty and interrupted pose inputs.
+    function controllerTree(n){
+        const c=n.controller,g=n.g;
+        const connectChild=(parent,index,type,count=0,weight=1)=>{
+            const child=node(g,A+type+'Playable',count);
+            child.machineOwner=n;
+            connect(child,0,parent,index);
+            parent.weights[index]=weight;
+            return child;
+        };
+        resize(n,1,true);
+        const layers=connectChild(n,0,'AnimationLayerMixer',c.layers.length);
+        layers.layers=true;layers.additive=new Set();
+        const rows=[];
+        function size(m){
+            if(typeof m==='number')return 1;
+            let width=0;
+            for(const branch of m?.children||[])width+=size(branch.motion);
+            return width;
+        }
+        for(const l of c.layers){
+            if(l.layer.additive)layers.additive.add(l.index);
+            let width=1;
+            for(const state of l.layer.states)width=Math.max(width,size(state.motion));
+            const mix=connectChild(layers,l.index,'AnimationMixer',3,l.weight);
+            const slots=[];
+            for(let k=0;k<2;k++){
+                const stage=connectChild(mix,k,'AnimationMixer',width+1,k===0?1:0);
+                const clips=[];
+                for(let i=0;i<width;i++){
+                    const leaf=connectChild(stage,i,'AnimationClip',0,0);
+                    leaf.clip=null;leaf.foot=true;leaf.ik=false;
+                    clips.push(leaf);
+                }
+                connectChild(stage,width,'AnimationPose',0,0);
+                slots.push({stage,clips});
+            }
+            connectChild(mix,2,'AnimationPose',0,0);
+            rows.push({mix,slots});
+        }
+        n.tree={layers,rows};
+        syncController(n);
+    }
+    function syncController(n){
+        if(!n.valid||!n.tree||!n.controller)return;
+        const {controller:c,tree:{layers,rows}}=n;
+        if(!layers.valid)return;
+        for(let i=0;i<rows.length;i++){
+            const {mix,slots}=rows[i],l=c.layers[i];
+            if(!l||!mix.valid)continue;
+            layers.weights[i]=l.weight;
+            // During a fade the previous state stays live until its
+            // final sampled frame. Retain that sample for graph queries.
+            const t=l.blend?M.clamp(l.blend.progress||0):0;
+            const active=l.blend?0:slots[1].entry===l.current?1:0;
+            mix.weights[0]=l.blend?.frozen?0:active?0:1-t;
+            mix.weights[1]=active?1:t;
+            mix.weights[2]=l.blend?.frozen?1-t:0;
+            for(let k=0;k<2;k++){
+                const slot=slots[k],item=k===active?l.current:l.blend?.target;
+                if(!slot.stage.valid||!item)continue;
+                slot.entry=item;
+                const frame=S.animation.sample(c,item);
+                for(let j=0;j<slot.clips.length;j++){
+                    const leaf=slot.clips[j],piece=frame.clips[j];
+                    if(!leaf.valid)continue;
+                    slot.stage.weights[j]=piece?.weight||0;
+                    if(!piece){leaf.clip=null;continue}
+                    const original=c.asset?.base?.clips?.[piece.index];
+                    leaf.clip=original?c.asset.changes.get(original)||original:c.asset?.clips?.[piece.index]||null;
+                    leaf.previous=leaf.time;
+                    leaf.time=(item.t*piece.speed+piece.offset+frame.phase)*piece.clip.time;
+                }
+                slot.stage.weights[slot.clips.length]=Math.max(0,1-frame.influence);
+            }
+        }
+    }
+    function animatorGraph(c){
+        if(!c?.asset||c.$dead)return handle(graph);
+        return handle(graph,raw(bindController(c)).g);
+    }
+    function utility(name,args){
+        const [target,source,result]=args;
+        if(!target)throw S.exception('animator','System.ArgumentNullException');
+        let id,label='AnimationClip';
+        switch(name){
+            case 'Play':break;
+            case 'PlayClip':id='AnimationClip';break;
+            case 'PlayAnimatorController':id='AnimatorController';label='AnimatorController';break;
+            case 'PlayMixer':id='AnimationMixer';label='Mixer';break;
+            case 'PlayLayerMixer':id='AnimationLayerMixer';label='Mixer';break;
+            default:return fail('unknown animation utility '+name);
+        }
+        const h=id?createGraph():result,g=graphOf(h);
+        let o;
+        try{
+            const input=id?call(A+id+'Playable','Create',null,[h,source]):source;
+            o=outlet(g,animOut,label,target);
+            outputExtension('SetSourcePlayable',[handle(animOut,o),input,0]);
+            g.fixed=target.mode===1;
+            g.mode=target.mode===2?2:1;
+            graphCall('Play',h,[]);
+            if(id){S.write(result,h);return input}
+        }catch(error){
+            if(o)release(o);
+            if(id)destroy(g);
+            throw error;
+        }
+    }
     function bindController(c){
         const type=A+'AnimatorControllerPlayable';
         if(c.nodeHandle)return handle(type,c.nodeHandle);
+        if(raw(c.implicit)?.valid)return c.implicit;
         const g=createGraph(c.config.name,true).$handle;
         const n=node(g,type);
-        n.controller=c;g.owner=n;g.playing=true;
-        return handle(type,n);
+        n.controller=c;g.owner=n;g.playing=true;g.mode=c.mode===2?2:1;
+        c.implicit=handle(type,n);
+        const o=outlet(g,animOut,c.config.name,c);
+        o.source=n;o.order=65535;
+        controllerTree(n);
+        return c.implicit;
     }
     function unbindController(p){
         const n=raw(p);
         if(!n?.valid||n.g.owner!==n)return;
+        if(n.controller)n.controller.implicit=null;
         n.controller=null;
         for(const node of Array.from(n.g.nodes))remove(node);
         for(const output of Array.from(n.g.outputs))release(output);
@@ -86,6 +203,7 @@ function polyPlayables(M,S){
     function outlet(g,type,name,target){
         if(g.outputs.size>=4096)fail('output limit exceeded');
         const o=ref('output',{g,type,name:name||'',target,source:null,port:0,weight:1,user:null,reference:null,receivers:[]});
+        if(type===animOut){o.stream=0;o.order=100}
         g.outputs.add(o);
         return o;
     }
@@ -148,6 +266,10 @@ function polyPlayables(M,S){
         n.removing=true;
         audio?.release(n);
         const children=tree?n.inputs.filter(Boolean).map(e=>e.src):[];
+        if(n.tree){
+            n.tree=null;
+            for(const p of n.g.nodes)if(p.machineOwner===n)remove(p);
+        }
         for(let i=0;i<n.inputs.length;i++)disconnect(n,i);
         resize(n,0,true);resize(n,0,false);
         if(n.retained){
@@ -155,7 +277,7 @@ function polyPlayables(M,S){
             n.retained.clear();
         }
         if(n.controller)S.animation.listeners?.release(n.controller);
-        n.controller?.asset.bound?.delete(n.controller);
+        n.controller?.asset?.bound?.delete(n.controller);
         try{stopCallbacks(n);callback(n,'OnPlayableDestroy')}
         finally{n.g.nodes.delete(n);n.valid=false}
         return children;
@@ -242,8 +364,29 @@ function polyPlayables(M,S){
             for(const o of outputs)if(o.valid&&o.source)prepare(o,o.source,1,1,rate,true,0);
             for(const [o,n,frame] of post)if(n.valid&&o.valid&&g.valid)
                 callback(n,'ProcessFrame',{...frame,evaluationType:1},o.user);
-            for(const o of outputs)if(o.valid&&o.source&&o.type===animOut&&g.valid)
-                S.clipPlayer.evaluate(o);
+            // Output indices describe creation order. Stream evaluation
+            // has an independent, stable order with a rest pose per target.
+            if(outputs.length===1){
+                const o=outputs[0];
+                if(o.valid&&o.source&&o.type===animOut&&g.valid)S.clipPlayer.evaluate(o);
+            }else if(outputs.length){
+                const stack=outputs.filter(o=>o.type===animOut&&o.valid&&o.source&&o.target);
+                if(stack.length){
+                    const streams=new Map();
+                    if(!g.defaults)g.defaults=new WeakMap();
+                    stack.sort((a,b)=>a.order-b.order);
+                    for(const o of stack)if(o.valid&&o.target&&g.valid){
+                        let stream=streams.get(o.target);
+                        if(!stream){
+                            let defaults=g.defaults.get(o.target);
+                            if(!defaults)g.defaults.set(o.target,defaults=Object.create(null));
+                            stream={defaults,values:Object.create(null)};
+                            streams.set(o.target,stream);
+                        }
+                        S.clipPlayer.evaluate(o,stream);
+                    }
+                }
+            }
             if(audio){
                 for(const o of outputs)if(o.valid&&o.type===audio.output)audio.evaluate(o,manual);
                 for(const n of visited)if(n.type===audio.clip){n.restart=false;n.timelineStep=false}
@@ -257,17 +400,18 @@ function polyPlayables(M,S){
             for(const n of completed)if(n.valid&&n.time>=n.duration)n.done=true;
         }finally{g.evaluating=false}
     }
-    function tick(){
+    function tick(fixed=false){
         for(const g of Array.from(graphs)){
+            if(!!g.fixed!==fixed)continue;
             if(!g.valid||g.mode===3||g.director)continue;
-            if(g.playing)evaluate(g,S.time.unscaledDeltaTime,false);
+            if(g.playing)evaluate(g,fixed?S.time.fixedUnscaledDeltaTime:S.time.unscaledDeltaTime,false);
             else if(g.stopping){
                 g.stopping=false;
                 for(const n of g.nodes)stopCallbacks(n);
             }
         }
         // Unity retires handles destroyed during Update before LateUpdate.
-        flush();
+        if(!fixed)flush();
     }
     function graphCall(op,h,args,generic){
         const [a,b,c,d]=args;
@@ -434,6 +578,7 @@ function polyPlayables(M,S){
             if(x.$type==='Timeline.SignalEmitter')return {$type:'PropertyName',$struct:true,name:x.asset?.name||''};
             return S.run(S.serviceMethod(message,x,name),[x]);
         }
+        if(type===P+'AnimationPlayableUtilities')return utility(name,args);
         if(type===graph)return graphCall(name,x,args,generic);
         if(type===P+'PlayableExtensions')return extension(name,args);
         if(type===P+'PlayableOutputExtensions')return outputExtension(name,args);
@@ -465,7 +610,13 @@ function polyPlayables(M,S){
                 if(type===play)return handle(type,node(g,type,b));
                 if(type===A+'AnimatorControllerPlayable'){
                     const machine=S.clipPlayer.createMachine(b),n=node(g,type);
-                    n.controller=machine;machine.nodeHandle=n;
+                    n.controller=machine;machine.nodeHandle=n;controllerTree(n);
+                    return handle(type,n);
+                }
+                if(type===A+'AnimationScriptPlayable'){
+                    const job=S.animationJobs.create(generic,b);
+                    const n=node(g,type,c);
+                    n.job=job;
                     return handle(type,n);
                 }
                 if(type===A+'AnimationClipPlayable'){
@@ -486,7 +637,13 @@ function polyPlayables(M,S){
             case 'IsPlayableOfType':return (raw(x)?.key||raw(x)?.type)===generic;
             case 'GetPlayableOutputType':return destination(x).type;
             case 'IsPlayableOutputOfType':return raw(x)?.type===generic;
+            case 'GetJobData':case 'SetJobData':case 'GetProcessInputs':case 'SetProcessInputs':
+                return S.animationJobs.access(playable(x).job,generic,name,a);
             case 'GetBehaviour':return playable(x).instance;
+            case 'GetAnimationStreamSource':return destination(x).stream;
+            case 'SetAnimationStreamSource':destination(x).stream=a;return;
+            case 'GetSortingOrder':return destination(x).order;
+            case 'SetSortingOrder':destination(x).order=a&65535;return;
             case 'GetTarget':return destination(x).target;
             case 'SetTarget':{const o=destination(x);if(o.target!==a){audio?.release(o);o.binding=null}o.target=a;return}
             case 'GetClip':case 'SetClip':case 'GetLooped':case 'SetLooped':case 'GetStartDelay':case 'GetPauseDelay':
@@ -523,5 +680,5 @@ function polyPlayables(M,S){
             for(const o of g.outputs)if(o.valid&&o.type===animOut&&o.target===animator)return true;
         return false;
     }
-    return {audio,send,bound,handles,call,tick,flush,bindController,unbindController,createGraph,node,outlet,handle,raw,connect,seek,destroy,evaluate,stopCallbacks};
+    return {audio,send,bound,handles,call,tick,flush,animatorGraph,syncController,bindController,unbindController,createGraph,node,outlet,handle,raw,connect,seek,destroy,evaluate,stopCallbacks};
 }

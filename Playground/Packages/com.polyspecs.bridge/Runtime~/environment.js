@@ -6,6 +6,7 @@ function polyEnvironment(M,S){
     const current={platform:p.platform??39,runInBackground:!!p.runInBackground,backgroundLoadingPriority:1,isBatchMode:false,
         absoluteURL:'',dataPath:'/data',streamingAssetsPath:'/data/StreamingAssets',temporaryCachePath:'/cache',
         companyName:p.companyName||'',productName:p.productName||'',version:p.version||'',unityVersion:p.unityVersion||'',
+        isConsolePlatform:false,genuineCheckAvailable:false,consoleLogPath:'',installMode:0,sandboxType:2,installerName:'',
         identifier:p.identifier||'',cloudProjectId:'',buildGUID:''};
     let notifying=false,quitting=false,asking=false;
     const event=(source,fn)=>{
@@ -38,6 +39,7 @@ function polyEnvironment(M,S){
                 for(const fn of each)if(S.broadcast(fn,[])==0)return;
             }
             quitting=true;
+            S.broadcast(events.unloading,[]);
             S.broadcast(events.quitting,[]);
             for(const n of S.nodes)if(!n.dead&&!n.prefab)S.hook(n,'OnApplicationQuit');
             for(const {owner,slot} of cleanup.splice(0)){
@@ -57,6 +59,7 @@ function polyEnvironment(M,S){
             return;
         }
         if(name.startsWith('add_')||name.startsWith('remove_'))return event(name,a);
+        if(name==='get_systemLanguage')return p.language?(S.adapter.language?.()??43):43;
         if(name==='get_internetReachability')return S.adapter.online?.()?2:0;
         if(name==='GetStackTraceLogType')return stack[a]??1;
         if(name==='SetStackTraceLogType'){if(a>=0&&a<5&&b>=0&&b<=2)stack[a]=b;return}
@@ -80,8 +83,62 @@ function polyEnvironment(M,S){
         supports3DTextures:0,supportsCubemapArrayTextures:0,supportsRenderTextures:1,maxTextureSize:1024,
         maxCubemapSize:1024,supportsRenderToCubemap:1,supportedRenderTargetCount:1,graphicsMultiThreaded:0,graphicsUVStartsAtTop:0,
         usesReversedZBuffer:0,supportsShadows:0,supportsMotionVectors:0,supportsMultisampledTextures:0,
+        // These describe features a game can use through the bridge.
+        // Unknown identifiers must not turn into a shared synthetic ID.
+        processorModel:'n/a',processorManufacturer:'n/a',deviceUniqueIdentifier:'n/a',
+        graphicsDeviceVendor:'n/a',graphicsDeviceID:0,graphicsDeviceVendorID:0,
+        supportsAccelerometer:0,supportsGyroscope:0,supportsLocationService:0,supportsVibration:0,
+        renderingThreadingMode:1,foveatedRenderingCaps:0,hasTiledGPU:0,hasHiddenSurfaceRemovalOnGPU:0,
+        hasDynamicUniformArrayIndexingInFragmentShaders:0,supportsRawShadowDepthSampling:0,
+        supportsAnisotropicFilter:0,supportsGeometryShaders:0,supportsTessellationShaders:0,
+        supportsRenderTargetArrayIndexFromVertexShader:0,supportsHardwareQuadTopology:0,
+        supports32bitsIndexBuffer:1,supportsSeparatedRenderTargetsBlend:0,
+        supportsMultisampled2DArrayTextures:0,supportsMultisampledBackBuffer:0,supportsMemorylessTextures:0,
+        supportsBackbufferDepthMemoryless:0,supportsMultisampleAutoResolve:0,supportsMultisampledShaderResolve:0,
+        supportsSwapChainPreTransform:0,supportsTextureWrapMirrorOnce:0,supportsVariableRateShading:0,
+        maxTiledPixelStorageSize:0,supportsDynamicResolution:0,supportsBackbufferInMultipleRenderTargets:0,
+        npotSupport:2,maxAnisotropyLevel:1,maxComputeBufferInputsVertex:0,maxComputeBufferInputsFragment:0,
+        maxComputeBufferInputsGeometry:0,maxComputeBufferInputsDomain:0,maxComputeBufferInputsHull:0,
+        computeSubGroupSize:0,supportsGpuRecorder:0,supportsGraphicsFence:0,supportsParallelPSOCreation:0,
+        supportsRayTracingShaders:0,supportsRayTracing:0,supportsInlineRayTracing:0,supportsIndirectDispatchRays:0,
+        supportsMachineLearning:0,supportedRandomWriteTargetCount:0,
+        hasMipMaxLevel:0,supportsMipStreaming:0,hdrDisplaySupportFlags:0,supportsConservativeRaster:0,
+        supportsMultiview:0,supportsStoreAndResolveAction:0,supportsMultisampleResolveDepth:0,
+        supportsMultisampleResolveStencil:0,supportsIndirectArgumentsBuffer:0,supportsMultiDrawIndirect:0,
+        supportsMultiDrawIndirectCountBuffer:0,maxDrawIndirectCount:0,supportsDepthFetchInRenderPass:0,
+        supportsDepthAttachmentAsInputAttachment:0,
+
         deviceType:0,graphicsShaderLevel:0,unsupportedIdentifier:'n/a'};
-    function device(name,a){
+    let batteryFrame=-1,level=-1,status=0;
+    function power(){
+        if(batteryFrame===time.frameCount)return;
+        batteryFrame=time.frameCount;level=-1;status=0;
+        try{
+            const b=S.adapter.battery?.();
+            const x=b?.batteryLevel;
+            if(!Number.isFinite(x)||x<0||x>100)return;
+            level=Math.fround(x/100);
+            if(typeof b.isCharging==='boolean')status=x===100?4:b.isCharging?1:2;
+        }catch{} // unavailable on older hosts
+    }
+    function device(name,a,b){
+        if(name==='get_batteryLevel'||name==='get_batteryStatus'){
+            power();return name==='get_batteryLevel'?level:status;
+        }
+        if(name==='get_supportsRendering')return +(S.adapter.rendering!==false);
+        if(name==='get_supportsAudio')return +!!(S.adapter.audio||S.doc.voices);
+        if(name==='get_maxGraphicsBufferSize')return S.i64.make(16777216,0);
+        if(name==='SupportsVertexAttributeFormat'){
+            const width=[4,2,1,1,2,2,1,1,2,2,4,4][a];
+            return +!!(width&&Number.isInteger(b)&&b>0&&b<=4&&(width*b)%4===0);
+        }
+        if(name==='GetRenderTextureSupportedMSAASampleCount')return 1;
+        if(name==='SupportsTypedUAVShaderLoadStoreOnGraphicsFormat')
+            return +!!(S.compute?.supported()&&S.compute.images.supports(a));
+        if(name==='get_maxConstantBufferSize')return S.compute?.supported()?65536:0;
+        if(name==='get_constantBufferOffsetAlignment')return S.compute?.supported()?4:0;
+        if(name==='get_supportsSetConstantBuffer')return +!!S.compute?.supported();
+
         if(name==='get_supportsAsyncGPUReadback')return +!!S.readbacks;
         if(S.compute){
             if(name==='get_supportsComputeShaders'||name==='get_supports3DRenderTextures')return +S.compute.supported();

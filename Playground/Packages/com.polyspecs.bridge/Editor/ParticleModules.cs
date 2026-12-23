@@ -39,7 +39,7 @@ namespace PolySpecs.Editor
             var row=new JObject{
                 {"type",shape.shapeType.ToString()},{"enabled",shape.enabled},
                 {"scale",V(shape.scale)},{"offset",V(shape.position)},{"rotation",V(Quaternion.Euler(shape.rotation))},
-                {"radius",shape.radius},{"thickness",shape.radiusThickness},{"donut",shape.donutRadius},
+                {"boxThickness",V(shape.boxThickness)},{"radius",shape.radius},{"thickness",shape.radiusThickness},{"donut",shape.donutRadius},
                 {"arc",shape.arc*Mathf.Deg2Rad},{"angle",shape.angle*Mathf.Deg2Rad},{"length",shape.length},
                 {"random",shape.randomDirectionAmount},{"spherical",shape.sphericalDirectionAmount},
                 {"scatter",shape.randomPositionAmount},{"align",shape.alignToDirection},
@@ -178,6 +178,9 @@ namespace PolySpecs.Editor
 
         void ScriptedParticleModules(string program)
         {
+            if(scripts.Creates("ParticleSystemForceField")||program.Contains("ParticleSystemForceField")||
+                program.Contains("ParticleSystem+ExternalForcesModule")||program.Contains("ParticleSystem+LightsModule")||
+                program.Contains("\"get_externalForces\"")||program.Contains("\"get_lights\""))data["particleFields"]=true;
             if(scripts.UsesEmitterSources)data["surfaceEmission"]=true;
             if(program.Contains("ParticleSystem+TriggerModule")||program.Contains("\"get_trigger\"")||
                 program.Contains("TriggerParticles"))data["particleTriggers"]=true;
@@ -188,6 +191,12 @@ namespace PolySpecs.Editor
                 program.Contains("VertexStreams")||program.Contains("BakeTrailsMesh")||
                 (program.Contains("\"ParticleSystemRenderer\"")&&program.Contains("\"BakeMesh\""));
             if(trail)data["particleTrails"]=true;
+            bool models=program.Contains("\"ParticleSystemRenderer\"")&&
+                (program.Contains("\"get_mesh\"")||program.Contains("\"set_mesh\"")||
+                 program.Contains("Meshes\"")||program.Contains("MeshWeightings\"")||
+                 program.Contains("meshDistribution\"")||program.Contains("meshCount\"")||
+                 program.Contains("\"set_renderMode\""));
+            if(models)data["particleModels"]=true;
             if(moduleSources.Count==0)return;
             // All emitters share the same reachable program. Inspect each
             // module once, including those dormant on every authored system.
@@ -202,6 +211,8 @@ namespace PolySpecs.Editor
             foreach(var (node,em,ps,path) in moduleSources){
                 if(trail&&em["trails"]==null)ParticleTrails(node,em,ps,ps.GetComponent<ParticleSystemRenderer>(),path);
                 var m=ps.main;
+                if(Uses("ExternalForces")&&em["external"]==null)ParticleForces(em,ps);
+                if(Uses("Lights")&&em["lights"]==null)ParticleLights(em,ps,path);
                 if(Uses("CustomData")&&em["customChannels"]==null)ParticleCustomData(em,ps);
                 if(Uses("Main")){
                     em["height"]=Range(m.startSizeY);em["depth"]=Range(m.startSizeZ);
@@ -257,8 +268,24 @@ namespace PolySpecs.Editor
                         {"bySize",limit.multiplyDragByParticleSize},{"bySpeed",limit.multiplyDragByParticleVelocity},
                         {"each",new JArray(Range(limit.limitX),Range(limit.limitY),Range(limit.limitZ))}};
                 }
-                if(renderer&&ps.TryGetComponent(out ParticleSystemRenderer r))
+                if(renderer&&ps.TryGetComponent(out ParticleSystemRenderer r)){
                     em["stretchOptions"]=StretchSettings(r);
+                    if(models){
+                        em["weighted"]=r.meshDistribution==ParticleSystemMeshDistribution.NonUniformRandom;
+                        var meshes=new Mesh[r.meshCount];
+                        var weights=new float[meshes.Length];
+                        var all=new JArray();
+                        if(meshes.Length>0){
+                            int count=r.GetMeshes(meshes),length=r.GetMeshWeightings(weights);
+                            for(int i=0;i<count;i++){
+                                var raw=new JObject{{"weight",i<length?weights[i]:1f}};
+                                if(meshes[i])raw["source"]=new JObject{{"$mesh",EditableId(meshes[i],path)}};
+                                all.Add(raw);
+                            }
+                        }
+                        em["models"]=all;
+                    }
+                }
             }
         }
     }

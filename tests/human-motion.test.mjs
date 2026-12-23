@@ -11,7 +11,7 @@ function rotation(r,other){
     const sign=r.x*other.x+r.y*other.y+r.z*other.z+r.w*other.w<0?-1:1;
     for(const key of ['x','y','z','w'])near(r[key],sign*other[key]);
 }
-function human({loop=true,turn=false,apply=true,flags=0,mask=false,shared=false,playable=false}={}){
+function human({loop=true,turn=false,apply=true,flags=0,mask=false,shared=false,timeline=false,playable=false,packed=null}={}){
     const end=turn?axisAngle(90,v(0,1,0)):q();
     const base={
         p:[0,0,0,0,1,0,0,1],q:[0,0,0,0,1,1,end.x,end.y,end.z,end.w],
@@ -22,6 +22,7 @@ function human({loop=true,turn=false,apply=true,flags=0,mask=false,shared=false,
             [1,1,[0,0,0,0,1,1,0,0,-Math.SQRT1_2,-Math.SQRT1_2]]
         ]
     };
+    if(packed)Object.assign(base,packed);
     const baked={0:base,1:{...base,channels:[[0,0,[0,1,0]],[1,0,[0,-1,.3]]]},
         2:{...base,p:[0,0,0,0,1,1,0,0],channels:[[0,0,[0,1,0]],[1,0,[.1,-1,0]]]}};
     const states=[{name:'Run',full:'Base.Run',speed:1,write:true,motion:0,poseFlags:flags,transitions:[]},
@@ -30,7 +31,7 @@ function human({loop=true,turn=false,apply=true,flags=0,mask=false,shared=false,
     const config={name:'Gait',clips:[clip],parameters:[],layers:[{name:'Base',states,initial:0,any:[],
         weight:1,excluded:mask?[3]:[]}]};
     const machine=shared?{controller:{$controller:0}}:playable?{unbound:true,parameters:[],clips:[],layers:[]}:config;
-    const scene={v:1,animation:true,playables:playable,clipPlayables:shared||playable,
+    const scene={v:1,animation:true,playables:playable||timeline,directors:timeline,clipPlayables:shared||playable||timeline,
         humanoid:{rigs:[{scale:1.17,paths:['Waist','Waist/Heel'],links:[0,-1,1]}],clips:[{0:baked}]},
         clipLibrary:[clip],controllerLibrary:[{name:'Gait',config:{...config,clips:[{$clip:0,name:'Travel',humanMotion:true,length:1}]}}],
         nodes:[
@@ -38,6 +39,7 @@ function human({loop=true,turn=false,apply=true,flags=0,mask=false,shared=false,
             {id:2,name:'Waist',parent:1,p:[0,1,0]},
             {id:3,name:'Heel',parent:2,p:[0,-1,0]}
         ]};
+    if(timeline)scene.nodes.push({id:4,name:'Director',director:{links:[],references:[]}});
     const s=polyScene(scene,[]);
     const n=s.map[1],a=n.animator;
     const call=(name,...args)=>s.call('Animator',name,a,args);
@@ -170,4 +172,202 @@ test('An upper-body layer can move the shoulder while keeping the base root and 
     vector(n.p,v(0,0,.5));
     vector(s.world(s.map[3]).p,v());
     vector(arm.p,v(.4,.5,0));
+});
+
+function timelineActor(options={}){
+    const x=human({...options,timeline:true});
+    const {s,a,clip}=x,d=s.map[4].director;
+    const travel={start:0,end:4,duration:4,timeScale:1,clipIn:0,pre:'None',post:'None',
+        position:[2,0,1],rotation:[0,0,0,1],removeStart:true,asset:{clip:{$clipData:clip}}};
+    const track={kind:'motion',name:'Move',clips:[travel],children:[],offsetMode:'ApplyTransformOffsets'};
+    d.asset={$timeline:true,name:'Walk',duration:5,tracks:[track]};
+    d.links.set(track,a);
+    const direct=(name,...args)=>s.call('Playables.PlayableDirector',name,d,args);
+    const start=()=>direct('Play');
+    const seek=t=>{direct('set_time',t);direct('Evaluate')};
+    return {...x,d,travel,track,direct,start,seek};
+}
+test('Timeline composes track and clip placements once even after a seek, loop or reverse scrub',()=>{
+    const {s,n,track,start,seek,call}=timelineActor({playable:true});
+    track.position=[1,0,0];
+    track.rotation=[0,Math.SQRT1_2,0,Math.SQRT1_2];
+    start();
+    for(const t of [.25,.25,2.5,.5]){
+        seek(t);
+        vector(n.p,v(2+t,0,-2));
+        rotation(n.q,axisAngle(90,v(0,1,0)));
+        vector(call('get_velocity'),v());
+    }
+    s.tick(.125);
+    vector(n.p,v(2.625,0,-2));
+});
+test('A Timeline on a running controller commits one move, then resumes the controller at the authored end',()=>{
+    const {s,n,a,start,travel,call}=timelineActor();
+    const events=[];
+    s.doc.types={Move:{OnAnimatorMove:0}};
+    n.scripts.push({$node:n,$type:'Move',$running:true,$awake:true,$enabled:true});
+    const hook=s.hook;
+    s.hook=(who,method,...args)=>{
+        if(who===n&&method==='OnAnimatorMove'){
+            events.push(call('get_deltaPosition'));
+            call('ApplyBuiltinRootMotion');
+        }else hook(who,method,...args);
+    };
+    travel.start=.125;travel.end=.25;travel.duration=.125;
+    start();
+    for(const p of [v(0,0,.0625),v(0,0,.125),v(2,0,1),v(2,0,1.0625),v(2,0,1.125)]){
+        s.tick(.0625);
+        vector(n.p,p);
+    }
+    assert.equal(events.length,5);
+    vector(events[2],v(2,0,.875));
+    vector(events[4],v(0,0,.0625));
+    assert.equal(a.applied,true);
+});
+test('Scene offsets capture the binding once and respect disabled root application',()=>{
+    const {n,track,travel,start,seek}=timelineActor({playable:true});
+    track.offsetMode='ApplySceneOffsets';track.position=[100,0,0];
+    travel.position=[0,0,0];n.p=v(7,0,2);
+    start();
+    seek(.5);vector(n.p,v(7,0,2.5));
+    seek(.75);vector(n.p,v(7,0,2.75));
+    const off=timelineActor({apply:false,playable:true});
+    off.start();off.seek(.5);vector(off.n.p,v());
+});
+
+test('A custom movement callback can decline a Timeline root jump',()=>{
+    const {s,n,call,start,seek}=timelineActor({playable:true,apply:false});
+    const moves=[];
+    s.doc.types={Choice:{OnAnimatorMove:0}};
+    n.scripts.push({$node:n,$type:'Choice',$running:true,$awake:true,$enabled:true});
+    const before=s.hook;
+    s.hook=(who,method,...args)=>{
+        if(who===n&&method==='OnAnimatorMove')moves.push(call('get_deltaPosition'));
+        else before(who,method,...args);
+    };
+    start();seek(.5);
+    vector(n.p,v());
+    assert.equal(moves.length,1);
+    vector(moves[0],v(2,0,1.5));
+});
+
+test('A Timeline fade keeps narrow steps and weighted tangent keys in both directions',()=>{
+    const {s,travel}=timelineActor();
+    const at=(kind,t)=>s.call('Timeline.TimelineClip','EvaluateMix'+kind,travel,[t]);
+    travel.mixInDuration=travel.mixOutDuration=1;
+    travel.mixIn=s.curves.decode({$curve:[[0,0,0,null],[.503,1,0,0],[1,1,0,0]]});
+    assert.equal(at('In',.5029),0);
+    assert.equal(at('In',.5031),1);
+    travel.mixOut=s.curves.decode({$curve:[[0,1,0,-.1,2,0,.72],[1,0,-2,0,1,.08,0]]});
+    for(const t of [0,.16,.45,.9,1]){
+        near(at('Out',3+t),s.curves.evaluate(travel.mixOut,Math.fround(t)));
+    }
+    assert.equal(at('Out',4.5),0);
+    travel.mixIn=[0,.7,1];
+    near(at('In',.25),.35);
+});
+
+function contactActor(active=1,ik=true){
+    const x=timelineActor();
+    const {s,travel,call}=x;
+    const modes=s.doc.humanoid.clips[0][0];
+    const soles=(distance,height)=>[-.1,.1].map(side=>({p:[side,height,distance],q:[0,0,0,1]}));
+    modes[0].soles=soles(0,0);
+    modes[1].soles=soles(.25,.03);
+    call('set_feetPivotActive',active);
+    near(call('get_feetPivotActive'),active);
+    travel.asset.applyFootIK=ik;
+    travel.start=.125;travel.end=.25;travel.duration=.125;
+    travel.position=[0,0,.125];
+    return x;
+}
+
+test('Sole support persists through the first controller step after an absolute cut',()=>{
+    for(const k of [1,.5,0]){
+        const {s,n,start,call}=contactActor(k);
+        start();
+        for(let i=0;i<4;i++)s.tick(.0625);
+        vector(n.p,v(0,0,.1875));
+        near(call('get_pivotWeight'),.5);
+        vector(call('get_pivotPosition'),v(0,.03,.4375));
+        s.tick(.0625);
+        vector(call('get_deltaPosition'),v(0,0,.0625+.25*k));
+        s.tick(.0625);
+        vector(call('get_deltaPosition'),v(0,0,.0625));
+    }
+});
+
+test('Timeline uses the clip foot setting and keeps the contact step during a moving fade',()=>{
+    for(const enabled of [false,true]){
+        const {s,n,start,travel,call}=contactActor(1,enabled);
+        travel.mixOutDuration=.125;
+        start();
+        for(let i=0;i<4;i++)s.tick(.0625);
+        // Both actors move forward at 1 m/s. The outgoing pose is
+        // 25 cm ahead at both feet. Half the offset remains when the
+        // controller regains half of the weight, transferring 6.25 cm.
+        vector(n.p,v(0,0,.1875+(enabled ? .0625 : 0)));
+        s.tick(.0625);
+        vector(n.p,v(0,0,.25+(enabled ? .1875 : 0)));
+        vector(call('get_deltaPosition'),v(0,0,.0625+(enabled ? .125 : 0)));
+    }
+});
+
+test('Per-foot motion chooses the stationary foot and measures a wrapped step in foot space',()=>{
+    const {s,call,update,a}=human();
+    const base=s.doc.humanoid.clips[0][0][0];
+    const soles=base.soles=[
+        {p:[0,-.1,0,0,1,-.1,0,-1],q:[0,0,0,1]},
+        {p:[.1,0,0],q:[0,Math.SQRT1_2,0,Math.SQRT1_2]}
+    ];
+    update(.75);
+    near(call('get_pivotWeight'),0);
+    vector(call('get_pivotPosition'),v(-.1,0,0));
+    vector(a.human.previous.soles[1].shift,v(-.75,0,0));
+    update(.5);
+    // The left foot releases and replants as the gait crosses the boundary.
+    vector(a.human.previous.soles[0].shift,v(0,0,1));
+    vector(a.human.previous.soles[1].shift,v(-.5,0,0));
+    near(call('get_pivotWeight'),2/3);
+    assert.equal(soles[0].p[7],-1);
+});
+
+test('Packed Humanoid channels preserve sparse keys, signs, the last tick and large changes of direction',()=>{
+    function encode(samples){
+        const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+        let text='',previous=0;
+        const value=[0,0,0,0],step=[0,0,0,0];
+        function add(n){
+            for(n>>>=0;n>=32;n>>>=5)text+=alphabet[32+(n&31)];
+            text+=alphabet[n];
+        }
+        add(samples.length);
+        for(const [i,...row] of samples){
+            add(i-previous);
+            previous=i;
+            row.forEach((x,j)=>{
+                const result=Math.round(x*1e7);
+                const next=(result-value[j])|0;
+                const change=(next-step[j])|0;
+                step[j]=next;
+                value[j]=result;
+                add((change<<1)^(change>>31));
+            });
+        }
+        return text;
+    }
+    const p=encode([[0,0,1,-.6],[1,199,0,0],[3,-199,0,.1],[5,0,2,1]]);
+    const r=encode([[0,0,0,0,1],[3,0,.7071068,0,.7071068],[5,0,1,0,0]]);
+    function clip(source=p){
+        return human({loop:false,apply:false,packed:{
+            clock:[0,.125,.25,.5,.75,1],channels:[[0,0,source],[0,1,r]]
+        }});
+    }
+    const {s,update}=clip(),hip=s.map[2];
+    update(.125);vector(hip.p,v(199,0,0));
+    update(.375);vector(hip.p,v(-199,0,.1));rotation(hip.q,axisAngle(90,v(0,1,0)));
+    update(.5);vector(hip.p,v(0,2,1));rotation(hip.q,axisAngle(180,v(0,1,0)));
+    for(const bad of [p.slice(1),p.slice(0,-1),p+'A','///////','DßAAAA',p[0]+'B'+p.slice(2)]){
+        assert.throws(()=>clip(bad),/Invalid humanoid keyframe channel/);
+    }
 });

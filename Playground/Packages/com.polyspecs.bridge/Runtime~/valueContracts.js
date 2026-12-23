@@ -48,7 +48,15 @@ function polyValueContracts(M,S){
             throw S.exception('Cannot unbox null','System.NullReferenceException');
         }
         if(obj.$box){
-            if(name(obj)!==type)invalid(obj,type);
+            const source=name(obj);
+            if(source!==type){
+                // Mono unboxes enums through their exact storage type.
+                // Nullable<Enum> still requires the actual enum identity.
+                // This rule never applies to isinst or assignability.
+                const storage=types.$enumStorage;
+                if(!storage||nullable&&own(storage,type)||
+                    (own(storage,source)?storage[source]:source)!==(own(storage,type)?storage[type]:type))invalid(obj,type);
+            }
             return address?S.ref(obj,'value'):M.copy(obj.value);
         }
         // Native APIs can supply values through object slots (events,
@@ -63,10 +71,44 @@ function polyValueContracts(M,S){
             obj.r!==undefined&&obj.a!==undefined&&/^Color(?:32)?$/.test(kind))return M.copy(obj);
         invalid(obj,type);
     }
+    // The native bindings index metadata by key. IL must see an interned
+    // reference, even through object, interface and collection slots. A
+    // user string equal to the key is never a System.Type instance.
+    const literals=new Map(),keys=new WeakMap();
+    const typeKey=obj=>keys.get(obj)??obj;
+    function typeObject(k){
+        if(typeof k!=='string')return k;
+        if(literals.has(k))return literals.get(k);
+        const obj=Object.freeze({$type:'System.RuntimeType'});
+        literals.set(k,obj);
+        keys.set(obj,k);
+        return obj;
+    }
+    function typeArray(xs){
+        if(!xs)return xs;
+        for(let i=0;i<xs.length;i++)if(typeof xs[i]==='string')xs[i]=typeObject(xs[i]);
+        return tag(xs,'System.Type[]',true);
+    }
+    // A native caller may filter or mutate an argument list. Keep its
+    // sequence of keys distinct from the caller's Type[].
+    function typeKeys(xs){return xs==null?xs:xs.map(typeKey)}
+    function reflectionMatch(key,type){
+        if(type==='System.Reflection.RtFieldInfo')return key==='System.Reflection.FieldInfo';
+        const isType=key==='System.RuntimeType'||key==='System.Type';
+        if(isType&&(type==='System.Type'||type==='System.Reflection.TypeInfo'||type==='System.Reflection.IReflect'))return true;
+        const method=key==='System.Reflection.MethodInfo'||key==='System.Reflection.ConstructorInfo';
+        if(type==='System.Reflection.MethodBase')return method;
+        const member=isType||method||key==='System.Reflection.MethodBase'||
+            key==='System.Reflection.EventInfo'||key==='System.Reflection.FieldInfo'||key==='System.Reflection.PropertyInfo';
+        if(type==='System.Reflection.MemberInfo')return member;
+        return type==='System.Reflection.ICustomAttributeProvider'&&(member||key==='System.Reflection.ParameterInfo'||
+            key==='System.Reflection.Assembly'||key==='System.Reflection.Module');
+    }
     function matches(obj,type){
         if(obj==null)return false;
         const key=name(obj);
         if(type==='System.Object'||key===type||targets[key]?.includes(type))return true;
+        if((key==='System.RuntimeType'||key==='System.Type'||key.startsWith('System.Reflection.'))&&reflectionMatch(key,type))return true;
         if(type==='System.Collections.IDictionary'&&obj.isSet===false&&obj.map instanceof Map)return true;
         if(type==='System.IConvertible'&&(/^System\.(Boolean|Char|String|S?Byte|U?Int(16|32|64)|Single|Double|Decimal|DateTime)$/.test(key)||isEnum(key)))return true;
         if(type==='System.IFormattable'&&(/^System\.(S?Byte|U?Int(16|32|64)|Single|Double|Decimal|DateTime|DateTimeOffset|TimeSpan|Guid)$/.test(key)||isEnum(key)))return true;
@@ -86,7 +128,6 @@ function polyValueContracts(M,S){
             if(!tagged(obj)){
                 if(Array.isArray(obj)&&(type.endsWith(']')||/^System\.Collections\.(?:Generic\.)?(?:I?List|IEnumerable|ICollection|IReadOnlyList|IReadOnlyCollection)(?:\x60|$)/.test(type)))return obj;
                 if((obj.id!=null&&own(obj,'receiver')||obj.chain)&&types.$delegates?.includes(type))return obj;
-                if(typeof obj==='string'&&type==='System.Type'&&required)return obj;
             }
         }
         if(required)invalid(obj,type);
@@ -95,7 +136,7 @@ function polyValueContracts(M,S){
     function checkStore(arr,value){
         const shape=(types.$elements?.[tags.get(arr)]??S.rectArrays?.info?.(tags.get(arr))?.shape);
         if(shape&&shape[1]===0&&shape[0]!=='System.Object'&&
-            !(shape[0]==='System.Type'&&typeof value==='string')&&test(value,shape[0])==null)
+            test(value,shape[0])==null)
             throw S.exception('Array element must be assignable to '+shape[0],'System.ArrayTypeMismatchException');
     }
     // Null assigned to a non-nullable collection element constructs
@@ -150,6 +191,7 @@ function polyValueContracts(M,S){
     }
     function key(a){return S.ar?.records?.owns(a.$type)?S.ar.records.key(a):'box:'+name(a)+':'+valueKey(a.value)}
     function equal(a,b,direct=false){
+        if(a?.$type==='AnimatorControllerParameter'&&S.animation)return !!S.animation.call(a.$type,'Equals',a,[b]);
         if(a===b)return true;
         if(a?.$codec)return S.textConversion.equal(a,b);
         if((a?.$type==='UIElements.TextShadow'||a?.$type==='UIElements.StyleTextShadow'||a?.$type==='UIElements.AuthoringIdPath'||a?.$type==='UIElements.Length'||a?.$type==='UIElements.StyleLength'||a?.$type==='UIElements.TransformOrigin'||a?.$type==='UIElements.StyleTransformOrigin'))return !!S.toolkit.call(a.$type,'Equals',a,[b]);
@@ -182,6 +224,7 @@ function polyValueContracts(M,S){
     }
     function hash(obj,direct=false){
         if(typeof obj==='string')return stringHash(obj);
+        if(obj?.$type==='AnimatorControllerParameter')return stringHash(obj.name);
         if(obj==null)throw S.exception('Null receiver','System.NullReferenceException');
         if(obj.$codec)return S.textConversion.hash(obj);
         if((obj.$type==='UIElements.TextShadow'||obj.$type==='UIElements.StyleTextShadow'||obj.$type==='UIElements.AuthoringIdPath'||obj.$type==='UIElements.Length'||obj.$type==='UIElements.StyleLength'||obj.$type==='UIElements.TransformOrigin'||obj.$type==='UIElements.StyleTransformOrigin'))return S.toolkit.call(obj.$type,'GetHashCode',obj,[]);
@@ -226,6 +269,7 @@ function polyValueContracts(M,S){
         return h;
     }
     function label(obj,style,format,direct=false){
+        if(keys.has(obj))return types.$reflection?.[keys.get(obj)]?.full||keys.get(obj);
         const type=obj.$type,value=obj.value;
         const spec=style&&!direct?types.$numberFormats?.[type]:null;
         if(Number.isInteger(spec))return S.run(spec,[S.receiver(obj),style,null]);
@@ -255,5 +299,5 @@ function polyValueContracts(M,S){
     function argument(value,expected){
         return value?.$box&&value.$type===expected?M.copy(value.value):value;
     }
-    return {wrap,read,name,tag,list,matches,test,label,key,equal,hash,identityHash,argument,override,valueKey,checkStore,load,store,inherit,toObject,fromObject};
+    return {typeKey,typeKeys,typeObject,typeArray,wrap,read,name,tag,list,matches,test,label,key,equal,hash,identityHash,argument,override,valueKey,checkStore,elementShape,load,store,inherit,toObject,fromObject};
 }

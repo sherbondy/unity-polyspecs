@@ -9,7 +9,7 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         internal bool UsesCivilTime {get;private set;}
-        bool needsDatePatterns,needsNamedCultures;
+        bool needsDatePatterns,needsNamedCultures,enumerateCultures;
         readonly HashSet<int> cultureIds=new HashSet<int>();
         // Retain LCIDs in the argument slot only. Collecting all integers
         // from unrelated methods also retains cultures for sizes and flags.
@@ -49,7 +49,7 @@ namespace PolySpecs.Editor
         static bool DateType(Type type) => type==typeof(DateTime)||type==typeof(DateTimeOffset);
         bool dateProviders;
         static bool DateProvider(Type type) => type==typeof(DateTimeFormatInfo)||type==typeof(Calendar)||type==typeof(GregorianCalendar);
-        static bool DateApi(Type type) => DateType(type)||type==typeof(CultureInfo)||type==typeof(CompareInfo)||DateProvider(type);
+        static bool DateApi(Type type) => DateType(type)||type==typeof(TimeZoneInfo)||type==typeof(CultureInfo)||type==typeof(CompareInfo)||DateProvider(type);
         void ClockCall(Type type,string method)
         {
             if(!DateApi(type))return;
@@ -61,6 +61,7 @@ namespace PolySpecs.Editor
             // Reading CurrentCulture, its parent, or its TextInfo only
             // needs the build and invariant profiles, both retained below.
             if(type==typeof(CultureInfo)||type==typeof(CompareInfo))needsDatePatterns=true;
+            if(type==typeof(CultureInfo)&&method=="GetCultures")enumerateCultures=UsesValueContracts=true;
             if(type==typeof(CultureInfo)&&(method==".ctor"||method=="GetCultureInfo"))needsNamedCultures=true;
             if(method.StartsWith("To",StringComparison.Ordinal)&&method.EndsWith("String",StringComparison.Ordinal)||
                 method.Contains("Parse")||method=="TryFormat"||method=="GetDateTimeFormats")needsDatePatterns=true;
@@ -120,7 +121,20 @@ namespace PolySpecs.Editor
                 if(c.Parent.Name!=c.Name)Add(c.Parent);
             }
             Add(CultureInfo.InvariantCulture);Add(current);
-            if(needsNamedCultures){
+            if(enumerateCultures){
+                // Preserve Mono order and the special invariant entry in
+                // NeutralCultures without sorting by host locale or LCID.
+                var groups=new JArray();
+                for(int n=0;n<4;n++){
+                    var list=new JArray();
+                    foreach(var c in CultureInfo.GetCultures((CultureTypes)n)){
+                        Add(c);
+                        list.Add(c.Name.ToLowerInvariant());
+                    }
+                    groups.Add(list);
+                }
+                data["cultureGroups"]=groups;
+            }else if(needsNamedCultures){
                 var requests=new HashSet<string>(literalNames,StringComparer.OrdinalIgnoreCase);
                 foreach(var c in CultureInfo.GetCultures(CultureTypes.AllCultures).OrderBy(c=>c.Name,StringComparer.Ordinal))
                     if(requests.Contains(c.Name))Add(c);

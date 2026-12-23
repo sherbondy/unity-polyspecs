@@ -20,7 +20,7 @@ if (not isinstance(_names, list) or not all(isinstance(n, str) and re.fullmatch(
 TEXT_FILES = {f'examples/{n}.cs.txt': ROOT / 'Validation/Runtime' / f'{n}.cs' for n in _names}
 TEXT_FILES['reports/sensor-timing.ndjson.txt'] = ROOT / 'Validation/Fixtures/sensor-timing.ndjson'
 for _source, _name in json.loads((ROOT / 'docs/comparison-files.json').read_bytes()):
-    if (not re.fullmatch(r'(?:Validation/(?:Runtime|PlayMode|Interop|Fixtures)/(?:Clients/)?|tests/)[a-zA-Z0-9.-]+\.(?:txt|cs|patch|mjs|js)', _source)
+    if (not re.fullmatch(r'(?:Validation/(?:Runtime|PlayMode|Interop|Fixtures)/(?:Clients/)?|Validation/(?:Packages|Players/[A-Z][A-Za-z0-9]+)/Runtime/|tests/)[a-zA-Z0-9.-]+\.(?:txt|cs|patch|mjs|js)', _source)
             or not re.fullmatch(r'(?:reports|examples)/(?:clients/)?[a-zA-Z0-9.-]+\.txt', _name)
             or _name in TEXT_FILES or (ROOT / _source).resolve() != ROOT / _source):
         raise ValueError('Invalid comparison source ' + _source)

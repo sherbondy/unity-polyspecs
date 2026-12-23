@@ -138,6 +138,8 @@ function polyCalendars(S,tools){
             case 'GetInstance':return from(a);
             case 'GetFormat':return a===dtf?x:null;
             case 'Clone':return clone(x);
+            case 'get_FullTimeSpanPositivePattern':case 'get_FullTimeSpanNegativePattern':
+                return (name==='get_FullTimeSpanNegativePattern'?"'-'":"")+"d':'h':'mm':'ss'"+c.decimal+"'FFFFFFF";
             case 'get_Calendar':return c.cal;
             case 'set_Calendar':
                 edit(x);check(a);

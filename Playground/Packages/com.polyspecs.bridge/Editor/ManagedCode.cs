@@ -79,7 +79,7 @@ namespace PolySpecs.Editor
             }
             return false;
         }
-        bool ScriptBody(Type t)=>scripts.Contains(t.Assembly)||Implements(t)||HttpBody(t);
+        bool ScriptBody(Type t)=>scripts.Contains(t.Assembly)||generatedXml.Contains(t.Assembly)||Implements(t)||HttpBody(t)||FrameworkRecord(t);
         // A package may put gameplay components and a native-facing API in
         // the same player assembly. Root the component and its managed base
         // classes without loading the subsystem's private startup callbacks
@@ -337,7 +337,7 @@ namespace PolySpecs.Editor
             // callbacks from the installed Unity version.
             // The installed CLR owns Random's seed expansion, virtual Sample
             // dispatch, overflow rules and sequence. Only entropy is a host API.
-            if(type==typeof(System.Random)||type!=typeof(Attribute)&&typeof(Attribute).IsAssignableFrom(type))return true;
+            if(type==typeof(System.Random)||typeof(Attribute).IsAssignableFrom(type))return true;
             if(type==typeof(CustomYieldInstruction)||type==typeof(WaitForSecondsRealtime)||
                 type==typeof(WaitUntil)||type==typeof(WaitWhile))return true;
             // Let the installed engine bridge lower its calls to the same
@@ -480,6 +480,9 @@ namespace PolySpecs.Editor
 
         void DiscoverCalls(List<Instruction> il)
         {
+            DiscoverFactories(il);
+            DiscoverGenericMethods(il);
+            DiscoverSerializers(il);
             foreach (var step in il)
             {
                 if (step.operand is MethodBase method)
@@ -488,8 +491,11 @@ namespace PolySpecs.Editor
                     var owner=method.DeclaringType;
                     if(owner==typeof(Type)&&(method.Name=="GetProperty"||method.Name=="GetProperties"))
                         PropertyQuery(il,step,method);
-                    if (owner==typeof(Type) && (method.Name=="GetMethod" || method.Name=="GetType" || method.Name=="get_Assembly") ||
-                        owner==typeof(Assembly) || owner==typeof(AppDomain) ||
+                    if(owner==typeof(Delegate)&&method.Name=="CreateDelegate"&&method.GetParameters().Any(p=>p.ParameterType==typeof(string)))
+                        foreach(var item in il)
+                            if(item.code=="ldstr"&&item.operand is string memberName)reflectionQueries.Add(memberName);
+                    if (owner==typeof(Type) && (method.Name=="GetMethod" || method.Name=="GetMember" || method.Name=="GetType" || method.Name=="get_Assembly") ||
+                        owner==typeof(Assembly) || owner==typeof(Module) || owner==typeof(AppDomain) ||
                         owner?.FullName=="UnityEngine.Assemblies.CurrentAssemblies" && method.Name=="GetLoadedAssemblies")
                     {
                         dynamicTypeLookup=true;
@@ -497,7 +503,7 @@ namespace PolySpecs.Editor
                             listAssemblies=true;
                         if(owner==typeof(Assembly)&&(method.Name=="GetTypes"||method.Name=="GetExportedTypes"))
                             enumerateAssemblies=true;
-                        if(method.Name=="GetMethod")
+                        if(method.Name=="GetMethod"||method.Name=="GetMember")
                             foreach (var item in il)
                                 if (item.operand is string name && item.code=="ldstr") reflectionQueries.Add(name);
                     }
@@ -582,9 +588,12 @@ namespace PolySpecs.Editor
                     ((JArray)types["$startup"][phase]).Add(Id(callback));
                 }
             }
+            LinkFactoryShapes();
             if(!dynamicTypeLookup)return;
             var wanted = new HashSet<Type>(typeLiterals.Select(PlayerType));
             LinkSavedTypes(wanted);
+            if(reflectionQueries.Contains("Invoke")||listMembers)
+                wanted.UnionWith(runtimeSources.Where(t=>typeof(MulticastDelegate).IsAssignableFrom(t)));
             if(listAssemblies)
             {
                 // Discovery without a typeof literal still needs a list. Retain
@@ -631,7 +640,7 @@ namespace PolySpecs.Editor
             foreach (var asm in initializedModules)
                 foreach(var type in asm.GetTypes())
                     if (type.IsDefined(typeof(UnityEngine.Scripting.PreserveAttribute),false)) wanted.Add(type);
-            if(reflectProperties){
+            if(reflectProperties||reflectEvents||listMembers||reflectionQueries.Count!=0){
                 wanted.UnionWith(sceneTypes.Concat(receivers).Concat(runtimeSources.Where(t=>scripts.Contains(t.Assembly))).Select(PlayerType));
                 foreach(var t in wanted.ToArray())
                     for(var parent=t.BaseType;parent!=null&&scripts.Contains(parent.Assembly);parent=parent.BaseType)
@@ -649,34 +658,28 @@ namespace PolySpecs.Editor
                         {"assembly",ModuleName(type.Assembly)}, {"methods",new JArray()} };
                     if(type.IsVisible)types["$reflection"][key]["visible"]=true;
                 }
-                if(type.IsArray||type.ContainsGenericParameters||!scripts.Contains(type.Assembly))continue;
+                if(type.IsArray)continue;
+                if(typeof(MulticastDelegate).IsAssignableFrom(type)){
+                    var call=type.GetMethod("Invoke");
+                    if(call!=null&&(reflectionQueries.Contains("Invoke")||listMembers)&&ReflectedShape(call)&&reflected.Add(call))
+                        ((JArray)types["$reflection"][key]["methods"]).Add(MethodDescriptor(call));
+                    continue;
+                }
+                if(type.ContainsGenericParameters)continue;
+                if(methodLiterals.Count!=0)LiteralMethods(type,(JArray)types["$reflection"][key]["methods"]);
+                if(!scripts.Contains(type.Assembly)){
+                    NamedBindings(type,(JArray)types["$reflection"][key]["methods"]);
+                    continue;
+                }
                 foreach (var m in type.GetMethods(Instance|BindingFlags.Static|BindingFlags.DeclaredOnly).OrderBy(m=>m.MetadataToken))
                 {
-                    if (m.IsAbstract || m.ContainsGenericParameters ||
-                        !reflectionQueries.Contains(m.Name) && !PropertyAccessor(m) && !m.IsDefined(typeof(UnityEngine.Scripting.PreserveAttribute),false) ||
-                        !reflected.Add(m)||ManagedBody(m)==null) continue;
-                    if(m.ReturnType.IsByRef||m.ReturnType.IsPointer||m.ReturnType.IsByRefLike||
-                        m.GetParameters().Any(p=>p.ParameterType.IsPointer||p.ParameterType.IsByRefLike||
-                            p.ParameterType.IsByRef&&(p.ParameterType.GetElementType().IsPointer||p.ParameterType.GetElementType().IsByRefLike)))continue;
-                    EnsureInitializer(type);
-                    if(!m.IsStatic)Observe(type);
-                    var descriptor=new JObject{
-                        {"name",m.Name},{"id",Id(m)},{"token",m.MetadataToken},{"flags",(m.IsPublic?16:32)|(m.IsStatic?8:4)},
-                        {"returns",RuntimeKey(m.ReturnType)},{"args",new JArray(m.GetParameters().Select(p=>RuntimeKey(p.ParameterType)))},
-                        {"result",m.ReturnType==typeof(void)?null:ValueShape(m.ReturnType)},
-                        {"params",new JArray(m.GetParameters().Select(p=>{
-                            var shape=ValueShape(p.ParameterType);
-                            if(p.ParameterType.IsByRef)shape.Add(p.IsOut?2:1);
-                            return shape;
-                        }))}
-                    };
-                    if(reflectProperties&&m.IsVirtual){
-                        var slot=m.GetBaseDefinition();
-                        descriptor["dispatch"]=Descriptor(slot.DeclaringType)+"#"+slot.MetadataToken;
-                    }
-                    ((JArray)types["$reflection"][key]["methods"]).Add(descriptor);
+                    if (!reflectionQueries.Contains(m.Name) && !(listMembers&&literalNames.Contains(m.Name)) && !ComposedName(m) && !PropertyAccessor(m) && !EventAccessor(m) &&
+                        !m.IsDefined(typeof(UnityEngine.Scripting.PreserveAttribute),false) ||
+                        !reflected.Add(m)||!ReflectedShape(m)||!m.IsAbstract&&!m.IsGenericMethodDefinition&&ManagedBody(m)==null)continue;
+                    ((JArray)types["$reflection"][key]["methods"]).Add(MethodDescriptor(m));
                 }
             }
+            LinkGenericMethods();
         }
 
         // A constrained call on a closed generic value can dispatch straight

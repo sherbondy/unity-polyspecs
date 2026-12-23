@@ -217,7 +217,7 @@ namespace PolySpecs.Editor
                 var parameters=new JArray();
                 foreach(var p in controller.parameters)
                 {
-                    float value=p.type==AnimatorControllerParameterType.Float?p.defaultFloat:
+                    JToken value=p.type==AnimatorControllerParameterType.Float?(JToken)p.defaultFloat:
                         p.type==AnimatorControllerParameterType.Int?p.defaultInt:p.defaultBool?1:0;
                     parameters.Add(new JObject{{"name",p.name},{"hash",p.nameHash},{"type",p.type.ToString()},{"value",value}});
                 }
@@ -428,7 +428,12 @@ namespace PolySpecs.Editor
             internal JObject RelativeClip(AnimationClip source)
             {
                 relative=true;
-                return (JObject)clips[Clip(source)];
+                // Transfer the token itself to the shared clip library.
+                // A token still owned by the local array gets cloned on
+                // insertion, leaving deferred asset IDs on the old copy.
+                var record=(JObject)clips[Clip(source)];
+                record.Remove();
+                return record;
             }
 
             static readonly Dictionary<string,string> ParticleScalars=new Dictionary<string,string>{
@@ -517,7 +522,12 @@ namespace PolySpecs.Editor
                 }
                 var tracks=new JArray();
                 var events=new JArray();
-                int steps=Mathf.Clamp(Mathf.CeilToInt(clip.length*Mathf.Clamp(clip.frameRate,30,60)),1,7200);
+                // Imported durations are binary floats. Rounding an almost
+                // integral frame count upward moves every interior sample
+                // off its source frame and filters fast rotations twice.
+                double frames=(double)clip.length*Mathf.Clamp(clip.frameRate,30,60);
+                double nearest=Math.Round(frames);
+                int steps=Mathf.Clamp((int)(Math.Abs(frames-nearest)<=Math.Max(1,frames)*2e-7?nearest:Math.Ceiling(frames)),1,7200);
                 int omitted=0;
                 string example="";
                 Transform Node(EditorCurveBinding channel)=>!target?null:string.IsNullOrEmpty(channel.path)?target.transform:target.transform.Find(channel.path);
@@ -680,12 +690,13 @@ namespace PolySpecs.Editor
                     foreach(var script in target?target.GetComponents<MonoBehaviour>():scene.EventReceivers())
                         if(script)handled|=scene.scripts.AnimationReceiver(script.GetType(),name);
                     if(!handled&&signal.messageOptions==SendMessageOptions.RequireReceiver)
-                        Warn("PS138","Missing or ambiguous receiver for "+clip.name+"."+name+". Use a unique method on the animated object with no parameter or one float, int, enum, string, UnityEngine.Object or AnimationEvent.");
+                        Warn("PS138","Missing or ambiguous receiver for "+clip.name+"."+name+". Use a unique method on the animated object with no parameter or one float, int, enum, string, UnityEngine.Object, AnimationEvent or AnimationEventInfo.");
                 }
                 if(human<0&&!generic&&tracks.Count==0&&events.Count==0)
                     Warn("PS139",clip.name+" has no exported tracks or events. This state keeps time without applying a pose.");
                 var record=new JObject{{"name",clip.name},{"time",clip.length},{"legacy",clip.legacy},{"wrapMode",(int)clip.wrapMode},{"frameRate",clip.frameRate},{"loop",clip.isLooping},{"tracks",tracks},{"events",events}};
                 record["eventSource"]=scene.EventSource(clip);
+                if(human<0&&!clip.legacy&&settings.loopBlend)record["loopPose"]=true;
                 if(human>=0)record["human"]=human;
                 else if(generic)record["motionRoot"]=scene.GenericMotion(clip);
                 clips.Add(record);

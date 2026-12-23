@@ -117,10 +117,41 @@ With `Physics.autoSyncTransforms` disabled, collect transform changes before cal
 
 Rays, shape casts and overlaps share a search structure. The [query trial](../Validation/simulator/rayfield.json) checks 212 results, including compound sweeps, layer changes, trigger handling and movement before and after synchronization. For generated mesh changes, [rebuild the collider](Terrain.md#rebuild-a-mesh-collider) as well.
 
+## Drive a joint chain
+
+Use [ArticulationBody](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/ArticulationBody.html) when a machine needs a fixed hierarchy of moving parts. In Unity, add a root body to a rail, a prismatic child to the trolley and a revolute grandchild to its hook. Set the rail to **Immovable**. Orient the child anchors so local X points along the rail and the hook’s X axis points along its hinge.
+
+1. Enable native libraries. Set **3D physics** to **Adaptive** or **PhysX**. **PS375** reports a missing solver, multiple physics bodies on one link or a chain over 64 links including its root.
+2. Give the trolley a limited X axis, with lower and upper limits of 0 and 1. Give the hook a twist range from −60° to 60°. Assign nonzero drive stiffness, damping and force limits. Add simple colliders for the moving parts.
+3. Send targets in meters for a prismatic link and degrees for a revolute link. Read reduced angular position in **radians**. Compare after a physics step.
+
+```csharp
+using UnityEngine;
+
+public sealed class HoistControl : MonoBehaviour
+{
+    public ArticulationBody trolley, hook;
+
+    public void Lower()
+    {
+        trolley.SetDriveTarget(ArticulationDriveAxis.X, 0.825f);
+        hook.SetDriveTarget(ArticulationDriveAxis.X, -40f);
+    }
+
+    public float HookDegrees() => hook.jointPosition[0] * Mathf.Rad2Deg;
+}
+```
+
+Call `Lower` from a button. A drive sets a target, so the joint takes time to reach it. If nothing moves, inspect `dofCount` and the axis locks before increasing force. For a controller that stores several joint values in one array, use `GetDofStartIndices` on the root. A fixed link has no coordinate and a spherical link can have three. Refresh the offsets after a hierarchy change.
+
+The [Hoist controller](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/HoistTrial.cs) steps a loaded rail and a second rig assembled in C#. The [signed comparison](../Validation/simulator/hoist.json) checks 3,108 readings, including the reduced coordinates, an off-center impulse, velocities, sleep, wake, and detaching and reattaching a link.
+
+**PS380** flags an inverse dynamics difference. On the comparison rigs, Unity 6000.7.1f1 returned the input acceleration from `GetJointForcesForAcceleration`. The Lens computes joint forces. Check that control loop independently before relying on it.
+
 ### Boundaries of the 3D bridge
 
 - The native solver handles dynamic and kinematic bodies, compound shapes, continuous collision detection, collision and trigger callbacks, and selected drives, limits and break events for FixedJoint, HingeJoint, SpringJoint, CharacterJoint and ConfigurableJoint. Hinge limit contact distance is retained for readback. Test bounce and restitution close to a limit.
-- [Cloth](Cloth.md) uses a separate native solver with its own list of spheres and capsules. For WheelCollider, see [vehicle setup](Multiplayer.md#set-up-a-vehicle). Reduced-coordinate articulations are unsupported. CharacterController still uses the portable mover. The query layer can use portable triangle tests for round shapes against concave surfaces.
+- [Cloth](Cloth.md) uses a separate native solver with its own list of spheres and capsules. For WheelCollider, see [vehicle setup](Multiplayer.md#set-up-a-vehicle). CharacterController still uses the portable mover. The query layer can use portable triangle tests for round shapes against concave surfaces.
 - Each native world has fixed limits of 16,384 actors, 65,536 shapes, 2,048 joint slots and 2,048 cooked meshes. Mesh storage and packet sizes also have limits. Profile dense compound bodies. Rebuild a small representative subset before importing an entire environment.
 
 ## Choose a 2D solver
@@ -207,7 +238,7 @@ The [replay recording](../Validation/rally-motion.json) comes from the translate
 
 If you rebuild the sample with **Tools / PolySpecs / Samples**, record Unity again on that saved scene. Recreating a hierarchy can give the physics objects different local file IDs and change the order in which Unity resolves contacts. In one test, two independently generated copies disagreed on the braking zone at one step in Unity itself.
 
-The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. The largest tire position gap was 0.003 mm for the loaded course and 2.721 mm for its clone. The [crane comparison](../Validation/installed-port.json) matched the guide color, first contact step and score for all 240 drops in each setup. The crate landed within 1 mm of Unity on 240 drops in the loaded course and 229 in its clone.
+The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. The largest tire position gap was 0.006 mm for the loaded course and 2.721 mm for its clone. The [crane comparison](../Validation/installed-port.json) matched the guide color, first contact step and score for all 240 drops in each setup. The crate landed within 1 mm of Unity on 239 drops in the loaded course and 229 in its clone.
 
 ### Wire a wheel motor
 

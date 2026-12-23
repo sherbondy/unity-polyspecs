@@ -825,6 +825,11 @@
           "signature": "string contentBaseUrl"
         },
         {
+          "name": "deviceLanguage",
+          "kind": "Field",
+          "signature": "bool deviceLanguage"
+        },
+        {
           "name": "displayAspect",
           "kind": "Field",
           "signature": "float displayAspect"

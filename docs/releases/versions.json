@@ -326,9 +326,14 @@
   },
   "0.66.0": {
     "title": "Physics Core 2D, Workshop and engine API coverage",
-    "source": "9e48c455ad612ddb101955498b562faab168799d"
+    "source": "9e48c455ad612ddb101955498b562faab168799d",
+    "archive": "0ffd3c5d17f9b0b135f3f388ebc390cb511caed1"
   },
   "0.67.0": {
-    "title": "Unity Mathematics, spatial values and HttpClient"
+    "title": "Unity Mathematics, spatial values and HttpClient",
+    "source": "0ffd3c5d17f9b0b135f3f388ebc390cb511caed1"
+  },
+  "0.68.0": {
+    "title": "Animation jobs, articulation physics and managed libraries"
   }
 }

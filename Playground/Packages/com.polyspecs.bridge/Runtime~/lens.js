@@ -1618,6 +1618,8 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             clipData:id=>tracks[id].bytes?.slice()||Base64.decode(JSON.parse(tracks[id].encoded.getString()).song),
             unloadClip:id=>{if(tracks[id]?.decoded)tracks[id].decoded=null},
             webAudio:doc.webDecoders&&doc.voices?polyLensWebAudio:null,
+            battery:()=>global.deviceInfoSystem?.getBatteryState?.(),
+            language:typeof polyDeviceLanguage==='function'?polyDeviceLanguage:null,
             online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,deferDraw:true,drawReady,openPlanar,openCore2D,openCloth,bakeNavigation,openFace,compute,archive,images,openPlugins,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:decodeBytes,log,sync,destroy,audio:doc.voices?null:audio,upload,readTexture,releaseCube,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
             hapticAvailable:side=>extension?.haptic?extension.hapticAvailable?.(side)===true:!!pad?.connected(),
             shadowMesh:id=>vertices(doc,id,null,true),openMovie,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
@@ -1860,7 +1862,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         if(config.live)bridge=polyLive(config,mount,log,send);
         else mount(config.data,config.program);
         global.PolySpecs={receive,submit,surface,touch,gameToScreen:(x,y)=>display?.gameToScreen(x,y)??null,
-            setController:(side,state)=>world?.actions?.setController(side,state),
+            setController:(side,state)=>world?.controllers?.set(side,state),
             setMouse:state=>world?.actions?world.actions.setMouse(state):world?.screen.setMouse(state),setGaze:pose=>world?.actions?.setGaze(pose),
             setGamepad:state=>(world?.actions||world?.legacy)?.setGamepad(state),
             setKeys:names=>(world?.actions||world?.legacy)?.setKeys(names),

@@ -261,9 +261,14 @@ PxFilterFlags filter(PxFilterObjectAttributes a,PxFilterData fa,PxFilterObjectAt
     return PxFilterFlag::eDEFAULT;
 }
 
+#include "chain.inl"
 struct Actor {
     Handle<PxRigidActor> actor;
     PxRigidDynamic* body=nullptr;
+    PxArticulationLink* link=nullptr;
+    PxU32 root=0;
+    PxRigidActor* shapeOwner() const {return link?link:actor.get();}
+    PxRigidBody* moving() const {return link?static_cast<PxRigidBody*>(link):body;}
     bool kinematic=false,dirty=true,constrained=false;
     std::uint64_t updated=0;
     float mass=1;
@@ -271,6 +276,7 @@ struct Actor {
     PxVec3 com=PxVec3(0),inertia=PxVec3(1);
     PxQuat inertiaFrame=PxQuat(PxIdentity);
     void updateMass(){
+        auto* body=moving();
         if(!dirty||!body)return;
         dirty=false;
         // Kinematic bodies retain the last dynamic mass frame. Unity
@@ -557,6 +563,7 @@ struct World::State {
     Listener listener;
     Handle<PxScene> scene;
     std::unordered_map<PxU32,Actor> actors;
+#include "chain-actions.inl"
     std::unordered_map<PxU32,Collider> colliders;
     std::unordered_map<PxU32,Connection> joints;
 #ifdef POLYSPECS_VEHICLES
@@ -659,7 +666,7 @@ struct World::State {
             if(dynamic)++dynamics;
         }
         auto& a=it->second;
-        require((a.body!=nullptr)==dynamic);
+        require(!a.link&&(a.body!=nullptr)==dynamic);
         if(auto* body=a.body){
             const bool kinematic=kind==2;
 #ifdef POLYSPECS_VEHICLES
@@ -706,12 +713,21 @@ struct World::State {
         auto i=colliders.find(id);
         if(i==colliders.end())return;
         auto& a=get(i->second.parent);
-        a.actor->detachShape(*i->second.sample);
+        a.shapeOwner()->detachShape(*i->second.sample);
         a.dirty=true;
         filters.rules.erase(id);
         colliders.erase(i);
     }
     void removeActor(PxU32 id) {
+        const auto it=actors.find(id);
+        if(it==actors.end())return;
+        const auto key=it->second.root;
+        if(!key){eraseActor(id);return;}
+        auto& tree=chain(key);
+        for(const auto& link:tree.links)eraseActor(link.id);
+        chains.erase(key);
+    }
+    void eraseActor(PxU32 id) {
 #ifdef POLYSPECS_VEHICLES
         vehicles.active.erase(id);
 #endif
@@ -740,7 +756,7 @@ struct World::State {
         auto& a=get(parent);
         require(colliders.count(id)||colliders.size()<maxShapes,Limit);
         const bool surface=concave(g.geometry.getType());
-        require(!surface||(!trigger&&(!a.body||a.kinematic)),BadShape);
+        require(!surface||(!trigger&&(!a.moving()||a.kinematic)),BadShape);
         Handle<PxMaterial> mat(checked(service->physics->createMaterial(stat,friction,bounce)));
         constexpr PxCombineMode::Enum mix[]={PxCombineMode::eAVERAGE,PxCombineMode::eMULTIPLY,PxCombineMode::eMIN,PxCombineMode::eMAX};
         mat->setFrictionCombineMode(mix[mixFriction]);
@@ -758,7 +774,7 @@ struct World::State {
         shape->setLocalPose(g.pose);
         removeShape(id);
         if(include||exclude)filters.rules[id]=Filter::Rule{include,exclude,priority};
-        require(a.actor->attachShape(*shape),BadShape);
+        require(a.shapeOwner()->attachShape(*shape),BadShape);
         colliders.emplace(id,Collider{parent,std::move(shape)});
         a.dirty=true;
     }
@@ -857,22 +873,23 @@ struct World::State {
         auto it=colliders.find(id);
         if(it!=colliders.end()){
             auto* shape=it->second.sample.get();
-            scene->resetFiltering(*get(it->second.parent).actor,&shape,1);
+            scene->resetFiltering(*get(it->second.parent).shapeOwner(),&shape,1);
         }
     }
     void mass(Reader& r,Writer& w){
         auto& a=get(r.id());
         r.end();w.room(10);
-        require(a.body!=nullptr);
+        require(a.moving()!=nullptr);
         a.updateMass();
-        const auto center=a.body->getCMassLocalPose();
-        w.vector(center.p);w.vector(a.body->getMassSpaceInertiaTensor());w.rotation(center.q);
+        const auto center=a.moving()->getCMassLocalPose();
+        w.vector(center.p);w.vector(a.moving()->getMassSpaceInertiaTensor());w.rotation(center.q);
     }
     void joint(Reader& r) {
         const JointSetup s(r);
-        auto* a=s.a?get(s.a).body:nullptr;
-        auto* b=s.b?get(s.b).body:nullptr;
+        auto* a=s.a?get(s.a).moving():nullptr;
+        auto* b=s.b?get(s.b).moving():nullptr;
         require((!s.a||a)&&(!s.b||b));
+        for(auto id:{s.a,s.b})if(id&&get(id).link)chain(get(id).root).ready();
         auto i=joints.find(s.id);
         if(i==joints.end()||i->second.a!=s.a||i->second.b!=s.b||i->second.kind!=s.kind||
             i->second.joint->getConstraintFlags().isSet(PxConstraintFlag::eBROKEN)){
@@ -880,8 +897,11 @@ struct World::State {
             i=joints.insert_or_assign(s.id,s.create(*service->physics,a,b)).first;
         }
         s.apply(*i->second.joint);
-        if(a&&!get(s.a).kinematic)a->wakeUp();
-        if(b&&!get(s.b).kinematic)b->wakeUp();
+        for(auto id:{s.a,s.b})if(id){
+            auto& side=get(id);
+            if(side.link)chain(side.root).wake();
+            else if(!side.kinematic)side.body->wakeUp();
+        }
     }
     void jointResults(Reader& r,Writer& w) {
         r.end();
@@ -897,8 +917,8 @@ struct World::State {
                         static_cast<PxD6Joint*>(j)->getTwistAngle();
                     // PxJoint::getRelativeAngularVelocity in 4.1 transforms a
                     // direction as a point. Project in world space instead.
-                    auto* a=c.a?get(c.a).body:nullptr;
-                    auto* b=c.b?get(c.b).body:nullptr;
+                    auto* a=c.a?get(c.a).moving():nullptr;
+                    auto* b=c.b?get(c.b).moving():nullptr;
                     auto axis=j->getLocalPose(PxJointActorIndex::eACTOR0).q.getBasisVector0();
                     if(a)axis=a->getGlobalPose().q.rotate(axis);
                     const auto va=a?a->getAngularVelocity():PxVec3(0);
@@ -937,6 +957,14 @@ struct World::State {
             case 19:rebuildRegions(r);break;
             case 20:step(r,w);break;
             case 21:contacts(r,w);break;
+            case 50:createChain(r);break;
+            case 51:attachChain(r,w);break;
+            case 55:changeDrive(r);break;
+            case 52:setChain(r);break;
+            case 53:sampleChain(r,w);break;
+            case 54:deriveChain(r,w);break;
+            case 56:loadLink(r);break;
+            case 57:linkVelocity(r);break;
             case 30:joint(r);break;
             case 31:{auto id=r.id();r.end();joints.erase(id);break;}
             case 32:jointResults(r,w);break;

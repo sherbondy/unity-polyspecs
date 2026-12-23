@@ -71,12 +71,87 @@ public sealed class WalkToMarker : MonoBehaviour
 
 For a continuously changing destination, [SetDestination](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AI.NavMeshAgent.SetDestination.html) schedules the route. Give a new request time to resolve. Do not use `!hasPath` alone to detect arrival. On an automatic link we measured an infinite remaining distance followed by a landing frame with no active path. Check `pathPending`, `isOnOffMeshLink` and proximity to the destination. See [Glowbrook.Update](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.samples/Runtime/Glowbrook.cs).
 
+### Hand a jump back to navigation
+
+For a scripted jump, set `autoTraverseOffMeshLink` to `false`. When `isOnOffMeshLink` becomes true, read `currentOffMeshLinkData` once. Animate toward its `endPos` plus the agent's base offset along the surface normal. A wide crossing can put two agents on different parts of the same landing.
+
+Call [CompleteOffMeshLink](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AI.NavMeshAgent.CompleteOffMeshLink.html) once after the last animation write. You can read the new [nextPosition](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AI.NavMeshAgent-nextPosition.html) immediately. With `updatePosition` enabled, the Transform follows on the next navigation step. Leave it disabled if your animation system owns the Transform.
+
+To diagnose a pop, pause on the last airborne frame and compare `transform.position` and `nextPosition` again on the next update. Check the landing floor, base offset and any root motion that still writes to the character.
+
+## Inspect a route in Unity 6.7
+
+For a tower defense game, check that enemies can still reach the exit before accepting a new tower. Use a [NavWorld](https://docs.unity.com/en-us/engine/6000.7/script-reference/unity/ai/navigation/lowlevel/navworld) query when you need the traversed polygons or want control of the search budget. Use the same agent type and area mask for both ends.
+
+```csharp
+using Unity.AI.Navigation.LowLevel;
+using Unity.Collections;
+using UnityEngine;
+using UnityEngine.AI;
+
+public static class LevelRoutes
+{
+    // Returns false for an incomplete search or a partial path.
+    public static bool ReachesExit(NavMeshAgent actor, Vector3 exit)
+    {
+        using var world = NavWorld.GetDefaultWorld();
+        var bounds = new Vector3(.3f, 1, .3f);
+        var start = world.MapLocation(actor.transform.position, bounds,
+            actor.agentTypeID, actor.areaMask);
+        var end = world.MapLocation(exit, bounds, actor.agentTypeID, actor.areaMask);
+        if (!world.IsValid(start) || !world.IsValid(end)) return false;
+
+        using var search = new NavQueryBuffer(world, Allocator.TempJob, 1024);
+        var status = world.BeginFindPath(search, start, end, actor.areaMask);
+        for (int i = 0; i < 16 && (status & NavQueryStatus.InProgress) != 0; i++)
+            status = world.ContinueFindPath(search, 64, out _);
+
+        if ((status & NavQueryStatus.Success) == 0) return false;
+        var result = world.EndFindPath(search, out int nodes);
+        return (result & NavQueryStatus.Success) != 0
+            && (result & NavQueryStatus.PartialResult) == 0 && nodes > 0;
+    }
+}
+```
+
+A location belongs to its current navigation world. Map both ends again after replacing a surface. To diagnose a failure, log the locations, status flags and node count independently. A valid destination can still be on a disconnected island. Equal routes can visit different numbers of nodes.
+
+### Follow steps and slopes
+
+For a fixed staircase, compare the player's feet at the bottom, halfway up and on the landing. Enable **Build Height Mesh** on the surface in Unity, rebake and export again. Check each part of the result separately.
+
+- `NavMesh.CalculateTriangulation` draws the coarse polygons that connect areas of the level.
+- `NavWorld.MapLocation` projects a point onto a navigation node. Keep the vertical search extent small enough to avoid another floor.
+- `NavMesh.SamplePosition` can resolve a different ground height when a height mesh is present. Subtract `baseOffset` before comparing an upright agent with the ground.
+
+## Compare the nine samples
+
+In Package Manager, select **AI Navigation → Samples → Build And Connect NavMesh Surfaces**. Open a sample and bake any missing surfaces. For a useful comparison, record the agent’s requested destination, its path state and its world position in both players. Prefer a fixed world target over two mouse clicks on different screens.
+
+Each link opens a [recorded comparison](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Routes/Runtime/RoutesTrial.cs) over 240 updates. **Search result** compares the low-level query outcome. **Agent state** includes whether the agent is on a mesh, has a path, has a pending request or is traversing a link. **Worst gap** includes observations after the agents chose different goals.
+
+| Unity example | Search result | Agent state | Within 1 cm | Worst gap | Simulator fps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Multiple agent sizes](../Validation/simulator/gatewidth.json) | 62 / 62 | 60 / 62 | 27 / 62 | 1.24 m | 57.4 |
+| [Dropping a plank](../Validation/simulator/deckdrop.json) | 31 / 31 | 31 / 31 | 28 / 31 | 286.8 mm | 58.7 |
+| [Surface rotation](../Validation/simulator/bankturn.json) | 31 / 31 | 31 / 31 | 31 / 31 | <1 mm | 57.5 |
+| [Sliding window](../Validation/simulator/endlesspath.json) | 31 / 31 | 31 / 31 | 31 / 31 | 2.4 mm | 46.2 |
+| [Terrain window](../Validation/simulator/islandpath.json) | 31 / 31 | 31 / 31 | 11 / 31 | 89.2 mm | 37.9 |
+| [Changing a mesh](../Validation/simulator/sculptpath.json) | 186 / 186 | 183 / 186 | 65 / 186 | 13.57 m | 46.9 |
+| [Dungeon](../Validation/simulator/tilemaze.json) | 31 / 31 | 31 / 31 | 10 / 31 | 1.02 m | 57.1 |
+| [Stair height](../Validation/simulator/stairpath.json) | 62 / 62 | 62 / 62 | 34 / 62 | 349.7 mm | 57.2 |
+| [Cornering](../Validation/simulator/cornerpace.json) | 31 / 31 | 31 / 31 | 8 / 31 | 183.4 mm | 57.6 |
+
+The search result matched at 496 of 496 points. Agent state matched at 491 of 496. Positions matched within 1 cm at 245 of 496. Before each agent’s first destination difference over 1 cm, 207 of 323 positions met that tolerance.
+
+Check **Surface rotation** and **Sliding window** first for a moving surface. Watch the goal as well as the actor in **Changing a mesh**. An earlier arrival can change which agent gets the next random destination. In **Stair height** the states can match while the height differs. Test the exact turn radius, obstacles and slopes you use in the game before driving collisions from an agent.
+
 ## Change a route
 
 | Change | Unity workflow | Standalone behavior |
 | --- | --- | --- |
 | Close a crossing | Toggle a `NavMeshLink` or call `NavMesh.SetLinkActive` | The next path search respects direction, width, costs and area masks. Let an occupied link finish before swapping it. |
-| Animate a jump | Disable automatic traversal, read `currentOffMeshLinkData` and call `CompleteOffMeshLink` on landing | The agent reserves the link while your script moves its visual. Test both directions and cancellation. |
+| Animate a jump | Disable automatic traversal, read `currentOffMeshLinkData` and call `CompleteOffMeshLink` on landing | The link stays occupied until the [handoff](#hand-a-jump-back-to-navigation). Test both directions and cancellation. |
 | Move a crate | Enable carving on a box or capsule `NavMeshObstacle` | The runtime clips the walkable triangles. With **Carve Only Stationary**, a moving crate steers nearby agents until it settles. |
 | Move a character through a crowd | Set radius, avoidance priority and acceleration | Local steering approximates the movement of nearby agents. Check narrow passages and large crowds with your own agents. |
 | Replace walkable geometry | Build or update a surface | The optional Recast module constructs new tiles on the Lens. Keep the region small and measure the frame that completes the build. |
@@ -100,8 +175,9 @@ The optional module uses [Recast v1.6.0](https://github.com/recastnavigation/rec
 
 - **PS176** identifies missing, ambiguous or oversized bakes. Prefer an assigned surface over unowned world navigation in additive scenes. Up to 131,072 active triangles are accepted. Use separate surfaces and links for disconnected or overlapping levels.
 - **PS177** means a runtime build needs native modules. Enable them or bake in the Editor and remove the runtime build call.
-- [Unity’s triangulation](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AI.NavMesh.CalculateTriangulation.html) describes the coarse path surface. Fine height details, hidden automatic links and Unity’s internal search schedule are unavailable. Use explicit links. Different routes can have equal cost.
+- [Unity’s triangulation](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AI.NavMesh.CalculateTriangulation.html) describes the coarse path surface. On Unity 6.7 the exporter also queries the surface for generated links and samples its height between corners. Nonplanar faces store millimeter offsets with a shared limit of 2,097,152 sampling points per export. The interpolated height can smooth a sharp step.
 - The runtime builder accepts triangle meshes, [TerrainData](Terrain.md), boxes, spheres, capsules and box modifiers. Collect the sources again after changing a surface. Rebuild the walkable data to let agents use it. Compare [the Ridge test](../Validation/simulator/ridge.json) for edits with a live collider. Native limits include 65,536 input triangles, 2,048 volumes, 1,024 tiles and 4,194,304 padded grid cells. A separate work budget limits overlapping triangles. Coarsen voxels or reduce the volume if the baker refuses a request.
+- Runtime builds use Recast for navigation detail. Terrain heights come from the data asset. A small local volume can use every sample. Large regions use a coarser grid to stay within the triangle budget. Keep the volume tight around moving agents and test narrow paths near holes.
 - Agent steering, avoidance quality, obstacle silhouettes and runtime voxelization are approximations. Use the Simulator for repeatable cases. Measure rebuild time, crowd cost and thermal behavior on glasses before shipping.
 
 ## Check the results

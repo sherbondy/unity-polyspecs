@@ -28,6 +28,8 @@ namespace PolySpecs.Editor
                 foreach(var value in Enum.GetValues(t))
                     table[Convert.ToDecimal(value,CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)]=value.ToString();
                 types["$enums"][key]=table;
+                types["$enumStorage"]??=new JObject();
+                types["$enumStorage"][key]=TypeKey(Enum.GetUnderlyingType(t));
                 if(Enum.GetUnderlyingType(t)==typeof(ulong)){
                     types["$unsigned"]??=new JObject();types["$unsigned"][key]=true;
                 }
@@ -137,13 +139,14 @@ namespace PolySpecs.Editor
         }
         // Use the player's CLR type system to compute assignment
         // compatibility, including inheritance and variant interfaces.
+        bool usesObjectLists;
         void FinishValueContracts()
         {
             ArrayLayouts();
             if(!UsesValueContracts)return;
             // IList exposes objects to ListView. Keep the closed element
             // type for selection, controller resizing and boxed defaults.
-            if(UsesLists){
+            if(UsesLists||usesObjectLists){
                 foreach(var list in runtimeSources.Where(t=>t.IsGenericType&&!t.ContainsGenericParameters&&
                     t.GetGenericTypeDefinition()==typeof(List<>)).OrderBy(RuntimeKey,StringComparer.Ordinal).ToArray()){
                     types["$elements"]??=new JObject();

@@ -103,6 +103,23 @@ def prepare_neon(root, work):
                     if file.suffix == '.cpp':
                         data = b'#if defined(__aarch64__) || defined(_M_ARM64)\n#include "sse2neon.h"\n#endif\n'+data
                         units += 1
+            if path.as_posix() == 'physx/source/lowleveldynamics/src/DyFeatherstoneForwardDynamic.cpp':
+                # Keep the orientation branch produced by integration. Flipping
+                # the relative quaternion at pi changes the generalized angles
+                # discontinuously and can reverse an active spherical drive.
+                flip = b'if(newParentToChild.w < 0.f)\n\t\t\tnewParentToChild = -newParentToChild;'
+                if data.count(flip) != 1:
+                    raise ValueError('Unexpected spherical joint integrator.')
+                data = data.replace(flip, b'')
+            if path.as_posix() == 'physx/source/lowleveldynamics/src/DyFeatherstoneArticulation.cpp':
+                # Expose the actual per-drive solver impulse. Reconstructing it
+                # from acceleration would include contact and friction forces.
+                sample = Path(__file__).with_name('drive-sample.inl').read_bytes()
+                marker = b'void FeatherstoneArticulation::copyInternalStateToCache('
+                if data.count(marker) != 1:
+                    raise ValueError('Unexpected articulation cache reader.')
+                index = data.index(b'{', data.index(marker)) + 1
+                data = data[:index] + b'\n' + sample + b'\n' + data[index:]
             store(destination/path, data)
     if units != 9:
         raise ValueError('Unexpected BVH34 source set.')

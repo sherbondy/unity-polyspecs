@@ -1,0 +1,87 @@
+{
+  "label": "bankturn",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.bankturn",
+  "packageSha256": "c27b95681a0f5ef88c1605e09009cb411685228173b4c3bac94874ba04c24661",
+  "scriptSha256": "28380a05df9b54ff0dea6fe523167b93b76030c0c1fb8d5e29f9e79a882b15c5",
+  "packageBytes": 2210072,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 280,
+  "textures": 2,
+  "nativeBytes": 2213720,
+  "objects": 6,
+  "scripts": 2,
+  "methods": 6,
+  "diagnostics": [
+    "PS170",
+    "PS340",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "RoutesClient3 ready | 6 objects | 2 meshes | 6 methods | NDK | PhysX 4.1.2",
+    "60 frames | 6 objects",
+    "Routes | bankturn 240 frames"
+  ],
+  "usage": {
+    "id": "e2a7652f31b60fcc7a541ef4f72a8f85351c9ba40fe932098d040ee97f6b8d41",
+    "slots": 64,
+    "methods": 6,
+    "bits": "AwD+4v/f//8/",
+    "siteDeclarations": 64,
+    "reached": 44,
+    "emittedMethods": 6,
+    "entered": 6,
+    "enteredPublicDeclarations": 0
+  },
+  "comparison": {
+    "source": "115cf89ab1165b6f6c7661ef45cf38f92a616aca68e15bcfa84939016bc50e4c",
+    "frames": 240,
+    "agents": 1,
+    "count": 31,
+    "near": 31,
+    "sameGoal": 31,
+    "status": 31,
+    "comparable": 31,
+    "queries": 31,
+    "counts": 31,
+    "visits": 31,
+    "worst": 0.000017154543988180015,
+    "worstFrame": 160,
+    "worstAgent": 0,
+    "beforeGoalChange": {
+      "count": 31,
+      "near": 31,
+      "worst": 0.000017154543988180015,
+      "first": []
+    },
+    "player": {
+      "onMesh": 31,
+      "validOrigins": 31,
+      "validGoals": 31,
+      "hasPath": 12,
+      "onLink": 0,
+      "full": 31,
+      "partial": 0,
+      "moving": 22
+    },
+    "simulator": {
+      "onMesh": 31,
+      "validOrigins": 31,
+      "validGoals": 31,
+      "hasPath": 12,
+      "onLink": 0,
+      "full": 31,
+      "partial": 0,
+      "moving": 22
+    },
+    "fps": 57.49247986385781,
+    "p95": 18.742,
+    "late": 2,
+    "captureSha256": "67234fc4d1c73bc49a65d893835d7538a71b111d37615a1e40fd7790fe13b5da"
+  }
+}

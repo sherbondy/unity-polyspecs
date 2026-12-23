@@ -33,6 +33,7 @@ export const unityLabel=version=>version==='6000.7'?'Unity 6.7 LTS':'Unity '+ver
 // Pin line anchors to the same revision as the binding directory.
 export const sourceRoot='https://github.com/Unity-Technologies/UnityCsReference/blob/5806a4be2e81a3112ff65fa25835b23efbd4d0a8/';
 const sourceOnly={
+    'UIElements.UQueryState\x601+Enumerator':['Modules/UIElements/Core/UQuery.cs',437,{Current:452,MoveNext:458,Reset:464,Dispose:470}],
     'GUI+Scope':['Modules/IMGUI/GUI.cs',6416,{Dispose:6439}],
     'GUI+ClipScope':['Modules/IMGUI/GUI.cs',6650,{'.ctor':6653}],
     'SubsystemsImplementation.SubsystemWithProvider\x603':['Modules/Subsystems/SubsystemWithProvider.cs',87,{subsystemDescriptor:96}],

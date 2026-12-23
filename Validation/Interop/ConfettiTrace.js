@@ -33,7 +33,9 @@ polyExtension.beforeTick=(function(){
             const record=s.find("World 4").scripts[0],floor=s.find("Floor");
             check(record.messages===1&&record.hits===1,'callback count');
             check(record.target.$node===floor&&record.surface.$node===floor,'collision target');
-            check(Math.abs(record.point.y)<.0001&&record.normal.y>.999&&Math.abs(record.velocity.y+1)<.00001,'contact data');
+            // Unity reports the particle center, including the oblique
+            // sweep inset. The box face itself is at y=0.
+            check(Math.abs(record.point.x-.1084423)<.00001&&Math.abs(record.point.y-.0095577)<.00001&&record.normal.y>.999&&Math.abs(record.velocity.y+1)<.00001,'contact data');
             for(const chart of paperReference.modes){
                 const f=s.find(chart.name).fx;
                 simulate(f,0,true);

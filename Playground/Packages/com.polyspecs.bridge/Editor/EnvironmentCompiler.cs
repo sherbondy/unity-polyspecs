@@ -163,6 +163,12 @@ namespace PolySpecs.Editor
             if(scripts.UsesRecorders)p["recorders"]=true;
             if(scripts.UsesQuality||data["lodGroups"]!=null)p["quality"]=QualityProfile();
             if(scripts.UsesDevice)p["device"]=true;
+            if(scripts.ApplicationProperties.Contains("systemLanguage")){
+                if(options.deviceLanguage)p["language"]=true;
+                Report.Warn("PS493","Application.systemLanguage",options.deviceLanguage?
+                    "Device language is enabled. Snap treats language as user data. Review your Lens permissions and network destinations.":
+                    "This Lens returns SystemLanguage.Unknown. Enable Device language in Screen and input to use the local language.");
+            }
             if(scripts.UsesDrawing&&options.drawGizmos)data["gizmos"]=true;
             if(scripts.ApplicationProperties.Contains("version"))p["version"]=PlayerSettings.bundleVersion;
             if(scripts.ApplicationProperties.Contains("identifier"))p["identifier"]=options.packageId;

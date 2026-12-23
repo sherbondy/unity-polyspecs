@@ -14,7 +14,7 @@ namespace PolySpecs.Editor
         // have access to every axis, including names read from serialized fields.
         internal readonly List<string> NamedAxes = new List<string>();
         internal readonly List<JToken> LegacyKeys = new List<JToken>();
-        internal bool ReadsLegacyInput, ReadsInputManager, ReadsPointer;
+        internal bool ReadsLegacyInput, ReadsInputManager, ReadsPointer, ReadsJoystick;
 
         void InputCall(MethodBase method, Instruction arg)
         {
@@ -29,6 +29,10 @@ namespace PolySpecs.Editor
             ReadsLegacyInput = true;
             ReadsInputManager |= named;
             ReadsPointer |= mouse;
+            // Dynamic KeyCode and string calls can address joystick buttons
+            // even when there are no literal references in the method.
+            ReadsJoystick |= key || name == "GetJoystickNames" || name == "IsJoystickPreconfigured" ||
+                             name == "get_anyKey" || name == "get_anyKeyDown";
             if (arg == null) return;
             if (arg.code == "ldstr" && arg.operand is string literal)
             {
@@ -60,6 +64,16 @@ namespace PolySpecs.Editor
                 { "pointer", scripts.ReadsPointer }
             };
             data["inputManager"] = config;
+            // Forward adapter channels even for projects using only Input.GetKey.
+            // XRSettings is the availability check used by legacy VR projects,
+            // including those that predate XR.InputDevices. Gamepad projects
+            // without an XR read keep their ordinary joystick mapping.
+            var handAxes = scripts.UsesXRDevices || scripts.UsesXRDisplay;
+            if (handAxes || scripts.ReadsInputManager || scripts.ReadsJoystick)
+            {
+                config["xrControllers"] = true;
+                if (handAxes) config["handAxes"] = true;
+            }
             if (!scripts.ReadsInputManager) return;
             var settings = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/InputManager.asset").FirstOrDefault();
             if (!settings)

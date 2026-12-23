@@ -24,11 +24,9 @@ namespace PolySpecs.Editor
                     {"massScale",j.massScale},{"connectedMassScale",j.connectedMassScale}
                 };
                 scenePhysics.Add((j,j.gameObject.scene,item));
-                if(j.connectedArticulationBody)
-                    report.Error("PS316",path,"A joint connected to an ArticulationBody needs a reduced-coordinate solver. Connect it to a Rigidbody.");
                 if(float.IsFinite(j.breakForce))item["breakForce"]=j.breakForce;
                 if(float.IsFinite(j.breakTorque))item["breakTorque"]=j.breakTorque;
-                try{item["connectedBody"]=Reference(j.connectedBody,path);}
+                try{item["connectedBody"]=Reference(j.connectedArticulationBody?(UnityEngine.Object)j.connectedArticulationBody:j.connectedBody,path);}
                 catch(NotSupportedException ex){report.Error("PS316",path,ex.Message);}
                 switch(j)
                 {

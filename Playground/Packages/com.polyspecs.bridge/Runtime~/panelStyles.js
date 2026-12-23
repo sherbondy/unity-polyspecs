@@ -581,5 +581,5 @@ function polyPanelStyles(M,S,dirty,enabled,transitions,emit,shadowValue){
         }
         for(const child of e.children.slice())if(child.parent===e)tree(child);
     }
-    return {init,call,pointers,tree,custom};
+    return {init,call,pointers,tree,custom,hasState};
 }

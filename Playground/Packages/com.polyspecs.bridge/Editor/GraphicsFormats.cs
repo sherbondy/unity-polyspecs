@@ -20,7 +20,8 @@ namespace PolySpecs.Editor
         string GraphicsSignature(string type,string name,ParameterInfo[] pars)
         {
             bool util=type=="Experimental.Rendering.GraphicsFormatUtility";
-            bool device=(type=="SystemInfo"||type==UniversalPrefix+"RenderingUtils")&&(name=="GetGraphicsFormat"||name=="IsFormatSupported"||
+            if(type=="SystemInfo"&&name=="GetTiledRenderTargetStorageSize")formatQueries.Add("GetBlockSize");
+            bool device=(type=="SystemInfo"||type==UniversalPrefix+"RenderingUtils")&&(name=="GetTiledRenderTargetStorageSize"||name=="GetGraphicsFormat"||name=="IsFormatSupported"||
                 name=="GetCompatibleFormat"||name=="SupportsTextureFormat"||name.Contains("RenderTextureFormat"));
             bool surface=type=="RenderTextureDescriptor"||type=="RenderTexture"&&(name==".ctor"||
                 name=="SupportsStencil"||name=="GetTemporary"||name.StartsWith("set_",StringComparison.Ordinal)&&name!="set_active")||

@@ -1,0 +1,81 @@
+{
+  "label": "pkgslopepilot",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.pkgslopepilot",
+  "packageSha256": "2d8c4b19694e500784aef2e9d4977d20a4e28f45fa5a547d947b9988d0d3cfac",
+  "scriptSha256": "75ea328c59a4f7a4afb7bb1764597f99d138587fb27777e2c63ad6fdd4f50df4",
+  "packageBytes": 1622742,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 768,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 75,
+  "scripts": 1,
+  "methods": 9,
+  "diagnostics": [
+    "PS329",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "SlopePilot ready | 75 objects | 1 meshes | 9 methods | NDK",
+    "60 frames | 75 objects",
+    "Package SlopeTrial | 338 checks, 2064 measurements sampled"
+  ],
+  "usage": {
+    "id": "3c4cccf7e53276fa71bfae5dd3b320c343f7f59f66efb9928f8bdd2c313a4d3e",
+    "slots": 32,
+    "methods": 9,
+    "bits": "/////P8B",
+    "siteDeclarations": 32,
+    "reached": 30,
+    "emittedMethods": 9,
+    "entered": 9,
+    "enteredPublicDeclarations": 1
+  },
+  "slope": {
+    "client": "f15189b2bddcd523816e9e66efe179a6c241ccf186b45c563faacbacf191eb45",
+    "reference": "447c4e0c0516e6e0aa5837e7c8ee15b7408aa09de58f089c30771fdca6eb11b8",
+    "observed": "f9515b369f2280c71845c4714691a94f90fac50bfe44dfc78c61e4c4dc1c2b85",
+    "frames": 48,
+    "checks": 338,
+    "measurements": 2064,
+    "stats": {
+      "idle": {
+        "tested": 144,
+        "within": 144,
+        "metres": 0.00004864397286357263,
+        "degrees": 0.007648809575010558
+      },
+      "stride": {
+        "tested": 144,
+        "within": 144,
+        "metres": 0.0002704806914306163,
+        "degrees": 0.10698389820368503
+      },
+      "thigh": {
+        "tested": 96,
+        "within": 96,
+        "metres": 0.00007283280298017897,
+        "degrees": 0.02394632700271598
+      },
+      "calf": {
+        "tested": 96,
+        "within": 96,
+        "metres": 0.00017997494920337536,
+        "degrees": 0.039785029039523065
+      },
+      "foot": {
+        "tested": 96,
+        "within": 96,
+        "metres": 0.0002704806914306163,
+        "degrees": 0.10698389820368503
+      }
+    },
+    "phase": 0
+  }
+}

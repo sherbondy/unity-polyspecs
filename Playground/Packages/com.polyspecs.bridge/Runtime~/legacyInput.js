@@ -142,9 +142,46 @@ function polyLegacyInput(M,S){
         setJoystick(1,{name:state.name,axes:[...pair('leftStick'),l-r,...pair('rightStick'),...pair('dpad'),0,l,r],
             buttons:buttons.map((k,i)=>state[k]?i:-1).filter(i=>i>=0)});
     }
+    // Match Unity's XR Input legacy index table. The Input Manager
+    // serializes zero-based axes and applies its own per-row inversion.
+    // Preserve gamepads and the on-screen pad as independent sources.
+    const paired=cfg.xrControllers?new Float32Array(20):null;
+    const leftButtons=[2,3,6,8,18,16,12,13],rightButtons=[0,1,7,9,19,17,10,11];
+    const buttonNames=['primarybutton','secondarybutton','menubutton','primary2daxisclick',
+        'secondary2daxisclick','primary2daxistouch','primarytouch','secondarytouch'];
+    let connected=false;
+    function sampleControllers(next){
+        paired.fill(0);
+        connected=false;
+        for(let side=1;side<=2;side++){
+            const channels=S.controllers.get(side);
+            const hand=S.spatial?.slots[side];
+            const tracked=cfg.handAxes&&!!hand?.Tracked&&!hand.screenDirect;
+            if(!tracked&&!channels)continue;
+            connected=true;
+            const offset=side-1;
+            const trigger=channels?.trigger??(tracked?hand.Strength:0);
+            let grip=channels?.grip;
+            if(grip===undefined&&tracked){
+                const out=[];
+                if(S.spatial.common(side,'TryGetGraspValue',S.ref(out,0)))grip=out[0];
+            }
+            paired[8+offset]=trigger;
+            paired[10+offset]=grip??0;
+            if(channels?.triggerbutton??(tracked&&hand.Held))include(next,'joystick1button'+(14+offset));
+            if(channels?.gripbutton??(grip>.7))include(next,'joystick1button'+(4+offset));
+            if(!channels)continue;
+            const primary=channels.primary2daxis,secondary=channels.secondary2daxis;
+            if(primary){paired[3*offset]=primary.x;paired[3*offset+1]=-primary.y}
+            if(secondary){paired[16+2*offset]=secondary.x;paired[17+2*offset]=-secondary.y}
+            const codes=offset?rightButtons:leftButtons;
+            for(let i=0;i<codes.length;i++)if(channels[buttonNames[i]])include(next,'joystick1button'+codes[i]);
+        }
+    }
     function names(){
         const result=[];
-        if(S.panel?.movement&&S.doc.display)result.push('PolySpecs Hand Pad');
+        if(connected)result.push('SPECS XR Controllers');
+        else if(S.panel?.movement&&S.doc.display)result.push('PolySpecs Hand Pad');
         for(const [id,device] of devices){
             while(result.length<id)result.push('');
             result[id-1]=device.name;
@@ -160,6 +197,7 @@ function polyLegacyInput(M,S){
             if(S.panel.dual&&(axis===3||axis===4))
                 value=axis===3?S.panel.rightAxis.x:-S.panel.rightAxis.y;
         }
+        if(connected&&(!joy||joy===1))value=prefer(value,paired[axis]||0);
         for(const [id,device] of devices)if(!joy||joy===id)value=prefer(value,device.axes[axis]||0);
         return Math.abs(value)<row.dead?0:value;
     }
@@ -219,6 +257,7 @@ function polyLegacyInput(M,S){
             if(mouseState?.up&(1<<i)||!i&&pointer&&input.up)up.add(key);
         }
         for(const k of keyboard)include(next,k);
+        if(paired)sampleControllers(next);
         for(const device of devices.values())for(const k of device.buttons)include(next,k);
         if(S.panel?.enabled&&S.doc.display){
             for(const b of S.panel.buttons)if(b.key&&b.owners)include(next,keyName(b.key));
@@ -260,6 +299,8 @@ function polyLegacyInput(M,S){
         for(const channel of channels)channel.row.value=0;
     }
     function suspend(){
+        connected=false;
+        if(paired)paired.fill(0);
         keyboard.clear();devices.clear();held.clear();down.clear();up.clear();
         pendingDown.clear();pendingUp.clear();lastMouse=null;
         for(const group of axes.values())group.down=group.up=group.held=false;

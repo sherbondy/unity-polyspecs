@@ -13,18 +13,32 @@ function polyByteText(S){
         }
         return out;
     }
-    function binary(s){
-        if(s==null)fail('Expected a Base64 string');
-        s=s.replace(/[ \r\n\t]/g,'');
-        if(s.length%4||/[^a-zA-Z0-9+/=]/.test(s)||s.slice(0,-2).includes('=')||s.endsWith('=')===false&&s.includes('='))
-            fail('Invalid Base64 string');
-        const bytes=new Uint8Array(s.length/4*3-(s.endsWith('==')?2:s.endsWith('=')?1:0));
-        for(let i=0,pos=0;i<s.length;i+=4){
-            const n=abc.indexOf(s[i])<<18|abc.indexOf(s[i+1])<<12|Math.max(0,abc.indexOf(s[i+2]))<<6|Math.max(0,abc.indexOf(s[i+3]));
-            bytes[pos++]=n>>16;
-            if(pos<bytes.length)bytes[pos++]=n>>8;
-            if(pos<bytes.length)bytes[pos++]=n;
+    // Return -1 on malformed input or a short destination. A Try call
+    // can leave complete triples in the prefix of the caller's span.
+    function unpack(s,out,first,room){
+        let used=0;
+        for(let i=0;i<s.length;i+=4){
+            if(i+4>s.length)return -1;
+            const last=i+4===s.length;
+            const bytes=last&&s[i+3]==='='?s[i+2]==='='?1:2:3;
+            const a=abc.indexOf(s[i]),b=abc.indexOf(s[i+1]);
+            const c=bytes<2?0:abc.indexOf(s[i+2]),d=bytes<3?0:abc.indexOf(s[i+3]);
+            if((a|b|c|d)<0||used+bytes>room)return -1;
+            const bits=a<<18|b<<12|c<<6|d;
+            out[first+used++]=bits>>16;
+            if(bytes>1)out[first+used++]=bits>>8&255;
+            if(bytes>2)out[first+used++]=bits&255;
         }
+        return used;
+    }
+    const compact=s=>s.replace(/[ \r\n\t]/g,'');
+    function tryBinary(s,out,first,room){return unpack(compact(s),out,first,room)}
+    function binary(s){
+        if(s==null)throw S.exception('Expected a Base64 string','System.ArgumentNullException');
+        s=compact(s);
+        const n=s.length%4?0:s.length/4*3-(s.endsWith('==')?2:s.endsWith('=')?1:0);
+        const bytes=new Uint8Array(n);
+        if(unpack(s,bytes,0,n)<0)throw S.exception('Invalid Base64 string','System.FormatException');
         return bytes;
     }
     function charset(value){
@@ -102,5 +116,5 @@ function polyByteText(S){
         }
         return out;
     }
-    return {base64,binary,charset,encode,decode};
+    return {base64,binary,tryBinary,charset,encode,decode};
 }

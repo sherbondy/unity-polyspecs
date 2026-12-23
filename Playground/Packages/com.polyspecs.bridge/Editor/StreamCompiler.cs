@@ -69,6 +69,15 @@ namespace PolySpecs.Editor
             m.DeclaringType==typeof(Stream)&&m.Name is "BeginEndReadAsync" or "BeginEndWriteAsync" or
                 "BeginRead" or "EndRead" or "BeginWrite" or "EndWrite";
 
+        static bool FilePathConstructor(Type[] pars)
+        {
+            if(pars.Length==7)return pars[0]==typeof(string)&&pars[1]==typeof(FileMode)&&
+                pars[2]==typeof(FileAccess)&&pars[3]==typeof(FileShare)&&pars[4]==typeof(int)&&
+                pars[5]==typeof(bool)&&(pars[6]==typeof(bool)||pars[6]==typeof(FileOptions));
+            return pars.Length>=2&&pars.Length<=6&&pars[0]==typeof(string)&&
+                (pars.Length<3||pars[2]==typeof(FileAccess))&&
+                (pars.Length!=6||pars[5]==typeof(FileOptions)||pars[5]==typeof(bool));
+        }
         string FileBody(MethodBase m)
         {
             if(m.DeclaringType!=typeof(FileStream)||m.IsStatic)return null;
@@ -78,15 +87,12 @@ namespace PolySpecs.Editor
             var name=m.Name;
             // The profile uses two internal constructors to control path
             // disclosure. Neither form passes an operating-system handle.
-            if(m.IsConstructor&&pars.Length==7&&pars[0]==typeof(string)&&pars[1]==typeof(FileMode)&&
-                pars[2]==typeof(FileAccess)&&pars[3]==typeof(FileShare)&&pars[4]==typeof(int)&&
-                pars[5]==typeof(bool)&&(pars[6]==typeof(bool)||pars[6]==typeof(FileOptions))){
+            if(m.IsConstructor&&pars.Length==7&&FilePathConstructor(pars)){
                 var flag=pars[6]==typeof(bool)?"true":"false";
                 var values=pars[6]==typeof(bool)?"a.slice(0,7)":"a.slice(0,6).concat(a[7])";
                 return "function(R,a){R.step();return R.fileStreams.call('.ctor',"+values+","+flag+");}";
             }
-            if(m.IsConstructor&&(pars.Length<2||pars[0]!=typeof(string)||pars.Length>6||
-                pars.Length>=3&&pars[2]!=typeof(FileAccess)||pars.Length==6&&pars[5]!=typeof(FileOptions)&&pars[5]!=typeof(bool))||
+            if(m.IsConstructor&&!FilePathConstructor(pars)||
                 name is "get_Handle" or "get_SafeFileHandle")
                 throw new NotSupportedException("Use game file paths. Lens storage has no OS file handles or file security descriptors.");
             if(name is "BeginRead" or "BeginWrite" or "EndRead" or "EndWrite" or "FlushAsync" or "ReadAsync" or "WriteAsync"){

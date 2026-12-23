@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import {boardIdle,boardSummary,wellSummary} from './route-intervals.mjs';
 import {verifyReceiptTarget} from './simulator-receipt.mjs';
 import {hasRuntimeFailure,projectPrints} from './preview-lines.mjs';
+import {captureTrial,playerTrial} from './player-trials.mjs';
 import {showroom} from './showroom-controls.mjs';
 import {readUsage} from '../Playground/Packages/com.polyspecs.bridge/Tools~/api-usage.mjs';
 
@@ -49,7 +50,8 @@ const viewSeries=label==='relay';
 const physicsBodies=/^bodies-(native|script)$/.test(label);
 const playthrough=/^(stars|barrage|pitch|descent|merchant|labyrinth|matchroom|matchclock)$/.test(label);
 if(playthrough)assert.equal(report.packageId,'dev.polyspecs.tests.'+label);
-const traceTest=["compass","flock","lattice","httpclient","core2d","pinball","shooter","workshop2d","sandbox2d"].includes(label);
+const trial=playerTrial(label);
+const traceTest=!!trial||["core2d","pinball","shooter","workshop2d","sandbox2d"].includes(label);
 const cameraTest=/^(?:cameras[01]\d|axle|crew|drive|magnets|sky|windows)$/.test(label);
 const regatta=label==='regatta'&&report.packageId==='dev.polyspecs.tests.regatta';
 const ascent=label==='ascent'&&report.packageId==='dev.polyspecs.tests.ascent';
@@ -104,7 +106,7 @@ try{
         objects:report.objects,scripts:report.scripts,methods:report.methods,
         diagnostics:report.issues.map(d=>d.code),warningCount:warnings.length,errors:errors.length,
         // Keep machine paths, connection details and user print messages out of reports.
-        checkpoints:lines.filter(l=>/ready \||^Seek [1-4] \| 180 updates, 56 actors captured$|^Warriors \| 144 updates, 25 poses captured$|^60 frames \||^Course \| 60 frames captured$| PASS$|^Unwind \| \d+ markers sampled$|^Project .*s sampled$|^Package .* measurements sampled$|^RootStep \| 150 frames sampled$|^(?:Crosswind|Vista) \| 4 color targets sampled$/.test(l)&&!l.includes('://')&&!l.includes('/Users/'))};
+        checkpoints:lines.filter(l=>trial?.checkpoint&&l.startsWith(trial.checkpoint)||/ready \||^Seek [1-4] \| 180 updates, 56 actors captured$|^Warriors \| 144 updates, 25 poses captured$|^60 frames \||^Course \| 60 frames captured$| PASS$|^Unwind \| \d+ markers sampled$|^Project .*s sampled$|^Package .* measurements sampled$|^RootStep \| 150 frames sampled$|^(?:Crosswind|Vista) \| 4 color targets sampled$/.test(l)&&!l.includes('://')&&!l.includes('/Users/'))};
     if(observing)proof.observer='Reattached to the same running Simulator using the complete Studio log and overlapping MCP windows';
     if(label==='profile'){
         assert.equal(report.packageId,'dev.polyspecs.tests.profile');
@@ -339,27 +341,9 @@ try{
     assert(!lines.some(l=>hasRuntimeFailure(l,source?'Pose data':cloth?'Fabric':hingeFrames?'Hinge frames':undefined)),JSON.stringify(diagnostic));
     assert(total.every(l=>l==='Callback exceptions 0'),'Observer reported unhandled exceptions');
     mkdirSync('Validation/simulator',{recursive:true});
-    if(label==='httpclient'){
-        const {captureClient}=await import('./courier-measures.mjs');
-        captureClient(lines,proof,parent);
-    }
-    if(label==='flock'){
-        const {captureFlock,verifyFlock}=await import('./flock-measures.mjs');
-        const data=captureFlock(lines,proof,parent,report);
-        verifyFlock(proof,data);
-        writeFileSync('Validation/flock.bin.gz',data);
-    }
-    if(label==='compass'){
-        const {captureCompass,verifyCompass}=await import('./compass-measures.mjs');
-        const data=captureCompass(lines,proof,parent,report);
-        verifyCompass(proof,data);
-        writeFileSync('Validation/compass.bin.gz',data);
-    }
-    if(label==='lattice'){
-        const {captureLattice,verifyLattice}=await import('./lattice-measures.mjs');
-        const data=captureLattice(lines,proof,parent,report);
-        verifyLattice(proof,data);
-        writeFileSync('Validation/lattice.bin.gz',data);
+    if(trial){
+        const payload=await captureTrial(lines,proof,parent,report);
+        if(payload)writeFileSync('Validation/'+label+'.bin.gz',payload);
     }
     if(label==='core2d'){
         const {coreSummary,verifyCore}=await import('./core-measures.mjs');

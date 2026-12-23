@@ -20,7 +20,6 @@ namespace PolySpecs.Editor
         internal void RequireDirector(bool motion=false)
         {
             UsesPlayables=UsesDirectors=true;
-            if(motion)UsesPlayableFootIK=true;
             if(motion)UsesClipPlayables=UsesAnimator=true;
         }
         internal bool UsesClipPlayables { get; private set; }
@@ -37,6 +36,7 @@ namespace PolySpecs.Editor
             RequireControllers();
         }
         internal bool UsesPlayableFootIK { get; private set; }
+        internal bool SamplesClips { get; private set; }
         internal Action CapturePlayableClips;
         internal bool UsesOverrides { get; private set; }
         internal void RequireControllers()
@@ -77,8 +77,54 @@ namespace PolySpecs.Editor
             return key;
         }
 
+        internal bool UsesAnimationJobs { get; private set; }
+        internal bool UsesStreamMuscles { get; private set; }
+
+        static bool StreamType(string type) => type is
+            "Animations.AnimatorJobExtensions" or "Animations.AnimationScriptPlayable" or "Animations.IAnimationJobPlayable" or
+            "Animations.AnimationStream" or "Animations.TransformStreamHandle" or "Animations.TransformSceneHandle" or
+            "Animations.PropertyStreamHandle" or "Animations.PropertySceneHandle" or "Animations.AnimationSceneHandleUtility" or
+            "Animations.AnimationStreamHandleUtility" or "Animations.AnimationHumanStream" or "Animations.MuscleHandle";
+
+        // A struct job enters the graph by value. Keep its exact closed
+        // interface targets, including explicit interface implementations.
+        string RegisterAnimationJob(MethodBase method,string type)
+        {
+            UsesAnimationJobs=UsesAnimator=UsesClipPlayables=UsesPlayables=UsesValues=UsesJobs=UsesBuffers=true;
+            if(type is "Animations.AnimationHumanStream" or "Animations.MuscleHandle" || method.Name=="AsHuman")
+                UsesHumanMotion=UsesHumanoidIK=true;
+            if(type=="Animations.AnimationHumanStream"){
+                if(method.Name is "SolveIK" or "get_bodyPosition" or "get_bodyLocalPosition")
+                    UsesPoseHandler=UsesAvatars=true;
+                if(method.Name is "SetGoalPosition" or "SetGoalLocalPosition" or "SetGoalWeightPosition" or "SetHintWeightPosition")
+                    SetsLimbTargets=true;
+            }
+            if(type=="Animations.AnimationStream"||method.Name=="ProcessRootMotion")UsesHumanMotion=true;
+            if(type=="Animations.MuscleHandle"||method.Name=="GetMuscle"||method.Name=="SetMuscle"||method.Name=="ResetToStancePose")
+                UsesStreamMuscles=UsesHumanTraits=UsesPoseHandler=UsesAvatars=true;
+            if(type=="Animations.AnimationHumanStream"&&method.Name.StartsWith("SetLookAt",StringComparison.Ordinal))UsesGaze=true;
+            if(method.Name.Contains("EntityId"))UsesResourceIndex=UsesFiles=true;
+            if(!method.IsGenericMethod)return null;
+            var contract=typeof(UnityEngine.Animations.IAnimationJob);
+            Type job=method.GetGenericArguments()[0];
+            if(!job.IsValueType||job.ContainsGenericParameters||!contract.IsAssignableFrom(job)||!Compiles(job))
+                throw new NotSupportedException("Use a concrete animation job struct from a compiled player assembly.");
+            var key=TypeKey(job);
+            if(method.Name!="Create")return key;
+            if(types["$animationJobs"]==null)types["$animationJobs"]=new JObject();
+            if(types["$animationJobs"][key]!=null)return key;
+            var methods=new JObject();
+            var map=job.GetInterfaceMap(contract);
+            for(int i=0;i<map.TargetMethods.Length;i++)
+                methods[map.InterfaceMethods[i].Name]=Id(map.TargetMethods[i]);
+            types["$animationJobs"][key]=methods;
+            Observe(job);
+            return key;
+        }
+
         string PlayableCall(MethodBase method,string type,string name)
         {
+            if(StreamType(type))return RegisterAnimationJob(method,type);
             if(type=="Playables.PlayableDirector"||type=="Playables.PlayableAsset"||type=="Playables.PlayableBinding"||
                type.StartsWith("Timeline.",StringComparison.Ordinal)||type=="IExposedPropertyTable"||type=="ExposedReference`1")
                 RequireDirector();
@@ -88,13 +134,20 @@ namespace PolySpecs.Editor
                name=="SetCurve"||name=="set_legacy"||name=="set_frameRate"||name=="set_wrapMode"||
                name=="set_events"||name=="AddEvent"||name=="set_localBounds"||name=="get_localBounds"))RequireClipEdits();
             if(type=="Motion"||type=="AnimationClip"&&name.StartsWith("get_has",StringComparison.Ordinal))RequireControllers();
-            if(type=="AnimationEvent"||type=="AnimationClip"&&(name=="get_events"||name=="set_events"||name=="AddEvent")){
+            if(type=="AnimatorControllerParameter")UsesValueContracts=true;
+            if(type=="Playables.AnimationPlayableUtilities"||type=="Animator"&&name=="get_playableGraph")
+            {
+                RequireControllers();
+                UsesPlayables=UsesPlayableFootIK=true;
+            }
+            if(type=="AnimationEventInfo"||type=="AnimationEvent"||type=="AnimationClip"&&(name=="get_events"||name=="set_events"||name=="AddEvent")){
                 UsesAnimationEvents=UsesAnimator=true;
                 if(type=="AnimationClip")RequireControllers();
             }
             if(type is "Audio.AudioClipPlayable" or "Audio.AudioMixerPlayable" or "Audio.AudioPlayableBinding" or "Audio.AudioPlayableOutput" or
                 "Timeline.AudioPlayableAsset" or "Timeline.AudioTrack")RequireAudioPlayables();
             if(type=="Animations.AnimationClipPlayable")UsesPlayableFootIK=true;
+            if(type=="AnimationClip"&&name=="SampleAnimation")SamplesClips=true;
             if(type=="Animations.AnimationClipPlayable"&&name=="SetApplyPlayableIK")
                 report.Warn("PS175",method.ToString(),"Foot IK is sampled during export. Standalone animation does not evaluate custom playable IK goals.");
             if(type=="AnimationClip"&&name=="SampleAnimation"&&method.IsStatic)

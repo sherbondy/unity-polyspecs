@@ -399,6 +399,20 @@ function polyCollections(M,S) {
         }
         throw Error('Unsupported pool operation '+name);
     }
+    // IList<T> can be implemented by an ordinary player class. Retain
+    // a live view for Count and indexing, including compiler-generated
+    // expression argument providers. The native array path stays direct.
+    function view(source,count,item){
+        if(source==null||!S.overridden(count,source)||!S.overridden(item,source))return source;
+        const get=i=>copy(S.run(S.method(item,source),[S.receiver(source),i]));
+        const size=()=>S.run(S.method(count,source),[S.receiver(source)]);
+        return {$managedList:source,get,size,$sequence(){
+            const n=size(),values=[];
+            if(n<0||n>1000000)throw S.exception('Collection capacity exceeded');
+            for(let i=0;i<n;i++)values.push(get(i));
+            return values;
+        }};
+    }
     function readOnly(source){
         if(source==null)throw S.exception('Collection must not be null','System.ArgumentNullException');
         return {$readOnly:true,source:source.$readOnly?source.source:source};
@@ -615,7 +629,8 @@ function polyCollections(M,S) {
         const same=keyType?(l,r)=>S.comparisons.equal(keyType,cmp,l,r):equal;
         const concurrent=type.startsWith('System.Collections.Concurrent.');
         let x=S.get(target);
-        const [a,b,c,d]=args,kind=concurrent?type.split('.').pop().split('`')[0].slice(10):type.slice(prefix.length).split('`')[0];
+        let [a,b]=args;
+        const c=args[2],d=args[3],kind=concurrent?type.split('.').pop().split('`')[0].slice(10):type.slice(prefix.length).split('`')[0];
         const receiver=x?.$box?x.value:x;
         if(receiver?.$hierarchy)return S.hierarchy.iter(receiver,name);
         if(receiver?.$enumerator)x=receiver;
@@ -637,9 +652,47 @@ function polyCollections(M,S) {
         }
         if(receiver?.$type==='System.ArraySegment`1'||receiver?.$type==='System.ArraySegment`1+Enumerator')
             return S.spans(receiver.$type,name,receiver,args,keyType);
-        if(name==='AsReadOnly'||name==='.ctor'&&type==='System.Collections.ObjectModel.ReadOnlyCollection`1')
-            return readOnly(name==='AsReadOnly'&&type!=='System.Array'?x:a);
+        if(name==='AsReadOnly'||name==='.ctor'&&type==='System.Collections.ObjectModel.ReadOnlyCollection`1'){
+            const view=readOnly(name==='AsReadOnly'&&type!=='System.Array'?x:a);
+            return name==='.ctor'&&x!=null?Object.assign(x,view):view;
+        }
         const array=Array.isArray(x)&&S.boxes?.name(x)?.endsWith(']');
+        if(type==='System.Collections.IList'){
+            // An object-facing interface must convert at its boundary. A
+            // List<T> always stores T even if a caller retained only IList.
+            const owner=x?.$readOnly?x.source:x;
+            const shape=S.boxes?.elementShape(owner);
+            if(name==='get_IsReadOnly')return +!!x?.$readOnly;
+            if(name==='Clear'&&array){
+                for(let i=0;i<x.length;i++)x[i]=S.boxes.store(x,null);
+                return;
+            }
+            if(name==='get_Item'){
+                const value=owner?.$managedList?owner.get(a):array?S.at(owner,a):readList(owner,a);
+                return S.boxes?S.boxes.toObject(value,shape):value;
+            }
+            if(shape&&(!x?.$readOnly||name==='Contains'||name==='IndexOf')){
+                const search=name==='Contains'||name==='IndexOf'||name==='Remove';
+                const write=name==='Add'||name==='Insert'||name==='set_Item';
+                if((!array||name==='set_Item'||search&&name!=='Remove')&&(search||write)){
+                    const second=name==='Insert'||name==='set_Item',value=second?b:a;
+                    if(value==null&&shape[1]===1&&!array){
+                        if(search)return name==='IndexOf'?-1:0;
+                        throw S.exception('value','System.ArgumentNullException');
+                    }
+                    try{
+                        if(search&&value==null&&shape[1]===1)return name==='IndexOf'?-1:0;
+                        const v=S.boxes.fromObject(value,shape);
+                        if(second)b=v;else a=v;
+                    }catch(e){
+                        if(e.$type!=='System.InvalidCastException')throw e;
+                        if(search)return name==='IndexOf'?-1:0;
+                        if(array)throw e;
+                        throw S.exception('Incompatible list element','System.ArgumentException');
+                    }
+                }
+            }
+        }
         if(name==='get_IsReadOnly'||name==='get_IsFixedSize')return +(!!array||!!x?.$readOnly||x?.$view!=null);
         if(name==='get_IsSynchronized')return 0;
         if(name==='get_SyncRoot')return x.source||x;
@@ -647,6 +700,11 @@ function polyCollections(M,S) {
             (['Add','Clear','Insert','Remove','RemoveAt'].includes(name)||name==='set_Item'&&!array))
             throw S.exception('This collection does not support the requested change','System.NotSupportedException');
         if(x?.$readOnly)x=x.source;
+        if(x?.$managedList){
+            if(name==='get_Item')return x.get(a);
+            if(name==='get_Count')return x.size();
+            x=x.$sequence();
+        }
         if(concurrent&&kind==='Dictionary'&&
             (name==='.ctor'||name==='TryUpdate'||name==='TryRemove'||name==='AddOrUpdate'||name==='GetOrAdd'||
                 name==='get_IsEmpty'||name==='get_Keys'||name==='get_Values'))
@@ -712,6 +770,24 @@ function polyCollections(M,S) {
             // HashSet.CopyTo permits a count larger than the set, but
             // still validates the full destination segment.
             const n=Math.min(source.length-from,count);
+            if(type==='System.Collections.ICollection'&&S.boxes&&source!==dst){
+                const shape=x.$shape||S.boxes.elementShape(x);
+                if(shape){
+                    if(S.rectArrays&&(S.rectArrays.rank(dst)!==1||S.rectArrays.lower(dst)!==0))
+                        throw S.exception('Expected a one-dimensional destination','System.ArgumentException');
+                    try{
+                        for(let i=0;i<n;i++){
+                            const value=S.boxes.toObject(source[from+i],shape);
+                            S.put(dst,at+i,S.boxes.store(dst,value));
+                        }
+                    }catch(e){
+                        if(e.$type==='System.InvalidCastException'||e.$type==='System.ArrayTypeMismatchException')
+                            throw S.exception('Incompatible destination array','System.ArgumentException');
+                        throw e;
+                    }
+                    return;
+                }
+            }
             if(source===dst)source.slice(from,from+n).forEach((value,i)=>{dst[i+at]=copy(value)});
             else for(let i=0;i<n;i++)dst[at+i]=copy(source[from+i]);
             return;
@@ -1026,5 +1102,5 @@ function polyCollections(M,S) {
         }
         throw Error('Missing sequence operation '+name);
     }
-    return {call,create,restore,equalSets,hashSet,items,equal,key,pool,readOnly,tryGetValue,sequence,addList,appendList,appendGrid,readList,listElement,containsGrid,readMap,listCursor,countEnds,pushEnd,takeEnd};
+    return {call,create,view,restore,equalSets,hashSet,items,equal,key,pool,readOnly,tryGetValue,sequence,addList,appendList,appendGrid,readList,listElement,containsGrid,readMap,listCursor,countEnds,pushEnd,takeEnd};
 }

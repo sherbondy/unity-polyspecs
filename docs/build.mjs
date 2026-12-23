@@ -19,6 +19,8 @@ import {layout,mark,home,esc,pill,icon,figure} from './design.mjs';
 import {manual,markdown,headings,code,bytes,table,exampleNames,comparisonFiles} from './render.mjs';
 import {clothViewer} from './cloth.mjs';
 import {flockChart} from './flock-chart.mjs';
+import {timelineChart} from './timeline-chart.mjs';
+import {indexTrials} from '../tools/player-trials.mjs';
 import {arcMap} from './arc-map.mjs';
 import {castViewer,portViewer,rallyViewer} from './physics.mjs';
 import {picker} from './picker.mjs';
@@ -143,6 +145,7 @@ for(const [name,path] of Object.entries(manual)){
         .replace(/(<h2>Compare the scenes<\/h2>\s*<p>.*?<\/p>)/s,match=>match+packageResults(projects))
         .replace(/(<h2>Check dependency coverage<\/h2>\s*<p>.*?<\/p>)/s,match=>match+references(inventory));
     if(path==='/cloth/')body=body.replace('<h2>Compare the meshes</h2>',()=>'<h2>Compare the meshes</h2>'+clothViewer(write));
+    if(path==='/playables/')body=body.replace('<h2>Inspect a Timeline</h2>',()=>'<h2>Inspect a Timeline</h2>'+timelineChart(write));
     if(path==='/numerics/')body=body.replace('<h2>Follow the flock</h2>',()=>'<h2>Follow the flock</h2>'+flockChart(write));
     if(path==='/physics-core-2d/')body=body.replace('<h2>Compare Pinball</h2>',()=>'<h2>Compare Pinball</h2>'+arcMap());
     if(path==='/physics/')body=body.replace('<h3>Replay a drop</h3>','<h3>Replay a drop</h3>'+portViewer())
@@ -274,7 +277,7 @@ for(const name of ['parity','workflows','arcade-exports','stride','simulator/str
     'tide-session','simulator/tide-bell','simulator/tide-import','simulator/surface-single','simulator/surface-multiple',
     'simulator/surface-events','simulator/surface-anchors','simulator/surface-cycle',
     'api-surface','bindings67','engine-api67',
-    'simulator/lattice','simulator/compass','simulator/httpclient','httpclient-traffic','simulator/flock',
+    'httpclient-traffic',...[...indexTrials(JSON.parse(read('Validation/players67.json'))).keys()].map(key=>'simulator/'+key),
     'physics-core','workshop-route','neon-shooter','sandbox-route','simulator/core2d',
     'simulator/workshop2d','simulator/shooter','simulator/pinball','simulator/sandbox2d',
     'package-survey','rendering-profiles','simulator/obscurance',
@@ -385,13 +388,20 @@ const browserHelpers=new Map(Object.entries({
     typography:'typography',worldText:'worldText',values:'values',collections:'collections',curves:'curves',
     panelData:'panelData',toolkit:'panelTransitions',guids:'guids',graphicsFormats:'graphicsFormats',
     panelPointers:'panelPointers',panelViews:'panelViews',panelNavigation:'panelNavigation',
-    particleTriggers:'particleTriggers',particleLinks:'particleLinks'
+    particleTriggers:'particleTriggers',particleLinks:'particleLinks',particleFields:'particleFields',
+    articulationValues:'articulationValues',articulations:'articulations',animationJobs:'animationJobs',
+    trees:'treeViews',columns:'panelColumns'
 }));
 function browserRuntime(modules,...scenes){
     const selected=new Set(modules);
     for(const [text] of scenes){
         const doc=JSON.parse(text);
         for(const [flag,file] of browserHelpers)if(doc[flag]!=null)selected.add(file);
+        if(doc.toolkit!=null)selected.add('panelQuery');
+        if(doc.input!=null||doc.xr?.devices!=null||doc.inputManager?.xrControllers!=null)selected.add('controllerChannels');
+        if(doc.types?.$members!=null||Object.values(doc.types?.$reflection||{}).some(row=>row?.methods?.length))
+            selected.add('memberInfo');
+        if(doc.navMesh?.queries!=null)selected.add('navQueries');
         if(doc.xr?.grabs)selected.add('xrGrabs');
         if(doc.xr?.filterLists)selected.add('xrFilters');
         if(doc.post?.classic)selected.add('imageEffects');
@@ -419,7 +429,7 @@ function browserRuntime(modules,...scenes){
     }
     return source;
 }
-await build({entryPoints:['docs/web/flights.js','docs/web/arc-map.js','docs/web/engine.js','docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/downloads.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/tide-bell.js','docs/web/composition.js','docs/web/recording.js','docs/web/movies.js','docs/web/input-menus.js','docs/web/interactions.js','docs/web/protocol.js','docs/web/shelf.js','docs/web/ribbon-flight.js','docs/web/lightwell.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
+await build({entryPoints:['docs/web/timeline.js','docs/web/flights.js','docs/web/arc-map.js','docs/web/engine.js','docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/downloads.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/tide-bell.js','docs/web/composition.js','docs/web/recording.js','docs/web/movies.js','docs/web/input-menus.js','docs/web/interactions.js','docs/web/protocol.js','docs/web/shelf.js','docs/web/ribbon-flight.js','docs/web/lightwell.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
         ctx.onResolve({filter:/^polyspecs:blends$/},()=>({path:'weights',namespace:'blends'}));

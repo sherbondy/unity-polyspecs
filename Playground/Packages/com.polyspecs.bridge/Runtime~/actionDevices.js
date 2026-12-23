@@ -6,7 +6,7 @@ function polyActionDevices(M,S,settings,onScreen){
     const conventional=new Set(['mouse','pointer','touchscreen','keyboard','gamepad','joystick','pen','*']);
     const headLayouts=new Set(['xrhmd','handheldarinputdevice']);
     const axes=new Set(['primary2daxis','thumbstick','joystick','secondary2daxis','touchpad']);
-    const injected=[null,null,null];
+    const controllers=S.controllers;
     let pad=null,keys=null,gaze=null,mouse=null;
     // Optional channels for local SDK adapters. These poses use Unity world
     // coordinates. An absent eye tracker deliberately leaves EyeGaze absent.
@@ -29,7 +29,7 @@ function polyActionDevices(M,S,settings,onScreen){
     }
     function suspend(){
         pad=keys=gaze=mouse=touches=null;
-        injected[1]=injected[2]=null;gesture=Object.create(null);
+        controllers.suspend();gesture=Object.create(null);
     }
     function setGamepad(state){
         if(!state){pad=null;S.legacy?.setGamepad(null);return}
@@ -56,32 +56,7 @@ function polyActionDevices(M,S,settings,onScreen){
         keys=new Set(names.map(k=>String(k).toLowerCase().replace(/^digit([0-9])$/,'$1')));
     }
     let touches=null,gesture=Object.create(null),width=S.doc.viewportWidth||1280,height=width/(S.doc.aspect||1.5);
-    function setController(side,state){
-        if(side!==1&&side!==2)throw Error('Use 1 (left) or 2 (right) for controller channels');
-        if(!state){injected[side]=null;return}
-        const channels=Object.create(null);
-        for(const key of ['primary2DAxis','secondary2DAxis']){
-            const a=state[key];
-            if(!a)continue;
-            const x=a.x??a[0],y=a.y??a[1];
-            if(!Number.isFinite(x)||!Number.isFinite(y))throw Error('Expected a finite controller axis');
-            const d=Math.max(1,Math.hypot(x,y));
-            channels[key.toLowerCase()]=v2(x/d,y/d);
-        }
-        for(const key of ['primaryButton','secondaryButton','menuButton','primary2DAxisClick','secondary2DAxisClick',
-            'primary2DAxisTouch','secondary2DAxisTouch','primaryTouch','secondaryTouch'])
-            channels[key.toLowerCase()]=+!!state[key];
-        for(const key of ['trigger','grip']){
-            const button=key+'Button',flag=key+'button';
-            if(Number.isFinite(state[key]))channels[key]=clamp(state[key]);
-            if(state[button]!==undefined||channels[key]!==undefined){
-                channels[flag]=+(state[button]!==undefined?!!state[button]:channels[key]>=settings.defaultButtonPressPoint);
-                channels[key+'pressed']=channels[flag];
-                if(channels[key]===undefined)channels[key]=channels[flag];
-            }
-        }
-        injected[side]=channels;
-    }
+    const setController=controllers.set;
     // Gesture controls are expressed in the same pixels as Screen and
     // Pointer. A second contact starts a new sequence, as does changing
     // which hand is pinching. Losing tracking must never manufacture a tap.
@@ -129,7 +104,6 @@ function polyActionDevices(M,S,settings,onScreen){
         height=h;width=w;
         if(mouse&&S.screen.mouse)mouse.scroll=S.screen.mouse.scroll;
         if(needsGestures)gestures();
-        for(let i=1;i<=2;i++)if(S.spatial?.slots[i].Canceled)injected[i]=null;
     }
     function common(side,method){
         const value={};
@@ -137,7 +111,7 @@ function polyActionDevices(M,S,settings,onScreen){
         return value.result;
     }
     function hand(side,k,layout){
-        const slot=S.spatial?.slots[side],channels=injected[side];
+        const slot=S.spatial?.slots[side],channels=controllers.get(side);
         const legacy=layout==='xrhanddevice'&&S.spatial?.subsystem.handSubsystemConfiguration?.xrHandDevicePoseSource===0;
         const base=layout==='metaaimhand'?'aim':legacy?'wrist':'grip';
         if(k==='deviceposition')k=base+'position';
@@ -182,7 +156,7 @@ function polyActionDevices(M,S,settings,onScreen){
         return path?path[1]+path[2]+(path[3]||''):k;
     }
     function present(layout,side,k){
-        if(axes.has(k)||/^(primary|secondary|menu)/.test(k))return !!injected[side]||!!S.spatial?.slots[side].Tracked;
+        if(axes.has(k)||/^(primary|secondary|menu)/.test(k))return !!controllers.get(side)||!!S.spatial?.slots[side].Tracked;
         if(!S.spatial?.slots[side].Tracked)return false;
         if(k.endsWith('position')||k.endsWith('rotation')){
             if(k.startsWith('aim')||k.startsWith('pointer')||layout==='metaaimhand')return true;
@@ -201,8 +175,8 @@ function polyActionDevices(M,S,settings,onScreen){
         if(c.requiredLayout&&!S.actions?.layouts?.basedOn(S.actions.padLayout(),c.requiredLayout))return false;
         if(handLayouts.has(c.device)){
             const k=posePath(c.device,c.name).split('/')[0];
-            if(c.physical&&/^(grip|trigger)(button|pressed)?$/.test(k))return injected[c.side]?.[k]!==undefined;
-            if(injected[c.side]?.[k]!==undefined)return true;
+            if(c.physical&&/^(grip|trigger)(button|pressed)?$/.test(k))return controllers.get(c.side)?.[k]!==undefined;
+            if(controllers.get(c.side)?.[k]!==undefined)return true;
             return c.side?present(c.device,c.side,k):present(c.device,1,k)||present(c.device,2,k);
         }
         if(c.physical){
@@ -442,7 +416,7 @@ function polyActionDevices(M,S,settings,onScreen){
             const slot=S.spatial?.slots[side];
             if(slot?.Tracked&&!slot.screenDirect&&(slot.Mode===1||S.spatial.tracked(side)))
                 add('<HandInteraction>'+suffix+'/pinchTouched','Button',+!!slot.Held);
-            const d=injected[side];
+            const d=controllers.get(side);
             if(d){
                 for(const key of ['triggerPressed','gripPressed','primaryButton','secondaryButton'])
                     add('<XRController>'+suffix+'/'+key,'Button',+!!d[key.toLowerCase()]);

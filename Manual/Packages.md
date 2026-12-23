@@ -54,6 +54,40 @@ For reflected properties, make the target type reachable. Supply `BindingFlags` 
 
 The [type discovery test](../Validation/simulator/libraryapi.json) searches for two implementations, reads an attribute and checks public type visibility. It also checks date providers and animation output binding. A [second discovery test](../Validation/simulator/discovery.json) creates three implementations from the reflected type list. It covers a value type, two classes with generic bases and explicit interface calls. Test the actual constructor signature, especially for types that have no public parameterless constructor.
 
+## Load a save with Json.NET
+
+Install `com.unity.nuget.newtonsoft-json` in Package Manager. Put the save class and its converter in a player assembly. For a required field, test both a valid save and one with that field missing. A successful parse alone won't tell you whether the player created the right object.
+
+```csharp
+using Newtonsoft.Json;
+
+[JsonObject(MemberSerialization.OptIn)]
+public sealed class Checkpoint
+{
+    [JsonProperty("level", Required = Required.Always)]
+    public int Level { get; private set; }
+
+    [JsonConstructor]
+    public Checkpoint([JsonProperty("level")] int level) => Level = level;
+
+    public static Checkpoint Load(string json) =>
+        JsonConvert.DeserializeObject<Checkpoint>(json);
+}
+```
+
+Start with `Checkpoint.Load("{\"level\":4}")` and confirm that `Level` is 4. Then try `{}` and handle `JsonSerializationException`. Keep constructors and converters reachable when a contract selects its type at runtime. If your code uses C# `dynamic`, include the runtime binder in the player compilation. The comparison project uses `-r:Microsoft.CSharp.dll` in `Assets/csc.rsp`.
+
+The four clients below compare the exact output of each operation in a Unity 6.7 macOS player and a signed Lens. These counts measure the tested inputs. For a custom contract, compare a round trip of your own saved data too.
+
+| Client | What to test | Matching outputs |
+| --- | --- | --- |
+| [Ledger](../Validation/Runtime/LedgerTrial.cs) | Json.NET 3.2.2 package, opt-in members, converters, references, error paths and dynamic tokens | [16 of 16](../Validation/simulator/ledger.json) |
+| [Quill](../Validation/Runtime/QuillTrial.cs) | Dynamic dispatch, overloaded operators, expression trees and expandable objects | [31 of 31](../Validation/simulator/quill.json) |
+| [Census](../Validation/Runtime/CensusTrial.cs) | Generic metadata, reflected constructors, casts and delegates | [31 of 31](../Validation/simulator/census.json) |
+| [Archive](../Validation/Runtime/ArchiveTrial.cs) | XML contracts, tables and local storage | [10 of 10](../Validation/simulator/archive.json) |
+
+Use an explicit root type for `XmlSerializer` and keep XML resources local. For documents set `XmlResolver` to `null`. Open game files under `Application.persistentDataPath`. A type lookup can succeed even when the selected constructor needs an unavailable operating system handle.
+
 ## What ran in the Simulator
 
 The same C# tests use installed libraries in Unity Play Mode and a signed standalone Lens. Choose a library to see the client source and recorded results. **Entered / built** counts methods in that library that ran at least once and the total included in that build. **Checks** count assertions and **values** count recorded observations. The size link opens the Simulator report.

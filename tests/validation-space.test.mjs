@@ -587,3 +587,70 @@ with TemporaryDirectory() as name:
     assert pointer.read_text()==str(live) and evidence.is_file()
 `])
 });
+
+test('paired Player cleanup requires a newer verified Simulator replay for the same client',()=>{
+    execFileSync('python3',['-B','-c',`
+import json,os,runpy
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from hashlib import sha256
+compact=runpy.run_path('tools/clean-validation.py')['compact_players']
+with TemporaryDirectory() as d:
+    root=Path(d).resolve()
+    base=root/'.work/Unity67/Routes/Builds'
+    settings=base.parent/'ProjectSettings'
+    settings.mkdir(parents=True)
+    (settings/'ProjectVersion.txt').write_text('m_EditorVersion: 6000.7.1f1')
+    evidence=root/'Validation/simulator'
+    evidence.mkdir(parents=True)
+    (evidence.parent/'players67.json').write_text(json.dumps(dict(schema=1,
+        groups=[dict(lab='Routes',clients={'gatewidth':'gatewidth','bad/escape':'other'})])))
+    def make(n):
+        directory=base/('gatewidth-'+'%032x'%n)
+        (directory/'Project/Assets').mkdir(parents=True)
+        archive=str(n).encode()
+        (directory/'PolySpecs.spk').write_bytes(archive)
+        (directory/'Project/Assets/Bridge.js').write_bytes(b'js')
+        for leaf in ['scene.json','methods.js','Project/PolySpecs.esproj','capture.log','routes.values']:
+            (directory/leaf).write_text('data')
+        report=dict(accepted=True,packageId='dev.polyspecs.tests.gatewidth',
+                    unity='6000.7.1f1',packageBytes=len(archive),mode='Standalone',
+                    signatureVerified=True,sha256=sha256(archive).hexdigest())
+        (directory/'report.json').write_text(json.dumps(report))
+        os.utime(directory/'report.json',(2000+n,2000+n))
+        return directory
+    old,pinned,linked,marker,broken,custom,manual,latest,newer=[make(i) for i in range(9)]
+    symbol='Routes_BackUpThisFolder_ButDontShipItWithYourGame/lib_burst_generated'
+    for path in [old,custom]:
+        (path/symbol).mkdir(parents=True)
+        (path/symbol/'lib_burst_generated.txt').write_text('report')
+    (marker/'Project/.keep').touch()
+    (broken/'PolySpecs.spk').write_bytes(b'changed')
+    (custom/symbol/'personal.txt').touch()
+    (linked/'Project/Assets/link').symlink_to(pinned/'scene.json')
+    (base/'latest-alt.txt').write_text(str(pinned/'Project'))
+    pointer=base/'latest-gatewidth.txt'
+    pointer.write_text(str(latest))
+    def run(dry=False):
+        return compact(root,apply=not dry,minutes=0,keep=[manual/'routes.values'])['runs']
+    assert run()==0
+    record=dict(runner='Lens Studio Simulator',packageId='dev.polyspecs.tests.gatewidth',
+        label='gatewidth',mode='Standalone',signatureVerified=True,errors=0,checkpoints=['pass'],
+        packageSha256=sha256(b'7').hexdigest(),scriptSha256=sha256(b'wrong').hexdigest())
+    (evidence/'gatewidth.json').write_text(json.dumps(record))
+    assert run()==0
+    record['scriptSha256']=sha256(b'js').hexdigest()
+    (evidence/'gatewidth.json').write_text(json.dumps(record))
+    lock=base.parent/'Temp/UnityLockfile'
+    lock.parent.mkdir()
+    lock.touch()
+    assert run()==0
+    lock.unlink()
+    assert compact(root,minutes=60)['runs']==0
+    assert run(True)==1 and old.is_dir()
+    assert run()==1 and not old.exists()
+    assert run()==0
+    assert all(p.is_dir() for p in (pinned,linked,marker,broken,custom,manual,latest,newer))
+    assert pointer.read_text()==str(latest)
+`]);
+});

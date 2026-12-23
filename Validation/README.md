@@ -142,7 +142,7 @@ Review [the results](unity67-library/results.json) before retiring any private b
 
 ### Verify binding evidence in Unity 6.7
 
-The [6.7 test set](bindings67.json) covers 194 signed package replays and 175 [engine and gameplay tests](../tools/binding-evidence67.py). Keep the private report for every build. Use the standalone macOS target and Unity 6000.7.1f1 for every inventory.
+The [6.7 test set](bindings67.json) covers 194 signed library replays and 211 [engine and gameplay tests](../tools/binding-evidence67.py). Keep the private report for every build. Use the standalone macOS target and Unity 6000.7.1f1 for every inventory.
 
 Place `Playground` and the projects listed under `CLIENTS` in `.work/Unity67`. Generate a reader for each client, then execute the script in that project's batch Editor with Unity CLI. For example, the following command prepares the HTTP and numerics profile.
 
@@ -158,6 +158,51 @@ python3 -B tools/binding-evidence67.py
 ```
 
 The recorder checks the signed package, usage bitmap, method slots, build target and exact signatures for each run. Counts include each reached public declaration once. Only aggregate counts and digests go into the published inventory. The Unity 6.2 reference uses a separate [inventory](api-surface.json). Compare the same tests before drawing conclusions about behavior.
+
+### Reproduce a paired player test
+
+Start with a clean checkout and a local copy of any upstream project. The [player staging tool](../tools/stage-player.py) creates a new private project at `.work/Unity67/<lab>`. It refuses to replace an existing project. Supply `--sdk` with the SDK directory containing `packages.json` and the tarballs to check a specific release. Omit this flag to test the bridge in the checkout.
+
+```sh
+python3 -B tools/stage-player.py Gauge --sdk Builds/Unity
+python3 -B tools/stage-player.py Cutscene --source "$TIMELINE" --sdk Builds/Unity
+```
+
+`TIMELINE` is the installed `com.unity.timeline` package directory. For the other projects use the inputs below. Keep those inputs and all generated players out of the repository.
+
+| Lab | Source | Selector under Inputs | Test |
+| --- | --- | --- | --- |
+| Cutscene | Timeline 6.7.0 | None | Gameplay Sequence demo |
+| Sentry | [Onslaught](https://github.com/Unity-Technologies/Onslaught/tree/46df271368d79a64e064713efb2cbabbe97697f4) Git checkout | None | Enter the VR start pad, move and fire |
+| Strands | [Animation Jobs Samples](https://github.com/Unity-Technologies/animation-jobs-samples/tree/8345d25a8e4898b9d10415eda1cdb64faa5a9fdf) at the linked revision | `test.txt` | Damping, FullBodyIK, LookAt, SimpleMixer, TwoBoneIK or WeightedMaskMixer |
+| Routes | AI Navigation 2.0.17 | `scene.txt` | [Sample number](../tools/routes-measures.mjs) from 1 to 9 |
+| Scribe | Included | `client.txt` | Ledger, Archive, Quill or Census |
+| Cadence | Included | None | Run CadenceExport and ChorusExport separately |
+| Gauge, Menus, WindTunnel, Hoist | Included | None | Device properties, UI Toolkit, particles and articulations |
+
+1. Keep one project open at a time. Use the Unity CLI in batch Edit Mode on macOS with a clean saved scene or an untouched empty scene and the macOS build target. Let Unity import materials and upgrade its Editor APIs. The Sentry project sets input execution order to −200. Strands removes Editor selection from the FullBodyIK controller in both builds. No upstream job implementation changes.
+2. If the table lists a selector, write exactly one choice to that file. Run `AgentScripts/<lab>Export.cs` through Unity Pipeline. For a second test in the same project, change the selector and run the exporter again. Check that the exporter accepted and signed the build. Read the output directory in `Builds/latest-<label>.txt`. The [catalog](players67.json) maps test labels to projects.
+3. Run the macOS player before the Lens. Supply `-batchmode -noaudio` and an absolute `-logFile` path to `capture.log` in the output directory. Use `-nographics` for Cutscene, Sentry, Scribe, WindTunnel and Hoist. Use windowed graphics at 880 × 540 for Strands and Routes, 800 × 450 for Gauge, Menus and both Cadence players. Keep all output files together.
+4. Open the generated project in the SPECS Simulator with one active preview. For Strands, Cutscene, Sentry and Routes select 60 fps. Record the entire window, including startup. Compare the completion marker, the independent player recording, the signed package and its call trace. Check numerical differences even when the marker appears.
+
+For example, run the following after exporting Gauge and closing the batch Editor.
+
+```sh
+OUT="$(cat .work/Unity67/Gauge/Builds/latest-gauge.txt)"
+"$OUT/Gauge.app/Contents/MacOS/Gauge" -batchmode -noaudio \
+  -screen-fullscreen 0 -screen-width 800 -screen-height 450 \
+  -logFile "$OUT/capture.log"
+```
+
+With `$OUT/Project` open in Lens Studio, run the comparison below. This writes a new [Gauge report](simulator/gauge.json). Review the changed evidence before committing it. Device properties can differ between a desktop and a Lens. Gauge checks the relationships between values on each host.
+
+```sh
+node tools/accept.mjs "$OUT/Project" gauge "Gauge | 129 host checks PASS" "Gauge | 129 host checks PASS" 138000
+```
+
+### Retire older paired runs
+
+Close the test project in both editors. Preview the files with `python3 -B tools/clean-validation.py --compact-players --verbose`. Add `--apply` to remove the listed runs. The tool checks the latest signed package and its Bridge.js against the Simulator report for the same client. It keeps the latest build, active Unity projects, directories with a `.keep` file, runs with a macOS app or extra files beside the capture and anything modified in the last 15 minutes. Use `--keep <path>` for a run you still need.
 
 ### Check input fields, request handlers and render targets
 

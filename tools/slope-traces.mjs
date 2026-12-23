@@ -5,6 +5,7 @@ import {join,resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {humanoidRig} from './humanoid-replay.mjs';
 import {requireComparison} from './simulator-receipt.mjs';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 // The archived 6.2 runs used the pre-Flight selection list.
@@ -44,8 +45,7 @@ export function compareSlope(a,b){
     return {stats,phase};
 }
 export function captureSlope(lines,proof,parent){
-    const name=proof.label.slice(6);
-    assert.match(name,/^(dummy|pilot|teddy)$/);
+    const name=humanoidRig(proof,'slope');
     const directory=dirname(parent),id='slope'+name;
     assert.equal(resolve(readFileSync(join(directory,'latest-pkg'+id+'.txt'),'utf8').trim()),parent);
     const expected=readFileSync(join(directory,'reference-'+id+'.json'));
@@ -71,8 +71,7 @@ export function captureSlope(lines,proof,parent){
     verifySlope(proof);
 }
 export function verifySlope(proof){
-    assert.match(proof.label,/^slope-(dummy|pilot|teddy)$/);
-    requireComparison(proof,proof.label,'pkgslope'+proof.label.slice(6));
+    requireComparison(proof,proof.label,'pkgslope'+humanoidRig(proof,'slope'));
     const a=proof.slope;
     assert.equal(a.client,probe(proof.unity));
     assert.equal(a.measurements,total);

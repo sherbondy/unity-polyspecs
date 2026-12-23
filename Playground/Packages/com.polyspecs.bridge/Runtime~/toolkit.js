@@ -650,7 +650,7 @@ function polyToolkit(M,S){
         if(raw.sourceImage)e.initialImage=S.decode(raw.sourceImage);
         if(raw.uv)e.uv={x:raw.uv[0],y:raw.uv[1],width:raw.uv[2],height:raw.uv[3]};
         if(kind==='ProgressBar'){e.high=raw.high??100;e.title=raw.title||''}
-        if(kind==='ListView'&&lists)lists.setup(e,raw);
+        if(lists&&(kind==='ListView'||kind==='TreeView'||kind==='MultiColumnListView'||kind==='MultiColumnTreeView'))lists.setup(e,raw);
         if(scrollers)scrollers.setup(e,raw);
         if(fields?.handles(kind))fields.setup(e,raw);
         if(kind==='Button')input.setButton(e,input.clickable(null));
@@ -1130,22 +1130,7 @@ function polyToolkit(M,S){
         panelChange(e,true);
         dirty(parent);
     }
-    function query(base,type,name,classes){
-        const result=[],wanted=short(type);
-        const filter=Array.isArray(classes)?classes:classes?[classes]:[];
-        const match=e=>{
-            if(name&&name!==e.name)return;
-            if(wanted&&wanted!=='VisualElement'&&wanted!==e.kind&&!S.matches(e,type)&&!(wanted==='TextElement'&&isText(e)))return;
-            if(filter.every(c=>!c||e.classes.has(c)))result.push(e);
-        };
-        visit(base,e=>{
-            match(e);
-            if(scrollers&&(e.bar||e.scrolling||e.scrollOwner)){
-                for(const z of scrollers.controls(e.scrollOwner||e))if(z!==e)match(z);
-            }
-        });
-        return result;
-    }
+    const selectors=polyPanelQuery(S,api,short,enabled,read,styleText,scrollers,styles?.hasState);
     // Dropdowns are panel overlays. A child of the input would inherit its
     // overflow mask and any ScrollViews containing the original field.
     function dropdown(field,select){
@@ -2008,7 +1993,7 @@ function polyToolkit(M,S){
                 e.fieldLabel.slot=[0,0,width,h];
                 e.fieldBody.slot=[width,0,w-width,h];
             }
-            if(e.list)lists.controls.arrange(e,w,h);
+            if(e.list){lists.controls.arrange(e,w,h);if(e.list.multi)lists.columns.arrange(e,w)}
             if(e.progress||e.progressShell||e.progressOwner)progressLayout(e,w,h);
             let cursor=pad[row?0:1];
             for(const child of e.children){
@@ -2508,18 +2493,7 @@ function polyToolkit(M,S){
             }
             return tree;
         }
-        if(kind==='UQueryExtensions'){
-            const result=query(a,generic,b,c);
-            return name==='Q'?result[0]||null:{result};
-        }
-        if(kind.startsWith('UQuery')){
-            if(name==='op_Implicit')return a.result[0]||null;
-            const list=x.result;
-            if(name==='ToList'){if(a){for(const item of list)a.push(item);return}return list.slice()}
-            if(name==='Build')return x;
-            if(name==='ForEach'){for(const item of list)S.broadcast(a,[item]);return}
-            return list[name==='AtIndex'?a:name==='Last'?list.length-1:0]||null;
-        }
+        if(kind.startsWith('UQuery'))return selectors(kind,name,x,args,generic);
         if(kind==='IStyle'||kind==='IResolvedStyle'){
             const owner=x.$owner;
             if(clips&&(k.startsWith('animation')||k==='unityAnimationClip'))
@@ -2734,7 +2708,15 @@ function polyToolkit(M,S){
         if(x?.range&&(get||name.startsWith('set_'))&&
             (['range','inverted','fill','showInputField','lowLimit','highLimit','minValue','maxValue'].includes(k)||
             !get&&['lowValue','highValue','pageSize','direction'].includes(k)))return ranges.property(x,k,get,a);
-        if(lists&&name!=='.ctor'&&lists.handles(kind))return lists.call(x,name,args);
+        if(lists?.columns?.properties.has(kind))return lists.columns.call(kind,name,x,args);
+        if(lists&&kind==='TreeViewItemData`1')return lists.trees.value(name,x,args,set);
+        if(lists&&kind==='TreeViewExpansionChangedArgs'){
+            if(get)return x[k];
+            x[k]=a;
+            if(target?.$ref)S.write(target,x);
+            return;
+        }
+        if(lists&&name!=='.ctor'&&lists.handles(kind))return lists.call(x,name,args,generic,kind);
         if(x?.fieldLabel){
             if(name==='get_labelElement')return x.fieldLabel;
             if(name==='get_label')return x.fieldLabel.text;

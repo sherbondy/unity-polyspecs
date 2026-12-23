@@ -18,7 +18,7 @@ function polyPanelScrollers(M,S,element,draw,dirty,enabled,emit,input){
             slider.ownerBar=lowButton.ownerBar=highButton.ownerBar=e;
             return;
         }
-        if(e.kind!=='ListView'&&e.kind!=='ScrollView')return;
+        if(!e.list&&e.kind!=='ScrollView')return;
         const view=e.list?element({type:api+'ScrollView',virtual:true},e):e;
         const viewport=element({type:api+'VisualElement',name:'unity-content-viewport'},view);
         const make=directionAxis=>{

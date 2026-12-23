@@ -50,7 +50,7 @@ test('World contacts use swept motion, layer selection and speed limits. Message
     const read=()=>s.call('ParticlePhysicsExtensions','GetCollisionEvents',null,[fx.c,floor.components.GameObject,list]);
     assert.equal(read(),2);
     vector(list[0].normal,v(0,1,0));vector(list[0].velocity,v(0,-20,0));
-    near(list[0].intersection.y,0);
+    near(list[0].intersection.y,.01);
     assert.equal(list[0].colliderComponent.$node,floor);
     list[0].normal.y=42;read();near(list[0].normal.y,1);
     fly();assert.equal(read(),0);assert.equal(list.length,0);
@@ -153,7 +153,7 @@ test('A tilted collision plane in local simulation uses its current world normal
     vector(fx.items[0].p,v(0,.058,0));
     const entry=fx.events.get(floor)[0];
     vector(entry.normal,normal);
-    vector(entry.intersection,center);
+    vector(entry.intersection,polyMath().add(center,scale(normal,.01)));
 });
 
 test('Live particle rows preserve three-axis rotations, size, velocity and selected mesh without reapplying modules',()=>{

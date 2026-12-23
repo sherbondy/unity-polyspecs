@@ -1,0 +1,74 @@
+{
+  "label": "pkgmuscledummy",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.pkgmuscledummy",
+  "packageSha256": "2f0ba6a023f9b4daea33d5792da59f0df604ae5127e7a8f826eded5fd8ea969d",
+  "scriptSha256": "66247960620fa1a6a7963f5cb852cf0860cae40079193d05354f3ec3d3e754fc",
+  "packageBytes": 803303,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 768,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 70,
+  "scripts": 1,
+  "methods": 8,
+  "diagnostics": [
+    "PS331",
+    "PS329",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "MuscleDummy ready | 70 objects | 1 meshes | 8 methods | NDK",
+    "60 frames | 70 objects",
+    "Package MuscleTrial | 233 checks, 5962 measurements sampled"
+  ],
+  "usage": {
+    "id": "bd4c976e9e21867f72514ff7f63ed31833e4e8b9f97303e7c42f9a0ad3b32ab1",
+    "slots": 63,
+    "methods": 8,
+    "bits": "////////5/97",
+    "siteDeclarations": 63,
+    "reached": 61,
+    "emittedMethods": 8,
+    "entered": 7,
+    "enteredPublicDeclarations": 1
+  },
+  "muscles": {
+    "client": "b678417f73fffb3f546aa7bf198434c6536a09515eab0942e4a91852039ed568",
+    "frames": 12,
+    "checks": 233,
+    "reference": "566d93a3736824171475742242cf4395e8d1e65880bb9fde237948401533ecf3",
+    "observed": "055a983600780290d6b4f167a7a3e70a47e6caa3a058a76a7be2016574dd9bea",
+    "measurements": 5962,
+    "metrics": {
+      "bones": {
+        "tested": 600,
+        "within": 600,
+        "position": 7.84542952840816e-7,
+        "degrees": 0.00011793207238391521
+      },
+      "body": {
+        "tested": 12,
+        "within": 12,
+        "position": 0.00003114854562938215,
+        "degrees": 0.00002805786510332611
+      },
+      "goals": {
+        "tested": 48,
+        "within": 48,
+        "position": 0.000031043686069457885,
+        "degrees": 0.00008649700435415484
+      },
+      "channels": {
+        "tested": 1140,
+        "within": 1123,
+        "max": 0.0020827949047088623
+      }
+    }
+  }
+}

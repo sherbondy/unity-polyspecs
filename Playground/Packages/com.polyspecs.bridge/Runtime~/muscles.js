@@ -250,5 +250,5 @@ function polyMuscles(M,S){
         if(name.startsWith('get_'))return copy(x[k]);
         throw Error('Unknown Avatar member '+type+'.'+name);
     }
-    return {avatars,call,zero};
+    return {avatars,call,zero,build,read,assign};
 }

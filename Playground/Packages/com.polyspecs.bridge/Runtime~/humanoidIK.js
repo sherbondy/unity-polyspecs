@@ -16,6 +16,8 @@ function polyHumanoidIK(M,S){
             const offset=data?.p||v(),axes=data?.q||q(),weights=data?.w||v();
             const channel=i<2?0:2;
             return {upper,lower,end,axes,upperTwist:rig.twist?.[channel]??.5,lowerTwist:rig.twist?.[channel+1]??.5,
+                upperNeutral:rig.muscles?.joints[indices[0]]?.q||rig.neutral?.[i]?.[0],
+                tipNeutral:rig.muscles?.joints[indices[2]]?.q||rig.neutral?.[i]?.[1],
                 stretch:rig.stretch?.[channel/2]??0,binding:data?.axes,flex:data?.flex,
                 position:position(tip,offset),rotation:rot(tip.q,axes),
                 hint:data?position(w,data.hint):copy(S.world(lower).p),
@@ -27,6 +29,15 @@ function polyHumanoidIK(M,S){
         const sign=delta.w<0?-1:1;
         const angle=2*Math.atan2(sign*dot(delta,axis),Math.abs(delta.w));
         return axisAngle(angle*amount*deg,axis);
+    }
+    function sharedRoll(neutral,from,to,initial,boneAxis,amount){
+        // Compare both orientations to the same neutral frame. Projecting
+        // only the delta quaternion also counts swing when a limb changes
+        // direction, especially during an overhead reach.
+        const a=rot(from,inv(neutral)),b=rot(to,inv(neutral));
+        const u=dot(a,initial),w=dot(b,boneAxis);
+        const delta=Math.atan2(w*a.w-u*b.w,b.w*a.w+u*w);
+        return axisAngle((delta-Math.PI*Math.round(delta/Math.PI))*2*amount*deg,boneAxis);
     }
     function bend(state,index,root){
         const {upper,lower,end,axes}=state;
@@ -111,14 +122,19 @@ function polyHumanoidIK(M,S){
         // segment directions and the desired hand or foot orientation.
         if(pw||hw){
             const longitudinal=unit(sub(mid.p,shoulder.p));
-            const diff=rot(shoulder.q,inv(a.q));
-            S.turn(upper,rot(roll(diff,longitudinal,state.upperTwist-1),shoulder.q));
+            const parent=S.map[upper.parent];
+            const change=state.upperNeutral&&parent?
+                sharedRoll(rot(S.world(parent).q,M.vec(state.upperNeutral)),a.q,shoulder.q,unit(upperAxis),longitudinal,state.upperTwist-1):
+                roll(rot(shoulder.q,inv(a.q)),longitudinal,state.upperTwist-1);
+            S.turn(upper,rot(change,shoulder.q));
         }
         let lowerQ=mid.q;
         if(rw){
             const longitudinal=unit(sub(tip.p,mid.p));
-            const diff=rot(endpoint,inv(tip.q));
-            lowerQ=rot(roll(diff,longitudinal,1-state.lowerTwist),lowerQ);
+            const change=state.tipNeutral?
+                sharedRoll(rot(mid.q,M.vec(state.tipNeutral)),tip.q,endpoint,longitudinal,longitudinal,1-state.lowerTwist):
+                roll(rot(endpoint,inv(tip.q)),longitudinal,1-state.lowerTwist);
+            lowerQ=rot(change,lowerQ);
         }
         S.turn(lower,lowerQ);
         S.turn(end,endpoint);
@@ -196,6 +212,15 @@ function polyHumanoidIK(M,S){
             pose.bodyQ=rot(inv(w.q),value);
         }
     }
+    // Playable streams supply a pose-local transform view. Both paths
+    // solve the same calibrated limbs and gaze without firing callbacks twice.
+    function solve(c,pass){
+        if(pass.look&&pass.weights&&c.human.rig.gaze)gaze(c.human,pass);
+        for(let i=0;i<pass.goals.length;i++){
+            const goal=pass.goals[i];
+            if(goal)bend(goal,i,S.world(c.$node));
+        }
+    }
     function evaluate(c,index){
         const h=c.human;
         if(!h.rig.limbs)return;
@@ -204,11 +229,7 @@ function polyHumanoidIK(M,S){
             S.hook(c.$node,'OnAnimatorIK',[index]);
             if(c.listeners)S.animation.listeners.flush(c,'OnStateIK',index);
             if(c.$dead||c.$node.dead||!c.$enabled)return;
-            if(pass.look&&pass.weights&&h.rig.gaze)gaze(h,pass);
-            for(let i=0;i<pass.goals.length;i++){
-                const goal=pass.goals[i];
-                if(goal)bend(goal,i,S.world(c.$node));
-            }
+            solve(c,pass);
         }finally{h.ik=previous}
     }
     const keys={Position:'position',Rotation:'rotation',PositionWeight:'positionWeight',
@@ -235,5 +256,5 @@ function polyHumanoidIK(M,S){
         if(name.startsWith('Get'))return copy(goal[key]);
         goal[key]=key==='rotation'?qnorm(b):copy(b);
     }
-    return {evaluate,call};
+    return {evaluate,call,frame,solve,body};
 }

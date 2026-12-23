@@ -123,6 +123,7 @@ function polySpatial(M,S){
         p.screenDirect=!!data.screenDirect;
         if(data.cancel){
             if(S.contacts)S.contacts.end(source);
+            if(source)S.controllers?.set(source,null);
             p.Canceled=1;p.Tracked=0;p.Target=null;p.Strength=0;
             if(p.Held)p.Up=1;
             p.Held=0;

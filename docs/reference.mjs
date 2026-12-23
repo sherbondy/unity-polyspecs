@@ -94,6 +94,7 @@ const extra={
     'VfxBaker.Cached':'Count of unchanged effect sheets reused during the latest bake.',
     'VfxBaker.Busy':'True while a bake is running. Wait for completion before changing scenes or exporting.',
     'VfxBaker.Status':'Current progress or final result shown in the Editor window.',
+    'BuildOptions.deviceLanguage':'Allow Application.systemLanguage to read the local language in a standalone Lens. Defaults to false. Disabled, unrecognized or unavailable languages return SystemLanguage.Unknown. Snap marks the local language as user data.',
     'BuildOptions.bluetoothGamepad':'Opt in to the experimental Snap game controller API on SPECS. Defaults to false. Use a private test Lens and check PS313. In Lens Studio, inject simulation states with global.PolySpecs.setGamepad instead.',
     'BuildOptions.includeAudio':'Set false to keep clip timing and omit audio payloads. The default is true. Live audio stays in Unity.',
     'SpatialInput.TryGetSource':'Match an Enhanced Touch contact to Touch, Left or Right in a Lens or on the Play to Lens virtual touchscreen. A false result means no PolySpecs source is available. Ignore the output in that case.',

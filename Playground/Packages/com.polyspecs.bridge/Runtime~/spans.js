@@ -420,6 +420,11 @@ function polySpans(M,S){
         }
         throw Error('Unsupported memory call '+name);
     }
+    call.equalsOrdinal=(a,b)=>{
+        if(a.length!==b.length)return 0;
+        for(let i=0;i<a.length;i++)if(S.get(item(a,i))!==S.get(item(b,i)))return 0;
+        return 1;
+    };
     call.zero=type=>type===idx?index():type===interval?whole(index(),index()):
         type===segment||type===span||type===readSpan||type===mem||type===readMem?view(type,null,0,0):null;
     return call;

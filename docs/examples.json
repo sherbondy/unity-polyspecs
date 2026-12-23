@@ -14,5 +14,11 @@
     "BoardTrial",
     "CompassTrial",
     "LatticeTrial",
-    "HttpClientTrial"
+    "HttpClientTrial",
+    "WindTunnelTrial",
+    "LedgerTrial",
+    "QuillTrial",
+    "CensusTrial",
+    "ArchiveTrial",
+    "MenusTrial"
 ]

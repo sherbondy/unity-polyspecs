@@ -81,6 +81,7 @@ function polyAnimation(M,S){
     function detach(c){
         const n=c.$node;
         if(c.listeners)listeners.release(c);
+        if(c.implicit)S.playables.unbindController(c.implicit);
         c.asset?.bound?.delete(c);
         if(n.animator===c){
             delete n.animator;delete n.components[c.$type];
@@ -246,6 +247,10 @@ function polyAnimation(M,S){
         for(const channel of clip.groups){
             const p=channel.prop;
             if(p.parameter==null&&excluded[p.n.id])continue;
+            if(channel.extracted&&!baseline&&(clip.rig.rootMotion||clip.rig.trackRoot)){
+                pose[p.id]=humans.key(channel.extracted,t,p.key==='q');
+                continue;
+            }
             if(channel.human){pose[p.id]=humans.pose(clip,channel,t,flags);continue}
             let value=channel.euler?angles(p.rest):copy(p.rest);
             for(const track of channel.tracks){
@@ -254,11 +259,20 @@ function polyAnimation(M,S){
                 if(track.axis)value[track.axis]=sample;
                 else value=sample;
             }
-            pose[p.id]=channel.euler?euler(value):p.key==='q'?qnorm(value):value;
+            if(channel.euler)value=euler(value);
+            else if(p.key==='q')value=qnorm(value);
+            if(channel.loopCorrection&&!baseline){
+                // Loop Pose is relative to the motion basis. Apply the
+                // residual in joint space; pre-multiplication swings the
+                // entire chain through its parent's coordinate system.
+                if(t>0)value=contribute(p,value,channel.loopCorrection,clamp(t));
+            }
+            pose[p.id]=value;
         }
         return pose;
     }
     function prepare(c,remap,keep=false){
+        if(!keep&&c.implicit)S.playables.unbindController(c.implicit);
         const d=c.config;
         const local=id=>remap&&remap[id]||id;
         c.remap=remap;
@@ -343,8 +357,32 @@ function polyAnimation(M,S){
             }
             group.tracks.push(sample);
         }
+        if(raw.loopPose){
+            const channels=Object.values(groups).filter(g=>['p','q','s'].includes(g.prop.key)&&g.prop.n);
+            const sample={groups:channels,time:raw.time};
+            const a=poseAt(sample,0,{}),b=poseAt(sample,1,{});
+            for(const group of channels){
+                const {key,id}=group.prop;
+                group.loopCorrection=key==='q'?qnorm(product(inv(b[id]),a[id])):sub(a[id],b[id]);
+            }
+        }
+        const rig=c.$node?.animator;
+        const variant=S.doc.motionBases?.[raw.motionRoot?.id]?.[rig?.config?.avatarRef];
+        if(variant){
+            for(const item of variant.channels){
+                const n=c.$node.poseRig?.paths[item.path]||S.find(item.path,c.$node);
+                if(!n)continue;
+                for(const key of ['p','q']){
+                    if(!item[key])continue;
+                    const id=n.id+'_'+key;
+                    const prop=c.props[id]||(c.props[id]={id,n,key,rest:rest(n,key)});
+                    const channel=groups[id]||(groups[id]={prop,tracks:[]});
+                    channel.extracted=item[key];
+                }
+            }
+        }
         const human=raw.human!=null&&humans?humans.bind(c,raw,groups):null;
-        return {groups:Object.values(groups),revision:raw.revision,time:raw.time,loop:raw.loop,events:raw.events||[],eventTrack:cues?.timeline(raw),human,motionRoot:raw.motionRoot};
+        return {groups:Object.values(groups),revision:raw.revision,time:raw.time,loop:raw.loop,events:raw.events||[],eventTrack:cues?.timeline(raw),human,rig,motionRoot:variant?{...raw.motionRoot,p:variant.p,q:variant.q}:raw.motionRoot};
     }
     function entry(state,id,t=0){return {state,id,t,first:true}}
     function key(c,id){return typeof id==='number'?c.keys[id]:id}
@@ -807,7 +845,7 @@ function polyAnimation(M,S){
         if(pending)pending.push({l,a,b,fraction,weight:l.weight});
         else applyLayer(c,l,a,b,fraction,out,lower,l.weight);
     }
-    function update(c,dt,out,culled=false){
+    function update(c,dt,out,culled=false,frame=false){
         if(!c.playing||!c.$enabled)return;
         const sink=culled?Object.create(null):out;
         if(c.config.legacy)return legacy.update(c,dt,sink);
@@ -815,8 +853,17 @@ function polyAnimation(M,S){
         const pending=culled&&c.deferTransforms&&!out?[]:null;
         for(const l of c.layers)layerStep(c,l,dt*c.speed,sink,lower,pending);
         if(!out){c.hiddenPose=culled?sink:null;c.pendingLayers=pending}
+        if(c.implicit){
+            const n=S.playables.raw(c.implicit);
+            if(n?.valid){
+                for(const part of n.g.nodes){part.previous=part.time;part.time+=dt}
+                S.playables.syncController(n);
+            }
+        }else if(c.nodeHandle)S.playables.syncController(c.nodeHandle);
         if(c.listeners)listeners.flush(c);
-        if(c.motion&&!out&&c.layers.length)humans.commit(c,dt,culled);
+        if(c.motion&&!out&&c.layers.length){
+            if(!frame||!S.directors?.deferMotion(c,dt,culled))humans.commit(c,dt,culled);
+        }
         else if(c.listeners)listeners.flush(c,'OnStateMove');
         if(!out&&!culled&&c.$node?.poseRig)S.syncSockets(c.$node);
     }
@@ -862,11 +909,12 @@ function polyAnimation(M,S){
         }
     }
     function tick(fixed){
+        if(!fixed&&humans)S.directors?.reserveMotion();
         for(const n of S.animated){
             const c=n.animator;
             if(!c||(c.mode===1)!==fixed||!S.active(n))continue;
             if(c.culling===2&&!c.rendered)continue;
-            update(c,c.mode===2?S.time.unscaledDeltaTime:S.time.deltaTime,null,c.culling===1&&!c.rendered);
+            update(c,c.mode===2?S.time.unscaledDeltaTime:S.time.deltaTime,null,c.culling===1&&!c.rendered,!fixed);
         }
     }
     function invoke(c,name,args){
@@ -914,17 +962,29 @@ function polyAnimation(M,S){
     }
     function call(type,name,c,args,generic){
         const [a,b,d,e]=args;
-        if(type==='AnimationEvent')return cues.signal(name,c,a);
+        if(type==='AnimationEvent'||type==='AnimationEventInfo')return cues.signal(name,c,a);
         if(type==='AnimationClip'&&(name==='get_events'||name==='set_events'||name==='AddEvent'))return cues.change(c,name,a);
         if(name==='StringToHash')return hash(a);
         if(type==='Animator'){
             if(name==='GetBehaviour'||name==='GetBehaviours')
                 return listeners?listeners.lookup(c,name,args,generic):name==='GetBehaviour'?null:[];
-            if(name==='get_hasBoundPlayables')return +!!S.playables?.bound(c);
+            if(name==='get_playableGraph')return S.playables.animatorGraph(c);
+            if(name==='get_hasBoundPlayables')return +!!(c.asset||S.playables?.bound(c));
             if(name==='get_hasTransformHierarchy'||name==='get_hasRootMotion')return +c[name.slice(4)];
             if(name==='get_avatar'||name==='get_leftFeetBottomHeight'||name==='get_rightFeetBottomHeight')return c[name.slice(4)];
         }
-        if(type==='AnimatorClipInfo'||type==='AnimatorControllerParameter')return c[name.slice(4)];
+        if(type==='AnimatorClipInfo')return c[name.slice(4)];
+        if(type==='AnimatorControllerParameter'){
+            if(name==='.ctor')return {$type:type,name:'',nameHash:0,type:0,defaultFloat:0,defaultInt:0,defaultBool:0};
+            if(name==='Equals')return +(a?.$type===type&&c.type===a.type&&c.name===a.name&&
+                c.defaultFloat===a.defaultFloat&&c.defaultInt===a.defaultInt&&!!c.defaultBool===!!a.defaultBool);
+            if(name==='GetHashCode')return S.boxes.hash(c.name);
+            if(name.startsWith('set_')){
+                c[name.slice(4)]=name==='set_defaultBool'?+!!a:name==='set_defaultFloat'?Math.fround(a):a|0;
+                return;
+            }
+            return c[name.slice(4)];
+        }
         if(name==='GetParameter'||name==='get_parameters'){
             const parameter=p=>({$type:'AnimatorControllerParameter',name:p.name,nameHash:p.hash,
                 type:{Float:1,Int:3,Bool:4,Trigger:9}[p.type],defaultInt:p.type==='Int'?p.value:0,
@@ -1024,5 +1084,5 @@ function polyAnimation(M,S){
                 throw Error(type+'.'+name);
         }
     }
-    return {active,listeners,attach,prepare,update,tick,visibility,call,hash,bindClip,poseAt,reference,relative,contribute,continuous,tween,assign,rest,events,hasEvents,cues,addAnimator,detach,humans};
+    return {active,listeners,attach,prepare,update,tick,sample,visibility,call,hash,bindClip,poseAt,reference,relative,contribute,continuous,tween,assign,rest,propertyChannel,events,hasEvents,cues,addAnimator,detach,humans};
 }

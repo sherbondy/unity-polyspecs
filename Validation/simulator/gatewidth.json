@@ -1,0 +1,87 @@
+{
+  "label": "gatewidth",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.gatewidth",
+  "packageSha256": "d9d0c60dfa4996040a6211ba030d041a1ba5908833816adc2c98892d3545c060",
+  "scriptSha256": "e12eafa4ca022251fdc190d38c71082b93b4a22d3d117a6c56aac7a0fcbeece4",
+  "packageBytes": 2213400,
+  "signatureVerified": true,
+  "meshCount": 3,
+  "triangles": 292,
+  "textures": 2,
+  "nativeBytes": 2213720,
+  "objects": 15,
+  "scripts": 3,
+  "methods": 6,
+  "diagnostics": [
+    "PS170",
+    "PS340",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "RoutesClient1 ready | 15 objects | 3 meshes | 6 methods | NDK | PhysX 4.1.2",
+    "60 frames | 15 objects",
+    "Routes | gatewidth 240 frames"
+  ],
+  "usage": {
+    "id": "974cddb46d029ed4ea00b86eabb20844496d50296cb3a44d7bd35bc17eb7b034",
+    "slots": 64,
+    "methods": 6,
+    "bits": "AwD+Yvzf//8/",
+    "siteDeclarations": 64,
+    "reached": 41,
+    "emittedMethods": 6,
+    "entered": 6,
+    "enteredPublicDeclarations": 0
+  },
+  "comparison": {
+    "source": "115cf89ab1165b6f6c7661ef45cf38f92a616aca68e15bcfa84939016bc50e4c",
+    "frames": 240,
+    "agents": 2,
+    "count": 62,
+    "near": 27,
+    "sameGoal": 62,
+    "status": 60,
+    "comparable": 62,
+    "queries": 62,
+    "counts": 57,
+    "visits": 37,
+    "worst": 1.2371961588095135,
+    "worstFrame": 144,
+    "worstAgent": 0,
+    "beforeGoalChange": {
+      "count": 62,
+      "near": 27,
+      "worst": 1.2371961588095135,
+      "first": []
+    },
+    "player": {
+      "onMesh": 62,
+      "validOrigins": 62,
+      "validGoals": 62,
+      "hasPath": 53,
+      "onLink": 0,
+      "full": 62,
+      "partial": 0,
+      "moving": 57
+    },
+    "simulator": {
+      "onMesh": 62,
+      "validOrigins": 62,
+      "validGoals": 62,
+      "hasPath": 51,
+      "onLink": 0,
+      "full": 62,
+      "partial": 0,
+      "moving": 56
+    },
+    "fps": 57.432316015575644,
+    "p95": 18.705,
+    "late": 2,
+    "captureSha256": "c2a989bbe8b9dee9ef5e3ec2f205061a7e8a458c99452e2d44a4f93fee0a039b"
+  }
+}

@@ -239,6 +239,108 @@ def protected(path, pointers):
     return any(p == path or path in p.parents or p in path.parents for p in pointers)
 
 
+# The paired Player and Lens tests use dedicated scratch projects. Keep
+# the current build, failed experiments and all captures without a newer
+# signed run that the Simulator actually exercised.
+PLAYERS = {
+    'Scribe': 'scribe.values', 'Sentry': 'sentry.values', 'Cutscene': 'cutscene.values',
+    'Strands': 'strands.poses', 'Routes': 'routes.values', 'WindTunnel': 'wind.values',
+    'Gauge': 'gauge.values', 'Hoist': 'hoist.values', 'Menus': 'menus.values',
+    'Cadence': None,
+}
+
+
+def player_build(path, label, folder, capture):
+    match = RUN.fullmatch(path.name)
+    if (not match or match[1] != folder or not path.is_dir() or not direct(path)
+            or path.is_mount() or not capture):
+        return False
+    report = metadata(path / 'report.json')
+    archive, sample = path / 'PolySpecs.spk', path / capture
+    if (report.get('packageId') != 'dev.polyspecs.tests.' + label
+            or report.get('mode') != 'Standalone' or not str(report.get('unity', '')).startswith('6000.7.')
+            or report.get('signatureVerified') is not True or report.get('accepted') is not True
+            or not archive.is_file() or not direct(archive) or not sample.is_file() or not direct(sample)
+            or not sample.stat().st_size or not 0 < archive.stat().st_size <= 25_000_000
+            or report.get('packageBytes') != archive.stat().st_size
+            or sha256(archive.read_bytes()).hexdigest() != report.get('sha256')):
+        return False
+    return all(direct(path / name) and (path / name).is_file() for name in (
+        'Project/Assets/Bridge.js', 'Project/PolySpecs.esproj', 'scene.json', 'methods.js', 'capture.log'))
+
+
+def expected_player_entry(item, allowed, lab):
+    if item.is_symlink():
+        return False
+    if item.name == 'Project':
+        return item.is_dir()
+    if item.name == lab + '_BackUpThisFolder_ButDontShipItWithYourGame' and item.is_dir():
+        # Burst sometimes leaves a symbol report beside a completed build.
+        # Other contents, including additional symbol sets, need review.
+        symbols = item / 'lib_burst_generated'
+        text = symbols / 'lib_burst_generated.txt'
+        return (direct(symbols) and direct(text) and text.is_file()
+                and list(item.iterdir()) == [symbols] and list(symbols.iterdir()) == [text])
+    return item.name in allowed and item.is_file()
+
+
+def compact_players(root, apply=False, keep=(), minutes=15, verbose=False):
+    if apply and not shutil.rmtree.avoids_symlink_attacks:
+        raise RuntimeError('This Python cannot safely remove validation directories.')
+    counts = Counter()
+    cutoff = time.time() - minutes * 60
+    proofs = receipts(root)
+    catalog = metadata(root / 'Validation/players67.json')
+    if catalog.get('schema') != 1:
+        raise ValueError('Check Validation/players67.json')
+    for group in catalog['groups']:
+        name = group['lab']
+        if name not in PLAYERS:
+            continue
+        base = root / '.work/Unity67' / name / 'Builds'
+        settings = base.parent / 'ProjectSettings/ProjectVersion.txt'
+        if (not base.is_dir() or not direct(base) or not idle_project(base) or not direct(settings)
+                or not settings.is_file() or not settings.read_text().startswith('m_EditorVersion: 6000.7.')):
+            continue
+        for label, folder in group['clients'].items():
+            if not re.fullmatch('[a-z][a-z0-9]+', label) or folder.lower() != label:
+                continue
+            capture = PLAYERS[name] or label + '.values'
+            pointer = base / ('latest-' + label + '.txt')
+            if not direct(pointer) or not pointer.is_file() or pointer.stat().st_size > 16384:
+                continue
+            latest = Path(pointer.read_text().strip())
+            if (latest.parent != base or not player_build(latest, label, folder, capture)
+                    or not recorded(latest, proofs)):
+                continue
+            pins = list(current(base)) + list(keep)
+            allowed = {'report.json', 'build.log', 'methods.js', 'scene.json', 'PolySpecs.spk',
+                       'Licenses.txt', 'capture.log', capture}
+            if name == 'Strands':
+                allowed.add('bones.txt')
+            if name == 'Cutscene':
+                allowed.add('targets.txt')
+            for path in sorted(base.glob(folder + '-*')):
+                if (protected(path, pins) or not player_build(path, label, folder, capture)
+                        or (path / 'report.json').stat().st_mtime_ns >= (latest / 'report.json').stat().st_mtime_ns
+                        or not all(expected_player_entry(x, allowed, name) for x in path.iterdir())):
+                    continue
+                info = inventory(path, cutoff)
+                if info is None:
+                    continue
+                if verbose:
+                    print(path.relative_to(root), *info, flush=True)
+                if apply:
+                    if (not idle_project(base) or not direct(pointer) or Path(pointer.read_text().strip()) != latest
+                            or protected(path, current(base)) or not recorded(latest, proofs)
+                            or not player_build(path, label, folder, capture) or inventory(path, cutoff) != info
+                            or not all(expected_player_entry(x, allowed, name) for x in path.iterdir())):
+                        continue
+                    shutil.rmtree(path)
+                counts.update(runs=1, files=info[0], bytes=info[1])
+    return counts
+
+
 def compact_pacing(root, apply=False, keep=(), minutes=15, verbose=False):
     """Retire superseded LibraryPace builds only after a matching paired recording."""
     if apply and not shutil.rmtree.avoids_symlink_attacks:
@@ -471,6 +573,8 @@ if __name__ == '__main__':
     parser.add_argument('--minutes', type=int, default=15, help='Skip anything changed in the last N minutes.')
     parser.add_argument('--verbose', action='store_true')
     parser.add_argument('--finish', action='store_true', help='Also retire latest lab runs with matching published package and script hashes.')
+    parser.add_argument('--compact-players', action='store_true',
+                        help='Only retire superseded paired exports backed by a fresh signed Simulator replay.')
     parser.add_argument('--compact-scenes', action='store_true',
                         help='Only retire signed original-scene runs with separate reports and matching Simulator evidence.')
     parser.add_argument('--compact-pacing', action='store_true',
@@ -479,7 +583,11 @@ if __name__ == '__main__':
     if opts.minutes < 0 or any(not path.exists() for path in opts.keep):
         parser.error('Check the retention period and every --keep path.')
     keep = [p.resolve() for p in opts.keep]
-    if opts.compact_pacing:
+    if opts.compact_players:
+        if opts.finish or opts.playground or opts.compact_pacing or opts.compact_scenes:
+            parser.error('Use --compact-players by itself.')
+        result = compact_players(ROOT, opts.apply, keep, opts.minutes, opts.verbose)
+    elif opts.compact_pacing:
         if opts.finish or opts.playground or opts.compact_scenes:
             parser.error('Use --compact-pacing by itself.')
         result = compact_pacing(ROOT, opts.apply, keep, opts.minutes, opts.verbose)

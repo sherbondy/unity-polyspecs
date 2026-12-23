@@ -1,0 +1,112 @@
+{
+  "label": "sculptpath",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sculptpath",
+  "packageSha256": "6c6324f0733162b3bf32c2660d7bef0ecae6f91d44d7cef9c24082a179b0823c",
+  "scriptSha256": "5cff9baf694364119b3819e6b36ab679513fdd267e78350d87719805094a28ca",
+  "packageBytes": 2320645,
+  "signatureVerified": true,
+  "meshCount": 3,
+  "triangles": 282,
+  "textures": 3,
+  "nativeBytes": 2300960,
+  "objects": 19,
+  "scripts": 9,
+  "methods": 15,
+  "diagnostics": [
+    "PS170",
+    "PS340",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "RoutesClient6 ready | 19 objects | 3 meshes | 15 methods | NDK | PhysX 4.1.2",
+    "60 frames | 19 objects",
+    "Routes | sculptpath 240 frames"
+  ],
+  "usage": {
+    "id": "c32fd1678201f050d10e7a2aea3f8288dce23b70d1d8e7e5c6b18d6a8a22a14e",
+    "slots": 132,
+    "methods": 15,
+    "bits": "//+HIgBo/j//f39T+P//////Bg==",
+    "siteDeclarations": 132,
+    "reached": 97,
+    "emittedMethods": 15,
+    "entered": 14,
+    "enteredPublicDeclarations": 3
+  },
+  "comparison": {
+    "source": "115cf89ab1165b6f6c7661ef45cf38f92a616aca68e15bcfa84939016bc50e4c",
+    "frames": 240,
+    "agents": 6,
+    "count": 186,
+    "near": 65,
+    "sameGoal": 103,
+    "status": 183,
+    "comparable": 186,
+    "queries": 186,
+    "counts": 111,
+    "visits": 103,
+    "worst": 13.574348323620425,
+    "worstFrame": 240,
+    "worstAgent": 1,
+    "beforeGoalChange": {
+      "count": 42,
+      "near": 36,
+      "worst": 0.06907839997371162,
+      "first": [
+        {
+          "agent": 2,
+          "frame": 40
+        },
+        {
+          "agent": 5,
+          "frame": 40
+        },
+        {
+          "agent": 0,
+          "frame": 64
+        },
+        {
+          "agent": 1,
+          "frame": 64
+        },
+        {
+          "agent": 3,
+          "frame": 64
+        },
+        {
+          "agent": 4,
+          "frame": 64
+        }
+      ]
+    },
+    "player": {
+      "onMesh": 186,
+      "validOrigins": 186,
+      "validGoals": 186,
+      "hasPath": 178,
+      "onLink": 0,
+      "full": 186,
+      "partial": 0,
+      "moving": 180
+    },
+    "simulator": {
+      "onMesh": 186,
+      "validOrigins": 186,
+      "validGoals": 186,
+      "hasPath": 178,
+      "onLink": 0,
+      "full": 186,
+      "partial": 0,
+      "moving": 180
+    },
+    "fps": 46.91969284023082,
+    "p95": 61.678,
+    "late": 23,
+    "captureSha256": "1a687bfa463c0a455a9c9e7a3fa0fa9a715fe8d39f2b6e1e1e7951164d1eaa5c"
+  }
+}

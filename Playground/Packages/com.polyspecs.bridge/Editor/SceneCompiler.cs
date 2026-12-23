@@ -352,6 +352,7 @@ namespace PolySpecs.Editor
                 }
                 RegistrationSequence(sceneScripts,scenePhysics,options.preparedAssets?.Order,report,savedOrder);
                 BakeHumanoids();
+                BakeGenericAvatars();
                 ExportAvatars();
                 EnvironmentProfile();
                 if(program.Contains("\"SortingLayer\"")||program.Contains("\"Rendering.SortingGroup\"")||program.Contains("sortingLayer"))SortingCatalog();
@@ -372,6 +373,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesTrails)data["trails"]=true;
                 if(scripts.BakesRibbons)data["ribbonMesh"]=true;
                 if(scripts.UsesPlayables)data["playables"]=true;
+                if(scripts.UsesAnimationJobs)data["animationJobs"]=true;
                 if(scripts.UsesDirectors)data["directors"]=true;
                 if(scripts.UsesInt64)data["i64"]=true;
                 if(scripts.UsesIntegerTime)data["integerTime"]=true;
@@ -392,6 +394,8 @@ namespace PolySpecs.Editor
                 if(scripts.UsesToolkit)Toolkit();
                 if(scripts.UsesTextFields)EnablePanelFields();
                 if(scripts.UsesLists)EnableLists();
+                if(scripts.UsesTrees)data["trees"]=true;
+                if(scripts.UsesColumns)data["columns"]=true;
                 if(scripts.UsesScrollers)data["scrollers"]=true;
                 if(scripts.UsesVoices)EnableVoices();
                 if(scripts.UsesVoiceEffects&&options.includeAudio)CheckSoundEffects("AudioSource");
@@ -604,7 +608,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesConstraints)data["constraints"]=true;
                 if(scripts.UsesGrid)data["grid"]=true;
                 if(program.Contains("SpriteMask")||program.Contains("maskInteraction")||program.Contains("SpriteParams")){SortingCatalog();data["spriteMasks"]=true;}
-                if(scripts.UsesParticleJobs||scripts.Creates("ParticleSystem")||program.Contains("ParticleSystem+")||program.Contains("\"ParticleSystem\"")||program.Contains("\"ParticleSystemRenderer\"")||
+                if(scripts.UsesParticleJobs||scripts.Creates("ParticleSystemForceField")||program.Contains("ParticleSystemForceField")||scripts.Creates("ParticleSystem")||program.Contains("ParticleSystem+")||program.Contains("\"ParticleSystem\"")||program.Contains("\"ParticleSystemRenderer\"")||
                     program.Contains("ParticlePhysicsExtensions")||program.Contains("ParticleCollisionEvent")){
                     data["particles"]=true;
                     data["curves"]=true;
@@ -614,6 +618,7 @@ namespace PolySpecs.Editor
                     if(program.Contains("ParticleSystem+CollisionModule")||program.Contains("\"get_collision\"")||
                         program.Contains("ParticlePhysicsExtensions")){
                         data["particleContacts"]=true;
+                        data["queries2D"]=true;
                         data["sweeps"]=true;
                     }
                     if(program.Contains("\"get_noise\"")||program.Contains("ParticleSystem+NoiseModule")){
@@ -814,7 +819,7 @@ namespace PolySpecs.Editor
                     data["primitiveTemplates"]=templates;
                 }
             }
-            if(live&&liveMeshes.Count!=0)data["mutableMeshes"]=editableMeshes;
+            if(live&&liveMeshes.Count!=0)data["mutableMeshes"]??=editableMeshes;
             FinishTemplates();
             FinishStyles(scene.name);
             if(Standalone){SelectSolver2D();SelectSolver3D();}
@@ -1320,6 +1325,7 @@ namespace PolySpecs.Editor
                 n["grid"]=new JObject{{"cellSize",V(grid.cellSize)},{"cellGap",V(grid.cellGap)},
                     {"cellLayout",(int)grid.cellLayout},{"cellSwizzle",(int)grid.cellSwizzle},{"enabled",grid.enabled}};
             }
+            if(Standalone&&go.TryGetComponent<ParticleSystemForceField>(out var particleField))ParticleField(n,particleField);
             if(Standalone&&go.TryGetComponent<ReflectionProbe>(out var probe))CaptureReflection(probe,n);
             if(go.TryGetComponent<Light>(out var light))
                 n["light"]=new JObject{{"type",light.type.ToString()},{"color",V(light.color)},{"intensity",light.intensity},
@@ -1372,8 +1378,10 @@ namespace PolySpecs.Editor
                     continue;
                 }
                 var type=c.GetType();
-                if(Standalone&&c is ArticulationBody)
-                    report.Error("PS375",path,"ArticulationBody requires a reduced-coordinate solver. Use Rigidbody and supported joints in a standalone build.");
+                if(c is ArticulationBody articulation){
+                    if(Standalone)CaptureLink(n,articulation,path);
+                    continue;
+                }
                 if(c is Cloth){
                     if(Standalone&&n["cloth"]==null)report.Error("PS358",path,"Cloth needs a valid SkinnedMeshRenderer and a triangulated mesh.");
                     else if(live)report.Warn("PS359",path,"Live preview shows skin poses. Use a standalone Simulator or device build for fabric deformation.");

@@ -9,7 +9,7 @@ const {v}=polyMath();
 const pkg=name=>'../Validation/Fixtures/'+name;
 const facts=name=>JSON.parse(readFileSync('Validation/Fixtures/'+name+'/reference.json'));
 const physics=resolve('.work/ps-physics/host/world_driver.node');
-const nav=resolve('.work/nav-sdk/host/nav_driver.node');
+const nav=resolve(process.env.POLYSPECS_NAV_DRIVER||'.work/nav-sdk/host/nav_driver.node');
 const require=createRequire(import.meta.url);
 const driver=existsSync(physics)?require(physics):null;
 const withDriver={skip:!driver&&'Build the host PhysX replay driver'};

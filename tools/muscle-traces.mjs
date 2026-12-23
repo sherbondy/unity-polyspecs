@@ -1,6 +1,7 @@
 // Keep the model, transforms, joint names and raw observations private.
 // The public receipt has independent errors for forward and inverse conversion.
 import assert from 'node:assert/strict';
+import {humanoidRig} from './humanoid-replay.mjs';
 import {requireComparison} from './simulator-receipt.mjs';
 import {readFileSync,realpathSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -55,9 +56,9 @@ export function compareMuscles(reference,observed,bones){
     return stats;
 }
 export function captureMuscles(lines,proof,parent){
-    const name=proof.label.slice(7),key='muscle'+name,bones=rigs[name];
-    const work=realpathSync('.work/CompatLab/Builds');
-    assert(bones&&dirname(realpathSync(parent))===work);
+    const name=humanoidRig(proof,'muscle'),key='muscle'+name,bones=rigs[name];
+    const work=dirname(realpathSync(parent));
+    assert(bones&&work===dirname(parent));
     assert.equal(readFileSync(resolve(work,'latest-pkg'+key+'.txt'),'utf8').trim(),realpathSync(parent));
     const bytes=readFileSync(resolve(work,'reference-'+key+'.json')),ref=JSON.parse(bytes);
     assert.equal(ref.checks,checks);
@@ -81,9 +82,9 @@ export function captureMuscles(lines,proof,parent){
     verifyMuscles(proof);
 }
 export function verifyMuscles(proof){
-    const key=proof.label.slice(7),n=rigs[key],t=proof.muscles;
-    assert(Number.isInteger(n)&&proof.label==='muscle-'+key);
-    requireComparison(proof,'muscle-'+key,'pkgmuscle'+key);
+    const key=humanoidRig(proof,'muscle'),n=rigs[key],t=proof.muscles;
+    assert(Number.isInteger(n));
+    requireComparison(proof,proof.label,'pkgmuscle'+key);
     assert.equal(t.client,client());assert.equal(t.checks,checks);
     assert.equal(t.frames,frames);assert.equal(t.measurements,count(n));
     assert(proof.checkpoints.includes('Package MuscleTrial | '+checks+' checks, '+count(n)+' measurements sampled'));

@@ -63,11 +63,38 @@ function polyQueries2D(M,S){
         return {$struct:true,$type:'ColliderDistance2D',pointA,pointB,distance,normal:distance<0?scale(n,-1):n,
             isValid:1,isOverlapped:+(distance<0),axis:n};
     }
+    // Particles solve the first time of impact and apply the position
+    // correction of a single moving body. Keep this distinct from query
+    // casts, whose output is rounded to the public hit centroids.
+    function particleTOI(h,a,b,offset,dir,limit,radius,contact){
+        const goal=radius-a.r-b.r,slop=skin*.5,tol=slop*.25;
+        // Both shapes translate, without rotating, within a substep.
+        // Separation on each witness plane is therefore linear in time.
+        let t=0;
+        for(let pass=0;pass<20;pass++){
+            const gap=contact.distance-goal;
+            if(gap<=tol+1e-8){
+                const push=.2*clamp(-contact.distance-slop,0,20*skin);
+                return {distance:t,normal:contact.axis,pointA:contact.pointA,pointB:contact.pointB,push};
+            }
+            const speed=-dot(dir,contact.axis);
+            if(speed<1e-9||gap-speed*(limit-t)>tol)return null;
+            const remaining=limit-t;
+            let dt=gap/speed;
+            if(gap-speed*remaining>=-tol)dt=remaining;
+            else if(Math.abs(gap-speed*remaining*.5)<tol)dt=remaining*.5;
+            if(dt<1e-10)return null;
+            t+=dt;
+            contact=separation(h,point(offset,dir,t),a,b);
+        }
+        return null;
+    }
     // Ray against the rounded difference hull. Test offset edges and their
     // circular joins separately, without stepping or sampling the path.
-    function sweep(a,b,offset,dir,maxDistance){
+    function sweep(a,b,offset,dir,maxDistance,particle=false){
         const h=hull(a,b),radius=Math.max(skin*.5,a.r+b.r-skin*1.5);
         const initial=separation(h,offset,a,b);
+        if(particle)return particleTOI(h,a,b,offset,dir,maxDistance,radius,initial);
         let best=Infinity;
         if(initial.distance<=radius-a.r-b.r+1e-8)best=0;
         else for(let i=0;i<h.length;i++){
@@ -160,7 +187,7 @@ function polyQueries2D(M,S){
         }
         return best||{$struct:true,$type:'ColliderDistance2D',pointA:v2(),pointB:v2(),distance:0,normal:v2(),isValid:0,isOverlapped:0};
     }
-    function scan(src,offset,direction,limit,f,siblings=true,slide=false){
+    function scan(src,offset,direction,limit,f,siblings=true,slide=false,candidates=null){
         const dir=direction&&unit(direction);
         const found=[];
         if(dir&&(length(dir)<.5||limit<0))return found;
@@ -173,7 +200,7 @@ function polyQueries2D(M,S){
             const dx=dir.x?dir.x*limit:0,dy=dir.y?dir.y*limit:0;
             x+=Math.min(0,dx);y+=Math.min(0,dy);x1+=Math.max(0,dx);y1+=Math.max(0,dy);
         }
-        for(const box of P.all(true,mask(f))){
+        for(const box of candidates||P.all(true,mask(f))){
             const item=box.source.component;
             if(!accepted(item,f))continue;
             const margin=(box.source.skin2D??skin)+(box.source.edge||0);
@@ -187,7 +214,7 @@ function polyQueries2D(M,S){
                         if(separation(hull(a,target),offset,a,target).distance<=1e-8)closest=item;
                         continue;
                     }
-                    const h=sweep(a,target,offset,dir,closest?closest.distance:limit);
+                    const h=sweep(a,target,offset,dir,closest?closest.distance:limit,!!candidates);
                     if(!h||filterName(f,'NormalAngle',h.normal)||slide&&dot(dir,h.normal)>=-1e-8)continue;
                     if(!closest||h.distance<closest.distance){
                         // The public hit reports travel between the two
@@ -196,7 +223,7 @@ function polyQueries2D(M,S){
                         const start=point(b.center,offset),fraction=limit===Infinity?h.distance:limit>0?h.distance/limit:0;
                         const center=point(start,dir,h.distance),round=Math.fround;
                         let centroid=center,distance=h.distance,witness=at(h.pointA,h.pointB,.5);
-                        if(!slide){
+                        if(!slide&&!candidates){
                             // Interpolate between the original sweep endpoints.
                             // Converting distance to a direction offset first
                             // loses the rounding of each weighted endpoint.
@@ -211,6 +238,7 @@ function polyQueries2D(M,S){
                         closest={$type:'RaycastHit2D',$struct:true,normal:h.normal,point:witness,centroid,distance,
                             fraction,collider:item,rigidbody:S.component(box.owner,'Rigidbody2D'),
                             transform:S.component(box.owner||box.n,'Transform')};
+                        if(candidates)closest.push=h.push;
                     }
                 }
             }
@@ -486,5 +514,22 @@ function polyQueries2D(M,S){
         const zero=valueType==='Collider2D'?null:S.zero(valueType);
         return S.buffers.fromValues(collection,results.length,allocator,zero,descriptor.stride,results);
     }
-    return {collect,call,handles,scan,slide,distance,pieces,sources,movement,filter};
+    // Particles and managed CircleCast share offsets, witness points and
+    // skin radii. Build the layer/domain candidate set once per simulation
+    // step and use its original colliders for collision events.
+    function particleCast(candidates,origin,radius,direction,distance){
+        const xy=Math.hypot(direction.x,direction.y);
+        if(xy<1e-9||distance<=0)return null;
+        const d=v2(direction.x/xy,direction.y/xy),at={p:v(origin.x,origin.y),s:v(1,1,1),q:euler(0,0,0)};
+        const ball=P.capsule(at,{size:v(2*radius,2*radius,1),center:v(),sphere:true,d2:true});
+        const hits=scan([ball],v2(),d,distance*xy,{...filter(),useTriggers:false},false,false,candidates);
+        for(const h of hits){
+            const x=h.normal.x,y=h.normal.y;
+            if(x*d.x+y*d.y>=-1e-7||h.distance>distance*xy+1e-6)continue;
+            return {distance:Math.min(distance,h.distance/xy),normal:v(x,y),
+                n:h.collider.$node,collider:h.collider,owner:h.rigidbody?.$node,push:h.push};
+        }
+        return null;
+    }
+    return {particleCast,collect,call,handles,scan,slide,distance,pieces,sources,movement,filter};
 }

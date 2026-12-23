@@ -1,0 +1,52 @@
+{
+  "label": "gauge",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.gauge",
+  "packageSha256": "a61d6b5818ce4149120e8d6d69e8dabd1c37119b43f3373d5c3bf41afca8604c",
+  "scriptSha256": "71b1367bd1af18db9eebd9a3dece56784b821f1f49d19006430f82bfcaed8a34",
+  "packageBytes": 933036,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 2,
+  "scripts": 1,
+  "methods": 12,
+  "diagnostics": [
+    "PS493",
+    "PS178"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "GaugeClient ready | 2 objects | 0 meshes | 12 methods | NDK",
+    "60 frames | 2 objects",
+    "Gauge | 129 host checks PASS"
+  ],
+  "usage": {
+    "id": "585bc3750511f2985c1a8319cc8cc4e60388c59571b22acfbe483ba3a9d12ead",
+    "slots": 172,
+    "methods": 12,
+    "bits": "//////////////////////////////8=",
+    "siteDeclarations": 172,
+    "reached": 172,
+    "emittedMethods": 12,
+    "entered": 12,
+    "enteredPublicDeclarations": 4
+  },
+  "gauge": {
+    "source": "451df8b031561350e3ce57e57fa19f1d2ae5301a545837aeda69318f60c4b0fa",
+    "desktop": "BQAAAIEAAAAZAAAAKgAAAGkAAAB/AAAAgQAAAA==",
+    "desktopSha256": "f63ef8677b85fa22e0f2b2c99522af853cb6dfd477698e5f8990f6fd8f21a5b9",
+    "lens": [
+      25,
+      42,
+      105,
+      127,
+      129
+    ]
+  }
+}

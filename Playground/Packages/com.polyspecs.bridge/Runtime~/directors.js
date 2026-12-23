@@ -1,7 +1,7 @@
 // Runtime PlayableDirectors. Compiled C# owns behaviour and custom mixer
 // callbacks. Built-in Timeline tracks use a shared graph clock and asset data.
 function polyDirectors(M,S){
-    const G=S.playables,registered=new Set();
+    const G=S.playables,registered=new Set(),reserved=new Set(),pending=new Map();
     const P='Playables.',T='Timeline.',A='Animations.',D=P+'PlayableDirector';
     const graph=P+'PlayableGraph',plain=P+'Playable';
     const fail=message=>{throw S.exception('Timeline: '+message)};
@@ -88,7 +88,7 @@ function polyDirectors(M,S){
     }
     function channel(d,track,root,index,output){
         const g=root.g,motion=track.kind==='motion',go=d.$node.components.GameObject;
-        const all=track.infinite?[{asset:{clip:track.infinite},start:0,end:d.asset.duration,clipIn:0,timeScale:1,
+        const all=track.infinite?[{...track.infiniteOffset,asset:{clip:track.infinite,applyFootIK:track.infiniteFootIK},start:0,end:d.asset.duration,clipIn:0,timeScale:1,
             pre:'Hold',post:'Hold',duration:d.asset.duration}]:track.clips;
         let mixer;
         if(track.$mixFactory!=null)mixer=G.raw(S.run(track.$mixFactory,[track,G.handle(graph,g),go,all.length]));
@@ -108,7 +108,7 @@ function polyDirectors(M,S){
             if(!n)continue;
             n.duration=c.duration*c.timeScale+c.clipIn;
             if(track.kind==='audio'){n.speed=c.timeScale;n.state=0}
-            if(motion){n.clip=c.asset.clip;n.settings=c;n.foot=true;n.ik=false}
+            if(motion){n.clip=c.asset.clip;n.settings=c;n.foot=c.asset.applyFootIK!==false;n.ik=false}
             if(!G.connect(n,0,mixer,k))fail('cannot connect '+track.name+' input '+k);
         }
         return row;
@@ -225,6 +225,8 @@ function polyDirectors(M,S){
         const at=M.clamp(incoming?(t-clip.start)/span:1-(clip.end-t)/span);
         const curve=clip[key];
         if(!curve)return incoming?at:1-at;
+        // Keep weighted keys and instantaneous cuts, including very short fades.
+        if(!Array.isArray(curve))return M.clamp(S.curves.evaluate(curve,Math.fround(at)));
         const i=at*(curve.length-1),k=Math.floor(i);
         return M.clamp(M.mix(curve[k],curve[Math.min(k+1,curve.length-1)],i-k));
     }
@@ -285,7 +287,7 @@ function polyDirectors(M,S){
         }
         visit(root);
         return {root,spawned:!!prefab,toggle:!!prefab||root!==d.$node&&a.active,initial:!!root.active,
-            channels,fx,clocks,asset:a,owner:d,live:false,previous:null};
+            channels,fx,clocks,asset:a,owner:d,live:false,started:false,previous:null};
     }
     function clockEvent(v,name,t){
         for(const script of v.channels)if(!script.$dead&&!script.$node?.dead){
@@ -296,6 +298,12 @@ function polyDirectors(M,S){
     function endControl(v,final){
         if(!v)return;
         const {root,asset}=v;
+        if(!final&&!v.started){
+            // A future control clip pauses its activation playable on the
+            // first evaluation. No time callback has started yet.
+            v.started=true;
+            if(v.toggle&&!root.dead)S.enable(root,false);
+        }
         if(v.live){
             v.live=false;
             clockEvent(v,'OnControlTimeStop');
@@ -313,7 +321,7 @@ function polyDirectors(M,S){
     function setControl(v,t,manual){
         if(!v||v.root.dead)return;
         if(!v.live){
-            v.live=true;
+            v.live=v.started=true;
             if(v.toggle)S.enable(v.root,true);
             clockEvent(v,'OnControlTimeStart');
         }
@@ -345,19 +353,25 @@ function polyDirectors(M,S){
         clockEvent(v,'SetTime',t);
         v.previous=t;
     }
+    // Timeline indexes clip intervals as integer ticks (a picosecond).
+    // Comparing accumulated binary seconds turns exact endpoints into
+    // off-by-one-frame activation, including on seek and loop boundaries.
+    const tickAt=t=>Math.trunc(t/1e-12+.5);
     function apply(row,t,manual,seek=false){
         const {track,clips,mixer}=row;
         let hits=0;
         G.seek(mixer,t);
+        if(track.kind==='motion')row.output.timelineSeek=seek||manual;
         if(track.kind==='audio')return G.audio.apply(row,t,manual||seek,blend,local);
         for(let i=0;i<clips.length;i++){
             const clip=clips[i],n=mixer.inputs[i]?.src;
             if(!n)continue;
-            const before=t<clip.start,after=t>=clip.end;
-            const extend=before&&clip.pre!=='None'&&t>=0&&(!i||t>=clips[i-1].end&&clips[i-1].post==='None')||
-                after&&clip.post!=='None'&&(i===clips.length-1||t<clips[i+1].start);
+            const before=tickAt(t)<tickAt(clip.start),after=tickAt(t)>=tickAt(clip.end);
+            const extend=before&&clip.pre!=='None'&&t>=0&&(!i||tickAt(t)>=tickAt(clips[i-1].end)&&clips[i-1].post==='None')||
+                after&&clip.post!=='None'&&(i===clips.length-1||tickAt(t)<tickAt(clips[i+1].start));
             const on=(!before&&!after)||extend;
             mixer.weights[i]=on?Math.fround(blend(clip,t,true)*blend(clip,t,false)):0;
+            if(n.settings)n.timelineSeek=seek||manual||n.state!==1;
             if(on){hits++;G.seek(n,local(clip,t))}
             n.state=on?1:0;
         }
@@ -370,7 +384,7 @@ function polyDirectors(M,S){
             const total=mixer.weights.reduce((sum,w)=>sum+w,0);
             row.parent.weights[row.index]=M.clamp(total);
             if(total>0)for(let i=0;i<mixer.weights.length;i++)mixer.weights[i]/=total;
-            if(row.children)for(const child of row.children)apply(child,t,manual);
+            if(row.children)for(const child of row.children)apply(child,t,manual,seek);
         }
         if(track.kind==='activation'&&row.object&&!row.object.dead)
             S.enable(row.object,hits>0);
@@ -398,11 +412,46 @@ function polyDirectors(M,S){
             if(d.graph===g){d.sampled=true;d.prior=t}
         }
     }
+    // When a director and a controller animate the same actor, evaluate
+    // both before committing motion. Only one OnAnimatorMove is due.
+    function reserveMotion(){
+        reserved.clear();
+        for(const d of registered){
+            if(!d.activated||!d.playing||d.mode===3||owners.has(d))continue;
+            for(const row of d.lanes||[]){
+                const rig=row.output?.target;
+                if(row.track.kind==='motion'&&rig?.human)reserved.add(rig);
+            }
+        }
+    }
+    function deferMotion(c,dt,culled){
+        if(!reserved.has(c))return false;
+        reserved.delete(c);
+        pending.set(c,{dt,culled});
+        return true;
+    }
+    function takeMotion(c){
+        const value=pending.get(c);
+        pending.delete(c);
+        return value;
+    }
     function tick(){
+        reserved.clear();
+        try{advanceDirectors()}
+        finally{
+            // An earlier event may have paused the director or rebound
+            // its output. Its controller still has a move to finish.
+            for(const [c,m] of pending){
+                pending.delete(c);
+                if(!c.$dead&&!c.$node.dead&&c.$enabled)S.animation.humans.commit(c,m.dt,m.culled);
+            }
+        }
+    }
+    function advanceDirectors(){
         for(const d of Array.from(registered)){
             if(!d.activated||owners.has(d))continue;
             if(d.deferred)advance(d,0,true,true);
-            else if(d.playing&&d.mode!==3)advance(d,S.time.unscaledDeltaTime);
+            else if(d.playing&&d.mode!==3)advance(d,Math.fround(S.time.unscaledDeltaTime));
             else if(d.ended&&d.wrap===2&&d.mode!==3)stop(d);
         }
     }
@@ -553,5 +602,5 @@ function polyDirectors(M,S){
         }
         fail(type+'.'+name);
     }
-    return {react,handles,matches,call,attach,hydrate,active,dispose,advance,tick};
+    return {react,handles,matches,call,attach,hydrate,active,dispose,advance,tick,reserveMotion,deferMotion,takeMotion};
 }

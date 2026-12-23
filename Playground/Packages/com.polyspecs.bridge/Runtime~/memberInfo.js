@@ -1,6 +1,7 @@
 // Reflection is over immutable player metadata. Storage keys and method IDs
 // are supplied by the build, never by a string from game or network data.
 function polyMemberInfo(S){
+    const binder=S.defaultBinder??=polyDefaultBinder(S);
     const rows=S.doc.types.$members,facts=S.doc.types.$typeFacts;
     const own=(x,k)=>x!=null&&Object.prototype.hasOwnProperty.call(x,k);
     const row=k=>own(rows,k)?rows[k]:null;
@@ -39,13 +40,22 @@ function polyMemberInfo(S){
     const properties=new Set(),byType=new Map();
     function propertyList(owner,args,single){
         if(owner==null)S.nullCall();
-        const [key,value,signature]=args;
+        const [key,value]=args;
         const name=single?key:undefined;
         if(single&&typeof key!=='string')missing();
         const flags=single?(typeof value==='number'?value:28):key??28;
-        const result=single&&typeof value==='string'?value:null;
-        const indices=single?(Array.isArray(value)?value:signature):null;
-        if(single&&(value===null||signature===null||indices?.some(i=>i==null)))missing();
+        let result=null,indices=null;
+        if(single){
+            if(args.length===6){
+                binder.requireDefault(args[2]);
+                result=args[3];
+                indices=args[4];
+            }else if(args.length>=3){
+                result=value;indices=args[2];
+            }else if(Array.isArray(value))indices=value;
+            else if(typeof value==='string')result=value;
+            if(args.length>=3&&indices==null)missing();
+        }
         if(!byType.has(owner)){
             const list=(row(owner)?.properties||[]).map(entry=>{
                 const p={...entry,$type:propertyType,reflected:owner};
@@ -56,13 +66,10 @@ function polyMemberInfo(S){
         }
         const matches=byType.get(owner).filter(p=>{
             if((p.flags&flags)!==p.flags||p.owner!==owner&&((flags&2)||p.flags&8&&!(flags&64)))return false;
-            if(result&&result!==p.propertyType)return false;
-            if(indices&&(p.index.length!==indices.length||indices.some((x,i)=>p.index[i]!==x)))return false;
             return name===undefined||((flags&1)?name.toUpperCase()===p.name.toUpperCase():name===p.name);
         });
         if(!single)return array(matches,propertyType);
-        if(matches.length>1)ambiguous();
-        return matches[0]??null;
+        return binder.choose(matches,indices,flags,result);
     }
     function property(name,p,args){
         const [a,b,c]=args;
@@ -79,7 +86,8 @@ function polyMemberInfo(S){
             const m=method(slot,true);
             const list=indices==null?[]:indices.slice();
             if(value)list.push(b);
-            return S.typeInfo('System.Reflection.MethodBase','Invoke',m,[a,list]);
+            const input=args.length<5?[a,list]:[a,args[value?2:1],args[value?3:2],list,args.at(-1)];
+            return S.typeInfo('System.Reflection.MethodBase','Invoke',m,input);
         }
         switch(name){
             case 'get_PropertyType':return p.propertyType;
@@ -92,8 +100,8 @@ function polyMemberInfo(S){
             case 'GetGetMethod':return method(p.get,a);
             case 'GetSetMethod':return method(p.set,a);
             case 'GetAccessors':return array([method(p.get,a),method(p.set,a)].filter(Boolean),'System.Reflection.MethodInfo');
-            case 'GetValue':return invoke(p.get,b,false);
-            case 'SetValue':return invoke(p.set,c,true);
+            case 'GetValue':return invoke(p.get,args.length===5?args[3]:b,false);
+            case 'SetValue':return invoke(p.set,args.length===6?args[4]:c,true);
         }
         unavailable(name);
     }
@@ -114,7 +122,7 @@ function polyMemberInfo(S){
             fail('ArgumentException','Incompatible field target');
         return instance.$box?instance.value:instance;
     }
-    const zero=shape=>shape[1]!==1?null:S.zero(shape[0]);
+    const zero=shape=>shape[1]!==1?null:S.boxes.fromObject(null,shape);
     // Resolve compiler-issued handles against retained fields only. CLR
     // metadata tokens are scoped by their declaring module and generic owner.
     function resolve(handle,type){
@@ -185,7 +193,7 @@ function polyMemberInfo(S){
     }
     function attributes(type,name,obj,args,generic){
         const extension=type==='System.Attribute'||type==='System.Reflection.CustomAttributeExtensions';
-        if(extension){obj=args[0];args=args.slice(1)}
+        if(extension){obj=S.boxes.typeKey(args[0]);args=args.slice(1)}
         if(obj==null)missing();
         const typed=generic||typeof args[0]==='string';
         if(!generic&&args.length&&args[0]==null)missing();
@@ -193,6 +201,8 @@ function polyMemberInfo(S){
         const inherit=args[typed&&!generic?1:0]??extension;
         const results=[],used=new Set();
         let entry=typeof obj==='string'?row(obj):obj,inherited=false;
+        if(obj.$type==='System.Reflection.Assembly')entry=S.doc.types.$assemblyAttributes?.[obj.name];
+        if(obj.$type==='System.Reflection.Module')entry=S.doc.types.$assemblyAttributes?.[obj.assembly.name]?.module;
         while(entry){
             const block=[];
             for(const spec of entry.custom||[]){
@@ -214,55 +224,282 @@ function polyMemberInfo(S){
         }
         return array(results,wanted||(extension?'System.Attribute':'System.Object'));
     }
-    function construct(type,second){
-        if(type==null)missing();
-        const values=Array.isArray(second)?second:[],nonPublic=!Array.isArray(second)&&!!second;
-        const spec=row(type);
-        if(!values.length&&type==='System.Object')return {$type:'System.Object'};
-        if(!values.length&&spec?.zero)return S.boxes.toObject(spec.scalar?0:zero(spec.zero),spec.zero);
-        let best=null,score=-1,tie=false;
-        for(const ctor of spec?.ctors||[]){
-            if(!ctor.public&&!nonPublic||ctor.params.length!==values.length)continue;
-            let rank=0,valid=true;
-            const args=[];
-            for(let i=0;i<values.length;i++){
-                const shape=ctor.params[i],value=values[i];
-                try{args.push(S.boxes.fromObject(value,shape))}
-                catch(e){
-                    if(e.$type!=='System.InvalidCastException')throw e;
-                    valid=false;break;
-                }
-                if(value!=null&&S.boxes.name(value)===shape[0])rank+=2;
-                else if(shape[0]!=='System.Object')rank++;
-            }
-            if(!valid)continue;
-            if(rank===score)tie=true;
-            if(rank>score){best={ctor,args};score=rank;tie=false}
+    const ctorType='System.Reflection.ConstructorInfo',parameterType='System.Reflection.ParameterInfo';
+    const methodType='System.Reflection.MethodInfo',eventType='System.Reflection.EventInfo';
+    const ctorCache=new Map(),parameters=new Map(),events=new Map(),knownCtors=new Set(),knownEvents=new Set();
+    const reflected=()=>S.typeInfo||(S.typeInfo=polyTypeInfo(S));
+    const same=(a,b,flags)=>flags&1?a.toUpperCase()===b.toUpperCase():a===b;
+    const hasFlags=(m,flags)=>(m.flags&flags)===m.flags;
+    function single(items){
+        if(items.length>1)ambiguous();
+        return items[0]??null;
+    }
+    function constructors(owner,flags){
+        if(owner==null)S.nullCall();
+        if(!ctorCache.has(owner)){
+            // Metadata for a retained factory can carry parameter shapes alone.
+            // A shape-free default still has an unambiguous empty signature.
+            const entries=(row(owner)?.ctors||[]).filter(c=>c.args||c.params?.length===0).map(c=>{
+                const t={...c,args:c.args??[],$type:ctorType,owner,reflected:owner,name:'.ctor',flags:(c.public?16:32)|4};
+                knownCtors.add(t);return t;
+            });
+            ctorCache.set(owner,entries);
         }
-        if(tie)ambiguous();
-        if(!best)fail('MissingMethodException','No matching retained constructor for '+type);
+        return ctorCache.get(owner).filter(c=>hasFlags(c,flags));
+    }
+    function findConstructor(owner,args){
+        const signature=args.length===1?args[0]:args[args.length-2],flags=args.length===1?20:args[0];
+        if(signature==null||signature.some(t=>t==null))missing();
+        if(args.length>1)binder.requireDefault(args[1]);
+        if(args.length===5&&!(args[2]&1))return null;
+        return binder.choose(constructors(owner,flags),signature,flags);
+    }
+    function invokeConstructor(ctor,args){
+        if(!knownCtors.has(ctor))fail('Reflection.TargetException','Invalid constructor descriptor');
+        if(ctor.platform)fail('PlatformNotSupportedException',ctor.platform);
+        if(!Number.isInteger(ctor.id))unavailable(ctor.owner+'.ctor');
+        if(args.length!==1)binder.requireDefault(args[1]);
+        const values=(args.length===1?args[0]:args[2])??[];
+        if(values.length!==ctor.params.length)
+            fail('Reflection.TargetParameterCountException','Incorrect number of arguments');
+        const inputs=ctor.params.map((shape,i)=>{
+            let v;
+            try{v=binder.argument(shape[2]===2?null:values[i],shape)}
+            catch(error){
+                if(error.$type!=='System.InvalidCastException')throw error;
+                fail('ArgumentException','Incompatible argument '+i);
+            }
+            return shape[2]?S.ref([v],0):v;
+        });
+        const spec=row(ctor.owner);
         try{
             S.initialize(spec.type);
-            const obj=S.make(spec.type,best.ctor.id,best.args,-1);
-            return spec.zero?S.boxes.toObject(obj,spec.zero):S.boxes.tag(obj,type);
+            const object=ctor.factory?S.run(ctor.id,inputs):S.make(spec.type,ctor.id,inputs,-1);
+            for(let i=0;i<inputs.length;i++){
+                const shape=ctor.params[i];
+                if(shape[2])values[i]=S.boxes.toObject(S.get(inputs[i]),shape);
+            }
+            return spec.zero?S.boxes.toObject(object,spec.zero):S.boxes.tag(object,ctor.owner);
         }catch(error){
-            if(!S.catchable(error))throw error;
+            if(!S.catchable(error)||args.length===4&&(args[0]&33554432))throw error;
             throw S.exception('The target constructor threw an exception','System.Reflection.TargetInvocationException',error);
         }
     }
+    function parameterList(x,result){
+        if(x==null)S.nullCall();
+        if(!parameters.has(x)){
+            const wrap=p=>({...p,$type:parameterType,member:x});
+            parameters.set(x,{args:x.parameters?.map(wrap),ret:x.returnParameter&&wrap(x.returnParameter)});
+        }
+        const info=parameters.get(x);
+        return result?info.ret??unavailable('return parameter'):
+            array((info.args??unavailable('method parameters')).slice(),parameterType);
+    }
+    function parameter(name,x){
+        if(x==null)S.nullCall();
+        const n=x.attributes;
+        switch(name){
+            case 'get_Name':return x.name;
+            case 'get_Position':return x.position;
+            case 'get_ParameterType':return x.type;
+            case 'get_Member':return x.member;
+            case 'get_MetadataToken':return x.token;
+            case 'get_Attributes':return n;
+            case 'get_IsIn':return +(!!(n&1));
+            case 'get_IsOut':return +(!!(n&2));
+            case 'get_IsLcid':return +(!!(n&4));
+            case 'get_IsRetval':return +(!!(n&8));
+            case 'get_IsOptional':return +(!!(n&16));
+            case 'get_HasDefaultValue':return +own(x,'value');
+            case 'get_DefaultValue':case 'get_RawDefaultValue':
+                if(own(x,'value')){
+                    const v=constant(x.value);
+                    return v==null||!x.shape?v:S.boxes.toObject(v,x.shape);
+                }
+                return n&16?(S.missingValue??={$type:'System.Reflection.Missing'}):
+                    (S.dbNull??={$type:'System.DBNull'});
+        }
+        unavailable(name);
+    }
+    function eventList(owner,flags){
+        if(owner==null)S.nullCall();
+        if(!events.has(owner)){
+            const entries=(row(owner)?.events||[]).map(e=>{
+                const t={...e,$type:eventType,reflected:owner};
+                knownEvents.add(t);return t;
+            });
+            events.set(owner,entries);
+        }
+        return events.get(owner).filter(m=>hasFlags(m,flags)&&
+            (m.owner===owner||!(flags&2)&&(!(m.flags&8)||(flags&64))));
+    }
+    function event(name,x,args){
+        const [a,b]=args;
+        if(!knownEvents.has(x))fail('Reflection.TargetException','Invalid event descriptor');
+        function method(token,all){
+            if(!token)return null;
+            reflected();
+            const value=S.retainedAccessor(x.owner,token)??unavailable(x.name);
+            return all||value.flags&16?value:null;
+        }
+        switch(name){
+            case 'get_Attributes':return x.attributes;
+            case 'get_IsSpecialName':return +!!(x.attributes&512);
+            case 'get_EventHandlerType':return x.handler;
+            case 'get_IsMulticast':return +!!x.multicast;
+            case 'GetAddMethod':case 'get_AddMethod':return method(x.add,name==='get_AddMethod'||a);
+            case 'GetRemoveMethod':case 'get_RemoveMethod':return method(x.remove,name==='get_RemoveMethod'||a);
+            case 'GetRaiseMethod':case 'get_RaiseMethod':return method(x.raise,name==='get_RaiseMethod'||a);
+            case 'AddEventHandler':case 'RemoveEventHandler':{
+                const m=method(name==='AddEventHandler'?x.add:x.remove,false);
+                if(!m)fail('InvalidOperationException','Missing public event accessor');
+                return reflected()('System.Reflection.MethodBase','Invoke',m,[a,[b]]);
+            }
+        }
+        unavailable(name);
+    }
+    function methods(owner,flags){
+        reflected();
+        const result=[],hidden=new Set();
+        for(let key=owner;key;key=(flags&2)?null:base(key)){
+            for(const m of S.retainedMethods(key)){
+                if(!hasFlags(m,flags)||key!==owner&&((m.attributes&7)===1||m.flags&8&&!(flags&64)))continue;
+                if(m.dispatch){
+                    if(hidden.has(m.dispatch))continue;
+                    hidden.add(m.dispatch);
+                }
+                result.push(m);
+            }
+        }
+        return result;
+    }
+    function findMethod(owner,args){
+        let [name,flags]=args,types=null,arity=null,convention=3;
+        if(name==null)missing();
+        if(args.length===7||args.length===6&&typeof args[2]==='number'||
+            (args.length===3||args.length===4)&&typeof flags==='number'){
+            arity=flags;
+            if(arity<0)fail('ArgumentException','Invalid generic parameter count');
+            args=[name,...args.slice(2)];
+            flags=args[1];
+        }
+        if(args.length<4){
+            if(typeof flags!=='number'){
+                if(args.length>1&&(types=flags)==null)missing();
+                flags=28;
+            }
+        }else{
+            binder.requireDefault(args[2]);
+            if(args.length===6)convention=args[3];
+            types=args[args.length-2];
+            if(types==null)missing();
+        }
+        const rows=methods(owner,flags).filter(m=>same(m.name,name,flags)&&
+            (arity==null||arity===(m.arity??0))&&((m.convention??1)&convention&3));
+        return binder.choose(rows,types,flags);
+    }
+    function getMembers(name,owner,args){
+        if(owner==null)S.nullCall();
+        const [a,b,c]=args;
+        if(name==='GetConstructors')return array(constructors(owner,a??20),ctorType);
+        if(name==='GetConstructor')return findConstructor(owner,args);
+        if(name==='GetMethod')return findMethod(owner,args);
+        if(name==='GetMethods')return array(methods(owner,a??28),methodType);
+        if(name==='GetEvents')return array(eventList(owner,a??28),eventType);
+        if(name==='GetEvent'){
+            if(a==null)missing();
+            return single(eventList(owner,b??28).filter(e=>same(e.name,a,b??28)));
+        }
+        const search=name==='GetMember',flags=(search?c??b:a)??28,mask=search&&args.length===3?b:191;
+        if(search&&a==null)missing();
+        const prefix=search&&a.endsWith('*')?a.slice(0,-1):null;
+        const all=[];
+        function append(seq){
+            for(const m of seq){
+                const key=typeof m==='string'?(row(m)?.name||m.split(/[.+]/).pop()):m.name;
+                if(!search||(prefix==null?same(key,a,flags):same(key.slice(0,prefix.length),prefix,flags)))all.push(m);
+            }
+        }
+        if(mask&8)append(methods(owner,flags));
+        if(mask&1)append(constructors(owner,flags));
+        if(mask&16)append(propertyList(owner,[flags],false));
+        if(mask&2)append(eventList(owner,flags));
+        if(mask&4)append(lookup(owner,undefined,flags));
+        if(mask&128)append((row(owner)?.nested||[]).filter(m=>m.flags&flags).map(m=>m.type));
+        return array(all,'System.Reflection.MemberInfo');
+    }
+    function methodFlag(name,x){
+        const v=x.attributes,k=v&7;
+        switch(name){
+            case 'get_Attributes':return v;
+            case 'get_IsConstructor':return +knownCtors.has(x);
+            case 'get_CallingConvention':return x.convention??(x.flags&8?1:33);
+            case 'get_IsPrivate':return +(k===1);
+            case 'get_IsFamilyAndAssembly':return +(k===2);
+            case 'get_IsAssembly':return +(k===3);
+            case 'get_IsFamily':return +(k===4);
+            case 'get_IsFamilyOrAssembly':return +(k===5);
+            case 'get_IsFinal':return +!!(v&32);
+            case 'get_IsVirtual':return +!!(v&64);
+            case 'get_IsHideBySig':return +!!(v&128);
+            case 'get_IsAbstract':return +!!(v&1024);
+            case 'get_IsSpecialName':return +!!(v&2048);
+        }
+        unavailable(name);
+    }
+    function construct(type,second,binderArg,parameters,culture,activation){
+        if(type==null)missing();
+        if(activation?.length)fail('PlatformNotSupportedException','Remote activation is unavailable');
+        const extended=arguments.length>=4;
+        if(extended)binder.requireDefault(binderArg);
+        const values=(extended?parameters:Array.isArray(second)?second:null)??[];
+        let flags=extended?second:!Array.isArray(second)&&second?52:20;
+        if(!(flags&255))flags|=20;
+        const spec=row(type);
+        if(!values.length&&(flags&20)===20){
+            if(type==='System.Object')return {$type:'System.Object'};
+            if(spec?.zero&&!spec.ctors?.some(c=>c.public&&c.params?.length===0))
+                return S.boxes.toObject(spec.scalar?0:zero(spec.zero),spec.zero);
+        }
+        const eligible=constructors(type,flags).filter(c=>c.params||c.platform);
+        const types=values.map(v=>v==null?null:S.boxes.name(v));
+        const selected=binder.choose(eligible,types,flags,null,true);
+        if(!selected)fail('MissingMethodException','No matching retained constructor for '+type);
+        return invokeConstructor(selected,[flags,binderArg,values,culture]);
+    }
     return function(type,name,x,args,generic){
         const [a,b]=args;
-        if(type==='System.Activator')return construct(a,b);
+        if(name==='op_Equality'||name==='op_Inequality')return +((a===b)===(name==='op_Equality'));
+        if(name==='GetCustomAttributes'||name==='GetCustomAttribute'||name==='IsDefined')
+            return attributes(type,name,x,args,generic);
+        if(type==='System.Type'&&['GetConstructor','GetConstructors','GetEvent','GetEvents','GetMembers','GetMethod','GetMethods','GetMember'].includes(name))
+            return getMembers(name,x,args);
+        if(type===parameterType)return parameter(name,x);
+        if(name==='GetParameters'||name==='GetIndexParameters'||name==='get_ReturnParameter')
+            return parameterList(x,name==='get_ReturnParameter');
+        if(name==='Invoke'&&type===ctorType)return invokeConstructor(x,args);
+        if(type===eventType)return event(name,x,args);
+        if(type==='System.Reflection.MethodBase'&&name.startsWith('get_'))return methodFlag(name,x);
+        if(type==='System.Activator')return construct(...args);
         if(type===propertyType)return property(name,x,args);
         if(name==='GetProperty'||name==='GetProperties')return propertyList(x,args,name==='GetProperty');
         if(name==='GetFields')return lookup(x,undefined,a);
         if(name==='GetField')return lookup(x,a,b);
-        if(name==='GetCustomAttributes'||name==='GetCustomAttribute'||name==='IsDefined')
-            return attributes(type,name,x,args,generic);
+        if(name==='HasSameMetadataDefinitionAs'){
+            if(a==null)missing();
+            const metadata=value=>{
+                const key=S.boxes.typeKey(value);
+                if(typeof key==='string')return row(key);
+                const module=row(key.owner)?.module??S.doc.types.$reflection?.[key.owner]?.assembly;
+                return {token:key.token,module};
+            };
+            const left=metadata(x),right=metadata(a);
+            return +(left?.module!=null&&left.module===right?.module&&left.token!=null&&left.token===right.token);
+        }
         if(name==='get_MetadataToken')return (typeof x==='string'?row(x):x)?.token??unavailable(name);
         if(name==='get_ReflectedType')return typeof x==='string'?row(x)?.owner??null:x.reflected||x.owner;
-        if(name==='get_DeclaringType')return typeof x==='string'?row(x)?.owner??null:x.owner;
-        if(name==='get_MemberType')return typeof x==='string'?(row(x)?.owner?128:32):fields.has(x)?4:properties.has(x)?16:8;
+        if(name==='get_DeclaringType')return typeof x==='string'?row(x)?.owner??S.doc.types.$typeFacts?.[x]?.owner??null:x.owner;
+        if(name==='get_MemberType')return typeof x==='string'?(row(x)?.owner?128:32):knownCtors.has(x)?1:knownEvents.has(x)?2:fields.has(x)?4:properties.has(x)?16:8;
         return field(name,x,args);
     };
 }

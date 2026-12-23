@@ -1,0 +1,74 @@
+{
+  "label": "pkgmusclepilot",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.pkgmusclepilot",
+  "packageSha256": "63b99446486e5d5f1498af3003d51fb4f5c80115526aadcc7fabe0cb35b985a7",
+  "scriptSha256": "1c9230cb3244fc4a6681fe9ce9419eeff7d83656273378096ff99c9817f8e10e",
+  "packageBytes": 803386,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 768,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 75,
+  "scripts": 1,
+  "methods": 8,
+  "diagnostics": [
+    "PS331",
+    "PS329",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "MusclePilot ready | 75 objects | 1 meshes | 8 methods | NDK",
+    "60 frames | 75 objects",
+    "Package MuscleTrial | 233 checks, 6298 measurements sampled"
+  ],
+  "usage": {
+    "id": "68a690ab16ad7b00174686ce118d3f0d3555b587da0d7206dc6b85c7c6512f65",
+    "slots": 63,
+    "methods": 8,
+    "bits": "////////5/97",
+    "siteDeclarations": 63,
+    "reached": 61,
+    "emittedMethods": 8,
+    "entered": 7,
+    "enteredPublicDeclarations": 1
+  },
+  "muscles": {
+    "client": "b678417f73fffb3f546aa7bf198434c6536a09515eab0942e4a91852039ed568",
+    "frames": 12,
+    "checks": 233,
+    "reference": "1ded7ed87980eda68d800e689bf05e9d4820d7f9ea48a66cabc2bb0833671aef",
+    "observed": "2c2586ae761f74cc72cbe38f69377ef47aabd8a9a6ed154bc63cef6a9b0475e4",
+    "measurements": 6298,
+    "metrics": {
+      "bones": {
+        "tested": 648,
+        "within": 648,
+        "position": 0.000017564988289447647,
+        "degrees": 0.0022451889968259403
+      },
+      "body": {
+        "tested": 12,
+        "within": 12,
+        "position": 0.00003759584231208797,
+        "degrees": 0.000019014441926092303
+      },
+      "goals": {
+        "tested": 48,
+        "within": 48,
+        "position": 0.00003742552340802963,
+        "degrees": 0.0021930152927909156
+      },
+      "channels": {
+        "tested": 1140,
+        "within": 1117,
+        "max": 0.01951014995574951
+      }
+    }
+  }
+}

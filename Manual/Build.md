@@ -19,7 +19,7 @@ On macOS, if Lens Studio stalls when opening a preview, save and close older pre
 | Open this section | Use it to |
 | --- | --- |
 | Runtime and physics | Select a player profile and the 2D and 3D physics engines. |
-| Screen and input | Set the game camera’s screen size, hand controls, keyboard shortcuts and gamepad input. |
+| Screen and input | Set the game camera’s screen size, hand controls, keyboard shortcuts, gamepad input and language access. |
 | Content and networking | Bundle local keys, host media separately or allow requests to specific servers. |
 | Scenes and code | Choose a C# compilation target, include additional scenes, run build callbacks, bake effects or supply [fallback fonts](Text.md#supply-a-fallback-font), package IDs and launch arguments. |
 | Development | Measure frame times, draw gizmos or log the APIs your game uses. |
@@ -40,6 +40,16 @@ Open **Scenes and code → Script target**. Leave **Active** selected to compile
 For batch builds, pass `-polyScriptTarget Active` or `-polyScriptTarget Linux64`. Verify `playerTarget` in the report. Unity asset preparation and build callbacks still use the active project target. If they differ, check platform-specific asset selection (PS463) and test the package on the Simulator.
 
 **Player profile** controls the value returned by `Application.platform` in the Lens. **Mobile** reports Android for games that branch on touch input and soft keyboards. **Embedded** reports EmbeddedLinuxArm64. A profile changes runtime branching only. It cannot change compile-time platform defines, load Android services or select a native plugin ABI. For batch builds, pass `-polyPlayerProfile Mobile` or `-polyPlayerProfile Embedded`.
+
+### Check display settings and language
+
+Code that uses [UnityEngine.Device](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/UnityEngine.Device.html) can read the same application, display and feature settings as code using `UnityEngine.Application`, `Screen` and `SystemInfo`. Work in the logical game display’s coordinates. Use its safe area for controls and query the graphics format before allocating a target. Screen dimensions describe the game surface. Use physical measurements on the glasses to check fit. Quality, memory and device values can be estimates or conservative defaults.
+
+The [Gauge comparison](../Validation/simulator/gauge.json) runs 129 checks in a Unity player and a standalone Lens. Each runtime checks its own answers for consistency. A Mac and a pair of glasses can legitimately report different capabilities.
+
+**Device language** is off by default. In a standalone build, `Application.systemLanguage` returns `SystemLanguage.Unknown` unless you turn it on under **Screen and input**. You can also enable `deviceLanguage` in [BuildOptions](https://polyspecs.dev/api/buildoptions/) or pass `-polyDeviceLanguage true`. Only builds that request the property and opt in include the [Snap localization call](https://docs.lensstudio.com/api/lens-scripting/LocalizationSystem). Snap labels this call as exposing user data. Review the permissions and network destinations for your Lens. **PS493** reports which behavior you selected.
+
+Always include a fallback language in your game. If a user chooses a language in the game, save that choice separately and prefer it on the next launch.
 
 ### Include package source and launch arguments
 

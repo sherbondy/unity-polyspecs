@@ -92,6 +92,8 @@ namespace PolySpecs.Editor
         Dictionary<string,string> core2DAbi;
         internal bool UsesToolkit {get;private set;}
         internal bool UsesTextFields {get;private set;}
+        internal bool UsesColumns {get;private set;}
+        internal bool UsesTrees {get;private set;}
         internal bool UsesLists {get;private set;}
         internal bool UsesScrollers {get;private set;}
         internal bool UsesVoices {get;private set;}
@@ -352,7 +354,7 @@ namespace PolySpecs.Editor
         internal bool SetsLimbTargets {get;private set;}
         internal bool UsesGaze {get;private set;}
         static readonly HashSet<string> IkMethods=new HashSet<string>("GetIKHintPosition GetIKHintPositionWeight GetIKPosition GetIKPositionWeight GetIKRotation GetIKRotationWeight SetBoneLocalRotation SetIKHintPosition SetIKHintPositionWeight SetIKPosition SetIKPositionWeight SetIKRotation SetIKRotationWeight SetLookAtPosition SetLookAtWeight set_bodyPosition set_bodyRotation".Split(' '));
-        static readonly HashSet<string> HumanMethods=new HashSet<string>("get_isHuman get_humanScale get_gravityWeight GetBoneTransform get_applyRootMotion set_applyRootMotion get_deltaPosition get_deltaRotation get_velocity get_angularVelocity get_rootPosition get_rootRotation get_bodyPosition get_bodyRotation get_pivotPosition get_pivotWeight ApplyBuiltinRootMotion".Split(' '));
+        static readonly HashSet<string> HumanMethods=new HashSet<string>("get_isHuman get_humanScale get_gravityWeight GetBoneTransform get_applyRootMotion set_applyRootMotion get_deltaPosition get_deltaRotation get_velocity get_angularVelocity get_rootPosition get_rootRotation get_bodyPosition get_bodyRotation get_pivotPosition get_pivotWeight get_feetPivotActive set_feetPivotActive ApplyBuiltinRootMotion".Split(' '));
         internal bool UsesCompute {get;private set;}
         internal bool UsesPixels {get;private set;}
         internal bool UsesImageApi {get;private set;}
@@ -631,6 +633,7 @@ namespace PolySpecs.Editor
         void EnsureInitializer(Type t)
         {
             t=PlayerType(t);
+            if(t==typeof(TimeSpan))return; // Zero and both limits lower directly to ticks.
             // Built-in vector, rotation and transform constants are loaded
             // directly by the ldsfld/ldsflda lowering below. Their managed
             // helpers can run without a second, mutable copy of identity.
@@ -655,12 +658,15 @@ namespace PolySpecs.Editor
                     FinishCopies();
                     FinishPanelData();
                     if(UsesClipPlayables)CapturePlayableClips?.Invoke();
+                    LinkSiteFactories();
                     LinkManagedCode();
                     LinkComponentFactories();
                     LinkMissingOverrides();
                     LinkMemberFacts();
                     if(i==methods.Count)discoverAssets?.Invoke();
                     if(i==methods.Count)FinishFunctionPointers();
+                    if(i==methods.Count)LinkSerializers();
+                    if(i==methods.Count)LinkExpressionFactories();
                     if(i==methods.Count){programSealed=true;break;}
                 }
                 var method=methods[i];
@@ -669,11 +675,13 @@ namespace PolySpecs.Editor
                 if(i==32768)output.Append("].concat([\n");
                 else if(i>0)output.Append(",\n");
                 translating=null;
+                emittingOwner=method.DeclaringType;
                 emittingCaller=method.IsStatic?null:method.DeclaringType;
                 try {
                     bool forward=method is MethodInfo m&&forwarded.Contains(m);
-                    output.Append(forward?Forward((MethodInfo)method):TransportBody(method)??FileBody(method)??CompressionMethod(method)??StreamScheduler(method)??CompileMethod(method,output.Length));
-                    NoteDeclaration(method,forward||HostStreamMethod(method)?"binding":"managed");
+                    bool factory=method is ConstructorInfo constructor&&factoryBindings.Contains(constructor);
+                    output.Append(factory?ForwardFactory((ConstructorInfo)method):forward?Forward((MethodInfo)method):TransportBody(method)??FileBody(method)??CompressionMethod(method)??StreamScheduler(method)??CompileMethod(method,output.Length));
+                    NoteDeclaration(method,factory||forward||HostStreamMethod(method)?"binding":"managed");
                 }
                 catch(Exception ex)
                 {
@@ -681,9 +689,10 @@ namespace PolySpecs.Editor
                     if(translating!=null)NoteCall(translating,"blocked");
                     report.Error("PS210",method.ToString(),TypeKey(method.DeclaringType)+": "+ex.Message);
                     output.Append("null");
-                }finally{emittingCaller=null;}
+                }finally{emittingCaller=emittingOwner=null;}
             }
             if(initializers.Count!=0)types["$lazyStatics"]=true;
+            LinkDelegateSignatures();
             CompileContracts();
             FinishTypeFacts();
             FinishValueContracts();
@@ -783,6 +792,7 @@ namespace PolySpecs.Editor
             if(t.Namespace=="UnityEngine"&&PhysicsCommand(t.Name))RequireCommands();
             if(t.Namespace=="UnityEngine.XR"&&TrackedAPI(TypeKey(t)))RequireDevices();
             if(t.Namespace=="UnityEngine.AI")RequireNavMesh();
+            if(t.Namespace is "Unity.AI.Navigation.LowLevel" or "UnityEngine.Experimental.AI")RequireNavQueries();
             if(t.Namespace=="Unity.Collections"){
                 if(FixedFamily(t))UsesFixedValues=true;
                 else UsesBuffers=true;
@@ -1303,6 +1313,7 @@ namespace PolySpecs.Editor
                     case "initobj":Emit((memory?"R.pointers.store("+Pop()+","+AccessLayout(op,v):"R.write("+Pop())+","+Default((Type)v)+");");break;
                     case "ldtoken":
                         if(v is Type type){RequestQuery(type);nativeLiterals.Add(type);Push(Quote(RuntimeKey(type)));}
+                        else if(v is MethodBase methodToken)Push(MethodToken(methodToken));
                         else if(v is FieldInfo fieldToken&&(fieldToken.Attributes&FieldAttributes.HasFieldRVA)==0){
                             var definition=PlayerType(fieldToken.DeclaringType);
                             typeLiterals.Add(definition);
@@ -1352,6 +1363,12 @@ namespace PolySpecs.Editor
                             UsesCivilTime=UsesInt64=UsesScheduling=true;
                             string stamp="R.civil.constant("+Quote(TypeKey(field.DeclaringType))+","+Quote(field.Name)+")";
                             Push(op=="ldsflda"?"R.ref(["+stamp+"],0)":stamp);break;
+                        }
+                        if(field.IsStatic&&(op=="ldsfld"||op=="ldsflda")&&
+                           field.DeclaringType==typeof(Type)&&field.Name=="EmptyTypes"){
+                            UsesValueContracts=true;
+                            const string list="(R.emptyTypes??=R.boxes.tag([],'System.Type[]'))";
+                            Push(op=="ldsflda"?"("+list+",R.ref(R,'emptyTypes'))":list);break;
                         }
                         if(field.IsStatic&&(op=="ldsfld"||op=="ldsflda")&&(
                            field.DeclaringType==typeof(System.Text.RegularExpressions.Regex)&&field.Name=="InfiniteMatchTimeout"||
@@ -1712,7 +1729,11 @@ namespace PolySpecs.Editor
                         // Preserve the element type when managed arrays cross an
                         // engine boundary. A covariant return keeps its more
                         // specific runtime type from the original allocation.
-                        if(!ctor&&callee is MethodInfo returned&&returned.ReturnType.IsArray&&
+                        if(!ctor&&callee is MethodInfo typed&&(typed.ReturnType==typeof(Type)||typed.ReturnType==typeof(Type[]))){
+                            UsesValueContracts=true;
+                            Push((typed.ReturnType==typeof(Type)?"R.boxes.typeObject(":"R.boxes.typeArray(")+call+")");
+                        }
+                        else if(!ctor&&callee is MethodInfo returned&&returned.ReturnType.IsArray&&
                             !returned.ReturnType.ContainsGenericParameters&&!returned.ReturnType.GetElementType().IsPointer)
                             Push(TypeTag(returned.ReturnType,call,true));
                         else if(!ctor&&callee is MethodInfo resultMethod&&resultMethod.ReturnType.IsGenericType&&
@@ -1835,7 +1856,18 @@ namespace PolySpecs.Editor
             var t=m.DeclaringType;
             var type=TypeKey(t);
             var name=m.Name;
+            if(FrameworkCall(m,ctor,self,args) is string framework)return framework;
+            // The Device facade simulates a different target in the Editor.
+            // Both paths see this player's real host and the same state.
+            if(type is "Device.Application" or "Device.SystemInfo" or "Device.Screen")type=type.Substring(7);
+            if(type=="SystemInfo"&&name=="get_maxGraphicsBufferSize")UsesInt64=true;
             if(HttpCall(m,self,args) is string http)return http;
+            if(t==typeof(Delegate)&&name=="DynamicInvoke"){
+                dynamicTypeLookup=UsesValueContracts=queryParameters=true;
+                reflectionQueries.Add("Invoke");
+                typeRequests.Add("$members");
+                typeRequests.Add("IsAssignableFrom");
+            }
             if(t==typeof(Delegate)&&name=="get_Method")delegateMetadata=UsesValueContracts=true;
             if(t==typeof(IFormattable)||t==typeof(IConvertible)||t==typeof(IFormatProvider)||t==typeof(ICustomFormatter)){
                 UsesNumbers=UsesCivilTime=UsesInt64=UsesScheduling=dateProviders=needsDatePatterns=UsesValueContracts=UsesManagedText=true;
@@ -1949,7 +1981,8 @@ namespace PolySpecs.Editor
             if(t==typeof(Attribute)&&name==".ctor"&&!ctor)return "void 0";
             if(t==typeof(object)&&name==".ctor")return ctor?"({$type:'System.Object'})":"void 0";
             if(t==typeof(object)&&!dispatch&&!m.IsStatic&&name=="ToString")return "R.boxes.name(R.get("+self+"))";
-            if(type.StartsWith("AI.",StringComparison.Ordinal)||type.StartsWith("Unity.AI.Navigation.",StringComparison.Ordinal))NavMeshMethod(type,name);
+            if(type.StartsWith("Experimental.AI.",StringComparison.Ordinal)||type.StartsWith("Unity.AI.Navigation.LowLevel.",StringComparison.Ordinal))RequireNavQueries();
+            else if(type.StartsWith("AI.",StringComparison.Ordinal)||type.StartsWith("Unity.AI.Navigation.",StringComparison.Ordinal))NavMeshMethod(type,name);
             FeatureCall(t,type,name,ctor);
             VolumeCall(t,type,name);
             if(t==typeof(Activator)&&m.IsGenericMethod&&name=="CreateInstance")return Activate(m.GetGenericArguments()[0]);
@@ -1961,7 +1994,7 @@ namespace PolySpecs.Editor
                 UsesPlayerLoop=UsesScheduling=true;
             if(type=="System.TimeSpan"||type=="System.Diagnostics.Stopwatch"||type=="System.Threading.Interlocked"&&m.GetParameters().Any(p=>p.ParameterType==typeof(long).MakeByRefType()))UsesInt64=true;
             if(t==typeof(MonoBehaviour)&&name=="get_destroyCancellationToken")UsesScheduling=true;
-            if(t==typeof(Application)&&name=="get_exitCancellationToken")UsesScheduling=true;
+            if(type=="Application"&&name=="get_exitCancellationToken")UsesScheduling=true;
             var playableType=PlayableCall(m,type,name);
             PanelDataCall(type,name);
             if(type=="UIElements.VisualElement"&&m.IsGenericMethod&&name.Contains("Component"))
@@ -2022,13 +2055,13 @@ namespace PolySpecs.Editor
             }
             TrackValue(t);
             if(t==typeof(long)||t==typeof(ulong))UsesInt64=true;
-            if(t==typeof(Application)){
+            if(type=="Application"){
                 if(name=="CanStreamedLevelBeLoaded")UsesScenes=true;
                 if(name=="get_streamingAssetsPath")ReadsStreamingAssets=true;
                 if(name=="get_streamingAssetsPath"||name=="get_persistentDataPath"||name=="get_temporaryCachePath")
                     UsesLocalPaths=true;
             }
-            if(t==typeof(JsonUtility)||t==typeof(File)||t==typeof(Path)||t==typeof(Application)&&UsesLocalPaths)
+            if(t==typeof(JsonUtility)||t==typeof(File)||t==typeof(Path)||type=="Application"&&UsesLocalPaths)
                 StorageCall(m);
             CubeOperation(type,name);
             SpriteOperation(type,name);
@@ -2156,7 +2189,7 @@ namespace PolySpecs.Editor
                type.StartsWith("XR.Interaction.Toolkit.Locomotion.",StringComparison.Ordinal)){
                 UsesLocomotion=true;UsesHands=true;
             }
-            if(type.StartsWith("Animations.",StringComparison.Ordinal)&&!type.EndsWith("Playable",StringComparison.Ordinal)&&type!="Animations.AnimationPlayableOutput")UsesConstraints=true;
+            if(type.StartsWith("Animations.",StringComparison.Ordinal)&&!type.EndsWith("Playable",StringComparison.Ordinal)&&type!="Animations.AnimationPlayableOutput"&&!StreamType(type))UsesConstraints=true;
             if(type=="Grid"||type=="GridLayout")UsesGrid=true;
             if(type.StartsWith("Tilemaps.",StringComparison.Ordinal)){
                 UsesTiles=true;
@@ -2192,7 +2225,7 @@ namespace PolySpecs.Editor
             if(type=="SceneManagement.Scene"&&name=="get_loadableSceneId"||type=="Unity.Loading.LoadableSceneId"||
                 type=="SceneManagement.SceneManager"&&name=="GetSceneByLoadableSceneId")QueriesSceneIdentifier=true;
             bool web=type.StartsWith("Networking.",StringComparison.Ordinal)||t==typeof(WWWForm)||t==typeof(Uri)||
-                t==typeof(Encoding)||t==typeof(Convert)&&(name=="ToBase64String"||name=="FromBase64String");
+                t==typeof(Encoding)||t==typeof(Convert)&&name.Contains("Base64");
             if(web){
                 UsesWeb=true;
                 if(name=="SendWebRequest"||name=="Send"){
@@ -2215,7 +2248,9 @@ namespace PolySpecs.Editor
                     WebLifetime(m,t,name,dispatch,self,args) is string lifetime)return lifetime;
                 if(type=="Networking.CertificateHandler"&&name==".ctor")
                     throw new NotSupportedException("Lens verifies TLS certificates. It does not expose the peer certificate or a custom trust callback.");
-                if(t==typeof(Encoding)||t==typeof(Convert)){
+                if(t==typeof(Convert)){
+                    if(m.GetParameters().Any(p=>p.ParameterType.IsByRefLike))UsesSpans=true;
+                }else if(t==typeof(Encoding)){
                     if(m.GetParameters().Any(p=>p.ParameterType.IsPointer||p.ParameterType.IsByRef||p.ParameterType.IsByRefLike)||
                         name=="GetEncoding"&&m.GetParameters().Length!=1)
                         throw new NotSupportedException("Use managed byte or character arrays, strings and the built-in encoding fallbacks.");
@@ -2297,6 +2332,8 @@ namespace PolySpecs.Editor
                 (type=="UIElements.CallbackEventHandler"||type=="UIElements.EventCallback")&&m.IsGenericMethod&&TypeKey(m.GetGenericArguments()[0])=="UIElements.CustomStyleResolvedEvent")
                 ReadsStyleSheets=UsesStyleSheets=true;
             if(type=="UIElements.VisualElement"&&name.Contains("ClassList"))UsesStyleSheets=true;
+            if(type=="UIElements.UQueryBuilder`1"&&name is "Hovered" or "NotHovered" or "Active" or "NotActive")
+                UsesStyleSheets=true;
             if(type.StartsWith("UIElements.Experimental.",StringComparison.Ordinal)||type=="UIElements.IExperimentalFeatures"||
                 (type=="UIElements.VisualElement"||type=="UIElements.TextElement")&&name=="get_experimental")UsesPanelMotion=true;
             if(AudioProcessorAPI(type)||type=="AudioSource"&&name.Contains("generator",StringComparison.Ordinal)){
@@ -2323,6 +2360,12 @@ namespace PolySpecs.Editor
                 if(name=="set_showInputField")UsesTextFields=true;
             }
             if(type is "UIElements.ScrollView" or "UIElements.Scroller")UsesScrollers=true;
+            if(type is "UIElements.Columns" or "UIElements.Column" or "UIElements.SortColumnDescription" or "UIElements.SortColumnDescriptions"||
+                type.StartsWith("UIElements.MultiColumn",StringComparison.Ordinal))
+                UsesColumns=UsesLists=UsesToolkit=true;
+            if(type is "UIElements.BaseTreeView" or "UIElements.TreeView" or "UIElements.MultiColumnTreeView" or "UIElements.MultiColumnTreeViewController" or "UIElements.TreeViewItemData`1" or
+                "UIElements.BaseTreeViewController" or "UIElements.TreeViewExpansionChangedArgs")
+                UsesTrees=UsesLists=UsesToolkit=true;
             if(type is "UIElements.ListView" or "UIElements.BaseListView" or "UIElements.BaseVerticalCollectionView" or
                 "UIElements.CollectionViewController" or "UIElements.BaseListViewController" or "UIElements.ListViewController"){
                 UsesLists=true;
@@ -2349,6 +2392,8 @@ namespace PolySpecs.Editor
                 if(name=="AddMeshModifier")UsesWorldText=UsesTypography=true;
             }
             if(type=="UIElements.FillGradient"||type=="UIElements.Painter2D"&&name.EndsWith("Gradient",StringComparison.Ordinal))UsesCurves=UsesPainter=true;
+            if(type is "System.Collections.IList" or "System.Collections.IEnumerable" or "System.Collections.ICollection")
+                usesObjectLists=UsesValueContracts=true;
             bool collection=type.StartsWith("System.Collections.",StringComparison.Ordinal)||type=="System.Linq.Enumerable";
             if(collection||type.StartsWith("Pool.",StringComparison.Ordinal))UsesCollections=true;
             if(type=="AnimationCurve"||type=="Keyframe"||type=="Gradient"||type=="GradientColorKey"||type=="GradientAlphaKey")
@@ -2367,7 +2412,7 @@ namespace PolySpecs.Editor
             if(type=="Animator"&&IkMethods.Contains(name))UsesHumanMotion=UsesHumanoidIK=true;
             if(type=="Animator"&&name=="SetLookAtWeight")UsesGaze=true;
             if(type=="Animator"&&(name=="SetIKPosition"||name=="SetIKPositionWeight"||name=="SetIKHintPositionWeight"))SetsLimbTargets=true;
-            if(type=="Animator"&&(name=="get_pivotWeight"||name=="get_pivotPosition"))UsesFootPivot=true;
+            if(type=="Animator"&&(name=="get_pivotWeight"||name=="get_pivotPosition"||name=="get_feetPivotActive"||name=="set_feetPivotActive"))UsesFootPivot=true;
             if(type=="Animator"||type=="AnimatorControllerParameter"||type=="AnimatorClipInfo"||type=="Animation"||type=="AnimationState"||type=="AnimatorTransitionInfo"||type=="AnimatorStateInfo"||type=="AnimationClip"||type=="Motion"||type=="RuntimeAnimatorController")UsesAnimator=true;
             if(type.StartsWith("XR.Hands.Gestures.",StringComparison.Ordinal))UsesFingerShapes=true;
             if(type is "XR.Hands.XRHandDevice" or "XR.Hands.MetaAimHand"||type.StartsWith("InputSystem.",StringComparison.Ordinal))UsesInput=true;
@@ -2534,10 +2579,13 @@ namespace PolySpecs.Editor
             }
             if(EngineBody(m)&&m.IsStatic)return "R.run("+Id(m)+","+arguments+")";
             if(EngineBody(m))return "R.run("+Id(m)+",["+self+(args.Length>0?","+string.Join(",",args):"")+"])";
-            if(Compiles(t)||typeof(MulticastDelegate).IsAssignableFrom(t))
+            if(Compiles(t)&&!(t==typeof(Attribute)&&m.IsStatic&&m.IsPublic)||typeof(MulticastDelegate).IsAssignableFrom(t))
             {
                 if(typeof(MulticastDelegate).IsAssignableFrom(t)){
-                    if(ctor&&args.Length==2)return "({id:"+args[1]+",receiver:"+args[0]+",args:"+t.GetMethod("Invoke").GetParameters().Length+",$type:"+Quote(TypeKey(t))+"})";
+                    if(ctor&&args.Length==2){
+                        runtimeSources.Add(t);
+                        return "({id:"+args[1]+",receiver:"+args[0]+",args:"+t.GetMethod("Invoke").GetParameters().Length+",$type:"+Quote(RuntimeKey(t))+"})";
+                    }
                     if(name=="Invoke")return "R.broadcast("+self+","+arguments+")";
                     throw new NotSupportedException("Asynchronous delegate invocation requires Play to Lens.");
                 }
@@ -2595,6 +2643,22 @@ namespace PolySpecs.Editor
                 throw new NotSupportedException("No standalone binding for "+type+"."+name+". Use Play to Lens or a supported equivalent.");
             }
             var pars=m.GetParameters();
+            // Reflection, Unity component factories and conversion services
+            // consume metadata keys. Keep Type as a first-class object in
+            // managed code and generic containers (including List<Type>).
+            if(!m.IsGenericMethod&&!t.IsGenericType){
+                if(!m.IsStatic&&(t==typeof(Type)||t==typeof(MemberInfo)||t==typeof(ICustomAttributeProvider)||t==typeof(IReflect))){
+                    UsesValueContracts=true;
+                    self="R.boxes.typeKey("+self+")";
+                }
+                for(int j=0;j<pars.Length;j++){
+                    var input=pars[j].ParameterType;
+                    if(input!=typeof(Type)&&input!=typeof(Type[])&&input!=typeof(MemberInfo)&&input!=typeof(ICustomAttributeProvider))continue;
+                    UsesValueContracts=true;
+                    args[j]=(input==typeof(Type[])?"R.boxes.typeKeys(":"R.boxes.typeKey(")+args[j]+")";
+                    arguments="["+string.Join(",",args)+"]";
+                }
+            }
             // An in parameter reaches a native binding as a readonly managed
             // address. Read its value once, just as the by-value overload
             // would. Managed calls above keep the address. ref/out parameters,
@@ -2888,6 +2952,10 @@ namespace PolySpecs.Editor
             }
             string generic=m.IsGenericMethod?TypeKey(m.GetGenericArguments()[0]):"";
             string typeArgument=AudioProcessorAPI(type)?AudioPlan(m):Quote(generic);
+            if(type=="UIElements.BaseTreeView"&&m.IsGenericMethod){
+                var payload=m.GetGenericArguments()[0];
+                typeArgument="{key:"+Quote(TypeKey(payload))+",shape:"+ValueShape(payload).ToString(Formatting.None)+",initial:"+Default(payload)+"}";
+            }
             if(type=="XR.InputFeatureUsage`1")typeArgument=Quote(TypeKey(t.GetGenericArguments()[0]));
             if(t.Namespace=="System.Linq.Expressions"&&name=="Lambda")
                 typeArgument=LambdaSignature(m);
@@ -2962,11 +3030,8 @@ namespace PolySpecs.Editor
             if(ComputeAPI(type,name))second=ComputeOverload(m,type,pars);
             if(collection&&name=="Sort")UsesOrdering=true;
             if(collection)second=CollectionComparison(m,t,name,pars)??second;
-            if(t==typeof(Type)&&name=="GetMethod"&&pars.Any(p=>p.ParameterType!=typeof(string)&&
-                p.ParameterType!=typeof(BindingFlags)&&p.ParameterType!=typeof(Type[])))
-                throw new NotSupportedException("Look up a retained method by name, flags or parameter types.");
-            if(t==typeof(MethodBase)&&name=="Invoke"&&pars.Length!=2)
-                throw new NotSupportedException("Use a retained method with a receiver and a managed argument array.");
+            if(t==typeof(TimeZoneInfo)&&name=="CreateCustomTimeZone"&&pars.Length!=4)
+                throw new NotSupportedException("Use UTC, the local zone, or a fixed offset without custom adjustment rules.");
             if((t==typeof(string)||t==typeof(StringBuilder))&&pars.Any(p=>p.ParameterType.IsPointer))
                 throw new NotSupportedException("Use a managed string, character or character array.");
             if((web||t==typeof(Math)||t==typeof(System.MathF)||ARNamespace(t)||t.Namespace=="System.Text.RegularExpressions"||DateApi(t)||NumericType(t)||ConvertValue(t,name)||t==typeof(TimeSpan)||t==typeof(decimal)||t==typeof(string)||t==typeof(StringBuilder)||t==typeof(char)||type.StartsWith("System.Threading.",StringComparison.Ordinal))&&pars.Length>0)second=","+Quote(string.Join("|",pars.Select(p=>TypeKey(p.ParameterType))));
@@ -3255,9 +3320,18 @@ namespace PolySpecs.Editor
                  name=="IsSelectableBy"||name=="ProcessInteractable"||name=="ProcessInteractor"))
                 return "R.interaction.dispatch("+Quote(type)+","+Quote(name)+","+self+","+arguments+")";
             if(collection||t==typeof(string)||t==typeof(StringBuilder)||t==typeof(System.Threading.Tasks.Task)||
-               t==typeof(UnityEngine.UIElements.ListView)||t==typeof(UnityEngine.UIElements.BaseVerticalCollectionView)){
+               t==typeof(UnityEngine.UIElements.ListView)||t==typeof(UnityEngine.UIElements.BaseTreeView)||
+               t==typeof(UnityEngine.UIElements.BaseVerticalCollectionView)){
                 for(int i=0;i<pars.Length;i++){
                     var input=pars[i].ParameterType;
+                    if(input.IsGenericType&&input.GetGenericTypeDefinition()==typeof(IList<>)&&
+                       t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(System.Collections.ObjectModel.ReadOnlyCollection<>)&&name==".ctor"){
+                        var element=input.GetGenericArguments()[0];
+                        var size=typeof(ICollection<>).MakeGenericType(element).GetMethod("get_Count");
+                        args[i]="R.collections.view("+args[i]+","+VirtualSlot(size)+","+VirtualSlot(input.GetMethod("get_Item"))+")";
+                        arguments="["+string.Join(",",args)+"]";
+                        continue;
+                    }
                     if(!input.IsGenericType||input.GetGenericTypeDefinition()!=typeof(IEnumerable<>))continue;
                     args[i]=BoundSequence(input,args[i]);
                     arguments="["+string.Join(",",args)+"]";

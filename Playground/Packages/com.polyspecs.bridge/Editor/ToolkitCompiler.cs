@@ -140,7 +140,43 @@ namespace PolySpecs.Editor
                 {"scrollDecelerationRate",view.scrollDecelerationRate},{"elasticity",view.elasticity}
             };
         }
-        void CaptureList(UIE.ListView list,JObject node,string path,HashSet<string> warnings)
+        void CaptureColumns(UIE.Columns columns,UIE.SortColumnDescriptions sorting,UIE.ColumnSortingMode mode,
+            JObject node,string path,HashSet<string> warnings)
+        {
+            static JArray Measure(UIE.Length size)=>new JArray(size.value,(int)size.unit);
+            data["columns"]=true;
+            node["sortingMode"]=(int)mode;
+            var values=new JArray();
+            var sort=new JArray();
+            foreach(var col in columns){
+                string at=path+"/columns["+values.Count+"]";
+                var item=new JObject{
+                    {"name",col.name},{"title",col.title},{"visible",col.visible},
+                    {"width",Measure(col.width)},{"minWidth",Measure(col.minWidth)},{"maxWidth",Measure(col.maxWidth)},
+                    {"stretchable",col.stretchable},{"sortable",col.sortable},{"optional",col.optional},
+                    {"resizable",col.resizable},{"bindingPath",col.bindingPath}
+                };
+                if(col.cellTemplate)item["cellTemplate"]=Reference(col.cellTemplate,at+"/cellTemplate");
+                if(col.headerTemplate)item["headerTemplate"]=Reference(col.headerTemplate,at+"/headerTemplate");
+                var icon=col.icon;
+                if(icon.sprite)item["icon"]=Reference(icon.sprite,at+"/icon");
+                else if(icon.texture)item["icon"]=Reference(icon.texture,at+"/icon");
+                else if(icon.vectorImage)item["icon"]=ScriptableReference(icon.vectorImage,at+"/icon");
+                else if(icon.renderTexture)item["icon"]=Reference(icon.renderTexture,at+"/icon");
+                if(!icon.gradient.IsEmpty())warnings.Add("Column header gradient icons");
+                values.Add(item);
+            }
+            foreach(var desc in sorting){
+                var key=String.IsNullOrEmpty(desc.columnName)?new JValue(desc.columnIndex):new JValue(desc.columnName);
+                sort.Add(new JArray(key,(int)desc.direction));
+            }
+            node["columns"]=new JObject{
+                {"values",values},{"sort",sort},{"primaryColumnName",columns.primaryColumnName},
+                {"stretchMode",(int)columns.stretchMode},{"reorderable",columns.reorderable},
+                {"resizable",columns.resizable},{"resizePreview",columns.resizePreview}
+            };
+        }
+        void CaptureList(UIE.BaseListView list,JObject node,string path,HashSet<string> warnings)
         {
             EnableLists();
             var scroll=UIE.UQueryExtensions.Q<UIE.ScrollView>(list);
@@ -159,7 +195,9 @@ namespace PolySpecs.Editor
                 if(spacing.paddingLeft!=0||spacing.paddingRight!=0)
                     options["inset"]=new JArray(spacing.paddingLeft,spacing.paddingRight);
             }
-            if(list.itemTemplate)options["template"]=Reference(list.itemTemplate,path+"/itemTemplate");
+            if(list is UIE.ListView simple&&simple.itemTemplate)options["template"]=Reference(simple.itemTemplate,path+"/itemTemplate");
+            if(list is UIE.MultiColumnListView table)
+                CaptureColumns(table.columns,table.sortColumnDescriptions,table.sortingMode,node,path,warnings);
             if(list.showFoldoutHeader)EnablePanelFields();
             if(list.reorderable||list.horizontalScrollingEnabled)warnings.Add("ListView drag reorder or horizontal scrolling");
             if(list.virtualizationMethod==UIE.CollectionVirtualizationMethod.DynamicHeight)
@@ -782,13 +820,27 @@ namespace PolySpecs.Editor
                         case UIE.UnsignedLongField entry:CaptureField(entry,node,entry.formatString);break;
                         case UIE.FloatField entry:CaptureField(entry,node,entry.formatString);break;
                         case UIE.DoubleField entry:CaptureField(entry,node,entry.formatString);break;
-                        case UIE.ListView viewList:CaptureList(viewList,node,path,warnings);break;
+                        case UIE.BaseListView viewList:CaptureList(viewList,node,path,warnings);break;
                         case UIE.Scroller scroller:
                             data["scrollers"]=true;
                             node["low"]=scroller.lowValue;node["high"]=scroller.highValue;
                             node["value"]=scroller.value;node["directionAxis"]=(int)scroller.direction;
                             break;
-                        case UIE.TreeView _:warnings.Add(element.GetType().Name);break;
+                        case UIE.BaseTreeView tree:
+                            data["trees"]=true;EnableLists();
+                            CaptureScroll(UIE.UQueryExtensions.Q<UIE.ScrollView>(tree),node);
+                            var treeOptions=new JObject{
+                                {"fixedItemHeight",tree.fixedItemHeight},{"selectionType",(int)tree.selectionType},
+                                {"showAlternatingRowBackgrounds",(int)tree.showAlternatingRowBackgrounds},
+                                {"showBorder",tree.showBorder},{"virtualizationMethod",(int)tree.virtualizationMethod},
+                                {"autoExpand",tree.autoExpand}
+                            };
+                            if(tree is UIE.TreeView simple&&simple.itemTemplate)treeOptions["template"]=Reference(simple.itemTemplate,path+"/itemTemplate");
+                            if(tree is UIE.MultiColumnTreeView multi)
+                                CaptureColumns(multi.columns,multi.sortColumnDescriptions,multi.sortingMode,node,path,warnings);
+                            if(tree.reorderable||tree.horizontalScrollingEnabled)warnings.Add("TreeView drag reorder or horizontal scrolling");
+                            node["list"]=treeOptions;
+                            break;
                     }
                     var hasParts=CapturePanelComponents(element,node,path);
                     bool isControl=element.GetType().Assembly!=typeof(UIE.VisualElement).Assembly;

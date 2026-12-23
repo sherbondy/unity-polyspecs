@@ -29,6 +29,10 @@ function polyParticleJobs(M,S){
                 })));
                 break;
             }
+            case 'axisOfRotations':
+                result=triple(...axes.slice(0,3).map(axis=>column(p=>p.axis?.[axis]??0,(p,x)=>{
+                    (p.axis??=v())[axis]=x;
+                })));break;
             case 'sizes':
                 result=triple(...['width','height','depth'].map(name=>column(p=>p[name]??p.width,(p,x)=>{p[name]=x})));
                 break;

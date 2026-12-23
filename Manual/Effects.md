@@ -129,6 +129,31 @@ For trigger volumes, enable the event types you need. In `OnParticleTrigger`, us
 
 The [Flux test](../Validation/Runtime/Clients/FluxTrial.cs) moves part of a group through two volumes using a particle job, checks Inside, Outside, Enter and Exit, then changes the particles again in the callback. The [recording](../Validation/simulator/flux.json) checks simulation values. Inspect the child's material, transparency and sorting separately in the Simulator.
 
+## Aim a gust at one emitter
+
+Add a **Particle System Force Field** beside the target. Choose a range that reaches the particles and set a direction, for example **Direction X** of 2. Use **World** simulation space for an emitter that can move past the field. Add the field to the external forces list once when the round starts.
+
+```csharp
+using UnityEngine;
+
+public static class Gust
+{
+    public static void Set(ParticleSystem dust, ParticleSystemForceField wind)
+    {
+        var forces = dust.externalForces;
+        forces.enabled = true;
+        forces.influenceFilter = ParticleSystemGameObjectFilter.List;
+        forces.RemoveAllInfluences();
+        forces.AddInfluence(wind);
+        forces.multiplierCurve = 1f;
+    }
+}
+```
+
+This example replaces the list for a one-field effect. For several emitters, check each one's filter and `IsAffectedBy(wind)`. A field can be in the list while the particles are outside its range. Compare the velocity of a particle inside and outside the volume to distinguish the two cases.
+
+[Wind Tunnel](../Validation/Runtime/WindTunnelTrial.cs) tests filters, motion, playback, custom simulation space, mesh changes and collisions. The [recording](../Validation/simulator/windtunnel.json) includes 1,875 readings in 21 groups. The lighting checks read module settings. Check the appearance of lit particles separately on the target display.
+
 ## Keep the frame small
 
 - Prefer one triangle submesh and one material. Each emitter accepts up to 16 source meshes. Each source may use up to 65,535 vertices and 131,072 triangles. The renderer splits 16-bit batches and stops at 131,072 vertices or 262,144 triangles per emitter per frame.

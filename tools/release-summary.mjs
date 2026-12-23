@@ -5,6 +5,7 @@ import {resolve} from 'node:path';
 import {libraryPacing} from './library-pace.mjs';
 import {libraryPairs} from './library-pairs.mjs';
 import {playthroughNote} from './playthroughs.mjs';
+import {projectCoverage,navigationGuide,characterGuide} from './project-coverage.mjs';
 import {cameraNote} from './rig-evidence.mjs';
 import {verifyViews} from './view-measures.mjs';
 import {verifyStation} from './station-measures.mjs';
@@ -478,7 +479,12 @@ export function checkSummary(write=false){
     const parity=read('Validation/parity.json');
     const target=targetSummary(editorOf(),read('Validation/edit-mode.json'),read('Validation/play-mode.json'),read('Validation/arcade.json'));
     const inventory=read('Validation/bindings67.json');
-    const expected=releaseSummary(version,parity,read('Validation/unity67-library/results.json'),target+'\n\n'+replayCoverage(inventory,parity)+'\n\n'+engineCoverage(inventory)+'\n\n'+matchNote()+'\n\n'+interactionNote()+'\n\n'+playerNote()+'\n\n'+playthroughNote()+'\n\n'+cameraNote()+'\n\n'+routeNote()+'\n\n'+flightNote());
+    const coverage=projectCoverage();
+    const navPath='Manual/Navigation.md',nav=readFileSync(navPath,'utf8');
+    const navigation=navigationGuide(nav,coverage.table);
+    const rigPath='Manual/Humanoid.md',rig=readFileSync(rigPath,'utf8');
+    const characters=characterGuide(rig);
+    const expected=releaseSummary(version,parity,read('Validation/unity67-library/results.json'),target+'\n\n'+replayCoverage(inventory,parity)+'\n\n'+engineCoverage(inventory)+'\n\n'+coverage.overview+'\n\n'+matchNote()+'\n\n'+interactionNote()+'\n\n'+playerNote()+'\n\n'+playthroughNote()+'\n\n'+cameraNote()+'\n\n'+routeNote()+'\n\n'+flightNote());
     const usagePath='Manual/Usage.md',usage=readFileSync(usagePath,'utf8');
     const survey=areaGuide(inventorySummary(usageSummary(usage,parity),inventory.programs,
         read('Validation/unity67-library/declarations.json').packages),inventory,read('Validation/usage.json'));
@@ -498,6 +504,8 @@ export function checkSummary(write=false){
     const physicsPath='Manual/Physics.md',physics=readFileSync(physicsPath,'utf8');
     const courses=installedMotion(physics,read('Validation/installed-rally.json'),read('Validation/installed-port.json'));
     if(write){
+        if(navigation!==nav)writeFileSync(navPath,navigation);
+        if(characters!==rig)writeFileSync(rigPath,characters);
         if(board!==projects)writeFileSync(projectsPath,board);
         if(courses!==physics)writeFileSync(physicsPath,courses);
         if(current!==manual)writeFileSync(file,current);
@@ -509,6 +517,8 @@ export function checkSummary(write=false){
         assert.equal(usage,survey,hint);
         assert.equal(guide,updated,hint);
         assert.equal(physics,courses,hint);
+        assert.equal(nav,navigation,hint);
+        assert.equal(rig,characters,hint);
         assert.equal(projects,board,hint);
     }
 }

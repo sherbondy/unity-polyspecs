@@ -20,7 +20,10 @@ namespace PolySpecs.Editor
 
         void EditableFilters(JArray nodes)
         {
-            data["mutableMeshes"]=editableMeshes;
+            // A JToken can only have one parent. Reassigning this array
+            // after a font or Terrain export may install a detached copy
+            // before filters have appended their source geometry.
+            data["mutableMeshes"]??=editableMeshes;
             SkinSources(nodes);
             if(!scripts.ReadsFilters)return;
             for(int i=0;i<nodes.Count;i++){

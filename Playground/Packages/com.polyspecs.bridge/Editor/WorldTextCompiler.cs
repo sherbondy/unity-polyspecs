@@ -56,7 +56,7 @@ namespace PolySpecs.Editor
             data["worldText"]=true;
             if(scripts.UsesFontLookup)
                 report.Warn("PS327","Font.CreateDynamicFontFromOSFont","A Lens cannot enumerate desktop fonts. The first matching exported dynamic Font supplies glyphs. Unmatched names use LegacyRuntime. Per-character system fallback is unavailable. Reference a font asset that covers the characters your game displays.");
-            data["mutableMeshes"]=editableMeshes;
+            data["mutableMeshes"]??=editableMeshes;
             data["legacyFont"]=Face(Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
             if(scripts.UsesWorldText||scripts.Creates("TextMesh"))worldFaces.UnionWith(typefaces);
             if(scripts.ChangesLabels||scripts.QueriesGlyphs)

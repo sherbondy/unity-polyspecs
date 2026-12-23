@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.tileedits",
-  "packageSha256": "ef664bf3241688c6c26c506e57aa1b8741e6911dbf6f833357bd07474e5f7005",
-  "scriptSha256": "ff3819cb8219f870962512686b970fa53865a5b9e84228793707a42f6dc7b884",
-  "packageBytes": 1016789,
+  "packageSha256": "25b9d8c3986132ec038801fc19d3e16315ea1fb23ab8a4ba631bd064e0173d7e",
+  "scriptSha256": "c3de3649e950fe6841801b74aa54d0a7dfdd839c47b0f6f5abbbead0096c731b",
+  "packageBytes": 1035514,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -25,7 +25,7 @@
     "Tile edits | 719 checks, 5268 measurements PASS"
   ],
   "usage": {
-    "id": "266a4c44ba085fb5cc9d836186808a144b8553cf9d307422774190cbcd8b7194",
+    "id": "852439c6786932e257203eb6cb7dbe6c0f186e2cd1e6575180bdb5140d50db95",
     "slots": 157,
     "methods": 34,
     "bits": "/z5RwP/4////////////////f7zZ//99",

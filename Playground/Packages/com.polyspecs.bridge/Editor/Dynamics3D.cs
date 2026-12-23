@@ -131,8 +131,66 @@ namespace PolySpecs.Editor
             world["flags"]=flags;
         }
 
+        static JObject ReducedDrive(ArticulationDrive d)=>new JObject{
+            {"lowerLimit",d.lowerLimit},{"upperLimit",d.upperLimit},{"stiffness",d.stiffness},{"damping",d.damping},
+            {"forceLimit",float.IsPositiveInfinity(d.forceLimit)?float.MaxValue:d.forceLimit},
+            {"target",d.target},{"targetVelocity",d.targetVelocity},{"driveType",(int)d.driveType}
+        };
+
+        // ArticulationBody is a Behaviour, but the solver owns the entire
+        // connected hierarchy. Serialize the joint frames in link space.
+        void CaptureLink(JObject node,ArticulationBody b,string path)
+        {
+            if(b.TryGetComponent<Rigidbody>(out _)||b.TryGetComponent<Rigidbody2D>(out _)||
+               b.TryGetComponent<CharacterController>(out _)){
+                report.Error("PS375",path,"Keep one physics body on each link.");
+                return;
+            }
+            var root=b;
+            for(var t=b.transform.parent;t;t=t.parent)
+                if(t.TryGetComponent<ArticulationBody>(out var parent))root=parent;
+            if(root==b&&root.GetComponentsInChildren<ArticulationBody>(true).Length>64)
+                report.Error("PS375",path,"PhysX supports up to 64 links in one articulation, including its root.");
+            data["articulations"]=true;
+            movable3D=true;
+            var link=new JObject{
+                {"enabled",b.enabled},{"jointType",(int)b.jointType},{"matchAnchors",b.matchAnchors},
+                {"anchorPosition",V(b.anchorPosition)},{"anchorRotation",V(b.anchorRotation)},
+                {"parentAnchorPosition",V(b.parentAnchorPosition)},{"parentAnchorRotation",V(b.parentAnchorRotation)},
+                {"linearLockX",(int)b.linearLockX},{"linearLockY",(int)b.linearLockY},{"linearLockZ",(int)b.linearLockZ},
+                {"twistLock",(int)b.twistLock},{"swingYLock",(int)b.swingYLock},{"swingZLock",(int)b.swingZLock},
+                {"xDrive",ReducedDrive(b.xDrive)},{"yDrive",ReducedDrive(b.yDrive)},{"zDrive",ReducedDrive(b.zDrive)},
+                {"immovable",b.immovable},{"mass",b.mass},{"gravity",b.useGravity},{"drag",b.linearDamping},
+                {"angularDrag",b.angularDamping},{"jointFriction",b.jointFriction},{"ccd",(int)b.collisionDetectionMode},
+                {"include",b.includeLayers.value},{"exclude",b.excludeLayers.value},
+                {"customCom",!b.automaticCenterOfMass},{"customInertia",!b.automaticInertiaTensor}
+            };
+            if(!b.automaticCenterOfMass)link["com"]=V(b.centerOfMass);
+            if(!b.automaticInertiaTensor){
+                link["inertia"]=V(b.inertiaTensor);
+                link["inertiaRotation"]=V(b.inertiaTensorRotation);
+            }
+            if(b.isActiveAndEnabled&&!EditorUtility.IsPersistent(b)&&b.solverIterations>0){
+                link["sleepThreshold"]=b.sleepThreshold;
+                link["iterations"]=b.solverIterations;
+                link["velocityIterations"]=b.solverVelocityIterations;
+                link["maxAngularVelocity"]=b.maxAngularVelocity;
+                link["maxLinearVelocity"]=b.maxLinearVelocity;
+                link["maxJointVelocity"]=b.maxJointVelocity;
+                link["depenetration"]=b.maxDepenetrationVelocity;
+            }
+            node["articulation"]=link;
+        }
+
         void SelectSolver3D()
         {
+            bool articulations=data["articulations"]!=null||scripts.Creates("ArticulationBody")||
+                program.Contains("\"ArticulationBody\"");
+            if(articulations||program.Contains("ArticulationDrive")||program.Contains("ArticulationJacobian")||
+               program.Contains("ArticulationReducedSpace"))data["articulationValues"]=true;
+            if(articulations&&program.Contains("GetJointForcesForAcceleration"))
+                report.Warn("PS380","ArticulationBody.GetJointForcesForAcceleration",
+                    "The Lens computes inverse dynamics. Unity 6000.7.1f1 returned the input acceleration in the comparison rigs. Verify any controller that uses this result.");
             bool wheels=data["wheels"]!=null||scripts.Creates("WheelCollider")||program.Contains("\"WheelCollider\"");
             bool spatialScene=scripts.UsesSpatialScene||program.Contains("\"PhysicsScene\"")||program.Contains("\"PhysicsSceneExtensions\"");
             // A project can move static colliders and read them before
@@ -146,17 +204,19 @@ namespace PolySpecs.Editor
                  program.Contains("\"SpringJoint\"")||program.Contains("\"ConfigurableJoint\"")||program.Contains("\"CharacterJoint\""));
             if(!options.native||options.physics3D==PhysicsBackend3D.Compact)
             {
+                if(articulations)report.Error("PS375","ArticulationBody","Enable native libraries and select Adaptive or PhysX under 3D physics.");
                 if(wheels)report.Error("PS371","WheelCollider","Enable native libraries and select Adaptive or PhysX under 3D physics.");
                 if(spatialScene)report.Error("PS349","Physics","PhysicsScene requires native libraries and Adaptive or PhysX under 3D physics.");
                 if(joints)report.Error("PS316","Build","3D joints require native libraries and Adaptive or PhysX under 3D physics.");
                 return;
             }
+            if(articulations)data["articulations"]=true;
             if(wheels)data["wheels"]=true;
             if(joints)data["joints3D"]=true;
-            if(options.physics3D!=PhysicsBackend3D.PhysX&&!wheels&&!joints&&!movable3D&&!precise)return;
+            if(options.physics3D!=PhysicsBackend3D.PhysX&&!articulations&&!wheels&&!joints&&!movable3D&&!precise)return;
             report.physX=true;
             data["world3D"]=new JObject{
-                {"required",spatialScene||joints||wheels||options.physics3D==PhysicsBackend3D.PhysX},
+                {"required",articulations||spatialScene||joints||wheels||options.physics3D==PhysicsBackend3D.PhysX},
                 {"autoSyncTransforms",LegacySceneSettings.AutoSync3D},{"simulationMode",(int)Physics.simulationMode},{"contactOffset",Physics.defaultContactOffset},
                 {"sleepThreshold",Physics.sleepThreshold},{"iterations",Physics.defaultSolverIterations},
                 {"velocityIterations",Physics.defaultSolverVelocityIterations},{"bounceThreshold",Physics.bounceThreshold},

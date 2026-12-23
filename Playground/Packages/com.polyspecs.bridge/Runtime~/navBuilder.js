@@ -101,6 +101,47 @@ function polyNavBuilder(M,S,api){
             }
         }
     }
+    // The visual grid is capped independently of the collision heightfield.
+    // Transform the bake window back to terrain space before visiting rows.
+    // This keeps sliding windows local even on a 4097 by 4097 heightmap.
+    function terrain(t,local,box,quad){
+        const cells=t.n-1,dx=t.size.x/cells,dz=t.size.z/cells;
+        if(!(dx>0&&dz>0))return;
+        let x0=0,x1=cells,z0=0,z1=cells;
+        if(box){
+            const o=local(v()),x=sub(local(v(dx,0,0)),o),y=sub(local(v(0,1,0)),o),z=sub(local(v(0,0,dz)),o);
+            const right=M.cross(y,z),ahead=M.cross(x,y),det=M.dot(x,right);
+            if(!Number.isFinite(det)||det===0)return;
+            function range(axis){
+                const mid=M.dot(sub(box.center,o),axis)/det,b=box.extents;
+                const radius=(Math.abs(axis.x)*b.x+Math.abs(axis.y)*b.y+Math.abs(axis.z)*b.z)/Math.abs(det);
+                // Include cells touching the boundary, even on grid lines.
+                return [Math.max(0,Math.floor(mid-radius)-1),Math.min(cells,Math.ceil(mid+radius)+1)];
+            }
+            [x0,x1]=range(right);[z0,z1]=range(ahead);
+            if(x0>=x1||z0>=z1)return;
+        }
+        // Reserve at most 32,768 quads per source. Only widen the sampling
+        // grid for large windows. Never fill a gap over a terrain hole.
+        let stride=1;
+        while((Math.ceil(x1/stride)-Math.floor(x0/stride))*(Math.ceil(z1/stride)-Math.floor(z0/stride))>32768)stride*=2;
+        x0-=x0%stride;z0-=z0%stride;
+        x1=Math.ceil(x1/stride)*stride;z1=Math.ceil(z1/stride)*stride;
+        function removed(x,z){
+            for(let j=z;j<z+stride;j++)for(let i=x;i<x+stride;i++)
+                if(S.terrain.hole(t,i,j))return true;
+            return false;
+        }
+        let before=[],after=[];
+        for(let j=z0;j<=z1;j+=stride){
+            let k=0;
+            for(let i=x0;i<=x1;i+=stride,k++){
+                after[k]=local(v(i*dx,S.terrain.height(t,i,j),j*dz));
+                if(j!==z0&&k&&!removed(i-stride,j-stride))quad(before[k-1],after[k-1],after[k],before[k]);
+            }
+            const swap=before;before=after;after=swap;
+        }
+    }
     function packet(settings,sources,box,position,rotation){
         const unrotate=inv(rotation);
         const min=v(Infinity,Infinity,Infinity),max=v(-Infinity,-Infinity,-Infinity);
@@ -130,7 +171,11 @@ function polyNavBuilder(M,S,api){
                 const raw=src.sourceObject;
                 if(!raw||raw.$dead)continue;
                 if(src.shape===1&&raw.$type!=='TerrainData')fail('expected TerrainData');
-                const mesh=src.shape===1?S.terrain.surface(raw):raw;
+                if(src.shape===1){
+                    terrain(raw,local,limited?box:null,quad);
+                    continue;
+                }
+                const mesh=raw;
                 if(mesh.$type!=='Mesh')fail('expected a Mesh source');
                 const points=mesh.vertices.map(local),indices=S.meshes.call('Mesh','get_triangles',mesh,[]);
                 for(let i=0;i<indices.length;i+=3)triangle(points[indices[i]],points[indices[i+1]],points[indices[i+2]]);
@@ -165,7 +210,7 @@ function polyNavBuilder(M,S,api){
         if(max.x<=min.x||max.z<=min.z||max.y<min.y)return null;
         if(max.y-min.y<cs)max.y=min.y+cs;
         const payload=new Float32Array(16+tris.length+volumes.length);
-        payload.set([1,cs,settings.agentRadius,settings.agentHeight,settings.agentSlope,settings.agentClimb,
+        payload.set([settings.buildHeightMesh?4:3,cs,settings.agentRadius,settings.agentHeight,settings.agentSlope,settings.agentClimb,
             settings.minRegionArea,tile,min.x,min.y,min.z,max.x,max.y,max.z,tris.length/10,volumes.length/11]);
         payload.set(tris,16);payload.set(volumes,16+tris.length);
         return payload;
@@ -183,16 +228,19 @@ function polyNavBuilder(M,S,api){
                 'invalid area','voxelization failed','invalid polygon','triangle limit'];
             fail(errors[-count]||'build failed');
         }
-        if(!Number.isInteger(count)||count<3||count>1703939)fail('invalid output size');
+        if(!Number.isInteger(count)||count<3||count>3014659)fail('invalid output size');
         if(count>output.length){
             output=new Float32Array(count);
             if(build(input.buffer,output.buffer)!==count)fail('inconsistent output size');
         }
         const points=output[1],triangles=output[2];
-        if(output[0]!==1||!Number.isInteger(points)||!Number.isInteger(triangles)||points<0||triangles<0||
-           count!==3+points*3+triangles*4)fail('unexpected mesh format');
+        if(output[0]!==input[0]||!Number.isInteger(points)||!Number.isInteger(triangles)||points<0||triangles<0||
+           points>393216||triangles>131072)fail('unexpected mesh format');
+        const end=3+points*3+triangles*4;
+        if(end>count||(count-end)%10||count-end>1310720)fail('unexpected detail format');
+        if(end<count)raw.detail=output.slice(end,count);
         raw.vertices=Array.from(output.subarray(3,3+points*3));
-        for(let k=3+points*3;k<count;k+=4){
+        for(let k=3+points*3;k<end;k+=4){
             raw.indices.push(output[k],output[k+1],output[k+2]);raw.areas.push(output[k+3]);
         }
         return raw;
@@ -242,8 +290,8 @@ function polyNavBuilder(M,S,api){
             const padding=Math.max(0,settings.agentRadius);
             box=boxOf({transform:trs(w.p,w.q),sourceObject:{bounds:bounds(s.center,add(s.size,v(padding,0,padding)))}});
         }
-        for(const n of S.nodes)if(n.navModifier&&n.navModifier.$enabled&&S.active(n)){
-            const m=n.navModifier;
+        for(const n of S.nodes)if(n.navParts&&S.active(n))for(const m of n.navParts){
+            if(m.role!=='modifier'||!m.$enabled)continue;
             if(m.agents&&m.agents[0]!==-1&&!m.agents.includes(s.agentTypeID))continue;
             if(!(s.layerMask&(1<<n.layer))||root&&!ancestor(n,root.$node))continue;
             if(m.volume){

@@ -14,7 +14,14 @@ ORDER = ("bridge", "xr", "samples")
 EXCLUDE = {".DS_Store", ".gitignore", ".npmignore"}
 FORBIDDEN = {".mcp.json",".codex",".cursor",".claude",".clad","node_modules","Library","Cache","Builds","Temp","Local"}
 REQUIRED = {
-    "bridge":["Editor/ClipOrigins.cs","Editor/ContentPages.cs","Tools~/content.mjs","Tools~/frame-times.mjs","Editor/MeshResiduals.cs",
+    "bridge":["Runtime~/articulationValues.js","Runtime~/articulations.js","Runtime~/panelQuery.js",
+              "Runtime~/treeViews.js","Runtime~/panelColumns.js","Runtime~/particleFields.js",
+              "Runtime~/controllerChannels.js","Runtime~/navQueries.js","Runtime~/animationJobs.js",
+              "Runtime~/deviceLanguage.js","Native~/chain.inl","Native~/chain-actions.inl",
+              "Native~/drive-sample.inl","Editor/FrameworkRecords.cs","Editor/GenericMethods.cs",
+              "Editor/LensLambda.cs","Editor/LensLambdaValues.cs","Editor/LensSite.cs",
+              "Editor/NavQueryCapture.cs","Editor/ReflectedSignatures.cs","Editor/XmlSerializers.cs",
+              "Editor/ClipOrigins.cs","Editor/ContentPages.cs","Tools~/content.mjs","Tools~/frame-times.mjs","Editor/MeshResiduals.cs",
               "Editor/PassKernels.cs","Editor/LegacyInput.cs","Runtime~/legacyInput.js","Editor/GenericMotion.cs","Editor/SceneLoadCompiler.cs","Editor/SurfaceArchive.cs","Runtime~/contentPages.js",
               "Runtime~/meshResiduals.js","Runtime~/surfaceArchive.js",
               "Editor/JobKernels.cs","Editor/ReflectionCompiler.cs","Runtime~/calendars.js",

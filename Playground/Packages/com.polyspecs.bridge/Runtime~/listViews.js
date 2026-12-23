@@ -4,9 +4,9 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
     const api='UIElements.',{clamp,v2}=M;
     const watched=new Set();
     const fail=msg=>{throw S.exception('ListView: '+msg)};
-    const kinds=new Set(['ListView','BaseListView','BaseVerticalCollectionView','CollectionViewController','ListViewController','BaseListViewController']);
+    const kinds=new Set(['TreeView','BaseTreeView','TreeViewController','BaseTreeViewController','ListView','BaseListView','BaseVerticalCollectionView','CollectionViewController','ListViewController','BaseListViewController']);
     const count=e=>e.list.itemsSource?.length||0;
-    const itemValue=(e,i)=>e.list.itemsSource?.[i]??null;
+    const itemValue=(e,i)=>e.list.itemsSource?.[e.list.multi?columns.actual(e.list,i):i]??null;
     function source(e,i){
         const a=e.list.itemsSource,value=itemValue(e,i);
         return a&&S.boxes&&i>=0&&i<a.length?S.boxes.load(a,value):value;
@@ -15,6 +15,8 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
     const send=(fn,...args)=>fn==null?undefined:S.broadcast(fn,args);
     const tag=(item,key,value)=>{if(value)item.classes.add(key);else item.classes.delete(key)};
     const controls=polyListControls(M,S,{element,insert,remove,dirty,send,tag,selection,scroll,invalidate,setSource,count});
+    const trees=S.doc.trees?polyTreeViews(M,S,{element,insert,template,send,selection,invalidate,scroll}):null;
+    const columns=S.doc.columns?polyPanelColumns(M,S,{element,template,insert,remove,send,invalidate,dirty,controls,trees}):null;
     function frame(e,w,h,alpha,order){
         const l=e.list;
         if(!l.showBorder&&!l.edges)return;
@@ -43,22 +45,26 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
             itemTemplate:null,...data,indices:[],visible:new Map(),sizes:new Map(),offsets:null,
             height:0,bodyHeight:0,first:0,last:0,refresh:true,sourceCount:0,
             controller:{$type:api+'ListViewController',view:e}};
+        if(trees&&e.kind.endsWith('TreeView'))trees.setup(e);
+        if(columns&&e.kind.startsWith('MultiColumn'))columns.setup(e,raw);
         if(data.template)e.list.itemTemplate=data.template.$asset===true?data.template:S.decode(data.template);
         e.focusable=raw.focusable??true;
     }
     function construct(e,args){
         const [source,height,make,bind]=args,l=e.list;
+        if(l.multi){columns.adopt(e,source);return}
         if(height>0)l.fixedItemHeight=height;
         l.makeItem=make;l.bindItem=bind;
         if(source)setSource(e,source);
     }
-    function selection(e,values,notify,force=false){
+    function selection(e,values,notify,force=false,preserveIds=false){
         if(e.list.itemsSource==null)return;
         const l=e.list,indices=[],seen=new Set();
         for(const i of values){
             if(!Number.isInteger(i)||seen.has(i))continue;
             seen.add(i);indices.push(i);
         }
+        if(l.tree&&!preserveIds)l.tree.selected=indices.map(i=>l.tree.order[i]?.id??-1);
         if(!force&&l.indices.length===indices.length&&indices.every((x,i)=>x===l.indices[i]))return;
         l.indices=indices;
         for(const [i,item] of l.visible)mark(l,item,i);
@@ -93,7 +99,7 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
         dirty(e);
         // Queries from the same callback already see the new empty
         // element or its removal before the next layout pass.
-        if(!l.updating)controls.populate(e);
+        if(!l.updating){if(l.multi)columns.prepare(e);controls.populate(e)}
         if(e.panel&&l.height&&!l.updating)update(e,l.height);
     }
     function setSource(e,source){
@@ -101,6 +107,7 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
         const l=e.list;
         if(l.itemsSource===source)return;
         l.itemsSource=source??null;
+        if(l.multi)columns.sort(e);
         l.lastIndex=-1;
         if(source==null){l.savedIndices=l.indices;l.indices=[]}
         else if(l.savedIndices?.length){
@@ -114,10 +121,11 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
     }
     function create(e){
         const l=e.list;
-        const item=l.makeItem?send(l.makeItem):l.itemTemplate?template(l.itemTemplate):element({type:api+'Label'});
+        let item=l.multi?columns.create(e):l.makeItem?send(l.makeItem):l.itemTemplate?template(l.itemTemplate):element({type:api+'Label'});
         if(!item?.children||item.parent||item===e)fail('makeItem must return a separate, detached VisualElement');
+        if(l.tree)item=trees.create(e,item);
         item.classes.add('unity-collection-view__item');
-        item.classes.add('unity-list-view__item');
+        if(!l.tree)item.classes.add('unity-list-view__item');
         item.row={view:e,index:-1,selected:false};
         insert(e,item,e.children.length);
         return item;
@@ -132,7 +140,9 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
             item.dataSourcePath=S.panelData?.path('['+index+']');
             item.row.auto=true;
         }
-        if(l.bindItem)send(l.bindItem,item,index);
+        if(l.tree)trees.bind(e,item,index);
+        else if(l.multi)columns.bind(e,item,index);
+        else if(l.bindItem)send(l.bindItem,item,index);
         else if(!l.itemTemplate&&!l.makeItem)item.text=String(itemValue(e,index)??'');
         mark(l,item,index);
         item.row.unbind=l.unbindItem;
@@ -167,14 +177,16 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
     }
     function unbind(item){
         const r=item.row;
-        if(r.index>=0)send(r.unbind,item,r.index);
+        if(r.index>=0&&r.view.list.multi)columns.unbind(item.branch?.item||item);
+        else if(r.index>=0)send(r.unbind,item.branch?.item||item,r.index);
         if(r.auto){item.dataSource=null;item.dataSourcePath=undefined;r.auto=false}
         r.index=-1;
     }
     function destroy(e,item){
         remove(item);
         item.row=null;
-        send(e.list.destroyItem,item);
+        if(e.list.multi)columns.destroy(item.branch?.item||item);
+        else send(e.list.destroyItem,item.branch?.item||item);
     }
     function clear(e){
         const l=e.list;
@@ -297,13 +309,29 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
             }
         }
     }
-    function call(x,name,args){
+    function call(x,name,args,generic,kind){
         const e=x.view||x,l=e.list,[a,b]=args,k=name.slice(4);
         if(name.startsWith('add_')||name.startsWith('remove_')){
             const key=name.slice(name.indexOf('_')+1);
             const target=x.view?x:l;
             target[key]=S.combine(target[key],a,name.startsWith('remove_'));
             return;
+        }
+        if(l.multi&&columns.multi.has(kind)&&(name.startsWith('get_')||name.startsWith('set_')||name==='Dispose'))
+            return columns.view(e,name,args);
+        if(l.tree&&(trees.special.has(name)||
+            ((kind==='BaseTreeView'||kind==='BaseTreeViewController')&&
+                !name.startsWith('get_')&&!name.startsWith('set_'))))return trees.get(e,name,args,generic);
+        if(l.multi){
+            switch(name){
+                case 'RefreshItems':case 'Refresh':case 'Rebuild':columns.sort(e);break;
+                case 'GetIdForIndex':return columns.actual(l,a);
+                case 'GetIndexForId':return columns.visibleIndex(l,a);
+                case 'get_selectedIds':return l.indices.map(i=>columns.actual(l,i));
+                case 'GetItemForId':return source(e,columns.visibleIndex(l,a));
+                case 'GetRootElementForId':return row(e,columns.visibleIndex(l,a));
+                case 'ScrollToId':case 'ScrollToItemById':return scroll(e,columns.visibleIndex(l,a));
+            }
         }
         if(name.startsWith('set_')&&controls.properties.has(k))return controls.property(e,k,a);
         switch(name){
@@ -366,5 +394,5 @@ function polyListViews(M,S,element,template,insert,remove,dirty,enabled,unit){
         }
         fail(name);
     }
-    return {setup,frame,construct,attach,detach,update,measureRows,controls,tick,activate,handles:k=>kinds.has(k),call};
+    return {trees,columns,setup,frame,construct,attach,detach,update,measureRows,controls,tick,activate,handles:k=>kinds.has(k)||columns?.multi.has(k),call};
 }

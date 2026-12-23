@@ -10,9 +10,37 @@ function polyRectArrays(M,S){
     };
     const lower=(arr,k=0)=>layout.get(arr)?.bases?.[k]??0;
     const allocated=new Map();
+    // Type.MakeArrayType is independent of allocating an instance.
+    // The rank-one overload denotes T[*]. The parameterless one is T[].
+    function makeType(type,rank,vector){
+        required(type);
+        if(rank<1||!Number.isInteger(rank))fail('Invalid array rank','IndexOutOfRange');
+        if(rank>32)fail('Array rank exceeds 32','TypeLoad');
+        const item=type.endsWith('&')?type.slice(0,-1):type;
+        const suffix='['+(rank===1&&!vector?'*':','.repeat(rank-1))+']';
+        const key=item+suffix;
+        const facts=S.doc.types.$typeFacts;
+        if(!allocated.has(key)&&!facts?.[key]){
+            const f=facts?.[item]||allocated.get(item);
+            if(!f)fail('Element type was not retained','TypeLoad');
+            const full=f.full===null?null:(f.full??item)+suffix;
+            const where=f.qualified?.lastIndexOf(', '+f.assembly+',')??-1;
+            const base=facts?.['System.Array'];
+            const t={element:item,rank,IsArray:true,HasElementType:true,IsSZArray:vector,
+                IsVariableBoundArray:!vector,IsPublic:true,IsSerializable:true,IsClass:true,
+                IsSealed:true,IsAutoLayout:true,IsAnsiClass:true,IsVisible:!!f.IsVisible,
+                ContainsGenericParameters:!!f.ContainsGenericParameters,code:1,attributes:0x2101,
+                base:'System.Array',name:(f.name??item.split(/[.+]/).pop())+suffix,full,
+                qualified:where<0?null:full+f.qualified.slice(where),ns:f.ns,assembly:f.assembly,
+                interfaces:base?.interfaces,assign:['System.Array','System.Object',...(base?.assign||[])],
+                shape:f.storage?.[0]??[item,0],storage:[[key,0],false,0]};
+            allocated.set(key,t);
+        }
+        return key;
+    }
     function dynamic(type,args){
         required(type);
-        const record=S.doc.types?.$typeFacts?.[type];
+        const record=S.doc.types?.$typeFacts?.[type]||allocated.get(type);
         if(!record?.storage)fail('Type cannot be used as an array element: '+type,'NotSupported');
         required(args[0]);
         const lengths=Array.isArray(args[0])?args[0]:args;
@@ -28,8 +56,7 @@ function polyRectArrays(M,S){
         const [shape,primitive,kind]=record.storage;
         const zero=shape[1]!==1?null:primitive?0:S.zero(shape[0]);
         const data=S.array(count,zero,kind),rank=lengths.length;
-        const key=type+'['+(rank===1&&bases[0]?'*':','.repeat(rank-1))+']';
-        allocated.set(key,{shape,element:type,rank,IsArray:true,HasElementType:true,base:'System.Array',full:(record.full||type)+key.slice(type.length)});
+        const key=makeType(type,rank,rank===1&&!bases[0]);
         layout.set(data,{zero,kind,shape:lengths.slice(),bases:bases.slice()});
         return S.boxes.tag(data,key);
     }
@@ -166,5 +193,5 @@ function polyRectArrays(M,S){
         else if(original)S.boxes?.inherit(original,target);
         S.write(reference,target);
     }
-    return {call,access,note,inherit,decode,resize,lower,rank:a=>dims(a).length,info:k=>allocated.get(k)};
+    return {call,access,note,inherit,decode,resize,lower,makeType,rank:a=>dims(a).length,info:k=>allocated.get(k)};
 }

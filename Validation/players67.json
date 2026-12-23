@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "groups": [
+    {"lab":"Courier","reader":"Client","module":"courier","format":"inline","clients":{"httpclient":"Courier"}},
+    {"lab":"Courier","reader":"Lattice","module":"lattice","format":"binary","clients":{"lattice":"Lattice"}},
+    {"lab":"Courier","reader":"Compass","module":"compass","format":"binary","clients":{"compass":"Compass"}},
+    {"lab":"Flock","reader":"Flock","module":"flock","format":"binary","clients":{"flock":"Flock"}},
+    {"lab":"Scribe","reader":"Scribe","module":"scribe","format":"inline","marker":"Scribe","clients":{"ledger":"Ledger","quill":"Quill","census":"Census","archive":"Archive"}},
+    {"lab":"Sentry","reader":"Sentry","module":"sentry","format":"binary","marker":"Sentry","clients":{"sentry":"Sentry"}},
+    {"lab":"Cutscene","reader":"Cutscene","module":"cutscene","format":"binary","marker":"Cutscene","clients":{"cutscene":"Cutscene"}},
+    {"lab":"WindTunnel","reader":"Wind","module":"wind","format":"inline","marker":"Wind tunnel","clients":{"windtunnel":"WindTunnel"}},
+    {"lab":"Gauge","reader":"Gauge","module":"gauge","format":"inline","marker":"Gauge","clients":{"gauge":"Gauge"}},
+    {"lab":"Strands","reader":"Strands","module":"strands","format":"binary","marker":"Strands","clients":{"springchain":"springchain","effector":"effector","neckaim":"neckaim","pairmix":"pairmix","armreach":"armreach","maskmix":"maskmix"}},
+    {"lab":"Routes","reader":"Routes","module":"routes","format":"binary","marker":"Routes","clients":{"gatewidth":"gatewidth","deckdrop":"deckdrop","bankturn":"bankturn","endlesspath":"endlesspath","islandpath":"islandpath","sculptpath":"sculptpath","tilemaze":"tilemaze","stairpath":"stairpath","cornerpace":"cornerpace"}},
+    {"lab":"Menus","reader":"Menus","module":"menu","format":"inline","marker":"Menus","clients":{"menus":"Menus"}},
+    {"lab":"Hoist","reader":"Hoist","module":"hoist","format":"inline","marker":"Hoist","clients":{"hoist":"Hoist"}},
+    {"lab":"CompatLab","reader":"Avatar","module":"avatar-traces","format":"inline","marker":"Package AvatarTrial","clients":{"pkgavatardummy":"Integration","pkgavatarpilot":"Integration","pkgavatarteddy":"Integration"}},
+    {"lab":"CompatLab","reader":"Muscles","module":"muscle-traces","format":"inline","marker":"Package MuscleTrial","clients":{"pkgmuscledummy":"Integration","pkgmusclepilot":"Integration","pkgmuscleteddy":"Integration"}},
+    {"lab":"CompatLab","reader":"Slope","module":"slope-traces","format":"inline","marker":"Package SlopeTrial","clients":{"pkgslopedummy":"Integration","pkgslopepilot":"Integration","pkgslopeteddy":"Integration"}},
+    {"lab":"Cadence","reader":"Cadence","module":"cadence","format":"inline","marker":"Cadence","clients":{"cadence":"Cadence"}},
+    {"lab":"Cadence","reader":"Chorus","module":"chorus","format":"inline","marker":"Chorus","clients":{"chorus":"Chorus"}}
+  ]
+}

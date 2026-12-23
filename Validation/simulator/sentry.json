@@ -1,0 +1,143 @@
+{
+  "label": "sentry",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sentry",
+  "packageSha256": "7ca52a028a558aafc2322de60d554bb7b62e7502a3a9d71a3b5e188191c87ee8",
+  "scriptSha256": "71574d5475307efae39d5a3836704f17d76fb4e89fe5229b9b2b8559d4bbf4a0",
+  "packageBytes": 2952910,
+  "signatureVerified": true,
+  "meshCount": 19,
+  "triangles": 1819,
+  "textures": 5,
+  "nativeBytes": 2408272,
+  "objects": 145,
+  "scripts": 49,
+  "methods": 145,
+  "diagnostics": [
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS105",
+    "PS142",
+    "PS106",
+    "PS105",
+    "PS105",
+    "PS142",
+    "PS106",
+    "PS105",
+    "PS105",
+    "PS142",
+    "PS105",
+    "PS142",
+    "PS105",
+    "PS142",
+    "PS105",
+    "PS324",
+    "PS344",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "SentryTrial ready | 145 objects | 3 meshes | 145 methods | NDK | PhysX 4.1.2 | 11 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 156 objects",
+    "Sentry | 360 controller samples"
+  ],
+  "usage": {
+    "id": "3d23e42de06079f27e152df39c2481ff639852e00e416abc939795404c112da5",
+    "slots": 243,
+    "methods": 145,
+    "bits": "9//3/f/j////////U+8H+Yr7///7/f8B+R/g+fn/d/3+f/3zV+2P//+/HtD/8D7gDw==",
+    "siteDeclarations": 243,
+    "reached": 196,
+    "emittedMethods": 145,
+    "entered": 107,
+    "enteredPublicDeclarations": 39
+  },
+  "comparison": {
+    "revision": "46df271368d79a64e064713efb2cbabbe97697f4",
+    "sources": "433bfa615567942bf4a97c87c7cac94ca27d92717de8aadd3c4ab4a86895dfd6",
+    "frames": 360,
+    "moves": 1,
+    "shots": 8,
+    "axis": 9.610960187630701e-8,
+    "position": 1.7881393432617188e-7,
+    "muzzle": 1.6858739404357614e-7,
+    "diff": {},
+    "player": {
+      "moves": 1,
+      "down": 2,
+      "up": 2,
+      "shots": 8,
+      "transitions": [
+        [
+          1,
+          1
+        ],
+        [
+          99,
+          2
+        ]
+      ],
+      "travel": 1.9999998807907104,
+      "firstEnemy": 99,
+      "firstWave": 99,
+      "enemies": 12,
+      "health": 10,
+      "onMesh": 360,
+      "shotFrames": [
+        146,
+        162,
+        178,
+        194,
+        244,
+        260,
+        276,
+        292
+      ]
+    },
+    "simulator": {
+      "moves": 1,
+      "down": 2,
+      "up": 2,
+      "shots": 8,
+      "transitions": [
+        [
+          1,
+          1
+        ],
+        [
+          99,
+          2
+        ]
+      ],
+      "travel": 2,
+      "firstEnemy": 99,
+      "firstWave": 99,
+      "enemies": 12,
+      "health": 10,
+      "onMesh": 360,
+      "shotFrames": [
+        146,
+        162,
+        178,
+        194,
+        244,
+        260,
+        276,
+        292
+      ]
+    },
+    "fps": 44.104280651219305,
+    "p95": 32.404,
+    "late": 14,
+    "captureSha256": "4390f83d799df968884b4522e8e81c071751e60a39aa76ec303ada971512e292"
+  }
+}

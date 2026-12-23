@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using UnityEngine.Playables;
+using UnityEngine.Animations;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -22,6 +25,124 @@ namespace PolySpecs.Editor
             char axis=key[key.Length-1];
             return prefix is "RootT" or "MotionT"?axis is 'x' or 'y' or 'z':
                 (prefix is "RootQ" or "MotionQ")&&axis is 'x' or 'y' or 'z' or 'w';
+        }
+
+        // Imported Generic clips can expose raw FBX transform curves in
+        // the editor while Mecanim evaluates a different pose on the
+        // motion bone. Keep the authored curves for legacy and in-place
+        // playback. Sample only the difference caused by the bound Avatar.
+        readonly Dictionary<int,Animator> genericRigs=new Dictionary<int,Animator>();
+        void BakeGenericAvatars()
+        {
+            if(genericRigs.Count==0||genericRoots.Count==0)return;
+            var catalog=new JObject();
+            foreach(var (index,source) in genericRigs){
+                foreach(var (clip,root) in genericRoots){
+                    var paths=AnimationUtility.GetCurveBindings(clip)
+                        .Where(t=>t.type==typeof(Transform)&&!string.IsNullOrEmpty(t.path))
+                        .Select(t=>t.path).Distinct().Where(path=>source.transform.Find(path)).ToArray();
+                    if(paths.Length==0)continue;
+                    string key=root["id"].Value<int>().ToString();
+                    try{
+                        var basis=SampleGenericAvatar(source,clip,paths);
+                        if(basis!=null){
+                            if(catalog[key]==null)catalog[key]=new JObject();
+                            catalog[key][index.ToString()]=basis;
+                        }
+                    }catch(Exception e){
+                        report.Error("PS134",source.name,"Cannot evaluate Generic Avatar "+clip.name+": "+e.Message);
+                    }
+                }
+            }
+            if(catalog.Count>0)data["motionBases"]=catalog;
+        }
+
+        static JObject SampleGenericAvatar(Animator actor,AnimationClip clip,string[] paths)
+        {
+            var preview=EditorSceneManager.NewPreviewScene();
+            PlayableGraph graph=default;
+            try{
+                graph=PlayableGraph.Create("Generic motion");
+                graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+                // Rebuild transforms only. Running the original object's
+                // callbacks, constraints or editor scripts would make a
+                // clip dependent on whatever scene happened to be open.
+                Transform Copy(Transform src,Transform parent)
+                {
+                    var go=new GameObject(src.name){hideFlags=HideFlags.HideAndDontSave};
+                    SceneManager.MoveGameObjectToScene(go,preview);
+                    var t=go.transform;
+                    if(parent){
+                        t.SetParent(parent,false);
+                        t.SetLocalPositionAndRotation(src.localPosition,src.localRotation);
+                        t.localScale=src.localScale;
+                    }
+                    foreach(Transform child in src)Copy(child,t);
+                    return t;
+                }
+                Transform Create(Avatar avatar)
+                {
+                    var root=Copy(actor.transform,null);
+                    var rig=root.gameObject.AddComponent<Animator>();
+                    rig.fireEvents=false;
+                    rig.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+                    rig.avatar=avatar;
+                    rig.applyRootMotion=true;
+                    var input=AnimationClipPlayable.Create(graph,clip);
+                    var output=AnimationPlayableOutput.Create(graph,"Sample",rig);
+                    output.SetSourcePlayable(input);
+                    return root;
+                }
+                var bound=Create(actor.avatar);
+                var raw=Create(null);
+                var count=Mathf.Clamp(Mathf.CeilToInt(clip.length*Mathf.Clamp(clip.frameRate,60,120)),1,14400);
+                var times=new float[count+1];
+                var motion=new PoseTrack(times);
+                var samples=paths.Select(path=>(live:bound.Find(path),plain:raw.Find(path),track:new PoseTrack(times))).ToArray();
+                var positions=new bool[samples.Length];
+                var rotations=new bool[samples.Length];
+                bool different=false;
+                bool Turns(Quaternion a,Quaternion b)
+                {
+                    var sign=Quaternion.Dot(a,b)<0?-1:1;
+                    var dx=a.x-b.x*sign;var dy=a.y-b.y*sign;
+                    var dz=a.z-b.z*sign;var dw=a.w-b.w*sign;
+                    return dx*dx+dy*dy+dz*dz+dw*dw>1e-10f;
+                }
+                bool Differs(Transform a,Transform b)=>(a.localPosition-b.localPosition).sqrMagnitude>1e-10f||
+                    Turns(a.localRotation,b.localRotation);
+                graph.Play();
+                float elapsed=0;
+                for(int i=0;i<=count;i++){
+                    times[i]=(float)i/count;
+                    float time=times[i]*clip.length;
+                    graph.Evaluate(time-elapsed);
+                    elapsed=time;
+                    motion.Add(bound.localPosition,bound.localRotation);
+                    different|=Differs(bound,raw);
+                    for(int j=0;j<samples.Length;j++){
+                        var (live,plain,track)=samples[j];
+                        var p=live.localPosition;
+                        var q=live.localRotation;
+                        positions[j]|=(p-plain.localPosition).sqrMagnitude>1e-10f;
+                        rotations[j]|=Turns(q,plain.localRotation);
+                        track.Add(p,q);
+                    }
+                }
+                var channels=new JArray();
+                for(int j=0;j<samples.Length;j++){
+                    if(!positions[j]&&!rotations[j])continue;
+                    var entry=new JObject{{"path",paths[j]}};
+                    if(positions[j])entry["p"]=samples[j].track.Position();
+                    if(rotations[j])entry["q"]=samples[j].track.Rotation();
+                    channels.Add(entry);
+                }
+                if(!different&&channels.Count==0)return null;
+                return new JObject{{"channels",channels},{"p",motion.Position()},{"q",motion.Rotation()}};
+            }finally{
+                if(graph.IsValid())graph.Destroy();
+                if(preview.IsValid())EditorSceneManager.ClosePreviewScene(preview);
+            }
         }
 
         JObject GenericMotion(AnimationClip clip)
@@ -70,7 +191,7 @@ namespace PolySpecs.Editor
                     poses.Add(root.transform.position,root.transform.rotation);
                     elapsed=time;
                 }
-                var result=new JObject{{"p",poses.Position()},{"q",poses.Rotation()},{"gravity",player.gravityWeight}};
+                var result=new JObject{{"id",genericRoots.Count},{"p",poses.Position()},{"q",poses.Rotation()},{"gravity",player.gravityWeight}};
                 data["genericMotion"]=true;
                 genericRoots.Add(clip,result);
                 return result;

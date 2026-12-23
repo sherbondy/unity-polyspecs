@@ -65,6 +65,7 @@ namespace PolySpecs.Editor
                         ((read??write).IsStatic?8:4)},
                     {"propertyType",Descriptor(t)},{"index",new JArray(index.Select(a=>Descriptor(a.ParameterType)))}
                 };
+                if(queryParameters)info["parameters"]=Parameters(index);
                 memberRoots.Add(t);
                 foreach(var a in index)memberRoots.Add(a.ParameterType);
                 foreach(var pair in new[]{("get",read),("set",write)}){
@@ -84,38 +85,53 @@ namespace PolySpecs.Editor
         {
             var owner=method.DeclaringType;
             var name=method.Name;
+            bool signature=SignatureRequest(owner,name);
+            if(owner==typeof(MethodBase)&&name is "GetMethodFromHandle" or "get_MethodHandle"){
+                dynamicTypeLookup=UsesValueContracts=queryParameters=true;
+                typeRequests.Add("$members");
+            }
+            if(owner==typeof(Type)&&name is "GetMethod" or "GetConstructor" or "GetProperty"){
+                typeRequests.Add("IsAssignableFrom");
+                signature=true;
+            }
             bool fields=owner==typeof(FieldInfo)||owner==typeof(Type)&&(name=="GetFields"||name=="GetField");
             bool attributes=(owner==typeof(Type)||typeof(MemberInfo).IsAssignableFrom(owner)||
-                owner==typeof(Attribute)||owner==typeof(CustomAttributeExtensions))&&
+                owner==typeof(Attribute)||owner==typeof(CustomAttributeExtensions)||owner==typeof(Assembly)||
+                owner==typeof(ParameterInfo)||owner==typeof(Module)||owner==typeof(ICustomAttributeProvider))&&
                 (name=="GetCustomAttributes"||name=="GetCustomAttribute"||name=="IsDefined");
             bool control=owner==typeof(UnityEngine.GUIUtility)&&name=="GetStateObject";
             bool activate=control||owner==typeof(Activator)&&!method.IsGenericMethod&&name=="CreateInstance";
-            bool member=owner==typeof(MemberInfo)&&(name=="get_MetadataToken"||
+            bool member=owner==typeof(MemberInfo)&&(name=="get_MetadataToken"||name=="HasSameMetadataDefinitionAs"||
                 name=="get_ReflectedType"||name=="get_MemberType");
             if(owner==typeof(PropertyInfo)||owner==typeof(Type)&&(name=="GetProperties"||name=="GetProperty")){
-                var args=method.GetParameters();
-                if(args.Any(p=>p.ParameterType==typeof(Binder)||p.ParameterType==typeof(ParameterModifier[])))
-                    throw new NotSupportedException("Use the default CLR property binder and exact index types.");
                 reflectProperties=true;
                 readProperties|=name is "GetValue" or "get_GetMethod" or "GetGetMethod" or "GetAccessors";
                 writeProperties|=name is "SetValue" or "get_SetMethod" or "GetSetMethod" or "GetAccessors";
-            }else if(!fields&&!attributes&&!activate&&!member)return;
+            }else if(!fields&&!attributes&&!activate&&!member&&!signature)return;
             if(owner==typeof(Attribute)||owner==typeof(CustomAttributeExtensions)){
                 var args=method.GetParameters();
-                if(args.Length==0||!typeof(MemberInfo).IsAssignableFrom(args[0].ParameterType))
-                    throw new NotSupportedException("Attribute lookup requires a type or retained member.");
+                if(args.Length!=0&&(args[0].ParameterType==typeof(Assembly)||args[0].ParameterType==typeof(Module)))assemblyAttributes=true;
+                if(args.Length!=0&&args[0].ParameterType==typeof(ParameterInfo))queryParameters=true;
+                if(args.Length==0||!typeof(MemberInfo).IsAssignableFrom(args[0].ParameterType)&&
+                    args[0].ParameterType!=typeof(ParameterInfo)&&args[0].ParameterType!=typeof(Assembly)&&args[0].ParameterType!=typeof(Module))
+                    throw new NotSupportedException("Attribute lookup requires a type or retained member. "+method);
             }
             if(activate&&!control){
                 var pars=method.GetParameters().Select(p=>p.ParameterType).ToArray();
-                if(pars.Length==0||pars[0]!=typeof(Type)||pars.Length>2||
+                bool flags=(pars.Length==5||pars.Length==6)&&pars[1]==typeof(BindingFlags)&&
+                    pars[2]==typeof(Binder)&&pars[3]==typeof(object[])&&pars[4]==typeof(System.Globalization.CultureInfo);
+                if(pars.Length==0||pars[0]!=typeof(Type)||!flags&&pars.Length>2||
                     pars.Length==2&&pars[1]!=typeof(bool)&&pars[1]!=typeof(object[]))
-                    throw new NotSupportedException("Use a retained type, arguments or nonPublic with Activator.CreateInstance.");
-                constructArguments|=pars.Length==2&&pars[1]==typeof(object[]);
-                constructNonPublic|=pars.Length==2&&pars[1]==typeof(bool);
+                    throw new NotSupportedException("Create an instance from a retained type and arguments.");
+                constructArguments|=flags||pars.Length==2&&pars[1]==typeof(object[]);
+                constructNonPublic|=flags||pars.Length==2&&pars[1]==typeof(bool);
+                typeRequests.Add("IsAssignableFrom");
             }
             if(attributes&&method.IsGenericMethod)typeLiterals.Add(method.GetGenericArguments()[0]);
             if(attributes&&name!="IsDefined"&&!method.IsGenericMethod&&!method.GetParameters().Any(p=>p.ParameterType==typeof(Type)))
                 retainAllAttributes=true;
+            if(attributes&&(owner==typeof(Assembly)||owner==typeof(Module)||owner==typeof(ICustomAttributeProvider)))assemblyAttributes=true;
+            if(assemblyAttributes)dynamicTypeLookup=true;
             reflectFields|=fields;
             reflectAttributes|=attributes;
             constructAttributes|=attributes&&name!="IsDefined";
@@ -149,9 +165,14 @@ namespace PolySpecs.Editor
 
         void AttributeFacts(MemberInfo member,JObject row)
         {
+            if(reflectAttributes)AttributeFacts(CustomAttributeData.GetCustomAttributes(member),row);
+        }
+
+        void AttributeFacts(IList<CustomAttributeData> data,JObject row)
+        {
             if(!reflectAttributes)return;
             var attrs=new JArray();
-            foreach(var a in CustomAttributeData.GetCustomAttributes(member)){
+            foreach(var a in data){
                 var attribute=PlayerType(a.AttributeType);
                 if(attribute.ContainsGenericParameters)continue;
                 var parents=new List<string>();
@@ -231,54 +252,131 @@ namespace PolySpecs.Editor
                 row["zero"]=ValueShape(type);
                 if(type.IsPrimitive||type.IsEnum)row["scalar"]=true;
             }
-            if(!Compiles(type)||type.IsArray)return;
+            bool standardError=!Compiles(type)&&typeof(Exception).IsAssignableFrom(type)&&
+                (type.Assembly==typeof(Exception).Assembly||type.Assembly==typeof(System.IO.InvalidDataException).Assembly)&&
+                TypeKey(type).StartsWith("System.",StringComparison.Ordinal)&&type.Name.EndsWith("Exception",StringComparison.Ordinal);
+            bool binding=CollectionFactory(type)||standardError;
+            if(type.IsArray||!binding&&!Compiles(type))return;
             var ctors=new JArray();
             foreach(var ctor in type.GetConstructors(Instance)){
                 var parameters=ctor.GetParameters();
-                // CreateInstance(Type, object[]) only considers public
-                // constructors. The Boolean overload can additionally reach
-                // a nonpublic parameterless constructor, never private ones
-                // with arguments. Apply the same rule here as at dispatch.
-                if(!ctor.IsPublic&&(!constructNonPublic||parameters.Length!=0))continue;
-                if(!constructArguments&&parameters.Length!=0||ManagedBody(ctor)==null||
-                    parameters.Any(p=>p.ParameterType.IsByRef||p.ParameterType.IsPointer||p.ParameterType.IsByRefLike))continue;
-                Observe(type);
-                EnsureInitializer(type);
-                ctors.Add(new JObject{{"id",Id(ctor)},{"public",ctor.IsPublic},
-                    {"params",new JArray(parameters.Select(p=>ValueShape(p.ParameterType)))}});
+                bool allowed=(ctor.IsPublic||constructNonPublic)&&(constructArguments||parameters.Length==0);
+                if(!constructorLookup&&!allowed)continue;
+                if(standardError&&(parameters.Length>2||parameters.Length>0&&parameters[0].ParameterType!=typeof(string)||
+                    parameters.Length==2&&parameters[1].ParameterType!=typeof(Exception)))continue;
+                if(binding&&(!ctor.IsPublic||parameters.Any(p=>p.ParameterType.Namespace=="System.Runtime.Serialization")))continue;
+                bool executable=(allowed||invokeConstructor||methodLiterals.Contains(ctor))&&(binding||ManagedBody(ctor)!=null)&&
+                    !parameters.Any(p=>p.ParameterType.IsPointer||p.ParameterType.IsByRefLike||
+                        p.ParameterType.IsByRef&&(p.ParameterType.GetElementType().IsPointer||p.ParameterType.GetElementType().IsByRefLike));
+                // Enumerating framework constructors does not acquire an
+                // operating-system file handle. Keep the signature, mark
+                // the platform boundary and refuse late invocation there.
+                bool osHandle=type==typeof(System.IO.FileStream)&&
+                    !FilePathConstructor(parameters.Select(p=>p.ParameterType).ToArray());
+                if(!constructorLookup&&!executable)continue;
+                var entry=new JObject{{"public",ctor.IsPublic}};
+                if(constructorLookup||executable){
+                    entry["token"]=ctor.MetadataToken;
+                    entry["args"]=new JArray(parameters.Select(p=>RuntimeKey(p.ParameterType)));
+                    SignatureFacts(ctor,entry);
+                }
+                if(executable){
+                    if(binding){
+                        entry["factory"]=true;
+                        factoryBindings.Add(ctor);
+                    }else{
+                        Observe(type);
+                        EnsureInitializer(type);
+                    }
+                    if(osHandle){
+                        entry["platform"]="Operating system handles and file security descriptors are unavailable on the Lens.";
+                        report.Warn("PS376","System.IO.FileStream","Reflection can list all constructors. Use a game path to open a file. Invoking a handle or security constructor throws PlatformNotSupportedException.");
+                    }else entry["id"]=Id(ctor);
+                    entry["params"]=new JArray(parameters.Select(p=>{
+                        var shape=ValueShape(p.ParameterType);
+                        if(p.ParameterType.IsByRef)shape.Add(p.IsOut?2:1);
+                        return shape;
+                    }));
+                }
+                ctors.Add(entry);
             }
             if(ctors.Count!=0)row["ctors"]=ctors;
         }
 
+        // A constructor with a built-in binding has no C# body in the
+        // player. Compile the same allocation expression used by newobj.
+        // This preserves type tags, comparers and collection shapes for
+        // constructors reached only through fields and parameter metadata.
+        readonly HashSet<ConstructorInfo> factoryBindings=new HashSet<ConstructorInfo>();
+        static bool CollectionFactory(Type type)
+        {
+            if(!type.IsGenericType||type.ContainsGenericParameters)return false;
+            return CollectionFamily(type.GetGenericTypeDefinition());
+        }
+        static bool CollectionFamily(Type family)
+        {
+            return family==typeof(List<>)||family==typeof(Dictionary<,>)||family==typeof(HashSet<>)||
+                family==typeof(Queue<>)||family==typeof(Stack<>);
+        }
+        string ForwardFactory(ConstructorInfo ctor)
+        {
+            var args=ctor.GetParameters().Select((p,i)=>"a["+i+"]").ToArray();
+            return "function(R,a){R.step();return "+TranslateCall(ctor,true,"null",args)+";}";
+        }
+
+        readonly HashSet<Type> expandedMembers=new HashSet<Type>();
         void LinkMemberFacts()
         {
             if(!typeRequests.Contains("$members"))return;
             types["$members"]??=new JObject();
             types["$reflection"]??=new JObject();
             var revision=(reflectFields?1:0)|(reflectAttributes?2:0)|(constructAttributes?4:0)|
-                (reflectConstructors?8:0)|(constructArguments?16:0)|(retainAllAttributes?32:0)|(constructNonPublic?64:0)|(reflectProperties?128:0);
-            if(memberRevision!=revision){memberTypes.Clear();memberRevision=revision;}
+                (reflectConstructors?8:0)|(constructArguments?16:0)|(retainAllAttributes?32:0)|(constructNonPublic?64:0)|(reflectProperties?128:0)|
+                (constructorLookup?256:0)|(invokeConstructor?512:0)|(queryParameters?1024:0)|(reflectEvents?2048:0)|(listMembers?4096:0);
+            if(assemblyAttributes){
+                var table=(JObject)(types["$assemblyAttributes"]??=new JObject());
+                foreach(var assembly in initializedModules.OrderBy(ModuleName,StringComparer.Ordinal).ToArray()){
+                    var key=ModuleName(assembly);
+                    if(table[key]!=null&&memberRevision==revision)continue;
+                    var meta=new JObject();
+                    AttributeFacts(CustomAttributeData.GetCustomAttributes(assembly),meta);
+                    var module=new JObject{{"name",assembly.ManifestModule.Name}};
+                    AttributeFacts(CustomAttributeData.GetCustomAttributes(assembly.ManifestModule),module);
+                    meta["module"]=module;
+                    table[key]=meta;
+                }
+            }
+            if(memberRevision!=revision){memberTypes.Clear();expandedMembers.Clear();memberRevision=revision;}
             int previous;
             do{
-                previous=typeLiterals.Count;
+                previous=typeLiterals.Count+memberRoots.Count;
                 var inputs=typeLiterals.Concat(sceneTypes).Concat(receivers).Concat(reflectedTypes)
-                    .Concat(runtimeSources.Where(t=>t.IsEnum)).Select(PlayerType).Distinct()
+                    .Concat(runtimeSources.Where(t=>t.IsEnum))
+                    .Concat(memberRoots.Where(t=>reflectConstructors&&CollectionFactory(t)))
+                    .Select(PlayerType).Distinct()
                     .Where(t=>!t.ContainsGenericParameters&&!t.IsPointer&&!t.IsByRef&&!t.IsByRefLike&&!t.IsArray)
                     .OrderBy(Descriptor,StringComparer.Ordinal).ToArray();
                 foreach(var root in inputs){
                     for(var t=root;t!=null&&t!=typeof(object);t=t.BaseType){
-                        if(!memberTypes.Add(t))continue;
                         var key=Descriptor(t);
+                        var expand=typeLiterals.Contains(t)&&expandedMembers.Add(t);
+                        if(!memberTypes.Add(t)){
+                            // A closed binding may be discovered first as a ctor
+                            // dependency, then as a reflected type in its own right.
+                            if(!expand)continue;
+                        }
                         var row=new JObject{{"token",t.MetadataToken},{"type",TypeKey(t)}};
                         if(t.DeclaringType!=null)row["owner"]=Descriptor(t.DeclaringType);
+                        row["module"]=ModuleName(t.Assembly);
                         types["$members"][key]=row;
                         AttributeFacts(t,row);
                         if(reflectFields&&(Compiles(t)||t.IsEnum||typeLiterals.Contains(t)))FieldFacts(t,row);
                         if(reflectProperties&&(Compiles(t)||typeLiterals.Contains(t)))PropertyFacts(t,row);
+                        if(reflectEvents&&(Compiles(t)||typeLiterals.Contains(t)))EventFacts(t,row);
                         if(reflectConstructors)ConstructorFacts(t,row);
                     }
                 }
-            }while(typeLiterals.Count!=previous);
+            }while(typeLiterals.Count+memberRoots.Count!=previous);
         }
     }
 }

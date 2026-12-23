@@ -26,7 +26,7 @@ function polyParticleTrails(M,S,fx){
         t[k]=next;
         if(k==='mode'||k==='worldSpace'){
             clear(f);
-            if(t.enabled)step(f,0,S.world(f.n));
+            if(t.enabled)step(f,0,S.particles.space(f));
         }
     }
     function warn(f){
@@ -153,7 +153,7 @@ function polyParticleTrails(M,S,fx){
             const old=group.splice(i,1)[0];
             p.trailId=old.trailId;dt=Math.max(dt,p.age-old.age);
         }
-        step(f,dt||(!f.items.length?Math.max(0,S.time.unscaledDeltaTime||0):0),S.world(f.n));
+        step(f,dt||(!f.items.length?Math.max(0,S.time.unscaledDeltaTime||0):0),S.particles.space(f));
     }
     function saved(r){
         return {...r,p:copy(r.p),paint:copy(r.paint),start:0,
@@ -181,7 +181,7 @@ function polyParticleTrails(M,S,fx){
         if(!f.cfg.trails?.enabled||f.cfg.trails.mode)return;
         const previous=f.history,entries=state?.entries||[];
         clear(f);
-        const h=track(f),w=S.world(f.n);
+        const h=track(f),w=S.particles.space(f);
         // A particle snapshot does not rewind the system clock.
         h.time=previous?.time||0;
         f.trailSlots=state?.slots||0;f.trailSpan=state?.span||0;
@@ -309,8 +309,9 @@ function polyParticleTrails(M,S,fx){
         const size=c.scale==='Shape'?v(1,1,1):c.scale==='Local'?n.s:w.s;
         const scaleFactor=Math.cbrt(Math.abs(size.x*size.y*size.z));
         const uv=t.textureScale||[1,1],st=!bake&&(material?.material?.uv||material?.uv)||[1,1,0,0];
+        const space=S.particles.space(f);
         const place=world||bake&&!(bake.flags&1)?p=>p:
-            bake&&!(bake.flags&2)?p=>rotate(w.q,mul(p,w.s)):p=>add(w.p,rotate(w.q,mul(p,w.s)));
+            bake&&!(bake.flags&2)?p=>rotate(space.q,mul(p,space.s)):p=>add(space.p,rotate(space.q,mul(p,space.s)));
         const local=bake?p=>p:p=>div(rotate(iq,sub(p,w.p)),w.s);
         const camera=S.map[S.doc.camera];
         const eye=bake?.eye||(camera?S.world(camera).p:v());
@@ -477,7 +478,7 @@ function polyParticleTrails(M,S,fx){
         if(!mesh||mesh.$type!=='Mesh')throw S.exception('Expected a writable mesh','System.ArgumentNullException');
         const camera=(args.length===3?args[1]:S.cameras.main())?.$node;
         if(!camera)throw S.exception('Expected a camera for particle baking','System.ArgumentNullException');
-        const flags=args[args.length-1]|0,w=S.world(n),view=S.world(camera);
+        const flags=args[args.length-1]|0,w=S.particles.space(n.fx),view=S.world(camera);
         S.meshes.call('Mesh','Clear',mesh,[0]);
         const right=rotate(view.q,v(1)),up=rotate(view.q,v(0,1));
         const c=n.fx.cfg,t=c.trails;

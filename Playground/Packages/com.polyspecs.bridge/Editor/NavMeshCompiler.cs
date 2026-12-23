@@ -12,6 +12,12 @@ namespace PolySpecs.Editor
 {
     internal sealed partial class ScriptCompiler
     {
+        internal bool UsesNavQueries { get; private set; }
+        internal void RequireNavQueries()
+        {
+            RequireNavMesh();
+            UsesNavQueries=QueriesNavigation=UsesBuffers=UsesJobs=UsesValues=true;
+        }
         internal bool UsesNavMesh { get; private set; }
         internal bool BuildsNavMesh { get; private set; }
         internal bool CollectsNavMesh { get; private set; }
@@ -110,7 +116,7 @@ namespace PolySpecs.Editor
                 if(collect!=null)surface["collectObjects"]=Convert.ToInt32(collect);
                 surface["tileSize"]=NavProperty(c,"tileSize",256);
                 surface["voxelSize"]=NavProperty(c,"voxelSize",.16666667f);
-                node["navSurface"]=surface;
+                AddNavigationPart(node,"navSurface",surface);
             }
             else if(kind=="Unity.AI.Navigation.NavMeshLink"||kind=="AI.NavMeshLink"||kind=="AI.OffMeshLink"){
                 var a=NavProperty<Transform>(c,"startTransform",null);
@@ -136,13 +142,13 @@ namespace PolySpecs.Editor
                     int id=NavMesh.GetSettingsByIndex(i).agentTypeID;
                     if(test==null||test.Invoke(c,new object[]{id}) is true)agents.Add(id);
                 }
-                node["navModifier"]=new JObject{
+                AddNavigationPart(node,"navModifier",new JObject{
                     {"kind",kind},{"enabled",part.enabled},{"agents",agents},{"area",NavProperty(c,"area",0)},
                     {"volume",kind.EndsWith("Volume",StringComparison.Ordinal)},
                     {"center",V(NavProperty(c,"center",Vector3.zero))},{"size",V(NavProperty(c,"size",Vector3.one))},
                     {"ignoreFromBuild",NavProperty(c,"ignoreFromBuild",false)},{"overrideIgnore",true},
                     {"overrideArea",NavProperty(c,"overrideArea",false)},{"applyToChildren",NavProperty(c,"applyToChildren",true)},
-                    {"overrideGenerateLinks",NavProperty(c,"overrideGenerateLinks",false)},{"generateLinks",NavProperty(c,"generateLinks",false)}};
+                    {"overrideGenerateLinks",NavProperty(c,"overrideGenerateLinks",false)},{"generateLinks",NavProperty(c,"generateLinks",false)}});
             }
             else return false;
             scripts.RequireNavMesh();
@@ -214,6 +220,16 @@ namespace PolySpecs.Editor
             return new JObject{{"agentTypeID",agent},{"vertices",vertices},{"indices",corners},{"areas",areas}};
         }
 
+        // A GameObject can carry one surface per agent type, as well
+        // as independent modifiers. Preserve component order for the
+        // references encoded by SceneCompiler, including disabled parts.
+        static void AddNavigationPart(JObject node,string name,JObject part)
+        {
+            if(node[name] is JArray parts)parts.Add(part);
+            else if(node[name] is JObject first)node[name]=new JArray(first,part);
+            else node[name]=part;
+        }
+
         void ExportNavigation(string path)
         {
             if(!scripts.BuildsNavMesh)
@@ -229,6 +245,7 @@ namespace PolySpecs.Editor
             var library=new JArray();
             var config=new JObject{{"assets",library},{"settings",settings},{"costs",costs},{"names",names},
                 {"iterations",NavMesh.pathfindingIterationsPerFrame},{"prediction",NavMesh.avoidancePredictionTime}};
+            if(scripts.UsesNavQueries)config["queries"]=true;
             if(scripts.BuildsNavMesh||scripts.CollectsNavMesh){
                 if(scripts.BuildsNavMesh)config["builder"]=true;
                 else config["collector"]=true;
@@ -254,14 +271,18 @@ namespace PolySpecs.Editor
                 var offset=Vector3.up*Mathf.Ceil(floor+Mathf.Abs(bounds.center.y)+bounds.extents.y+8);
                 var probe=NavMesh.AddNavMeshData(asset,offset,Quaternion.identity);
                 NavMeshTriangulation sample;
+                JObject mesh;
+                if(!navAgentIds.TryGetValue(asset,out int agent))agent=defaultAgent;
                 try{
                     if(!probe.valid)throw new NotSupportedException("Unity did not register the navigation bake.");
                     sample=NavMesh.CalculateTriangulation();
+                    mesh=NavGeometry(sample,offset,floor,agent);
+#if UNITY_6000_7_OR_NEWER
+                    CaptureNavPolygons(mesh,sample,probe,offset,floor,agent);
+#endif
                 }catch(NotSupportedException ex){report.Error("PS176",path,ex.Message);return;}
                 finally{if(probe.valid)probe.Remove();}
                 try{
-                    if(!navAgentIds.TryGetValue(asset,out int agent))agent=defaultAgent;
-                    var mesh=NavGeometry(sample,offset,floor,agent);
                     mesh["name"]=asset.name;
                     mesh["position"]=V(asset.position);mesh["rotation"]=V(asset.rotation);
                     mesh["center"]=V(bounds.center);mesh["size"]=V(bounds.size);
@@ -282,7 +303,13 @@ namespace PolySpecs.Editor
                 if(SceneManager.sceneCount!=1||Bundled)
                     report.Warn("PS176",path,"Unowned navigation geometry in multiple scenes is ambiguous. Use a baked NavMeshSurface per scene.");
                 else{
-                    try{config["world"]=NavGeometry(all,Vector3.zero,float.NegativeInfinity,defaultAgent);}
+                    try{
+                        var raw=NavGeometry(all,Vector3.zero,float.NegativeInfinity,defaultAgent);
+#if UNITY_6000_7_OR_NEWER
+                        CaptureNavPolygons(raw,all,default,Vector3.zero,float.NegativeInfinity,defaultAgent);
+#endif
+                        config["world"]=raw;
+                    }
                     catch(NotSupportedException ex){report.Error("PS176",path,ex.Message);}
                 }
             }

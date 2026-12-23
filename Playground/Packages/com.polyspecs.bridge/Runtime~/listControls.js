@@ -202,17 +202,18 @@ function polyListControls(M,S,{element,insert,remove,dirty,send,tag,selection,sc
         populate(e);
         const l=e.list;
         const height=z=>z&&(z.style.display??z.raw.display)!==1?Math.max(0,measure(z,w,22)):0;
-        const top=l.top=Math.min(h,height(l.head));
+        if(l.multi)S.toolkit?.lists?.columns.prepare(e);
+        const top=l.top=Math.min(h,height(l.head)+(l.multi?(l.multi.height=28):0));
         const bottom=l.bottom=l.collapsed?h-top:Math.min(h-top,height(l.foot));
         return h-top-bottom;
     }
     function order(e,rows){
         const l=e.list;
-        return [l.head,...rows,l.none,l.foot].filter(Boolean);
+        return [l.head,l.multi?.bar,...rows,l.none,l.foot].filter(Boolean);
     }
     function arrange(e,w,h){
         const {head,foot,none,top,bottom,toggle,size,plus,minus,collapsed}=e.list;
-        if(head)head.slot=[0,0,w,top];
+        if(head)head.slot=[0,0,w,top-(e.list.multi?.height||0)];
         if(foot){
             foot.slot=[0,h-bottom,w,collapsed?0:bottom];
             if(collapsed&&foot.node)S.enable(foot.node,false);

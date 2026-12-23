@@ -251,6 +251,7 @@ function polyComputeImages(M,S){
         const wrap=lower.includes('clamp')?1:lower.includes('mirroronce')?3:lower.includes('mirror')?2:0;
         return wrap*21|(lower.includes('point')?0:64);
     }
-    return {call,bind,sampler,readTarget,release,asset,supports,
+    function sample3D(t,u,v,w){return blend(t,t.levels[0],u,v,w)}
+    return {call,bind,sampler,readTarget,release,asset,supports,sample3D,
         layout:id=>({format:texture[id],stride:strides[id]})};
 }

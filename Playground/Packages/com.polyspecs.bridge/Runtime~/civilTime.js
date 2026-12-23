@@ -150,7 +150,104 @@ function polyCivilTime(S){
         const t=key(x);
         return t?.$i64?t.lo^t.hi:(t|0)^Math.floor(t/4294967296);
     }
+    // TimeZoneInfo shares the host's historical offset lookup with DateTime.
+    // Keep a distinct reference for Local even when it currently observes UTC.
+    const zoneType='System.TimeZoneInfo';
+    const universal={$type:zoneType,id:'UTC',minutes:0,kind:1,label:'UTC',standard:'UTC'};
+    let regional;
+    function hostZone(){
+        if(!regional){
+            let id;
+            try{if(typeof Intl!=='undefined')id=Intl.DateTimeFormat().resolvedOptions().timeZone}catch{}
+            regional={$type:zoneType,id:id||'Local',kind:2,label:id||'Local',standard:id||'Local'};
+        }
+        return regional;
+    }
+    function requiredZone(z){
+        if(z==null)fail('Missing time zone','ArgumentNullException');
+        return z;
+    }
+    const offsetAt=(z,t)=>z.minutes??zone(t,true);
+    function wallOffsets(t){
+        // Resolve both sides of a local rollback and reject a skipped
+        // wall-clock interval. Retain any fold from a UTC round trip.
+        const usual=zone(t,false);
+        const offsets=[zone(clamp(sub(t,day)),true),zone(clamp(add(t,day)),true)];
+        if(offsets[0]===offsets[1])return [usual];
+        return offsets.filter(m=>zone(clamp(sub(t,m*minute)),true)===m).sort((a,b)=>a-b);
+    }
+    function zoneId(id){
+        if(id==null)fail('Missing time zone name','ArgumentNullException');
+        if(id.toUpperCase()==='UTC')return universal;
+        const here=hostZone();
+        if(id.toUpperCase()===here.id.toUpperCase())return here;
+        return fail('Only the host zone and UTC can be looked up by name','TimeZoneNotFoundException');
+    }
+    function zoneConvert(a,source,dest){
+        requiredZone(dest);
+        if(a.$type===offset){
+            const t=utc(a),z=offsetAt(dest,t),value=add(t,z*minute);
+            return valid(value)?withOffset(value,z):withOffset(clamp(value),0);
+        }
+        requiredZone(source);
+        if(a.kind&&a.kind!==source.kind)fail('Source conflicts with DateTimeKind','ArgumentException');
+        let mins=source.minutes;
+        if(mins==null){
+            const offsets=wallOffsets(a.ticks);
+            if(!offsets.length)fail('Skipped local time','ArgumentException');
+            mins=a.fold??offsets[0];
+        }
+        if(a.kind&&source===dest)return a;
+        const t=sub(a.ticks,mins*minute),z=offsetAt(dest,clamp(t));
+        return instant(clamp(add(t,z*minute)),dest.kind,dest.kind===2?z:undefined);
+    }
+    function zoneCall(name,x,args){
+        const [a,b,c,d]=args;
+        const localInput=a?.kind===1?universal:hostZone();
+        switch(name){
+            case 'get_Local':return hostZone();
+            case 'get_Utc':return universal;
+            case 'ClearCachedData':regional=undefined;return;
+            case 'get_Id':return x.id;
+            case 'get_DisplayName':case 'ToString':return x.label;
+            case 'get_StandardName':return x.standard;
+            case 'get_DaylightName':return x.minutes==null?x.standard:'';
+            case 'FindSystemTimeZoneById':return zoneId(a);
+            case 'GetUtcOffset':{
+                if(x.minutes!=null)return delta(x.minutes*minute);
+                if(a.$type===date&&a.kind!==1){
+                    const minutes=a.fold??wallOffsets(a.ticks)[0]??zone(clamp(sub(a.ticks,day)),true);
+                    return delta(minutes*minute);
+                }
+                return delta(zone(utc(a),true)*minute);
+            }
+            case 'IsInvalidTime':return +(x.kind===2&&a.kind!==1&&wallOffsets(a.ticks).length===0);
+            case 'IsAmbiguousTime':case 'GetAmbiguousTimeOffsets':{
+                const wall=a.$type===date&&a.kind!==1?a:local(utc(a));
+                const list=x.kind===2?wallOffsets(wall.ticks):[];
+                if(name==='IsAmbiguousTime')return +(list.length===2);
+                if(list.length!==2)fail('Unambiguous time','ArgumentException');
+                return list.map(n=>delta(n*minute));
+            }
+            case 'CreateCustomTimeZone':{
+                if(a==null)fail('Missing time zone name','ArgumentNullException');
+                const mins=math.value(b.ticks)/minute;
+                if(!a.length||a.includes('\0')||a.length>255||!Number.isInteger(mins))
+                    fail('Invalid zone name or precision','ArgumentException');
+                if(!bound(mins,-840,840))fail('Time zone offset out of range');
+                return {$type:zoneType,id:a,minutes:mins,kind:0,label:c??'',standard:d??''};
+            }
+            case 'ConvertTimeToUtc':return zoneConvert(a,args.length===1?localInput:b,universal);
+            case 'ConvertTimeFromUtc':return zoneConvert(a,universal,b);
+            case 'ConvertTime':return args.length===3?zoneConvert(a,b,c):zoneConvert(a,localInput,b);
+            case 'ConvertTimeBySystemTimeZoneId':return args.length===3?zoneConvert(a,zoneId(b),zoneId(c)):zoneConvert(a,localInput,zoneId(b));
+            case 'HasSameRules':return +(requiredZone(a).minutes===x.minutes);
+            case 'Equals':return +(a?.$type===zoneType&&a.id.toUpperCase()===x.id.toUpperCase()&&a.minutes===x.minutes);
+        }
+        return fail('Unsupported time zone operation '+name,'NotSupportedException');
+    }
     function call(type,name,target,args,signature){
+        if(type===zoneType)return zoneCall(name,S.get(target),args);
         const x=S.get(target),[a,b,c]=args,off=type===offset;
         if(type==='System.Globalization.TextInfo')return textCall(name,x,args);
         if(type===cultureType)return culture(name,x,args);
@@ -337,6 +434,8 @@ function polyCivilTime(S){
     function culture(name,x,[a]){
         const c=x?.culture;
         switch(name){
+            case 'GetCultures':
+                return S.boxes.tag(data.cultureGroups[a&3].map(id=>language(lookup(id),false)),cultureType+'[]');
             case '.ctor':case 'GetCultureInfo':
                 if(a==null)fail('Missing culture name','ArgumentNullException');
                 if(typeof a==='number'&&a<0)fail('Negative culture ID','ArgumentOutOfRangeException');

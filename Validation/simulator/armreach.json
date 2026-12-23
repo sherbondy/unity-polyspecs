@@ -1,0 +1,268 @@
+{
+  "label": "armreach",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.armreach",
+  "packageSha256": "a241f25efc17c1dfc68bf8648d0e01c32563a9043246eff2daa2cfa566f93482",
+  "scriptSha256": "1b803023d4ab2ae0670375ddf82a4c7fba6bee54894986530789b64b29253aa1",
+  "packageBytes": 2137087,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 15784,
+  "textures": 2,
+  "nativeBytes": 25064,
+  "objects": 80,
+  "scripts": 2,
+  "methods": 19,
+  "diagnostics": [
+    "PS325",
+    "PS105",
+    "PS138",
+    "PS138",
+    "PS138",
+    "PS138",
+    "PS138",
+    "PS138",
+    "PS134",
+    "PS340",
+    "PS103",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "StrandsClient ready | 80 objects | 2 meshes | 19 methods | NDK | 1 runtime objects",
+    "60 frames | 81 objects",
+    "Strands | TwoBoneIK 192 frames"
+  ],
+  "usage": {
+    "id": "4a315995bea6549520b65d1cc481ca824579dad4d0fcf90fd2358b00fbac4553",
+    "slots": 83,
+    "methods": 19,
+    "bits": "///PWf3//////+v/Bw==",
+    "siteDeclarations": 83,
+    "reached": 75,
+    "emittedMethods": 19,
+    "entered": 15,
+    "enteredPublicDeclarations": 7
+  },
+  "comparison": {
+    "revision": "8345d25a8e4898b9d10415eda1cdb64faa5a9fdf",
+    "paths": "b85ba016d528addecbeddbb86cdc6a2bbdd8ecdf428bb6b0b8f7b3ee4f3bd267",
+    "frames": 192,
+    "bones": 76,
+    "samples": [
+      {
+        "frame": 1,
+        "close": 76,
+        "meters": 0.00005500100600870334,
+        "degrees": 0.053420677840991415,
+        "positionBone": 69,
+        "rotationBone": 68
+      },
+      {
+        "frame": 8,
+        "close": 76,
+        "meters": 0.000001228997208651778,
+        "degrees": 0.00015205802118321046,
+        "positionBone": 9,
+        "rotationBone": 27
+      },
+      {
+        "frame": 16,
+        "close": 76,
+        "meters": 0.0000012004686572812657,
+        "degrees": 0.00014923220906145574,
+        "positionBone": 8,
+        "rotationBone": 36
+      },
+      {
+        "frame": 24,
+        "close": 76,
+        "meters": 0.0000011168914855386918,
+        "degrees": 0.00017303613968693268,
+        "positionBone": 8,
+        "rotationBone": 40
+      },
+      {
+        "frame": 32,
+        "close": 76,
+        "meters": 9.892241665529713e-7,
+        "degrees": 0.00015962599246635117,
+        "positionBone": 49,
+        "rotationBone": 45
+      },
+      {
+        "frame": 40,
+        "close": 76,
+        "meters": 8.015052113862848e-7,
+        "degrees": 0.00015654586465415883,
+        "positionBone": 9,
+        "rotationBone": 32
+      },
+      {
+        "frame": 48,
+        "close": 76,
+        "meters": 0.0000012778560265611615,
+        "degrees": 0.0002158545105923213,
+        "positionBone": 25,
+        "rotationBone": 23
+      },
+      {
+        "frame": 56,
+        "close": 76,
+        "meters": 0.0000011384526160308155,
+        "degrees": 0.0001632383060844542,
+        "positionBone": 37,
+        "rotationBone": 50
+      },
+      {
+        "frame": 64,
+        "close": 76,
+        "meters": 0.0000011500291543576299,
+        "degrees": 0.00020457100711932836,
+        "positionBone": 13,
+        "rotationBone": 45
+      },
+      {
+        "frame": 72,
+        "close": 76,
+        "meters": 0.0000016196575174201337,
+        "degrees": 0.00020770401998946672,
+        "positionBone": 33,
+        "rotationBone": 38
+      },
+      {
+        "frame": 80,
+        "close": 76,
+        "meters": 0.0000014032049043598969,
+        "degrees": 0.00020095444986981413,
+        "positionBone": 9,
+        "rotationBone": 36
+      },
+      {
+        "frame": 88,
+        "close": 76,
+        "meters": 0.000001029732841416075,
+        "degrees": 0.0001814585369169471,
+        "positionBone": 9,
+        "rotationBone": 52
+      },
+      {
+        "frame": 96,
+        "close": 76,
+        "meters": 0.000001573889962018835,
+        "degrees": 0.0002419540888426968,
+        "positionBone": 36,
+        "rotationBone": 30
+      },
+      {
+        "frame": 104,
+        "close": 76,
+        "meters": 0.0000019602815952899707,
+        "degrees": 0.0002552140649618002,
+        "positionBone": 25,
+        "rotationBone": 46
+      },
+      {
+        "frame": 112,
+        "close": 76,
+        "meters": 8.559543550876942e-7,
+        "degrees": 0.00018104833336564057,
+        "positionBone": 8,
+        "rotationBone": 52
+      },
+      {
+        "frame": 120,
+        "close": 76,
+        "meters": 0.0000013518698157083315,
+        "degrees": 0.00026306759766625353,
+        "positionBone": 9,
+        "rotationBone": 28
+      },
+      {
+        "frame": 128,
+        "close": 76,
+        "meters": 0.0000013729299513116433,
+        "degrees": 0.00020887987098525249,
+        "positionBone": 36,
+        "rotationBone": 38
+      },
+      {
+        "frame": 136,
+        "close": 76,
+        "meters": 0.0000014257210272603547,
+        "degrees": 0.0001575021481415419,
+        "positionBone": 9,
+        "rotationBone": 32
+      },
+      {
+        "frame": 144,
+        "close": 76,
+        "meters": 0.0000014577507075742844,
+        "degrees": 0.00019097067233935321,
+        "positionBone": 9,
+        "rotationBone": 48
+      },
+      {
+        "frame": 152,
+        "close": 76,
+        "meters": 0.0000018721576025382102,
+        "degrees": 0.00021241641244546414,
+        "positionBone": 36,
+        "rotationBone": 19
+      },
+      {
+        "frame": 160,
+        "close": 76,
+        "meters": 0.000002008121527707796,
+        "degrees": 0.0002854414422915454,
+        "positionBone": 37,
+        "rotationBone": 36
+      },
+      {
+        "frame": 168,
+        "close": 76,
+        "meters": 0.000008226751443297525,
+        "degrees": 0.0007536998467522142,
+        "positionBone": 9,
+        "rotationBone": 51
+      },
+      {
+        "frame": 176,
+        "close": 76,
+        "meters": 0.0000023954282874827747,
+        "degrees": 0.00023248994766064308,
+        "positionBone": 29,
+        "rotationBone": 20
+      },
+      {
+        "frame": 184,
+        "close": 76,
+        "meters": 0.0000016295931018580928,
+        "degrees": 0.00019822998814367302,
+        "positionBone": 9,
+        "rotationBone": 36
+      },
+      {
+        "frame": 192,
+        "close": 76,
+        "meters": 0.0000015366269322033837,
+        "degrees": 0.00017080594798745118,
+        "positionBone": 28,
+        "rotationBone": 19
+      }
+    ],
+    "count": 1900,
+    "close": 1900,
+    "moved": 1710,
+    "responded": 1710,
+    "maxMeters": 0.00005500100600870334,
+    "maxDegrees": 0.053420677840991415,
+    "fps": 56.775522889259044,
+    "p95": 20.095,
+    "late": 2,
+    "captureSha256": "628223e5738213ad1a47046c587e59d77bba924e14f9629e8a729b9858c436ee"
+  }
+}

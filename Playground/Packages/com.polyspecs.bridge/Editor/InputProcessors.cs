@@ -67,7 +67,8 @@ namespace PolySpecs.Editor
             if(kind=="interaction"||kind=="composite")
                 if(registration==null)throw new NotSupportedException("No exported "+kind+" registration for "+source.FullName);
             var signature=new JObject{
-                {"source",TypeKey(source)},{"kind",kind},{"registration",registration},{"result",TypeKey(value)}
+                {"source",TypeKey(source)},{"kind",kind},{"registration",registration},{"result",TypeKey(value)},
+                {"selector",Id(typeof(LensLambda).GetMethod(nameof(LensLambda.FieldName)))}
             };
             return signature.ToString(Newtonsoft.Json.Formatting.None);
         }

@@ -97,6 +97,32 @@ Use the [UIElements binding table](https://polyspecs.dev/bindings/unityengine-ui
 
 For a two-way binding, register both conversion directions and test what happens when a conversion fails. [Cargo List](../Validation/simulator/cargolist.json) exercises converter groups and view updates. For a long ListView, make the binding callback replace all state on a recycled row. Clear old listeners when unbinding. [Team List](../Validation/simulator/teamlist.json) updates an offscreen selection, scrolls back and then shortens the source.
 
+## Keep a leaderboard sorted
+
+Add a `MultiColumnListView` in UI Builder and give the lap time column the name `time`. Set the collection's sorting mode to **Default** for built-in sorting. Use the source index in the cell callback and compare numeric times. Sorting the formatted text would put 100 seconds ahead of 20.
+
+```csharp
+using UnityEngine.UIElements;
+
+public static class LapTable
+{
+    public static void Show(MultiColumnListView board, int[] seconds)
+    {
+        var time = board.columns["time"];
+        time.makeCell = () => new Label();
+        time.bindCell = (cell, row) => ((Label)cell).text = seconds[row] + " s";
+        time.unbindCell = (cell, row) => ((Label)cell).text = "";
+        time.comparison = (a, b) => seconds[a].CompareTo(seconds[b]);
+        board.itemsSource = seconds;
+        board.Rebuild();
+    }
+}
+```
+
+Click the header twice and scroll off the first page and back. Check that the fastest lap moves between the first and last positions. When recording a selection across a sort, store a stable item ID. For a tree, use the item's ID when calling `ExpandItem` or `CollapseItem`. A visible row index can change as teams open and close.
+
+The [Menus client](../Validation/Runtime/MenusTrial.cs) checks element queries, cell reuse, both sort directions, column order and a team tree. Its [100 checks](../Validation/simulator/menus.json) cover the recorded data and callbacks. Compare headers, clipping and text layout separately in the Simulator.
+
 ## Display a panel on a mesh
 
 Assign a RenderTexture to `PanelSettings.targetTexture` and use that texture on the display material. When a panel moves to a new texture, verify the scale mode and input mapping against the new resolution. Use separate Panel Settings assets for displays that need independent targets.

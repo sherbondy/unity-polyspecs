@@ -3,6 +3,22 @@
   "mode": "Edit Mode",
   "checks": [
     {
+      "name": "PolySpecs.Checks.Editor.ArticulationExportChecks.AuthoredChainPreservesDriveUnitsAndRequiresTheNativeSolver(False,Adaptive)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ArticulationExportChecks.AuthoredChainPreservesDriveUnitsAndRequiresTheNativeSolver(True,Adaptive)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ArticulationExportChecks.AuthoredChainPreservesDriveUnitsAndRequiresTheNativeSolver(True,Compact)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ArticulationExportChecks.AuthoredChainPreservesDriveUnitsAndRequiresTheNativeSolver(True,PhysX)",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.BlendSpaceChecks.RecordWeightsAndTransforms",
       "result": "Passed"
     },
@@ -100,6 +116,14 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.ControlFlowChecks.CaptureLoopsAndUnwindPaths",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.DeviceProfileChecks.DeviceAliasesBringTheSameRuntimeModules",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.DeviceProfileChecks.DeviceLanguageNeedsExplicitConsent",
       "result": "Passed"
     },
     {
@@ -463,6 +487,18 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.ExpressionLinkChecks.AClosedLambdaKeepsItsOwnCreator",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExpressionLinkChecks.ATypeLiteralAloneDoesNotPullInTheExpressionRuntime",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ExpressionLinkChecks.RetainsClosedAndLateBoundSignaturesWhenLambdaUsesATypeArgument",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.FontCoverageChecks.AtlasAndSpriteTablesBothCountWithoutMatchingByName",
       "result": "Passed"
     },
@@ -739,6 +775,14 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.PlayableJobChecks.DistinctJobsPullInHumanStreamsOnce",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PlayableJobChecks.ExplicitAnimationJobRootsSurviveStripping",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.PlayerOrderChecks.BackgroundLevelsKeepAttachedShapeMembershipInHierarchyOrder",
       "result": "Passed"
     },
@@ -840,6 +884,22 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.PreparedPlayerChecks.SceneProcessingAcceptsAllRequestedPathsAndExtraCallbacks",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ProviderDispatchChecks.AbsentObjectProviderRetainsCheckedDispatch",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ProviderDispatchChecks.AuthoredAndCreatedProvidersKeepTheirActualOverride(\"Assigned\",False)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ProviderDispatchChecks.AuthoredAndCreatedProvidersKeepTheirActualOverride(\"Assigned\",True)",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.ProviderDispatchChecks.AuthoredAndCreatedProvidersKeepTheirActualOverride(\"Attach\",False)",
       "result": "Passed"
     },
     {

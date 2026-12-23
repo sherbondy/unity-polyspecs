@@ -123,6 +123,14 @@ graph.Play();
 
 Use `PrepareFrame` to change inputs and `ProcessFrame` to apply the result. Release resources when the playable is destroyed. Review [Unity’s ScriptPlayable guide](https://docs.unity3d.com/6000.7/Documentation/Manual/Playables-ScriptPlayable.html) and [the translated callbacks](https://polyspecs.dev/bindings/unityengine-playables/#type-playables-playablebehaviour). The [graph probe](../Validation/simulator/graph.json) checks lifecycle, weights and callbacks. The [clock probe](../Validation/simulator/clocks.json) compares scaled time, unscaled time and deferred destruction with Play Mode.
 
+For a procedural pose correction after a clip or mixer, [connect an animation job](Animation.md#add-an-animation-job). Use a ScriptPlayable for gameplay data that lives outside the animation stream.
+
+### Test two outputs
+
+Bind each output to a different Animator and step the graph with `Evaluate`. Change the weight of only the second input and check the pose on both characters. If they move together unexpectedly, inspect the output targets and source playables before adjusting the animation curves.
+
+[Chorus](../Validation/Players/Cadence/Runtime/ChorusTrial.cs) exercises manual graphs, clip and layer mixers, controller parameters, a crossfade and multiple outputs. The [comparison](../Validation/simulator/chorus.json) checks 300 readings across eight stages. Run the same transitions with your controller, especially when events start or stop a graph.
+
 ## Crossfade two sounds
 
 For background music that changes when a player enters a room, connect two looping clips to an `AudioMixerPlayable`. Drive both weights with one value. This example owns a single graph and sends the result to an existing AudioSource. Assign both clips and the speaker in the Inspector, and disable **Play On Awake** on the speaker.
@@ -175,6 +183,18 @@ With `SetBlend(0.5f)`, each input contributes half its gain. Adjust the clips in
 Bind an Audio track to an AudioSource on the director. Overlap the clips to create a crossfade. Preview before, during and after the overlap. If you replace the AudioSource while playing, call `director.SetGenericBinding(track, replacement)` followed by `director.RebindPlayableGraphOutputs()`. Check that the previous speaker falls silent and the new speaker takes over.
 
 The [Timeline trial](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/TheatreTrial.cs) drives two clips and animates the track mix. Its [304 measurements](../Validation/simulator/theatre.json) cover the graph and its bindings. These tests cannot measure the delay from a hand input to audible output.
+
+## Inspect a Timeline
+
+The chart compares Unity’s **Gameplay Sequence Demo** with the signed Lens. In Package Manager, open **Timeline → Samples**, import the demo and open its scene. Select the main PlayableDirector to follow the animation, camera and control tracks. Scrub past the can to see the second director take over its motion.
+
+1. Choose **Player** and **Largest gap**. The ring marks the Unity player and the dot marks Lens Studio. The plot uses the same scale for both. When the symbols overlap, read the distance and angle beside the plot.
+2. Select **Can** and choose **Nested start**. At frame 418, the child Timeline starts and the can becomes active. Step back one frame to see the transition. Drag the slider to frame 623 to see the child pause.
+3. Choose **Signal**. At frame 601 the jogging AudioSource changes from 100% volume to 10%. This reads the property after the callback. It does not measure speaker output.
+
+The [Timeline report](../Validation/simulator/cutscene.json) compares 660 frames at 30 steps per second. All 7,920 world poses landed within 1 cm and 1° of the Unity player. Active means `activeInHierarchy`, including objects outside the camera view. The frame intervals measure desktop Simulator work. The game clock advances at a fixed rate regardless of how long each frame takes.
+
+The check covers transforms, activity, both clocks and one signal. Compare the final look and sound on the glasses, especially materials, lighting, particles and audio timing. The chart uses measurements from the scene. To run the demo, import its assets from Unity.
 
 ## Bind a Timeline
 
@@ -234,5 +254,5 @@ Also test an interruption before the release marker. Make your cancel and disabl
 ### Limits to plan for
 
 - **Animation** supports selected Generic channels, transform masks and [Humanoid clips fitted to exported Avatars](Humanoid.md). Set up [clip events](Animation.md#trigger-a-footstep) on the animated object. Inspect [the animation bindings](https://polyspecs.dev/bindings/unityengine-animations/) before using a new mixer. Dense or weighted curves can be resampled. Check that the destination Avatar and clip are present at export. Foot placement uses sampled variants. Live IK targets require separate handling.
-- **Timeline** exports selected animation, audio, activation, group and signal tracks and compiled custom tracks. Track volume, stereo pan and spatial blend can use curves. Check custom track parameters, Control tracks and custom notifications separately. Each supported track accepts at most 2,048 clips. Unknown built-in assets can retain only duration. Check **PS175** before relying on an effect.
+- **Timeline** exports selected animation, audio, activation, group, control and signal tracks and compiled custom tracks. Track volume, stereo pan and spatial blend can use curves. Bind a Control track to an existing object with a PlayableDirector and enable Control Playable Directors to run a nested Timeline. Check prefab spawning, particle simulation, custom track parameters and notifications separately. Each supported track accepts at most 2,048 clips. Unknown built-in assets can retain only duration. Check **PS175** before relying on an effect.
 - **Coverage** is specific to the projects and sequences tested. These comparisons cover Unity, the portable runtime and desktop Lens Studio. They do not measure glasses performance, physical reach or every overload. Test a signed Lens on hardware before distribution. See [supported features](Compatibility.md).

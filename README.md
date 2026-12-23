@@ -39,6 +39,10 @@ Download the **polyspecs-manual** ZIP from the [same release](https://github.com
 
 ## Bring your own project
 
+[Add an animation job](Manual/Animation.md#add-an-animation-job) or [inspect a Timeline](Manual/Playables.md#inspect-a-timeline). The manual includes a frame-by-frame comparison of Unity’s Gameplay Sequence Demo with Lens Studio.
+
+[Start the first wave in Onslaught](Manual/Projects.md#start-a-wave). Follow a controller press through movement, triggers and firing. [Compare nine AI Navigation examples](Manual/Navigation.md#compare-the-nine-samples) to see how closely agents follow the same paths.
+
 [Run Pinball from Unity’s Physics Examples](Manual/PhysicsCore.md). Use the original Flippers button, then [compare Unity and Lens motion](https://polyspecs.dev/physics-core-2d/#compare-pinball) frame by frame.
 
 [Run Unity’s Input System samples](Manual/Input.md#run-the-unity-input-samples). Pick up and throw a cube, click a menu with the gamepad cursor or compare four ways to drive the same player. For hand interaction, [keep hover feedback on a locked control](Manual/Rig.md#gate-selection-with-c-filters).

@@ -16,7 +16,7 @@ namespace PolySpecs.Editor
     {
         static readonly HashSet<string> CreatableComponents=new HashSet<string>(StringComparer.Ordinal){
             "Rendering.Volume","ReflectionProbe",UniversalPrefix+"UniversalAdditionalCameraData",UniversalPrefix+"PixelPerfectCamera",
-            "AI.NavMeshAgent","AI.NavMeshObstacle","Rigidbody","Rigidbody2D","CharacterController","MeshCollider","Terrain","TerrainCollider","BoxCollider","SphereCollider","CapsuleCollider","WheelCollider",
+            "AI.NavMeshAgent","AI.NavMeshObstacle","Rigidbody","Rigidbody2D","ArticulationBody","CharacterController","MeshCollider","Terrain","TerrainCollider","BoxCollider","SphereCollider","CapsuleCollider","WheelCollider",
             "BoxCollider2D","CircleCollider2D","CapsuleCollider2D","PolygonCollider2D","EdgeCollider2D","CustomCollider2D",
             "UI.HorizontalLayoutGroup","UI.VerticalLayoutGroup","UI.GridLayoutGroup","UI.ContentSizeFitter","UI.AspectRatioFitter",
             "UI.Text","UI.Toggle","UI.ToggleGroup","UI.Selectable","UI.Slider","UI.Scrollbar","UI.ScrollRect","UI.InputField","UI.Dropdown",
@@ -26,7 +26,7 @@ namespace PolySpecs.Editor
             "AudioChorusFilter","AudioDistortionFilter","AudioEchoFilter","AudioHighPassFilter","AudioLowPassFilter","AudioReverbFilter","AudioReverbZone",
             "PlatformEffector2D","ConstantForce2D","ConstantForce","FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
             "DistanceJoint2D","FixedJoint2D","FrictionJoint2D","HingeJoint2D","RelativeJoint2D","SliderJoint2D",
-            "SpringJoint2D","TargetJoint2D","WheelJoint2D","ParticleSystem","LineRenderer","TrailRenderer",
+            "SpringJoint2D","TargetJoint2D","WheelJoint2D","ParticleSystem","ParticleSystemForceField","LineRenderer","TrailRenderer",
             "XR.ARFoundation.ARAnchor","XR.ARFoundation.ARAnchorManager","XR.ARFoundation.ARPlaneManager",
             "XR.ARFoundation.ARRaycastManager","XR.ARFoundation.ARSession",
             "XR.Hands.XRHandSkeletonDriver","XR.Hands.XRHandMeshController","XR.Hands.XRHandTrackingEvents",
@@ -112,9 +112,21 @@ namespace PolySpecs.Editor
             var names=new SortedSet<string>(StringComparer.Ordinal);
             for(var t=type;t!=null&&t!=typeof(MonoBehaviour)&&scripts.Contains(t.Assembly);t=t.BaseType)
                 foreach(var m in t.GetMethods(Instance|BindingFlags.DeclaredOnly))
-                    if(CanReceive(m)&&!m.IsSpecialName&&!m.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute),false))
+                    if(AnimationCallback(m)&&!m.IsSpecialName&&!m.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute),false))
                         names.Add(m.Name);
             foreach(var key in names)AnimationReceiver(type,key);
+        }
+
+        static bool AnimationCallback(MethodInfo method)
+        {
+            if(CanReceive(method))return true;
+            // The ref-like payload is valid for the duration of this
+            // callback only. Do not broaden SendMessage argument handling.
+            var args=method.GetParameters();
+            return !method.IsGenericMethod&&!method.IsAbstract&&!method.IsStatic&&
+                method.ReturnType==typeof(void)&&args.Length==1&&
+                args[0].ParameterType.FullName=="UnityEngine.AnimationEventInfo"&&
+                args[0].ParameterType.Assembly==typeof(AnimationEvent).Assembly;
         }
 
         internal bool AnimationReceiver(Type type,string name)
@@ -125,7 +137,7 @@ namespace PolySpecs.Editor
             if(types[TypeKey(type)] is JObject prior&&prior["$events"]?[name]!=null)return true;
             for(var t=type;t!=null&&t!=typeof(MonoBehaviour);t=t.BaseType){
                 var candidates=t.GetMethods(Instance|BindingFlags.DeclaredOnly)
-                    .Where(m=>m.Name==name&&CanReceive(m)&&!m.IsSpecialName).ToArray();
+                    .Where(m=>m.Name==name&&AnimationCallback(m)&&!m.IsSpecialName).ToArray();
                 if(candidates.Length==0)continue;
                 if(candidates.Length!=1)return false;
                 var target=candidates[0];
@@ -134,6 +146,7 @@ namespace PolySpecs.Editor
                 if(args.Length==1){
                     var p=args[0].ParameterType;
                     if(p==typeof(AnimationEvent))kind="event";
+                    else if(p.FullName=="UnityEngine.AnimationEventInfo")kind="info";
                     else if(p==typeof(int)||p.IsEnum)kind="intParameter";
                     else if(p==typeof(float))kind="floatParameter";
                     else if(p==typeof(string))kind="stringParameter";
@@ -282,6 +295,21 @@ namespace PolySpecs.Editor
                 Register(t);
                 EnsureInitializer(t);
                 var entry=new JObject{{"kind",asset?"asset":"script"}};
+                // Managed field reads carry a typed default in their IL
+                // translation. Animation jobs and other native property
+                // handles can read a new object before any script writes
+                // those fields. Materialize the serialized scalar and
+                // reference slots before its constructor runs.
+                var defaults=new JObject();
+                for(var owner=t;owner!=null&&owner!=typeof(object)&&Compiles(owner);owner=owner.BaseType){
+                    foreach(var field in owner.GetFields(Instance|BindingFlags.DeclaredOnly).OrderBy(f=>f.MetadataToken)){
+                        if(!SerializedMember(field)||defaults.Property(field.Name)!=null)continue;
+                        var fieldType=field.FieldType;
+                        if(fieldType.IsPrimitive||fieldType.IsEnum)defaults[field.Name]=0;
+                        else if(!fieldType.IsValueType&&!fieldType.IsPointer)defaults[field.Name]=JValue.CreateNull();
+                    }
+                }
+                if(defaults.Count>0)entry["defaults"]=defaults;
                 if(!asset){
                     if(typeof(UnityEngine.UI.Graphic).IsAssignableFrom(t)){
                         // AddComponent must register the same native-to-managed

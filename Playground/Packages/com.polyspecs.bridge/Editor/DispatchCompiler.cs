@@ -316,6 +316,11 @@ namespace PolySpecs.Editor
         {
             if(!method.IsVirtual||method.IsFinal||method.DeclaringType.IsSealed||Compiles(method.DeclaringType)||
                 method.DeclaringType!=typeof(object)&&!typeof(Exception).IsAssignableFrom(method.DeclaringType)&&
+                !typeof(System.Text.Encoding).IsAssignableFrom(method.DeclaringType)&&
+                !typeof(System.Text.Decoder).IsAssignableFrom(method.DeclaringType)&&
+                !typeof(System.Text.Encoder).IsAssignableFrom(method.DeclaringType)&&
+                !typeof(System.Text.DecoderFallback).IsAssignableFrom(method.DeclaringType)&&
+                !typeof(System.Text.EncoderFallback).IsAssignableFrom(method.DeclaringType)&&
                 !typeof(UnityEngine.Object).IsAssignableFrom(method.DeclaringType)&&
                 !typeof(UnityEngine.UIElements.VisualElement).IsAssignableFrom(method.DeclaringType)&&
                 TypeKey(method.DeclaringType)!="UIElements.INotifyValueChanged`1"&&
@@ -497,16 +502,62 @@ namespace PolySpecs.Editor
             }
         }
 
+        IEnumerable<Assembly> FrameworkModules()
+        {
+            return scripts.Select(Player).Concat(methods.Select(m=>m.DeclaringType.Assembly))
+                .Concat(new[]{typeof(object).Assembly,typeof(Enumerable).Assembly,typeof(System.Net.WebRequest).Assembly,
+                    typeof(System.Data.DataSet).Assembly,typeof(System.Xml.XmlDocument).Assembly,
+                    typeof(System.Xml.Linq.XDocument).Assembly}).Distinct();
+        }
+
+        // Allocation without a constructor is a real source of receivers.
+        // Retain their explicit interface implementations even if a BCL
+        // service already fills the same slot. Do not run the initializer
+        // of an instance or imply that its constructor is reachable.
+        void LinkRawReceivers()
+        {
+            if(!typeRequests.Contains("$uninitialized"))return;
+            foreach(var type in typeLiterals.Concat(reflectedTypes).Select(PlayerType).Distinct()
+                .Where(t=>scripts.Contains(t.Assembly)&&!t.IsAbstract&&!t.ContainsGenericParameters&&
+                    !t.IsByRefLike&&!t.IsPointer&&!t.IsByRef&&!t.IsArray&&!t.IsEnum&&
+                    !typeof(Delegate).IsAssignableFrom(t)&&!typeof(UnityEngine.Object).IsAssignableFrom(t))
+                .OrderBy(TypeKey,StringComparer.Ordinal).ToArray()){
+                runtimeSources.Add(type);
+                Observe(type);
+            }
+        }
+
         internal void LinkMissingOverrides()
         {
+            LinkRawReceivers();
             LinkClosedReceivers();
             LinkDiscoveredReceivers();
             foreach(var pair in slots.ToArray()){
                 var table=(JObject)types["$dispatch"][pair.Value];
                 var method=pair.Key;
                 var contract=method.DeclaringType;
-                if(table.Count>0||!linked.Add(method)||contract.ContainsGenericParameters||
-                   !scripts.Contains(contract.Assembly))continue;
+                if(table.Count>0||!linked.Add(method)||contract.ContainsGenericParameters)continue;
+                if(FrameworkRecord(contract)||!contract.IsAbstract&&Compiles(contract)&&!scripts.Contains(contract.Assembly)){
+                    try{
+                        if(!contract.IsAbstract)Observe(contract);
+                        else if(!contract.IsGenericType&&!testedContracts.Contains(contract)){
+                            // Resolve the framework's own defaults before pulling
+                            // every implementation from every installed package.
+                            // Game objects, constructors and reflection factories
+                            // register their concrete receivers independently.
+                            var defaults=DispatchTypes(contract.Assembly).Where(t=>
+                                !t.IsAbstract&&!t.ContainsGenericParameters&&FrameworkRecord(t)&&contract.IsAssignableFrom(t));
+                            foreach(var candidate in defaults.OrderBy(Descriptor,StringComparer.Ordinal))Observe(candidate);
+                            if(table.Count==0)
+                                foreach(var candidate in Implementations(contract).Distinct().OrderBy(Descriptor,StringComparer.Ordinal))
+                                    Observe(candidate);
+                        }
+                    }catch(Exception ex)when(ex is NotSupportedException or ReflectionTypeLoadException){
+                        report.Error("PS229",TypeKey(contract)+"."+method.Name,ex.Message);
+                    }
+                    continue;
+                }
+                if(!scripts.Contains(contract.Assembly))continue;
                 bool component=typeof(UnityEngine.Object).IsAssignableFrom(contract);
                 if(!component&&(!contract.IsAbstract||testedContracts.Contains(contract)||
                     !sourceNames.Contains(ModuleName(contract.Assembly))&&!precompiled.Contains(contract.Assembly)))continue;
@@ -533,6 +584,21 @@ namespace PolySpecs.Editor
                 !receivers.Concat(runtimeSources).Concat(sceneTypes).Concat(discoveredTypes)
                     .Any(k=>!k.IsAbstract&&!k.ContainsGenericParameters&&
                         (t.IsAssignableFrom(k)||EditorType(t).IsAssignableFrom(k)));
+            // TypeCache spans the entire Editor domain. An installed package
+            // may declare optional providers in a different player module.
+            // Only an attached, allocated, loaded or discovered component
+            // can supply such a receiver. Retain the error for game modules,
+            // mixed assemblies and all callers with a possible concrete type.
+            bool PossibleProvider(Type contract,Type candidate)
+            {
+                if(candidate.IsAbstract)return false;
+                if(!typeof(MonoBehaviour).IsAssignableFrom(contract)&&
+                    !typeof(ScriptableObject).IsAssignableFrom(contract))return true;
+                var owner=candidate.Assembly;
+                return candidate.ContainsGenericParameters||scripts.Contains(owner)||Implements(candidate)||
+                    sourceNames.Contains(ModuleName(owner))||playerCopies.ContainsKey(owner)||
+                    typeLiterals.Contains(candidate)||reflectedTypes.Contains(candidate);
+            }
             // A private interface in a managed module with no friend
             // assemblies cannot acquire a receiver from another module.
             // Check the complete module, including unreachable concrete
@@ -551,6 +617,53 @@ namespace PolySpecs.Editor
                         !t.Assembly.GetTypes().Any(x=>!x.IsAbstract&&t.IsAssignableFrom(x));
                 }catch(ReflectionTypeLoadException){ /* keep the missing-slot diagnostic */ }
                 return privateContracts[t]=empty;
+            }
+            // A closed interface supplied by a game DLL can have an optional
+            // service with no implementation in the built player. Inspect
+            // the complete player modules. An open implementation counts as
+            // a candidate too, because it could be closed by another generic.
+            // Incomplete metadata is not evidence of an empty interface.
+            var genericContracts=new Dictionary<Type,bool>();
+            bool VacantGeneric(Type t)
+            {
+                if(!t.IsInterface||!t.IsConstructedGenericType||!scripts.Contains(t.Assembly)||!Empty(t))return false;
+                var definition=t.GetGenericTypeDefinition();
+                if(genericContracts.TryGetValue(definition,out var result))return result;
+                var sourceDefinition=EditorType(t).GetGenericTypeDefinition();
+                try{
+                    foreach(var module in scripts.Select(Player).Distinct()){
+                        foreach(var candidate in module.GetTypes()){
+                            if(candidate.IsAbstract)continue;
+                            foreach(var i in candidate.GetInterfaces()){
+                                if(!i.IsGenericType)continue;
+                                var d=i.GetGenericTypeDefinition();
+                                if(d==definition||d==sourceDefinition)return genericContracts[definition]=false;
+                            }
+                        }
+                    }
+                }catch(Exception ex)when(ex is TypeLoadException or ReflectionTypeLoadException or
+                    System.IO.FileNotFoundException or System.IO.FileLoadException or NotSupportedException){
+                    return genericContracts[definition]=false;
+                }
+                return genericContracts[definition]=true;
+            }
+            // A public framework interface may also be implemented by the
+            // player. Enumerate the same modules as a reflected collection,
+            // including nested and generic types before marking a slot empty.
+            var closedServices=new Dictionary<Type,bool>();
+            bool AbsentService(Type t){
+                if(!t.IsInterface||t.IsGenericType||!FrameworkRecord(t)||!Empty(t))return false;
+                if(closedServices.TryGetValue(t,out bool previous))return previous;
+                try{
+                    foreach(var assembly in FrameworkModules())
+                        foreach(var candidate in assembly.GetTypes())
+                            if(!candidate.IsAbstract&&t.IsAssignableFrom(candidate))
+                                return closedServices[t]=false;
+                }catch(Exception e)when(e is TypeLoadException or ReflectionTypeLoadException or
+                    System.IO.FileNotFoundException or System.IO.FileLoadException or NotSupportedException){
+                    return closedServices[t]=false;
+                }
+                return closedServices[t]=true;
             }
             bool Guarded(Type t)=>Empty(t)&&(testedContracts.Contains(t)||
                 testedContracts.Any(k=>k.IsInterface&&t.IsAssignableFrom(k)));
@@ -571,7 +684,7 @@ namespace PolySpecs.Editor
                     // both receivers are uninhabited and *every* caller is
                     // an instance method on such a guarded type. For example
                     // an unordered LINQ query cannot create an ordered cursor.
-                    if(Guarded(contract)||NoImplementations(contract)||Empty(contract)&&slotCallers.TryGetValue(m,out var origins)&&
+                    if(Guarded(contract)||NoImplementations(contract)||VacantGeneric(contract)||AbsentService(contract)||Empty(contract)&&slotCallers.TryGetValue(m,out var origins)&&
                         origins.Count>0&&origins.All(Guarded)){
                         report.uninhabitedSlots[pair.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)]=RuntimeKey(contract)+"."+m.Name;
                         continue;
@@ -580,10 +693,10 @@ namespace PolySpecs.Editor
                     // when the entire project provides zero implementations.
                     // Keep null dispatch checking at run time. If an actual
                     // implementation was missed, fail the build as usual.
-                    if(contract.IsAbstract&&!contract.IsGenericType&&scripts.Contains(contract.Assembly)&&
-                        !UnityEditor.TypeCache.GetTypesDerivedFrom(EditorType(contract)).Any(t=>!t.IsAbstract)&&
+                    if(contract.IsAbstract&&!contract.IsGenericType&&scripts.Contains(contract.Assembly)&&Empty(contract)&&
+                        !UnityEditor.TypeCache.GetTypesDerivedFrom(EditorType(contract)).Any(t=>PossibleProvider(contract,t))&&
                         !scripts.Where(a=>!playerCopies.ContainsKey(a)).Any(a=>a.GetTypes().Any(t=>!t.IsAbstract&&contract.IsAssignableFrom(t))))
-                        report.Warn("PS324",TypeKey(contract)+"."+m.Name,"The player has no concrete implementation of this type. A call on a null value will throw.");
+                        report.Warn("PS324",TypeKey(contract)+"."+m.Name,"No concrete implementation is reachable in this export. A call on a null value will throw.");
                     else report.Error("PS229",TypeKey(contract)+"."+m.Name,"No reachable implementation of the requested virtual or interface method.");
                 }
             }

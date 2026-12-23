@@ -78,11 +78,11 @@ function polyParticleApi(M,S){
         t.state={...p};
         return t;
     }
-    function override(p,data,c,w){
+    function override(p,data,c,w,offset=null){
         const t=data.particle||data;
         if(t.position){
             const pos=copy(t.position);
-            p.p=data.applyShapeToPosition?add(pos,c.world?sub(p.p,w.p):p.p):pos;
+            p.p=data.applyShapeToPosition?add(pos,c.world?sub(p.p,w.p):offset?sub(p.p,offset):p.p):pos;
         }
         if(t.velocity){p.velocity=copy(t.velocity);p.d=unit(p.velocity)}
         if(t.startLifetime!==undefined)p.life=t.startLifetime;
@@ -269,6 +269,10 @@ function polyParticleApi(M,S){
     }
     function shapeParam(c,k,read,a){
         const d=c.shape;
+        if(k==='boxThickness'){
+            if(read)return v(...(d.boxThickness||[0,0,0]));
+            d.boxThickness=[clamp(a.x),clamp(a.y),clamp(a.z)];return;
+        }
         if(k==='shapeType'){
             if(read)return shapeNames.indexOf(d.type);
             if(!shapeNames[a])throw S.exception('Invalid particle shape');
@@ -297,20 +301,22 @@ function polyParticleApi(M,S){
         if(name==='BakeMesh'||name.includes('Trail')||name.endsWith('_trailMaterial')||name.includes('VertexStreams'))
             return fx.trails.renderer(n,name,args);
         const c=n.fx.cfg,read=name.startsWith('get_'),k=name.slice(4);
+        if(k==='mesh'||k==='meshDistribution'||name==='SetMeshes'||name==='GetMeshes'||
+           name==='SetMeshWeightings'||name==='GetMeshWeightings')return fx.models.change(c,name,args);
         if(k==='normalDirection'){
             if(read)return c.normalDirection??1;
             c.normalDirection=a;return;
         }
         if(k==='renderMode'){
             if(read)return renderModes.indexOf(c.mode);
-            if(!renderModes[a]||a===4&&!c.models?.length)throw S.exception('Mesh mode requires an exported particle source mesh');
+            if(!renderModes[a])throw S.exception('Unknown particle render mode');
             c.mode=renderModes[a];return;
         }
         if(k==='alignment'){
             if(read)return spaces.indexOf(c.align);
             c.align=spaces[a]||'View';return;
         }
-        if(k==='meshCount')return c.models?.length||0;
+        if(k==='meshCount')return c.models?.filter(m=>m&&(m.id!=null||m.source&&!m.source.$dead)).length||0;
         if(k==='sortMode'){
             if(read)return c.particleSort||0;
             c.particleSort=clamp(a|0,0,6);return;
@@ -470,7 +476,10 @@ function polyParticleApi(M,S){
                 if(name.includes('Burst')||k==='burstCount')return schedule(c,name,args);
                 fields=emission;break;
             case 'ParticleSystem+MainModule':
-                if(k==='customSimulationSpace')return S.map[c.customSpace]?.components.Transform||null;
+                if(k==='customSimulationSpace'){
+                    if(read)return S.map[c.customSpace]?.components.Transform||null;
+                    c.customSpace=a?.$node?.id||0;return;
+                }
                 if(k==='duration'){
                     if(read)return c.duration;
                     if(f.running&&!f.paused)throw S.exception('Stop the particle system before changing duration');
@@ -544,6 +553,15 @@ function polyParticleApi(M,S){
             case 'ParticleSystem+CollisionModule':{
                 settings=c.contacts||(c.contacts={enabled:false,world:false,planes:[],bounce:1,dampen:0,lifetimeLoss:0,
                     dynamic:true,mask:-1,minKillSpeed:0,maxKillSpeed:10000,radiusScale:1,messages:false});
+                const defaults={mode:0,maxCollisionShapes:256,colliderForce:0,
+                    multiplyColliderForceByCollisionAngle:true,multiplyColliderForceByParticleSize:true,
+                    multiplyColliderForceByParticleSpeed:true};
+                if(Object.prototype.hasOwnProperty.call(defaults,k)){
+                    if(read)return +(settings[k]??defaults[k]);
+                    settings[k]=typeof defaults[k]==='boolean'?!!a:k==='mode'?+(a===1):
+                        k==='maxCollisionShapes'?Math.max(1,a|0):a;
+                    return;
+                }
                 const planes=settings.planes||(settings.planes=[]);
                 if(k==='planeCount')return planes.length;
                 if(name==='GetPlane')return S.map[planes[a]]?.components.Transform||null;
@@ -572,7 +590,8 @@ function polyParticleApi(M,S){
             c.tint=colors(a);return;
         }
         if(k==='simulationSpace'||k==='space'){
-            if(read)return +!!settings.world;
+            if(read)return settings.custom?2:+!!settings.world;
+            if(k==='simulationSpace')settings.custom=a===2;
             settings.world=a===1;return;
         }
         const field=fields[k.replace(/Multiplier$/,'')];
@@ -613,6 +632,9 @@ function polyParticleApi(M,S){
         return fx.call(type,name,x,args);
     }
     function call(type,name,target,x,args){
+        if(type==='ParticleSystemForceField')return fx.fields.access(x,name,args,curve,pack);
+        if(type==='ParticleSystem+ExternalForcesModule'||name==='get_externalForces')return fx.fields.external(x.$node.fx,name,args,curve,pack);
+        if(type==='ParticleSystem+LightsModule'||name==='get_lights')return fx.fields.lights(x.$node.fx,name,args,curve,pack);
         if(type==='ParticleSystem+ColliderData')return fx.triggers.info(x,name,args);
         if(type==='ParticleSystem+TriggerModule'||name==='get_trigger')return fx.triggers.component(x.$node.fx,name,args);
         if(type===burstType)return burstCall(name,target,x,args);
@@ -647,6 +669,17 @@ function polyParticleApi(M,S){
             return;
         }
         if(name==='GetParticles'||name==='SetParticles')return transfer(f,name,args);
+        // The column storage is already present on a live particle. Fill
+        // uninitialized data without erasing previously supplied entries.
+        if(name==='AllocateAxisOfRotationAttribute'){
+            for(const p of f.items)p.axis??=v();
+            return;
+        }
+        if(name==='AllocateCustomDataAttribute'){
+            const key=args[0]===0?'customData1':'customData2';
+            for(const p of f.items)p[key]??=M.q(0,0,0,0);
+            return;
+        }
         if(name==='AllocateMeshIndexAttribute')return;
         if(['get_noise','get_limitVelocityOverLifetime','get_inheritVelocity','get_colorOverLifetime',
             'get_rotationOverLifetime','get_sizeOverLifetime','get_sizeBySpeed','get_rotationBySpeed',

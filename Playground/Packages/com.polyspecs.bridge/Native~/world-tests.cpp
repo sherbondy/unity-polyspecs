@@ -18,6 +18,135 @@ struct Driver {
     Vec out=Vec(256);
     int run(Vec input) {return world.execute(bytes(input),bytes(out));}
 };
+Vec chainPacket(float kind=1,float fixed=1){
+    Vec p={50,2,fixed,12,4,.0001f};
+    for(int i=0;i<2;i++){
+        p.insert(p.end(),{float(51+i),0,0,float(i),0,0,0,0,1,
+            1,0,0,0,500,200,500,2,3, 0,0,0, 1,1,1, 0,0,0,1});
+    }
+    p.insert(p.end(),{0,1,0,0,0,0,1, 0,0,0,0,0,0,1,kind,0,500});
+    for(int j=0;j<3;++j){
+        float lock=(kind==1&&j==1)||(kind==2&&j==0)||kind==3?2.f:0.f;
+        p.insert(p.end(),{lock,0,-1,1,0,0,1e6f,0,0});
+    }
+    return p;
+}
+void articulations(){
+    auto init=[](Driver& d){CHECK(d.run({10,0,-9.81f,0,2,0,0})==0);};
+    auto eq=[](float a,float b){return std::abs(a-b)<.0002f;};
+    Driver d;
+    CHECK(d.run(chainPacket())<0);init(d);
+    auto packet=chainPacket();
+    CHECK(d.run({51,51})<0&&d.run({53,51})<0);
+    Vec cut=packet;
+    for(size_t n=1;n<packet.size();++n){cut.resize(n);CHECK(d.run(cut)<0);cut=packet;}
+    for(int i:{1,2,3,4,5,6,7,14,33,34,74,75,76,77,78,86,93}){
+        auto invalid=packet;invalid[i]=std::numeric_limits<float>::quiet_NaN();
+        CHECK(d.run(invalid)<0);
+    }
+    auto bad=packet;bad[34]=51;CHECK(d.run(bad)<0);
+    bad=packet;bad[35]=1;CHECK(d.run(bad)<0);
+    bad=packet;bad[88]=0;CHECK(d.run(bad)<0);
+    CHECK(d.run(packet)==0&&d.run(packet)<0);
+    CHECK(d.run({52,51,1,0})<0);
+    CHECK(d.run({53,51})<0&&d.run({54,51,0})<0);
+    d.out.resize(6);CHECK(d.run({51,51})==-2);d.out.resize(256);
+    CHECK(d.run({51,51})==7&&d.out[0]==1&&d.out[1]==0&&d.out[4]==1&&d.out[5]==0&&d.out[6]==1);
+    CHECK(d.run({51,51})<0);
+    CHECK(d.run({57,51,0,1,2,3})==0&&d.run({57,52,1,4,5,6})==0);
+    CHECK(d.run({57,51,0,0,1})<0&&d.run({57,51,2,1,1,1})<0&&d.run({57,52,1,0,0,0,1})<0);
+    CHECK(d.run({53,51})==52&&eq(d.out[8],1)&&eq(d.out[10],3)&&eq(d.out[34],4)&&eq(d.out[36],6));
+    CHECK(d.run({57,51,0,0,0,0})==0&&d.run({57,52,1,0,0,0})==0);
+    CHECK(d.run({52,51,3,.25f,-.5f})==0);
+    CHECK(d.run({53,51})==52);
+    CHECK(eq(d.out[25],1.25f)&&eq(d.out[32],-.5f));
+    CHECK(eq(d.out[47],.25f)&&eq(d.out[48],-.5f));
+    CHECK(d.run({52,51,3,6})<0&&d.run({52,51,3,6,1,1})<0);
+    CHECK(d.run({53,51})==52&&eq(d.out[47],.25f));
+    CHECK(d.run({52,51,8,3,5,7,0,0,0,1})==0&&d.run({53,51})==52);
+    CHECK(eq(d.out[24],3)&&eq(d.out[25],6.25f)&&eq(d.out[26],7)&&eq(d.out[48],-.5f));
+    CHECK(d.run({54,51,0})==8&&d.out[0]==6&&d.out[1]==1&&eq(d.out[3],1));
+    CHECK(d.run({54,51,1})==1&&eq(d.out[0],19.62f));
+    CHECK(d.run({54,51,2})==1&&eq(d.out[0],0));
+    CHECK(d.run({54,51,3,2})==1&&eq(d.out[0],4));
+    CHECK(d.run({54,51,4,0,0,0,0,0,0,0,13,0,0,0,0})==1&&eq(d.out[0],-13));
+    CHECK(d.run({54,51,5})==1&&eq(d.out[0],2));
+    CHECK(d.run({54,51,3})<0&&d.run({54,51,4,0,0,0})<0);
+    CHECK(d.run({52,51,6,0,19.62f})==0);
+    CHECK(d.run({20,.02f,0,-9.81f,0,0})==3&&d.run({53,51})==52);
+    CHECK(eq(d.out[47],.25f)&&eq(d.out[48],0));
+    CHECK(d.run({52,51,4,0})==0);
+    CHECK(d.run({56,52,0,39.62f,0,0,0,0})==0);
+    CHECK(d.run({20,.02f,0,-9.81f,0,0})==3&&d.run({53,51})==52);
+    CHECK(eq(d.out[48],.2f));
+    CHECK(d.run({52,51,32,1})==0&&d.run({53,51})==52&&d.out[0]==1);
+    CHECK(d.run({52,51,32,0})==0&&d.run({53,51})==52&&d.out[0]==0);
+    auto settings=Vec{55,52};settings.insert(settings.end(),packet.end()-30,packet.end());
+    settings[18]=300;settings[19]=25;settings[21]=.75f;
+    CHECK(d.run(settings)==0);
+    CHECK(d.run({20,.02f,0,0,0,0})==3&&d.run({53,51})==52);
+    CHECK(d.out[51]>1&&std::abs(d.out[51]-d.out[49]*2)<.001f);
+    for(int i=1;i<80;++i)CHECK(d.run({20,.02f,0,0,0,0})==3);
+    CHECK(d.run({53,51})==52&&std::abs(d.out[47]-.75f)<.002f);
+    settings[14]=0;CHECK(d.run(settings)<0);
+    CHECK(d.run({14,52})==0&&d.run({53,51})<0);
+}
+Vec actor(float id,float type,float y,float mass);
+Vec sphere(float id,float owner,float r,float trigger);
+void articulatedWorlds(){
+    for(int joint:{0,1,2,3})for(int fixed:{0,1}){
+        Driver d;
+        const int dofs=joint==3?3:joint?1:0;
+        const int rows=fixed?6:12,cols=fixed?dofs:dofs+6;
+        CHECK(d.run({10,0,-9.81f,0,2,0,0})==0);
+        auto p=chainPacket(float(joint),float(fixed));
+        CHECK(d.run(p)==0&&d.run(actor(51,0,0,1))<0);
+        CHECK(d.run(sphere(4,51,.25f,0))==0&&d.run(sphere(5,52,.25f,0))==0);
+        CHECK(d.run({51,51})==7&&d.out[0]==float(dofs));
+        CHECK(d.run({54,51,0})==2+rows*cols&&d.out[0]==rows&&d.out[1]==cols);
+        CHECK(d.run({54,51,1})==dofs&&d.run({54,51,5})==dofs*dofs);
+        CHECK(d.run({53,51})==47+5*dofs);
+        CHECK(d.run({52,51,8,0,4,0,0,0,0,1})==0);
+        if(!fixed){
+            CHECK(d.run({52,51,16,1,2,3,0,0,0})==0);
+            CHECK(d.run({53,51})==47+5*dofs);
+            CHECK(d.out[8]==1&&d.out[9]==2&&d.out[10]==3);
+        }
+        if(joint==3){
+            CHECK(d.run({52,51,3,.1f,.05f,.05f,.2f,.3f,.4f})==0);
+            CHECK(d.run({53,51})==62&&std::abs(d.out[49]-.05f)<1e-6f);
+        }
+        CHECK(d.run({20,.02f,0,-9.81f,0,0})==3&&d.run({53,51})==47+5*dofs);
+        if(fixed)CHECK(std::abs(d.out[2]-4)<.0002f);
+        else CHECK(d.out[2]>4&&d.out[3]>.02f);
+        CHECK(d.run({14,51})==0&&d.run({53,51})<0);
+        CHECK(d.run(p)==0&&d.run({51,51})==7&&d.run({99})==0);
+    }
+    Driver swarm;swarm.out.resize(1600);
+    CHECK(swarm.run({10,0,-9.81f,0,2,0,0})==0);
+    // Three siblings and three further children, in depth-first order.
+    auto p=chainPacket(2,1);
+    p[1]=7;
+    auto child=Vec(p.begin()+34,p.end());
+    for(int i:{2,3,4,5,6}){
+        child[0]=float(i+51);child[1]=float(i%2?0:i-1);
+        child[2]=float(i/2);child[3]=float(i%2?1:2);
+        p.insert(p.end(),child.begin(),child.end());
+    }
+    CHECK(swarm.run(p)==0&&swarm.run({51,51})==22&&swarm.out[0]==6);
+    unsigned seen=0;
+    for(int i=1;i<=6;++i){
+        CHECK(swarm.out[3*i+3]==1&&swarm.out[3*i+2]>=0&&swarm.out[3*i+2]<6);
+        seen|=1u<<unsigned(swarm.out[3*i+2]);
+    }
+    CHECK(seen==63&&swarm.run({54,51,0})==218);
+    CHECK(swarm.run({52,51,1,.1f,.2f,.3f,.4f,.5f,.6f})==0&&swarm.run({53,51})==192);
+    for(int i=0;i<6;i++)CHECK(std::abs(swarm.out[162+i]-.1f*(i+1))<1e-6f);
+    CHECK(swarm.run({14,55})==0&&swarm.run({51,51})<0);
+    auto root=chainPacket();root[1]=1;root.resize(34);
+    CHECK(swarm.run(root)==0&&swarm.run({51,51})==4);
+    CHECK(swarm.run({54,51,0})==2&&swarm.run({53,51})==24);
+}
 void queries() {
     Driver a,b;
     CHECK(a.run({0})==1 && a.out[0]==412);
@@ -351,6 +480,7 @@ void sweeps(){
 }
 }
 int main() {
+    articulations(); articulatedWorlds();
     kinematicMass();largeIsland();editedSurfaces();terrain();constrainedContact();settings();
 #ifdef POLYSPECS_VEHICLES
     vehicles();

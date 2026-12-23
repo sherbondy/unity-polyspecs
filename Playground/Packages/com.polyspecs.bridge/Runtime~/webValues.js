@@ -192,7 +192,69 @@ function polyWebValues(S,codec){
             fail('Buffer range outside array');
         return a.slice(start,start+n);
     }
+    // Array ranges, spans and the string overloads share the same codec.
+    // Validate destinations before writing through a borrowed view.
+    function base64Call(name,args){
+        const [a,b,c,d,e,f]=args;
+        const error=(type,msg)=>{throw S.exception(msg,'System.'+type)};
+        const bad=()=>error('ArgumentOutOfRangeException','Invalid Base64 buffer range');
+        function required(x){
+            if(x==null)error('ArgumentNullException','Missing Base64 buffer');
+            return x;
+        }
+        function options(x=0){
+            if(x!==0&&x!==1)error('ArgumentException','Invalid Base64 formatting options');
+            return x;
+        }
+        function slice(x,start,n){
+            if(start<0||n<0||start>x.length-n)bad();
+            return Array.prototype.slice.call(x,start,start+n);
+        }
+        const read=x=>x?.values&&typeof x.values!=='function'?slice(x.values,x.first,x.length):[];
+        function text(buf){
+            let s='';
+            for(let i=0;i<buf.length;i+=1024)s+=String.fromCharCode(...buf.slice(i,i+1024));
+            return s;
+        }
+        const store=(dst,first,data,chars)=>{
+            for(let i=0;i<data.length;i++)S.put(dst,first+i,chars?data.charCodeAt(i):data[i]);
+            return data.length;
+        };
+        switch(name){
+            case 'ToBase64String':{
+                required(a);
+                const format=options(args.length===2?b:d);
+                const src=args.length>2?slice(a,b,c):Array.isArray(a)||ArrayBuffer.isView(a)?a:read(a);
+                return codec.base64(src,format);
+            }
+            case 'ToBase64CharArray':{
+                required(a);required(d);
+                const src=slice(a,b,c),format=options(f);
+                const out=codec.base64(src,format);
+                if(e<0||e>d.length-out.length)bad();
+                return store(d,e,out,true);
+            }
+            case 'FromBase64CharArray':case 'FromBase64String':{
+                required(a);
+                const value=name==='FromBase64String'?a:text(slice(a,b,c));
+                const data=Array.from(codec.binary(value));
+                return S.boxes?S.boxes.tag(data,'System.Byte[]'):data;
+            }
+            case 'TryToBase64Chars':{
+                const out=codec.base64(read(a),options(d));
+                if(out.length>b.length){S.write(c,0);return 0}
+                S.write(c,store(b.values,b.first,out,true));return 1;
+            }
+            case 'TryFromBase64Chars':case 'TryFromBase64String':{
+                const value=name==='TryFromBase64Chars'?text(read(a)):required(a);
+                const written=codec.tryBinary(value,b.values,b.first,b.length);
+                S.write(c,Math.max(0,written));return +(written>=0);
+            }
+        }
+        fail('Unsupported Base64 conversion '+name);
+    }
     function convert(name,x,args,signature=''){
+        if(name.includes('Base64'))return base64Call(name,args);
         const [a,b,c,d,e]=args;
         switch(name){
             case 'get_ASCII':case 'get_UTF8':case 'get_Unicode':case 'get_BigEndianUnicode':case 'get_UTF32':return encoding(name.slice(4));
@@ -202,8 +264,6 @@ function polyWebValues(S,codec){
             case 'get_CodePage':return codes[x.webName];
             case 'get_IsSingleByte':return +(x.webName==='us-ascii'||x.webName==='iso-8859-1');
             case 'GetPreamble':return (preambles[x.webName]||[]).slice();
-            case 'ToBase64String':return codec.base64(args.length>2?range(a,b,c):a,args.length===2?b:d);
-            case 'FromBase64String':return Array.from(codec.binary(a));
         }
         const source=args.length>2?range(a,b,c):a;
         const text=typeof source==='string'?source:null;

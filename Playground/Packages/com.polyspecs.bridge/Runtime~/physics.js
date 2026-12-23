@@ -202,6 +202,8 @@ function polyPhysics(M,S) {
             smooth.delete(n);
             delete n.components.Rigidbody2D;
             n.body=null;track(n);
+        }else if(c.$type==='ArticulationBody'){
+            articulations.remove(c);
         }else if(c.$type==='Rigidbody'){
             if(n.components.ConstantForce||n.joints3D?.some(j=>!j.$dead))return;
             smooth.delete(n);
@@ -240,6 +242,7 @@ function polyPhysics(M,S) {
             const payload=Object.assign(buffer,{
                 $type:'Collision'+two,contacts:undefined,impulse:undefined,
                 gameObject:S.component(target,'GameObject'),transform:S.component(target,'Transform'),collider:c,
+                articulationBody:S.component(b.owner,'ArticulationBody'),thisArticulationBody:S.component(a.owner,'ArticulationBody'),
                 rigidbody:S.component(b.owner,'Rigidbody'+two),relativeVelocity:M.single(a.d2?v2(relative.x,relative.y):relative),
                 contactCount:phase==='Exit'?0:1,normal:M.single(a.d2?v2(normal.x,normal.y):normal),point:M.single(a.d2?v2(point.x,point.y):point)
             });
@@ -555,6 +558,7 @@ function polyPhysics(M,S) {
         simulationMode:0,maxAngularVelocity:7,depenetration:10,bounceThreshold:2,autoSyncTransforms:!!S.doc.sync3D,...S.doc.world3D};
     const wheels=S.doc.wheels?polyWheels(M,S):null;
     const joints3D=S.doc.joints3D?polyJoints3D(M,S):null;
+    const articulations=S.doc.articulations?polyArticulations(M,S):null;
     // Spatial and planar worlds are independently selected. Scene handles
     // are monotonic, and key zero means the common automatic simulation.
     const spatialWorlds=new Map(),planarWorlds=new Map();
@@ -585,7 +589,7 @@ function polyPhysics(M,S) {
         let world=spatialWorlds.get(key);
         if(!world){
             world=polyWorld3D(M,S,{...scope(key),owner,allowed,notify,assign,pose,
-                settings:spatialSettings,wheels:wheels?.solver(),joints3D:joints3D?.solver(),meshHit:G.surfaces?.meshHit});
+                settings:spatialSettings,articulations:articulations?.solver(),wheels:wheels?.solver(),joints3D:joints3D?.solver(),meshHit:G.surfaces?.meshHit});
             spatialWorlds.set(key,world);
         }
         return world;
@@ -1105,6 +1109,6 @@ function polyPhysics(M,S) {
         const live=c=>domain(c.n,true)===queryKey;
         return [...local.world.pairs()].filter(p=>live(p.a)&&live(p.b));
     }
-    return {indexed,subset,layerPair,moved,domain,query,spatial,substeps,release,close,retire,prune,clearQueries,endRead,interpolate,pose,assign,sync,prime,publish,moments,angular,constrain,world3D,wheels,joints3D,destroy,track,present,smooth,prepare,local,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,disableShape,detach2D,deactivate2D,retireActor,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,replaceScene,get planar(){return planar},owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
+    return {indexed,subset,layerPair,moved,domain,query,spatial,substeps,release,close,retire,prune,clearQueries,endRead,interpolate,pose,assign,sync,prime,publish,moments,angular,constrain,world3D,articulations,wheels,joints3D,destroy,track,present,smooth,prepare,local,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,disableShape,detach2D,deactivate2D,retireActor,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,replaceScene,get planar(){return planar},owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
         clearance:G.clearance,capsule:G.build};
 }

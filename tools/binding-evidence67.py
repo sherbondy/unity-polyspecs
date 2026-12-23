@@ -63,11 +63,33 @@ PHYSICS_GAMES = {
 }
 for profile, _, _ in PHYSICS_GAMES.values():
     CLIENTS[profile] = tuple(k for k, (lab, _, _) in PHYSICS_GAMES.items() if profile == lab)
-CLIENTS['Courier'] = ('lattice', 'compass', 'httpclient')
-CLIENTS['Flock'] = ('flock',)
+
+
+def additional_players():
+    catalog = read(ROOT / 'Validation/players67.json')
+    check(catalog['schema'] == 1, 'Unknown player list')
+    exports = {}
+    for group in catalog['groups']:
+        lab = group['lab']
+        check(re.fullmatch(r'[A-Z][a-zA-Z0-9]+', lab), 'Invalid lab')
+        for name, folder in group['clients'].items():
+            check(name not in exports and re.fullmatch(r'[a-z][a-z0-9]+', name) and
+                  re.fullmatch(r'[A-Za-z][a-zA-Z0-9]+', folder), 'Invalid player folder')
+            exports[name] = (lab, folder)
+    return exports
+
+
+PLAYERS = additional_players()
+for profile, _ in PLAYERS.values():
+    if profile in CLIENTS:
+        continue
+    CLIENTS[profile] = tuple(k for k, (lab, _) in PLAYERS.items() if lab == profile)
 PROBES = tuple(name for labels in CLIENTS.values() for name in labels)
 check(len(PROBES) == len(set(PROBES)), 'Duplicate simulator client')
 PROFILES = {name: profile for profile, labels in CLIENTS.items() for name in labels}
+# Package probes also run in the original .work/CompatLab. It has its
+# own reader, one directory above the isolated .work/Unity67 projects.
+ISOLATED = frozenset(CLIENTS) - {'CompatLab'}
 
 
 def source_project(name):
@@ -80,7 +102,7 @@ def identifier(name):
 
 def inventory_script(lab):
     """Emit a batch-only reader for one isolated Unity 6.7 project."""
-    check(lab in CLIENTS and re.fullmatch(r'[A-Za-z0-9]+', lab), 'Unknown player profile')
+    check(lab in ISOLATED and re.fullmatch(r'[A-Za-z0-9]+', lab), 'Unknown player profile')
     source = (ROOT / 'Validation/Editor/ApiInventory.cs').read_text()
     guard = 'if (!Application.isBatchMode || Application.isPlaying || '
     reader = '"../../Validation/Metadata/ApiReader.cs"'
@@ -96,6 +118,7 @@ def inventory_script(lab):
 def provenance():
     return digest([sha256(Path(__file__).read_bytes()).hexdigest(),
                    audit['source_digest'](), libraries['provenance'](),
+                   libraries['hash_file'](ROOT / 'Validation/players67.json'),
                    libraries['hash_file'](ROOT / 'Validation/unity67-library/declarations.json')])
 
 
@@ -132,8 +155,8 @@ def report_for_input(testing, name):
         check(build.parent.parent == folder and re.fullmatch(suite + r'-[a-f0-9]{32}', build.parent.name)
               and build.name == name, 'Unexpected game comparison ' + name)
         expected = build.parent
-    if name in CLIENTS['Courier'] + CLIENTS['Flock']:
-        prefix = 'Courier' if name == 'httpclient' else name.capitalize()
+    if name in PLAYERS:
+        prefix = PLAYERS[name][1]
         check(re.fullmatch(prefix + r'-[a-f0-9]{32}', build.name), 'Unexpected player sample ' + name)
     if name == 'carousel':
         check(re.fullmatch(r'Carousel-[a-f0-9]{32}', build.name), 'Unexpected UI demo')
@@ -350,14 +373,15 @@ def verify_engine(engine, programs, rows, captures):
 
 def collect(root, testing, *, engine=None):
     paths = ({}, {})
-    roots = {name: testing / name for name in CLIENTS}
+    roots = {name: testing / name for name in CLIENTS if name in ISOLATED}
     roots['CompatLab'] = root / '.work/CompatLab'
     public, _, inputs, excluded = audit['inventory'](roots, projects=roots)
     compiled, observed, programs = set(), set(), {}
     is_declared = audit['DECLARATIONS']
     bound, called, managed, executed = set(), set(), set(), set()
     for name, proof in records():
-        report = (report_for_input(testing, name) if name in PROBES
+        report = (report_for_input(root / '.work' if source_project(name) == 'CompatLab' else testing, name)
+                  if name in PROBES
                   else libraries['private_report'](root, name))
         player = inputs[source_project(name)]
         check(report['playerTarget'] == player['target'] and report['unity'] == proof['unity'] == player['unity']
@@ -439,7 +463,7 @@ if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--record', nargs=2, type=Path, metavar=('LIBRARIES', 'UNITY67'))
-    mode.add_argument('--inventory', choices=sorted(CLIENTS), metavar='LAB',
+    mode.add_argument('--inventory', choices=sorted(ISOLATED), metavar='LAB',
                       help='print the Unity script that inventories one player profile')
     args = parser.parse_args()
     if args.inventory:

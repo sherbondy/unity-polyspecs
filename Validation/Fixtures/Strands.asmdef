@@ -1,0 +1,7 @@
+{
+  "name": "Strands",
+  "references": [
+    "Unity.Animation.CsJobsSamples",
+    "Unity.Animation.CsJobsSamples.Samples"
+  ]
+}

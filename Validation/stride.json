@@ -2,17 +2,17 @@
   "unity": "6000.7.1f1",
   "referenceSha256": "d0146e471110ed0a0da35529fecf9a785f15a7a1209a7d753374a0b395e06c4e",
   "traceSha256": "204207d2449c91c4503879b9de5c611f657340213b40298c02ee00f84cd06996",
-  "sceneSha256": "f8d79602e824609765c840232b2dbca6f6928d7017a871881816d29fb369c91f",
+  "sceneSha256": "66214bf04d9ff00707a9fec98defbc8fb12acad921d06bf4e0b0fab020d3d8f2",
   "methodsSha256": "d62e074dc4ca3f127d001e8af15745e021107a861bb1480f6c0f2257a84784e9",
   "sample": {
-    "scriptSha256": "f3f973ac9d8e3875573efc1497626ce27c806f18e1d06b218987b1ec063f758d",
-    "packageSha256": "cdf66f7827a2b1aa7e222e0ef1d26f68b4d6a201ef402e6480a5635fa626e1d5"
+    "scriptSha256": "f6277faa8d99974e9ade0f63496fb8a2d2240e230f22df2bff26b9f154696b97",
+    "packageSha256": "63a08a7a9fb5097f2891cee28755e36b23ce75cb8165382ffc6fa92b13dc3a81"
   },
   "simulator": {
-    "scriptSha256": "d9fa5a8e647be5151f59f283eb6f2685d7c13bbeb247e74c02ca060375b2b32a",
-    "packageSha256": "08f5de8b0d1b56db393c89f82dfb3d55949563313c10a0c1e263b98cb84a7daa",
-    "positions": 1984,
-    "errorMm": 0.193871
+    "scriptSha256": "1e433859c4162d7d5b56048dc5fb5b3d7f8a91daf99d2cfe2f22cbd2ea14522b",
+    "packageSha256": "18cb00192207b8659bf79c359f07f697540e68ce39e62cbf371df86f9ef72799",
+    "positions": 1976,
+    "errorMm": 0.200082
   },
   "rate": 60,
   "bones": [
@@ -40,7 +40,7 @@
         "deltaMm": 0.000062,
         "deltaDeg": 0,
         "velocityMmPerS": 0.003729,
-        "jointMm": 0.006493,
+        "jointMm": 0.006488,
         "jointDeg": 0.004268
       },
       "unityPlantMm": [
@@ -50,10 +50,10 @@
         0.176353
       ],
       "bridgePlantMm": [
-        0.110241,
-        0.178956,
-        0.110273,
-        0.179007
+        0.110234,
+        0.178968,
+        0.110265,
+        0.179019
       ]
     },
     {
@@ -67,7 +67,7 @@
         "deltaMm": 0.00007,
         "deltaDeg": 0,
         "velocityMmPerS": 0.004188,
-        "jointMm": 0.004684,
+        "jointMm": 0.004682,
         "jointDeg": 0.004269
       },
       "unityPlantMm": [
@@ -77,10 +77,10 @@
         0.003152
       ],
       "bridgePlantMm": [
-        0.004416,
-        0.004498,
-        0.004427,
-        0.004507
+        0.004412,
+        0.004499,
+        0.004434,
+        0.004508
       ]
     }
   ],
@@ -91,7 +91,7 @@
       ],
       "frames": 156,
       "positions": 988,
-      "errorMm": 0.007411
+      "errorMm": 0.007414
     },
     {
       "hz": [
@@ -99,7 +99,7 @@
       ],
       "frames": 290,
       "positions": 1980,
-      "errorMm": 0.008381
+      "errorMm": 0.008384
     },
     {
       "hz": [
@@ -107,7 +107,7 @@
       ],
       "frames": 559,
       "positions": 3968,
-      "errorMm": 0.008182
+      "errorMm": 0.008178
     },
     {
       "hz": [
@@ -115,7 +115,7 @@
       ],
       "frames": 828,
       "positions": 5952,
-      "errorMm": 0.235351
+      "errorMm": 0.235345
     },
     {
       "hz": [
@@ -123,7 +123,7 @@
       ],
       "frames": 1096,
       "positions": 7940,
-      "errorMm": 0.347274
+      "errorMm": 0.347267
     },
     {
       "hz": [
@@ -135,7 +135,7 @@
       ],
       "frames": 333,
       "positions": 2292,
-      "errorMm": 0.328161
+      "errorMm": 0.328154
     }
   ]
 }

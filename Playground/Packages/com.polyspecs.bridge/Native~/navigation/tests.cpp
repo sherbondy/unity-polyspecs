@@ -66,6 +66,32 @@ int main(){
         CHECK(out[i+2]>=-1.5001f&&out[i+2]<=2.1251f);
     }
     CHECK(std::abs(xmin+1.5f)<.0001f&&std::abs(xmax-2.125f)<.0001f);
+    // A sloped floor has extra heights without any extra path nodes. Both
+    // detail densities preserve the legacy vertex/index prefix exactly.
+    auto ramp=src;
+    ramp[9]=-2;ramp[12]=2;
+    for(int i=16;i<36;i+=10)for(int j=1;j<10;j+=3)ramp[i+j+1]=ramp[i+j]*.2f;
+    auto coarse=out;
+    const int base=bake(view(ramp),view(coarse));
+    CHECK(base>3&&base<int(coarse.size()));
+    for(int version:{3,4}){
+        ramp[0]=float(version);
+        std::vector<float> sizeProbe(2,231);
+        int total=bake(view(ramp),view(sizeProbe));
+        CHECK(total>base&&(total-base)%10==0&&total<100000);
+        CHECK(sizeProbe[0]==231&&sizeProbe[1]==231);
+        std::vector<float> detailed(total);
+        CHECK(bake(view(ramp),view(detailed))==total);
+        CHECK(detailed.front()==float(version));
+        CHECK(std::equal(coarse.begin()+1,coarse.begin()+base,detailed.begin()+1));
+        for(int i=base;i<total;i+=10){
+            CHECK(detailed[i]>=0&&detailed[i]<detailed[1]);
+            for(int j=1;j<10;j+=3){
+                const float x=detailed[i+j],y=detailed[i+j+1],z=detailed[i+j+2];
+                CHECK(std::abs(x)<4&&std::abs(z)<4&&std::abs(.2f*x-y)<.3f);
+            }
+        }
+    }
     auto empty=src;
     empty[16]=1;empty[26]=1;
     CHECK(bake(view(empty),view(out))==3&&out[1]==0&&out[2]==0);

@@ -296,7 +296,8 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/numerics/#follow-the-flock" aria-label="Compare the flock in Unity and Lens Studio"'));
+    assert(get('/index.html').includes('href="/playables/#inspect-a-timeline" aria-label="Compare Timeline in Unity and Lens Studio"'));
+    assert(routes.get('/playables/').has('inspect-a-timeline')&&get('/playables/index.html').includes('data-timeline'));
     assert(routes.get('/numerics/').has('follow-the-flock')&&routes.get('/physics-core-2d/').has('compare-pinball'));
     const pane=get('/projects/index.html');
     assert(pane.includes('data-run-lab=')&&pane.includes('data-run-plot'));
@@ -1021,6 +1022,8 @@ for(const [key,slug,methods] of listing){
 }
 for(const hook of hooks)assert(routes.get('/bindings/').has('message-'+hook),hook);
 for(const [type,name,end] of [
+    ['UIElements.UQueryState\x601+Enumerator','Current','/UQuery.cs#L452'],
+    ['UIElements.UQueryState\x601+Enumerator','Dispose','/UQuery.cs#L470'],
     ['TextCore.Text.TextSettings','nativeTextSettings','/TextSettings.cs#L468'],
     ['TextCore.Text.TextEditingService','Backspace','/TextEditingService.bindings.cs#L28'],
     ['TextCore.Text.TextSelectionService','MoveLeft','/TextSelectionService.bindings.cs#L194'],

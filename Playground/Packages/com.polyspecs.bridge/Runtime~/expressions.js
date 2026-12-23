@@ -44,6 +44,65 @@ function polyExpressions(S){
     return function(name,x,args,generic){
         const [a,b,c]=args;
         switch(name){
+            case 'createSite':{
+                const key=S.boxes.typeKey(need(a,'delegateType'));
+                need(b,'binder');
+                const id=S.doc.types.$sites?.[key];
+                if(typeof id!=='number')fail('No precompiled call site for '+key,'NotSupportedException');
+                return S.run(id,[b]);
+            }
+            case 'site':{
+                const [target,type,id]=generic;
+                const update=S.expressionOps('compile',a,[target],id);
+                return S.boxes.tag({$type:type,$binder:b,$update:update,Target:update},type);
+            }
+            case 'bound':{
+                const signature=S.doc.types.$reflection[generic].methods.find(m=>m.delegate);
+                const values=signature.params.map((shape,i)=>{
+                    const value=S.boxes.fromObject(b[i],shape);
+                    return shape[2]?S.ref([value],0):value;
+                });
+                try{
+                    const result=S.broadcast(a,values);
+                    return signature.result?S.boxes.toObject(result,signature.result):null;
+                }finally{
+                    for(let i=0;i<values.length;i++){
+                        const shape=signature.params[i];
+                        if(shape[2])b[i]=S.boxes.toObject(S.get(values[i]),shape);
+                    }
+                }
+            }
+            case 'customDelegate':{
+                const types=S.boxes.typeKeys(a);
+                for(const [key,row] of Object.entries(S.doc.types.$reflection||{})){
+                    const signature=row.methods.find(m=>m.delegate);
+                    if(signature&&signature.returns===types[types.length-1]&&signature.args.length+1===types.length&&
+                        signature.args.every((t,i)=>t===types[i]))return S.boxes.typeObject(key);
+                }
+                fail('No precompiled delegate for '+types.join(', '),'PlatformNotSupportedException');
+            }
+            case 'compile':{
+                const key=S.boxes.typeKey(a);
+                const signature=S.doc.types.$reflection?.[key]?.methods.find(m=>m.delegate);
+                if(!signature)fail('Missing expression signature '+key,'NotSupportedException');
+                const params=signature.params;
+                const fn={$type:key,args:params.length,receiver:x,$nativeDelegate(...args){
+                    const values=params.map((shape,i)=>S.boxes.toObject(shape[2]?S.get(args[i]):args[i],shape));
+                    try{
+                        const result=S.run(generic,[x,values]);
+                        if(signature.result)return S.boxes.fromObject(result,signature.result);
+                    }finally{
+                        for(let i=0;i<params.length;i++)if(params[i][2])S.write(args[i],S.boxes.fromObject(values[i],params[i]));
+                    }
+                }};
+                return S.boxes.tag(fn,key);
+            }
+            case 'factory':{
+                const type=S.boxes.typeKey(a);
+                const id=S.doc.types.$expressions?.[type];
+                if(typeof id!=='number')fail('No retained lambda factory for '+type,'NotSupportedException');
+                return S.run(id,args.slice(1));
+            }
             case 'Parameter':case 'Variable':
                 if(need(a,'type')==='System.Void'||name==='Variable'&&a.endsWith('&'))fail('Invalid parameter type');
                 return node('ParameterExpression',38,a.replace(/&$/,''),{name:b??null,byRef:+a.endsWith('&')});

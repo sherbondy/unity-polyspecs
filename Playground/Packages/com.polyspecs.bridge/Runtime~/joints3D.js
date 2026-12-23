@@ -92,7 +92,7 @@ function polyJoints3D(M,S){
     }
     function snapshot(n){
         return n.joints3D.filter(c=>!c.$dead).map(c=>{
-            const j=c.$joint3D,raw={...j,connectedBody:j.connectedBody?{$id:j.connectedBody.$node.id,kind:'Rigidbody'}:null};
+            const j=c.$joint3D,raw={...j,connectedBody:j.connectedBody?{$id:j.connectedBody.$node.id,kind:j.connectedBody.$type}:null};
             for(const k of fields)if(j[k])raw[k]=ar(j[k]);
             delete raw.sequence;
             delete raw.angle;delete raw.velocity;delete raw.currentForce;delete raw.currentTorque;
@@ -105,8 +105,12 @@ function polyJoints3D(M,S){
     }
     const matches=(c,type)=>!c.$dead&&(type==='Joint'||c.$type===type);
     function call(c,name,value){
-        const j=c.$joint3D,k=name.slice(4);
-        if(name==='get_connectedBody')return j.connectedBody?.$dead||j.connectedBody?.$node.dead?null:j.connectedBody;
+        const j=c.$joint3D,k=name.endsWith('_connectedArticulationBody')?'connectedBody':name.slice(4);
+        if(k==='connectedBody'&&name.startsWith('get_')){
+            const expected=name==='get_connectedBody'?'Rigidbody':'ArticulationBody';
+            const x=j.connectedBody;
+            return x&&!x.$dead&&!x.$node.dead&&x.$type===expected?x:null;
+        }
         if(name.startsWith('get_'))return typeof j[k]==='boolean'?+j[k]:copy(j[k]);
         if(!name.startsWith('set_'))throw Error('Unsupported Joint member '+name);
         if(k==='connectedBody'&&value?.$node===c.$node)return;

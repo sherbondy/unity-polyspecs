@@ -88,8 +88,9 @@ function polyAnimationEvents(S){
             if(!table||!Object.prototype.hasOwnProperty.call(table,name))continue;
             const [id,kind,expected]=table[name];
             const args=[receiver];
-            if(kind==='event'){
+            if(kind==='event'||kind==='info'){
                 const data=snapshot(e);
+                if(kind==='info'){data.$type='AnimationEventInfo';data.$struct=true}
                 if(context.legacy)data.$legacy=context.legacy;
                 else data.$current=context;
                 args.push(data);

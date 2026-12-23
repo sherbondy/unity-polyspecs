@@ -221,6 +221,10 @@ namespace PolySpecs.Editor
 
         static bool BufferElement(Type t)
         {
+            if(t.Namespace=="UnityEngine.Animations"&&t.Name is "TransformStreamHandle" or "PropertyStreamHandle" or
+                "TransformSceneHandle" or "PropertySceneHandle" or "MuscleHandle")return true;
+            if(TypeKey(t) is "Unity.AI.Navigation.LowLevel.NavNode" or "Unity.AI.Navigation.LowLevel.NavLocation" or
+                "Experimental.AI.PolygonId" or "Experimental.AI.NavMeshLocation")return true;
             if(t==typeof(RaycastHit)||t.Namespace=="UnityEngine"&&PhysicsCommand(t.Name))return true;
             if(t==typeof(PhysicsShape2D)||t==typeof(ContactPoint2D)||t==typeof(RaycastHit2D))return true;
             if(t.FullName is "UnityEngine.MeshLodRange" or "UnityEngine.Mesh+LodSelectionCurve")return true;
@@ -246,6 +250,14 @@ namespace PolySpecs.Editor
             if(t.IsByRef)t=t.GetElementType();
             var element=t.GetGenericArguments()[0];
             var key=TypeKey(element);
+            if((TypeKey(owner) is "Unity.AI.Navigation.LowLevel.NavWorld" or "Experimental.AI.NavMeshQuery")&&
+               (key is "System.Single" or "System.Byte" or "System.Int32" or "Vector3" or
+                "Unity.AI.Navigation.LowLevel.NavNode" or "Unity.AI.Navigation.LowLevel.NavLocation" or
+                "Experimental.AI.PolygonId" or "Experimental.AI.NavMeshLocation")){
+                // Keep strided views and offsets. The world writes into caller storage.
+                RequireNavQueries();
+                return "R.get("+value+")";
+            }
             if(name=="ScheduleBatch"&&PhysicsCommand(TypeKey(owner))&&owner.Name.EndsWith("Command",StringComparison.Ordinal)){
                 // The job reads from the original view and writes into the caller's
                 // result blocks, including views with nonzero start offsets.

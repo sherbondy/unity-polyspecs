@@ -103,4 +103,4 @@ jobs:
       - name: Replay the Unity physics captures
         run: |
           node tools/compare-native.mjs
-          node --test tests/native-physics.test.mjs tests/terrain.test.mjs tests/mesh-cooking.test.mjs tests/cloth.test.mjs tests/wheels.test.mjs
+          node --test tests/native-physics.test.mjs tests/articulations.test.mjs tests/terrain.test.mjs tests/mesh-cooking.test.mjs tests/cloth.test.mjs tests/wheels.test.mjs

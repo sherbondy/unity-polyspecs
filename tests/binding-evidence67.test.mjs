@@ -8,8 +8,11 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
     const raw=readFileSync('Validation/bindings67.json','utf8');
     assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
     const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
-    assert.equal(Object.keys(latest.programs).length,369);
-    for(const id of ['lattice','compass','httpclient','flock','replay-forms','replay-freight','replay-ownership','replay-surface','queryarrays','polygonpaths','tileedits',
+    assert.equal(Object.keys(latest.programs).length,405);
+    const catalog=JSON.parse(readFileSync('Validation/players67.json'));
+    const clients=catalog.groups.flatMap(g=>Object.keys(g.clients));
+    assert.equal(new Set(clients).size,40);
+    for(const id of [...clients,'replay-forms','replay-freight','replay-ownership','replay-surface','queryarrays','polygonpaths','tileedits',
         'bricktiles','tilepalette','digtiles','cascade','patterns',
         'acoustics', 'batchqueries', 'devices', 'filters', 'formation',
         'geometry', 'savegraph', 'sheetgui', 'trackednodes', 'valley',
@@ -221,6 +224,15 @@ rejects(lambda x: x['bindingUsage']['Networking.UnityWebRequest']['members'].upd
 });
 
 test('the generated batch reader is limited to the selected 6.7 project',()=>{
+    execFileSync('python3',['-B','-c',String.raw`
+from runpy import run_path
+audit=run_path('tools/binding-evidence67.py')
+assert audit['source_project']('pkgavatardummy')=='CompatLab'
+assert 'pkgavatardummy' in audit['CLIENTS']['CompatLab']
+try: audit['inventory_script']('CompatLab')
+except ValueError: pass
+else: raise AssertionError('The original package lab must use its own inventory reader')
+`]);
     const reader=name=>execFileSync('python3',['-B','tools/binding-evidence67.py','--inventory',name],
         {encoding:'utf8',stdio:['ignore','pipe','pipe']});
     for(const lab of ['Courier','Flock','Collider','SampleLab']){

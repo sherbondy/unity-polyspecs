@@ -91,6 +91,12 @@ For overlapping runs, stop one with its handle. In the Unity 6.7 comparison, `St
 
 The [Lifeline test](../Validation/simulator/lifeline.json) records method arguments, nested waits, a resettable struct, overlapping jobs, three cancellation paths and two timeout callbacks. It compares outcomes across Unity and Lens Studio. Exact wake-up frames depend on the frame rate. See [Unity's coroutine reference](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/MonoBehaviour.StartCoroutine.html).
 
+### Check the order of callbacks
+
+If a hit registers one frame late, log the frame number when starting the coroutine, when its condition becomes true and immediately after each yield. Compare those events with the update that moves the target. An iterator that finishes immediately and one that yields `null` can produce different orders. Keep the original handle when stopping a child coroutine.
+
+[Cadence](../Validation/Players/Cadence/Runtime/CadenceTrial.cs) records nested iterators, immediate completion, stops, fixed updates and end-of-frame waits. Compare the [187 events](../Validation/simulator/cadence.json) against your sequence. The trace checks order and frame boundaries. It makes no guarantee about elapsed wall time under load.
+
 ## Choose a continuation
 
 | Need | Approach | Check in the Lens |

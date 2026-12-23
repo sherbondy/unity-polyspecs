@@ -1,0 +1,93 @@
+{
+  "label": "islandpath",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.islandpath",
+  "packageSha256": "c39a792b734db18ef7336a72624e513d21e6a29cdfc95cda17a942f39c51c08f",
+  "scriptSha256": "171b3ec994838df716dc3fd40f15262698f62e4579331ad8dc5abd66d3cf74f4",
+  "packageBytes": 3002299,
+  "signatureVerified": true,
+  "meshCount": 2,
+  "triangles": 32848,
+  "textures": 3,
+  "nativeBytes": 2300960,
+  "objects": 7,
+  "scripts": 3,
+  "methods": 12,
+  "diagnostics": [
+    "PS187",
+    "PS170",
+    "PS340",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "RoutesClient5 ready | 7 objects | 1 meshes | 12 methods | NDK | PhysX 4.1.2",
+    "60 frames | 7 objects",
+    "Routes | islandpath 240 frames"
+  ],
+  "usage": {
+    "id": "16845624adef87adabd5743cf59c20a4ff305c3d9831f2d64969f91dabaeee27",
+    "slots": 73,
+    "methods": 12,
+    "bits": "HwDwF+P/3v///x8=",
+    "siteDeclarations": 73,
+    "reached": 49,
+    "emittedMethods": 12,
+    "entered": 12,
+    "enteredPublicDeclarations": 0
+  },
+  "comparison": {
+    "source": "115cf89ab1165b6f6c7661ef45cf38f92a616aca68e15bcfa84939016bc50e4c",
+    "frames": 240,
+    "agents": 1,
+    "count": 31,
+    "near": 11,
+    "sameGoal": 16,
+    "status": 31,
+    "comparable": 31,
+    "queries": 31,
+    "counts": 31,
+    "visits": 31,
+    "worst": 0.08921610741986293,
+    "worstFrame": 72,
+    "worstAgent": 0,
+    "beforeGoalChange": {
+      "count": 2,
+      "near": 2,
+      "worst": 0.003116607666015625,
+      "first": [
+        {
+          "agent": 0,
+          "frame": 16
+        }
+      ]
+    },
+    "player": {
+      "onMesh": 31,
+      "validOrigins": 31,
+      "validGoals": 31,
+      "hasPath": 17,
+      "onLink": 0,
+      "full": 31,
+      "partial": 0,
+      "moving": 24
+    },
+    "simulator": {
+      "onMesh": 31,
+      "validOrigins": 31,
+      "validGoals": 31,
+      "hasPath": 17,
+      "onLink": 0,
+      "full": 31,
+      "partial": 0,
+      "moving": 24
+    },
+    "fps": 37.90588915370364,
+    "p95": 42.838,
+    "late": 17,
+    "captureSha256": "e77e90f0a23775b89b1b5cccb292c90a5f83214fe050cb6ecb03532d339bdfae"
+  }
+}

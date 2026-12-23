@@ -98,14 +98,21 @@ function polyActionParameters(S,values,processors,composites,interactions){
         return item;
     }
     function selector(expr,generic){
-        if(expr.kind!==18)fail('Expected a lambda');
-        const body=expr.body?.kind===10?expr.body.operand:expr.body;
-        if(body?.kind!==23)fail('Expected a field access or a conversion of a field');
+        // Use the CLR nodes the compiler retained for typed selectors.
+        // Existing serialized selector records carry a compact node tree.
+        let field;
+        if(generic.selector!=null)field=S.run(generic.selector,[expr]);
+        else{
+            if(expr.kind!==18)fail('Expected a lambda');
+            const body=expr.body?.kind===10?expr.body.operand:expr.body;
+            if(body?.kind!==23)fail('Expected a field access or a conversion of a field');
+            field=body.member.name;
+        }
         if(generic.kind==='invalid')fail('Expected a processor, interaction or composite');
         const name=generic.kind==='processor'?processors.find(generic.source):
             generic.kind==='playerComposite'?composites.find(generic.source):
             generic.kind==='playerInteraction'?interactions.find(generic.source):generic.registration;
-        return name+':'+body.member.name;
+        return name+':'+field;
     }
     function result(f,signature){
         const value=values.make(f.k,f.data[f.prop]??f.def);

@@ -142,6 +142,78 @@ test('Starting on a manual link reserves it, completing it releases the occupant
     assert.equal(run('get_hasPath'),0);
 });
 
+test('Public paths and agent steering cross open seams but preserve exclusions and area prices',()=>{
+    // A midpoint search can choose a different sequence of polygons
+    // than a straight line between the ends.
+    const grid=area=>Array.from({length:25},(_,i)=>
+        platform((i%5-2)*2,(Math.floor(i/5)-2)*2,1,1,0,i===12?area:0));
+    const start=v(-4,0,-3),end=v(4,0,1);
+    const open=scene(grid(0));
+    assert.deepEqual(structuredClone(open.route(start,end).corners),[start,end]);
+    assert.equal(open.run('Warp',start),1);
+    assert.equal(open.run('SetDestination',end),1);
+    open.tick(1);
+    near(open.run('get_remainingDistance'),Math.hypot(8,4));
+    near(open.run('get_steeringTarget').x,4);
+
+    const priced=scene(grid(3));
+    const restricted=priced.route(start,end,1);
+    assert.equal(restricted.status,0);
+    assert.ok(restricted.corners.length>2);
+    priced.run('SetAreaCost',3,50);
+    priced.run('Warp',start);priced.run('SetDestination',end);
+    priced.tick(1);
+    assert.ok(priced.run('get_path').corners.length>2);
+    assert.ok(priced.run('get_remainingDistance')>Math.hypot(8,4));
+});
+
+test('An animated wide jump hands the Transform back on the next simulation step',()=>{
+    for(const dt of [1/30,1/60]){
+        const {state,run,nav,actor,link,tick}=scene(banks(),[],{baseOffset:.8,radius:.4,
+            speed:3.5,acceleration:8,autoTraverseOffMeshLink:false,obstacleAvoidanceType:0});
+        const key=link(2);
+        run('Warp',v(-5,0,-.65));
+        run('SetDestination',v(4,0,.85));
+        for(let i=0;i<90&&!run('get_isOnOffMeshLink');i++)tick(1,dt);
+        const entry=run('get_velocity'),arc=run('get_currentOffMeshLinkData');
+        assert.ok(entry.x>3&&arc.valid);
+        near(arc.endPos.z,actor.position.z);
+        assert.equal(nav('IsLinkOccupied',key),1);
+        const pose=v(2.7,1.5,-.4);
+        state.move(actor.$node,pose);
+        tick(2,dt);
+        near(run('get_velocity').x,0);
+        near(run('get_nextPosition').x,pose.x);
+        run('CompleteOffMeshLink');
+        assert.equal(nav('IsLinkOccupied',key),0);
+        assert.equal(run('get_isOnOffMeshLink'),0);
+        near(actor.$node.p.x,pose.x);near(actor.$node.p.y,pose.y);
+        near(run('get_nextPosition').x,arc.endPos.x);
+        near(run('get_nextPosition').y,arc.endPos.y+.8);
+        near(run('get_steeringTarget').x,4);
+        tick(1,dt);
+        near(actor.$node.p.x,arc.endPos.x+entry.x*dt);
+        near(actor.$node.p.z,arc.endPos.z+entry.z*dt);
+        near(actor.$node.p.y,.8);
+        run('ResetPath');
+        tick(1,dt);
+        near(run('get_velocity').x,0);
+    }
+});
+
+test('A detached animated link updates the navigation position without writing to the rig',()=>{
+    const {actor,run,link,tick}=scene(banks(),[],{updatePosition:false,autoTraverseOffMeshLink:false});
+    link();
+    run('Warp',v(-3));run('SetDestination',v(4));
+    tick(2);
+    run('CompleteOffMeshLink');
+    near(run('get_nextPosition').x,3);near(actor.$node.p.x,-3);
+    tick(180);
+    near(run('get_nextPosition').x,4);near(actor.$node.p.x,-3);
+    run('set_updatePosition',1);
+    near(actor.$node.p.x,4);
+});
+
 test('A partial request can resume when a link is activated, even after reaching the bank',()=>{
     const {nav,run,link,tick,actor}=scene(banks());
     const key=link();

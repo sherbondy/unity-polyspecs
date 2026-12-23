@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.transfer",
-  "packageSha256": "e44524ccaf029e544d73ae067939fe8c2a1ae489045247d0fafabf32e5cb7e17",
-  "scriptSha256": "95583665771149c5afc36f025fceaf72791f7cbdcbdfabfac7bb940de57b0a47",
-  "packageBytes": 1505621,
+  "packageSha256": "80e4dd1e723d4e5d5c1c449e5ec70313e0744bf6c83b5db47e1f7ffac9fd1380",
+  "scriptSha256": "177d811a2346fdc18b9a66da608f2547e6db8e0481bf7c4307739f45766a1afd",
+  "packageBytes": 1534453,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -14,7 +14,7 @@
   "nativeBytes": 63472,
   "objects": 2,
   "scripts": 1,
-  "methods": 270,
+  "methods": 271,
   "diagnostics": [
     "PS153",
     "PS333",
@@ -24,18 +24,18 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "ready | 2 objects | 0 meshes | 270 methods | NDK",
+    "ready | 2 objects | 0 meshes | 271 methods | NDK",
     "60 frames | 2 objects",
     "Transfer contracts | 250 checks, requests, handlers, native data, encoding and multipart PASS"
   ],
   "usage": {
-    "id": "eb94445aa9b1178e32b9e7cec60d8b69d18a0a1bf942c8e85623d6fa1cda22ab",
-    "slots": 317,
-    "methods": 270,
-    "bits": "////////////////////7////3r9///9///v6wF4/D/x9x8a/P3n6P//////////////////93/+/Dd5V5xIlOrdN/v5U4Dn1QA=",
-    "siteDeclarations": 317,
+    "id": "b07a5dbbdbe37769db77d74040cb72ecfb2bcedce6487298f5696d5c476457ee",
+    "slots": 318,
+    "methods": 271,
+    "bits": "////////////////////7////3r9///9///v6wF4/D/x9x8a/P3nyP//////////////////7//8+W/yrjiRKNW7b/bzpwDPqwE=",
+    "siteDeclarations": 318,
     "reached": 272,
-    "emittedMethods": 270,
+    "emittedMethods": 271,
     "entered": 211,
     "enteredPublicDeclarations": 115
   }

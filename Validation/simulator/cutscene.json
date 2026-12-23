@@ -1,0 +1,398 @@
+{
+  "label": "cutscene",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.cutscene",
+  "packageSha256": "a54768c94011390d9f7041f3813cf7bce43bab9beeb8c1e71d05ffd584d964d8",
+  "scriptSha256": "4d3a7eb9ccdcf7c741d35e85520cd0afcfd308ad755428bcba62e3a508eeec59",
+  "packageBytes": 12282176,
+  "signatureVerified": true,
+  "meshCount": 5,
+  "triangles": 15388,
+  "textures": 12,
+  "nativeBytes": 219616,
+  "objects": 201,
+  "scripts": 1,
+  "methods": 4,
+  "diagnostics": [
+    "PS170",
+    "PS170",
+    "PS142",
+    "PS171",
+    "PS142",
+    "PS173",
+    "PS340",
+    "PS107",
+    "PS103",
+    "PS452"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "CutsceneTrial ready | 201 objects | 4 meshes | 4 methods | NDK | 24 runtime objects",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 225 objects",
+    "Cutscene | 660 samples"
+  ],
+  "usage": {
+    "id": "8349fa5bd85126c50bac118c2e976e47ce03a9078d9a5c93a03f3081be66afa5",
+    "slots": 21,
+    "methods": 4,
+    "bits": "////AQ==",
+    "siteDeclarations": 21,
+    "reached": 21,
+    "emittedMethods": 4,
+    "entered": 4,
+    "enteredPublicDeclarations": 1
+  },
+  "comparison": {
+    "sources": "c62bc3ae417cc91c833fc89ee9a49411904b4ae3fa2c6acf3370f35dbfda07ec",
+    "frames": 660,
+    "clock": 0,
+    "nested": 0,
+    "volume": 0,
+    "poses": {
+      "Player": {
+        "count": 660,
+        "close": 660,
+        "visible": 660,
+        "visibleClose": 660,
+        "distance": 0.0006471873098237404,
+        "degrees": 0.003553297352668947,
+        "firstMiss": null,
+        "activationMisses": 0
+      },
+      "Character2": {
+        "count": 660,
+        "close": 660,
+        "visible": 522,
+        "visibleClose": 522,
+        "distance": 0.0003441869322278496,
+        "degrees": 0.02093218537797329,
+        "firstMiss": null,
+        "activationMisses": 0
+      },
+      "Main Camera": {
+        "count": 660,
+        "close": 660,
+        "visible": 660,
+        "visibleClose": 660,
+        "distance": 0.0000029004871989718525,
+        "degrees": 0.00006799722208175955,
+        "firstMiss": null,
+        "activationMisses": 0
+      },
+      "Follow Camera": {
+        "count": 660,
+        "close": 660,
+        "visible": 172,
+        "visibleClose": 172,
+        "distance": 0.0006113082123920549,
+        "degrees": 0.0035533335022979976,
+        "firstMiss": null,
+        "activationMisses": 0
+      },
+      "Table": {
+        "count": 660,
+        "close": 660,
+        "visible": 622,
+        "visibleClose": 622,
+        "distance": 0,
+        "degrees": 0,
+        "firstMiss": null,
+        "activationMisses": 0
+      },
+      "StaticCan": {
+        "count": 660,
+        "close": 660,
+        "visible": 416,
+        "visibleClose": 416,
+        "distance": 4.174985207951635e-7,
+        "degrees": 0.00003278215140290803,
+        "firstMiss": null,
+        "activationMisses": 0
+      },
+      "CanSubTimeline": {
+        "count": 660,
+        "close": 660,
+        "visible": 205,
+        "visibleClose": 205,
+        "distance": 2.711284603614921e-7,
+        "degrees": 0.00003278215140290803,
+        "firstMiss": null,
+        "activationMisses": 0
+      },
+      "Can": {
+        "count": 660,
+        "close": 660,
+        "visible": 205,
+        "visibleClose": 205,
+        "distance": 0.000008090493495247378,
+        "degrees": 0.0002316733313416776,
+        "firstMiss": null,
+        "activationMisses": 0
+      },
+      "ElectricalSparks": {
+        "count": 660,
+        "close": 660,
+        "visible": 138,
+        "visibleClose": 138,
+        "distance": 0,
+        "degrees": 0,
+        "firstMiss": null,
+        "activationMisses": 0
+      },
+      "SandSwirlsEffect": {
+        "count": 660,
+        "close": 660,
+        "visible": 277,
+        "visibleClose": 277,
+        "distance": 0.0003441869322278496,
+        "degrees": 0.02093218537797329,
+        "firstMiss": null,
+        "activationMisses": 0
+      },
+      "GoopSprayEffect": {
+        "count": 660,
+        "close": 660,
+        "visible": 146,
+        "visibleClose": 146,
+        "distance": 0.000008016824722290039,
+        "degrees": 0.0002270861360023085,
+        "firstMiss": null,
+        "activationMisses": 0
+      },
+      "Ground": {
+        "count": 660,
+        "close": 660,
+        "visible": 660,
+        "visibleClose": 660,
+        "distance": 0,
+        "degrees": 0,
+        "firstMiss": null,
+        "activationMisses": 0
+      }
+    },
+    "unity": {
+      "end": 21.96666717529297,
+      "main": [
+        [
+          1,
+          1
+        ]
+      ],
+      "child": [
+        [
+          1,
+          0
+        ],
+        [
+          418,
+          1
+        ],
+        [
+          623,
+          0
+        ]
+      ],
+      "visibility": [
+        [
+          1,
+          2069
+        ],
+        [
+          2,
+          2109
+        ],
+        [
+          101,
+          2359
+        ],
+        [
+          185,
+          2367
+        ],
+        [
+          220,
+          2359
+        ],
+        [
+          239,
+          2615
+        ],
+        [
+          418,
+          2775
+        ],
+        [
+          422,
+          3799
+        ],
+        [
+          452,
+          2775
+        ],
+        [
+          457,
+          3799
+        ],
+        [
+          487,
+          2775
+        ],
+        [
+          508,
+          3799
+        ],
+        [
+          516,
+          3287
+        ],
+        [
+          538,
+          2263
+        ],
+        [
+          554,
+          3287
+        ],
+        [
+          584,
+          2263
+        ],
+        [
+          597,
+          3287
+        ],
+        [
+          623,
+          2061
+        ]
+      ],
+      "volume": [
+        [
+          1,
+          1
+        ],
+        [
+          601,
+          0.10000000149011612
+        ]
+      ],
+      "childPeak": 6.816667556762695
+    },
+    "simulator": {
+      "end": 21.96666717529297,
+      "main": [
+        [
+          1,
+          1
+        ]
+      ],
+      "child": [
+        [
+          1,
+          0
+        ],
+        [
+          418,
+          1
+        ],
+        [
+          623,
+          0
+        ]
+      ],
+      "visibility": [
+        [
+          1,
+          2069
+        ],
+        [
+          2,
+          2109
+        ],
+        [
+          101,
+          2359
+        ],
+        [
+          185,
+          2367
+        ],
+        [
+          220,
+          2359
+        ],
+        [
+          239,
+          2615
+        ],
+        [
+          418,
+          2775
+        ],
+        [
+          422,
+          3799
+        ],
+        [
+          452,
+          2775
+        ],
+        [
+          457,
+          3799
+        ],
+        [
+          487,
+          2775
+        ],
+        [
+          508,
+          3799
+        ],
+        [
+          516,
+          3287
+        ],
+        [
+          538,
+          2263
+        ],
+        [
+          554,
+          3287
+        ],
+        [
+          584,
+          2263
+        ],
+        [
+          597,
+          3287
+        ],
+        [
+          623,
+          2061
+        ]
+      ],
+      "volume": [
+        [
+          1,
+          1
+        ],
+        [
+          601,
+          0.10000000149011612
+        ]
+      ],
+      "childPeak": 6.816667556762695
+    },
+    "fps": 35.669255209737926,
+    "p95": 34.397,
+    "late": 45,
+    "captureSha256": "c5338b83a463e5a92a137794cbee04f6822477893cfa963bfaceb50b6a66238c"
+  }
+}

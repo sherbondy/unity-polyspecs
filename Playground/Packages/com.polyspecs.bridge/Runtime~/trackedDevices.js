@@ -15,7 +15,8 @@ function polyXRDevices(M,S){
     const zeroVector=key=>key==='rotation'?q():v();
     const invalid=type=>type==='Vector2'?M.v2():type==='Vector3'?v():type==='Quaternion'?q(0,0,0,0):
         type===hand||type===bone||type==='XR.Eyes'?empty(type,{side:0}):0;
-    const ok=side=>side===0||side>0&&side<3&&!!S.spatial?.subsystem.running&&!!S.spatial.tracked(side);
+    const tracked=side=>side===0||side>0&&side<3&&!!S.spatial?.subsystem.running&&!!S.spatial.tracked(side);
+    const ok=side=>tracked(side)||side>0&&side<3&&!!S.controllers.get(side);
     const id=x=>Number(x?.node||0)-3;
     const get=side=>ok(side)?devices[side]:noDevice;
     const first=[2,6,11,16,21],last=[5,10,15,20,25];
@@ -50,6 +51,9 @@ function polyXRDevices(M,S){
         ['HandData',hand,'handData'],['Trigger',real,'trigger'],['TriggerButton',bool,'triggerButton'],
         ['Grip',real,'grip'],['GripButton',bool,'gripButton']
     ]);
+    for(const [keys,type] of [[S.controllers.buttons,bool],[S.controllers.axes,'Vector2']]){
+        for(const k of keys)finger.push([k[0].toUpperCase()+k.slice(1),type,k]);
+    }
     const entries=[head,finger,finger];
     const byName=entries.map(table=>new Map(table.map(row=>[row[0],row])));
     const current=[null,null,null];
@@ -76,10 +80,17 @@ function polyXRDevices(M,S){
         return S.spatial.localPose({position:w.p,rotation:w.q});
     }
     function grab(side,t,stamp,previous){
-        const values=side?S.spatial.readHand(side):null;
+        const values=side&&tracked(side)?S.spatial.readHand(side):null;
         const pose=side?values?.[0]:view();
-        if(!pose)return null;
-        const dt=previous?t-previous.t:0;
+        if(!pose){
+            if(!S.controllers.get(side))return null;
+            // Input can be connected before a pose is available. Never
+            // invent device or bone poses, tracking, or motion samples.
+            const controls={t,stamp,isTracked:0,trackingState:0};
+            S.controllers.merge(side,controls);
+            return controls;
+        }
+        const dt=previous?.isTracked?t-previous.t:0;
         const sample=delta(pose,previous,dt);
         sample.t=t;sample.stamp=stamp;
         sample.isTracked=1;
@@ -94,6 +105,7 @@ function polyXRDevices(M,S){
             if(S.spatial.common(side,'TryGetGraspValue',S.ref(out,0))){
                 sample.grip=out[0];sample.gripButton=+(out[0]>.7);
             }
+            S.controllers.merge(side,sample);
             sample.handData=empty(hand,{side});
             if(doc.jointMotion){
                 const joints=sample.joints=[];
@@ -119,14 +131,13 @@ function polyXRDevices(M,S){
                     queue.push(fresh);
                 }
             }
-            if(!!prev===!!fresh)continue;
-            const value=state(side,fresh||prev);
-            value.tracked=+!!fresh;
-            if(fresh){
-                event('deviceConnected',devices[side]);event('nodeAdded',value);event('trackingAcquired',value);
-            }else{
-                event('trackingLost',value);event('nodeRemoved',value);event('deviceDisconnected',devices[side]);
-            }
+            if(!!prev===!!fresh&&!!prev?.isTracked===!!fresh?.isTracked)continue;
+            const value=state(side,fresh?.isTracked?fresh:prev||fresh);
+            value.tracked=+!!fresh?.isTracked;
+            if(!prev){event('deviceConnected',devices[side]);event('nodeAdded',value)}
+            if(fresh?.isTracked&&!prev?.isTracked)event('trackingAcquired',value);
+            if(prev?.isTracked&&!fresh?.isTracked)event('trackingLost',value);
+            if(!fresh){event('nodeRemoved',value);event('deviceDisconnected',devices[side])}
         }
     }
     function now(side){
@@ -142,12 +153,12 @@ function polyXRDevices(M,S){
         return null;
     }
     function state(side,sample){
-        const value=empty(stateType,{nodeType:side+3,uniqueID:side+3,tracked:+!!sample});
+        const value=empty(stateType,{nodeType:side+3,uniqueID:side+3,tracked:+!!sample?.isTracked});
         if(sample)for(const k of posKeys)if(sample[k])value[k]=copy(sample[k]);
         return value;
     }
     function jointMotion(side,j){
-        const frame=ok(side)?current[side]:null;
+        const frame=tracked(side)?current[side]:null;
         return j===0?frame:frame?.joints?.[j];
     }
     function enumerate(name,args){
@@ -183,7 +194,7 @@ function polyXRDevices(M,S){
         x[key]=copy(args[0]);
     }
     function canPulse(side){
-        return side>0&&ok(side)&&!!S.adapter.haptic&&S.adapter.hapticAvailable?.(side)===true;
+        return side>0&&tracked(side)&&!!S.adapter.haptic&&S.adapter.hapticAvailable?.(side)===true;
     }
     function capability(on){
         return empty(caps,{numChannels:+on,supportsImpulse:+on,supportsBuffer:0,bufferFrequencyHz:0,bufferMaxSize:0,bufferOptimalSize:0});

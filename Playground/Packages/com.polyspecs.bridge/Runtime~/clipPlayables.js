@@ -97,7 +97,7 @@ function polyClipPlayables(M,S){
     }
     const values=()=>Object.create(null);
     function bindings(obj){
-        return {$node:obj,props:values(),clips:new Map(),samples:new Map(),baseline:new Map(),motion:new Map(),masks:new WeakMap(),seen:new WeakSet()};
+        return {$node:obj,entry:{p:M.copy(obj.p),q:M.copy(obj.q)},positions:new Map(),props:values(),clips:new Map(),samples:new Map(),baseline:new Map(),motion:new Map(),masks:new WeakMap(),seen:new WeakSet()};
     }
     function bind(ctx,clip){
         if(!clip)return null;
@@ -153,6 +153,54 @@ function polyClipPlayables(M,S){
         if(pose[p])pose[p]=add(rotate(delta,first?.[p]?sub(pose[p],first[p]):pose[p]),vec(settings.position||[0,0,0]));
         if(pose[r])pose[r]=product(delta,pose[r]);
     }
+    // Timeline offsets describe a placement in the Animator parent's
+    // space. Keep those separate from a clip's frame-to-frame root motion.
+    function place(x,s){
+        if(!s||!s.rotation&&!s.position)return x;
+        const r=s.rotation?vec(s.rotation):q();
+        return {p:add(rotate(r,x.p),vec(s.position||[0,0,0])),q:product(r,x.q)};
+    }
+    function placements(ctx,n,entries){
+        let x,total=0;
+        for(const e of entries){
+            const t=ctx.positions.get(e.src);
+            if(!t||e.weight<=0||e.mask?.has(ctx.$node.id))continue;
+            const w=t.weight*e.weight;
+            const weight=n.layers?clamp(w):w/(total+w);
+            if(!x)x=t;
+            else x={p:add(x.p,M.scale(sub(t.p,x.p),weight)),q:rotation(x.q,t.q,weight)};
+            total=n.layers?total+(1-total)*weight:total+w;
+        }
+        if(x)ctx.positions.set(n,{p:x.p,q:x.q,weight:clamp(total)});
+    }
+    function placeMotion(rig,o,ctx,step,lower){
+        const target=ctx.positions.get(o.source);
+        if(!target)return lower?lower.delta:step;
+        const root=ctx.$node,prior=lower?.delta;
+        const w=clamp(target.weight*o.weight);
+        const t=place(target,o.offset);
+        const back=inv(root.q),turn=qnorm(product(back,t.q));
+        const distance=M.div(rotate(back,sub(t.p,root.p)),root.s);
+        const result=humans.blend(prior,step,w,w)||{};
+        // The offset playable produces a local root delta. A controller
+        // contributes its own relative step while an output is fading.
+        // Leave the final decision to OnAnimatorMove/ApplyBuiltinRootMotion.
+        const base=prior?.q||q(),r=rotation(base,turn,w);
+        let p=distance;
+        if(prior&&w<1){
+            p=add(M.scale(prior.p,1-w),M.scale(distance,w));
+            // Timeline sets the mixer clock even during ordinary playback.
+            // Only the director can distinguish a seek from a moving clip.
+            if(step?.soles&&prior.soles&&!o.timelineSeek)
+                return {...result,p,q:r,placed:true,support:1-w};
+        }else if(w<1){
+            const rest=ctx.entry;
+            const partial=add(rest.p,M.scale(sub(t.p,rest.p),w));
+            p=M.div(rotate(back,sub(partial,root.p)),root.s);
+            return {...result,p,q:product(back,rotation(rest.q,t.q,w)),placed:true};
+        }
+        return {...result,p,q:r,placed:true};
+    }
     // A controller playable owns its parameters and layer clocks. Bind
     // its channels to an output without restarting those clocks.
     function createMachine(asset){
@@ -195,11 +243,23 @@ function polyClipPlayables(M,S){
         if(c.motion?.pending)ctx.motion.set(n,c.motion.pending);
         return result;
     }
-    function evaluate(o){
+    function evaluate(o,stream=null){
         const rig=o.target,root=rig?.$node;
         if(!root||!rig.$enabled||!S.active(root)||!o.source||o.weight<=0)return;
         const ctx=o.binding||(o.binding=bindings(root));
-        ctx.samples.clear();ctx.baseline.clear();ctx.motion.clear();
+        ctx.samples.clear();ctx.baseline.clear();ctx.motion.clear();ctx.positions.clear();
+        function initialize(props){
+            for(const id of Object.keys(props)){
+                const p=props[id];
+                if(!('baseRest' in p))p.baseRest=p.rest;
+                const base=stream.defaults[id]??(stream.defaults[id]=p.baseRest);
+                p.rest=o.stream===1?(stream.values[id]??base):base;
+            }
+        }
+        if(!stream&&ctx.stacked){
+            for(const p of Object.values(ctx.props))if('baseRest' in p)p.rest=p.baseRest;
+        }
+        ctx.stacked=!!stream;
         function read(n,initial=false,depth=0){
             if(depth>256)fail('clip nesting limit');
             const memo=initial?ctx.baseline:ctx.samples;
@@ -208,6 +268,7 @@ function polyClipPlayables(M,S){
             if(n.controller)pose=sampleMachine(n,ctx,initial);
             else if(n.clip){
                 const k=bind(ctx,n.clip);
+                if(stream)initialize(ctx.props);
                 const loop=n.settings?.loop;
                 const active=loop==='On'||loop==='Off'?{...k,loop:loop==='On'}:k;
                 const flags=n.foot?1:0;
@@ -215,7 +276,16 @@ function polyClipPlayables(M,S){
                 if(!initial&&(k.human||k.motionRoot)&&k.time>0){
                     const to=n.time/k.time;
                     const from=n.frame?.seekOccurred||n.frame?.effectivePlayState===0?to:n.previous/k.time;
-                    ctx.motion.set(n,humans.step(k,flags,from,to,active.loop));
+                    const absolute=!!(n.settings&&k.human);
+                    const start=absolute&&!n.timelineSeek?n.previous/k.time:from;
+                    const motion=humans.step(k,flags,start,to,active.loop,absolute);
+                    ctx.motion.set(n,motion);
+                    if(motion?.placement){
+                        const x=motion.placement;
+                        x.p=M.mul(x.p,root.s);
+                        const t=place(x,n.settings);
+                        ctx.positions.set(n,{p:t.p,q:t.q,weight:1});
+                    }
                 }
                 if(n.settings)offset(ctx,pose,k,n.settings);
                 if(!initial&&hasEvents(k)&&k.time>0){
@@ -237,6 +307,7 @@ function polyClipPlayables(M,S){
                     for(const k of Object.keys(values))ids.add(k);
                 }
                 if(!initial&&rig.motion){
+                    if(ctx.positions.size)placements(ctx,n,entries);
                     let delta=null,total=0;
                     for(const e of entries){
                         if(e.weight<=0||e.mask?.has(root.id))continue;
@@ -259,6 +330,10 @@ function polyClipPlayables(M,S){
                     pose[id]=result;
                 }
             }
+            if(n.job&&!initial){
+                if(!n.job.process){pose=values();ctx.motion.delete(n)}
+                S.animationJobs.evaluate(rig,ctx,n,pose);
+            }
             memo.set(n,pose);
             return pose;
         }
@@ -266,11 +341,20 @@ function polyClipPlayables(M,S){
         if(o.offset)offset(ctx,result,null,o.offset);
         for(const id of Object.keys(result)){
             const p=ctx.props[id],v=result[id];
-            assign(p,o.weight>=1?v:interpolate(p,p.rest,v,o.weight));
+            // The stream source supplies missing channels inside the
+            // mixer. Output weight always blends over the prior output.
+            const base=stream?.values[id]??p.rest;
+            const written=o.weight>=1?v:interpolate(p,base,v,o.weight);
+            if(stream)stream.values[id]=written;
+            assign(p,written);
         }
         if(rig.motion){
-            rig.motion.pending=humans.blend(null,ctx.motion.get(o.source),clamp(o.weight));
-            humans.commit(rig,o.source.frame?.deltaTime||0);
+            const prior=o.offset&&S.directors?.takeMotion(rig);
+            const step=ctx.motion.get(o.source);
+            const delta=prior&&rig.motion.pending;
+            rig.motion.pending=o.offset&&rig.human?placeMotion(rig,o,ctx,step,prior&&{delta}):
+                humans.blend(null,step,clamp(o.weight));
+            humans.commit(rig,prior?.dt??(o.source.frame?.deltaTime||0),prior?.culled);
         }
     }
     function original(value){

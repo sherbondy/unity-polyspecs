@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.dyes",
-  "packageSha256": "a2dce667e0a141a7c050032f959630ebb05370be2bbff335925a472d3d3d2fd6",
-  "scriptSha256": "ce979734dd8a57d29777d8c3a3031540f123762189a59d2f5d022a035d68d638",
-  "packageBytes": 1156736,
+  "packageSha256": "540b16def3e5b2bdfbbe436045ed02a7cda245ac8a4fbc0dbb3e24994c07d937",
+  "scriptSha256": "dc1f4e3b81aac5f71d490faced480ee54066dd43cb8bd61408ad3f8a850ce530",
+  "packageBytes": 1178818,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 4,
@@ -29,7 +29,7 @@
     "Dyes | 57 checks, 528 measurements PASS"
   ],
   "usage": {
-    "id": "7bd3b331f50d0823a911200f060fbb6548a96e1ad2be194bfc4369abb67cd8b7",
+    "id": "0e5ee1c5ddf986485dacada540465f79fc964a4c78f0ffb79a798db00d16b704",
     "slots": 90,
     "methods": 15,
     "bits": "//////8f//+f/8//9wE=",
