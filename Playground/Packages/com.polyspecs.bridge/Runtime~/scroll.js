@@ -178,7 +178,8 @@ function polyScroll(M,S,local,project,set,update){
         if(expandX||expandY){
             if(!c.sizes||!sizes().every((x,i)=>x===c.sizes[i])){
                 const width=size(vertical,0)+c.spacing[1],height=size(horizontal,1)+c.spacing[0];
-                const stretch=(n,i,by)=>S.layout.anchors(n,i,0,1,-by,0);
+                S.layout.disown(c);
+                const stretch=(n,i,by)=>{S.layout.own(c,n);S.layout.anchors(n,i,0,1,-by,0)};
                 stretch(view,0,0);stretch(view,1,0);
                 S.layout.rebuild(t);
                 let down=expandY&&over(1);

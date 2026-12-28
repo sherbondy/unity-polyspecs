@@ -63,7 +63,10 @@ function polyMuscles(M,S){
         if(!avatar||!target)fail('Avatar and joint root are required','System.ArgumentNullException');
         if(!avatar.isHuman||!avatar.isValid)fail('A valid humanoid Avatar is required');
         const id=S.doc.avatars[avatar.$avatar].rig;
-        const rig=S.doc.humanoid?.rigs[id],model=rig?.muscles;
+        return bindRig(S.doc.humanoid?.rigs[id],target);
+    }
+    function bindRig(rig,target){
+        const model=rig?.muscles;
         if(!model)fail('No calibrated hierarchy for this Avatar');
         const explicit=Array.isArray(target),root=explicit?null:target.$node;
         if(!explicit&&(!root||root.dead))fail('The root has been destroyed');
@@ -250,5 +253,131 @@ function polyMuscles(M,S){
         if(name.startsWith('get_'))return copy(x[k]);
         throw Error('Unknown Avatar member '+type+'.'+name);
     }
-    return {avatars,call,zero,build,read,assign};
+    // A controller mixes the normalized muscle channels, body frame and
+    // soles *before* retargeting. Interpolating solved local rotations sends
+    // a planted foot around an arc on transitions between different strides.
+    // Work on a private pose, since a layer can be masked or read by a graph
+    // without ever writing the scene hierarchy.
+    function mixer(c,unpack,key){
+        const h=c.human,rig=h.rig;
+        // A shared controller has no Avatar of its own. Use the actual
+        // destination rig for both direct and playable controller outputs.
+        const handle=bindRig(rig,['',...rig.paths]),model=handle.model;
+        const muscles=new Float32Array(model.count);
+        const origin=holder(),map=handle.joints;
+        const stage=Object.create(S);
+        stage.map=map;
+        function world(j){
+            if(j===origin||!j)return origin;
+            if(j.world)return j.world;
+            const up=world(map[j.parent]);
+            return j.world=combine(up,j.local);
+        }
+        function dirty(j){
+            j.world=null;
+            if(j.children)for(const child of j.children)dirty(child);
+        }
+        for(const j of map){
+            const p=map[j.parent];
+            if(p)(p.children||(p.children=[])).push(j);
+        }
+        stage.world=world;
+        stage.turn=(j,r)=>{
+            const p=world(map[j.parent]);
+            j.local.q=qnorm(product(inv(p.q),r));dirty(j);
+        };
+        stage.move=(j,p)=>{
+            const up=world(map[j.parent]);
+            j.local.p=div(rotate(inv(up.q),sub(p,up.p)),up.s);dirty(j);
+        };
+        const solver=polyHumanoidIK(M,stage);
+        const actor={$node:origin,human:{nodes:map,rig}};
+        const bindings=model.goals.slice(0,2).map(g=>g&&inv(vec(g.q)));
+        // The sole basis has +X down, -Y forward, +Z right.
+        const publicFrame=q(.5,-.5,.5,.5);
+        // Some human clips translate mapped joints, for example a compressed
+        // spine during a landing. Keep only non-rest channels, in Avatar
+        // space, and apply them before locating the body's centre. The
+        // solver owns any extra stretch recorded by a foot-IK bake.
+        const translations=new WeakMap();
+        const rest=model.joints.map(j=>vec(j.p));
+        function translationsFor(tracks){
+            let items=translations.get(tracks);
+            if(items)return items;
+            items=[];
+            for(const row of tracks.channels){
+                if(row[1])continue;
+                const i=row[0],joint=model.joints[i];
+                if(!joint||i===model.hips||joint.index<0)continue;
+                if(tracks.feet&&joint.index>=3&&joint.index<=6)continue;
+                const keys=unpack(row,tracks.clock);
+                if(keys.length===3&&len(sub(vec(keys),rest[i]))<1e-6)continue;
+                items.push({i,keys});
+            }
+            translations.set(tracks,items);
+            return items;
+        }
+        function accumulate(source,amount){
+            if(source.left){
+                accumulate(source.left,amount*(1-source.weight));
+                accumulate(source.right,amount*source.weight);
+                return;
+            }
+            const {tracks,time}=source;
+            for(const {i,keys} of translationsFor(tracks)){
+                const offset=sub(key(keys,time,false),rest[i]);
+                map[i].local.p=add(map[i].local.p,scale(offset,amount));
+            }
+            for(const row of tracks.mix){
+                const p=key(unpack(row,tracks.clock),time,false),i=row[0];
+                muscles[i]+=p.x*amount;
+                if(i+1<muscles.length)muscles[i+1]+=p.y*amount;
+                if(i+2<muscles.length)muscles[i+2]+=p.z*amount;
+            }
+        }
+        return delta=>{
+            muscles.fill(0);
+            for(let i=0;i<map.length;i++){
+                const j=map[i];
+                j.world=null;
+                // A full extension may stretch the shin. Always solve
+                // from the calibrated proportions on the next evaluation.
+                j.local.p=copy(rest[i]);
+            }
+            accumulate(delta.recipe,1);
+            assign(handle,{bodyPosition:scale(delta.bodyP,1/rig.scale),bodyRotation:delta.bodyQ,muscles},false);
+            if(delta.soles&&delta.feet){
+                const pass=solver.frame(actor);
+                pass.goals.length=2;
+                for(let side=0;side<2;side++){
+                    const g=pass.goals[side],sole=delta.soles[side],binding=bindings[side];
+                    const weight=delta.feet[side]?.weight;
+                    if(!g||!sole||!binding||!weight)continue;
+                    const height=rig.scale*c.config.feet[side];
+                    g.position=sub(sole.p,rotate(sole.q,v(height,0,0)));
+                    g.rotation=qnorm(product(sole.q,publicFrame));
+                    // The measured lower-leg flexion axis stays defined even
+                    // at full extension, where a cross product flips sign.
+                    const bend=map[rig.limbs[side][1]].axes[2];
+                    if(bend)g.flex=scale(bend.dir,-1);
+                    g.binding=binding;
+                    // IK On Feet enables the pass for the blended pose. The
+                    // soles already include the crossfade. Applying its
+                    // fraction again shortens the reach during a transition.
+                    g.positionWeight=g.rotationWeight=1;
+                }
+                solver.solve(actor,pass);
+            }
+            const result=Object.create(null);
+            for(let i=0;i<map.length;i++){
+                const node=h.nodes[i];
+                if(!node||model.joints[i].index<0)continue;
+                const {p,q}=map[i].local;
+                result[node.id+'_p']=p;
+                result[node.id+'_q']=q;
+            }
+            return result;
+        };
+    }
+    return {avatars,call,zero,build,read,assign,mixer};
 }

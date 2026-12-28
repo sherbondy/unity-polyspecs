@@ -861,6 +861,7 @@ namespace PolySpecs.Editor
             if(scene?.data["compute"]!=null)js.AppendLine(Source("computeImages.js"));
             if(scene?.data["compute"]!=null)js.AppendLine(Source("computeStorage.js"));
             if(scene?.data["compute"]!=null)js.AppendLine(Source("compute.js"));
+            if(scene?.data["customTextures"]!=null)js.AppendLine(Source("customTextures.js"));
             if(scene?.data["targets"]!=null)js.AppendLine(Source("attachments.js"));
             if(scene?.data["graphicsFormats"]!=null)js.AppendLine(Source("graphicsFormats.js"));
             if(scene?.data["pixels"]!=null||scene?.data["compute"]!=null||scene?.data["plugins"]!=null||scene?.data["pointers"]!=null||scene?.data["hashes"]!=null||scene?.data["meshBuffers"]!=null||scene?.data["inputEvents"]?["payloads"]!=null)js.AppendLine(Source("storageViews.js"));
@@ -983,6 +984,7 @@ namespace PolySpecs.Editor
             }
             if(live||scene?.data["targets"]!=null||scene?.data["video"]!=null||scene?.data["hasDisplay"]!=null||scene?.data["animationCull"]!=null)
                 js.AppendLine(Source("renderTargets.js"));
+            if(scene?.data["screenCapture"]!=null)js.AppendLine(Source("screenCapture.js"));
             if(scene?.data["cullingGroups"]!=null)js.AppendLine(Source("cullingGroups.js"));
             if(scene?.data["layout"]!=null)js.AppendLine(Source("layout.js"));
             if(scene?.data["canvasApi"]!=null)js.AppendLine(Source("canvasSpace.js"));
@@ -1006,6 +1008,10 @@ namespace PolySpecs.Editor
             if(scene?.data["skinSources"]!=null)js.AppendLine(Source("skinSources.js"));
             if(scene?.data["cooking"]!=null)js.AppendLine(Source("meshCooking.js"));
             if(scene?.data["terrainData"]!=null)js.AppendLine(Source("terrain.js"));
+            if(scene?.data["terrainPaint"]!=null)js.AppendLine(Source("terrainPaint.js"));
+            if(scene?.data["foliage"]!=null)js.AppendLine(Source("terrainFoliage.js"));
+            if(scene?.data["terrainTargets"]!=null)js.AppendLine(Source("terrainTargets.js"));
+            if(scene?.data["textLayout"]!=null)js.AppendLine(Source("textLayout.js"));
             if(scene?.data["imgui"]!=null)js.AppendLine(Source("imgui.js"));
             if(scene?.data["humanoid"]!=null||scene?.data["genericMotion"]!=null)js.AppendLine(Source("humanMotion.js"));
             if(scene?.data["blendSpaces"]!=null)js.AppendLine(Source("blendSpace.js"));

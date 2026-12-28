@@ -386,6 +386,7 @@ function polyVisibility(M,S){
     let epoch=0,choices=0,allViews=0,cluster=false,ordinary=0,filtered=false;
     function admits(view,n,p,h){
         const info=view.info;
+        if(info.scene&&!S.cameras.includesScene(info,n))return false;
         if(info.featureList&&!info.featureList.has(n))return false;
         const limit=info.layerCullDistances?.[n.layer];
         if(!(limit>0))return true;
@@ -598,9 +599,9 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
     }
     // Keep the same texture and camera wiring when a game changes
     // resolution. The budget applies to the longest edge, portrait too.
-    function resizeGame(surface,aspect,ratio){
-        const w=Math.round(1024*ratio*Math.min(1,aspect));
-        const h=Math.round(1024*ratio/Math.max(1,aspect));
+    function resizeGame(surface,aspect,ratio,capture){
+        const w=capture?.width??Math.round(1024*ratio*Math.min(1,aspect));
+        const h=capture?.height??Math.round(1024*ratio/Math.max(1,aspect));
         if(surface.w===w&&surface.h===h)return;
         surface.w=w;surface.h=h;
         surface.texture.control.resolution=new vec2(Math.max(1,w),Math.max(1,h));
@@ -1317,7 +1318,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         }
         if(panel){
             panel.obj.enabled=!!aspect;
-            if(aspect)resizeGame(panel,aspect,state.host?.scale()??1);
+            if(aspect)resizeGame(panel,aspect,state.host?.scale()??1,state.capture?.request);
             if(aspect&&!board)board=polyScreenMapping(aspect,doc.screenDistance,doc.screenWidth,doc.screenPoke);
         }
         const primary=state.map[doc.camera],visibleMask=primary?.projection?.mask??-1;
@@ -1337,7 +1338,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
             if(!entry.used||entry.mask!==info.mask){dirty=true;entry.used=true;entry.mask=info.mask}
             const image=state.cameras.output(info,w);
             entry.info=info;entry.pose=w;entry.node=n;entry.image=image;entry.detail=pass?.detail;
-            if(info.onlyDraws||info.featureList||info.captured||info.panelSettings)filters=true;
+            if(info.onlyDraws||info.featureList||info.captured||info.panelSettings||info.scene)filters=true;
             entry.planes=info.hud?null:state.cameras.clipPlanes(info,w);
             entry.depthAxis=info.layerCullDistances&&!info.layerCullSpherical?M.rotate(w.q,M.v(0,0,1)):null;
             if(entry.planes||info.layerCullDistances)filters=true;
@@ -1524,7 +1525,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
         let bounds=null,mask=n.onlyCamera&&n.onlyCamera.id!==runtime.doc.camera?512:0;
         if(n.graphDraw&&(n.onlyCamera?.projection?.target||!n.onlyCamera?.components?.Camera?.$enabled||
             !runtime.features?.output(n.onlyCamera,{}).graphDraws?.has(n)))mask|=512;
-        if(n.captured&&!n.captured.main||substitute&&!n.onlyCamera&&runtime.targets.capturable(n))mask|=512;
+        if(n.captured&&!n.captured.main||substitute&&!n.captured&&(!n.onlyCamera||n.submitted)&&runtime.targets.capturable(n))mask|=512;
         if(output)mask|=512;
         else mask|=n.levelMask||0;
         const renderer=n.visible&&n.kind&&!n.ui&&runtime.hasRenderer(n);
@@ -1542,10 +1543,11 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
                 continue;
             }
             if(e.info.graphSubview){mask|=1<<i;continue}
-            if(n.captured?n.captured!==e.info.captured:e.info.captured&&!n.onlyCamera&&runtime.targets.capturable(n)){
+            if(n.captured?n.captured!==e.info.captured:e.info.captured&&(!n.onlyCamera||n.submitted)&&runtime.targets.capturable(n)){
                 mask|=1<<i;continue;
             }
             if(!(e.mask&(1<<n.layer)))continue;
+            if(e.info.scene&&!n.onlyCamera&&!runtime.cameras.includesScene(e.info,n)){mask|=1<<i;continue}
             if(e.info.featureList&&!e.info.featureList.has(n)&&!n.onlyCamera){mask|=1<<i;continue}
             if((e.info.onlyDraws||n.onlyCamera)&&n.onlyCamera!==e.node){
                 mask|=1<<i;continue;
@@ -1686,7 +1688,7 @@ function polyDisplay(M,stage,root,camera,child,xyz,rot,log,bindTexture,white){
     // may make members of the same instance set visible in different views.
     function spriteRuns(){
         return !substitute&&!views.some(e=>e.used&&(e.planes||e.info.layerCullDistances||
-            e.info.featureList||e.info.captured||e.info.graphDraws));
+            e.info.scene||e.info.featureList||e.info.captured||e.info.graphDraws));
     }
     return {update,assign,spriteRuns,pointer,gameToScreen,target,release,cube,releaseCube,debugLayer:()=>board&&views[0]?.used?views[0].layer:main,map:ray=>board?.map(ray),output:()=>board?panel.texture:null,active:()=>!!board,backdrop:()=>board&&backdrop?.texture};
 }

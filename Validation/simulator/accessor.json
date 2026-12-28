@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.accessor",
-  "packageSha256": "0f096df4ced37dbf263555ba565a475a30ca8227a6aee435b27e11545787ce9c",
-  "scriptSha256": "bbbb55733d4b838754d8295d353ce98db88916acccb6054c17083a74214d90ee",
-  "packageBytes": 3104302,
+  "packageSha256": "a55b9b4435127ff410fce84d5eab7884e7aad7ac48bf15859a30199c31e4e8ff",
+  "scriptSha256": "526c80c28bb8f4f2b0fdfe934791b727a1d9734acc895c1b5777cc1506d01e33",
+  "packageBytes": 3125475,
   "signatureVerified": true,
   "meshCount": 2,
   "triangles": 66,
@@ -14,7 +14,7 @@
   "nativeBytes": 258024,
   "objects": 3,
   "scripts": 1,
-  "methods": 1731,
+  "methods": 1746,
   "diagnostics": [
     "PS146",
     "PS333",
@@ -27,21 +27,21 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "AccessorClient ready | 3 objects | 1 meshes | 1731 methods | NDK | 36 runtime objects",
+    "AccessorClient ready | 3 objects | 1 meshes | 1746 methods | NDK | 36 runtime objects",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 46 objects",
     "Accessor | 1245 checks, 4188 measurements PASS"
   ],
   "usage": {
-    "id": "809e2f53e6cf94d600479d6a06337077174dfbe55121f83966987d39b1de3cf7",
-    "slots": 1437,
-    "methods": 1731,
-    "bits": "f/f///+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////r////Zj37//////+f94f////8v/O/fo/f/J+7/D6T//6+cF/za9/mccX9/vL6/fj////q74f8vtEEAAPqRgb8AQfu9/BEAAyilwA4ADQCAYAX5/7////////////////v/v/z////f6/z/////////v/P/O7/88/+Pj/3/////PPnn//Pz/////z8A/Av/7r/++P7/H/yr/3/v+5g/0Z0eOAf47f9+D/+7ByYOAPA/AHBA+bb/R///3/8P/P+e4/7Rl+cHAHz///4/sv/x/+H7//8aHxoAOL+/PYAPAN73u98DAAAA+N/9F3ATAPoPAAAA8w/G6v8DBADw93AtAOSAIwMGIMXgAA4AAAAA9P//XwAAAADKAAAAAFDgD0AAAAAAABAAAAAAAIA/",
-    "siteDeclarations": 1437,
-    "reached": 1199,
-    "emittedMethods": 1731,
-    "entered": 1023,
-    "enteredPublicDeclarations": 370
+    "id": "6fd032bf009968e49e994332e89b43928ee32c7f17443abe4c2bbef434b133ed",
+    "slots": 1443,
+    "methods": 1746,
+    "bits": "f/f///+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////r////Zj37//////+f94f////8v/O/fo/f/J+7/D6T//6+cF/za9/mccX9/vL6/fj////rvhv+/0AYBAOiODPwFCGK/lz8CYAClFLADQAMAIFhB/v/v///////////////+/y//////9zr//////////+/8/84v//z/42P/////P0/++f/8/P////8PAP/Cv/uvP77//wf/6v/f+z7mT3SnB84Bfvu/38P/7oGJAwD8DwAcUL7t/9H///f/A/+/57h/9OX5AQDf/7//j+x//H/4/v//Gh8aADi/vz2ADwDe93e/BwAAAPC/+y/gJgB0/AAAADD/YKz+P0AAAPh7uBYAcsCRAQMgxeAADgAAAAD0//9fAAAAAMoAAAAAoIA/AAEAAAAAQAAAAAAAAP4A",
+    "siteDeclarations": 1443,
+    "reached": 1201,
+    "emittedMethods": 1746,
+    "entered": 1026,
+    "enteredPublicDeclarations": 372
   },
   "comparison": {
     "player": "StandaloneOSX",

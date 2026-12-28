@@ -116,11 +116,12 @@ namespace PolySpecs.Editor
             var list=new JObject();
             data["compute"]=new JObject{{"shaders",list}};
             ExportVolumes((JObject)data["compute"]);
-            if(kernels.Count==0)return;
+            if(kernels.Count==0&&textureKernels.Count==0)return;
             if(!options.native){
                 report.Error("PS346","Compute","Compute kernels require native modules. Enable native modules and build the Lens again.");
                 return;
             }
+            ExportTexturePrograms(list);
             foreach(var item in kernels){
                 try{
                     var value=KernelCompiler.Export(item.Key);
@@ -137,7 +138,7 @@ namespace PolySpecs.Editor
     // Compile the source that belongs to the referenced asset. Resolve includes
     // in Unity package space first. No shell, runtime file access or shader
     // source from a network request participates in this process.
-    internal static class KernelCompiler
+    internal static partial class KernelCompiler
     {
         static readonly Regex Kernel=new Regex(@"^\s*#\s*pragma\s+kernel\s+(\w+)([^\r\n]*)",RegexOptions.Multiline);
         static readonly Regex Variants=new Regex(@"^\s*#\s*pragma\s+(?:multi_compile|shader_feature)(?:_local)?\s+([^\r\n]+)",RegexOptions.Multiline);
@@ -174,7 +175,7 @@ namespace PolySpecs.Editor
             if(!p.StartsWith(Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar,StringComparison.Ordinal))return null;
             return File.Exists(p)?p:null;
         }
-        static string Expand(string path,string root,HashSet<string> stack,ref int budget)
+        static string Expand(string path,string root,HashSet<string> stack,ref int budget,bool customTexture=false)
         {
             if(stack.Count>=32||!stack.Add(path))throw new NotSupportedException("Cyclic or deeply nested compute include "+Path.GetFileName(path));
             if(new FileInfo(path).Length>budget)throw new NotSupportedException("Expanded kernel source exceeds 8 MiB");
@@ -183,6 +184,7 @@ namespace PolySpecs.Editor
             var includes=Path.Combine(EditorApplication.applicationContentsPath,"CGIncludes");
             var result=Include.Replace(code,m=>{
                 var file=m.Groups[1].Value.Replace('\\','/');
+                if(customTexture&&file is "UnityCustomRenderTexture.cginc" or "UnityCG.cginc")return "";
                 var dependency=LocalPath(file);
                 if(!Path.IsPathRooted(file)){
                     string absolute=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path),file));
@@ -197,7 +199,7 @@ namespace PolySpecs.Editor
                 if(file.StartsWith("Packages/",StringComparison.Ordinal))
                     next=UnityEditor.PackageManager.PackageInfo.FindForAssetPath(file)?.resolvedPath??root;
                 else if(file.StartsWith("Assets/",StringComparison.Ordinal))next=Application.dataPath;
-                return "\n"+Expand(dependency,next,stack,ref left)+"\n";
+                return "\n"+Expand(dependency,next,stack,ref left,customTexture)+"\n";
             });
             stack.Remove(path);
             budget=left;
@@ -276,16 +278,14 @@ namespace PolySpecs.Editor
             return meta;
         }
 
-        internal static JObject Export(ComputeShader shader)
+        static string PlatformDefines()=>"#define UNITY_COMPILER_HLSL 1\n#define UNITY_REVERSED_Z 1\n#define SHADER_TARGET 50\n"+
+            "#define UNITY_VERSION "+UnityVersion()+"\n"+
+            (QualitySettings.activeColorSpace==ColorSpace.Gamma?"#define UNITY_COLORSPACE_GAMMA 1\n":"");
+
+        static List<string[]> Permutations(string input,out SortedSet<string> keywords)
         {
-            string asset=AssetDatabase.GetAssetPath(shader);
-            string path=LocalPath(asset)??throw new NotSupportedException("Compute shader source is unavailable for "+shader.name);
-            string root=UnityEditor.PackageManager.PackageInfo.FindForAssetPath(asset)?.resolvedPath??Application.dataPath;
-            string input=File.ReadAllText(path);
-            int budget=8*1024*1024;
-            string code=Expand(path,root,new HashSet<string>(StringComparer.Ordinal),ref budget);
             var variants=new List<string[]>{Array.Empty<string>()};
-            var keywords=new SortedSet<string>(StringComparer.Ordinal);
+            keywords=new SortedSet<string>(StringComparer.Ordinal);
             foreach(Match row in Variants.Matches(input)){
                 var words=Tokens(row.Groups[1].Value);
                 if(words.Length==1)words=new[]{"_",words[0]};
@@ -294,6 +294,29 @@ namespace PolySpecs.Editor
                 foreach(var word in words)if(word.Trim('_').Length!=0)keywords.Add(word);
                 variants=variants.SelectMany(prev=>words.Select(k=>k.Trim('_').Length==0?prev:prev.Append(k).ToArray())).ToList();
             }
+            return variants;
+        }
+
+        static string KeywordKey(IEnumerable<string> keys)=>string.Join(" ",keys.OrderBy(k=>k,StringComparer.Ordinal));
+
+        static JObject CompileTargets(string source,string name,string temp,string compiler)
+        {
+            var meta=Compile("#define SHADER_API_VULKAN 1\n"+source,name,temp,compiler);
+            var mac=Compile("#define SHADER_API_METAL 1\n"+source,name,temp,compiler);
+            // Each target retains its own reflected slots and thread layout.
+            meta.Remove("metal");mac.Remove("spirv");
+            return new JObject{{"metal",mac},{"vulkan",meta}};
+        }
+
+        internal static JObject Export(ComputeShader shader)
+        {
+            string asset=AssetDatabase.GetAssetPath(shader);
+            string path=LocalPath(asset)??throw new NotSupportedException("Compute shader source is unavailable for "+shader.name);
+            string root=UnityEditor.PackageManager.PackageInfo.FindForAssetPath(asset)?.resolvedPath??Application.dataPath;
+            string input=File.ReadAllText(path);
+            int budget=8*1024*1024;
+            string code=Expand(path,root,new HashSet<string>(StringComparer.Ordinal),ref budget);
+            var variants=Permutations(input,out var keywords);
             var kernels=new JObject();
             var compiler=CompilerKey();
             var temp=Path.Combine(Path.GetTempPath(),"polycompute-"+Guid.NewGuid().ToString("N"));
@@ -305,21 +328,15 @@ namespace PolySpecs.Editor
                     int index=shader.FindKernel(name);
                     shader.GetKernelThreadGroupSizes(index,out var x,out var y,out var z);
                     var choices=new JObject();
-                    string preamble="#define UNITY_COMPILER_HLSL 1\n#define UNITY_REVERSED_Z 1\n#define SHADER_TARGET 50\n"+
-                        "#define UNITY_VERSION "+UnityVersion()+"\n"+
-                        (QualitySettings.activeColorSpace==ColorSpace.Gamma?"#define UNITY_COLORSPACE_GAMMA 1\n":"")+
+                    string preamble=PlatformDefines()+
                         Defines(Tokens(row.Groups[2].Value));
                     foreach(var keys in variants){
                         string source=preamble+Defines(keys)+code;
-                        var meta=Compile("#define SHADER_API_VULKAN 1\n"+source,name,temp,compiler);
-                        var mac=Compile("#define SHADER_API_METAL 1\n"+source,name,temp,compiler);
+                        var pair=CompileTargets(source,name,temp,compiler);
                         if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Metal&&
-                            !mac["threads"].Values<uint>().SequenceEqual(new[]{x,y,z}))
+                            !pair["metal"]["threads"].Values<uint>().SequenceEqual(new[]{x,y,z}))
                             throw new InvalidDataException("Unity and Metal disagree on the thread group size for "+name);
-                        // A source can vary its bindings and numthreads by
-                        // graphics API. Ship each backend's own reflection.
-                        meta.Remove("metal");mac.Remove("spirv");
-                        choices[string.Join(" ",keys.OrderBy(k=>k,StringComparer.Ordinal))]=new JObject{{"metal",mac},{"vulkan",meta}};
+                        choices[KeywordKey(keys)]=pair;
                     }
                     kernels[index.ToString()]=new JObject{{"name",name},{"threads",new JArray(x,y,z)},{"variants",choices}};
                 }

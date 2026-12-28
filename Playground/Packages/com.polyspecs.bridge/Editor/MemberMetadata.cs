@@ -236,6 +236,10 @@ namespace PolySpecs.Editor
                     if(t.IsEnum)info["constantType"]=Descriptor(Enum.GetUnderlyingType(t));
                 }else if(Compiles(owner)||!f.IsStatic&&owner.IsValueType&&f.IsPublic){
                     if(f.IsStatic)EnsureInitializer(owner);
+                    if(f.IsStatic&&f.IsDefined(typeof(ThreadStaticAttribute),false)){
+                        info["threadStatic"]=true;
+                        UsesScheduling=true;
+                    }
                     info["slot"]=f.IsStatic?TypeKey(owner)+"."+f.Name:f.Name;
                 }
                 AttributeFacts(f,info);

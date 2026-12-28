@@ -37,6 +37,8 @@ The size of source assets differs from the final compressed size. **Export proje
 
 Open **Scenes and code → Script target**. Leave **Active** selected to compile the C# branches for your current Unity build target. Select **Linux64** to compile the `UNITY_STANDALONE_LINUX` branches without switching the project. Use this when a package offers portable managed code on Linux and depends on desktop platform services elsewhere. The bridge reads reachable methods from the player assemblies, including [managed dependencies](Packages.md). Code inside `UNITY_EDITOR` stays in the Editor.
 
+For engine calls with different Editor and player behavior, the compiler can read simple managed method bodies from the installed playback module. For example, a layout tracker can skip Editor-only bookkeeping in the player. Install the matching target in Unity Hub and check the exported Lens against a Unity player. The build report identifies remaining unsupported calls.
+
 For batch builds, pass `-polyScriptTarget Active` or `-polyScriptTarget Linux64`. Verify `playerTarget` in the report. Unity asset preparation and build callbacks still use the active project target. If they differ, check platform-specific asset selection (PS463) and test the package on the Simulator.
 
 **Player profile** controls the value returned by `Application.platform` in the Lens. **Mobile** reports Android for games that branch on touch input and soft keyboards. **Embedded** reports EmbeddedLinuxArm64. A profile changes runtime branching only. It cannot change compile-time platform defines, load Android services or select a native plugin ABI. For batch builds, pass `-polyPlayerProfile Mobile` or `-polyPlayerProfile Embedded`.

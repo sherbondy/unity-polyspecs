@@ -90,9 +90,15 @@ namespace PolySpecs.Editor
                 var src=humanRigs[i];
                 try{
                     using var copy=new PreviewHuman(src);
-                    var description=copy.Describe(scripts.UsesHumanoidIK);
+                    // Keep single-clip and Timeline-only rigs on the baked path.
+                    bool mixing=humanMotions.Sum(m=>m.variants.TryGetValue(i,out var v)?v.Count:0)>1;
+                    if(mixing){
+                        referencesAvatar=true;
+                        data["humanoidIK"]=true;
+                    }
+                    var description=copy.Describe(scripts.UsesHumanoidIK,mixing);
                     if(scripts.UsesAnimationJobs&&scripts.UsesHumanoidIK)description["goalFrames"]=copy.GoalFrames();
-                    if(scripts.UsesPoseHandler)description["muscles"]=copy.Calibrate();
+                    if(scripts.UsesPoseHandler||mixing)description["muscles"]=copy.Calibrate();
                     else if(scripts.UsesHumanoidIK)description["neutral"]=copy.LimbFrames();
                     rigs.Add(description);
                     for(int j=0;j<humanMotions.Count;j++){
@@ -119,7 +125,8 @@ namespace PolySpecs.Editor
                         if(modes.Any(flags=>(flags&1)!=0))data["groundFeet"]=true;
                         foreach(int flags in modes)
                             tracks[flags.ToString()]=copy.Bake(job.clip,flags,scripts.UsesFootPivot,scripts.SetsLimbTargets,
-                                scripts.UsesDirectors||scripts.UsesAnimationJobs||scripts.UsesFootPivot);
+                                scripts.UsesDirectors||scripts.UsesAnimationJobs||scripts.UsesFootPivot,
+                                mixing&&(direct!=null||scripts.UsesOverrides));
                         clips[j][i.ToString()]=tracks;
                     }
                 }catch(Exception ex){
@@ -228,7 +235,7 @@ namespace PolySpecs.Editor
                 return new JArray(Enumerable.Range(0,Ends.Length).Select(i=>
                     V((Quaternion.Inverse(pose.ikGoalRotations[i])*pose.internalIkGoalRotations[i]).normalized)));
             }
-            public JObject Describe(bool ik)
+            public JObject Describe(bool ik,bool mixing=false)
             {
                 var byBone=links.ToObject<int[]>();
                 var regions=new JArray();
@@ -236,7 +243,7 @@ namespace PolySpecs.Editor
                 var result=new JObject{{"name",input.avatar.name},{"scale",player.humanScale},
                     {"paths",paths},{"links",links},{"regions",regions}};
                 target.readGoals=ik;
-                if(ik){
+                if(ik||mixing){
                     JArray Group(params HumanBodyBones[] ids)=>new JArray(ids.Select(id=>byBone[(int)id]));
                     var human=input.avatar.humanDescription;
                     result["twist"]=new JArray(human.upperLegTwist,human.lowerLegTwist,human.upperArmTwist,human.lowerArmTwist);
@@ -315,7 +322,7 @@ namespace PolySpecs.Editor
                 public JArray Export()=>hinge.Position(.0004f);
             }
 
-            public JObject Bake(AnimationClip clip,int flags,bool readPivot,bool flexion,bool contacts)
+            public JObject Bake(AnimationClip clip,int flags,bool readPivot,bool flexion,bool contacts,bool mixing=false)
             {
                 if(!float.IsFinite(clip.length)||clip.length<0)throw new InvalidOperationException("Invalid duration of "+clip.name);
                 // Preserve the 60 Hz timeline, resolving the faster changes
@@ -336,7 +343,7 @@ namespace PolySpecs.Editor
                 var pivotWeight=readPivot?new PoseTrack(times):null;
                 var goals=target.readGoals?Ends.Select(id=>(bone:player.GetBoneTransform(id),offset:new PoseTrack(times),
                     hint:new PoseTrack(times),weights:new PoseTrack(times))).ToArray():null;
-                var soles=contacts?new[]{new PoseTrack(times),new PoseTrack(times)}:null;
+                var soles=contacts||mixing?new[]{new PoseTrack(times),new PoseTrack(times)}:null;
                 bool restoreGoals=target.readGoals;
                 var flex=flexion?Ends.Select(id=>new Flexion(player,id,times)).ToArray():null;
                 var controller=new AnimatorController{name="PolySpecs Sample",hideFlags=HideFlags.HideAndDontSave};
@@ -373,7 +380,7 @@ namespace PolySpecs.Editor
                         player.Rebind();
                         player.fireEvents=false;
                     }
-                    target.readGoals|=contacts;
+                    target.readGoals|=contacts||mixing;
                     for(int frame=0;frame<=steps;frame++){
                         target.sampled=false;
                         player.Update(frame==0?0:frame==steps?tail:interval);
@@ -429,7 +436,6 @@ namespace PolySpecs.Editor
                         {"gravity",player.gravityWeight},
                         {"bodyP",body.Position()},{"bodyQ",body.Rotation()}};
                     target.readGoals=restoreGoals;
-                    if(clock)result["clock"]=new JArray(times);
                     if(soles!=null)result["soles"]=new JArray(soles.Select(s=>new JObject{
                         {"p",s.Position(.000001f)},{"q",s.Rotation()}}));
                     if((flags&1)!=0)result["feet"]=GroundResponse(times,interval,tail);
@@ -441,6 +447,8 @@ namespace PolySpecs.Editor
                         result["pivot"]=pivot.Position();
                         result["pivotWeight"]=pivotWeight.Position();
                     }
+                    if(mixing)result["mix"]=MixerChannels(controller,times,interval,tail,ref clock);
+                    if(clock)result["clock"]=new JArray(times);
                     return result;
                 }finally{
                     target.readGoals=restoreGoals;

@@ -410,8 +410,9 @@ function polySpriteAssets(M,S){
         for(let j=0;j<count;j++)out[j]=convert(items[j]);
         return count;
     }
-    function clone(s){
-        const next={...s,runtimeSprite:true,name:s.name+'(Clone)'};
+    function clone(s,instantiate=true){
+        const next={...s,sourceIndex:s.sourceIndex??s.index,runtimeSprite:true};
+        if(instantiate)next.name=s.name+'(Clone)';
         delete next.runtimeMesh;
         if(s.runtimeMesh){
             const id=':runtime-sprite:'+(++serial);
@@ -559,5 +560,40 @@ function polySpriteAssets(M,S){
         S.visual.setMaterial(n.paint,defaultMaterial,false);
         return renderer;
     }
-    return {call,clone,dispose,observe,change,secondary,geometry,install,users,colliderPaths,addRenderer};
+    // Preserve one object per imported atlas, even if it is reached via
+    // serialized fields, named locations and an untyped object handle.
+    const atlases=[];
+    function atlas(index){
+        const raw=S.doc.spriteAtlases?.[index];
+        if(!raw)return null;
+        if(!atlases[index])atlases[index]={$type:'U2D.SpriteAtlas',name:raw.name,tag:raw.tag,
+            variant:raw.variant,ids:raw.sprites,members:new Set(raw.sprites)};
+        return atlases[index];
+    }
+    function atlasCall(name,x,args){
+        const [a,b]=args;
+        if(name==='.ctor')return {$type:'U2D.SpriteAtlas',name:'',tag:'',ids:[],members:new Set()};
+        if(!x||x.$dead)fail('SpriteAtlas is missing','MissingReferenceException');
+        switch(name){
+            case 'get_isVariant':return +!!x.variant;
+            case 'get_spriteCount':return x.ids.length;
+            case 'get_tag':return x.tag;
+            case 'CanBindTo':return +(!!a&&!a.$dead&&a.$type==='Sprite'&&x.members.has(a.sourceIndex??a.index));
+            case 'GetSprite':
+                for(const id of x.ids)if(sprites[id]?.name===a)return clone(sprites[id],false);
+                return null;
+            case 'GetSprites':{
+                required(a,'Output array required');
+                let count=0;
+                for(const id of x.ids){
+                    if(count===a.length)break;
+                    const item=sprites[id];
+                    if(item&&(b==null||item.name===b))a[count++]=clone(item,false);
+                }
+                return count;
+            }
+        }
+        throw Error('Unknown SpriteAtlas call '+name);
+    }
+    return {call,clone,atlas,atlasCall,dispose,observe,change,secondary,geometry,install,users,colliderPaths,addRenderer};
 }

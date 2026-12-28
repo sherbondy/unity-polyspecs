@@ -1,4 +1,4 @@
-// Only explicit game render targets are readable. Never fall back to the
+// Only game-owned surfaces are readable. Never fall back to the
 // physical viewer, an AR camera image, or the system compositor.
 function polyRenderTargets(M,S){
     const {v2,copy,clamp}=M,profile=S.doc.targets||{};
@@ -141,10 +141,11 @@ function polyRenderTargets(M,S){
     }
     function release(t,destroy=false){
         if(!t||t.$dead)return;
+        if(S.customTextures)S.customTextures.released(t,destroy);
         if(t.created)allocated-=t.sizeInPixels;
         if(t.dimension===4)S.cubes?.release(t);
         t.created=false;t.sizeInPixels=0;
-        t.cpu=null;t.computePixels=null;t.revision=(t.revision||0)+1;
+        t.channel=null;t.cpu=null;t.computePixels=null;t.revision=(t.revision||0)+1;
         if(active===t)active=null;
         S.video?.releaseOutput(t.id);
         manual.delete(t.id);
@@ -194,6 +195,7 @@ function polyRenderTargets(M,S){
     function canSee(n,camera,planes,cull,query){
         if(!n.visible||!n.kind||n.dead||n.prefab||n.ui||
             !((cull?.cullingMask??camera.projection.mask)&(1<<n.layer))||!S.active(n))return false;
+        if(camera.projection.scene&&!S.cameras.includesScene(camera.projection,n))return false;
         if(!S.hasRenderer(n)||n.levelOwner&&!(query?.lod?query.lod(n):S.levels.accepts(n,camera)))return false;
         const box=S.rendererBounds(n);
         if(query&&!query.inside(box))return false;
@@ -258,6 +260,12 @@ function polyRenderTargets(M,S){
             if(S.features)S.features.before();
             if(S.doc.aoSamples)S.cameras.obscurance(camera);
             if(S.commands)S.commands.runEvent(camera,false);
+            // GL state is global and can be restored by OnPostRender or
+            // a nested render. Lens consumes the view later in the frame.
+            if(!draw){
+                camera.cullingFrame=S.time.frameCount;
+                camera.invertFaces=invert;
+            }
             const submitted=draw?.();
             if(S.features){
                 S.features.after();
@@ -269,10 +277,11 @@ function polyRenderTargets(M,S){
                     const info=submitted.info=S.features.output(camera,submitted.info);
                     const view=info.captured;
                     if(view&&info.featureList)
-                        view.parts=view.parts.filter(p=>info.featureList.has(p.sourceRenderer));
+                        view.parts=view.parts.filter(p=>p.submitted||info.featureList.has(p.sourceRenderer));
                 }
             }
             if(S.commands)S.commands.runEvent(camera,true);
+            if(S.doc.viewHistory)S.cameras.commit(camera,!draw);
             S.hook(camera,'OnPostRender');
             if(camera.id===S.doc.camera&&S.doc.display&&!target){
                 const size=shape(S.screen.width,Math.round(S.screen.width/S.doc.aspect));
@@ -329,6 +338,7 @@ function polyRenderTargets(M,S){
             callbacks(layer.n,()=>entry?.overlays?.find(view=>view.n===layer.n),layer===layers.at(-1),n,events);
     }
     function render(n){
+        S.terrain?.paint?.finish();
         if(n.pixel)S.cameras.grid(n);
         if(S.doc.pipelineHooks)return S.commands.frame([n],()=>cameraDraw(n,true),true);
         if(S.doc.renderHooks)return cameraDraw(n,true);
@@ -355,11 +365,13 @@ function polyRenderTargets(M,S){
         if(b.mipLevel||b.slice||b.face!==-1||dst.dimension!==2&&(dst.dimension!==5||dst.volumeDepth!==1))
             fail('SubmitRenderRequest supports the base mip of a 2D color target');
         if(n.universal?.renderType===1)return;
+        const nested=n.processingRequest;
+        n.processingRequest=true;
         n.projection={...previous};
         try{
             S.cameras.call('set_targetTexture',n,[dst]);
             S.commands.frame([n],()=>cameraDraw(n,b.$type===standard),true);
-        }finally{n.projection=previous}
+        }finally{n.processingRequest=nested;n.projection=previous}
     }
     // The host executes at the end of the frame. Retain draw-time properties
     // so a script can restore layers, swap targets, or destroy a stroke as soon
@@ -369,24 +381,51 @@ function polyRenderTargets(M,S){
         return !!(n.kind&&!n.ui&&!n.fx&&!n.tilemap&&!n.label&&n.parts?.length&&
             n.kind!=='SpriteMask'&&S.hasRenderer(n));
     }
-    function primaryView(n){
-        if(!n?.replacement||n.projection.target||!S.active(n)||!n.components.Camera.$enabled)return null;
-        return snapshot(n,n.projection,S.cameras.motion(n),true);
+    // Lens renders with a proper rotation and mirrors the resulting
+    // image as a separate UV operation. Account for that reflection
+    // when choosing the faces that reach the texture in the first place.
+    function reverseFaces(info,pose,override=invert){
+        const p=info?.customProjection;
+        const flip=p&&p.m00*p.m11-p.m01*p.m10<0;
+        return (!!override!==!!pose?.flip)!==!!flip;
     }
-    function snapshot(camera,info,pose,main=false){
-        const parts=[],view={parts,main};
+    function automatic(n,info,pose,main=false){
+        const saved=n.cullingFrame===S.time.frameCount?n.invertFaces:invert;
+        const flip=reverseFaces(info,pose,saved);
+        return flip||n.replacement?snapshot(n,info,pose,main,flip):null;
+    }
+    function primaryView(n){
+        if(!n?.projection||n.projection.target||!S.active(n)||!n.components.Camera.$enabled)return null;
+        if(!n.replacement&&!n.projection.customView&&!n.projection.customProjection&&
+            !(n.cullingFrame===S.time.frameCount?n.invertFaces:invert))return null;
+        return automatic(n,n.projection,S.cameras.motion(n),true);
+    }
+    function snapshot(camera,info,pose,main=false,reverse=reverseFaces(info,pose)){
+        const parts=[],view={parts,main,reverse,
+            pose:{p:copy(pose.p),q:copy(pose.q),flip:!!pose.flip},projection:{...info}};
         const back=M.rotate(pose.q,M.v(0,0,-1)),replacement=camera.replacement;
-        for(const n of S.visible){
-            if(!capturable(n))continue;
-            if(!n.visible||n.sprite===null||n.sprite?.incomplete||
-                !((info.mask??-1)&(1<<n.layer))||info.featureList&&!info.featureList.has(n))continue;
-            const pose=S.world(n);
+        const foliage=S.terrain?.foliage;
+        const nodes=foliage?[...S.visible,...foliage.present(camera)]:S.visible;
+        function capture(n){
+            if(!capturable(n)||n.onlyCamera&&n.onlyCamera!==camera)return;
+            if(!n.submitted&&(info.scene&&!S.cameras.includesScene(info,n)||info.featureList&&!info.featureList.has(n)))return;
+            if(!n.visible||n.sprite===null||n.sprite?.incomplete||!((info.mask??-1)&(1<<n.layer)))return;
+            const pose=n.submitted?n:S.world(n);
             const item={name:n.name,kind:n.kind,parent:0,tag:n.tag,components:n.components,raw:n.raw,active:true,
                 visible:true,layer:n.layer,sortLayer:n.sortLayer,order:n.order,drawOrder:n.drawOrder,
                 p:copy(pose.p),q:copy(pose.q),s:copy(pose.s),parts:n.parts.map(p=>S.visual.captured(p,replacement)),
                 onlyCamera:camera,captured:view,sourceRenderer:n,skin:n.skin,morph:n.morph,cloth:n.cloth,renderFlags:n.renderFlags,
                 sprite:n.sprite,flipX:n.flipX,flipY:n.flipY,paint:n.paint&&S.visual.captured(n.paint,replacement),
                 bounds:n.bounds,renderingLayerMask:n.renderingLayerMask,lightLayer:n.lightLayer};
+            if(n.submitted){
+                item.submitted=true;
+                item.selectedSubmesh=n.selectedSubmesh;
+                item.prevObjectToWorld=n.prevObjectToWorld;
+                item.shaderUser=n.shaderUser;
+                item.maskInteraction=n.maskInteraction;
+                item.stencilRead=n.stencilRead;
+                if(item.paint)item.paintParts=[item.paint];
+            }
             if(n.drawMesh){
                 item.drawMesh={mesh:n.drawMesh.mesh};
                 if(n.slots)item.slots=n.slots.map(p=>S.visual.captured(p,replacement));
@@ -397,6 +436,10 @@ function polyRenderTargets(M,S){
             }
             if(!item.parts.every(p=>!p||p.materialMissing))parts.push(item);
         }
+        for(const n of nodes)capture(n);
+        // Include submissions made by beginCameraRendering before the
+        // scene is captured. Later submissions belong to later views.
+        if(S.commands)for(const n of S.commands.draws)if(n.submitted&&!n.graphDraw)capture(n);
         return {...info,captured:view};
     }
     function appendView(info){
@@ -432,7 +475,7 @@ function polyRenderTargets(M,S){
         }
         const captured=snapshot(n,info,pose);
         manual.delete(t.id);
-        const entry={n,info:captured,featureCopy:true,detail:n.detail,overlays,pose:{p:copy(pose.p),q:copy(pose.q),flip:!!pose.flip}};
+        const entry={n,info:captured,featureCopy:true,detail:n.detail,overlays,pose:captured.captured.pose};
         manual.set(t.id,entry);
         return entry;
     }
@@ -446,7 +489,7 @@ function polyRenderTargets(M,S){
             const t=S.visual.texture(info.target);
             if(!t||t.$dead)continue;
             const pose=S.cameras.motion(n);
-            list.push({n,info:n.replacement?snapshot(n,info,pose):info,overlays:S.cameras.overlays(n),pose});
+            list.push({n,info:automatic(n,info,pose)||info,overlays:S.cameras.overlays(n),pose});
         }
         list.sort((a,b)=>(a.info.depth||0)-(b.info.depth||0));
         // Two dependent draws into alternating surfaces must execute in
@@ -469,11 +512,26 @@ function polyRenderTargets(M,S){
     }
     function draw(t){
         create(t);
-        if(t.cpu||t.computePixels){t.cpu=t.computePixels=null;t.revision++;S.adapter.upload?.(t,null)}
+        if(t.cpu||t.computePixels){t.channel=t.cpu=t.computePixels=null;t.revision++;S.adapter.upload?.(t,null)}
     }
-    function uploaded(t,rgba){
+    // Keep R8 and R16 control values at their logical precision. The Lens
+    // display samples a derived RGBA8 preview. A CPU readback or another
+    // single-channel transfer must not round-trip through that preview.
+    function uploaded(t,rgba,channel=null){
         create(t);manual.delete(t.id);
         if(t.owner)S.cubes.mark(t);
+        const g=t.graphicsFormat;
+        if(g===21||g===5){
+            const bytes=g===21?2:1,n=t.width*t.height;
+            const dst=bytes===2?new Uint16Array(n):new Uint8Array(n);
+            const preview=new Uint8Array(n*4),q=bytes===2?257:1;
+            for(let i=0;i<n;i++){
+                const v=channel?channel[i]:rgba[i*4];
+                dst[i]=channel?(channel.BYTES_PER_ELEMENT===bytes?v:bytes===2?v*257:Math.round(v/257)):v*q;
+                preview[i*4]=Math.round(dst[i]/q);preview[i*4+3]=255;
+            }
+            t.channel=dst;rgba=preview;
+        }else t.channel=null;
         t.computePixels=null;t.cpu=rgba;t.revision=(t.revision||0)+1;
         S.adapter.upload?.(t,rgba);
     }
@@ -513,13 +571,14 @@ function polyRenderTargets(M,S){
     }
     function read(t,r,x,y){
         if(!t?.data)fail('ReadPixels needs a readable runtime Texture2D');
-        const src=requireTarget(active),w=Math.trunc(r.width),h=Math.trunc(r.height);
+        const game=!active&&S.doc.display&&S.capture?.frame();
+        const src=game||requireTarget(active),w=Math.trunc(r.width),h=Math.trunc(r.height);
         const sx=Math.trunc(r.x),sy=Math.trunc(r.y);
         const l=t.levels[0];
         if(Math.min(sx,sy,x,y,w,h)<0||sx+w>src.width||sy+h>src.height||x+w>l.width||y+h>l.height)
             fail('ReadPixels rectangle is outside a texture');
-        if(S.compute?.images.readTarget(src,t,sx,sy,x,y,w,h))return;
-        const input=src.owner?S.cubes.read(src.owner,src.face):data(src);
+        if(!game&&S.compute?.images.readTarget(src,t,sx,sy,x,y,w,h))return;
+        const input=game?game.pixels:src.owner?S.cubes.read(src.owner,src.face):data(src);
         for(let j=0;j<h;j++){
             const start=((sy+j)*src.width+sx)*4;
             S.pixels.row(t,(y+j)*l.width+x,input.subarray(start,start+w*4));
@@ -550,8 +609,19 @@ function polyRenderTargets(M,S){
             const row=source.subarray(i,i+w*4);
             bytes.set(row,(dest.target?k:j*w)*4);
         }
-        if(dest.target)uploaded(dest,bytes);
-        else S.pixels.writeUploaded(dest,bytes,u,v,w);
+        if(dest.target){
+            let values;
+            if(dest.channel||src.channel&&(dest.graphicsFormat===21||dest.graphicsFormat===5)){
+                const unit=dest.graphicsFormat===21?257:1;
+                values=dest.channel?.slice()||(unit===1?new Uint8Array(dest.width*dest.height):new Uint16Array(dest.width*dest.height));
+                for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+                    const p=(y+j)*src.width+x+i;
+                    const k=src.channel?src.channel[p]/(src.channel.BYTES_PER_ELEMENT===2?257:1):source[p*4];
+                    values[(v+j)*dest.width+u+i]=Math.round(k*unit);
+                }
+            }
+            uploaded(dest,bytes,values);
+        }else S.pixels.writeUploaded(dest,bytes,u,v,w);
     }
     function blit(src,dest,scale=v2(1,1),offset=v2(),exact=false){
         if(!dest||src===dest)fail('Specify a separate destination texture');
@@ -563,8 +633,14 @@ function polyRenderTargets(M,S){
         if(exact&&(sw!==w||sh!==h))fail('CopyTexture requires equal dimensions');
         if(w*h>1048576)fail('Limit pixel copies to one megapixel');
         const input=data(src);
-        let bytes;
-        if(sw===w&&sh===h&&scale.x===1&&scale.y===1&&!offset.x&&!offset.y)bytes=input.slice();
+        let bytes,channel=null;
+        if(sw===w&&sh===h&&scale.x===1&&scale.y===1&&!offset.x&&!offset.y){
+            bytes=input.slice();channel=src.channel;
+            if(!channel&&src.format===9&&src.uploaded&&!src.target){
+                const base=src.uploadLevels?.[0]?.offset||0;
+                channel=new Uint16Array(src.uploaded.buffer,src.uploaded.byteOffset+base,w*h);
+            }
+        }
         else{
             bytes=new Uint8Array(w*h*4);
             const at=(i,size)=>src.wrap===0?(i%size+size)%size:clamp(i,0,size-1);
@@ -583,7 +659,7 @@ function polyRenderTargets(M,S){
             }
         }
         if(dest.target){
-            uploaded(dest,bytes);
+            uploaded(dest,bytes,channel);
             if(!exact)select(dest);
         }else{
             S.pixels.writeUploaded(dest,bytes);
@@ -601,7 +677,8 @@ function polyRenderTargets(M,S){
         dest.background=M.ar(encodeClear(dest,value));
         const rgba=dest.background.map(x=>Math.round(255*clamp(x)));
         for(let j=0;j<bytes.length;j+=4)bytes.set(rgba,j);
-        uploaded(dest,bytes);
+        const channel=dest.graphicsFormat===21?new Uint16Array(dest.width*dest.height).fill(Math.round(clamp(value.r)*65535)):null;
+        uploaded(dest,bytes,channel);
     }
     function gpu(a,into){
         const m=copy(a),z=profile.z??1,w=profile.w||0,y=(into?profile.textureY:profile.y)??1;
@@ -669,7 +746,7 @@ function polyRenderTargets(M,S){
             case 'Create':return create(x);
             case 'Release':return release(x);
             case 'IsCreated':return +!!x.created;
-            case 'DiscardContents':if(a!==false&&a!==0){x.cpu=null;x.revision++}return;
+            case 'DiscardContents':if(a!==false&&a!==0){x.channel=x.cpu=null;x.revision++}return;
             case 'get_descriptor':return describe(x);
             case 'set_descriptor':if(x.created)fail('Release before changing the texture descriptor');configure(x,a);return;
             case 'get_isPowerOfTwo':return +(power(x.width)&&power(x.height));
@@ -684,6 +761,6 @@ function polyRenderTargets(M,S){
         }
         throw Error('Unknown render operation '+type+'.'+name);
     }
-    return {draws,pending,primaryView,capturable,call,make,request,attachments,transfer,data,draw,uploaded,read,render,passes,pool,create,release,resizeAll,isVisible,finishFrame,describe,descriptor,select,blit,clear,encodeClear,canSee,selection,planesFor,get finalImage(){return finalImage},get active(){return active},
+    return {gpu,draws,pending,primaryView,reverseFaces,capturable,call,make,request,attachments,transfer,data,draw,uploaded,read,render,passes,pool,create,release,resizeAll,isVisible,finishFrame,describe,descriptor,select,blit,clear,encodeClear,canSee,selection,planesFor,get finalImage(){return finalImage},get active(){return active},
         get allocated(){return allocated},get invert(){return invert}};
 }

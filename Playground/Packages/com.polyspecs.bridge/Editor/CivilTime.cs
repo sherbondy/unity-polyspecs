@@ -32,6 +32,36 @@ namespace PolySpecs.Editor
             t==typeof(byte)||t==typeof(sbyte)||t==typeof(short)||t==typeof(ushort)||t==typeof(int)||t==typeof(uint)||
             t==typeof(long)||t==typeof(ulong)||t==typeof(float)||t==typeof(double)||t==typeof(decimal);
         internal static bool ConvertValue(Type type,string name)=>type==typeof(Convert)&&!name.Contains("Base64");
+        // System.Convert(object, ...) dispatches against the boxed receiver.
+        // Keep the ordinary managed slots, including explicit implementations
+        // on value types and implementations discovered later in the build.
+        void ConversionCalls(System.Reflection.MethodBase method,string name)
+        {
+            UsesManagedText=UsesValueContracts=true;
+            var parameters=method.GetParameters();
+            if(parameters.Length==0||parameters[0].ParameterType!=typeof(object))return;
+            var change=name=="ChangeType";
+            if(change&&parameters[1].ParameterType==typeof(Type))typeRequests.Add("get_IsValueType");
+            types["$convertSlots"]??=new JObject();
+            var table=(JObject)types["$convertSlots"];
+            void Keep(string key,Type contract,string member)
+            {
+                table[key]=VirtualSlot(contract.GetMethod(member));
+            }
+            if(name=="ToString"){
+                ObjectSlot("ToString");
+                Keep("Format",typeof(IFormattable),"ToString");
+            }
+            if(change){
+                foreach(var slot in typeof(IConvertible).GetMethods().OrderBy(x=>x.Name,StringComparer.Ordinal)){
+                    if(slot.Name=="ToType"&&parameters[1].ParameterType!=typeof(Type))continue;
+                    table[slot.Name]=VirtualSlot(slot);
+                }
+            }else{
+                var member=name=="IsDBNull"?"GetTypeCode":name;
+                if(typeof(IConvertible).GetMethod(member)!=null)Keep(member,typeof(IConvertible),member);
+            }
+        }
         void NumberCall(System.Reflection.MethodBase method,Type type,string name)
         {
             var conversion=ConvertValue(type,name);
@@ -41,7 +71,7 @@ namespace PolySpecs.Editor
                NumericType(type)&&(name=="Parse"||name=="TryParse"||name=="ToString"||name=="TryFormat")||
                type==typeof(string)&&name=="Format"||type==typeof(System.Text.StringBuilder)&&name=="AppendFormat"))return;
             UsesNumbers=UsesCivilTime=UsesInt64=UsesScheduling=needsDatePatterns=true;
-            if(conversion)UsesManagedText=UsesValueContracts=true;
+            if(conversion)ConversionCalls(method,name);
             if(type==typeof(NumberFormatInfo)&&name=="set_NativeDigits")UsesManagedText=numbers=supplementary=categories=true;
             if(name=="TryFormat"||name=="Parse"||name=="TryParse")UsesManagedText=true;
             if(conversion&&(name=="ToDecimal"||name=="ChangeType"||method.GetParameters().Any(p=>p.ParameterType==typeof(decimal))))UsesDecimal=true;

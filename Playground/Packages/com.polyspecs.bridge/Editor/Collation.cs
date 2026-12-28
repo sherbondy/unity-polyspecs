@@ -15,6 +15,7 @@ namespace PolySpecs.Editor
         // tables that ship in the same player profile as the game.
         static bool CollationRecord(Type t)=>t.Assembly==typeof(object).Assembly&&
             (t.FullName=="System.CultureAwareComparer"||t==typeof(CompareInfo)||t==typeof(SortKey)||t==typeof(SortVersion)||
+                t==typeof(StringInfo)||t==typeof(TextElementEnumerator)||
                 t.Namespace=="Mono.Globalization.Unicode"||t.FullName=="System.Globalization.ISimpleCollator");
 
         static bool? PlatformFlag(MethodBase m)
@@ -138,6 +139,8 @@ namespace PolySpecs.Editor
                 EnableAddresses();
                 return "R.pointers.readString("+string.Join(",",args)+")";
             }
+            if(owner==typeof(CharUnicodeInfo)&&name=="IsCombiningCategory")
+                return "R.run("+Id(call)+",["+string.Join(",",args)+"])";
             if(owner==typeof(CharUnicodeInfo)&&name=="InternalGetUnicodeCategory"&&call.GetParameters()[0].ParameterType==typeof(string)){
                 UsesManagedText=categories=supplementary=true;
                 return "R.call('System.Char','InternalGetUnicodeCategory',null,["+string.Join(",",args)+"])";

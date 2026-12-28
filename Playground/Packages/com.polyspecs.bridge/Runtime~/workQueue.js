@@ -18,7 +18,7 @@ function polyWorkQueue(S){
     }
     const at=ms=>ms<0?Infinity:now()+ms/1000;
     const handles=new Set(['WaitHandle','AutoResetEvent','ManualResetEvent','EventWaitHandle','Semaphore','Mutex']);
-    const other=new Set(['Timer','CountdownEvent','ManualResetEventSlim']);
+    const other=new Set(['ThreadLocal`1','Timer','CountdownEvent','ManualResetEventSlim']);
     const short=t=>t?.startsWith(prefix)?t.slice(prefix.length):'';
     const owns=t=>handles.has(short(t))||other.has(short(t));
     function live(x){
@@ -37,7 +37,7 @@ function polyWorkQueue(S){
         switch(x.kind){
             case 'event':return x.set;
             case 'semaphore':return x.count>0;
-            case 'mutex':return true;
+            case 'mutex':return !x.held||x.owner===loop.thread.id;
             case 'countdown':return x.count===0;
             case 'watch':{
                 const source=x.owner;
@@ -50,7 +50,7 @@ function polyWorkQueue(S){
     function take(x){
         if(x.kind==='event'&&!x.manual)x.set=false;
         if(x.kind==='semaphore')--x.count;
-        if(x.kind==='mutex')++x.held;
+        if(x.kind==='mutex'){x.owner=loop.thread.id;++x.held}
     }
     function wake(x){
         for(const item of waits)if(item.gate===x&&!item.queued&&ready(x))submitWait(item,false);
@@ -59,8 +59,8 @@ function polyWorkQueue(S){
         live(x);
         if(x.kind==='event'){x.set=true;wake(x);if(x.handle)wake(x.handle);return 1}
         if(x.kind==='mutex'){
-            if(!x.held)fail('Mutex is not owned','ApplicationException');
-            x.held--;return;
+            if(!x.held||x.owner!==loop.thread.id)fail('Mutex is not owned','ApplicationException');
+            if(--x.held===0)wake(x);return;
         }
         if(x.kind==='semaphore'){
             range(n>0,'semaphore release count');
@@ -70,13 +70,22 @@ function polyWorkQueue(S){
         }
         fail('Cannot signal the derived wait handle','NotSupportedException');
     }
-    function waitMany(list,timeout,all){
+    function waitMany(list,timeout,all,token){
         nil(list,'wait handles');
         if(list.length===0)fail('An empty wait set is invalid','ArgumentException');
         if(list.length>64)fail('At most 64 handles may be waited on','NotSupportedException');
         if(all&&new Set(list).size!==list.length)fail('Duplicate wait handle','DuplicateWaitObjectException');
         for(const handle of list)live(handle);
-        const readyIndex=all?list.every(ready)?0:-1:list.findIndex(ready);
+        const check=()=>all?list.every(ready)?0:-1:list.findIndex(ready);
+        let readyIndex=check();
+        if(readyIndex<0&&timeout!==0){
+            loop.progress(()=>check()>=0||token?.owner?.canceled);
+            if(token?.owner?.canceled){
+                const failure=S.exception('The operation was canceled','System.OperationCanceledException');
+                failure.token=token;throw failure;
+            }
+            readyIndex=check();
+        }
         if(readyIndex<0){
             if(timeout!==0)fail('A pending wait cannot block the Lens thread. Use WaitAsync or register a callback.');
             return all?0:258;
@@ -91,12 +100,19 @@ function polyWorkQueue(S){
             const failure=S.exception('The operation was canceled','System.OperationCanceledException');
             failure.token=token;throw failure;
         }
-        return waitMany([x],ms,true);
+        return waitMany([x],ms,true,token);
     }
     function enqueue(fn,flow){
         if(closed)return 0;
         if(pending.length>=capacity)fail('Cooperative work queue is full','OutOfMemoryException');
-        pending.push([fn,flow]);return 1;
+        pending.push(loop.submit(()=>{
+            if(closed)return;
+            const before=executing;executing=true;
+            try{S.step();loop.runWorker(flow,fn)}
+            catch(e){S.reportCallback(e,'ThreadPool.QueueUserWorkItem')}
+            finally{executing=before}
+        }));
+        return 1;
     }
     function submitWait(item,timeout){
         if(item.queued||!item.live)return;
@@ -113,6 +129,113 @@ function polyWorkQueue(S){
                 }else item.due=at(item.ms);
             }
         },item.flow);
+    }
+    // Dedicated delegates enter the same bounded queue as timers and
+    // pool work, but each Thread gets its own identity and local values.
+    // A join may claim a ready delegate before the next player-loop turn.
+    const namedSlots=new Map(),runnable=new Set();
+    const newSlot=()=>({$type:'System.LocalDataStoreSlot'});
+    const threadState=msg=>fail(msg,'Threading.ThreadStateException');
+    function stop(t){
+        runnable.delete(t);
+        t.running=false;t.stopped=true;
+        t.fields=t.slots=t.flow=t.start=t.input=t.cultures=t.dispatch=null;
+    }
+    function perform(t){
+        if(!runnable.delete(t))return;
+        try{
+            S.step();
+            loop.onThread(t,t.flow,()=>S.broadcast(t.start,t.parameterized?[t.input]:[]));
+        }catch(e){
+            if(!S.catchable(e))throw e;
+            S.reportCallback(e,'Thread.Start');
+        }finally{stop(t)}
+    }
+    function thread(name,x,args,sig){
+        const [a,b]=args;
+        switch(name){
+            case '.ctor':{
+                nil(a,'thread delegate');
+                if(b!=null)range(b>=0,'stack size');
+                const t=loop.makeThread();
+                t.start=a;
+                t.parameterized=typeof sig==='string'?sig.includes('ParameterizedThreadStart'):
+                    (a.$type===prefix+'ParameterizedThreadStart'||a.args===1);
+                return t;
+            }
+            case 'Start':{
+                if(!x.parameterized&&args.length)fail('Expected ParameterizedThreadStart');
+                if(x.running||x.stopped||closed)threadState('Thread cannot be started twice');
+                if(pending.length>=capacity)fail('Cooperative work queue is full','OutOfMemoryException');
+                x.flow=loop.capture();x.input=a??null;x.running=true;
+                x.cultures=S.civil?.defaults();
+                runnable.add(x);
+                x.dispatch=loop.submit(()=>perform(x));
+                pending.push(x.dispatch);
+                return;
+            }
+            case 'Join':{
+                const ms=args.length?milliseconds(a):-1;
+                if(!x.stopped&&!x.running)threadState('Cannot join an unstarted thread');
+                if(!x.stopped&&ms!==0){
+                    const caller=loop.thread;
+                    if(!runnable.has(x)){
+                        if(ms>0)return 0;
+                        fail('Cannot wait on an executing thread in this call chain');
+                    }
+                    caller.waiting=true;
+                    try{x.dispatch()}finally{caller.waiting=false}
+                }
+                return +x.stopped;
+            }
+            case 'AllocateDataSlot':return newSlot();
+            case 'AllocateNamedDataSlot':case 'GetNamedDataSlot':
+                nil(a,'thread slot name');
+                if(name==='AllocateNamedDataSlot'&&namedSlots.has(a))fail('Duplicate slot','ArgumentException');
+                if(!namedSlots.has(a))namedSlots.set(a,newSlot());
+                return namedSlots.get(a);
+            case 'FreeNamedDataSlot':nil(a,'thread slot name');namedSlots.delete(a);return;
+            case 'GetData':return loop.thread.slots.get(nil(a,'thread slot'))??null;
+            case 'SetData':loop.thread.slots.set(nil(a,'thread slot'),b);return;
+        }
+        fail('Unavailable thread operation '+name,'NotSupportedException');
+    }
+    function local(name,x,args,blank){
+        const [a,b]=args;
+        if(name==='.ctor'){
+            const factory=args.length>0&&typeof a!=='number'&&typeof a!=='boolean';
+            if(factory)nil(a,'value factory');
+            const track=factory?!!b:!!a;
+            return {$type:prefix+'ThreadLocal`1',track,blank,make:factory?a:null,
+                values:track?new Map():new WeakMap(),creating:new WeakSet()};
+        }
+        if(name==='Dispose'){dispose(x);return}
+        if(x.disposed)fail('ThreadLocal has been disposed','ObjectDisposedException');
+        const key=x.track?loop.thread.id:loop.thread;
+        switch(name){
+            case 'get_IsValueCreated':return +x.values.has(key);
+            case 'get_Values':
+                if(!x.track)fail('Enable trackAllValues to read Values');
+                return Array.from(x.values.values(),v=>S.val(v));
+            case 'set_Value':x.values.set(key,S.val(a));return;
+            case 'get_Value':case 'ToString':{
+                if(!x.values.has(key)){
+                    if(x.creating.has(loop.thread))fail('Recursive ThreadLocal value factory');
+                    x.creating.add(loop.thread);
+                    try{
+                        const value=x.make?S.broadcast(x.make,[]):S.val(x.blank);
+                        if(x.disposed)fail('ThreadLocal has been disposed','ObjectDisposedException');
+                        if(x.values.has(key))fail('Recursive ThreadLocal initialization');
+                        x.values.set(key,S.val(value));
+                    }finally{x.creating.delete(loop.thread)}
+                }
+                const item=S.val(x.values.get(key));
+                if(name==='get_Value')return item;
+                if(item==null)S.nullCall();
+                return S.call('System.Object','ToString',item,[]);
+            }
+        }
+        fail('Unavailable thread-local operation '+name,'NotSupportedException');
     }
     function advance(){
         if(closed)return;
@@ -140,12 +263,9 @@ function polyWorkQueue(S){
             },timer.flow);
         }
         const batch=pending;pending=[];
-        for(const [fn,flow] of batch){
+        for(const dispatch of batch){
             if(closed)break;
-            executing=true;
-            try{S.step();loop.runIn(flow,fn,null)}
-            catch(e){S.reportCallback(e,'ThreadPool.QueueUserWorkItem')}
-            finally{executing=false}
+            dispatch();
         }
     }
     function change(timer,due,period,unsigned){
@@ -158,16 +278,20 @@ function polyWorkQueue(S){
     function dispose(x,notify){
         if(!x||x.disposed)return 0;
         x.disposed=true;timers.delete(x);
+        if(x.$type===prefix+'ThreadLocal`1'){x.values=x.make=x.blank=null;return 1}
         if(x.handle)x.handle.disposed=true;
         if(notify){if(x.busy)x.completion=notify;else signal(notify)}
         return 1;
     }
     function close(){
-        closed=true;pending.length=0;waits.clear();timers.clear();
+        closed=true;pending.length=0;waits.clear();timers.clear();namedSlots.clear();
+        for(const t of runnable)stop(t);
     }
     function call(type,name,x,args,sig){
         const key=short(type),[a,b,c,d,e]=args;
         const unsigned=!!sig?.includes?.('UInt32');
+        if(key==='Thread')return thread(name,x,args,sig);
+        if(key==='ThreadLocal`1')return local(name,x,args,sig);
         if(key==='ThreadPool'){
             if(name==='QueueUserWorkItem'||name==='UnsafeQueueUserWorkItem'){
                 nil(a,'work item');
@@ -245,7 +369,7 @@ function polyWorkQueue(S){
             if(key==='Mutex'){
                 if(b)fail('Named operating-system mutexes are unavailable','PlatformNotSupportedException');
                 if(c)S.write(c,1);
-                return {$type:type,kind:'mutex',held:+!!a};
+                return {$type:type,kind:'mutex',held:+!!a,owner:loop.thread.id};
             }
             if(key==='CountdownEvent'){
                 range(a>=0,'countdown');

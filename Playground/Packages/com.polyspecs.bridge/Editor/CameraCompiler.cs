@@ -32,7 +32,7 @@ namespace PolySpecs.Editor
             var formats=new JObject();
             foreach(var mode in new[]{RenderTextureFormat.Default,RenderTextureFormat.ARGB32,RenderTextureFormat.BGRA32,
                 RenderTextureFormat.DefaultHDR,RenderTextureFormat.ARGBHalf,RenderTextureFormat.ARGBFloat,
-                RenderTextureFormat.R8,RenderTextureFormat.RFloat,RenderTextureFormat.RHalf,RenderTextureFormat.RGHalf,
+                RenderTextureFormat.R8,RenderTextureFormat.R16,RenderTextureFormat.RFloat,RenderTextureFormat.RHalf,RenderTextureFormat.RGHalf,
                 RenderTextureFormat.RGFloat,RenderTextureFormat.RGB565,RenderTextureFormat.ARGB4444,RenderTextureFormat.ARGB2101010}){
                 var d=new RenderTextureDescriptor(16,16,mode,0){sRGB=false};
                 var plain=(int)d.graphicsFormat;

@@ -169,7 +169,7 @@ function polyQueries2D(M,S){
         }else src=P.all(true).filter(b=>b.owner===obj.$node);
         if(selected||!includeTriggers)src=src.filter(b=>(!selected||b.source.component===selected)&&(includeTriggers||!b.source.trigger));
         if(position){
-            const w=S.world(obj.$node),a=rotation*rad-2*Math.atan2(w.q.z,w.q.w),c=Math.cos(a),s=Math.sin(a);
+            const w=P.pose(obj.$node,true,src[0]?.owner),a=rotation*rad-2*Math.atan2(w.q.z,w.q.w),c=Math.cos(a),s=Math.sin(a);
             const rotate=p=>{
                 const x=p.x-w.p.x,y=p.y-w.p.y;
                 return v2(position.x+c*x-s*y,position.y+s*x+c*y);
@@ -187,7 +187,7 @@ function polyQueries2D(M,S){
         }
         return best||{$struct:true,$type:'ColliderDistance2D',pointA:v2(),pointB:v2(),distance:0,normal:v2(),isValid:0,isOverlapped:0};
     }
-    function scan(src,offset,direction,limit,f,siblings=true,slide=false,candidates=null){
+    function scan(src,offset,direction,limit,f,siblings=true,slide=false,candidates=null,perShape=false){
         const dir=direction&&unit(direction);
         const found=[];
         if(dir&&(length(dir)<.5||limit<0))return found;
@@ -241,6 +241,9 @@ function polyQueries2D(M,S){
                         if(candidates)closest.push=h.push;
                     }
                 }
+                // Rigidbody2D.Cast can hit one object with several attached
+                // colliders. Keep one nearest witness for each collider pair.
+                if(perShape&&closest){found.push(closest);closest=null}
             }
             if(closest)found.push(closest);
         }
@@ -373,8 +376,9 @@ function polyQueries2D(M,S){
                 .filter(h=>h.collider!==obj&&accepted(h.collider,test)&&!filterName(test,'NormalAngle',h.normal));
             return output(buffer,hits,flags);
         }
-        const src=sources(obj,placed?args[0]:null,placed?args[1]:0);
-        const result=scan(src,v2(),direction,limit,f||filter(),args[i]===undefined||!!args[i]);
+        const rule=f||filter(),multi=cast&&!obj.shape;
+        const src=sources(obj,placed?args[0]:null,placed?args[1]:0,null,!multi||!!rule.useTriggers);
+        const result=scan(src,v2(),direction,limit,rule,args[i]===undefined||!!args[i],false,null,multi);
         return output(buffer,result,flags);
     }
     function movement(){
@@ -383,14 +387,19 @@ function polyQueries2D(M,S){
             layerMask:-1,useLayerMask:0,useStartPosition:0,useNoMove:0,useSimulationMove:0,useAttachedTriggers:0};
     }
     function slide(body,velocity,dt,m){
-        const node=body.$node,w=S.world(node),base=v2(w.p.x,w.p.y);
+        const node=body.$node,w=P.pose(node,true),base=v2(w.p.x,w.p.y);
         let pos=m.useStartPosition?copy(m.startPosition):base;
         const f=filter(m.useLayerMask?m.layerMask:-1);f.useTriggers=false;
         const src=sources(body,null,0,m.selectedCollider,!!m.useAttachedTriggers);
         const up=unit(m.surfaceUp||v2()),slope=normal=>length(up)?Math.acos(clamp(dot(normal,up),-1,1))*deg:0;
         const result={$type:'Rigidbody2D+SlideResults',$struct:true,position:pos,iterationsUsed:0,remainingVelocity:v2(),
             slideHit:emptyHit(),surfaceHit:emptyHit()};
-        const sweepBy=delta=>scan(src,minus(pos,base),delta,length(delta),f,true,true)[0];
+        const sweepBy=delta=>{
+            const hit=scan(src,minus(pos,base),delta,length(delta),f,true,true)[0];
+            // Slide reports the swept body origin, even for an offset sensor.
+            if(hit)hit.centroid=point(pos,unit(delta),hit.distance);
+            return hit;
+        };
         function travel(delta,gravity){
             let remain=delta;
             const max=clamp(m.maxIterations|0,1,128);
@@ -410,15 +419,19 @@ function polyQueries2D(M,S){
                 const t=clamp((h.distance-skin)/dist);
                 pos=point(pos,remain,t);
                 if(stop)return;
-                if(gravity&&length(up)&&angle<=m.gravitySlipAngle)return;
-                remain=scale(point(remain,h.normal,-dot(remain,h.normal)),1-t);
+                if(gravity&&(length(velocity)>1e-7||length(up)&&angle<=m.gravitySlipAngle))return;
+                // Gravity's extra slip spends the full cast distance. The
+                // contact separation itself isn't downhill travel.
+                const fraction=gravity?clamp(h.distance/dist):t;
+                remain=scale(point(remain,h.normal,-dot(remain,h.normal)),1-fraction);
                 if(length(remain)<1e-7)return;
+                // The public remainder uses the unused cast length along
+                // the tangent. Actual movement uses its projected component.
+                if(!gravity&&i===max-1)result.remainingVelocity=scale(unit(remain),dist*(1-t));
             }
-            if(!gravity)result.remainingVelocity=dt>0?scale(remain,1/dt):v2();
         }
         if(dt>0){
             travel(scale(velocity,dt),false);
-            if(m.gravity&&length(m.gravity)>1e-7)travel(scale(m.gravity,dt),true);
             if(m.surfaceAnchor&&length(m.surfaceAnchor)>1e-7){
                 const hit=sweepBy(m.surfaceAnchor);
                 if(hit){
@@ -426,9 +439,15 @@ function polyQueries2D(M,S){
                     pos=point(pos,unit(m.surfaceAnchor),Math.max(0,hit.distance-skin));
                 }
             }
+            if(m.gravity&&length(m.gravity)>1e-7)travel(scale(m.gravity,dt),true);
             if(!m.useNoMove){
                 if(m.useSimulationMove&&P.planar)node.body.moveTo=copy(pos);
-                else S.move(node,v(pos.x,pos.y,w.p.z));
+                else {
+                    // Immediate Slide publishes both the Rigidbody and
+                    // Transform pose before returning to the caller.
+                    P.assign(node,'p',v(pos.x,pos.y,w.p.z));
+                    P.publish(node);
+                }
             }
         }
         result.position=pos;

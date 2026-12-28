@@ -17,7 +17,7 @@ namespace PolySpecs.Editor
     {
         sealed class SupplyEntry
         {
-            public string path, address, guid, primary;
+            public string path, address, guid, primary, catalogId;
             public int order;
             public bool included, local;
             public readonly List<string> keys=new List<string>();
@@ -94,6 +94,47 @@ namespace PolySpecs.Editor
             RegisterKey(folder,item);
         }
 
+        // Schema-driven builds write each catalog in ordinal InternalId order.
+        // Only retain the rank. Paths and bundle names stay in the Editor.
+        // Use the installed package's load-path policy even when addresses are
+        // aliases or suppressed. Discovery by script or label can happen later.
+        void OrderCatalogGroup(object group,object schema,List<object> entries)
+        {
+            const string ns="UnityEditor.AddressableAssets.Build.DataBuilders.";
+            var assembly=schema.GetType().Assembly;
+            if(entries.Count==0||assembly.GetType(ns+"BuildScriptSchemaDriven")==null)return;
+            var method=entries[0].GetType().GetMethod("GetAssetLoadPath",new[]{typeof(bool),typeof(HashSet<string>)});
+            if(method==null)throw new NotSupportedException("Update Addressables to a package with entry load paths.");
+            var paths=new Dictionary<string,object>(StringComparer.Ordinal);
+            foreach(var entry in entries)
+            {
+                var path=(string)PropertyOf(entry,"AssetPath");
+                if(!string.IsNullOrEmpty(path)&&supplyByPath.ContainsKey(path))paths[path]=entry;
+            }
+            void Assign(string path,HashSet<string> ids)
+            {
+                var row=supplyByPath[path];
+                row.catalogId=(string)method.Invoke(paths[path],new object[]{true,ids});
+            }
+            if(PropertyOf(schema,"InternalIdNamingMode").ToString()!="Dynamic"){
+                foreach(var path in paths.Keys)Assign(path,null);
+                return;
+            }
+            // Dynamic IDs share prefixes within a bundle only. Ask the package
+            // to group folders, scenes and labels without building any bundles.
+            var prepare=assembly.GetType(ns+"BuildScriptPackedMode")?.GetMethods(BindingFlags.Public|BindingFlags.Static)
+                .FirstOrDefault(m=>m.Name=="PrepGroupBundlePacking"&&m.GetParameters().Length==4);
+            if(prepare==null)throw new NotSupportedException("The installed Addressables builder cannot describe dynamic bundle packing.");
+            var bundles=new List<AssetBundleBuild>();
+            prepare.Invoke(null,new object[]{group,bundles,schema,null});
+            foreach(var bundle in bundles)
+            {
+                var ids=new HashSet<string>(StringComparer.Ordinal);
+                foreach(var path in bundle.assetNames.Where(paths.ContainsKey).OrderBy(p=>new GUID(supplyByPath[p].guid)))
+                    Assign(path,ids);
+            }
+        }
+
         void OpenCatalog()
         {
             if(addressRows==null)data["addresses"]=addressRows=new JArray();
@@ -121,9 +162,17 @@ namespace PolySpecs.Editor
                     local=load!=null && load.StartsWith("{UnityEngine.AddressableAssets.Addressables.RuntimePath}/",StringComparison.Ordinal)
                         && !load.Contains("..")&&!load.Contains("://");
                 }
+                var entries=new List<object>();
                 foreach(var entry in (IEnumerable)PropertyOf(group,"entries"))
-                    foreach(var child in Entries(entry))RegisterEntry(child,schema,included,local);
+                    foreach(var child in Entries(entry)){
+                        RegisterEntry(child,schema,included,local);
+                        if(included&&local)entries.Add(child);
+                    }
+                if(entries.Count!=0)OrderCatalogGroup(group,schema,entries);
             }
+            int order=0;
+            foreach(var row in supplyByPath.Values.OrderBy(entry=>entry.catalogId,StringComparer.Ordinal).ThenBy(entry=>entry.order))
+                row.order=order++;
         }
 
         int DependencyId(string path)
@@ -158,6 +207,8 @@ namespace PolySpecs.Editor
             OpenCatalog();
             if(string.IsNullOrEmpty(key)||key.Length>1024)
                 throw new NotSupportedException("Use an Addressables key between 1 and 1,024 characters.");
+            int start=key.IndexOf('[');
+            if(start>0&&key.LastIndexOf(']')>start&&!supplyByKey.ContainsKey(key))key=key.Substring(0,start);
             if(!supplyByKey.TryGetValue(key,out var rows))
             {
                 report.Warn("PS199",key,"No local Addressables entries match. Location queries return an empty list. Check the group and its catalog keys.");
@@ -175,12 +226,9 @@ namespace PolySpecs.Editor
                 if(string.IsNullOrEmpty(path)||AssetDatabase.IsValidFolder(path))
                     throw new NotSupportedException("Add an individual Addressables entry for "+key+". Folders need explicit entries.");
                 var source=AssetDatabase.LoadMainAssetAtPath(path);
-                if(!(source is SceneAsset||source is GameObject||source is Texture2D||source is Material||source is Sprite||
-                     source is ScriptableObject||source?.GetType()==typeof(TextAsset)||source is AudioClip||source is Mesh||source is AnimationClip))
+                if(!AddressableObject(source))
                     throw new NotSupportedException("Unsupported Addressables asset "+key+". Use a local prefab, texture, material or supported game asset.");
-                var types=new JArray();
-                if(source is SceneAsset)types.Add("ResourceManagement.ResourceProviders.SceneInstance");
-                else for(Type t=source.GetType();t!=null&&typeof(Object).IsAssignableFrom(t);t=t.BaseType)types.Add(TypeKey(t));
+                var types=ResourceTypes(source);
                 var dependencies=new SortedSet<int>{DependencyId(path)};
                 foreach(var used in AssetDatabase.GetDependencies(path,true).OrderBy(p=>p,StringComparer.Ordinal))
                 {
@@ -195,7 +243,10 @@ namespace PolySpecs.Editor
                 item.row=new JObject{{"keys",new JArray()},{"primary",item.primary},{"order",item.order},{"types",types},{"dependencies",new JArray(dependencies)}};
                 addressRows.Add(item.row);
                 if(source is SceneAsset)item.row["scene"]=IncludeAddressScene(path);
-                else item.row["asset"]=Reference(source,"Addressables/"+key);
+                else {
+                    item.row["asset"]=Reference(source,"Addressables/"+key);
+                    CaptureRepresentations(item,source);
+                }
             }
             var keys=(JArray)item.row["keys"];
             if(allKeys)item.row["keys"]=new JArray(item.keys);
@@ -210,10 +261,16 @@ namespace PolySpecs.Editor
         JToken AddressReference(object value)
         {
             var guid=(string)PropertyOf(value,"AssetGUID")??"";
-            if(!string.IsNullOrEmpty((string)PropertyOf(value,"SubObjectName")))
-                throw new NotSupportedException("Use the main Addressables entry. Subobjects require their own address.");
+            var name=(string)PropertyOf(value,"SubObjectName");
             if(guid.Length>0)CaptureAddress(guid);
-            return new JObject{{"$address",guid},{"kind",TypeKey(value.GetType())}};
+            var result=new JObject{{"$address",guid},{"kind",TypeKey(value.GetType())}};
+            if(name!=null)result["part"]=name;
+            for(Type t=value.GetType();t!=null;t=t.BaseType)
+                if(t.IsGenericType&&t.GetGenericTypeDefinition().FullName=="UnityEngine.AddressableAssets.AssetReferenceT`1"){
+                    result["assetType"]=TypeKey(t.GetGenericArguments()[0]);
+                    break;
+                }
+            return result;
         }
     }
     internal sealed partial class ScriptCompiler
@@ -245,6 +302,15 @@ namespace PolySpecs.Editor
             return true;
         }
 
+        string AddressResult(Type result)
+        {
+            if(result.IsGenericType&&result.GetGenericTypeDefinition()==typeof(IList<>)){
+                UsesCollections=true;
+                return TypeKey(result)+"<"+TypeKey(result.GetGenericArguments()[0])+">";
+            }
+            return TypeKey(result);
+        }
+
         void AddressCall(MethodBase call,List<Instruction> body,int index,HashSet<int> branches)
         {
             var owner=call.DeclaringType;
@@ -254,6 +320,14 @@ namespace PolySpecs.Editor
                owner.Namespace!="UnityEngine.ResourceManagement.ResourceProviders"&&
                owner.Namespace!="UnityEngine.ResourceManagement.AsyncOperations")return;
             UsesAddressables=true;
+            if(call.Name=="RuntimeKeyIsValid")UsesGuid=true;
+            if(call.IsConstructor&&SceneCompiler.IsAddressReference(owner)&&call.GetParameters().Length==1){
+                var prev=index>0?body[index-1]:null;
+                if(prev!=null&&prev.code=="ldstr"&&!branches.Contains(body[index].offset)){
+                    var literal=(string)prev.operand;
+                    if(!string.IsNullOrEmpty(literal))IncludeAddress(literal);
+                }else IncludeAddress(null);
+            }
             if(call.Name is "LoadSceneAsync" or "UnloadSceneAsync" or "UnLoadScene"||owner.Name=="SceneInstance")
                 UsesScenes=true;
             if(call.Name=="get_Task")UsesTasks=UsesScheduling=UsesCollections=true;

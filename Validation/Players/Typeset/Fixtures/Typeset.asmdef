@@ -1,0 +1,6 @@
+{
+  "name": "Typeset",
+  "references": [
+    "UnityEngine.UI"
+  ]
+}

@@ -116,6 +116,7 @@ function polyVisual(M,S){
             m.keywords=new Set(x.keywords||[]);
         }
         if(x.copyPass||x.$copyMaterial)m.$copyMaterial=true;
+        if(S.customTextures)S.customTextures.material(m,x,id);
         if(ops)ops.init(m,x,id);
         else if(S.doc.spriteShaders)m.panelName=x.panelName||x.shader;
         if(S.features)S.features.initColor(m,x,id);

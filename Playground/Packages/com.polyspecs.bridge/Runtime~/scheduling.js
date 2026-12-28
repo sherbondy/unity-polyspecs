@@ -7,15 +7,85 @@ function polyScheduling(S){
     const loopType='LowLevel.PlayerLoopSystem',spanType='System.TimeSpan';
     const fail=(msg,type='InvalidOperationException')=>{throw S.exception(msg,'System.'+type)};
     const locks=new Map(),timers=new Set(),disposal=new WeakMap();
-    const main={$type:threading+'Thread',name:'Main Thread',id:1};
+    let lastId=0,poolDepth=0;
+    const workers=[];
+    function makeThread(name=null,pool=false){
+        return {$type:threading+'Thread',id:++lastId,name,pool,background:pool,priority:2,
+            fields:Object.create(null),slots:new WeakMap(),running:false,stopped:false};
+    }
+    const main=makeThread('Main Thread');
+    main.running=true;
+    let active=main;
     const context=()=>({$type:threading+'SynchronizationContext',operations:0});
-    let current=context(),suppressed=false,serial=0,work=[],closed=false;
+    const unity=context();
+    let current=unity,suppressed=false,serial=0,work=[],closed=false;
+    // OS threads are unavailable in a Lens. Keep logical worker identity,
+    // synchronization context and per-thread storage separate even when
+    // a join dispatches a pending delegate within the caller's frame.
+    function onThread(thread,flow,fn,ctx=null){
+        const before=active,prior=S.civil?.threadCulture();
+        if(prior)before.cultures=prior;
+        active=thread;
+        try{
+            if(prior&&thread.cultures)S.civil.threadCulture(thread.cultures);
+            return runIn(flow,fn,ctx);
+        }finally{
+            if(prior){
+                thread.cultures=S.civil.threadCulture();
+                S.civil.threadCulture(prior);
+            }
+            active=before;
+        }
+    }
+    function runWorker(flow,fn){
+        // A worker may wait for a child. The child cannot borrow its
+        // caller's locks, slot data or thread statics while it is suspended.
+        if(!workers[poolDepth])workers[poolDepth]=makeThread(null,true);
+        const worker=workers[poolDepth++];
+        worker.running=true;
+        worker.cultures=S.civil?.defaults();
+        try{return onThread(worker,flow,fn)}
+        finally{poolDepth--}
+    }
+    // Pool delegates, default-scheduler tasks and dedicated thread starts
+    // can finish a synchronous wait. Keep posted Unity callbacks, update,
+    // render, timers and I/O out of this queue. A regular dispatch and a
+    // synchronous wait must never claim the same item twice.
+    const ready=new Map();
+    function submit(fn){
+        const run=()=>{
+            const work=ready.get(run);
+            if(!work)return;
+            ready.delete(run);
+            work();
+        };
+        if(!closed)ready.set(run,fn);
+        return run;
+    }
+    function postTo(toMain,fn){
+        if(closed)return;
+        const flow=capture();
+        const run=toMain?()=>runIn(flow,fn,unity):submit(()=>runWorker(flow,fn));
+        work.push([run,null]);
+    }
+    function progress(done){
+        if(closed||!ready.size||done())return;
+        const caller=active,before=caller.waiting;
+        caller.waiting=true;
+        try{
+            for(const run of ready.keys()){
+                S.step();
+                run();
+                if(closed||done())break;
+            }
+        }finally{caller.waiting=before}
+    }
     // AsyncLocal data belongs to an execution context, not a thread or
     // a script component. Copy on write so pending continuations retain
     // the values that were current at the time they suspended.
     const asyncType=threading+'AsyncLocal`1',valueChange=threading+'AsyncLocalValueChangedArgs`1';
     let locals=null;
-    const capture=()=>suppressed?null:locals;
+    const capture=()=>suppressed?null:S.civil?{values:locals,cultures:S.civil.threadCulture()}:locals;
     const localValue=(values,key)=>values?.has(key)?values.get(key):key.blank;
     function changed(key,before,after,flow){
         if(!key.notify||before===after)return;
@@ -29,20 +99,36 @@ function polyScheduling(S){
         if(next)for(const [key,after] of next)if(!prev?.has(key))changed(key,key.blank,after,true);
     }
     function runIn(flow,fn,ctx=current){
-        const prev=locals,sync=current,saved=suppressed;
+        const prev=locals,sync=current,saved=suppressed,locale=S.civil?.threadCulture();
         current=ctx;suppressed=false;
-        try{switchValues(flow);return fn()}
-        finally{current=sync;suppressed=saved;switchValues(prev)}
+        try{
+            if(flow?.cultures)S.civil.threadCulture(flow.cultures);
+            switchValues(flow?.cultures?flow.values:flow);
+            return fn();
+        }finally{
+            current=sync;suppressed=saved;
+            if(locale)S.civil.threadCulture(locale);
+            switchValues(prev);
+        }
     }
     function machine(id,receiver){
-        const before=locals,sync=current,saved=suppressed;
+        const before=locals,sync=current,saved=suppressed,locale=S.civil?.threadCulture();
         try{return S.run(id,[receiver])}
-        finally{current=sync;suppressed=saved;switchValues(before)}
+        finally{
+            current=sync;suppressed=saved;
+            if(locale)S.civil.threadCulture(locale);
+            switchValues(before);
+        }
     }
     function continuation(id,receiver,keepContext){
         const flow=capture(),ctx=current;
         return {id,receiver,args:0,$type:'System.Action',
-            $nativeDelegate:()=>runIn(flow,()=>S.run(id,[receiver]),keepContext?ctx:current)};
+            $nativeDelegate:()=>{
+                const resume=()=>S.run(id,[receiver]);
+                if(keepContext&&ctx===unity&&active!==main)return postTo(true,()=>runIn(flow,resume,unity));
+                if(keepContext&&!ctx&&active===main)return runWorker(flow,resume);
+                return runIn(flow,resume,keepContext?ctx:current);
+            }};
     }
     function namedLocal(name,key,value){
         if(key==null)throw S.exception('A logical slot needs a name','System.ArgumentNullException');
@@ -130,7 +216,7 @@ function polyScheduling(S){
     function close(){
         if(closed)return;
         closed=true;
-        try{cancel(exit)}finally{S.workQueue?.close();locals=null;S.readbacks?.close();S.tasks?.close();S.awaits?.close();work.length=0;timers.clear();locks.clear()}
+        try{cancel(exit)}finally{S.workQueue?.close();locals=null;S.readbacks?.close();S.tasks?.close();S.awaits?.close();work.length=0;ready.clear();timers.clear();locks.clear()}
     }
     function restore(x){
         if(!suppressed||x?.done)fail('Execution context flow is already enabled');
@@ -198,25 +284,29 @@ function polyScheduling(S){
         }
         const object=spin?x:a;
         if(object==null)fail('Cannot lock null','ArgumentNullException');
-        const count=spin?x.held||0:locks.get(object)||0;
-        if(name==='get_IsHeld'||name==='IsEntered')return +(count>0);
+        const record=spin?x:locks.get(object);
+        const count=record?.held||0,owned=count>0&&record.owner===active.id;
+        if(name==='get_IsHeld')return +(count>0);
+        if(name==='IsEntered')return +owned;
         if(name==='get_IsThreadOwnerTrackingEnabled')return x.tracking;
         if(name==='get_IsHeldByCurrentThread'){
-            if(!x.tracking)fail('Thread tracking disabled');return +(count>0);
+            if(!x.tracking)fail('Thread tracking disabled');return +owned;
         }
         if(name==='Exit'){
-            if(!count)fail('Lock is not held','Threading.SynchronizationLockException');
-            if(spin)x.held=0;
-            else if(count===1)locks.delete(object);
-            else locks.set(object,count-1);
+            if(!owned)fail('Lock is not held by the current thread','Threading.SynchronizationLockException');
+            if(--record.held===0&&!spin)locks.delete(object);
             return;
         }
         const reference=args.find(arg=>arg?.$ref);
         if(reference&&S.get(reference))fail('Lock state must be false on entry','ArgumentException');
-        const acquired=!spin||!count;
-        if(!acquired&&name==='Enter')fail('Recursive SpinLock acquisition','Threading.LockRecursionException');
+        const acquired=!count||(!spin&&owned);
+        if(!acquired&&name==='Enter'){
+            if(spin&&owned)fail('Recursive SpinLock acquisition','Threading.LockRecursionException');
+            fail('A contended lock cannot block the Lens script thread');
+        }
         if(acquired){
-            if(spin)x.held=1;else locks.set(object,count+1);
+            if(spin){x.owner=active.id;x.held=1}
+            else locks.set(object,{owner:active.id,held:count+1});
         }
         if(reference)S.write(reference,+acquired);
         return +acquired;
@@ -365,7 +455,8 @@ function polyScheduling(S){
             throw x?x.error:a;
         }
         if(type==='System.Environment'){
-            if(name==='get_CurrentManagedThreadId'||name==='get_ProcessorCount')return 1;
+            if(name==='get_CurrentManagedThreadId')return active.id;
+            if(name==='get_ProcessorCount')return 1;
             if(name==='get_TickCount')return now()*1000|0;
             if(name==='GetEnvironmentVariable')return null;
             if(name==='GetCommandLineArgs')return (S.doc.host?.arguments||[S.doc.host?.identifier||'']).slice();
@@ -373,10 +464,28 @@ function polyScheduling(S){
         // No CLR finalizer queue exists in this single-threaded runtime.
         if(type==='System.GC')return;
         if(type===threading+'Thread'){
-            if(name==='get_CurrentThread')return main;
+            if(name==='get_CurrentThread')return active;
             if(name==='get_ManagedThreadId')return x.id;
             if(name==='get_Name')return x.name;
-            if(name==='get_IsThreadPoolThread'||name==='get_IsBackground')return 0;
+            if(name==='set_Name'){
+                if(x.name!=null)fail('A thread name can only be set once');
+                x.name=a;return;
+            }
+            if(name==='get_IsThreadPoolThread')return +x.pool;
+            if(name==='get_IsBackground'||name==='set_IsBackground'){
+                if(x.stopped)fail('Thread has stopped','Threading.ThreadStateException');
+                if(name==='set_IsBackground'){x.background=!!a;return}
+                return +x.background;
+            }
+            if(name==='get_IsAlive')return +x.running;
+            if(name==='get_ThreadState')return x.stopped?16:(x.running?0:8)|(x.background?4:0)|(x.waiting?32:0);
+            if(name==='get_Priority')return x.priority;
+            if(name==='set_Priority'){
+                if(a<0||a>4)fail('Thread priority out of range','ArgumentOutOfRangeException');
+                x.priority=a;return;
+            }
+            if(name!=='VolatileRead'&&name!=='VolatileWrite'&&S.workQueue)
+                return S.workQueue.call(type,name,x,args,sig);
         }
         if(type===threading+'Volatile'||name==='VolatileRead'||name==='VolatileWrite'){
             if(name==='Read'||name==='VolatileRead')return S.get(a);
@@ -390,7 +499,7 @@ function polyScheduling(S){
                 case 'SetSynchronizationContext':current=a;return;
                 case 'OperationStarted':x.operations++;return;
                 case 'OperationCompleted':x.operations--;return;
-                case 'Send':return S.broadcast(a,[b]);
+                case 'Send':return x===unity&&active!==main?onThread(main,capture(),()=>S.broadcast(a,[b]),unity):S.broadcast(a,[b]);
                 case 'Post':work.push([a,b]);return;
             }
         }
@@ -400,7 +509,7 @@ function polyScheduling(S){
                 case 'SuppressFlow':
                     if(suppressed)fail('Context flow is already suppressed');
                     suppressed=true;return {$type:threading+'AsyncFlowControl',$struct:true,done:false};
-                case 'Capture':return suppressed?null:{$type:type,current,flow:locals};
+                case 'Capture':return suppressed?null:{$type:type,current,flow:capture()};
                 case 'CreateCopy':
                     if(x.used)fail('Execution context has been consumed');
                     return {$type:type,current:x.current,flow:x.flow};
@@ -449,5 +558,5 @@ function polyScheduling(S){
         fail('Unknown lock operation','NotSupportedException');
     }
     return {namedLocal,readerWriter,call,phase,boundaries,close,release,dispose,owns,span,blank,drain,register,unreg,capture,runIn,machine,continuation,
-        context:()=>current,post:cb=>{if(!closed)work.push([cb,null])}};
+        get thread(){return active},get isMain(){return active===main},postTo,makeThread,runWorker,onThread,submit,progress,context:()=>current,post:cb=>{if(!closed)work.push([cb,null])}};
 }

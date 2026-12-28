@@ -2,9 +2,35 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {editorOf} from '../tools/unity-version.mjs';
+import {playerComparisons,playerGuide} from '../tools/comparison-notes.mjs';
 import {matchGuide,measurementGuide,exampleGuide,replayCoverage,engineCoverage,reachByArea,boardGuide,installedMotion,inventorySummary,checkSummary,releaseSummary,usageSummary,targetSummary} from '../tools/release-summary.mjs';
 
 const load=p=>JSON.parse(readFileSync(p,'utf8'));
+test('Player tables use the signed projects, complete timing windows and independently verified values',()=>{
+    const manual=readFileSync('Manual/Performance.md','utf8');
+    const read=k=>load('Validation/simulator/'+k+'.json');
+    const programs=load('Validation/bindings67.json').programs;
+    const summary=playerComparisons(read,programs);
+    assert.equal(summary.total,84791);
+    assert.equal(summary.rows.length,3);
+    assert.equal(summary.values.length,14);
+    assert(summary.warnings.some(row=>row.includes('Starter Assets jump')&&row.includes('#PS218) ×4')));
+    assert.equal(playerGuide(manual,summary),manual);
+    for(const key of ['ridgeline','starlane','crosswire']){
+        const row=summary.rows.find(t=>t.includes('/'+key+'.json)'));
+        const times=read(key)[key].timing.intervals;
+        assert(row.endsWith(' | '+times.filter(us=>us*30>1e6).length+' / '+times.length+' |'));
+        assert(row.includes(' | '+(1e6*times.length/times.reduce((a,b)=>a+b)).toFixed(2)+' | '));
+    }
+    assert.throws(()=>playerComparisons(read,{...programs,ridgeline:{packageSha256:'0'.repeat(64)}}),/Signed recording changed/);
+    assert.throws(()=>playerComparisons(k=>{
+        const p=read(k);
+        if(k==='starlane')p.starlane.timing.intervals.shift();
+        return p;
+    },programs));
+    assert.throws(()=>playerGuide(manual+'\n## Compare two players\n',summary));
+});
+
 test('Match 3 reports every missed 30 fps budget against the complete run',()=>{
     const manual=readFileSync('Manual/Projects.md','utf8');
     const proof=id=>load('Validation/simulator/'+id+'.json');

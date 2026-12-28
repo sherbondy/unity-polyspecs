@@ -91,15 +91,35 @@ A height can still be sampled under a hole. To cut an opening, write `false` int
 
 ![The boat reaches mid-channel in Unity Play Mode. The wake follows the stern and no red buoys remain.](../docs/public/images/breakwater-sail.png)
 
+## Paint a path during play
+
+To change ground color under a character, get a small rectangle with `TerrainData.GetAlphamaps`. Change the weights in `[row, column, layer]` order. Keep their sum at one for each point. Send the rectangle back with `SetAlphamaps`. Call `Terrain.Flush()` after a batch. Use separate TerrainData assets if only one instance should change.
+
+For a brush that renders to a texture, save `RenderTexture.active` and restore it in a `finally` block. Use a single-channel target for elevation or holes. Keep the source rectangle and the destination offset inside their respective grids.
+
+| Brush | Copy the active region | Before reading a delayed edit |
+| --- | --- | --- |
+| Elevation | `CopyActiveRenderTextureToHeightmap` | Call `SyncHeightmap()` before querying the new heights. |
+| Ground color | `CopyActiveRenderTextureToTexture` with `TerrainData.AlphamapTextureName` | Call `SyncTexture` with the same name. Each control texture carries up to four weights. |
+| Holes | Disable `enableHolesTextureCompression` before writing. Use `TerrainData.HolesTextureName`. | Call `SyncTexture` with the holes name before checking `IsHole`. |
+
+When writing directly to the tile texture, mark the affected rectangle with `DirtyHeightmapRegion` or `DirtyTextureRegion`. A terrain change callback can arrive while a CPU read would still see the previous values. Check its synchronization flag.
+
+## Place trees and details
+
+Keep tree prototypes, detail prototypes and instance positions in TerrainData. Validate the trunk collider with a ray or a moving object. For a gameplay landmark that needs exact branches, a custom shader or an animated mesh, use a separate prefab.
+
+PolySpecs exports up to 16,384 authored detail transforms per tile. Edits and other densities use deterministic placement, so individual blades can move. Inspect both the density and the silhouettes at the player's eye height.
+
 ## Choose a tile size
 
 | Input | What the standalone Lens uses |
 | --- | --- |
 | Height data | Up to 513 × 513 samples per tile. The rendered and collision surfaces use up to 128 × 128 cells. Choose **129 × 129 or smaller** for a matching grid. Larger grids can give a detailed height reading above a coarser triangle or miss a small opening. See PS187. |
 | Position and scale | Translate the tile. Keep identity rotation and unit scale. Set `TerrainData.size` in positive units. Place any additional Renderer on another object. See PS189. |
-| Surface | The first eight diffuse layers are combined into a lit albedo. The weight grid is limited to 256 × 256. Layer parameters and weights can be read. Runtime layer painting, normal and mask maps and custom terrain passes need adaptation. See PS190. |
-| Details | Author visible trees, grass and their collision as separate objects. Instance counts and quality settings alone do not produce foliage. See PS188. |
-| Edits | Height and hole changes update the shared surface. The DelayLOD calls apply immediately. `Flush` and `SyncHeightmap` do not schedule extra work. Changing size or resolution rebuilds the grid. |
+| Surface | The first eight diffuse layers combine into a lit albedo. Use a weight grid up to 256 × 256. You can paint weights during play. Normal and mask maps and custom passes need adaptation. See PS190. |
+| Details | Static trees, meshes and grass cards use exported prototypes. SpeedTree wind and billboard transitions need adaptation. See PS188. |
+| Edits | Heights and holes update the shared surface. Synchronize delayed texture changes before reading them. Changing tile size or resolution rebuilds the grid. |
 | Multiple tiles | Set neighbors explicitly and write matching heights on both sides of a seam. Neighbor references do not stream tiles or stitch separate resolutions. |
 
 The standalone runtime updates the affected height rows, nearby normals and collision bounds. An active native physics shape can require more work. Avoid changing the entire grid each frame. Rebuild a [navigation surface](Navigation.md) after a lasting edit if agents need to use the new path. The route in the last completed navigation build stays in use until you replace it.

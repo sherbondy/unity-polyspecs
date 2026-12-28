@@ -30,7 +30,7 @@ for name in tools['LOCAL']:
     deps = json.loads((dest/'Packages/manifest.json').read_bytes())['dependencies']
     assert deps['com.unity.pipeline'] == '1.1.0'
     assert deps[tools['SDK']] == 'file:' + str(Path('Playground/Packages/com.polyspecs.bridge').resolve())
-    check = Path('Validation/Players/Cadence') if name == 'Cadence' else Path('Validation')
+    check = Path('Validation/Players/Cadence') if name == 'Cadence' else Path('Validation/Players')/name if name in tools['PROBES'] or name=='Alloy' else Path('Validation')
     groups = [r for r in catalog['groups'] if r['lab']==name]
     assert groups
     for g in groups:
@@ -39,7 +39,12 @@ for name in tools['LOCAL']:
             ('AgentScripts','Editor',reader+'Export.cs'),
             ('Inputs','Interop',reader+'Trace.js'),
             ('Assets','Runtime',reader+'Capture.cs')]:
-            assert (dest/folder/file).read_bytes() == (check/source/file).read_bytes()
+            if name in tools['PROBES'] and source in ('Runtime','Interop'):
+                expected = tools['probe_source'](name, file)
+                assert name.encode() in expected and b'@Name@' not in expected
+            else:
+                expected = (check/source/file).read_bytes()
+            assert (dest/folder/file).read_bytes() == expected
         for case in g['clients'].values():
             assert (dest/'Assets'/(case+'Trial.cs')).read_bytes() == (check/'Runtime'/(case+'Trial.cs')).read_bytes()
 assert (parent/'Scribe/Assets/csc.rsp').read_bytes() == Path('Validation/Fixtures/Scribe.rsp').read_bytes()

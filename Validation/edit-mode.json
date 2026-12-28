@@ -3,6 +3,74 @@
   "mode": "Edit Mode",
   "checks": [
     {
+      "name": "PolySpecs.Checks.Editor.AdjustmentChecks.CameraOutputsUsePerDrawBindings(0,\"cameraPosition\",\".xyz\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AdjustmentChecks.CameraOutputsUsePerDrawBindings(1,\"cameraDirection\",\".xyz\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AdjustmentChecks.CameraOutputsUsePerDrawBindings(2,\"cameraPosition\",\".w\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AdjustmentChecks.CameraOutputsUsePerDrawBindings(3,\"cameraPlanes\",\".x\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AdjustmentChecks.CameraOutputsUsePerDrawBindings(4,\"cameraPlanes\",\".y\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AdjustmentChecks.CameraOutputsUsePerDrawBindings(5,\"cameraDirection\",\".w\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AdjustmentChecks.CameraOutputsUsePerDrawBindings(6,\"cameraPlanes\",\".z\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AdjustmentChecks.CameraOutputsUsePerDrawBindings(7,\"cameraPlanes\",\".w\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AdjustmentChecks.CompileAdjustment(\"ChannelMixer\",1,\"vec3(0.0,1.0,0.0)\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AdjustmentChecks.CompileAdjustment(\"Contrast\",2,\"0.21763764\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AdjustmentChecks.CompileAdjustment(\"Hue\",2,\"/ 360.0\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AdjustmentChecks.CompileAdjustment(\"InvertColors\",1,\"abs(vec3(0.0,0.0,1.0)\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AdjustmentChecks.CompileAdjustment(\"ReplaceColor\",4,\"distance(\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AdjustmentChecks.CompileAdjustment(\"Saturation\",2,\"0.2126729\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AdjustmentChecks.CompileAdjustment(\"WhiteBalance\",3,\"psBalance(\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AdjustmentChecks.NormalizedHueUsesTurns",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.AdjustmentChecks.UnknownControlValuesDoNotChangeTheOutputSilently",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.ArticulationExportChecks.AuthoredChainPreservesDriveUnitsAndRequiresTheNativeSolver(False,Adaptive)",
       "result": "Passed"
     },

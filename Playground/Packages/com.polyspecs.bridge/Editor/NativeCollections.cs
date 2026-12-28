@@ -40,7 +40,7 @@ namespace PolySpecs.Editor
             return top.Name is "UnsafeDisposeJob" or "FixedList32BytesExtensions" or "FixedList64BytesExtensions" or
                 "FixedList128BytesExtensions" or "FixedList512BytesExtensions" or "FixedList4096BytesExtensions" or
                 "BitField32" or "BitField64" or "Bitwise" or
-                "Unicode" or "UTF8ArrayUnsafeUtility" or "FixedStringUtils" or "FixedStringMethods";
+                "Unicode" or "UTF8ArrayUnsafeUtility" or "FixedString" or "FixedStringUtils" or "FixedStringMethods";
         }
 
         // Translate size and alignment at the Unity boundary. Handle identity

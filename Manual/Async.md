@@ -109,11 +109,22 @@ If a hit registers one frame late, log the frame number when starting the corout
 | Bridge an event | `TaskCompletionSource<T>` or `AwaitableCompletionSource<T>` | End every pending operation when the owner goes away. A callback can run before the setter returns. |
 | Use a package scheduler | Install the library as usual and keep its player-loop registration | Check the [package measurements](Packages.md#what-ran-in-the-simulator) for async streams, cancellation and UI events. |
 
-## Budget the script thread
+## Queue work without stalling a frame
 
-A standalone Lens runs `Task.Run`, thread-pool callbacks and `Awaitable.BackgroundThreadAsync` cooperatively. `ConfigureAwait(false)` does not create a worker. Divide long CPU work into bounded chunks and return to the loop between chunks. [Jobs](Compute.md#schedule-bounded-work) also complete on the calling thread.
+A standalone Lens has one script thread. `Thread.Start`, `ThreadPool.QueueUserWorkItem`, `Task.Run` and `Awaitable.BackgroundThreadAsync` can schedule a delegate with its own logical execution context. Each delegate still takes time from the current frame. See [PS338](https://polyspecs.dev/diagnostics/#PS338).
 
-Use async waits when the next completion requires a later frame. Unsatisfied blocking waits can throw. For example, a completed task can return its result immediately, while `.Result` on an incomplete task can prevent its own continuation. Use `SemaphoreSlim.WaitAsync` for a queue or `WaitOne(0)` for a poll. Wait handles have local state. Named kernel objects, OS threads, thread affinity and real parallel execution are outside this model. Investigate [PS338](https://polyspecs.dev/diagnostics/#PS338) in a build report.
+For a procedural map, split the map into small patches. Queue one height calculation, return to the loop, then assign the completed mesh on the main thread. Check the outstanding request when the player crosses a tile boundary. Discard the result if the tile has already been recycled.
+
+| When a library uses | What to expect on a Lens |
+| --- | --- |
+| `Thread.CurrentThread`, `ManagedThreadId`, `[ThreadStatic]`, `ThreadLocal<T>` | A dedicated thread delegate has its own identity and local values. Thread IDs are meaningful within the run. |
+| `AsyncLocal<T>` | Values follow the captured execution context. Use a thread-local value only when the lifetime matches the thread. |
+| `Task.Result`, `Thread.Join` or a wait handle | A wait can run a ready delegate inline. A zero-time poll returns without doing that work. |
+| `await Awaitable.MainThreadAsync()` | Return to the main context before touching a scene object. A switch to the current context can complete synchronously. |
+
+A synchronous wait cannot advance a frame, finish a network request or make a timer fire. Use `await` for those operations. Infinite waits that cannot make progress can throw. A long loop that spins on a flag can prevent the producer from running at all. Use `SemaphoreSlim.WaitAsync` for a queue and `WaitOne(0)` to poll a handle.
+
+The runtime cannot provide OS scheduling, preemption, interprocess handles or independent thread stacks. Measure frame time with the real workload, including [jobs](Compute.md#schedule-bounded-work).
 
 ## Verify a package
 

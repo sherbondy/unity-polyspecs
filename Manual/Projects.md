@@ -26,9 +26,9 @@ The two automated rounds use Unity’s bot. The hand recording alternates a simu
 
 | Round | Moves used | Score | Glass left | Result | Simulator fps | Frame p95 | Slowest frame | Over 33.33 ms |
 | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
-| [Score](../Validation/simulator/matchmoves.json) | 4 | 10,200 | — | win | 30.56 | 35.94 ms | 999.98 ms | 70 / 646 |
-| [Glass](../Validation/simulator/matchglass.json) | 9 | 6,000 | 0 | win | 27.12 | 31.54 ms | 1071.37 ms | 28 / 694 |
-| [Glass with hands](../Validation/simulator/matchtouch.json) | 10 | 5,600 | 10 | loss | 41.55 | 31.30 ms | 523.20 ms | 25 / 925 |
+| [Score](../Validation/simulator/matchmoves.json) | 4 | 10,200 | — | win | 31.33 | 35.75 ms | 964.38 ms | 59 / 646 |
+| [Glass](../Validation/simulator/matchglass.json) | 9 | 6,000 | 0 | win | 27.91 | 29.37 ms | 1013.16 ms | 26 / 694 |
+| [Glass with hands](../Validation/simulator/matchtouch.json) | 10 | 5,600 | 10 | loss | 43.75 | 29.81 ms | 510.13 ms | 20 / 925 |
 
 Start with **Glass with hands** to test aiming and dragging. The last column counts frames that took longer than the 30 fps budget. Watch the slowest frame as well as the average. A pause during a swap can disrupt play even when the average exceeds 30 fps.
 
@@ -69,11 +69,11 @@ The first table uses a 30 fps preview limit. The Simulator rates include stalls 
 
 | Scene | Lens size | Simulator fps | Frame p95 | Late intervals |
 | --- | ---: | ---: | ---: | ---: |
-| [Brick](../Validation/simulator/bricktiles.json) | 1.35 MB | 28.99 | 41.48 ms | 107 / 216 |
-| [Palette Swap](../Validation/simulator/tilepalette.json) | 1.48 MB | 28.98 | 39.66 ms | 118 / 216 |
-| [Destructible](../Validation/simulator/digtiles.json) | 1.30 MB | 28.02 | 40.39 ms | 102 / 216 |
-| [Animated Tile](../Validation/simulator/cascade.json) | 0.98 MB | 28.97 | 40.60 ms | 110 / 180 |
-| [Design patterns](../Validation/simulator/patterns.json) | 14.26 MB | 29.61 | 38.39 ms | 798 / 2,124 |
+| [Brick](../Validation/simulator/bricktiles.json) | 1.37 MB | 28.95 | 40.83 ms | 113 / 216 |
+| [Palette Swap](../Validation/simulator/tilepalette.json) | 1.49 MB | 29.04 | 37.74 ms | 124 / 216 |
+| [Destructible](../Validation/simulator/digtiles.json) | 1.32 MB | 27.50 | 42.45 ms | 100 / 216 |
+| [Animated Tile](../Validation/simulator/cascade.json) | 0.99 MB | 29.02 | 38.80 ms | 107 / 180 |
+| [Design patterns](../Validation/simulator/patterns.json) | 14.28 MB | 29.54 | 38.42 ms | 805 / 2,124 |
 
 ### Check the preview limit
 
@@ -83,11 +83,11 @@ The [second recording](../Validation/preview-cadence.json) uses the same signed 
 
 | Scene | 60 fps limit | Frame p95 | Late intervals | Slowest frame |
 | --- | ---: | ---: | ---: | ---: |
-| Brick | 54.64 fps | 25.42 ms | 5 / 216 | 144.38 ms |
-| Palette Swap | 56.52 fps | 19.27 ms | 3 / 216 | 118.65 ms |
-| Destructible | 50.22 fps | 22.95 ms | 6 / 216 | 232.68 ms |
-| Animated Tile | 57.15 fps | 18.67 ms | 2 / 180 | 86.72 ms |
-| Design patterns | 51.63 fps | 24.62 ms | 36 / 2,124 | 621.86 ms |
+| Brick | 56.63 fps | 22.16 ms | 3 / 216 | 124.26 ms |
+| Palette Swap | 57.22 fps | 18.31 ms | 3 / 216 | 113.56 ms |
+| Destructible | 50.65 fps | 22.84 ms | 6 / 216 | 227.65 ms |
+| Animated Tile | 57.49 fps | 18.95 ms | 2 / 180 | 76.63 ms |
+| Design patterns | 53.15 fps | 23.19 ms | 29 / 2,124 | 600.41 ms |
 
 ## Prepare a baseline
 
@@ -265,7 +265,7 @@ Unity’s [Prefab Workflows UI Demo](https://github.com/UnityTechnologies/Prefab
 
 | [Carousel recording](../Validation/simulator/carousel.json) | Values compared | Simulator fps | Frame p95 | Late intervals |
 | --- | ---: | ---: | ---: | ---: |
-| 4.90 MB | 702 / 702 | 20.55 | 71.80 ms | 69 / 192 |
+| 4.93 MB | 702 / 702 | 20.84 | 71.63 ms | 72 / 192 |
 
 The [desktop observer](../Validation/Runtime/WheelReference.cs) sends commands to the original action methods. The [Lens observer](../Validation/Interop/Carousel.js) sends key presses through the game’s Update loop. Both advance simulation at a fixed 1/30 second. The table measures actual delivery intervals for 192 updates, including stalls. Each of the 26 samples compares IDs, fingerprints of labels and icons, button color, visibility, emitter state and the carousel’s forward direction. This test checks menu behavior. Check the rendered particles and material appearance separately before using the scene on SPECS.
 

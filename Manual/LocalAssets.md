@@ -99,15 +99,67 @@ IEnumerator ShowSupplies()
 
 [LoadAssetsAsync](https://docs.unity3d.com/Packages/com.unity.addressables@4.2/api/UnityEngine.AddressableAssets.Addressables.LoadAssetsAsync.html) accepts a callback for each asset. The example passes `null` and waits for the group. The last argument, `false`, keeps successful loads available after a partial failure. Release this handle on both success and failure. If your game can stop the coroutine early, keep the handle and clones on the component and clean them up in `OnDestroy`.
 
+### Spawn a resident prefab
+
+Hold a successful `LoadAssetAsync<GameObject>` handle while a level needs a prefab. Once the catalog is ready and that prefab is resident, `InstantiateAsync` can return a completed handle. Attaching a `Completed` handler at that point still defers the callback. Use one completion path per request to avoid spawning effects twice.
+
+With tracking enabled, call `Addressables.ReleaseInstance(instance)` for each clone. With `trackHandle: false`, keep the instance handle and release that handle instead. Release your original load separately when the level ends. A live instance keeps its own reference.
+
 ### Resolve locations before loading
 
-Use `LoadResourceLocationsAsync("red", typeof(GameObject))` to get prefab locations. A query with no matches succeeds with an empty list. Check the count before indexing it. Use `PrimaryKey` to identify each item. For a specific order, pass an ordered list of locations to `LoadAssetsAsync`. A merged group offers no portable ordering guarantee.
+Use `LoadResourceLocationsAsync("red", typeof(GameObject))` to get prefab locations. A query with no matches succeeds with an empty list. Check the count before indexing it. Use `PrimaryKey` to identify each item. For a specific order, pass an ordered list of locations to `LoadAssetsAsync`. The default schema-driven builder orders catalog entries by internal ID. PolySpecs records the order at export, including when the public addresses differ from the asset paths. A merged group offers no portable ordering guarantee.
+
+[Starlane](../Validation/simulator/starlane.json) runs the Addressables Space Shooter controller and collision scripts. The driver preloads the prefabs, checks the order of the four hazards, then lets the sample spawn the player and waves. It checks the score, active projectiles, travel and effects over 300 game steps. See [trigger timing](Physics.md#check-trigger-timing) if a projectile survives beyond the boundary.
+
+In Unity’s Space Shooter bootstrap scene, `SceneLoader.Start` calls `Addressables.LoadSceneAsync`. A saved button still refers to a missing `LoadNextScene` method (PS218). The comparison follows the automatic load. To start with a button, move the load into a public handler and connect it in the Inspector so the scene loads only once.
 
 A [single load](https://docs.unity3d.com/Packages/com.unity.addressables@4.2/manual/MemoryManagement.html) and a group can hold the same prefab. Release each handle once. Copies of a handle share one reference. Keep the load alive while any clones created with `Object.Instantiate` still use its data. For instances created with `Addressables.InstantiateAsync`, call `ReleaseInstance` instead.
 
 In Addressables 4.2 you can yield the handle, await its `Task` and check `Status`, or use `await handle` or `handle.ToAwaitable()` to receive the result or catch an operation exception. Release your handle after use. Download size for embedded dependencies is zero. The data already counts toward the signed Lens size.
 
 The [Shelf comparison](../Validation/simulator/shelf.json) exercises labels, locations, two text files from a folder, shared handles and async results. [Read the same C# client](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/ShelfTrial.cs) that ran in Unity and the Simulator.
+
+## Load a sprite by name
+
+A single sheet can hold every icon for a tool belt. Import it as **Sprite (2D and UI)**, set **Sprite Mode** to **Multiple** and slice it in the Sprite Editor. Name one sprite `Pick`. Give the sheet the local address `hud/tools`. Use the sprite name in brackets when you need only that icon.
+
+Attach this script to a GameObject with a SpriteRenderer. Set the renderer’s sorting order so you can see the icon. Unload the scene and return to check that it loads again.
+
+```csharp
+using System.Collections;
+using UnityEngine;
+using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
+
+[RequireComponent(typeof(SpriteRenderer))]
+public sealed class ToolIcon : MonoBehaviour
+{
+    AsyncOperationHandle<Sprite> icon;
+
+    IEnumerator Start()
+    {
+        icon = Addressables.LoadAssetAsync<Sprite>("hud/tools[Pick]");
+        yield return icon;
+        if (icon.Status == AsyncOperationStatus.Succeeded)
+            GetComponent<SpriteRenderer>().sprite = icon.Result;
+        else
+            Debug.LogError(icon.OperationException);
+    }
+
+    void OnDestroy()
+    {
+        if (icon.IsValid()) Addressables.Release(icon);
+    }
+}
+```
+
+Keep the handle until the last renderer finishes. Use a unique name and match case. An unknown name or a type mismatch fails the operation. A named load can still bring the whole sheet into the package.
+
+### Read an imported atlas
+
+You can also address a local [SpriteAtlas](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/U2D.SpriteAtlas.html). Use the atlas address with `[Pick]`, select the sprite in an Inspector reference, or load the atlas and call `GetSprite("Pick")`. Each direct `GetSprite` call returns a clone. Reuse the clone across frames, detach it from the renderer and destroy it when finished. For a sprite loaded through Addressables, release the handle instead.
+
+PolySpecs reads packable sprites, textures and folders from the project. Atlas variants use their master’s members. Choose by name when order matters. Check packing, variant scaling and draw calls in your build. For packing runtime textures, see [Pack an atlas](Sprites.md#pack-an-atlas).
 
 ## Load a local scene
 
@@ -226,6 +278,6 @@ The [file replay](../Validation/simulator/fileio.json) checks append, seek, shar
 | PS486 | A computed key or catalog query includes every eligible entry. Review the list and set **Addressable keys** to narrow the export. |
 | PS226 | Check the Resources path and requested type. A missing resource returns null or an empty array. |
 
-The local catalog covers main assets. Use a unique address to select a particular prefab. For UnityFS files and typed subassets, use the [AssetBundle APIs](AssetBundles.md). Remote Addressables catalogs, custom providers and subobject keys require separate support. See the supported [Addressables calls](https://polyspecs.dev/bindings/unityengine-addressableassets/) and [operation handles](https://polyspecs.dev/bindings/unityengine-resourcemanagement-asyncoperations/).
+Give each local prefab a unique address. Use a subobject name for an exported part such as a sprite. For UnityFS files and typed subassets, use the [AssetBundle APIs](AssetBundles.md). Remote Addressables catalogs and custom providers need a different delivery path. See the supported [Addressables calls](https://polyspecs.dev/bindings/unityengine-addressableassets/) and [operation handles](https://polyspecs.dev/bindings/unityengine-resourcemanagement-asyncoperations/).
 
 The [validation results](https://polyspecs.dev/validation/) include two loads of a shared prefab, a separately loaded texture, release and reload, plus text and binary files. The checks compare Unity Play Mode with Lens Studio and offline replays.

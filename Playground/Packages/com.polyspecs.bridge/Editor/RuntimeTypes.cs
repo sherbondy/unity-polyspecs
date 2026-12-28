@@ -15,7 +15,7 @@ namespace PolySpecs.Editor
     internal sealed partial class ScriptCompiler
     {
         static readonly HashSet<string> CreatableComponents=new HashSet<string>(StringComparer.Ordinal){
-            "Rendering.Volume","ReflectionProbe",UniversalPrefix+"UniversalAdditionalCameraData",UniversalPrefix+"PixelPerfectCamera",
+            "Grid","Rendering.Volume","ReflectionProbe",UniversalPrefix+"UniversalAdditionalCameraData",UniversalPrefix+"PixelPerfectCamera",
             "AI.NavMeshAgent","AI.NavMeshObstacle","Rigidbody","Rigidbody2D","ArticulationBody","CharacterController","MeshCollider","Terrain","TerrainCollider","BoxCollider","SphereCollider","CapsuleCollider","WheelCollider",
             "BoxCollider2D","CircleCollider2D","CapsuleCollider2D","PolygonCollider2D","EdgeCollider2D","CustomCollider2D",
             "UI.HorizontalLayoutGroup","UI.VerticalLayoutGroup","UI.GridLayoutGroup","UI.ContentSizeFitter","UI.AspectRatioFitter",
@@ -234,6 +234,7 @@ namespace PolySpecs.Editor
                 return;
             }
             if(!asset&&CreatableComponents.Contains(key)){
+                if(key=="Grid")UsesGrid=true;
                 if(key=="MeshFilter"||key=="MeshRenderer"||key=="Renderer")UsesMeshes=true;
                 if(key=="SpriteRenderer")UsesSpriteApi=true;
                 if(key=="SkinnedMeshRenderer")skinValues=UsesMeshes=true;

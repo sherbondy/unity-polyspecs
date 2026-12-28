@@ -91,7 +91,7 @@ function polyShapes2D(M,S){
         c.paths=[];
     }
     function local(shape){
-        const w=shape.owner&&S.world(shape.owner);
+        const w=shape.owner&&S.physics.pose(shape.owner,true);
         const pos=w?v(w.p.x,w.p.y):v(),q=w?M.qnorm(M.q(0,0,w.q.z,w.q.w)):M.q();
         const matrix=S.values.call('Matrix4x4','TRS',null,[pos,q,v(1,1,1)]);
         return {matrix,pos,q};

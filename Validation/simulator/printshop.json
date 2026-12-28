@@ -1,0 +1,115 @@
+{
+  "label": "printshop",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.printshop",
+  "packageSha256": "4123f88b7bdd8db27f653ce9ebd97a7acbc956a22ae9f658b152facc341cd6cb",
+  "scriptSha256": "3a40c498e716ae4aaa7bf817ba5068b94252fc167f8a4a08cb8b0bf6b4ba8aa6",
+  "packageBytes": 1212671,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 0,
+  "nativeBytes": 234440,
+  "objects": 6,
+  "scripts": 1,
+  "methods": 16,
+  "diagnostics": [
+    "PS153",
+    "PS356",
+    "PS178",
+    "PS179"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "PrintshopClient ready | 6 objects | 1 meshes | 16 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 6 objects",
+    "Printshop | 63 checks, 136 measurements PASS"
+  ],
+  "usage": {
+    "id": "6626a1760ad4fc379285733d4f21d52e901e3d85e11d30c00bec26a7f1822840",
+    "slots": 84,
+    "methods": 16,
+    "bits": "////////+7f9/7//Dw==",
+    "siteDeclarations": 84,
+    "reached": 80,
+    "emittedMethods": 16,
+    "entered": 15,
+    "enteredPublicDeclarations": 7
+  },
+  "printshop": {
+    "source": [
+      "72f843012310afb542880ad9e0ced228b9d81de0565b8074b1d8f117d6fee1ef",
+      "9922169f63738a013110bc1fa121e68a0e8fcff3094093ab6f957af47743716c",
+      "8a1fdb8db6fd70ea06fe5144a4c8b7484d762c38d3c8f444a258a5810a7cc9c0",
+      "1ea9852ab8e69358aed01d9a6cf7e28ad4e60428d284adbf79bba9c38597e246",
+      "bea54f787ad1f2e111c64c2c8f9bbddf68d530ff7357776c205ca9ebf8ad243c",
+      "3013eacb37c975998fd12935724b7a272d38e7ba5bb076a0ca493680b0d4ced7"
+    ],
+    "desktop": "CAAAAD8AAAARAAAAIgAAADMAAABEAAAAVQAAAGYAAAB3AAAAiAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AACAP+zraz+BgIA8AAAAAAAAAAAAAAAAAAAAQAAAAEAAAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAIA/7OtrP4GAgDwAAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACAPwAAgD/s62s/gYCAPAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AACAP+zraz+BgIA8AAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAIA/7OtrP4GAgDwAAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACAPwAAgD/s62s/gYCAPAAAAAAAAAAAAAAAAAAAAEAAAABAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AACAP+zraz+BgIA8AAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAIA/7OtrP4GAgDwAAAAAAAAAAAAAAAA=",
+    "desktopSha256": "8f47e5a1430a7b1236752642af4a27f93b7c817a8b66e148f132aac7a9c2ac1f",
+    "lens": "CAAAAD8AAAARAAAAIgAAADMAAABEAAAAVQAAAGYAAAB3AAAAiAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AACAP+zraz+BgIA8AAAAAAAAAAAAAAAAAAAAQAAAAEAAAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAIA/7OtrP4GAgDwAAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACAPwAAgD/s62s/gYCAPAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AACAP+zraz+BgIA8AAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAIA/7OtrP4GAgDwAAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACAPwAAgD/s62s/gYCAPAAAAAAAAAAAAAAAAAAAAEAAAABAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AACAP+zraz+BgIA8AAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAIA/7OtrP4GAgDwAAAAAAAAAAAAAAAA=",
+    "lensSha256": "8f47e5a1430a7b1236752642af4a27f93b7c817a8b66e148f132aac7a9c2ac1f",
+    "summary": [
+      {
+        "stage": "Texture",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Twice the resolution",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Left eye",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Render texture",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "ReadPixels",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "PNG",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Double-size PNG",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Left eye PNG",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

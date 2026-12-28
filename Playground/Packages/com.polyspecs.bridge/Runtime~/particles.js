@@ -667,10 +667,10 @@ function polyParticles(M,S){
         switch(name){
             case 'get_main':case 'get_emission':return {$type:'ParticleSystem+'+(k==='main'?'Main':'Emission')+'Module',$node:f.n};
             case 'get_particleCount':return f.items.length;
-            case 'get_isPlaying':return +!!(!f.paused&&(f.running||f.items.length));
+            case 'get_isPlaying':return +!!(!f.paused&&(f.running||f.items.length&&active.has(f)));
             case 'get_isEmitting':return +!!(c.emitting&&f.running&&!f.paused&&f.clock>=0);
             case 'get_isPaused':return +f.paused;
-            case 'get_isStopped':return +(!f.running&&!f.items.length&&!f.paused);
+            case 'get_isStopped':return +(!f.running&&!f.paused&&(!f.items.length||!active.has(f)));
             case 'get_totalTime':return fp(f.elapsed||0);
             case 'GetPlaybackState':return playback(f);
             case 'SetPlaybackState':return playback(f,a);
@@ -683,7 +683,11 @@ function polyParticles(M,S){
             case 'set_randomSeed':c.seed=f.state=a>>>0;return;
             case 'get_useAutoRandomSeed':return +!c.seed;
             case 'set_useAutoRandomSeed':c.seed=a?0:f.state||1;return;
-            case 'Emit':if(f.paused)f.paused=false;emit(f,b===undefined?a:b,clamp(f.clock/c.duration),b===undefined?null:a);return;
+            case 'Emit':
+                // Manual emission resumes particles without resuming a
+                // paused emission clock. Clear can then drain the system.
+                if(f.paused){f.paused=false;f.running=false}
+                emit(f,b===undefined?a:b,clamp(f.clock/c.duration),b===undefined?null:a);return;
             case 'Simulate':
                 if(links&&(b===undefined||b))return simulateGroup(f,a,d===undefined||d,fixed===undefined||fixed);
                 each(f.n,b===undefined||b,fx=>{
@@ -702,8 +706,8 @@ function polyParticles(M,S){
                     if(b===0)clear(fx);
                     if(!fx.items.length)finish(fx);
                     break;
-                case 'Pause':if(fx.running||fx.items.length)fx.paused=true;break;
-                case 'Clear':clear(fx);if(fx.paused)finish(fx,false);break;
+                case 'Pause':if(fx.running||fx.items.length&&active.has(fx))fx.paused=true;break;
+                case 'Clear':clear(fx);if(!fx.running)finish(fx,false);break;
                 case 'IsAlive':alive=alive||fx.running||!!(fx.items.length);break;
             }
         });
@@ -921,7 +925,8 @@ function polyParticles(M,S){
         }
         f.items=list.slice(0,count);f.cursor=0;
         if(f.cfg.trails?.enabled)trails?.step(f,0,space(f));
-        if(count)active.add(f);
+        // Buffer edits preserve the emitter clock. A stopped system owns
+        // live, renderable data without scheduling a simulation step.
     }
     return {spaceNode,space,point,toOwner,vector,attach,enable,call,live,release,tick,geometry,faces,trails,links,triggers,fields,replace,value,tint,times,models,surfaces,contacts,sizeAt,colorAt,setAge};
 }

@@ -21,6 +21,21 @@ function polyPanelPass(M,white,bind){
         else if(value.r!==undefined)pass[key]=new vec4(value.r,value.g,value.b,value.a);
         else pass[key]=new vec4(value.x,value.y,value.z||0,value.w||0);
     }
+    // Manual Camera.Render calls can finish before the frame is presented.
+    // Use the submitted pose and projection even if a script has moved the
+    // camera in the meantime. A graph using only position needs no rotation.
+    function cameraRow(state,n,kind){
+        const saved=n.captured;
+        const node=n.onlyCamera||state.cameras?.main?.()?.$node||state.map?.[state.doc.camera];
+        const lens=saved?.projection||node?.projection;
+        if(!lens)return kind==='cameraDirection'?new vec4(0,0,1,1):new vec4(0,0,0,0);
+        if(kind==='cameraPlanes')return new vec4(lens.near,lens.far,lens.size*lens.aspect,lens.size);
+        const pose=saved?.pose||state.cameras?.motion?.(node)||state.world(node);
+        if(kind==='cameraPosition')return new vec4(pose.p.x,pose.p.y,pose.p.z,lens.ortho?1:0);
+        const d=pose.q,profile=state.doc.targets;
+        const sign=(lens.target?profile?.textureY:profile?.y)??1;
+        return new vec4(2*(d.x*d.z+d.w*d.y),2*(d.y*d.z-d.w*d.x),1-2*(d.x*d.x+d.y*d.y),sign);
+    }
     return function apply(state,item,n,data,maps,backdrop,swap,part=null){
         const graph=state.doc.panelShaders[part?.meshShader||(n.paint?.view||n.raw).shader];
         const paint=part||n.paint;
@@ -31,6 +46,10 @@ function polyPanelPass(M,white,bind){
         for(let i=0;i<parameters.length;i++){
             const row=parameters[i],key=row[0],name=row[1],kind=row[2];
             let value;
+            if(kind==='cameraPosition'||kind==='cameraDirection'||kind==='cameraPlanes'){
+                pass[key]=cameraRow(state,n,kind);
+                continue;
+            }
             if(kind==='smooth'){
                 pass[key]=new vec4(state.time.smoothDeltaTime??state.time.deltaTime,0,0,0);
                 continue;

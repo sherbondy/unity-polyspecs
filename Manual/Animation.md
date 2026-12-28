@@ -204,6 +204,22 @@ All 10,600 joint observations in the six replays were within 1 mm and 0.25° of 
 
 For controller-driven graphs, the [Chorus comparison](../Validation/simulator/chorus.json) covers 300 readings across parameter defaults, clip and mixer inputs, controller state, output weights and animation events. For a cinematic sequence, [inspect a Timeline](Playables.md#inspect-a-timeline).
 
+## Compare a jump
+
+Use both players to check the same controller on a sloped playground. Follow the root across the floor, then switch to a joint to see the motion relative to the root. **Takeoff**, **Apex** and **Landing** select moments from the recording. The left and right keys move one sample at a time.
+
+The [Starter Assets test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Ridgeline/Runtime/RidgelineTrial.cs) uses the third-person controller, follow camera, Animator and Humanoid rig from Unity’s [Client Driven sample](https://github.com/Unity-Technologies/com.unity.multiplayer.samples.bitesize/tree/215156271b77e451c36a90410dee8a641e3e89b9). The driver sends movement, sprint and jump through the same public methods as the virtual controls. Both players use a fixed 1/60-second game step. A recording spans four game seconds. See the [separate wall-clock measurements](Performance.md#compare-two-players) for Simulator frame times.
+
+The prefab uses **Send Messages**. Four saved event listeners refer to missing methods (PS218), and one UI action is unresolved (PS425). The input driver calls the virtual controls directly. Check your action map and listeners before switching to **Invoke Unity Events**. This comparison does not exercise those listeners, hand input or networked play.
+
+Each point compares one frame after the controller and camera update. Pose coordinates use the character’s local axes. The route uses world X and Z. The measurements include all three coordinates, even when two markers overlap in the selected view.
+
+Keep the Humanoid Avatar and its source clips together. When the controller blends two motions, PolySpecs mixes muscle values and translated joints before positioning the hips. During a transition with **IK On Feet**, the solver uses the blended sole target and the Avatar’s knee bend axis. Test a compressed landing as well as an upright walk.
+
+For your own character, inspect the root first. If its path changes, check collision flags, input timing and movement speed. If the path matches and a foot still slips, check the Avatar mapping, transition time and foot IK settings. Compare the follow camera separately, especially at takeoff.
+
+[View the signed recording](../Validation/simulator/ridgeline.json) · [Check the comparison tolerances](https://github.com/sherbondy/unity-polyspecs/blob/main/tools/ridgeline-measures.mjs)
+
 ## Test an optimized character
 
 Use [Unity’s Warriors project](https://github.com/UnityTechnologies/InputSystem_Warriors/tree/b7945bd71c7d47cc1876dd1d046c811fa3a311a4) to check a character with a weapon, camera effects and an input prompt. The [project snapshot](../Validation/warriors.lock.json) tracks the scene, models, shaders, controls and scripts. The character uses **Optimize Game Objects**. You can leave that setting enabled.

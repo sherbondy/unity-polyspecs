@@ -1,0 +1,22 @@
+.movement .fl-player{outline-color:var(--blue)}
+.movement .mv-sample{background:var(--mint);transform:rotate(45deg);border-radius:1px}
+.movement .fl-plane{justify-content:space-between}
+.movement .fl-plane canvas{aspect-ratio:20/13;cursor:default}
+.movement .fl-orientation{padding:.94rem .94rem .6rem}
+.movement .fl-orientation label{min-width:0}
+.movement .fl-orientation select{min-width:0;max-width:100%}
+.mv-axis{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:space-between;font-size:.72rem;color:#bccada;padding:.5rem .94rem .75rem}
+.mv-arc{margin:1rem 1rem 0;position:relative}
+.mv-arc canvas{display:block;width:100%;height:3.2rem}
+.mv-arc span{position:absolute;font-size:.72rem;top:-.45rem;color:var(--dim)}
+.movement .fl-scrub{padding-top:.34rem}
+.movement .fl-foot{justify-content:flex-start;gap:.35rem;margin-bottom:.55rem}
+.movement button:disabled{opacity:.43;cursor:default}
+.movement p[role=status]{margin:0 1rem 1rem}
+@container (max-width:27rem){
+    .movement .fl-orientation{padding:.58rem .66rem}
+    .movement .fl-foot{margin-inline:.7rem}
+    .movement .fl-foot button{font-size:.74rem;padding:.37rem .44rem}
+    .movement .fl-scrub button{width:2.15rem;flex-shrink:0}
+    .movement .fl-scrub output{min-width:4.6rem}
+}

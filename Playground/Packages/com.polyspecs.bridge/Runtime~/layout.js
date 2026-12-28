@@ -43,6 +43,7 @@ function polyLayout(M,S){
         const c=n.layout[role]=Object.assign(S.attach(n,type),d);
         c.$enabled=d.enabled!==false;
         if(role==='group'){
+            n.ui.sendChildDimensionsChange=c.$enabled;
             c.padding=offsets(...d.padding);
             c.padding.owner=n;c.total=[];c.items=[];
             c.layoutPriority=0;
@@ -107,7 +108,16 @@ function polyLayout(M,S){
         if(!changedRects.size)return;
         const records=Array.from(changedRects);
         changedRects.clear();
-        for(const node of records)if(!node.dead)S.canvasUpdates.dimensions(node);
+        for(const node of records)if(!node.dead){
+            S.canvasUpdates?.dimensions(node);
+            const message=(target,event)=>{
+                for(const s of target.scripts?.slice()||[])
+                    if(!s.$dead&&!s.$dying&&s.$awake)S.invoke(s,event);
+            };
+            message(node,'OnRectTransformDimensionsChange');
+            const p=parent(node);
+            if(p?.ui?.sendChildDimensionsChange)message(p,'OnChildRectTransformDimensionsChange');
+        }
     }
     function sync(n,a,pos){
         const r=n.rect,u=n.ui,k=key[a],p=parent(n);
@@ -117,7 +127,8 @@ function polyLayout(M,S){
         n.p[k]=u.offset[k]+pos;
         if(r[a]===lo&&r[a+2]===length)return;
         r[a]=lo;r[a+2]=length;
-        if(S.canvasUpdates&&(u.customGraphic||u.meshGraphic))changedRects.add(n);
+        if((S.canvasUpdates&&(u.customGraphic||u.meshGraphic))||n.scripts?.length||p?.ui?.sendChildDimensionsChange)
+            changedRects.add(n);
         for(const child of S.childNodes(n))if(child.ui){
             sync(child,a);
             if(child.layout&&!refreshing)mark(child);
@@ -236,6 +247,10 @@ function polyLayout(M,S){
         }
     }
     function place(g,a){
+        if(!a){
+            disown(g);
+            for(const child of g.items)own(g,child);
+        }
         if(g.axis===2){grid(g,a);return}
         const main=g.axis===a,length=size(g.$node,a),inner=length-padding(g,a),alignBy=align(g,a);
         const [min,pref,flex]=g.total[a],extra=Math.max(0,length-pref);
@@ -257,13 +272,15 @@ function polyLayout(M,S){
         return false;
     }
     function fit(n,a,x){
+        if(!a)disown(x);
         if(x===n.layout.fit){
             const mode=a?x.verticalFit:x.horizontalFit;
-            if(mode)setSize(n,a,value(n,a,mode-1));
+            if(mode){own(x,n);setSize(n,a,value(n,a,mode-1))}
             return;
         }
         if(!validAspect(n))return;
         const ratio=Math.max(.001,x.aspectRatio),mode=x.aspectMode;
+        if(mode)own(x,n);
         if(mode===1&&a===1)setSize(n,1,size(n,0)/ratio);
         else if(mode===2&&a===0)setSize(n,0,size(n,1)*ratio);
         else if(mode>=3){
@@ -324,8 +341,113 @@ function polyLayout(M,S){
         for(const root of work)rebuild(root);
         notifyRects();
     }
+    // Resolve both rectangles in the target plane. Screen-space bounds
+    // lose the depth and basis information needed by rotated world canvases.
+    const fitResult={ok:0,inside:1,tooLarge:2,plane:3,rotation:4,size:5};
+    // Compose the transform only along the path between panels. Going
+    // through world space and back amplifies rounding by 1 / canvas scale,
+    // so a tilted world canvas can appear non-coplanar with its own child.
+    function relative(from,to){
+        const up=[],down=[],steps=new Map();
+        for(let n=from;n;n=parent(n)){
+            if(steps.has(n)||up.length>128)throw Error('Scene hierarchy depth or cycle');
+            steps.set(n,up.length);up.push(n);
+        }
+        for(let n=to;n;n=parent(n)){
+            if(steps.has(n)){up.length=steps.get(n);break}
+            if(down.length>128)throw Error('Scene hierarchy depth or cycle');
+            down.push(n);
+        }
+        return (p,vector=false)=>{
+            for(let i=0;i<up.length;i++)p=M.transformPoint(S.viewLocal(up[i]),p,false,vector);
+            for(let i=down.length-1;i>=0;i--)p=M.transformPoint(S.viewLocal(down[i]),p,true,vector);
+            return p;
+        };
+    }
+    function fitInside(n,target,shrink,method){
+        const t=target?.$node;
+        if(!t?.rect||t.dead)throw S.exception('target','System.ArgumentNullException');
+        const local=relative(n,t);
+        const origin=local(v()),dx=local(v(1,0,0),true),dy=local(v(0,1,0),true);
+        const eps=1e-5;
+        const coplanar=Math.abs(origin.z)<=eps&&Math.abs(dx.z)<=eps&&Math.abs(dy.z)<=eps;
+        if(method==='IsCoplanarWith')return +coplanar;
+        if(method==='TryFitInsideCoplanarRectTransform'){
+            if(!coplanar)return fitResult.plane;
+            if(Math.abs(dx.y)>eps||Math.abs(dy.x)>eps)return fitResult.rotation;
+        }
+        const box=t.rect,r=n.rect;
+        if(!(box[2]>0&&box[3]>0))return fitResult.size;
+        const x0=r[0]*dx.x,x1=(r[0]+r[2])*dx.x,y0=r[1]*dy.y,y1=(r[1]+r[3])*dy.y;
+        const w=Math.abs(x1-x0),h=Math.abs(y1-y0);
+        const ratio=Math.min(1,w?box[2]/w:1,h?box[3]/h:1);
+        if(ratio<1&&!shrink)return fitResult.tooLarge;
+        const x=clamp(origin.x,box[0]-Math.min(x0,x1)*ratio,box[0]+box[2]-Math.max(x0,x1)*ratio);
+        const y=clamp(origin.y,box[1]-Math.min(y0,y1)*ratio,box[1]+box[3]-Math.max(y0,y1)*ratio);
+        if(ratio===1&&Math.abs(origin.x-x)<=eps&&Math.abs(origin.y-y)<=eps)return fitResult.inside;
+        if(ratio<1){
+            // Fit changes the anchored dimensions. Scaling the transform
+            // changes both descendant graphics and the local hit bounds.
+            const width=r[2]*ratio,height=r[3]*ratio;
+            setSize(n,0,width);setSize(n,1,height);
+        }
+        const point=v(x,y,origin.z);
+        n.p=M.single(relative(t,parent(n))(point));
+        if(S.spatialRead)S.physics.moved(n);
+        mark(n);
+        return fitResult.ok;
+    }
+    function adjustedPivot(n,next,keepChildren){
+        const u=n.ui,before=n.rect.slice();
+        const delta=v((next.x-u.pivot.x)*before[2],(next.y-u.pivot.y)*before[3],0);
+        const p=add(n.p,rotate(n.q,mul(n.s,delta)));
+        const kids=keepChildren?S.childNodes(n).map(c=>[c,M.sub(c.p,delta)]):[];
+        u.pivot=copy(next);
+        sync(n,0);sync(n,1);
+        n.p=p;
+        for(const [child,position] of kids)child.p=position;
+        mark(n);
+    }
+    const drivers=new WeakMap();
+    function own(controller,n){
+        if(!on(controller)||!n?.ui)return;
+        let driven=drivers.get(controller);
+        if(!driven)drivers.set(controller,driven=new Set());
+        driven.add(n);
+        n.ui.drivenByObject=controller;
+    }
+    function disown(controller){
+        const driven=drivers.get(controller);
+        if(!driven)return;
+        for(const n of driven)if(n.ui?.drivenByObject===controller){
+            n.ui.drivenProperties=0;
+            n.ui.drivenByObject=null;
+        }
+        drivers.delete(controller);
+    }
+    function controller(x,enabled){
+        if(!enabled)disown(x);
+        const n=x.$node;
+        if(n.layout?.group===x)n.ui.sendChildDimensionsChange=enabled;
+        mark(n);
+    }
+    let reapplied;
+    function reapply(n){
+        if(!n.ui||n.dead)return;
+        mark(n);
+        if(reapplied)S.broadcast(reapplied,[n.components.Transform]);
+    }
     function rect(n,name,args){
         const [a,b,c]=args,u=n.ui,r=n.rect;
+        if(name==='get_sendChildDimensionsChange')return +!!u.sendChildDimensionsChange;
+        if(name==='set_sendChildDimensionsChange'){u.sendChildDimensionsChange=!!a;return}
+        if(name==='get_drivenByObject')return u.drivenByObject&&!u.drivenByObject.$dead&&!u.drivenByObject.$node?.dead?u.drivenByObject:null;
+        if(name==='set_drivenByObject'){u.drivenByObject=a;return}
+        if(name==='get_drivenProperties')return u.drivenProperties||0;
+        if(name==='set_drivenProperties'){u.drivenProperties=a;return}
+        if(name==='SetPivotWithCounterAdjust')return adjustedPivot(n,a,b);
+        if(name==='IsCoplanarWith'||name==='FitInsideCoplanarRectTransform'||name==='TryFitInsideCoplanarRectTransform')
+            return fitInside(n,a,b,name);
         if(name==='get_rect')return {x:r[0],y:r[1],width:r[2],height:r[3]};
         if(name==='GetLocalCorners'||name==='GetWorldCorners'){
             if(!a||a.length<4)return;
@@ -373,6 +495,10 @@ function polyLayout(M,S){
     function call(type,name,x,args){
         const [a,b]=args,k=name.slice(4);
         if(type==='RectTransform'){
+            if(name==='add_reapplyDrivenProperties'||name==='remove_reapplyDrivenProperties'){
+                reapplied=S.combine(reapplied,a,name.startsWith('remove_'));
+                return;
+            }
             const result=rect(x.$node,name,args);
             if(!refreshing)notifyRects();
             return result;
@@ -416,5 +542,5 @@ function polyLayout(M,S){
         }
         rebuild(x.$node);
     }
-    return {attach,mark,flush,reparent,call,rect,anchors,rebuild,create,supports};
+    return {attach,mark,flush,reparent,call,rect,anchors,rebuild,create,supports,own,disown,reapply,controller};
 }

@@ -1,0 +1,6 @@
+{
+  "name": "Crosswire",
+  "references": [
+    "UnityEngine.UI"
+  ]
+}

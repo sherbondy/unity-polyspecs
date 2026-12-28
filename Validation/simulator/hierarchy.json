@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.hierarchy",
-  "packageSha256": "52d3a9c929a0b5644621ac44b3964c02ef698e9cdf2deec65485013ac8e5ab51",
-  "scriptSha256": "7120d9f8c5f837a1af244a76b0b2abbc31bcdea8762a77adc8fc0a102f275285",
-  "packageBytes": 2201322,
+  "packageSha256": "528076d6633cb08cf026894e9688c5f8b43e678fa6eaa7203d2c42f7fbc179e1",
+  "scriptSha256": "78b17faba9e9b20eaf9872ce1c86fdb32c5a6f9f7a35871557bf1c4f7c927a0c",
+  "packageBytes": 2215616,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Hierarchy | 146 checks, 503 measurements PASS"
   ],
   "usage": {
-    "id": "d401c7f0935a201aaa0f083b844059fa73a97ccbf0f48601575e66cb3c9d67d9",
+    "id": "40c2be76509f07e312e5b58b4ba6c10e5e18acb72313f71a849536fe096bae47",
     "slots": 244,
     "methods": 33,
     "bits": "///////v////////////////+////////////////////x4=",

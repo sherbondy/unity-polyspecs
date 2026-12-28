@@ -428,26 +428,53 @@ function polyNumbers(S){
     }
     function convert(name,args,param,signature){
         let [a,b,c]=args;
-        const change=name==='ChangeType',original=a,boxed=a?.$box;
-        let from=param==='System.Object'?(a==null?'Empty':a.$type?.slice(7)||
-            (typeof a==='string'?'String':typeof a==='number'?'Int32':'Object')):param.slice(7);
-        if(boxed)a=a.value;
-        if(name==='GetTypeCode')return Math.max(1,codeNames.indexOf(from))*(a==null?0:1);
-        if(name==='IsDBNull')return +(from==='DBNull');
+        const fallback=name==='DefaultToType',change=fallback||name==='ChangeType';
+        const original=a,object=param==='System.Object',types=S.doc.types||{};
+        const source=object?S.boxes.name(a):param;
+        const storage=types.$enumStorage&&own(types.$enumStorage,source)?types.$enumStorage[source]:null;
+        const slots=object&&a!=null?types.$convertSlots:null;
+        const hasSlot=member=>slots?.[member]!=null&&S.overridden(slots[member],original);
+        const invoke=(member,...args)=>S.run(S.method(slots[member],original),[S.receiver(original),...args]);
+        let from=(storage||source).startsWith(sys)?(storage||source).slice(sys.length):'';
+        if(a?.$box)a=a.value;
+        if(name==='GetTypeCode'||name==='IsDBNull'){
+            const code=a==null?0:hasSlot('GetTypeCode')?invoke('GetTypeCode'):Math.max(1,codeNames.indexOf(from));
+            return name==='IsDBNull'?+(code===2):code;
+        }
         const byCode=change&&typeof b==='number';
         if(change&&b==null)raise('ArgumentNullException','Missing conversion type');
-        if(byCode&&!codeNames[b])raise('ArgumentException','Unknown TypeCode');
-        const k=change?byCode?codeNames[b]:b.startsWith?.(sys)?b.slice(7):'':name.slice(2);
+        if(change&&!byCode)b=S.boxes.typeKey(b);
+        const k=change?byCode?codeNames[b]:b.startsWith?.(sys)?b.slice(sys.length):'':name.slice(2);
         if(change){
             if(a==null){
-                if(!byCode&&(!k||k==='String'||k==='Object')||byCode&&['Empty','Object','String'].includes(k))return null;
+                if(byCode?['Empty','Object','String'].includes(k):
+                    !types.$typeFacts?.[b]?.IsValueType&&(!codeNames.includes(k)||['Object','String','DBNull'].includes(k)))return null;
                 cast();
             }
-            if(k==='Object'||k===from||original?.$type===b)return original;
-            if(!k||!codeNames.includes(k)||k==='DBNull'||k==='Empty')cast();
-            const dest=convert('To'+k,[a,c],sys+from,(sys+from)+'|System.IFormatProvider');
+            // DefaultToType runs *inside* IConvertible.ToType, including
+            // core library implementations. Re-entering ToType recurses.
+            if(fallback&&b===source)return original;
+            const convertible=hasSlot('GetTypeCode')||codeNames.includes(from)&&from!=='Object';
+            if(!convertible){
+                if(!byCode&&b===source)return original;
+                cast();
+            }
+            if(byCode&&!k)raise('ArgumentException','Unknown TypeCode');
+            if(k==='Object')return original;
+            const provider=args.length===2?S.civil.call(cultureType,'get_CurrentCulture',null,[]):c;
+            if(!codeNames.includes(k)||k==='DBNull'||k==='Empty'){
+                if(!byCode){
+                    if(!fallback&&hasSlot('ToType'))return invoke('ToType',S.boxes.typeObject(b),provider);
+                    if(b===source||storage&&b==='System.Enum')return original;
+                }
+                cast();
+            }
+            // A typed conversion returns a fresh box even for an exact type
+            // match. An enum converted to its storage type loses its enum tag.
+            const dest=convert('To'+k,[original,provider],sys+'Object','System.Object|System.IFormatProvider');
             return k==='String'?dest:S.boxes.wrap(sys+k,dest);
         }
+        if(hasSlot(name))return invoke(name,b??null);
         if(signature?.split('|')[1]==='System.Int32'&&typeof b==='number'){
             if(k==='String')return toBase(from,a,b);
             if(from==='String')return fromBase(k,a,b);
@@ -455,6 +482,9 @@ function polyNumbers(S){
         if(k==='String'){
             if(param==='System.String')return a;
             if(a==null)return '';
+            if(hasSlot('Format'))return invoke('Format',null,b??null);
+            if(storage)return S.enumName(source,a);
+            if(from==='DBNull')return '';
             if(from==='Char')return String.fromCharCode(a);
             if(from==='Boolean')return a?'True':'False';
             if(from==='String')return a;
@@ -466,7 +496,7 @@ function polyNumbers(S){
             if(k==='Char'&&from==='String')raise('ArgumentNullException','Null character input');
             return k==='Decimal'?decimal.constant('Zero'):k==='DateTime'?S.civil.constant('System.DateTime','MinValue'):0;
         }
-        if(from===k)return a;
+        if(from===k)return from==='UInt32'?a>>>0:a;
         if(from==='String'){
             if(k==='DateTime')return S.civil.call('System.DateTime','Parse',null,[a,b]);
             if(k==='Boolean'){
@@ -478,7 +508,7 @@ function polyNumbers(S){
             if(k==='Char'){if(a.length!==1)invalid();return a.charCodeAt(0)}
             return parse(k,a,undefined,b);
         }
-        if(k==='DateTime'||from==='DateTime'||from==='DBNull'||!codeNames.includes(from))cast();
+        if(k==='DateTime'||from==='DateTime'||from==='DBNull'||from==='Object'||!codeNames.includes(from))cast();
         if(k==='Char'){
             if(!own(widths,from))cast();
             return integer('UInt16',a,from);

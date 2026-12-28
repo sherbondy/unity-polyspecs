@@ -177,6 +177,23 @@ namespace PolySpecs.Editor
                             row.record[row.key]=++rank;
                     }
                 }
+                // Unity registers compound fixtures by the first serialized
+                // collider on each GameObject. GetAttachedColliders enumerates
+                // that object's component list in Inspector order. This differs
+                // from broad-phase order and the order in a live Editor scene.
+                var compounds=rows.Where(r=>r.component is Collider2D shape && shape.attachedRigidbody)
+                    .GroupBy(r=>((Collider2D)r.component).attachedRigidbody);
+                foreach(var body in compounds){
+                    if(body.Key.attachedColliderCount<2)continue;
+                    var parts=body.Where(r=>r.record["attachment"]!=null).ToArray();
+                    if(parts.Length!=body.Key.attachedColliderCount)continue;
+                    var members=parts.ToDictionary(r=>r.component,r=>r.record);
+                    int rank=0;
+                    foreach(var owner in parts.GroupBy(r=>r.component.gameObject)
+                        .OrderBy(g=>g.Min(r=>ids[r.component])))
+                        foreach(var piece in owner.Key.GetComponents<Collider2D>())
+                            if(members.TryGetValue(piece,out var record))record["attachment"]=rank++;
+                }
                 var attached=rows.Where(r=>r.component is Collider2D c&&c.attachedRigidbody)
                     .GroupBy(r=>r.component.transform.root).OrderBy(g=>roots[g.Key]).ToArray();
                 if(attached.Length<2)continue;

@@ -360,7 +360,8 @@ function polyCivilTime(S){
     invariant.shortMonths=invariant.months.map(s=>s.slice(0,3));
     invariant.shortWeek=invariant.week.map(s=>s.slice(0,3));
     const cultures=data.cultures||{'':invariant},base=cultures['']||invariant;
-    let current=cultures[data.current]||base,ui=current;
+    const initial=cultures[data.current]||base;
+    let current=initial,ui=current;
     const wrapped=new Map();
     const calendars=data.providers?polyCalendars(S,{base,current:()=>language(current),
         checkCalendar,split,instant,plus,civil,leap,months,patterns,max,bound,fail}):null;
@@ -744,5 +745,9 @@ function polyCivilTime(S){
         }
         return result||badFormat();
     }
-    return {call,constant,format,key,hash,utcMillis:x=>unixTime(instant(utc(x),1),ms)};
+    function threadCulture(value){
+        if(value)[current,ui]=value;
+        return [current,ui];
+    }
+    return {call,constant,format,key,hash,threadCulture,defaults:()=>[initial,initial],utcMillis:x=>unixTime(instant(utc(x),1),ms)};
 }

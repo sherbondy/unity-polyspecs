@@ -301,6 +301,7 @@ function polyPixels(M,S){
     }
     function apply(t,mips,discard){
         if(t.$type==='Cubemap')return S.cubes.apply(t,mips,discard);
+        if(t.$terrain)S.terrain.paint.applied(t);
         if(mips)buildMips(t);
         const l=t.levels[0];
         if(!pool[t.id]){
@@ -350,7 +351,11 @@ function polyPixels(M,S){
         if(name==='IsRequestedMipmapLevelLoaded')return +!t.$dead;
         prepare(t);
         const [a,b,c,d,e,f]=args;
-        if(name==='ReadPixels')return S.targets.read(t,a,b,c);
+        if(name==='ReadPixels'){
+            S.targets.read(t,a,b,c);
+            if(args[3]??true)buildMips(t);
+            return;
+        }
         if(name==='Apply')return apply(t,a===undefined||!!a,b);
         if(name==='GetRawTextureData')return generic?views.borrow(t,{offset:0,length:t.bytes},mode):Array.from(t.data);
         if(name==='LoadRawTextureData'&&mode==='pointer'){

@@ -152,6 +152,17 @@ Call this from `Update` when the shutter is pressed. PolySpecs can pause the cur
 
 See the [shutter test](../Validation/Runtime/Clients/ShuttersTrial.cs) for repeated draws, texture copies and cleanup when a read is followed by an exception.
 
+## Save a picture of the game
+
+Use Game View for a scoreboard snapshot, a photo album or a thumbnail. The image contains game pixels. The optical view, the operating system and other Lenses are outside the capture.
+
+1. Finish drawing the frame. In a coroutine, yield `new WaitForEndOfFrame()` before reading the completed image.
+2. Call `ScreenCapture.CaptureScreenshotAsTexture()` to get a Texture2D. Pass the result to your UI. Destroy it when you replace the thumbnail.
+3. For an existing RenderTexture, call `ScreenCapture.CaptureScreenshotIntoRenderTexture(target)`. Save and restore `RenderTexture.active` if you also use `ReadPixels`.
+4. For a PNG, call `ScreenCapture.CaptureScreenshot(path)` with a new [local path](LocalAssets.md#save-and-read-files). Wait for the file before reading it. Use a deadline and handle failures.
+
+The Game View limit is 4,096 pixels per edge and 4,194,304 pixels in total, including the `superSize` multiplier. A multiplier of two quadruples the pixel count. Keep a small thumbnail for each saved result instead of retaining full-size textures. Spatial scenes can render an explicit camera to a texture.
+
 ## Put a control over an object
 
 Project the subject using the **feed** camera. `WorldToViewportPoint` returns a bottom-left origin. For a centered child of the monitor with centered anchors and pivot, subtract the center and multiply by the monitor size.
@@ -270,11 +281,50 @@ The [mirror check](../Validation/simulator/looking.json) runs the Gamekit3D mirr
 
 Use [Graphics](https://polyspecs.dev/bindings/unityengine/#type-graphics) for a one-frame draw. Supply a readable triangle mesh and a supported material. An instance list can use a start offset. For repeatable groups, record a [CommandBuffer](https://polyspecs.dev/bindings/unityengine-rendering/#type-rendering-commandbuffer), attach it to a camera, then remove and release it when the owner disables.
 
+- To capture a one-frame draw, submit it before calling `Camera.Render()`. Pass that camera explicitly or leave the camera unset for all eligible views. Check the draw layer against the capture camera’s culling mask. Use the appropriate submesh index when the mesh has multiple materials.
 - The bridge replays draws using shared geometry and transient renderers. Send up to 1,023 transforms in each [instanced call](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Graphics.DrawMeshInstanced.html). Split larger arrays across calls. Each batch, camera and renderer list adds work to the frame. Profile the combined result on SPECS.
 - When drawing a renderer list, check a skinned character entering and leaving the view alongside static geometry. The bridge reuses separate visuals for static meshes, skinned meshes, cloth, editable buffers and blend shapes. The order of the commands still controls the submission order.
 - Materials and textures remain references. Matrices, array contents and property block values are captured when recording. [The draw test](../Validation/simulator/batch.json) checks 50 pixels before and after draw retirement and buffer removal.
 - [RenderPipelineManager](https://polyspecs.dev/bindings/unityengine-rendering/#type-rendering-renderpipelinemanager) invokes context, frame and camera events. [The event test](../Validation/simulator/pipeline.json) executes a pooled command buffer. A rendering context expires when the callback sequence ends.
 - Use whole-texture copies and a single color destination. Camera events are grouped around the Lens draw. Check [render state and attachments](RendererFeatures.md#check-attachments). The bridge can replay instances as individual draws. Exact timing within a Unity render stage, indirect drawing and multiple simultaneous color attachments require separate validation.
+
+## Update a custom texture
+
+Use a [Custom Render Texture](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/CustomRenderTexture.html) to accumulate a trail, run a simulation on a grid or share a changing texture between materials.
+
+1. Start with a 64 × 64 2D target. Set **Initialization Mode** to **On Load** and **Update Mode** to **On Demand**. Choose a clear color with a visible alpha.
+2. Assign the update material and reference the texture from a visible material or RawImage. Enable **Double Buffered** if the shader reads the previous result through `_SelfTexture2D`.
+3. Call `Update()` to queue one iteration. Check the result on a later frame. The texture keeps its settings until you change them. Finish setting all material properties and zones before the update runs.
+
+To test a small brush, assign the texture to this component and call `Stamp` once. The center quarter of each axis receives pass zero. Compare the center pixel and an untouched corner, then check a second stamp with the hand controller.
+
+```csharp
+using UnityEngine;
+
+public sealed class BrushStamp : MonoBehaviour
+{
+    public CustomRenderTexture surface;
+
+    public void Stamp()
+    {
+        surface.updateZoneSpace = CustomRenderTextureUpdateZoneSpace.Normalized;
+        surface.SetUpdateZones(new[] {
+            new CustomRenderTextureUpdateZone {
+                updateZoneCenter = new Vector3(.5f, .5f, .5f),
+                updateZoneSize = new Vector3(.25f, .25f, 1f),
+                passIndex = 0
+            }
+        });
+        surface.Update();
+    }
+}
+```
+
+The zones persist. Call `ClearUpdateZones()` on a later frame before the next full-surface update. To run several passes in order, create one zone per pass and set `needSwap` on a later zone when it needs the preceding result. A second surface and extra copies cost memory and time.
+
+When double buffering is on, a pass writes to the working image returned by `GetDoubleBufferRenderTexture()`. The sampled texture exposes the image from the last swap. Check both if a readback appears one update behind. A regular full-surface update swaps before drawing. For explicit zones, `needSwap` controls that boundary.
+
+The exporter translates compatible fragment passes into compute kernels. Supply the shader source in your project or a package. Use the standard `CustomRenderTextureVertexShader` or `InitCustomRenderTextureVertexShader`. Use `Blend Off` to replace pixels or specify source and destination factors. Color and alpha can use separate factors and operations. Choose Add, Sub, RevSub, Min or Max and set `ColorMask` to preserve untouched channels. You can drive these states from material properties. Use a single target. Stencil, GrabPass and UsePass are outside this path. Each pass needs a fragment entry point. Keep inputs 2D and the target single-sample, at most 1,024 pixels per edge, with **Enable Random Write** off. Check [PS495](https://polyspecs.dev/diagnostics/#PS495) and the build report for the material and pass. Compare the actual target values if you rely on floating-point channels. The displayed preview can clip them.
 
 ## Map one image pass
 

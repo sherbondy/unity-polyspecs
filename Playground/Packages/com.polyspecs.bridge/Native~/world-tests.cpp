@@ -405,6 +405,55 @@ void kinematicMass(){
     CHECK(d.run(actor(1,1,0,2))==0);
     inertia(0,.05f);
 }
+void triggerPairs() {
+    // Exactly one found/lost record, never a solver impulse. The JS layer
+    // notifies each participant and supplies Stay while the pair is live.
+    for(int moving=1;moving<=2;++moving)for(int other=0;other<=2;++other){
+        Driver d;
+        Vec tick={20,.02f,0,0,0,0};
+        const int size=other?53:28;
+        CHECK(d.run({10,0,0,0,2,0,0})==0);
+        CHECK(d.run(actor(11,float(moving),0))==0);
+        CHECK(d.run(actor(12,float(other),.5f))==0);
+        CHECK(d.run(sphere(61,11,1,1))==0);
+        CHECK(d.run(sphere(62,12,1,1))==0);
+        auto step=[&](float y,int phase){
+            Vec move={20,.02f,0,0,0,1,11,1,0,y,0,0,0,0,1};
+            CHECK(d.run(move)==size && d.out[1]==(phase?1:0));
+            for(int k=3;k<size;k+=25){
+                CHECK(std::abs(d.out[k+2]-(d.out[k]==11?y:.5f))<1e-5f);
+                CHECK(std::abs(d.out[k+9])<1e-5f);
+            }
+            if(phase){
+                CHECK(d.run({21})==13);
+                CHECK((d.out[0]==61&&d.out[1]==62)||(d.out[0]==62&&d.out[1]==61));
+                CHECK(d.out[2]==phase);
+            }
+        };
+        step(0,3);
+        CHECK(d.run(tick)==size&&d.out[1]==0);
+        step(4,4);
+        CHECK(d.run({15,61,62,1})==0);
+        step(0,0);
+        step(4,0);
+        CHECK(d.run({15,62,61,0})==0);
+        step(0,3);
+        CHECK(d.run({13,62})==0);
+        CHECK(d.run(tick)==size&&d.out[1]==0);
+        auto masked=sphere(63,12,1,1);
+        masked[5]=masked[6]=0;
+        CHECK(d.run(masked)==0);
+        step(0,0);
+    }
+    // No Rigidbody, no trigger event.
+    Driver fixed;
+    CHECK(fixed.run({10,0,0,0,2,0,0})==0);
+    for(int i=1;i<=2;i++){
+        CHECK(fixed.run(actor(float(i),0,0))==0);
+        CHECK(fixed.run(sphere(float(i),float(i),.5f,1))==0);
+    }
+    CHECK(fixed.run({20,.02f,0,0,0,0})==3&&fixed.out[1]==0);
+}
 void dynamics() {
     Driver d;
     Vec tick={20,.02f,0,-9.81f,0,0};
@@ -485,6 +534,6 @@ int main() {
 #ifdef POLYSPECS_VEHICLES
     vehicles();
 #endif
-    queries();sweeps();dynamics();joints();queries();
+    queries();sweeps();triggerPairs();dynamics();joints();queries();
     return 0;
 }

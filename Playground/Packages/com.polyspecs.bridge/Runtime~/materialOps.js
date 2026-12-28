@@ -125,7 +125,7 @@ function polyMaterialOps(M,doc,S){
         if(data?.values){
             // The mesh compiler has the channel-aware image IDs. The
             // reflection catalog may also have a generic sRGB readback.
-            const bound=x.meshShader||doc.spriteShaders?.[m.shader.name]?{...m.values}:null;
+            const bound=m.textureProgram||x.meshShader||doc.spriteShaders?.[m.shader.name]?{...m.values}:null;
             Object.assign(m.values,data.values,bound);
         }
         if(data?.numericLanes)for(const [key,index,kind] of data.numericLanes){

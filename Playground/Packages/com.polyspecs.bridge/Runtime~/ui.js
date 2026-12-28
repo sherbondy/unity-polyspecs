@@ -349,7 +349,9 @@ function polyUI(M,S){
             const handle=at(c.handle),fill=at(c.fill),track=at(c.track)||c.$node;
             if(!track.rect)return;
             if(c.config.drive&&S.layout){
+                S.layout.disown(c);
                 const drive=(item,lo,hi)=>{
+                    S.layout.own(c,item);
                     S.layout.anchors(item,1-axis,0,1);
                     S.layout.anchors(item,axis,lo,hi);
                 };

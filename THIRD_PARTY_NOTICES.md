@@ -8,7 +8,7 @@ Builds that use managed DEFLATE or gzip streams include the low-level routines f
 
 ## 3D physics
 
-The optional native physics module uses the CPU components of [NVIDIA PhysX 4.1.2](https://github.com/NVIDIAGameWorks/PhysX/tree/a2c0428acab643e60618c681b501e86f7fd558cc). The [BSD 3-Clause notice](Playground/Packages/com.polyspecs.bridge/Tools~/physx-LICENSE.txt) accompanies the binaries. The build script selects the constant-index NEON implementation for Clang and compiles the BVH34 mesh queries on ARM with [sse2neon 1.9.1](https://github.com/DLTcollab/sse2neon/tree/92f6de174717aef09033ad21568d5bb9e5470404). The package includes its [MIT notice](Playground/Packages/com.polyspecs.bridge/Tools~/sse2neon-LICENSE.txt). GPU and debugger support are disabled.
+The optional native physics module uses the CPU components of [NVIDIA PhysX 4.1.2](https://github.com/NVIDIAGameWorks/PhysX/tree/a2c0428acab643e60618c681b501e86f7fd558cc). The [BSD 3-Clause notice](Playground/Packages/com.polyspecs.bridge/Tools~/physx-LICENSE.txt) accompanies the binaries. The build script selects the constant-index NEON implementation for Clang and compiles the BVH34 mesh queries on ARM with [sse2neon 1.9.1](https://github.com/DLTcollab/sse2neon/tree/92f6de174717aef09033ad21568d5bb9e5470404). The package includes its [MIT notice](Playground/Packages/com.polyspecs.bridge/Tools~/sse2neon-LICENSE.txt). The build also enables trigger pairs between trigger shapes, preserves the integrated articulation orientation and exposes drive impulses to the bridge. GPU and debugger support are disabled.
 
 The bridge writes `Licenses.txt` alongside the Lens and includes the notice text in generated scripts as `polyNotices`. Include the notices in the materials that accompany a distributed build.
 

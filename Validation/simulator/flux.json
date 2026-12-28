@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.flux",
-  "packageSha256": "eb3635a85b52976281eab2344d9b1a05643c74a09b9e510587ff28619dd198c1",
-  "scriptSha256": "82583bc4dd9cdd68058377f4d7ed9d28d94f3f7eec17b05ebd1255214c956134",
-  "packageBytes": 2254811,
+  "packageSha256": "8166c12308653e9868a765fccb5f153e6920173a69f1f270d4fb15be628aec26",
+  "scriptSha256": "497a3c8e73e5221e77f812ed150e3c85d936eb2302191b12f2ee729ed1aca646",
+  "packageBytes": 2270963,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -25,7 +25,7 @@
     "Flux | 16 checks, 199 measurements PASS"
   ],
   "usage": {
-    "id": "07e5da2bdbe1da9059fe408c2bf98d12bd59c5f9e85f18557f5f0c4a80d36de4",
+    "id": "8fd7b7d92b238393c2f9aafb02599ba82bd0f91d48dfe6b264721807d81f4cc0",
     "slots": 81,
     "methods": 16,
     "bits": "//////9//Pn/8//9AQ==",

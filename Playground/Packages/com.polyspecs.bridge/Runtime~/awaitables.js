@@ -23,6 +23,15 @@ function polyAwaitables(S){
         }
         a.operation=a.handler=a.queue=a.registration=null;
     }
+    // A method returning an Awaitable completes for its caller on the
+    // kind of thread it started on. The body can switch in either direction.
+    // A plain AwaitableCompletionSource has no such affinity.
+    const ready=a=>a.done&&(a.affinity==null||a.affinity===loop.isMain);
+    const method=generic=>({...make(generic),affinity:loop.isMain});
+    function dispatch(a,callback){
+        if(ready(a))S.broadcast(callback,[]);
+        else loop.postTo(a.affinity,()=>S.broadcast(callback,[]));
+    }
     function finish(a,output,error,attempt=false){
         if(a.done){
             if(attempt)return 0;
@@ -34,7 +43,7 @@ function polyAwaitables(S){
         detach(a);
         const pending=a.pending;
         a.pending=null;
-        if(pending)S.broadcast(pending,[]);
+        if(pending)dispatch(a,pending);
         return 1;
     }
     function usable(a){
@@ -72,6 +81,7 @@ function polyAwaitables(S){
         if(token?.owner)a.registration=loop.register(token.owner,()=>finish(a,null,cancellation(token),true));
     }
     function delayed(kind,token,seconds){
+        if(!loop.isMain)fail('Switch to the Unity main thread before requesting a player-loop phase.');
         if(token?.owner?.canceled)throw cancellation(token);
         const a=make(false);
         a.queue=queues[kind];
@@ -111,8 +121,8 @@ function polyAwaitables(S){
         const x=S.get(target),[a,b]=args;
         const generic=type.endsWith('`1');
         if(type.startsWith('Awaitable+AwaitableAsyncMethodBuilder')){
-            if(name==='Create')return {$type:type,$struct:true,source:make(generic)};
-            const source=x.source||(x.source=make(generic));
+            if(name==='Create')return {$type:type,$struct:true,source:method(generic)};
+            const source=x.source||(x.source=method(generic));
             if(name==='get_Task')return source;
             if(name==='SetException')return finish(source,null,a);
             if(name==='SetResult')return finish(source,a,null);
@@ -133,24 +143,28 @@ function polyAwaitables(S){
         if(type==='AsyncOperationAwaitableExtensions')return awaiter(operation(a,null));
         if(type==='MainThreadAwaitable'||type==='BackgroundThreadAwaitable'){
             if(name==='GetAwaiter')return x;
-            if(name==='get_IsCompleted')return +(type==='MainThreadAwaitable');
+            const toMain=type==='MainThreadAwaitable';
+            if(name==='get_IsCompleted')return +(loop.isMain===toMain);
             if(name==='GetResult')return;
-            if(name==='OnCompleted'){loop.post(()=>S.broadcast(a,[]));return}
+            if(name==='OnCompleted'){
+                if(!a)fail('Missing continuation','ArgumentNullException');
+                loop.postTo(toMain,()=>S.broadcast(a,[]));return;
+            }
         }
         if(type.endsWith('+Awaiter')){
             const source=usable(x.source);
-            if(name==='get_IsCompleted')return +source.done;
+            if(name==='get_IsCompleted')return +ready(source);
             if(name==='GetResult')return result(source);
             if(name==='OnCompleted'){
                 if(!a)fail('Missing continuation','ArgumentNullException');
                 if(source.pending)fail('Awaitable already has a continuation');
-                if(source.done)S.broadcast(a,[]);else source.pending=a;
+                if(source.done)dispatch(source,a);else source.pending=a;
                 return;
             }
         }
         switch(name){
             case 'GetAwaiter':return awaiter(usable(x));
-            case 'get_IsCompleted':return +usable(x).done;
+            case 'get_IsCompleted':return +ready(usable(x));
             case 'Cancel':finish(usable(x),null,cancellation(null),true);return;
             case 'FromAsyncOperation':return operation(a,b);
             case 'NextFrameAsync':return delayed('update',a);

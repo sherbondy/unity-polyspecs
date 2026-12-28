@@ -19,6 +19,7 @@ import {layout,mark,home,esc,pill,icon,figure} from './design.mjs';
 import {manual,markdown,headings,code,bytes,table,exampleNames,comparisonFiles} from './render.mjs';
 import {clothViewer} from './cloth.mjs';
 import {flockChart} from './flock-chart.mjs';
+import {movementChart} from './movement.mjs';
 import {timelineChart} from './timeline-chart.mjs';
 import {indexTrials} from '../tools/player-trials.mjs';
 import {arcMap} from './arc-map.mjs';
@@ -145,6 +146,7 @@ for(const [name,path] of Object.entries(manual)){
         .replace(/(<h2>Compare the scenes<\/h2>\s*<p>.*?<\/p>)/s,match=>match+packageResults(projects))
         .replace(/(<h2>Check dependency coverage<\/h2>\s*<p>.*?<\/p>)/s,match=>match+references(inventory));
     if(path==='/cloth/')body=body.replace('<h2>Compare the meshes</h2>',()=>'<h2>Compare the meshes</h2>'+clothViewer(write));
+    if(path==='/animation/')body=body.replace(/(<h2>Compare a jump<\/h2>\s*<p>.*?<\/p>)/s,match=>match+movementChart(write));
     if(path==='/playables/')body=body.replace('<h2>Inspect a Timeline</h2>',()=>'<h2>Inspect a Timeline</h2>'+timelineChart(write));
     if(path==='/numerics/')body=body.replace('<h2>Follow the flock</h2>',()=>'<h2>Follow the flock</h2>'+flockChart(write));
     if(path==='/physics-core-2d/')body=body.replace('<h2>Compare Pinball</h2>',()=>'<h2>Compare Pinball</h2>'+arcMap());
@@ -429,7 +431,7 @@ function browserRuntime(modules,...scenes){
     }
     return source;
 }
-await build({entryPoints:['docs/web/timeline.js','docs/web/flights.js','docs/web/arc-map.js','docs/web/engine.js','docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/downloads.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/tide-bell.js','docs/web/composition.js','docs/web/recording.js','docs/web/movies.js','docs/web/input-menus.js','docs/web/interactions.js','docs/web/protocol.js','docs/web/shelf.js','docs/web/ribbon-flight.js','docs/web/lightwell.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
+await build({entryPoints:['docs/web/movement.js','docs/web/timeline.js','docs/web/flights.js','docs/web/arc-map.js','docs/web/engine.js','docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/downloads.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/tide-bell.js','docs/web/composition.js','docs/web/recording.js','docs/web/movies.js','docs/web/input-menus.js','docs/web/interactions.js','docs/web/protocol.js','docs/web/shelf.js','docs/web/ribbon-flight.js','docs/web/lightwell.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
         ctx.onResolve({filter:/^polyspecs:blends$/},()=>({path:'weights',namespace:'blends'}));

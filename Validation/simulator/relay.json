@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.relay",
-  "packageSha256": "9089bbce5d1cdf7b9ae35f9739dd4eac380f68ea565cdee6102fb11a5980bf3c",
-  "scriptSha256": "4b9338357615ac641fe4527139a3f2ded83c97b02fc1036387fc2e7c836cee7e",
-  "packageBytes": 4679840,
+  "packageSha256": "211e979e7e0b8b7df2e0e370150ab8361c4cd195f91adc57c4dadf78df9ecd76",
+  "scriptSha256": "0a8ca656c29da6752fd0e90e5797974cb4afaf7f22f3a601360e679685eff5f0",
+  "packageBytes": 4699694,
   "signatureVerified": true,
   "meshCount": 24,
   "triangles": 3731,
@@ -56,10 +56,10 @@
     "Views | 20 levels, 69 camera samples PASS"
   ],
   "usage": {
-    "id": "d3b03e30dea8b34cf39e87a9110277f127419885dca8366feddc3425bb512d8f",
+    "id": "64a310e151182a814d1cb3bc909d52557f9a8fd52c8f447a671c0e17f3038a2a",
     "slots": 1644,
     "methods": 1603,
-    "bits": "v///////8/7/0f///////78e9f7////////n//////v//+d//////////+/f/////z////n///+3//bjH7f/EvzfuPj//////v///3X/4vf//vuf2/P//z/6pGfi//8/YBi+///uvwCnG20/AIAmwf//QwCwAP/7v5360P7v//EPAC4B///jQ9j///988DfOJ/ZfFvj///////mN8wanj98Ajn///////791mcgH//+fj8D7+P/fB3z8f0CA//99As5ZKwAAMAAAAAAAAPD///+//////f8/QC7/++//m++///n////mEY6/4+9D///w+Q9+Z//b/4+/jf/3J8Df/4Z/AH/xv/731z4P1/77r39cAE4AgvP/h0H8h4E/fP////8HfGP0A+Lv+8fvBwDwH7j///PelwRa//v9fz5gAPof40A4//2/729vAJDfHWC+/9//v9wnQ2HQR8z///2O17nA9+OP//8/zvgf8P//P/6R/S+a/5v/PwPnb/4/53+/qX/+//tD2gL4DwAA8gAAAAAAIA8ACA==",
+    "bits": "v///////8/7/0f///////78e9f7////////n//////v//+d//////////+/f/////z////n///+3//bjH/91wf/c+P/////+////df/i9//++5/b8///P/qkCf///wHD8N//f/dfgNONth8AQFPg//8hAFiA//3fTn1o/+f/8Q8ALqH///Eh7P//fz74G+cr9l8W+P//////+Y3zBqeP3wCOf///////v3V5Ih/8/38+Au/j/38f8PH/AQH+//cJOGetAADAAAAAAAAAAPD///+//////f8/QC7/++//m++///n////mEe7v+Pv0/w+f/+B39r/9//jb+H9/wve/4R/gb/yv//21z8O1//7rHxfACUDA+f/DIP7DwB++/////wO+MfoB8ef7x+8HAPgP3P//ee9LAq3//f4/HzAg+h/jQDj//b/vb28AkN8dYL7/3/+/3CdDYegj5v//fsfrXOD78cf//x9n/A/4//+ff2T/S/N/8/9n4PzN/+f87zf1z/9/f0hbAP8BAEAeAAAAAEAeEAAAAA==",
     "siteDeclarations": 1644,
     "reached": 1197,
     "emittedMethods": 1603,
@@ -5780,7 +5780,7 @@
           "height": 768,
           "min": 24,
           "max": 254,
-          "light": 18425.66666666666,
+          "light": 18425.33333333333,
           "opaque": 144
         }
       },
@@ -5825,7 +5825,7 @@
           "height": 768,
           "min": 23.666666666666668,
           "max": 254,
-          "light": 18517.999999999996,
+          "light": 18517.666666666664,
           "opaque": 144
         }
       },
@@ -5870,7 +5870,7 @@
           "height": 768,
           "min": 23.666666666666668,
           "max": 254,
-          "light": 18582.66666666666,
+          "light": 18582.33333333333,
           "opaque": 144
         }
       },

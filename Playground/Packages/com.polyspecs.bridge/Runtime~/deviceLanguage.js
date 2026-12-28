@@ -17,4 +17,3 @@ function polyDeviceLanguage(){
         pt:28,ro:29,ru:30,sh:31,sr:31,hr:31,sk:32,sl:33,es:34,sv:35,th:36,tr:37,uk:38,vi:39,hi:42};
     return Object.prototype.hasOwnProperty.call(language,tag)?language[tag]:43;
 }
-

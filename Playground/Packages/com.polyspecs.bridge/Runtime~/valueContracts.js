@@ -191,6 +191,7 @@ function polyValueContracts(M,S){
     }
     function key(a){return S.ar?.records?.owns(a.$type)?S.ar.records.key(a):'box:'+name(a)+':'+valueKey(a.value)}
     function equal(a,b,direct=false){
+        if((a?.$type==='TreePrototype'||a?.$type==='DetailPrototype')&&S.terrain)return !!S.terrain.call(a.$type,'Equals',a,[b]);
         if(a?.$type==='AnimatorControllerParameter'&&S.animation)return !!S.animation.call(a.$type,'Equals',a,[b]);
         if(a===b)return true;
         if(a?.$codec)return S.textConversion.equal(a,b);
@@ -224,6 +225,7 @@ function polyValueContracts(M,S){
     }
     function hash(obj,direct=false){
         if(typeof obj==='string')return stringHash(obj);
+        if((obj?.$type==='TreePrototype'||obj?.$type==='DetailPrototype')&&S.terrain)return S.terrain.call(obj.$type,'GetHashCode',obj,[]);
         if(obj?.$type==='AnimatorControllerParameter')return stringHash(obj.name);
         if(obj==null)throw S.exception('Null receiver','System.NullReferenceException');
         if(obj.$codec)return S.textConversion.hash(obj);
@@ -291,6 +293,7 @@ function polyValueContracts(M,S){
         if(type==='System.Guid'&&S.guids)return S.guids.format(value,style);
         if(type==='System.Char')return String.fromCharCode(value);
         if(type==='System.Boolean')return value?'True':'False';
+        if(type==='System.UInt32')return format(value>>>0,style);
         if(type==='System.UInt64'||type==='System.Int64')return S.i64.string(value,type==='System.UInt64',style);
         if(S.civil&&(type==='System.DateTime'||type==='System.DateTimeOffset'))return S.civil.format(value,style);
         if(value?.$struct&&type===value.$type&&value.x===undefined&&value.r===undefined&&type!=='System.Decimal')return type;

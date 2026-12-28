@@ -58,6 +58,9 @@ namespace PolySpecs.Editor
             for(int i=0;i<il.Count;i++){
                 if(il[i].code=="call"&&il[i].operand is MethodBase m&&FeatureValue(m) is int v)
                     probes.Add(i,v);
+                else if(i>0&&i+1<il.Count&&il[i-1].code=="ldarg.0"&&il[i].code=="call"&&
+                    il[i].operand is MethodBase layout&&ManagedLayoutProbe(layout)&&
+                    il[i+1].code is "brtrue" or "brfalse")probes.Add(i,0);
             }
             if(probes.Count==0)return;
             var targets=new HashSet<int>();
@@ -115,7 +118,11 @@ namespace PolySpecs.Editor
                 bool external=false;
                 for(int k=begin+1;k<=i;k++)external|=targets.Contains(il[k].offset);
                 if(external)continue;
+                // An instance probe consumes the receiver. Leave its
+                // evaluation in place, including at incoming branch targets.
+                bool consume=il[begin].operand is MethodBase input&&!input.IsStatic;
                 for(int k=begin;k<i;k++)Erase(il[k]);
+                if(consume){il[begin].code="pop";il[begin].opcode=OpCodes.Pop;}
                 if(take.Value){il[i].code="br";il[i].opcode=OpCodes.Br;}
                 else Erase(il[i]);
             }
@@ -147,6 +154,110 @@ namespace PolySpecs.Editor
         internal static string SourcePath(Assembly assembly) => assembly.Location;
         static Assembly LoadImage(byte[] bytes) => Assembly.Load(bytes);
 #endif
+
+        // Saved components are Editor types, including Unity's engine types.
+        // Some engine methods have completely different standalone bodies
+        // (for example, property tracking or safety checks). Resolve those
+        // implementations against the installed playback module. Never load
+        // another copy of UnityEngine into the Editor domain.
+        string engineDirectory;
+        readonly Dictionary<Assembly,object> engineImages=new Dictionary<Assembly,object>();
+        readonly Dictionary<Type,ILookup<string,object>> engineTypes=new Dictionary<Type,ILookup<string,object>>();
+        static readonly Type CecilImage=Type.GetType("Mono.Cecil.ModuleDefinition, Unity.Cecil");
+
+        void SelectEngineDirectory(BuildTarget target,ScriptingImplementation backend)
+        {
+            if(CecilImage==null)return;
+            var root=BuildPipeline.GetPlaybackEngineDirectory(target,UnityEditor.BuildOptions.None,false);
+            if(string.IsNullOrEmpty(root))return;
+            var variant=backend==ScriptingImplementation.IL2CPP?"il2cpp":"mono";
+            var folder=Path.Combine(root,"Variations",variant,"Managed");
+            if(File.Exists(Path.Combine(folder,"UnityEngine.CoreModule.dll")))engineDirectory=folder;
+        }
+
+        static object EngineProperty(object item,string name)=>item.GetType().GetProperty(name).GetValue(item);
+        static System.Collections.IList EngineList(object item,string name)=>(System.Collections.IList)EngineProperty(item,name);
+        static string EngineName(object type)=>((string)EngineProperty(type,"FullName")).Replace('/','+');
+
+        ILookup<string,object> EngineDeclarations(Type owner)
+        {
+            if(engineTypes.TryGetValue(owner,out var names))return names;
+            engineTypes.Add(owner,null);
+            var assembly=owner.Assembly;
+            if(!engineImages.TryGetValue(assembly,out var image)){
+                var id=assembly.GetName().Name;
+                if(!id.StartsWith("UnityEngine.",StringComparison.Ordinal)||!id.EndsWith("Module",StringComparison.Ordinal)||
+                    id.IndexOfAny(new[]{'/','\\',':'})>=0||!PlayerSource(assembly))return null;
+                var path=Path.Combine(engineDirectory,id+".dll");
+                if(!File.Exists(path))return null;
+                // Keep the in-memory metadata local to this compiler. The
+                // file closes before Cecil visits any method bodies.
+                var bytes=new MemoryStream(File.ReadAllBytes(path),false);
+                image=CecilImage.GetMethod("ReadModule",new[]{typeof(Stream)}).Invoke(null,new object[]{bytes});
+                engineImages.Add(assembly,image);
+            }
+            var type=CecilImage.GetMethod("GetType",new[]{typeof(string)}).Invoke(image,new object[]{owner.FullName.Replace('+','/')});
+            if(type==null)return null;
+            return engineTypes[owner]=EngineList(type,"Methods").Cast<object>()
+                .ToLookup(x=>(string)EngineProperty(x,"Name"),StringComparer.Ordinal);
+        }
+
+        static readonly MethodBody EmptyFrame=typeof(ScriptCompiler)
+            .GetMethod(nameof(NoEngineLocals),BindingFlags.NonPublic|BindingFlags.Static).GetMethodBody();
+        static void NoEngineLocals(){}
+
+        List<Instruction> EngineProgram(MethodBase method,ref MethodBody frame)
+        {
+            if(engineDirectory==null||method.DeclaringType==null||method.IsGenericMethod||
+                method.DeclaringType.IsGenericType)return null;
+            var methods=EngineDeclarations(method.DeclaringType);
+            if(methods==null)return null;
+            if(method is ConstructorInfo){
+                // Some Editor static constructors only subscribe to domain
+                // cleanup. If the player has no initializer, never run them.
+                if(!method.IsStatic||methods.Contains(method.Name))return null;
+                frame=EmptyFrame;
+                return new List<Instruction>{new Instruction{code="ret",opcode=OpCodes.Ret}};
+            }
+            if(method is not MethodInfo declaration)return null;
+            object found=null;
+            foreach(var candidate in methods[method.Name]){
+                if((bool)EngineProperty(candidate,"IsStatic")!=method.IsStatic||
+                    (bool)EngineProperty(candidate,"HasGenericParameters")||
+                    !(bool)EngineProperty(candidate,"HasBody")||
+                    EngineName(EngineProperty(candidate,"ReturnType"))!=SignatureType(declaration.ReturnType))continue;
+                var parameters=EngineList(candidate,"Parameters");
+                if(!parameters.Cast<object>().Select(p=>EngineName(EngineProperty(p,"ParameterType")))
+                    .SequenceEqual(method.GetParameters().Select(p=>SignatureType(p.ParameterType))))continue;
+                if(found!=null)return null; // ambiguous across type forwarding or modifiers
+                found=candidate;
+            }
+            if(found==null)return null;
+            var body=EngineProperty(found,"Body");
+            // Reuse the regular instruction compiler for closed programs.
+            // Metadata tokens, local slots and handlers must never address
+            // a different module. Leave those on the managed binding path.
+            if((bool)EngineProperty(body,"HasVariables")||(bool)EngineProperty(body,"HasExceptionHandlers"))return null;
+            var code=new List<Instruction>();
+            foreach(object entry in EngineList(body,"Instructions")){
+                var raw=EngineProperty(entry,"OpCode");
+                if(!Ops.TryGetValue((short)EngineProperty(raw,"Value"),out var op))return null;
+                object value=EngineProperty(entry,"Operand");
+                switch(op.OperandType){
+                    case OperandType.InlineNone:break;
+                    case OperandType.ShortInlineI:value=Convert.ToInt32(value);break;
+                    case OperandType.InlineI:case OperandType.InlineI8:
+                    case OperandType.InlineR:case OperandType.ShortInlineR:
+                    case OperandType.InlineString:break;
+                    default:return null;
+                }
+                code.Add(new Instruction{code=op.Name.EndsWith(".s",StringComparison.Ordinal)?
+                    op.Name.Substring(0,op.Name.Length-2):op.Name,opcode=op,offset=(int)EngineProperty(entry,"Offset"),operand=value});
+            }
+            if(code.Count==0)return null;
+            frame=EmptyFrame;
+            return code;
+        }
 
         internal static BuildTarget ManagedTarget(ScriptTarget choice,BuildTarget active)=>choice switch {
             ScriptTarget.Active=>active,
@@ -248,6 +359,7 @@ namespace PolySpecs.Editor
             var named = UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(group);
             var defines=PlayerDefines(profileFrames);
             var backend=PlayerSettings.GetScriptingBackend(named);
+            SelectEngineDirectory(target,backend);
             var profile=PlayerSettings.GetApiCompatibilityLevel(named);
             var key=target+":"+backend+":"+profile+":"+string.Join(";",defines)+":"+PlayerSettings.GetScriptingDefineSymbols(named)+":"+
                 string.Join(";",playerModules.OrderBy(n=>n,StringComparer.Ordinal)) + ":" +

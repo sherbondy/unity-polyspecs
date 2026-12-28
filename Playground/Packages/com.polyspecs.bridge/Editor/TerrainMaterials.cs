@@ -33,6 +33,31 @@ namespace PolySpecs.Editor
             }finally{RenderTexture.active=prior;RenderTexture.ReleaseTemporary(color);}
         }
 
+        // A GPU-only source remains non-readable through Texture2D. Keep
+        // a separate, bounded color plane for terrain compositing. The
+        // pixel block writer shares identical data with readable textures.
+        internal void CaptureLayerPixels(JObject doc,IEnumerable<TerrainLayer> layers)
+        {
+            var blocks=doc["pixelBlocks"] as JObject??new JObject();
+            var colors=new JObject();
+            var seen=new HashSet<Texture2D>();
+            foreach(var layer in layers){
+                var source=layer.diffuseTexture;
+                if(!source||!seen.Add(source))continue;
+                var id=TextureId(source);
+                var row=new JObject();
+                var image=ReadLayer(source,Mathf.Clamp(limit,16,1024));
+                try{
+                    row["width"]=image.width;
+                    row["height"]=image.height;
+                    StorePixels(blocks,source,row,image.GetRawTextureData());
+                    colors[id]=row;
+                }finally{Object.DestroyImmediate(image);}
+            }
+            doc["terrainPaint"]["colors"]=colors;
+            if(blocks.Count!=0)doc["pixelBlocks"]=blocks;
+        }
+
         internal string TerrainAlbedo(TerrainData tile,TerrainLayer[] layers,int alpha,int channels,byte[] maps)
         {
             int edge=Mathf.Clamp(limit,16,1024);

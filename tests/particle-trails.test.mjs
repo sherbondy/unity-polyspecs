@@ -83,8 +83,15 @@ test('Saved trails are independent of future simulation and can be supplied toge
     assert.deepEqual(x.bake(),before);
     x.advance(4);x.call('Clear',false);
     assert.equal(x.bake().vertexCount,0);
-    x.call('SetParticlesAndTrails',arr,box.state,count,0);
     assert.equal(x.call('get_particleCount'),0);
+    assert.equal(x.call('get_isStopped'),1);
+    // The paired restore repopulates a cleared, stopped buffer without
+    // restarting it. Compare the actual vertices as well as its state.
+    x.call('SetParticlesAndTrails',arr,box.state,count,0);
+    assert.equal(x.call('get_particleCount'),count);
+    assert.equal(x.call('get_isStopped'),1);
+    assert.equal(x.call('IsAlive',false),1);
+    assert.deepEqual(x.bake(),before);
     x.call('Play',false);x.call('Pause',false);
     x.call('SetParticlesAndTrails',arr,box.state,count,0);
     assert.deepEqual(x.bake(),before);

@@ -130,6 +130,98 @@ namespace PolySpecs.Editor
             return row;
         }
 
+        // Selection works on laid-out characters. Store coverage, not font
+        // outlines or a dependence on the OS font collection of the Mac.
+        JObject TextLayoutFaces()
+        {
+            var layout=new JObject();
+            FontEngine.InitializeFontEngine();
+            var seen=new System.Collections.Generic.Dictionary<Font,JArray>();
+            JArray Ranges(Font font)
+            {
+                if(!font)return null;
+                if(seen.TryGetValue(font,out var cached))return cached;
+                var info=new JObject();
+                try{
+                    CaptureFace(font,info,false,characters:true);
+                }catch(Exception ex) when(ex is MissingMethodException||ex is InvalidDataException||
+                    ex is TargetInvocationException||ex is NotSupportedException){
+                    report.Warn("PS327",font.name,"Text selection cannot resolve missing glyphs. "+ex.GetBaseException().Message);
+                }
+                return seen[font]=info["coverage"] as JArray;
+            }
+            var fallback=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            layout["default"]=Ranges(fallback);
+            try{
+                var extra=FallbackCharacterRanges();
+                if(extra!=null)layout["fallback"]=extra;
+            }catch(Exception ex) when(ex is MissingMethodException||ex is InvalidDataException||
+                ex is TargetInvocationException||ex is NotSupportedException){
+                report.Warn("PS327","Text selection","Unity fallback fonts are unavailable. "+ex.GetBaseException().Message);
+            }
+            var faces=new JObject();
+            for(int index=0;index<typefaces.Count;index++){
+                var font=typefaces[index];
+                if(!font||font==fallback||!(AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(font)) is
+                    TrueTypeFontImporter importer)||!importer.includeFontData)continue;
+                var ranges=Ranges(font);
+                if(ranges!=null)faces[index.ToString(System.Globalization.CultureInfo.InvariantCulture)]=ranges;
+            }
+            if(faces.Count>0)layout["fonts"]=faces;
+            return layout;
+        }
+
+        // Use Unity's own fallback order. IMGUI creates monochrome TextCore
+        // faces for these families. Only record scalar coverage. No system
+        // font files, family names or glyph images are part of the Lens.
+        static JArray FallbackCharacterRanges()
+        {
+            var get=typeof(Font).GetMethod("GetOSFallbacks",FaceMethods,null,Type.EmptyTypes,null);
+            var handle=typeof(FontEngine).Assembly.GetType("UnityEngine.TextCore.LowLevel.FontFaceHandle");
+            if(handle==null||get==null)return null;
+            var names=get.Invoke(null,null) as string[];
+            if(names==null||names.Length==0)return null;
+            var load=FaceMethod("LoadFontFace",typeof(string),typeof(string),typeof(float),handle.MakeByRefType());
+            var release=FaceMethod("UnloadFontFace",handle);
+            var color=FaceMethod("IsColorFontFace",handle);
+            var available=new System.Collections.Generic.HashSet<int>();
+            foreach(var name in names.Distinct()){
+                if(string.IsNullOrEmpty(name))continue;
+                object[] input={name,null,64f,null};
+                if((FontEngineError)load.Invoke(null,input)!=FontEngineError.Success)continue;
+                var arguments=new[]{input[3]};
+                try{
+                    if(!(bool)color.Invoke(null,arguments))
+                        available.UnionWith(FaceCharacters(new[]{handle},arguments));
+                }finally{release.Invoke(null,arguments);}
+            }
+            return available.Count==0?null:CompressedGlyphRanges(available);
+        }
+
+        static System.Collections.Generic.IEnumerable<int> FaceCharacters(Type[] types,object[] arguments)
+        {
+            var map=FaceMethod("GetCharacterMap",types).Invoke(null,arguments) as
+                System.Collections.Generic.Dictionary<uint,System.Collections.Generic.List<int>>;
+            if(map==null)throw new NotSupportedException("Unknown character map format.");
+            return map.Where(pair=>pair.Key!=0).SelectMany(pair=>pair.Value);
+        }
+
+        static JArray CompressedGlyphRanges(System.Collections.Generic.IEnumerable<int> codes)
+        {
+            var ranges=new JArray();
+            int first=-1,last=-1;
+            foreach(var code in codes.Distinct().OrderBy(v=>v)){
+                if(code<0||code>0x10ffff)continue;
+                if(first<0||code!=last+1){
+                    if(first>=0){ranges.Add(first);ranges.Add(last);}
+                    first=code;
+                }
+                last=code;
+            }
+            if(first>=0){ranges.Add(first);ranges.Add(last);}
+            return ranges;
+        }
+
         // The newer TextCore reads features from a specific face. Its
         // handle type is internal to Unity, even for a public Font asset.
         // Pair each successful load with the matching unload overload.
@@ -138,7 +230,7 @@ namespace PolySpecs.Editor
             typeof(FontEngine).GetMethod(name,FaceMethods,null,parameters,null)
                 ??throw new MissingMethodException(typeof(FontEngine).FullName,name);
 
-        internal static void CaptureFace(Font font,JObject face,bool needsRecords,FontCoverage coverage=null,byte[] raw=null)
+        internal static void CaptureFace(Font font,JObject face,bool needsRecords,FontCoverage coverage=null,byte[] raw=null,bool characters=false)
         {
             var handle=typeof(FontEngine).Assembly.GetType("UnityEngine.TextCore.LowLevel.FontFaceHandle");
             var types=handle==null?Type.EmptyTypes:new[]{handle};
@@ -159,6 +251,7 @@ namespace PolySpecs.Editor
                 var info=(UnityEngine.TextCore.FaceInfo)details.Invoke(null,arguments);
                 face["family"]=info.familyName;
                 face["style"]=info.styleName;
+                if(characters)face["coverage"]=CompressedGlyphRanges(FaceCharacters(types,arguments));
                 coverage?.Inspect(types,arguments);
                 if(needsRecords)CaptureFeatures(face,types,arguments);
             }finally{release.Invoke(null,arguments);}

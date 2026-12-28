@@ -1,0 +1,6 @@
+{
+  "name": "Printshop",
+  "references": [
+    "UnityEngine.UI"
+  ]
+}

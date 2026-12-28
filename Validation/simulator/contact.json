@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.contact",
-  "packageSha256": "0c7568a4e9965f3cbd8375c041f43405d799796418db9573a33900ac278e59c3",
-  "scriptSha256": "b02f216a9e688cde66b33c0e5329aedda51a467bd12368d22401b3e21da0fd82",
-  "packageBytes": 3752675,
+  "packageSha256": "ba47cca6af3a8eb703b2835a57fd4afdd9ebd03ed236b94059f494c60fbfa017",
+  "scriptSha256": "f6f16dd67b01a50d50cc0d840e5966a70e223a63aa07f1477139a74223e4df1c",
+  "packageBytes": 3774780,
   "signatureVerified": true,
   "meshCount": 24,
   "triangles": 1220,
@@ -48,14 +48,14 @@
     "Contact | 31 checks, 39 measurements PASS"
   ],
   "usage": {
-    "id": "b375d03bf8dc740b8b698cbe4fa8889248edbb4a98ca4ee0456765a1ced67cee",
+    "id": "e2621b1bba209447752107d3e0cb0e9ee0e79f28553793135a1353f065330ea3",
     "slots": 1166,
     "methods": 1024,
-    "bits": "//////9/zv/////B//////////v////fP////x8AAP/f///7z//////+//n///8+f/zBzv/z////PxAA/P//d3j8/Om+d/8AAADg/99zBwAA/8PB/Q8AQP9/AAAAAuZ9AADAPwDgfxMAANNjgyAyAAAEgH4GAAAAAAAAAIAAAAYEAAAAAACA/X8DAAgAAAAAAMD/r//+//////+//w/////+7v//8////+eLH/////8HAAAA/H23/6+/3R6O/x+8BwDgL/zkOwzivtD/DwAAgE8AAAAA/yd77Pp/CgAAAAMA+H4AwDsCAAAAAAA/4ODgnAMAAIAAAKAABgAAAABAQAAAAAAAAAAAAAAAAADA/+zlIQ==",
+    "bits": "//////9/zv/////B//////////v////fP////x8AAP/f///7z//////+//n///8+f/zBzv/z////PxAA/P//d3j8/Om+d/8AAADg/99zBwAA/8PB/Q8AQP9/AAAAAuZ9AADAPwDgfxMAANNjgyAyAAAEgH4GAAAAAAAAAIAAAAYEAAAAAACA/X8DAAgAAAAAAMD/r//+/////////w/////+7v//8////+eLH/////8HAAAA/H23/6+/3R6O/x+8BwDgL/zkOwzivtD/DwAAgE8AAAAA/yd77Pp/CgAAAAMA+H4AwDsCAAAAAAA/4ODgnAMAAIAAAKAABgAAAABAQAAAAAAAAAAAAAAAAADA/+zlIQ==",
     "siteDeclarations": 1166,
     "reached": 626,
     "emittedMethods": 1024,
-    "entered": 462,
+    "entered": 463,
     "enteredPublicDeclarations": 190
   },
   "origin": "982a34986e54dc294479d5251d7fd77330ff3835c131ce312cd5061c12346be7",
@@ -67,32 +67,32 @@
     {
       "scene": "Menu",
       "intervals": 60,
-      "ms": 2034.683,
-      "p95": 38.083
+      "ms": 2033.724,
+      "p95": 36.886
     },
     {
       "scene": "Drawing",
       "intervals": 72,
-      "ms": 2401.259,
-      "p95": 41.883
+      "ms": 2394.605,
+      "p95": 39.09
     },
     {
       "scene": "Rolling",
       "intervals": 120,
-      "ms": 3996.137,
-      "p95": 36.105
+      "ms": 3998.522,
+      "p95": 35.475
     },
     {
       "scene": "Swiping",
-      "intervals": 105,
-      "ms": 3487.794,
-      "p95": 36.895
+      "intervals": 137,
+      "ms": 4557.384,
+      "p95": 36.01
     },
     {
       "scene": "Tapping",
       "intervals": 117,
-      "ms": 3899.769,
-      "p95": 36.887
+      "ms": 3892.768,
+      "p95": 35.156
     }
   ],
   "comparison": {

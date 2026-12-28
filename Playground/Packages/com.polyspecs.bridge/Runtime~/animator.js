@@ -107,6 +107,7 @@ function polyAnimation(M,S){
             if(pos[b]!==value){
                 pos[b]=value;
                 S.layout.rect(n,'set_'+a,[pos]);
+                S.layout.reapply(n);
             }
         };
         if(kind==='canvas')return value=>{
@@ -751,8 +752,9 @@ function polyAnimation(M,S){
             const previous=()=>p.parameter!=null?c.parameters[p.parameter]:out?(out[p.id]??p.rest):rest(p.n,p.key);
             const prior=()=>lower&&l.index?(lower[p.id]??p.rest):previous();
             const unkeyed=()=>l.layer.additive?relative(p,p.rest,p.rest):previous();
-            let value=a.pose[p.id];
-            if(b){
+            const mixed=l.retargeted?.[p.id];
+            let value=mixed??a.pose[p.id];
+            if(b&&mixed===undefined){
                 let next=b.pose[p.id];
                 if(value===undefined)value=unkeyed();
                 if(next===undefined)next=p.parameter!=null||l.layer.additive?unkeyed():value;

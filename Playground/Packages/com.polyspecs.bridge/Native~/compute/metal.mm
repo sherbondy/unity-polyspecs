@@ -13,7 +13,8 @@ MTLPixelFormat format(uint32_t f){
         MTLPixelFormatR32Float,MTLPixelFormatRG32Float,MTLPixelFormatRG16Float,
         MTLPixelFormatR16Float,MTLPixelFormatR8Unorm,MTLPixelFormatRG8Unorm,
         MTLPixelFormatR32Sint,MTLPixelFormatRGBA32Sint,MTLPixelFormatR32Uint,
-        MTLPixelFormatRGBA32Uint,MTLPixelFormatRGBA8Unorm_sRGB};
+        MTLPixelFormatRGBA32Uint,MTLPixelFormatRGBA8Unorm_sRGB,
+        MTLPixelFormatR16Unorm,MTLPixelFormatRG16Unorm,MTLPixelFormatRGBA16Unorm};
     check(f&&f<std::size(formats),"Unsupported Metal texture format");
     return formats[f];
 }

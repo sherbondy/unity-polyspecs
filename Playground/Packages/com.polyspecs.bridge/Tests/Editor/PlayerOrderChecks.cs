@@ -385,7 +385,7 @@ namespace PolySpecs.Checks.Editor
                 Assert.AreEqual(53,ranks[capsule]);
                 Assert.AreEqual(71,ranks[box]);
                 var one=new JObject();var two=new JObject();var joint=new JObject();
-                var c=new JObject{{"proxyOrder",2}};var d=new JObject{{"proxyOrder",1}};
+                var c=new JObject{{"proxyOrder",2},{"attachment",1}};var d=new JObject{{"proxyOrder",1},{"attachment",0}};
                 var e=new JObject();
                 bool Apply()=>SceneCompiler.RegistrationSequence2D(
                     new (Component,JObject)[]{(second,two),(first,one),(link,joint)},
@@ -398,6 +398,8 @@ namespace PolySpecs.Checks.Editor
                 Assert.AreEqual(3,(int)two["solverOrder"]);
                 Assert.AreEqual(1,(int)c["proxyOrder"]);
                 Assert.AreEqual(2,(int)d["proxyOrder"]);
+                Assert.AreEqual(0,(int)c["attachment"]);
+                Assert.AreEqual(1,(int)d["attachment"]);
                 Assert.IsNull(e["proxyOrder"]);
                 Assert.AreEqual(1,(int)e["loadOrder"]);
                 Assert.AreEqual(2,(int)c["loadOrder"]);

@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.shutters",
-  "packageSha256": "3a933ba7ba06b22d05e80e25b7170dc3c75060d64a081534b710a0050def9aa6",
-  "scriptSha256": "479ebecfaddc9feef3793098fcb1d62ebcb2e2a1427333689731c2ca52050e1c",
-  "packageBytes": 1120129,
+  "packageSha256": "47a8081b8aa6b272009db4d3507e13f35d5114aa0acdff0e5daa5648986e93eb",
+  "scriptSha256": "c303885a1893c9ca7a25cb7ddb8884ed08922c44a1067dc02ad6c0f239350f41",
+  "packageBytes": 1138448,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -29,7 +29,7 @@
     "Shutters | 51 checks, 109 measurements PASS"
   ],
   "usage": {
-    "id": "ef40fc8bdd78a15cda06331abcea1fe597b73aa4070aaf9f4db16a1cee8ec3c9",
+    "id": "e42339e584342e05081817de17dc09a9ebc0107ab8154a9de36f673f22ca96f1",
     "slots": 46,
     "methods": 18,
     "bits": "/8//6//P+/8=",

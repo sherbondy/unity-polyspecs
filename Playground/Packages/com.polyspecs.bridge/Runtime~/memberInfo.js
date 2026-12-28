@@ -115,7 +115,7 @@ function polyMemberInfo(S){
         if(!field.slot)unavailable(field.name);
         if(field.flags&8){
             S.initialize(row(field.owner)?.type||field.owner);
-            return S.statics;
+            return field.threadStatic?S.scheduling.thread.fields:S.statics;
         }
         if(instance==null)fail('Reflection.TargetException','A nonstatic field requires a target');
         if(!S.boxes.matches(instance,field.owner)&&!S.matches(instance,field.owner))

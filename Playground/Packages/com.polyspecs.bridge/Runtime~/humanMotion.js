@@ -50,7 +50,7 @@ function polyHumanMotion(M,S){
     function prepare(c){
         const h=c.motion;
         if(c.human)h.nodes=h.rig.paths.map(path=>c.$node.poseRig?.paths[path]||S.find(path,c.$node));
-        h.previous=h.pending=null;
+        h.previous=h.pending=h.mixer=null;
         c.deltaPosition=v();c.deltaRotation=q();c.velocity=v();c.angularVelocity=v();
     }
     function mask(h,root,parts,exclude){
@@ -178,6 +178,7 @@ function polyHumanMotion(M,S){
             const end=i?concat(cycles(concat(at(1),inverse(at(0))),i),b):b;
             delta.placement=concat(inverse(at(0)),end);
         }
+        if(tracks.mix)delta.recipe={tracks,time:t};
         delta.gravity=tracks.gravity??0;
         if(tracks.feet)delta.feet=feet.read(tracks.feet,t,sampled.q);
         if(tracks.goals)delta.goals=tracks.goals.map(g=>({axes:g.axes&&M.vec(g.axes),
@@ -213,6 +214,7 @@ function polyHumanMotion(M,S){
             pivotWeight:a&&b?mix(a.pivotWeight||0,b.pivotWeight||0,t):(a||b).pivotWeight,
             bodyP:a?.bodyP&&b?.bodyP?mixV(a.bodyP,b.bodyP):a?.bodyP||b?.bodyP,
             bodyQ:a?.bodyQ&&b?.bodyQ?slerp(a.bodyQ,b.bodyQ,t):a?.bodyQ||b?.bodyQ};
+        if(a?.recipe&&b?.recipe)result.recipe={left:a.recipe,right:b.recipe,weight:t};
         if(a?.soles||b?.soles){
             result.soles=mixSoles(a?.soles,b?.soles,t,mixV);
             setPivot(result,absolute);
@@ -220,10 +222,15 @@ function polyHumanMotion(M,S){
         return result;
     }
     function layer(c,l,a,b,fraction){
+        l.retargeted=null;
         if(l.excluded[c.$node.id]||!l.weight)return;
         const next=b?blend(a.delta,b.delta,fraction):a.delta;
         if(!next)return;
         const h=c.motion;
+        if(next.recipe?.left&&c.human&&!l.layer.additive&&a.data?.influence===1&&(!b||b.data?.influence===1)){
+            if(!h.mixer)h.mixer=S.muscles.mixer(c,unpack,key);
+            l.retargeted=h.mixer(next);
+        }
         if(l.layer.additive&&h.pending){
             const value=concat(h.pending,blend(null,next,l.weight));
             h.pending={...h.pending,...value};

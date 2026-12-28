@@ -1,0 +1,6 @@
+{
+  "name": "Flare",
+  "references": [
+    "UnityEngine.UI"
+  ]
+}

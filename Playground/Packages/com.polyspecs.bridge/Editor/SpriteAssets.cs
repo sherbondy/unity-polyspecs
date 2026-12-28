@@ -16,6 +16,7 @@ namespace PolySpecs.Editor
 
         void SpriteOperation(string type,string name)
         {
+            if(type=="U2D.SpriteAtlas")UsesSpriteApi=true;
             if(type=="U2D.SpriteDataAccessExtensions"||type=="U2D.SpriteRendererDataAccessExtensions"||
                type=="BoneWeight"||type=="U2D.SpriteBone"){
                 UsesSpriteStreams=UsesSpriteApi=UsesBuffers=UsesValues=true;

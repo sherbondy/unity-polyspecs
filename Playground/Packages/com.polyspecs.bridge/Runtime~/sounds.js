@@ -173,7 +173,17 @@ function polySounds(M,S,mixers){
         if(!play(c,clip))S.dispose(n);
     }
     let allocated=false;
+    // A script can schedule another burst after the audio clock has
+    // advanced, even between two draws in a single Update. Rank the
+    // complete set before binding the first speaker for each display.
     function allocate(){
+        if(!space||voiceCount<=channels&&!allocated)return;
+        if(voiceCount<=channels){
+            for(const c of active)for(const v of c.sound.voices)if(v.virtual){
+                v.virtual=false;v.revision++;
+            }
+            allocated=false;return;
+        }
         // Virtual voices retain their sample cursor. Only audible channels
         // reserve a decoder and Lens speaker. Prefer the most audible voice
         // within the same priority band, preserving stable order on ties.
@@ -191,9 +201,9 @@ function polySounds(M,S,mixers){
             if(!virtual&&v.virtual)v.revision++;
             v.virtual=virtual;
         }
-        allocated=voiceCount>channels;
+        allocated=true;
     }
-    function tick(dt){
+    function tick(dt,defer=false){
         if(space)space.step(dt);
         S.generators?.tick();
         if(!listener.pause)now+=dt;
@@ -228,7 +238,7 @@ function polySounds(M,S,mixers){
             }
             if(z.temporary&&!z.voices.length)S.dispose(c.$node);
         }
-        if(space&&(voiceCount>channels||allocated))allocate();
+        if(!defer)allocate();
     }
     function level(z,output=z.output){
         if(z.mute)return 0;
@@ -318,7 +328,7 @@ function polySounds(M,S,mixers){
                 if(z.main)end(x,z.main);
                 z.clip=a;z.sample=0;return;
             case 'set_pitch':z.pitch=a;return;
-            case 'get_isVirtual':return +(z.voices.length>0&&z.voices.every(v=>v.virtual));
+            case 'get_isVirtual':allocate();return +(z.voices.length>0&&z.voices.every(v=>v.virtual));
             case 'SetCustomCurve':return space.assign(z,a,b);
             case 'GetCustomCurve':return space.custom(z,a);
             case 'set_dopplerLevel':z.dopplerLevel=clamp(a,0,5);return;
@@ -362,7 +372,7 @@ function polySounds(M,S,mixers){
         }
     }
     function close(){for(const c of active)stop(c);S.generators?.close()}
-    return {play,end,close,memory,analysis,space,filters,unload,trim,movie,movieClock,releaseMovie,playing:()=>Array.from(active).some(c=>c.sound.playing&&!pause(c.sound)),clips,groups,attach,snapshot,enable,detach,stop,pause,level,call,tick,releaseClip};
+    return {play,end,close,memory,analysis,space,filters,allocate,unload,trim,movie,movieClock,releaseMovie,playing:()=>Array.from(active).some(c=>c.sound.playing&&!pause(c.sound)),clips,groups,attach,snapshot,enable,detach,stop,pause,level,call,tick,releaseClip};
 }
 
 // Output reuse never changes the host-independent voice clock or source

@@ -35,7 +35,7 @@ function polyCompute(M,S){
         return k;
     }
     function variant(x,k){
-        const name=x.keywords.filter(key=>x.keys.has(key)||!x.local.has(key)&&S.visual.keyword(key)).join(' ');
+        const name=(k.keywords||x.keywords).filter(key=>x.keys.has(key)||!x.local.has(key)&&S.visual.keyword(key)).join(' ');
         const v=k.variants[name];
         if(!v)invalid('Invalid keyword combination for '+k.name+': '+name);
         return metal?v.metal:v.vulkan;
@@ -117,7 +117,7 @@ function polyCompute(M,S){
                 const rec=bound.get(s.name);
                 const t=rec?.global?S.visual.shaderValue('GetGlobalTexture',rec.global):
                     rec?.texture??S.visual.shaderValue('GetGlobalTexture',s.name);
-                const item=images.bind(s,t,rec?.mip);
+                const item=images.bind(s,t,rec?.mip,rec?.custom);
                 kind=s.kind==='w'?4:3;bytes=item.data;fields=item.fields;
                 if(item.commit)updates.push(item.commit);
             }
@@ -213,5 +213,5 @@ function polyCompute(M,S){
         }
         return shader(name.replace('Compute','').replace(/Param(s?)$/,'$1'),x,args.slice(1));
     }
-    return {command,execute,capture,asset,shader,property,supported,storage,images};
+    return {command,execute,capture,asset,shader,property,supported,storage,images,dispatch,variant};
 }

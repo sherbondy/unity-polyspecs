@@ -399,6 +399,7 @@ namespace PolySpecs.Editor
                 else if(rt.width>1024||rt.height>1024||rt.useMipMap||rt.antiAliasing!=1||rt.bindTextureMS||
                         rt.format!=RenderTextureFormat.ARGB32&&rt.format!=RenderTextureFormat.Default&&rt.format!=RenderTextureFormat.BGRA32)
                     report.Warn("PS178",rt.name,"Lens color targets have one mip level, 8-bit channels and a maximum edge of 1024. Verify size and sampling in Preview.");
+                if(textureCache.TryGetValue(rt,out key))return key;
                 key="rt"+textureCache.Count;
                 textureCache.Add(rt,key);
                 textureInfo[key]=new JObject{{"name",rt.name},{"target",true},{"width",rt.width},{"height",rt.height},
@@ -407,6 +408,7 @@ namespace PolySpecs.Editor
                     {"depthStencilFormat",(int)rt.depthStencilFormat},{"dimension",(int)rt.dimension},{"volumeDepth",rt.volumeDepth},
                     {"useMipMap",rt.useMipMap},{"autoGenerateMips",rt.autoGenerateMips},{"antiAliasing",rt.antiAliasing},
                     {"useDynamicScale",rt.useDynamicScale},{"bindTextureMS",rt.bindTextureMS},{"enableRandomWrite",rt.enableRandomWrite}};
+                if(rt is CustomRenderTexture custom)collectCustom?.Invoke(custom,key);
                 return key;
             }
             // A linear N² x N texture stores exact coordinates in a color

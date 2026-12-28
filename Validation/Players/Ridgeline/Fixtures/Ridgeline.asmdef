@@ -1,0 +1,7 @@
+{
+  "name": "Ridgeline",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

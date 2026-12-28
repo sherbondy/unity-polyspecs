@@ -23,7 +23,7 @@ struct Slot {
     bool writable()const{return kind==Write||kind==Image;}
     // Storage bytes for one pixel, shared by the Metal and Vulkan paths.
     size_t pixelBytes() const{
-        constexpr uint8_t bytes[]={0,4,16,8,4,8,4,2,1,2,4,16,4,16,4};
+        constexpr uint8_t bytes[]={0,4,16,8,4,8,4,2,1,2,4,16,4,16,4,2,4,8};
         check(format&&format<std::size(bytes),"Unsupported image storage");
         return bytes[format];
     }

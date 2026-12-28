@@ -8,6 +8,20 @@ namespace PolySpecs.Editor
 {
     internal sealed partial class ScriptCompiler
     {
+        // Use Unity's own managed coordinate and anchor algorithms. In
+        // particular the 6.7 corner overloads write to the caller's span,
+        // which may be a slice or stack storage, not a detached JS array.
+        static bool RectBody(System.Reflection.MethodBase method)
+        {
+            if(method.DeclaringType!=typeof(RectTransform))return false;
+            return method.Name is "GetRectInParentSpace" or "GetParentSize" or
+                "GetLocalLeft" or "GetLocalRight" or "GetLocalTop" or "GetLocalBottom" or
+                "SetLocalLeft" or "SetLocalRight" or "SetLocalTop" or "SetLocalBottom" or
+                "SetAnchors" or "SetPivotAndAnchors" or "GetWorldRect" or "Contains" ||
+                method.Name is "GetLocalCorners" or "GetWorldCorners" &&
+                method.GetParameters().Length==1&&method.GetParameters()[0].ParameterType==typeof(Span<Vector3>);
+        }
+
         internal bool UsesLayoutCallbacks {get;private set;}
         // Ask the same component query machinery used by GameObject for
         // ordering and assignability. Marker interfaces have no method slot.
@@ -48,6 +62,9 @@ namespace PolySpecs.Editor
             if(!Standalone)return;
             ui["anchorMin"]=V(rect.anchorMin);
             ui["anchorMax"]=V(rect.anchorMax);
+#if UNITY_6000_7_OR_NEWER
+            if(rect.sendChildDimensionsChange)ui["sendChildDimensionsChange"]=true;
+#endif
             var layout=new JObject();
             if(rect.TryGetComponent<LayoutElement>(out var e))
             {

@@ -23,7 +23,7 @@ namespace PolySpecs.Editor
             if(type=="SystemInfo"&&name=="GetTiledRenderTargetStorageSize")formatQueries.Add("GetBlockSize");
             bool device=(type=="SystemInfo"||type==UniversalPrefix+"RenderingUtils")&&(name=="GetTiledRenderTargetStorageSize"||name=="GetGraphicsFormat"||name=="IsFormatSupported"||
                 name=="GetCompatibleFormat"||name=="SupportsTextureFormat"||name.Contains("RenderTextureFormat"));
-            bool surface=type=="RenderTextureDescriptor"||type=="RenderTexture"&&(name==".ctor"||
+            bool surface=type=="CustomRenderTexture"&&name==".ctor"||type=="RenderTextureDescriptor"||type=="RenderTexture"&&(name==".ctor"||
                 name=="SupportsStencil"||name=="GetTemporary"||name.StartsWith("set_",StringComparison.Ordinal)&&name!="set_active")||
                 type=="Rendering.CommandBuffer"&&name=="GetTemporaryRT";
             bool attachment=type=="Rendering.CommandBuffer"&&(name=="SetRenderTarget"||name=="Blit")||

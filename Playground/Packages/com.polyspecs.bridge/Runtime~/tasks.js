@@ -23,7 +23,7 @@ function polyTasks(S){
         if(!owns(t))fail('Expected a task',arg);
         return t;
     }
-    let sequence=0,current=null,schedulerId=1;
+    let sequence=0,schedulerId=1;
     function task(generic=false,state=null,options=0){
         return {$task:true,$type:typed(taskType,generic),id:++sequence,status:WAITING,options,
             state,waiting:[],errors:null,token:null,output:null,disposed:false};
@@ -106,6 +106,7 @@ function polyTasks(S){
     }
     function result(t,awaiting){
         check(t);
+        if(t.status<DONE)loop.progress(()=>t.status>=DONE);
         if(t.status<DONE)fail('A pending task cannot block the Lens thread. Await it.');
         if(t.status===DONE)return copy(t.output);
         const list=t.status===CANCELED?[cancelError(t.token,t)]:t.errors;
@@ -155,6 +156,11 @@ function polyTasks(S){
         if(token?.owner?.canceled){
             if(op==='Wait')throw cancelError(token);
             return resolved(timed,token,CANCELED);
+        }
+        if(op==='Wait'&&!x.count&&ms){
+            loop.progress(()=>x.count||x.disposed||token?.owner?.canceled);
+            if(token?.owner?.canceled)throw cancelError(token);
+            if(x.disposed)fail('Semaphore disposed','ObjectDisposedException');
         }
         if(x.count||!ms){
             const taken=+(x.count>0);
@@ -310,9 +316,15 @@ function polyTasks(S){
     function boolWait(tasks,first,timeout,token){
         if(token?.owner?.canceled)throw cancelError(token);
         const zero=checkDelay(timeout??-1)===0;
-        const index=tasks.findIndex(t=>check(t).status>=DONE);
+        for(const t of tasks)check(t);
+        const finished=t=>t.status>=DONE;
+        if(!zero&&tasks.length){
+            loop.progress(()=>token?.owner?.canceled||(first?tasks.some(finished):tasks.every(finished)));
+            if(token?.owner?.canceled)throw cancelError(token);
+        }
+        const index=tasks.findIndex(finished);
         if(first&&(index>=0||!tasks.length||zero))return index;
-        if(!first&&tasks.every(t=>check(t).status>=DONE)){
+        if(!first&&tasks.every(finished)){
             const causes=[];
             for(const t of tasks){
                 if(t.status===FAULTED)causes.push(...t.errors);
@@ -328,14 +340,13 @@ function polyTasks(S){
         if(t.status!==CREATED||!t.invoke)fail('Task cannot start twice');
         if(t.disposed)fail('Task was disposed','ObjectDisposedException');
         t.status=QUEUED;
-        const f=()=>{
-            if(t.status!==QUEUED)return;
-            const before=current;
-            current=t;
+        const execute=()=>{
+            const thread=loop.thread,before=thread.task;
+            thread.task=t;
             t.status=RUNNING;
             if(t.registration){loop.unreg(t.registration);t.registration=null}
             try{
-                const v=loop.runIn(t.flow??null,t.invoke,t.scheduler?.context??null);
+                const v=t.invoke();
                 if(t.flatten)adopt(t,v);
                 else finish(t,DONE,v);
             }catch(e){
@@ -343,9 +354,16 @@ function polyTasks(S){
                 if(canceled(e)&&(t.apm||t.flatten||t.cancel?.owner?.canceled&&e.token?.owner===t.cancel.owner))
                     finish(t,CANCELED,e.token);
                 else finish(t,FAULTED,[e]);
-            }finally{current=before}
+            }finally{thread.task=before}
         };
-        if(inline)f();else post(f);
+        const f=()=>{
+            if(t.status!==QUEUED)return;
+            const ctx=t.scheduler?.context;
+            if(!inline&&!ctx)loop.runWorker(t.flow,execute);
+            else loop.runIn(t.flow,execute,ctx??null);
+        };
+        if(inline)f();
+        else post(t.scheduler?.context?f:loop.submit(f));
     }
     function schedulerFor(args,params,owner){
         const i=params.indexOf(T+'TaskScheduler');
@@ -353,6 +371,7 @@ function polyTasks(S){
         return need(args[i],'task scheduler');
     }
     function activeScheduler(){
+        const current=loop.thread.task;
         return current&&!(current.options&16)&&current.scheduler||scheduler;
     }
     function validOptions(option,continuation,group=false){
@@ -365,6 +384,7 @@ function polyTasks(S){
     // Children attached by an executing delegate participate in its final
     // transition. A task started by Run explicitly denies child attachment.
     function attach(t){
+        const current=loop.thread.task;
         if(!(t.options&4)||!current||current.options&8||current.status!==RUNNING)return;
         const parent=current;
         parent.children=(parent.children||0)+1;
@@ -685,9 +705,17 @@ function polyTasks(S){
             if(name==='GetResult')return yieldNow?undefined:x.inline?copy(x.result):result(x.source,true);
             if(name==='OnCompleted'||name==='UnsafeOnCompleted'){
                 need(a,'continuation');
-                const resume=()=>S.broadcast(a,[]);
-                if(yieldNow||x.inline||x.source?.status>=DONE)post(resume);
-                else listen(x.source,resume);
+                // A completed await skips registration. For asynchronous
+                // completion capture the scheduling target at subscription,
+                // even when the producer resolves in a different context.
+                const main=x.capture!==false&&loop.isMain&&!!loop.context();
+                const flow=name==='OnCompleted'?loop.capture():null;
+                const resume=()=>flow?loop.runIn(flow,()=>S.broadcast(a,[])):S.broadcast(a,[]);
+                if(yieldNow||x.inline||x.source?.status>=DONE)loop.postTo(main,resume);
+                else listen(x.source,()=>{
+                    if(main!==loop.isMain)loop.postTo(main,resume);
+                    else resume();
+                });
                 return;
             }
         }
@@ -795,7 +823,7 @@ function polyTasks(S){
             case 'ContinueWith':return schedule(type,name,x,args,params,flags,t);
             case 'Unwrap':return unwrap(a,generic);
             case 'get_CompletedTask':return completed;
-            case 'get_CurrentId':return current?current.id:null;
+            case 'get_CurrentId':return loop.thread.task?.id??null;
             case 'FromResult':return resolved(true,a);
             case 'FromException':return resolved(generic,errors(a),FAULTED);
             case 'FromCanceled':

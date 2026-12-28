@@ -331,9 +331,14 @@
   },
   "0.67.0": {
     "title": "Unity Mathematics, spatial values and HttpClient",
-    "source": "0ffd3c5d17f9b0b135f3f388ebc390cb511caed1"
+    "source": "0ffd3c5d17f9b0b135f3f388ebc390cb511caed1",
+    "archive": "ffaa91c8805e74f071933d55190d028aeac754f9"
   },
   "0.68.0": {
-    "title": "Animation jobs, articulation physics and managed libraries"
+    "title": "Animation jobs, articulation physics and managed libraries",
+    "source": "ffaa91c8805e74f071933d55190d028aeac754f9"
+  },
+  "0.69.0": {
+    "title": "Character motion, local assets and camera rendering"
   }
 }

@@ -174,6 +174,17 @@ function polyEnvironment(M,S){
         const [a]=args;
         const key=name.slice(4),write=name.startsWith('set_');
         if(type==='Rendering.GraphicsSettings'){
+            if(key==='transparencySortAxis'||key==='transparencySortMode'){
+                const sort=S.cameras.sorting;
+                if(key==='transparencySortMode'){
+                    if(!write)return sort.mode??0;
+                    sort.mode=a;
+                }else{
+                    if(!write)return M.vec(sort.axis||[0,0,1]);
+                    sort.axis=M.ar(a);
+                }
+                return;
+            }
             if(name==='get_currentRenderPipeline')return active();
             if(key==='useScriptableRenderPipelineBatching'){
                 if(!write)return +batch;

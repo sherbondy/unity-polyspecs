@@ -185,7 +185,7 @@ namespace PolySpecs.Editor
         }
 
         static bool EngineBody(MethodBase method)=>
-            EngineValueBody(method)||WideMath(method)||MathBody(method)||LocalizedBody(method)||
+            EngineValueBody(method)||RectBody(method)||LayoutAccessor(method)||WideMath(method)||MathBody(method)||LocalizedBody(method)||
             NativeReferenceValue(method)||
             // Let the installed package decide whether an implicit conversion
             // takes a defensive struct copy before constructing a span.
@@ -275,7 +275,7 @@ namespace PolySpecs.Editor
 
         bool ManagedRecord(Type type)
         {
-            if(Core2DRecord(type))return true;
+            if(type==typeof(DrivenRectTransformTracker)||Core2DRecord(type)||DiagnosticRecord(type)||TextEditingRecord(type))return true;
             if(type.FullName is "UnityEngine.UIElements.AnimationIterationCount" or "UnityEngine.UIElements.StyleUIAnimationClip")return true;
             if(MathRecord(type)||AudioRecord(type)||IntegerTimeRecord(type)||CollectionImplementation(type)||EngineGuid(type)||ManagedStrings(type))return true;
             if(type.FullName=="UnityEngine.DelegateAutoCleanup"&&ModuleName(type.Assembly)=="Unity.Scripting")return true;
@@ -306,6 +306,10 @@ namespace PolySpecs.Editor
                     owner==typeof(UnityEngine.InputSystem.InputSystem)&&
                     type.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute),false))return true;
             }
+            if(type.Assembly==typeof(Time).Assembly&&
+                (type.FullName=="UnityEngine.Pool.UnsafeGenericPool`1"||
+                 type.IsConstructedGenericType&&type.GetGenericTypeDefinition().FullName=="UnityEngine.Pool.UnsafeGenericPool`1"||
+                 type.DeclaringType?.FullName=="UnityEngine.Pool.UnsafeGenericPool`1"))return true;
             // UnityEvent serialization normalizes qualified type names in
             // both callback directions. Use the project's own string logic.
             if(type.Assembly==typeof(UnityEngine.Events.UnityEvent).Assembly&&

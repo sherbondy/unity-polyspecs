@@ -143,7 +143,7 @@ function polyParticleApi(M,S){
             return n;
         }
         if(offset>f.items.length)throw S.exception('Particle offset exceeds the active count','System.ArgumentException');
-        if(!f.running&&!f.paused&&!f.items.length)return;
+        // An idle system can receive its first particle buffer without Play.
         const paired=name==='SetParticlesAndTrails';
         const t=f.cfg.trails,list=f.items.slice(0,offset);
         const slots=list.map((_,i)=>i);

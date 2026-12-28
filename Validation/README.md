@@ -179,11 +179,34 @@ python3 -B tools/stage-player.py Cutscene --source "$TIMELINE" --sdk Builds/Unit
 | Scribe | Included | `client.txt` | Ledger, Archive, Quill or Census |
 | Cadence | Included | None | Run CadenceExport and ChorusExport separately |
 | Gauge, Menus, WindTunnel, Hoist | Included | None | Device properties, UI Toolkit, particles and articulations |
+| Ridgeline | [Client Driven](https://github.com/Unity-Technologies/com.unity.multiplayer.samples.bitesize/tree/215156271b77e451c36a90410dee8a641e3e89b9/Basic/ClientDriven) directory | None | Starter Assets Playground, third-person movement and jumping |
+| Starlane | [SpaceShooter](https://github.com/Unity-Technologies/Addressables-Sample/tree/3112f7dc30f30d4c118a03de9c3d7ccc56e89bb2/Basic/SpaceShooter) directory | None | Local Addressables, projectiles and scoring |
+| Canopy | [Sprite Land](https://github.com/Unity-Technologies/Addressables-Sample/tree/3112f7dc30f30d4c118a03de9c3d7ccc56e89bb2/Basic/Sprite%20Land) directory | None | Sprite sheet and atlas loading |
+| Crosswire | [Robodash](https://github.com/Unity-Technologies/2d-gamedemo-robodash/tree/517931743ef3da8440af44ff3f2efb415e9599bd) | None | Movement, dash and animation in the main level |
+| Switchback | [Physics Examples 2D](https://github.com/Unity-Technologies/PhysicsExamples2D/tree/d6fec18b943393031e54c0473e4fcfcb1d66373a) | None | Rigidbody2D scripts |
+| Waterline | [Boat Attack](https://github.com/Unity-Technologies/BoatAttack/tree/ce42648c851706a836582c66c1e2a67583223234) | None | Reflection camera and sky scripts |
+| Ravine | [Procedural Landmass Generation](https://github.com/SebLague/Procedural-Landmass-Generation/tree/e350384ce8b59286b522c9546dcd4a34475e4aec) | None | E21 workers, heights and meshes |
+| Tincture | [VR Alchemy Lab](https://github.com/Unity-Technologies/VRAlchemyLab/tree/bf249633650c9c7015561d8237b455fc330f502d) | None | Custom Render Texture shaders |
+| Dockyard, Typeset, Scoreboard | Included | None | RectTransform layout, text editing and collections |
+| Keel, Windbreak | Included | None | Rigidbody2D changes and terrain edits |
+| Overlook, Printshop | Included | None | Camera settings and screen capture |
+| Flare, Alloy | Included | None | Assertions, logging, object pools, conversions and queries |
 
 1. Keep one project open at a time. Use the Unity CLI in batch Edit Mode on macOS with a clean saved scene or an untouched empty scene and the macOS build target. Let Unity import materials and upgrade its Editor APIs. The Sentry project sets input execution order to −200. Strands removes Editor selection from the FullBodyIK controller in both builds. No upstream job implementation changes.
 2. If the table lists a selector, write exactly one choice to that file. Run `AgentScripts/<lab>Export.cs` through Unity Pipeline. For a second test in the same project, change the selector and run the exporter again. Check that the exporter accepted and signed the build. Read the output directory in `Builds/latest-<label>.txt`. The [catalog](players67.json) maps test labels to projects.
 3. Run the macOS player before the Lens. Supply `-batchmode -noaudio` and an absolute `-logFile` path to `capture.log` in the output directory. Use `-nographics` for Cutscene, Sentry, Scribe, WindTunnel and Hoist. Use windowed graphics at 880 × 540 for Strands and Routes, 800 × 450 for Gauge, Menus and both Cadence players. Keep all output files together.
 4. Open the generated project in the SPECS Simulator with one active preview. For Strands, Cutscene, Sentry and Routes select 60 fps. Record the entire window, including startup. Compare the completion marker, the independent player recording, the signed package and its call trace. Check numerical differences even when the marker appears.
+
+For the tests in [the recording profiles](Players/probes.json) and Alloy, close the batch Editor after step 2. Use [the player recorder](../tools/record-player.mjs) for step 3. It reads the selected build directory and launches the macOS player with audio disabled and the correct graphics settings. It refuses to replace an existing recording. Run the Simulator separately and compare its output against that player.
+
+```sh
+node tools/record-player.mjs --run Ridgeline
+node tools/record-player.mjs --verify Ridgeline
+```
+
+Supply each linked project before opening it in Unity. For Ridgeline, Starlane and Canopy, pass the linked subdirectory to `--source`. The other links identify repository roots. Canopy drops one unused Editor namespace so the original script compiles in a player. Crosswire and Starlane use deterministic key input in the reference player. The Lens receives keys through Unity input bindings. Starlane preloads the prefabs to isolate event order from disk timing.
+
+The [comparison tables](../Manual/Performance.md#compare-two-players) include full frame intervals for the three timed runs. For the remaining tests the measurements describe correctness. For example, the camera and cloud components in Waterline only cover part of Boat Attack.
 
 For example, run the following after exporting Gauge and closing the batch Editor.
 

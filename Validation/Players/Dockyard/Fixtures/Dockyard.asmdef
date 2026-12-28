@@ -1,0 +1,6 @@
+{
+  "name": "Dockyard",
+  "references": [
+    "UnityEngine.UI"
+  ]
+}

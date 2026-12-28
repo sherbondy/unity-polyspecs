@@ -19,13 +19,17 @@ namespace PolySpecs.Editor
             if(t.Namespace!="System.Threading")return;
             bool handles=typeof(System.Threading.WaitHandle).IsAssignableFrom(t)||
                 t==typeof(System.Threading.ManualResetEventSlim)||t==typeof(System.Threading.CountdownEvent);
-            if(!handles&&t!=typeof(System.Threading.ThreadPool)&&t!=typeof(System.Threading.RegisteredWaitHandle)&&
+            bool worker=t==typeof(System.Threading.Thread)&&
+                name is ".ctor" or "Start" or "Join" or "SetData" or "GetData" or "AllocateDataSlot" or
+                    "AllocateNamedDataSlot" or "GetNamedDataSlot" or "FreeNamedDataSlot";
+            bool threadLocal=t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(System.Threading.ThreadLocal<>);
+            if(!worker&&!threadLocal&&!handles&&t!=typeof(System.Threading.ThreadPool)&&t!=typeof(System.Threading.RegisteredWaitHandle)&&
                 t!=typeof(System.Threading.Timer)&&!(t==typeof(System.Threading.CancellationToken)&&name=="get_WaitHandle"))return;
             UsesScheduling=UsesWorkQueue=true;
             if(method.GetParameters().Any(p=>p.ParameterType==typeof(TimeSpan)||p.ParameterType==typeof(long)))UsesInt64=true;
             if(t==typeof(System.Threading.Timer)&&name=="DisposeAsync")TaskEnvironment();
-            if(!warnedTaskWorkers&&(t==typeof(System.Threading.ThreadPool)||t==typeof(System.Threading.Timer))){
-                report.Warn("PS338",t.Name+"."+name,"Queued callbacks run cooperatively between frames. The Lens has no CLR worker threads, parallel execution or native I/O handles.");
+            if(!warnedTaskWorkers&&(worker||t==typeof(System.Threading.ThreadPool)||t==typeof(System.Threading.Timer))){
+                report.Warn("PS338",t.Name+"."+name,"Worker delegates run cooperatively. A join can run queued work inline. Keep the work bounded. OS threads, preemption, stack sizing and scheduling priorities are unavailable.");
                 warnedTaskWorkers=true;
             }
             if(!warnedWait&&(handles&&name.StartsWith("Wait",StringComparison.Ordinal)||name=="SignalAndWait"||

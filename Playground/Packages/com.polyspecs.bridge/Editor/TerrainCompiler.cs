@@ -25,8 +25,11 @@ namespace PolySpecs.Editor
         void EnableTerrain()
         {
             assets.forward=true;
-            data["terrainData"]=heights;
-            data["terrainLayers"]=splatLayers;
+            // Newtonsoft clones a token that already has a parent. Attach
+            // each array once so later layers and streamed weight pages
+            // remain part of the scene for every renderer and collider.
+            data["terrainData"]??=heights;
+            data["terrainLayers"]??=splatLayers;
             if(data["mutableMeshes"]==null)data["mutableMeshes"]=editableMeshes;
             EnableCooking();
         }
@@ -74,6 +77,41 @@ namespace PolySpecs.Editor
         // Alpha queries must read the authored resolution even when the
         // final material is baked into a much smaller texture. Only scripts
         // which read layer weights need these lossless 32x32 pages.
+        static JObject TerrainTargetProfile()
+        {
+            return new JObject{
+                {"heightmapFormat",(int)Terrain.heightmapFormat},
+                {"heightmapRenderTextureFormat",(int)Terrain.heightmapRenderTextureFormat},
+                {"heightmapTextureFormat",(int)Terrain.heightmapTextureFormat},
+                {"holesFormat",(int)Terrain.holesFormat},
+                {"holesRenderTextureFormat",(int)Terrain.holesRenderTextureFormat},
+                {"compressedHolesFormat",(int)Terrain.compressedHolesFormat},
+                {"compressedHolesTextureFormat",(int)Terrain.compressedHolesTextureFormat}
+            };
+        }
+
+        void CaptureTerrainPaint()
+        {
+            // Request the layer textures before sealing the asset catalogue.
+            // A read-only heightmap does not link the painter or its CPU data.
+            data["terrainPaint"]=new JObject{
+                {"limit",Mathf.Clamp(assets.Limit,16,1024)},
+                {"linear",QualitySettings.activeColorSpace==ColorSpace.Linear}
+            };
+            foreach(var pair in layerIds){
+                var layer=pair.Key;
+                var target=(JObject)splatLayers[pair.Value];
+                target["diffuseRemapMin"]=V((Color)layer.diffuseRemapMin);
+                target["diffuseRemapMax"]=V((Color)layer.diffuseRemapMax);
+                target["maskMapRemapMin"]=V((Color)layer.maskMapRemapMin);
+                target["maskMapRemapMax"]=V((Color)layer.maskMapRemapMax);
+                target["smoothnessSource"]=(int)layer.smoothnessSource;
+                if(layer.diffuseTexture)target["diffuseTexture"]=assets.TextureId(layer.diffuseTexture);
+                if(layer.normalMapTexture)target["normalMapTexture"]=assets.TextureId(layer.normalMapTexture);
+                if(layer.maskMapTexture)target["maskMapTexture"]=assets.TextureId(layer.maskMapTexture);
+            }
+        }
+
         void CaptureAlphaPages()
         {
             foreach(var pair in heightIds){
@@ -131,8 +169,8 @@ namespace PolySpecs.Editor
             heights.Add(record);
             if(n>density+1)report.Warn("PS187",path,
                 $"Terrain queries and collision use all {n}×{n} height samples. The display mesh and navigation bake use {density}×{density} cells. Split tiles if visible slopes or holes must follow finer features.");
-            if(tile.treeInstanceCount>0||tile.detailPrototypes.Length>0)
-                report.Warn("PS188",path,"Terrain trees, detail layers and vegetation colliders are excluded. Bake required objects into the scene.");
+            CaptureFoliage(tile,record,path);
+            record["compressHoles"]=tile.enableHolesTextureCompression;
             var size=tile.size;
             if(!(size.x>0&&size.y>0&&size.z>0&&float.IsFinite(size.sqrMagnitude)))
                 report.Error("PS189",path,"Terrain size must be positive and finite on every axis.");

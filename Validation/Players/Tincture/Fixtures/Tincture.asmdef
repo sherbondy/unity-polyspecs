@@ -1,0 +1,6 @@
+{
+  "name": "Tincture",
+  "references": [
+    "UnityEngine.UI"
+  ]
+}

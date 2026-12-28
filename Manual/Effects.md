@@ -93,6 +93,21 @@ The [runtime emitter test](../Validation/simulator/flight.json) creates a system
 
 The [XRI Starter Assets trial](../Validation/simulator/xr-confetti.json) exercises two mesh systems. Each burst fills 50 slots and produces 50 retiring pieces. The Simulator read 12,100 vertices per system during the overlap and 6,050 after the retiring pieces expired.
 
+### Restore particles and trails together
+
+Capture the live particles and trail history on the same frame. Reuse the particle array, keep its order intact and pass the count returned by `GetParticles`. Restore the two buffers together so each live particle keeps its trail.
+
+```csharp
+var buffer = new ParticleSystem.Particle[system.main.maxParticles];
+int count = system.GetParticles(buffer);
+var trails = system.GetTrails();
+
+// Later, on the same emitter
+system.SetParticlesAndTrails(buffer, trails, count, 0);
+```
+
+For repeated saves, allocate the array once and grow it when you raise **Max Particles**. Saving the buffers leaves playback state separate. If you need to resume a simulation at the same time, also capture `GetPlaybackState()` and restore it with `SetPlaybackState()`. Check emission and pause state before resuming. [Waterline](../Validation/simulator/waterline.json) compares particle data and baked trail geometry through clear, stop and restore.
+
 ### Read impacts
 
 Set **Collision / Type** to **World**, **Mode** to **3D** and turn on **Send Collision Messages**. Select the layer of the floor in **Collides With**. A single callback can represent several particles hitting the same object. Attach this second script to the emitter.

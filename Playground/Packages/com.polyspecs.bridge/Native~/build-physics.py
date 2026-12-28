@@ -103,6 +103,20 @@ def prepare_neon(root, work):
                     if file.suffix == '.cpp':
                         data = b'#if defined(__aarch64__) || defined(_M_ARM64)\n#include "sse2neon.h"\n#endif\n'+data
                         units += 1
+            if path.as_posix() == 'physx/source/simulationcontroller/src/ScNPhaseCore.cpp':
+                # Unity reports trigger pairs when both shapes are triggers
+                # and at least one belongs to a moving or kinematic actor.
+                # The upstream filter kills these before our layer and
+                # pair rules run. Route them through the same no-contact
+                # trigger path as a single trigger (one event per pair).
+                if hashlib.sha256(data).hexdigest() != 'c7c1a6663d40571d9b57e7bd94ecb8a209e661c9abd1c9c9ba845f6da00adfb3':
+                    raise ValueError('Unexpected trigger filter revision.')
+                marker = b'isTriggerPair = (trigger0 | trigger1)!=0;\n'
+                if data.count(marker) != 1:
+                    raise ValueError('Unexpected trigger filter.')
+                start = data.index(marker) + len(marker)
+                end = data.index(b'\t{\n\t\tconst bool kine0', start)
+                data = data[:start] + b'\tif(!isTriggerPair)\n' + data[end:]
             if path.as_posix() == 'physx/source/lowleveldynamics/src/DyFeatherstoneForwardDynamic.cpp':
                 # Keep the orientation branch produced by integration. Flipping
                 # the relative quaternion at pi changes the generalized angles

@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cameras18",
-  "packageSha256": "5f4adda972adddbb3e51e2614c8b737f775fc1fe75da9d7ea8a4f820e34ceb98",
-  "scriptSha256": "5026c58c4e25e09b840be67a0cf04353a62d3f0807dd9f4669bc8adebd8e92a2",
-  "packageBytes": 3529046,
+  "packageSha256": "2543aa0de5e5707bd800019071625b168e36a3912c2ded4964277f309e1c8d98",
+  "scriptSha256": "debc15115da2bb0899d9e8b84d3df64c03645a8a91020e988f67673ed3588ebe",
+  "packageBytes": 3549125,
   "signatureVerified": true,
   "meshCount": 18,
   "triangles": 2826,
@@ -43,7 +43,7 @@
     "Course | 60 frames captured"
   ],
   "usage": {
-    "id": "93343886c6f4593ea31d03a4ce1ee5649dea7b753b7e62e7724e8733960fed5d",
+    "id": "a3094c2e95ed8447924de1d3bf5a1fcd4a2a5dffd1a902d4c3470203af3eb9b1",
     "slots": 960,
     "methods": 640,
     "bits": "v//9/Bf79/v//w////////////1+//953v///3/+H/3/p+c/////v//vf9G0/////78/9fUOHz9/9uYJ4OjtwR/c/wAAkPu/AJwC/gCAEwAA8P//85kIEgAA+P/3AuD//3sz2B9AWQAAUAAwAAAAAAAAAAAAAAAAW/v+v/vfe4CG93Y4/3fV+X6mjv/nWd/7f//3i7PD3wt+5nsYxH+vhP10gP/Jjjv437+DEi74B/z/6Ujgf/B/fk8AAPgPAAA8AAAgDwAAAgA=",
@@ -197,7 +197,7 @@
           "height": 768,
           "min": 24,
           "max": 254,
-          "light": 18763.333333333332,
+          "light": 18762.999999999996,
           "opaque": 144
         }
       },
@@ -237,7 +237,7 @@
           "height": 768,
           "min": 23.666666666666668,
           "max": 254,
-          "light": 18974.333333333332,
+          "light": 18974,
           "opaque": 144
         }
       },
@@ -277,7 +277,7 @@
           "height": 768,
           "min": 23.666666666666668,
           "max": 254,
-          "light": 19015.333333333332,
+          "light": 19015,
           "opaque": 144
         }
       }

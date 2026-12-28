@@ -18,6 +18,23 @@
     {"lab":"CompatLab","reader":"Muscles","module":"muscle-traces","format":"inline","marker":"Package MuscleTrial","clients":{"pkgmuscledummy":"Integration","pkgmusclepilot":"Integration","pkgmuscleteddy":"Integration"}},
     {"lab":"CompatLab","reader":"Slope","module":"slope-traces","format":"inline","marker":"Package SlopeTrial","clients":{"pkgslopedummy":"Integration","pkgslopepilot":"Integration","pkgslopeteddy":"Integration"}},
     {"lab":"Cadence","reader":"Cadence","module":"cadence","format":"inline","marker":"Cadence","clients":{"cadence":"Cadence"}},
-    {"lab":"Cadence","reader":"Chorus","module":"chorus","format":"inline","marker":"Chorus","clients":{"chorus":"Chorus"}}
+    {"lab":"Cadence","reader":"Chorus","module":"chorus","format":"inline","marker":"Chorus","clients":{"chorus":"Chorus"}},
+    {"lab":"Overlook","reader":"Overlook","module":"overlook","format":"inline","marker":"Overlook","clients":{"overlook":"Overlook"}},
+    {"lab":"Waterline","reader":"Waterline","module":"waterline","format":"inline","marker":"Waterline","clients":{"waterline":"Waterline"}},
+    {"lab":"Alloy","reader":"Alloy","module":"alloy","format":"inline","marker":"Alloy","clients":{"alloy":"Alloy"}},
+    {"lab":"Switchback","reader":"Switchback","module":"switchback","format":"inline","marker":"Switchback","clients":{"switchback":"Switchback"}},
+    {"lab":"Ridgeline","reader":"Ridgeline","module":"ridgeline","format":"inline","marker":"Ridgeline","clients":{"ridgeline":"Ridgeline"}},
+    {"lab":"Keel","reader":"Keel","module":"keel","format":"inline","marker":"Keel","clients":{"keel":"Keel"}},
+    {"lab":"Ravine","reader":"Ravine","module":"ravine","format":"inline","marker":"Ravine","clients":{"ravine":"Ravine"}},
+    {"lab":"Crosswire","reader":"Crosswire","module":"crosswire","format":"inline","marker":"Crosswire","clients":{"crosswire":"Crosswire"}},
+    {"lab":"Windbreak","reader":"Windbreak","module":"windbreak","format":"inline","marker":"Windbreak","clients":{"windbreak":"Windbreak"}},
+    {"lab":"Starlane","reader":"Starlane","module":"starlane","format":"inline","marker":"Starlane","clients":{"starlane":"Starlane"}},
+    {"lab":"Canopy","reader":"Canopy","module":"canopy","format":"inline","marker":"Canopy","clients":{"canopy":"Canopy"}},
+    {"lab":"Tincture","reader":"Tincture","module":"tincture","format":"inline","marker":"Tincture","clients":{"tincture":"Tincture"}},
+    {"lab":"Flare","reader":"Flare","module":"flare","format":"inline","marker":"Flare","clients":{"flare":"Flare"}},
+    {"lab":"Typeset","reader":"Typeset","module":"typeset","format":"inline","marker":"Typeset","clients":{"typeset":"Typeset"}},
+    {"lab":"Printshop","reader":"Printshop","module":"printshop","format":"inline","marker":"Printshop","clients":{"printshop":"Printshop"}},
+    {"lab":"Scoreboard","reader":"Scoreboard","module":"scoreboard","format":"inline","marker":"Scoreboard","clients":{"scoreboard":"Scoreboard"}},
+    {"lab":"Dockyard","reader":"Dockyard","module":"dockyard","format":"inline","marker":"Dockyard","clients":{"dockyard":"Dockyard"}}
   ]
 }

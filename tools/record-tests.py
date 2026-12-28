@@ -44,7 +44,10 @@ def verified(xml, log, mode, since, pid=None):
     labels = sorted(t.get("fullname", "") for t in cases)
     require(len(set(labels)) == total and all(t.get("result") == "Passed" for t in cases),
             "Skipped, duplicate or failing test")
-    require(all(re.fullmatch(r'PolySpecs\.Checks\.[A-Za-z0-9_.]+(?:\([A-Za-z0-9_., "/?=:#@-]+\))?', n)
+    # Shader expressions in quoted NUnit arguments can include parentheses.
+    label = re.compile(r'PolySpecs\.Checks\.[A-Za-z0-9_.]+'
+                       r'(?:\((?:[A-Za-z0-9_., /?=:#@-]|"[A-Za-z0-9_., ()/?=:#@-]*")+\))?')
+    require(all(label.fullmatch(n)
                 and not any(x in n for x in ("/Users/", "/home/", "/private/", "/tmp/")) for n in labels),
             "Review new suite names before publishing")
     # Match the actual run against the last output in this Editor log.

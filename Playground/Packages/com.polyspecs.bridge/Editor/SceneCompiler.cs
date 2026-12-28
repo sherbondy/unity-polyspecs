@@ -78,6 +78,7 @@ namespace PolySpecs.Editor
                 .Where(c=>c.enabled&&Included(c)).OrderByDescending(c=>c.gameObject.scene==active)
                 .ThenBy(c=>IsOverlay(c)).ThenByDescending(c=>!c.targetTexture).ThenByDescending(c=>c.CompareTag("MainCamera")).ThenByDescending(c=>c.depth).FirstOrDefault();
             assets=new AssetCompiler(report,volume?Math.Min(volume.textureLimit,opts.textureLimit):opts.textureLimit,opts.includeAudio&&!live){prepared=opts.preparedAssets,encoding=opts.audioEncoding,canStream=opts.native,variants=opts.audioVariants};
+            if(Standalone)assets.collectCustom=CollectTexture;
         }
         // XRI pools attach transforms while users select, release and switch
         // hands. Empty leaves have no render or input state in Play to Lens.
@@ -379,7 +380,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesIntegerTime)data["integerTime"]=true;
                 if(scripts.UsesCore2D){
                     data["physicsCore2D"]=Core2DConfiguration();
-                    if(!options.native)report.Error("PS487","Physics Core 2D","Enable the native backend for Unity.U2D.Physics.");
+                    if(!options.native)report.Error("PS494","Physics Core 2D","Enable the native backend for Unity.U2D.Physics.");
                 }
                 if(scripts.UsesHashes)data["hashes"]=true;
                 if(scripts.UsesBundles){
@@ -545,6 +546,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesReactive)data["reactive"]=true;
                 if(scripts.UsesVideo)data["video"]=true;
                 if(scripts.RenderHooks)data["renderHooks"]=true;
+                if(scripts.ViewHistory)data["viewHistory"]=true;
                 if(scripts.UsesCullingGroups)data["cullingGroups"]=true;
                 if(scripts.PipelineHooks)data["pipelineHooks"]=true;
                 CompleteVolumes();
@@ -601,7 +603,10 @@ namespace PolySpecs.Editor
                     }
                     if(scripts.ReviewTargets)report.Warn("PS178",scene.name,"Lens render targets use a bounded 2D color surface, one mip level and a maximum edge of 1024. Camera.Render schedules a draw at the end of the frame. Test the target format and camera passes in Preview.");
                 }
-                if(scripts.TargetReadback)report.Warn("PS179",scene.name,"ReadPixels requires an explicit render target. Direct player loop and coroutine reads can suspend the game tick until Camera.Render finishes. In synchronous callbacks read a previously completed frame. The headset view is unavailable.");
+                if(scripts.TargetReadback||scripts.UsesScreenCapture){
+                    data["screenCapture"]=true;
+                    report.Warn("PS179",scene.name,"Use a camera RenderTexture or the Game View panel for ReadPixels. ScreenCapture reads only Game View. Direct player loop and coroutine reads may suspend the game tick for rendering. The headset view is unavailable.");
+                }
                 if(scripts.CameraHints)report.Warn("PS180",scene.name,"Camera queries use Unity matrices. Shifted views resolve through a second texture. The tracked viewer controls stereo. Physical lens settings retain their values. Exposure, shutter blur and bokeh depend on the available rendering passes. Check custom clipping on animated geometry in Preview.");
                 if(scripts.UsesLocomotion)data["locomotion"]=true;
                 if(scripts.CreatesEnding("TunnelingVignetteController")||program.Contains("XR.Interaction.Toolkit.Locomotion.Comfort."))data["comfort"]=true;
@@ -774,6 +779,7 @@ namespace PolySpecs.Editor
                     data["imgui"]=assets.Quad(new Rect(-.5f,-.5f,1f,1f),Color.white)[0];
                     data["ui"]=true;data["values"]=true;
                     if(scripts.UsesGUIText)data["keyboard"]=true;
+                    if(scripts.UsesTextLayout)data["textLayout"]=TextLayoutFaces();
                     if(scripts.UsesKeyEvents){
                         var table=new JObject();
                         foreach(var key in Enum.GetNames(typeof(KeyCode)).Concat(new[]{"page up","page down","pgup","pgdown","up","down","left","right",
@@ -791,6 +797,9 @@ namespace PolySpecs.Editor
                 if(scripts.UsesColliderMeshes)CaptureColliderMeshes2D();
                 if(scripts.UsesTerrain||data["terrainData"]!=null)EnableTerrain();
                 if(scripts.ReadsAlphaPages)CaptureAlphaPages();
+                if(scripts.PaintsTerrain)CaptureTerrainPaint();
+                if(scripts.UsesFoliage)data["foliage"]=true;
+                if(scripts.UsesTerrainTargets)data["terrainTargets"]=TerrainTargetProfile();
                 if(scripts.UsesMeshCooking)CaptureCollisionMeshes();
                 if(scripts.UsesMeshes||editableMeshes.Count>0||data["terrainData"]!=null)EditableFilters(nodes);
                 if(scripts.types["$primitive"]!=null)
@@ -909,6 +918,7 @@ namespace PolySpecs.Editor
             ForwardLighting(nodes);
             FinishLighting();
             FinishPanelShaders();
+            if(Standalone)FinishCustomTargets();
             assets.FinishSurfaces();
             assets.ForwardNames(data);
             if(occlusionProfiles.Count>0&&
@@ -917,6 +927,7 @@ namespace PolySpecs.Editor
                 report.Warn("PS329",scene.name,"URP ambient occlusion uses a depth approximation for game panels and explicit render textures on depth-capable devices. The spatial viewer, camera stacks and transparent objects do not reproduce the full URP pass. Check contact shading in Preview.");
             if(Standalone)FinishKernels();
             if(data["pixels"]!=null)assets.CapturePixelBlocks(data,scripts.UsesTextureReadback);
+            if(scripts.PaintsTerrain)assets.CaptureLayerPixels(data,layerIds.Keys);
             if(scripts.ReadsSpriteMasks)assets.CaptureSpriteMasks(data);
             if(assets.cubeAtlases!=0){
                 report.textures+=assets.cubeAtlases;
@@ -1694,6 +1705,7 @@ namespace PolySpecs.Editor
             if(o is AudioClip sound)return live?JValue.CreateNull():ClipToken(sound);
             if(Standalone&&o is TextAsset file)return IncludeFile(file);
             if(Standalone&&o is Font font)return new JObject{{"$font",Face(font)}};
+            if(Standalone&&o is UnityEngine.U2D.SpriteAtlas atlas)return Sheet(atlas);
             if(o is Sprite sprite)return new JObject{{"$sprite",assets.SpriteId(sprite)}};
             if(Standalone&&o is Cubemap cm)return new JObject{{"$texture",assets.TextureId(cm)}};
             if(o is RenderTexture rt)return new JObject{{"$texture",assets.TextureId(rt)}};

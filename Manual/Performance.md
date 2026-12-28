@@ -105,6 +105,64 @@ This [Updraft recording](../Validation/simulator/intervals.json) follows two han
 
 The frame interval includes the bridge update. A long frame with a short update leaves time outside PolySpecs to investigate. In a [separate comparison](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#compare-frame-pacing) after warmup, even one cube exceeded the frame budget in more than 5% of updates. Test a simple scene on the same Mac before drawing conclusions about rendering or tracking.
 
+## Compare two players
+
+Start with the [Starter Assets jump](Animation.md#compare-a-jump). Compare the movement frame by frame, then check the time taken to draw those frames. A match can still feel slow on glasses.
+
+Each row links to the recording for a signed standalone Lens and its Unity 6.7 macOS reference. Size is the signed package. The Simulator timings include every interval in the recorded window. **Late** counts intervals longer than 1/30 s. Check p95 and the slowest interval for stalls.
+
+| Interaction | Size | Compared | Mean fps | Frame p95 | Slowest | Late |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Starter Assets jump and camera](../Validation/simulator/ridgeline.json) | 5.49 MB | 13,920 values | 28.79 | 35.47 ms | 360.31 ms | 89 / 240 |
+| [Space Shooter wave and score](../Validation/simulator/starlane.json) | 5.95 MB | 745 values | 24.46 | 51.37 ms | 2014.58 ms | 76 / 303 |
+| [Robodash movement and dash](../Validation/simulator/crosswire.json) | 4.57 MB | 2,400 values | 8.46 | 184.24 ms | 5528.43 ms | 145 / 150 |
+
+These are scripted inputs. Space Shooter loads local prefabs before firing. Robodash covers the opening movement and dash. The tests leave the rest of each game and on-device performance unverified.
+
+### Check individual systems
+
+The following comparisons have no frame-rate measurement. For example, Waterline checks the reflection and sky components in isolation. It does not measure a race.
+
+| Test | Size | Compared |
+| --- | ---: | ---: |
+| [Sprite Land sheets and atlases](../Validation/simulator/canopy.json) | 1.54 MB | 952 values |
+| [Physics Examples 2D movement](../Validation/simulator/switchback.json) | 1.36 MB | 5,100 values |
+| [Procedural terrain workers and meshes](../Validation/simulator/ravine.json) | 1.17 MB | 7,965 values |
+| [Boat Attack reflection camera and sky](../Validation/simulator/waterline.json) | 1.27 MB | 1,755 values |
+| [VR Alchemy Lab shaders and texture blending](../Validation/simulator/tincture.json) | 1.14 MB | 30,063 values |
+| [Camera optics and render order](../Validation/simulator/overlook.json) | 0.95 MB | 4,055 values |
+| [Game View textures and PNG pixels](../Validation/simulator/printshop.json) | 1.21 MB | 136 values |
+| [Terrain trees, details and texture updates](../Validation/simulator/windbreak.json) | 1.09 MB | 6,318 values |
+| [Moving platforms, mass and 2D triggers](../Validation/simulator/keel.json) | 1.31 MB | 1,410 values |
+| [RectTransform offsets, pivots and anchors](../Validation/simulator/dockyard.json) | 1.08 MB | 1,203 values |
+| [Text edits and selection](../Validation/simulator/typeset.json) | 1.41 MB | 820 values |
+| [UTF-8 labels and collection operations](../Validation/simulator/scoreboard.json) | 1.24 MB | 7,632 values |
+| [Assertions, custom logging and pools](../Validation/simulator/flare.json) | 1.21 MB | 317 values |
+| [Conversions and LINQ queries](../Validation/simulator/alloy.json) | 1.26 MB | 1,007 conversions, 422 query results |
+
+Across the 16 numeric tests, 65,974 of 84,791 values were equal. The remaining values met each test’s declared limits. Counts include repeated observations and individual color channels. Alloy separately compares conversion results, exceptions and query output. [Reproduce these tests](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#reproduce-a-paired-player-test).
+
+### Review export warnings
+
+These warnings come from the PolySpecs exporter in Unity. They can point to differences outside the recorded values, even when the comparison passes. A repeated code can identify multiple assets or listeners.
+
+| Test | Warnings | Codes |
+| --- | ---: | --- |
+| Starter Assets jump and camera | 23 | [PS106](https://polyspecs.dev/diagnostics/#PS106) ×6, [PS170](https://polyspecs.dev/diagnostics/#PS170), [PS218](https://polyspecs.dev/diagnostics/#PS218) ×4, [PS425](https://polyspecs.dev/diagnostics/#PS425), [PS110](https://polyspecs.dev/diagnostics/#PS110), [PS324](https://polyspecs.dev/diagnostics/#PS324), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS180](https://polyspecs.dev/diagnostics/#PS180), [PS340](https://polyspecs.dev/diagnostics/#PS340), [PS451](https://polyspecs.dev/diagnostics/#PS451), [PS345](https://polyspecs.dev/diagnostics/#PS345), [PS103](https://polyspecs.dev/diagnostics/#PS103) ×3, [PS452](https://polyspecs.dev/diagnostics/#PS452) |
+| Space Shooter wave and score | 14 | [PS110](https://polyspecs.dev/diagnostics/#PS110), [PS218](https://polyspecs.dev/diagnostics/#PS218), [PS486](https://polyspecs.dev/diagnostics/#PS486), [PS333](https://polyspecs.dev/diagnostics/#PS333), [PS361](https://polyspecs.dev/diagnostics/#PS361) ×6, [PS340](https://polyspecs.dev/diagnostics/#PS340), [PS103](https://polyspecs.dev/diagnostics/#PS103) ×2, [PS452](https://polyspecs.dev/diagnostics/#PS452) |
+| Robodash movement and dash | 25 | [PS173](https://polyspecs.dev/diagnostics/#PS173), [PS110](https://polyspecs.dev/diagnostics/#PS110), [PS142](https://polyspecs.dev/diagnostics/#PS142) ×5, [PS139](https://polyspecs.dev/diagnostics/#PS139) ×5, [PS118](https://polyspecs.dev/diagnostics/#PS118), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS193](https://polyspecs.dev/diagnostics/#PS193), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS107](https://polyspecs.dev/diagnostics/#PS107), [PS103](https://polyspecs.dev/diagnostics/#PS103) ×8 |
+| Sprite Land sheets and atlases | 1 | [PS110](https://polyspecs.dev/diagnostics/#PS110) |
+| Physics Examples 2D movement | 2 | [PS003](https://polyspecs.dev/diagnostics/#PS003), [PS452](https://polyspecs.dev/diagnostics/#PS452) |
+| Procedural terrain workers and meshes | 5 | [PS003](https://polyspecs.dev/diagnostics/#PS003), [PS338](https://polyspecs.dev/diagnostics/#PS338) ×3, [PS452](https://polyspecs.dev/diagnostics/#PS452) |
+| Boat Attack reflection camera and sky | 6 | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS182](https://polyspecs.dev/diagnostics/#PS182), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS179](https://polyspecs.dev/diagnostics/#PS179), [PS180](https://polyspecs.dev/diagnostics/#PS180), [PS345](https://polyspecs.dev/diagnostics/#PS345) |
+| VR Alchemy Lab shaders and texture blending | 3 | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS179](https://polyspecs.dev/diagnostics/#PS179), [PS347](https://polyspecs.dev/diagnostics/#PS347) |
+| Camera optics and render order | 3 | [PS182](https://polyspecs.dev/diagnostics/#PS182), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS180](https://polyspecs.dev/diagnostics/#PS180) |
+| Game View textures and PNG pixels | 4 | [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS356](https://polyspecs.dev/diagnostics/#PS356), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS179](https://polyspecs.dev/diagnostics/#PS179) |
+| Terrain trees, details and texture updates | 5 | [PS003](https://polyspecs.dev/diagnostics/#PS003), [PS188](https://polyspecs.dev/diagnostics/#PS188), [PS153](https://polyspecs.dev/diagnostics/#PS153), [PS178](https://polyspecs.dev/diagnostics/#PS178), [PS452](https://polyspecs.dev/diagnostics/#PS452) |
+| Moving platforms, mass and 2D triggers | 2 | [PS003](https://polyspecs.dev/diagnostics/#PS003), [PS452](https://polyspecs.dev/diagnostics/#PS452) |
+| Text edits and selection | 3 | [PS334](https://polyspecs.dev/diagnostics/#PS334), [PS336](https://polyspecs.dev/diagnostics/#PS336), [PS231](https://polyspecs.dev/diagnostics/#PS231) |
+| Conversions and LINQ queries | 1 | [PS333](https://polyspecs.dev/diagnostics/#PS333) |
+
 ## Compare Simulator runs
 
 Choose a recording and a stage. The blue bars show complete frame intervals. The mint portion measures time inside the bridge. The dashed line marks **33.3 ms**. **Frame p95** is the time that covers 95% of the recorded intervals. Read it alongside the average rate. The two goals are an average of at least 30 fps and at least 95% of frame intervals within 33⅓ ms. The table checks both against the original measurements before rounding.
@@ -114,7 +172,7 @@ Choose a recording and a stage. The blue bars show complete frame intervals. The
 | [Dusk Rally with native Box2D](../Validation/simulator/rally-native.json) | Drive and park | 30.05 fps | 35.55 ms | 2.71 ms | Average only |
 | [Dusk Rally with script Box2D](../Validation/simulator/rally-script.json) | Drive and park | 29.79 fps | 36.80 ms | 5.67 ms | Neither |
 | [Gem Hunter Match](../Validation/simulator/gem-pace.json) | Play the first move | 30.02 fps | 38.57 ms | 14.68 ms | Average only |
-| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | just under 30 fps | 36.51 ms | 2.57 ms | Neither |
+| [Lightwell](../Validation/simulator/kit-well.json) | Play all three boards | 29.99 fps | 36.39 ms | 2.62 ms | Neither |
 | [Rebinding UI](../Validation/simulator/remapping.json) | Remap, reset and play | 30.03 fps | 36.08 ms | 6.53 ms | Average only |
 | [Input parameters](../Validation/simulator/parameters.json) | Check 70 values | 29.99 fps | 34.98 ms | 0.28 ms | Neither |
 | [IME Input](../Validation/simulator/composition.json) | Compose and commit | 29.92 fps | 36.64 ms | 0.86 ms | Neither |

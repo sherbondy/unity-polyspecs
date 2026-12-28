@@ -5,7 +5,51 @@ function polyTerrain(M,S){
     const tiles=[],layers=[],directions=['left','top','right','bottom'];
     const fail=message=>{throw S.exception('Terrain: '+message)};
     const vertices=32766;
+    const events={};
+    const foliage=S.doc.foliage?polyTerrainFoliage(M,S,{region,dim,grid,fail,sample,normal,hole}):null;
+    const paint=S.doc.terrainPaint?polyTerrainPaint(M,S,{region,dim,weight,fail,changed}):null;
+    const transfers=S.doc.terrainTargets?polyTerrainTargets(M,S,{paint,region,changed,markLod,patch,invalidate,hole,foliage,vertices}):null;
+    function changed(t,texture,x,z,width,height,sync){
+        const event=texture?events.textureChanged:events.heightmapChanged;
+        if(!event||!width||!height)return;
+        // Listeners may reassign terrainData while dispatching.
+        const users=Array.from(t.users).filter(c=>c.$type==='Terrain');
+        for(const c of users){
+            const rect={$type:'RectInt',$struct:true,x,y:z,width,height};
+            S.broadcast(event,texture?[c,texture,rect,+sync]:[c,rect,+sync]);
+        }
+    }
+    // Adjacent 16-cell LOD patches share their boundary samples. A height
+    // edit also invalidates the neighbours used to recompute the normals.
+    // Keep these flags independent of GPU readback. HeightOnly exposes
+    // heights immediately but still defers the patch notification.
+    const deferred=new WeakMap();
+    function markLod(t,x,y,w,h,delay){
+        let flags=deferred.get(t);
+        if((!delay&&!flags)||!w||!h)return;
+        const n=(t.n-1)>>4;
+        if(!flags)deferred.set(t,flags=new Uint8Array(n*n));
+        const left=Math.max(0,(x-2)>>4),bottom=Math.max(0,(y-2)>>4);
+        const right=Math.min(n,((x+w)>>4)+1),top=Math.min(n,((y+h)>>4)+1);
+        for(let j=bottom;j<top;j++)flags.fill(+delay,j*n+left,j*n+right);
+    }
+    function sync(t){
+        transfers?.call('SyncHeightmap',t,[]);
+        const flags=deferred.get(t);
+        if(!flags)return;
+        deferred.delete(t);
+        if(!events.heightmapChanged)return;
+        const n=(t.n-1)>>4;
+        let left=n,bottom=n,right=-1,top=-1;
+        for(let k=0;k<flags.length;k++)if(flags[k]){
+            const i=k%n,j=Math.floor(k/n);
+            left=Math.min(left,i);bottom=Math.min(bottom,j);
+            right=Math.max(right,i);top=j;
+        }
+        if(right>=0)changed(t,null,left*16,bottom*16,(right-left+1)*16+1,(top-bottom+1)*16+1,true);
+    }
     function dimensions(t,n){
+        deferred.delete(t);
         if(!Number.isInteger(n)||n<33||n>4097||((n-1)&(n-2)))fail('expected 2^n+1 samples per side from 33 through 4097');
         t.n=n;t.steps=Math.min(n-1,128);
         t.heights=new Uint16Array(n*n);
@@ -16,12 +60,13 @@ function polyTerrain(M,S){
         if(layers[id])return layers[id];
         const item=S.doc.terrainLayers[id];
         if(!item)fail('missing layer '+id);
-        return layers[id]={...item,$asset:true,$type:'TerrainLayer',tileSize:vec(item.tileSize),
+        const l={...item,$asset:true,$type:'TerrainLayer',tileSize:vec(item.tileSize),
             tileOffset:vec(item.tileOffset),specular:color(...item.specular)};
+        return layers[id]=paint?paint.layer(l):l;
     }
     function create(){
         const t={$type:'TerrainData',$asset:true,$clone:true,name:'',users:new Set(),size:v(32,1,32),
-            layers:[],trees:0,details:0,patch:32,baseMap:512,alpha:512};
+            layers:[],trees:0,details:0,patch:32,baseMap:512,alpha:512,compressHoles:true};
         dimensions(t,33);
         return t;
     }
@@ -75,11 +120,17 @@ function polyTerrain(M,S){
             t.weights=S.adapter.bytes(r.weights);
             if(t.weights.length!==r.alpha*r.alpha*t.layers.length)fail('invalid layer weights');
         }
+        t.compressHoles=r.compressHoles!==false;
+        if(foliage)t.cover=r;
+        if(paint)paint.bind(t);
         return tiles[id]=t;
     }
     function clone(t){
-        return {...t,$clone:true,users:new Set(),name:t.name+'(Clone)',mesh:null,model:undefined,
+        const result={...t,$clone:true,users:new Set(),name:t.name+'(Clone)',mesh:null,model:undefined,
             size:copy(t.size),heights:t.heights.slice(),holes:t.holes.slice(),layers:t.layers.slice()};
+        if(paint)paint.clone(result,t);
+        foliage?.clone(result);
+        return result;
     }
     function height(t,x,z){
         return t.heights[clamp(z,0,t.n-1)*t.n+clamp(x,0,t.n-1)]*(t.size.y/vertices);
@@ -260,6 +311,7 @@ function polyTerrain(M,S){
             S.cooking.use(c,t?.model);
         }else{
             const n=c.$node;
+            if(t&&paint)paint.visible(t);
             n.parts=[{name:'Terrain layers',lit:true,roughness:.8,metallic:0,color:color(),texture:t?.texture}];
             S.meshes.assign(n,t?surface(t):null,false);
             show(c);
@@ -271,15 +323,18 @@ function polyTerrain(M,S){
     }
     function release(c){
         c.data?.users.delete(c);
+        foliage?.release(c);
     }
     function assign(c,t){
         if(t&&(t.$type!=='TerrainData'||t.$dead))fail('invalid TerrainData');
         release(c);c.data=t||null;
-        if(t)t.users.add(c);
+        if(t){t.users.add(c);foliage?.bind(c)}
         refresh(c);
     }
     function dispose(t){
         for(const c of t.users)assign(c,null);
+        transfers?.dispose(t);
+        if(paint)paint.dispose(t);
     }
     function collider(shape){
         assign(shape,shape.data===undefined?data(shape.terrainId):shape.data);
@@ -309,10 +364,36 @@ function polyTerrain(M,S){
     // The public API takes x and z (named y by Unity) but stores float[,]
     // and bool[,] in [z,x] order, then layer index for float[,,].
     function grid(...dims){return S.rectArrays.access('.ctor',null,dims,0,0)}
-    const dim=(a,i)=>S.rectArrays.call('GetLength',a,[i]);
+    function dim(a,i){return S.rectArrays.call('GetLength',a,[i])}
     function region(x,z,w,h,width,height=width){
         if(![x,z,w,h].every(Number.isInteger)||x<0||z<0||w<0||h<0||x>width-w||z>height-h)
             fail('rectangle outside grid');
+    }
+    // Untouched pages remain shared across all clones. A write overlay
+    // takes priority over the imported grid, including compressed pages.
+    function weight(t,x,z,out,at){
+        const count=t.layers.length;
+        if(!count)return;
+        const key=(z>>5)*Math.ceil(t.alpha/32)+(x>>5);
+        const pixel=(z&31)*32+(x&31);
+        const edit=t.edits?.get(key);
+        let row=edit||t.weights,n=edit?count:t.channels??count;
+        let start=(edit?pixel:z*t.alpha+x)*n;
+        if(!edit&&t.pages){
+            const id=t.weightMap[key];
+            row=t.cache.get(id);
+            if(!row){
+                if(t.cache.size>=32)t.cache.delete(t.cache.keys().next().value);
+                if(typeof t.pages[id]!=='string')fail('missing weight page');
+                row=S.adapter.bytes(t.pages[id]);
+                if(row.length!==1024*n)fail('invalid weight page');
+                t.cache.set(id,row);
+            }
+            start=pixel*n;
+        }
+        if(!row&&!t.initial)fail('missing layer weights');
+        const keep=edit?count:Math.min(count,t.keep??n);
+        for(let k=0;k<count;k++)out[at+k]=row?k<keep?row[start+k]:0:k?0:255;
     }
     function read(t,name,x,z,w,h){
         const holes=name==='GetHoles',maps=name==='GetAlphamaps';
@@ -323,22 +404,8 @@ function polyTerrain(M,S){
         for(let j=0;j<h;j++)for(let i=0;i<w;i++){
             if(holes)result[at++]=1-hole(t,x+i,z+j);
             else if(maps){
-                const a=x+i,b=z+j;
-                let weights=t.weights,start=(b*t.alpha+a)*channels;
-                if(t.pages){
-                    const id=t.weightMap[(b>>5)*(t.alpha>>5)+(a>>5)];
-                    weights=t.cache.get(id);
-                    if(!weights){
-                        if(t.cache.size>=32)t.cache.delete(t.cache.keys().next().value);
-                        if(typeof t.pages[id]!=='string')fail('missing weight page');
-                        weights=S.adapter.bytes(t.pages[id]);
-                        if(weights.length!==1024*channels)fail('invalid weight page');
-                        t.cache.set(id,weights);
-                    }
-                    start=((b&31)*32+(a&31))*channels;
-                }
-                if(channels&&!weights)fail('missing layer weights');
-                for(let k=0;k<channels;k++)result[at++]=weights[start+k]/255;
+                weight(t,x+i,z+j,result,at);
+                for(let k=0;k<channels;k++)result[at++]/=255;
             }else result[at++]=t.heights[(z+j)*t.n+x+i]/vertices;
         }
         return result;
@@ -356,8 +423,13 @@ function polyTerrain(M,S){
                 else t.holes[bit>>3]|=mask;
             }else t.heights[(z+j)*t.n+x+i]=Math.round(clamp(y)*vertices);
         }
+        transfers?.update(t,holes,x,z,w,h);
         if(holes)invalidate(t);
         else patch(t,x,z,w,h);
+        foliage?.refresh(t,true);
+        const delayed=name.endsWith('DelayLOD');
+        if(!holes)markLod(t,x,z,w,h,delayed);
+        changed(t,holes?'holes':null,x,z,w,h,!delayed);
     }
     function interpolated(t,args){
         const filling=args.length===9;
@@ -375,10 +447,10 @@ function polyTerrain(M,S){
             case 'get_size':return copy(t.size);
             case 'set_size':
                 if(![a.x,a.y,a.z].every(x=>x>0&&Number.isFinite(x)))fail('size must be finite and positive');
-                t.size=copy(a);invalidate(t);return;
+                t.size=copy(a);invalidate(t);paint?.resize(t);foliage?.refresh(t,true);return;
             case 'get_bounds':return bounds(t);
             case 'get_heightmapScale':return v(t.size.x/(t.n-1),t.size.y,t.size.z/(t.n-1));
-            case 'get_heightmapResolution':return t.n;
+            case 'get_heightmapWidth':case 'get_heightmapHeight':case 'get_heightmapResolution':return t.n;
             case 'set_heightmapResolution':{
                 // Unity 6000.2 rounds the requested number of 17-sample
                 // patches up to a power of two. Adjacent patches share an edge.
@@ -386,7 +458,8 @@ function polyTerrain(M,S){
                 const n=1+16*(1<<Math.ceil(Math.log2(patches)));
                 if(n!==t.n){
                     const s=(n-1)/(t.n-1);
-                    dimensions(t,n);t.size.x*=s;t.size.z*=s;
+                    transfers?.dispose(t);
+                    dimensions(t,n);t.size.x*=s;t.size.z*=s;paint?.resize(t);foliage?.refresh(t,true);
                     invalidate(t);
                 }
                 return;
@@ -400,7 +473,13 @@ function polyTerrain(M,S){
             case 'IsHole':region(a,b,1,1,t.n-1);return hole(t,a,b);
             case 'GetHeights':case 'GetHoles':case 'GetAlphamaps':return read(t,name,a,b,c,d);
             case 'SetHoles':case 'SetHeights':case 'SetHeightsDelayLOD':case 'SetHolesDelayLOD':return write(t,name,a,b,c);
-            case 'SyncHeightmap':return;
+            case 'SyncHeightmap':return sync(t);
+            case 'get_heightmapTexture':case 'get_holesTexture':case 'get_enableHolesTextureCompression':
+            case 'set_enableHolesTextureCompression':case 'SyncTexture':case 'DirtyTextureRegion':
+            case 'DirtyHeightmapRegion':case 'UpdateDirtyRegion':case 'CopyActiveRenderTextureToHeightmap':
+            case 'CopyActiveRenderTextureToTexture':return transfers.call(name,t,args);
+            case 'set_alphamapResolution':case 'set_terrainLayers':
+                transfers?.discard(t);return paint.call(name,t,args);
             case 'get_alphamapWidth':case 'get_alphamapHeight':case 'get_alphamapResolution':return t.alpha;
             case 'get_alphamapLayers':return t.layers.length;
             case 'get_alphamapTextureCount':return Math.ceil(t.layers.length/4);
@@ -409,18 +488,31 @@ function polyTerrain(M,S){
             case 'get_detailResolution':return t.details;
             case 'get_detailResolutionPerPatch':return t.patch;
             case 'get_baseMapResolution':return t.baseMap;
+            case 'set_baseMapResolution':t.baseMap=1<<Math.ceil(Math.log2(clamp(a,16,2048)));return;
+            case 'get_AlphamapTextureName':return 'alphamap';
+            case 'get_HolesTextureName':return 'holes';
         }
+        if(foliage&&(/(tree|detail|prototype)/i.test(name)||name.includes('wavingGrass')||name==='GetSupportedLayers'))
+            return foliage.call(name,t,args);
+        if(paint)return paint.call(name,t,args);
         fail('unsupported data operation '+name);
     }
 
     function call(type,name,x,args){
         const [a]=args;
         if(type==='TerrainData')return terrainData(name,x,args);
-        if(type==='TerrainLayer')return copy(x[name.slice(4)]);
+        if(type==='Terrain'&&name.endsWith('Format'))return S.doc.terrainTargets[name.slice(4)];
+        if(type==='TerrainLayer')return paint?paint.access(name,x,a):copy(x[name.slice(4)]);
+        if(type==='TreePrototype'||type==='DetailPrototype')return foliage.prototype(type,name,x,args);
+        if(type==='TerrainCallbacks'){
+            const k=name.slice(name.indexOf('_')+1);
+            events[k]=S.combine(events[k],a,name.startsWith('remove_'));return;
+        }
         if(type==='TerrainCollider')x=x.shape;
         switch(name){
             case 'CreateTerrainGameObject':
                 return S.makeNode({name:'Terrain',terrain:{dataRef:a},shapes:[{kind:'TerrainCollider',data:a}]}).components.GameObject;
+            case 'AddTreeInstance':return foliage.call(name,x.data,args);
             case 'get_activeTerrain':return active([])[0]||null;
             case 'get_activeTerrains':return active([]);
             case 'GetActiveTerrains':active(a);a.$version=(a.$version||0)+1;return;
@@ -429,7 +521,8 @@ function polyTerrain(M,S){
                 const t=x.data,p=sub(a,S.world(x.$node).p);
                 return t?sample(t,p.x/t.size.x,p.z/t.size.z):0;
             }
-            case 'Flush':case 'ApplyDelayedHeightmapModification':return;
+            case 'Flush':if(x.data)paint?.flush(x.data);return;
+            case 'ApplyDelayedHeightmapModification':return;
             case 'get_terrainData':return x.data;
             case 'set_terrainData':assign(x,a);return;
             case 'SetNeighbors':x.neighbors=args.map(c=>c?.$node.id||0);return;
@@ -445,5 +538,5 @@ function polyTerrain(M,S){
         }
         fail('unsupported operation '+name);
     }
-    return {call,attach,snapshot,data,layer,show,collider,clone,dispose,release,surface,bounds,height,hole};
+    return {call,attach,snapshot,data,layer,show,collider,clone,dispose,release,surface,bounds,height,hole,paint,foliage};
 }

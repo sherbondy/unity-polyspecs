@@ -93,6 +93,8 @@ Use **Rigidbody interpolation** to smooth the image between fixed steps. Read `R
 
 Unity can call both `OnTriggerEnter` and `OnTriggerStay` during the first fixed step of an overlap. Use Enter for a single pickup. Use Stay for a continuous effect such as a current or a damage zone. Track contacts by collider if one rigidbody owns several shapes. Check the layer masks on both objects.
 
+Two triggers can also meet. Give at least one participant a Rigidbody, which can be kinematic. For a projectile, put an **Is Trigger** box around the play area and release the shot from [OnTriggerExit](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/MonoBehaviour.OnTriggerExit.html) on that box. The shot can have its own trigger for scoring. Test the case where a shot hits nothing. Disabling or removing a collider while it is inside the box can retire the pair without an exit callback.
+
 The [native comparison](../Validation/simulator/lanes-physx.json) and [compact comparison](../Validation/simulator/lanes-compact.json) use 128 moving bodies and 4,608 gates. Both check 1,536 callbacks against Unity, including step numbers and which colliders met. Measure frame time separately in a representative level.
 
 ### Check mass properties

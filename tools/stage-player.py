@@ -8,14 +8,73 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SDK = 'com.polyspecs.bridge'
-UPSTREAM = {'Cutscene': 'cutscene', 'Routes': 'routes', 'Sentry': 'sentry', 'Strands': 'animation-jobs'}
+UPSTREAM = {'Ridgeline': 'ridgeline', 'Ravine': 'ravine', 'Crosswire': 'crosswire', 'Starlane': 'starlane', 'Canopy': 'canopy', 'Tincture': 'tincture', 'Switchback': 'switchback', 'Waterline': 'waterline', 'Cutscene': 'cutscene', 'Routes': 'routes', 'Sentry': 'sentry', 'Strands': 'animation-jobs'}
 EXTRA = {
     'Cutscene': {'timeline': '6.7.0', 'shadergraph': '17.7.0', 'render-pipelines.universal': '17.7.0'},
     'Routes': {'ai.navigation': '2.0.17', 'shadergraph': '17.7.0'},
     'Sentry': {'xr.legacyinputhelpers': '2.1.11'},
     'Strands': {},
+    'Switchback': {},
+    'Ridgeline': {'cinemachine': '6.7.0', 'render-pipelines.universal': '17.7.0'},
+    'Alloy': {},
+    'Ravine': {},
+    'Crosswire': {},
+    'Starlane': {'addressables': '4.2.0'},
+    'Canopy': {'addressables': '4.2.0'},
+    'Tincture': {},
+    'Flare': {},
+    'Typeset': {},
+    'Printshop': {},
+    'Scoreboard': {},
+    'Dockyard': {},
+    'Keel': {},
+    'Windbreak': {},
+    'Waterline': {'render-pipelines.universal': '17.7.0'},
 }
-LOCAL = ('Scribe', 'Gauge', 'Menus', 'WindTunnel', 'Cadence', 'Hoist')
+LOCAL = ('Scribe', 'Gauge', 'Menus', 'WindTunnel', 'Cadence', 'Hoist', 'Overlook', 'Alloy', 'Keel', 'Windbreak', 'Flare', 'Typeset', 'Printshop', 'Scoreboard', 'Dockyard')
+
+
+# New player labs share the same recorder and signed trace. Keep the
+# two transports independent from the comparator and its expected results.
+PLAYERS = ROOT / 'Validation/Players'
+PROBES = json.loads((PLAYERS / 'probes.json').read_bytes())
+
+
+def probe_source(name, filename):
+    profile = PROBES[name]
+    count, rate = profile['sections'], profile['hz']
+    if (not name.isascii() or not name.isalnum() or not name[0].isupper() or
+            type(count) is not int or type(rate) is not int or
+            not 0 < count <= 4096 or not 0 < rate <= 240):
+        raise ValueError('Invalid probe configuration')
+    if filename == name + 'Capture.cs':
+        base = (PLAYERS / 'Capture.cs.in').read_text()
+    elif filename == name + 'Trace.js':
+        keys = 'const keys=null;'
+        if profile.get('controls'):
+            keys = (PLAYERS / name / 'Interop/Controls.js').read_text().strip()
+        base = (PLAYERS / 'Trace.js.in').read_text().replace('@Controls@', keys)
+    else:
+        raise ValueError('Expected a player recorder or a trace')
+    return (base.replace('@Name@', name).replace('@SYMBOL@', name.upper())
+            .replace('@label@', name.lower()).replace('@Hz@', str(rate))
+            .replace('@Timed@', 'true' if profile.get('timing') else 'false')
+            .replace('@Sections@', str(count))).encode()
+
+
+def input_bytes(name, folder, file):
+    if file == 'ScoreCases.cs':
+        return runpy.run_path(str(ROOT / 'tools/score-cases.py'))['source']()
+    if name in PROBES and file in (name + 'Capture.cs', name + 'Trace.js'):
+        return probe_source(name, file)
+    shared = ('OpticsProbe.cs', 'LinqTrial.cs', 'NumericTrial.cs')
+    return ((ROOT / 'Validation' if file in shared else input_root(name)) / folder / file).read_bytes()
+
+
+def input_root(name):
+    if name in PROBES or name in ('Alloy', 'Routes', 'Cadence'):
+        return PLAYERS / name
+    return ROOT / 'Validation'
 
 
 def package(sdk):
@@ -62,6 +121,22 @@ def inputs(name):
         yield 'Runtime', 'ChorusCue.cs', 'Assets'
     if name == 'Scribe':
         yield 'Fixtures', 'Scribe.rsp', 'Assets'
+    if name == 'Scoreboard':
+        yield 'Runtime', 'ScoreCases.cs', 'Assets'
+    if name == 'Alloy':
+        yield 'Runtime', 'AlloyCalls.cs', 'Assets'
+        yield 'Runtime', 'LinqTrial.cs', 'Assets'
+        yield 'Runtime', 'NumericTrial.cs', 'Assets'
+    if name == 'Crosswire':
+        yield 'Runtime', 'CrosswireControl.cs', 'Assets'
+    if name == 'Starlane':
+        yield 'Runtime', 'StarlaneControl.cs', 'Assets'
+    if name == 'Ridgeline':
+        yield 'Runtime', 'RidgelineInput.cs', 'Assets'
+    if name == 'Waterline':
+        yield 'Editor', 'WaterProfile.cs', 'AgentScripts'
+    if name == 'Overlook':
+        yield 'Runtime', 'OpticsProbe.cs', 'Assets'
     if name == 'Menus':
         for suffix in ('tss', 'uxml'):
             yield 'Runtime', name + '.' + suffix, 'Assets'
@@ -71,11 +146,9 @@ def build(name, parent, source=None, sdk=None):
     if name not in UPSTREAM and name not in LOCAL:
         raise ValueError('Unknown test project.')
     if (name in UPSTREAM) != (source is not None):
-        raise ValueError('Supply --source only for Cutscene, Routes, Sentry or Strands.')
+        raise ValueError('Supply --source only for Canopy, Crosswire, Cutscene, Ravine, Ridgeline, Routes, Sentry, Starlane, Strands, Switchback, Tincture or Waterline.')
     config = manifest(name, sdk)
-    validation = ROOT / 'Validation'
-    if name in ('Routes', 'Cadence'):
-        validation = validation / 'Players' / name
+    validation = input_root(name)
     stage = None
     if source is not None:
         stage = runpy.run_path(str(ROOT / 'tools' / ('stage-' + UPSTREAM[name] + '.py')))['stage']
@@ -87,7 +160,7 @@ def build(name, parent, source=None, sdk=None):
     parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.staging-', dir=parent) as scratch:
         lab = Path(scratch) / '.work/Unity67' / name
-        if name in UPSTREAM and name != 'Strands':
+        if name in ('Routes', 'Cutscene', 'Sentry'):
             stage(source, Path(scratch), validation, config)
         else:
             for folder in ('Assets', 'AgentScripts', 'Inputs', 'Packages', 'ProjectSettings'):
@@ -99,7 +172,7 @@ def build(name, parent, source=None, sdk=None):
             for folder, file, where in inputs(name):
                 dst = lab / where / ('csc.rsp' if file == 'Scribe.rsp' else file)
                 with dst.open('xb') as output:
-                    output.write((validation / folder / file).read_bytes())
+                    output.write(input_bytes(name, folder, file))
         # Publish a complete directory only after source checks and copies succeed.
         if result.exists() or result.is_symlink():
             raise FileExistsError(result)

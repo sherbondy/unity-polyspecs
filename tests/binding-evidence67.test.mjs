@@ -8,10 +8,18 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
     const raw=readFileSync('Validation/bindings67.json','utf8');
     assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
     const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
-    assert.equal(Object.keys(latest.programs).length,405);
+    assert.equal(Object.keys(latest.programs).length,422);
     const catalog=JSON.parse(readFileSync('Validation/players67.json'));
     const clients=catalog.groups.flatMap(g=>Object.keys(g.clients));
-    assert.equal(new Set(clients).size,40);
+    assert.equal(clients.length,57);
+    assert.equal(new Set(clients).size,clients.length,'Every player label must be unique');
+    const profiles=JSON.parse(readFileSync('Validation/Players/probes.json'));
+    for(const lab of Object.keys(profiles)){
+        const key=lab.toLowerCase(),group=catalog.groups.find(g=>g.lab===lab);
+        assert.equal(group?.clients[key],lab,lab+' is missing from the release inventory');
+        assert.equal(group.reader,lab);
+        assert.equal(group.format,'inline');
+    }
     for(const id of [...clients,'replay-forms','replay-freight','replay-ownership','replay-surface','queryarrays','polygonpaths','tileedits',
         'bricktiles','tilepalette','digtiles','cascade','patterns',
         'acoustics', 'batchqueries', 'devices', 'filters', 'formation',

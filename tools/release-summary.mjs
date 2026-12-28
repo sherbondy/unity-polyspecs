@@ -16,6 +16,7 @@ import {verifyExample} from './example-measures.mjs';
 import {verifyMatch} from './match-measures.mjs';
 import {verifyTrackedNodes} from './node-measures.mjs';
 import {verifyCarousel} from './carousel-measures.mjs';
+import {playerGuide,playerComparisons,exportDiagnostics} from './comparison-notes.mjs';
 import {verifyWarriors} from './warrior-measures.mjs';
 import {verifySequence} from './sequence-evidence.mjs';
 import {verifySceneOrder} from './scene-order.mjs';
@@ -375,18 +376,9 @@ export function measurementGuide(text,readCase){
         const proof=readCase(id);
         assert.equal(proof.label,id);
         const {checks,count,exact,worst}=verifySamples(proof);
-        const warnings=new Map();
-        assert(Array.isArray(proof.diagnostics),id+' export diagnostics');
-        for(const code of proof.diagnostics){
-            assert.equal(typeof code,'string');
-            assert(/^PS[0-9]{3}$/.test(code),id+' diagnostic code');
-            warnings.set(code,(warnings.get(code)||0)+1);
-        }
-        const links=Array.from(warnings,([code,n])=>'['+code+'](https://polyspecs.dev/diagnostics/#'+code+')'+
-            (n===1?'':' ×'+n));
         rows.push('| ['+title+'](../Validation/simulator/'+id+'.json) | '+number(checks)+' | '+
             number(exact)+' / '+number(count)+' | '+(worst?worst.toExponential(3):'0')+
-            ' | '+(links.join(', ')||'None')+' |');
+            ' | '+exportDiagnostics(proof,id)+' |');
     }
     return text.slice(0,start)+rows.join('\n')+text.slice(end);
 }
@@ -500,7 +492,8 @@ export function checkSummary(write=false){
     const perfPath='Manual/Performance.md',guide=readFileSync(perfPath,'utf8');
     const first=guide.indexOf('| Recording | Interaction |'),last=guide.indexOf('\n\n',first);
     assert(first>0&&last>first&&guide.lastIndexOf('| Recording | Interaction |')===first);
-    const updated=measurementGuide(libraryTables(guide.slice(0,first)+performanceTable()+guide.slice(last)),readCase);
+    const measured=measurementGuide(libraryTables(guide.slice(0,first)+performanceTable()+guide.slice(last)),readCase);
+    const updated=playerGuide(measured,playerComparisons(readCase,inventory.programs));
     const physicsPath='Manual/Physics.md',physics=readFileSync(physicsPath,'utf8');
     const courses=installedMotion(physics,read('Validation/installed-rally.json'),read('Validation/installed-port.json'));
     if(write){

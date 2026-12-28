@@ -168,7 +168,7 @@ function polyWorld2D(M,S,api,steps={native:0,script:0}){
         // A collider without a Rigidbody2D stores physics vertices in world space.
         // Moving an implicit body would subtract and re-add the transform in
         // single precision, changing the time of impact at a grazing contact.
-        const origin=record.implicit?body.GetPosition():S.world(record.node).p;
+        const origin=record.implicit?body.GetPosition():record.origin||S.world(record.node).p;
         const local=p=>{
             const q=body.GetLocalVector(v2(p.x-origin.x,p.y-origin.y),v2());
             q.x=Math.fround(q.x);q.y=Math.fround(q.y);
@@ -177,7 +177,7 @@ function polyWorld2D(M,S,api,steps={native:0,script:0}){
         const make=(shape,cell=null)=>{
             if(record.fixtureCount>=16384)throw Error('Split 2D body with more than 16,384 convex pieces: '+b.n.name);
             const fixture=body.CreateFixture({shape,userData:{source:slot,cell},isSensor:!!c.trigger,
-                density:c.density??1,friction:c.friction??.4,restitution:c.bounce||0,
+                density:c.trigger?0:c.density??1,friction:c.friction??.4,restitution:c.bounce||0,
                 restitutionThreshold:cfg.bounceThreshold??1});
             slot.fixtures.push(fixture);
             record.fixtureCount++;
@@ -340,7 +340,16 @@ function polyWorld2D(M,S,api,steps={native:0,script:0}){
     }
     function mass(r,b){
         const body=r.body;
-        if(!r.dirty&&b.mass===r.mass&&b.autoMass===r.autoMass&&b.customInertia===r.inertia&&b.customCom===r.com)return;
+        if(!r.dirty&&!b.massDirty&&b.mass===r.mass&&b.autoMass===r.autoMass&&b.customInertia===r.inertia&&b.customCom===r.com)return;
+        // Switching off automatic mass retains the current distribution
+        // until the next geometry edit. Rebuilt shapes in manual mode
+        // contribute equal density, without losing their authored values.
+        if(b.autoMass)b.uniformDensity=false;
+        else if(b.massDirty||r.dirty&&r.fresh===false)b.uniformDensity=true;
+        for(let f=body.GetFixtureList();f;f=f.GetNext()){
+            const shape=pair(f).source;
+            f.SetDensity(shape.trigger?0:b.uniformDensity?1:shape.density??1);
+        }
         body.ResetMassData();
         const d=body.GetMassData(new B.b2MassData());
         if(b.autoMass)b.mass=Math.max(.0001,d.mass);
@@ -348,13 +357,32 @@ function polyWorld2D(M,S,api,steps={native:0,script:0}){
         const computed=d.mass>0?Math.max(0,d.I/d.mass-squared(d.center))*b.mass:0;
         d.mass=Math.max(.0001,b.mass);
         if(b.customCom)d.center.Copy(b.customCom);
-        else if(r.fresh&&b.com)d.center.Copy(b.com);
-        const inertia=b.customInertia??(r.fresh&&b.inertia>0?b.inertia:computed);
+        else if(r.fresh&&!b.massDirty&&b.com)d.center.Copy(b.com);
+        const inertia=b.customInertia??(r.fresh&&!b.massDirty&&b.inertia>0?b.inertia:computed);
         d.I=inertia>0?inertia+d.mass*squared(d.center):0;
         body.SetMassData(d);
-        b.inertia=inertia;b.com=v2(d.center.x,d.center.y);
+        b.massDirty=false;b.inertia=inertia;b.com=v2(d.center.x,d.center.y);
         r.mass=b.mass;r.autoMass=b.autoMass;r.inertia=b.customInertia;r.com=b.customCom;
         r.dirty=false;
+    }
+    // Callers can read mass, center and inertia immediately after an
+    // edit, including inside contact callbacks. Cook the same fixtures
+    // off-world to keep active contacts, proxy order and velocities intact.
+    let massWorld;
+    function refreshMass(node){
+        const b=node.body;
+        if(!b?.d2||!dynamic(b))return;
+        const w=S.physics.pose(node,true);
+        if(!massWorld)massWorld=B.b2World.Create(v2());
+        const body=massWorld.CreateBody({type:2,angle:angle(w),enabled:false,fixedRotation:!!(b.constraints&4)});
+        const r={body,node,origin:w.p,dirty:true,fixtureCount:0};
+        try{
+            for(const item of S.physics.attached2D(node)){
+                const shape=S.physics.shape(item.$node,item.shape);
+                if(!shape.empty)put(r,{shape,fixtures:[]});
+            }
+            mass(r,b);
+        }finally{massWorld.DestroyBody(body)}
     }
     function prepare(r,b,dt){
         const body=r.body;
@@ -711,5 +739,5 @@ function polyWorld2D(M,S,api,steps={native:0,script:0}){
         }
         joints.finish(dt);
     }
-    return {refilter,step,joints,fields,pairs,detach,steps};
+    return {refilter,step,joints,fields,pairs,detach,steps,refreshMass};
 }

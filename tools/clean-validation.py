@@ -247,6 +247,11 @@ PLAYERS = {
     'Strands': 'strands.poses', 'Routes': 'routes.values', 'WindTunnel': 'wind.values',
     'Gauge': 'gauge.values', 'Hoist': 'hoist.values', 'Menus': 'menus.values',
     'Cadence': None,
+    'Overlook': None, 'Waterline': None, 'Alloy': None, 'Switchback': None,
+    'Keel': None, 'Ridgeline': None, 'Ravine': None, 'Crosswire': None,
+    'Windbreak': None, 'Starlane': None, 'Canopy': None, 'Tincture': None,
+    'Flare': None, 'Typeset': None, 'Printshop': None, 'Scoreboard': None,
+    'Dockyard': None,
 }
 
 

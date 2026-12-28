@@ -96,8 +96,10 @@ function polySorting(M,S){
         const config=selected===undefined?info?.rendererSorting:selected;
         const slot=camera?.universal?.rendererIndex??info?.rendererIndex??-1;
         const two=config&&config.slots[slot>=0&&slot<config.slots.length?slot:config.index];
-        const mode=(two?two.mode:info?.sortMode||info?.graphicsSortMode)||(info?.ortho?2:1);
-        const custom=two?two.axis:info?.sortMode?info.sortAxis:info?.graphicsSortAxis;
+        const local=info?.sortMode&&!info.sortReset;
+        const global=S.cameras?.sorting;
+        const mode=(two?two.mode:local?info.sortMode:global?.mode??info?.graphicsSortMode)||(info?.ortho?2:1);
+        const custom=two?two.axis:local?info.sortAxis:global?.axis??info?.graphicsSortAxis;
         axis=mode===3?vec(custom||[0,0,1]):mode===2?rotate(w.q,v(0,0,1)):null;
         eye=w?.p||v();
         for(const n of S.visible){

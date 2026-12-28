@@ -212,6 +212,10 @@ function polyBindings(M,S) {
         if(typeof x.x==='number'&&typeof x.y==='number'&&x.width===undefined)
             return tupleText(x,f,x.$type);
         if(typeof x.r==='number'&&typeof x.a==='number')return tupleText(x,f,'Color');
+        // Plain managed references inherit Object.ToString until they
+        // override it. Keep the reported runtime type out of JS coercion.
+        if(S.boxes&&typeof x==='object'&&Object.prototype.toString.call(x)==='[object Object]')
+            return S.boxes.name(x);
         return String(x);
     }
     function fmt(template,args){
@@ -403,6 +407,10 @@ function polyBindings(M,S) {
         const center=()=>project(b.com||v2(),false);
         const degrees=u=>typeof u==='number'?u:angles(u).z;
         const full=S.physics.planar;
+        // A script can edit several colliders before reading a body. Cook
+        // those edits once, at the first read, impulse or mode change.
+        if(b.massDirty&&full&&(name==='get_mass'||name.endsWith('Mass')||
+            name==='get_inertia'||name.startsWith('Add')||name.endsWith('PointVelocity')))full.refreshMass(n);
         switch(name){
             case 'get_isKinematic':return +(b.bodyType===1);
             case 'set_isKinematic':b.bodyType=a?1:0;b.kinematic=!!a;return;
@@ -424,8 +432,10 @@ function polyBindings(M,S) {
                 return body2D(n,name.slice(0,-1),[name.endsWith('X')?v2(a):v2(0,a),p]);
             case 'AddForce':case 'AddRelativeForce':{
                 if(b.kinematic)return;
-                if(p===1)return body(n,name,args);
                 const f=name==='AddRelativeForce'?project(a,false,false):a;
+                // The Transform can lag an explicitly assigned body pose until
+                // publication. Both force modes use the current physics frame.
+                if(p===1)return body(n,'AddForce',[f,p]);
                 b.totalForce=v2((b.totalForce?.x||0)+f.x,(b.totalForce?.y||0)+f.y);
                 return;
             }
@@ -435,7 +445,18 @@ function polyBindings(M,S) {
             case 'get_inertia':return b.inertia||0;
             case 'set_inertia':b.inertia=b.customInertia=Math.max(0,a);return;
             case 'get_useAutoMass':return +!!b.autoMass;
-            case 'set_useAutoMass':b.autoMass=!!a;return;
+            case 'set_useAutoMass':
+                if(b.autoMass!==!!a){
+                    b.autoMass=!!a;
+                    if(b.autoMass&&full)full.refreshMass(n);
+                }
+                return;
+            case 'set_mass':
+                if(!b.autoMass){
+                    b.mass=Math.max(.0001,a);
+                    if(full)full.refreshMass(n);
+                }
+                return;
             case 'get_fixedAngle':case 'get_freezeRotation':return +!!(b.constraints&4);
             case 'set_fixedAngle':case 'set_freezeRotation':b.constraints=a?b.constraints|4:b.constraints&~4;return;
             case 'get_collisionDetectionMode':return +!!b.continuous;
@@ -789,14 +810,18 @@ function polyBindings(M,S) {
     // bypasses modality, selection or activation changes.
     function enabled(type,x,a){
         const n=x.$node;
-        if(n.ui&&S.layout&&x.$enabled!==!!a)S.layout.mark(n);
+        if(n.ui&&S.layout&&x.$enabled!==!!a)S.layout.controller(x,!!a);
         if(type==='Renderer'){
             n.visible=!!a;
             if(x===n.document&&x.renderer){x.$enabled=n.visible;S.toolkit.notifyPanel(x)}
         }
         else if(x.shape&&typeof x.shape==="object"){
             if(x.shape.d2&&!a)return S.physics.disableShape(x.shape);
-            if(x.shape.enabled!==!!a)S.physics.clearQueries();
+            if(x.shape.enabled!==!!a){
+                S.physics.clearQueries();
+                const actor=S.physics.attached(x);
+                if(actor)actor.body.massDirty=true;
+            }
             x.shape.enabled=x.$enabled=!!a;
             if(a&&x.shape.tileChanges)S.tileCollision.flush(x.$node.tilemap);
             if(x.shape.merged||x.shape.bodyPaths)S.composites?.changed(x.shape);
@@ -977,7 +1002,7 @@ function polyBindings(M,S) {
             if(type==='System.Threading.Thread'&&name.endsWith('Culture'))
                 return S.civil.call('System.Globalization.CultureInfo',name,null,args);
             if(type==='System.Globalization.NumberFormatInfo')return S.numbers.info(name,x,args);
-            if(type==='System.Convert'&&!name.includes('Base64'))return S.numbers.convert(name==='DefaultToType'?'ChangeType':name,args,
+            if(type==='System.Convert'&&!name.includes('Base64'))return S.numbers.convert(name,args,
                 name==='DefaultToType'?'System.Object':param,second);
             if((name==='Parse'||name==='TryParse'||name==='ToString'||name==='TryFormat')&&S.numbers.has(type))
                 return S.numbers.call(type,name,x,args,second);
@@ -1132,11 +1157,6 @@ function polyBindings(M,S) {
         if(name==='ToString'&&/^(?:Vector[234]|Quaternion|Color(?:32)?)$/.test(type))
             return tupleText(x,a,type);
         if(type==='Ray'||type==='Ray2D')return rayCall(type,name,target,args);
-        if(type==='Assertions.Assert'){
-            const ok=name==='IsTrue'?!!a:name==='IsFalse'?!a:name==='IsNull'?!isAlive(a):!!isAlive(a);
-            if(!ok)throw S.exception(b||'Unity assertion '+name+' failed');
-            return;
-        }
         if(type==='CharacterController')return S.characters.call(x,name,a);
         if(type==='ControllerColliderHit')return copy(x[name.slice(4)]);
         if(type==='JsonUtility'||type==='System.IO.File'||type==='System.IO.Path')return S.storage.call(type,name,args,generic);
@@ -1409,7 +1429,7 @@ function polyBindings(M,S) {
             return S.clipPlayer.call(type,name,x,args);
         if(S.animation&&(type==='AnimationEvent'||type==='AnimationEventInfo'||type==='Animator'||type==='AnimatorClipInfo'||type==='AnimatorControllerParameter'||type==='Animation'||type==='AnimationState'||type==='AnimatorTransitionInfo'||type==='AnimatorStateInfo'||type==='AnimationClip'||type==='Motion'||type==='RuntimeAnimatorController'))
             return S.animation.call(type,name,x,args,generic);
-        if(S.terrain&&(type==='TerrainData'||type==='Terrain'||type==='TerrainLayer'||type==='TerrainCollider'&&
+        if(S.terrain&&(type==='TreePrototype'||type==='DetailPrototype'||type==='TerrainCallbacks'||type==='TerrainData'||type==='Terrain'||type==='TerrainLayer'||type==='TerrainCollider'&&
             name.endsWith('_terrainData')))return S.terrain.call(type,name,x,args);
         if(type==='TrailRenderer')return S.trails.call(n,name,args);
         if(type==='LineRenderer')return S.lines.call(n,name,args);
@@ -1535,6 +1555,8 @@ function polyBindings(M,S) {
         if(type==='ComputeBuffer'||type==='GraphicsBuffer'||type==='GraphicsBufferHandle')
             return S.compute.storage.call(type,name,x,args,second);
         if(type==='ComputeShader')return S.compute.shader(name,x,args);
+        if(type==='CustomRenderTexture'||type==='CustomRenderTextureManager')
+            return S.customTextures.call(type,name,x,args,generic);
         if(type==='Texture3D'||type==='Texture2DArray')return S.compute.images.call(type,name,x,args,second);
         if(S.compute&&(type==='MaterialPropertyBlock'||type==='Material'||type==='Shader')&&name.endsWith('Buffer'))
             return S.compute.property(type,name,x,args);
@@ -1555,6 +1577,7 @@ function polyBindings(M,S) {
             const total=Math.trunc(x.ms/units[field]);
             return field==='Days'?total:total%size[field];
         }
+        if(type==='ScreenCapture')return S.capture.call(name,args,second);
         if(type==='ImageConversion')return S.images.call(name,args,second);
         if(type==='MipmapLimitDescriptor'){
             if(name==='.ctor')return {$type:type,$struct:true,useMipmapLimit:!!a,groupName:b};
@@ -1570,6 +1593,7 @@ function polyBindings(M,S) {
         }
         if(type==='U2D.SpriteDataAccessExtensions'||type==='U2D.SpriteRendererDataAccessExtensions'||
             type==='U2D.SpriteBone'||type==='BoneWeight')return S.spriteStreams.call(type,name,x,args,generic);
+        if(type==='U2D.SpriteAtlas')return S.spriteAssets.atlasCall(name,x,args);
         if(type==='SecondarySpriteTexture')return S.spriteAssets.secondary(name,x,args);
         if(type==='SpriteRenderer'&&(name==='GetBlendShapeWeight'||name==='SetBlendShapeWeight'))
             return S.spriteBlend.weight(n,a,b,name==='SetBlendShapeWeight');
@@ -2103,7 +2127,25 @@ function polyBindings(M,S) {
             if(name==='get_matrix')return S.values.call('Matrix4x4','get_identity',null,[]);
             return;
         }
+        if(type==='DebugLogHandler'){
+            const error=name==='Internal_LogException';
+            const text=error?(a?.message??a?.Message??format(a)):c;
+            if(S.host)S.host.log(text,error?4:a);
+            else S.adapter.log?.(text);
+            return;
+        }
         if(type==='Debug'){
+            const logger=doc.types?.$logger;
+            if(logger){
+                if(name==='get_unityLogger'||name==='get_logger'){
+                    if(!S.sharedLogger){
+                        const handler=S.make('DebugLogHandler',logger.output,[]);
+                        S.sharedLogger=S.make('Logger',logger.create,[handler]);
+                    }
+                    return S.sharedLogger;
+                }
+                if(Number.isInteger(generic)&&logger.calls[generic]>=0)return S.run(logger.calls[generic],args);
+            }
             if(name==='DrawLine'||name==='DrawRay'){
                 // Editor gizmos are available to a simulator harness and
                 // consume no draw calls in a standalone release.
@@ -2514,6 +2556,7 @@ function polyBindings(M,S) {
                     if(a.$type==='Material'||a.$type==='PhysicsMaterial2D'||a.$type==='PhysicsMaterial'){
                         a.$dead=true;return;
                     }
+                    if(a.$type==='CustomRenderTexture'&&S.customTextures)return S.customTextures.destroy(a);
                     if(a.$type==='RenderTexture'&&S.targets)return S.targets.release(a,true);
                     if(a.$volume)return S.compute.images.release(a);
                     if(S.pixels?.pool[a.id]===a)return S.pixels.destroy(a);
@@ -2591,6 +2634,10 @@ function polyBindings(M,S) {
         }
         if(x&&x.shape&&typeof x.shape==="object"){
             const raw=x.shape;
+            if(raw.d2&&/^(?:set_(?:offset|size|radius|direction|edgeRadius|isTrigger|autoTiling|points|pathCount|compositeOperation|usedByComposite)|SetPath|SetPathList|SetPoints|SetCustomShape.*|ClearCustomShapes|GenerateGeometry)$/.test(name)){
+                const actor=S.physics.owner(n,true);
+                if(actor)actor.body.massDirty=true;
+            }
             if(raw.d2&&S.composites&&(
                 name.includes('composite')||name.endsWith('usedByComposite')||
                 raw.bodyPaths&&['GenerateGeometry','GetCompositedColliders','get_generationType','set_generationType',
@@ -2660,7 +2707,13 @@ function polyBindings(M,S) {
                     return raw[name.slice(4)]??(name==='get_friction'?.4:name==='get_bounceCombine'?4:1);
                 }
                 case 'get_density':return raw.density??1;
-                case 'set_density':raw.density=Math.max(0,a);return;
+                case 'set_density':{
+                    const actor=S.physics.owner(n,true);
+                    if(!actor?.body?.autoMass)return;
+                    raw.density=Math.max(0,a);
+                    if(S.physics.planar)S.physics.planar.refreshMass(actor);
+                    return;
+                }
                 case 'get_shapeCount':return !raw.enabled||raw.merged||raw.empty||!S.active(n)?0:raw.paths?S.physics.shape(n,raw).count:1;
                 case 'Raycast':return writeHit(b,S.physics.castCollider(x,a,c));
                 case 'get_convex':return +!!raw.convex;
@@ -2772,6 +2825,7 @@ function polyBindings(M,S) {
                 if(factory?.[generic]?.kind==='script')return S.createBehaviour(n,generic);
                 if(S.ar&&generic.startsWith('XR.ARFoundation.'))return S.ar.add(n,generic);
                 if(generic.startsWith('XR.Hands.'))return S.interaction.addHandComponent(n,generic);
+                if(generic==='Grid')return S.grid.attach(n);
                 if(generic==='Rendering.Universal.PixelPerfectCamera'){
                     if(!n.components.Camera)S.call('GameObject','AddComponent',n.components.GameObject,[],'Camera');
                     return S.cameras.attachGrid(n);
@@ -2886,7 +2940,12 @@ function polyBindings(M,S) {
                     const body=S.physics.owner(n,false)?.body;
                     if(body)body.massDirty=true;
                 }
-                return S.addShape(n,kind);
+                const collider=S.addShape(n,kind);
+                if(kind.d2){
+                    const owner=S.physics.owner(n,true);
+                    if(owner)owner.body.massDirty=true;
+                }
+                return collider;
             }
             case 'get_text':return n.label.text;
             case 'set_text':case 'SetText':n.label.text=name==='SetText'?fmt(a,args.slice(1)):a||'';return;

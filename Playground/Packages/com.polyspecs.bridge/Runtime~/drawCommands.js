@@ -256,6 +256,7 @@ function polyDrawCommands(M,S){
     function begin(){
         for(const draw of draws){
             if(draw.kind==='SpriteRenderer'&&draw.maskInteraction)S.spriteMasks.dispose(draw);
+            draw.submitted=false;
             S.visual.release(draw);
         }
         // Keep the latest working set. A one-frame reflection or cutscene
@@ -333,6 +334,9 @@ function polyDrawCommands(M,S){
             n.p=matrix('GetPosition',m);n.q=matrix('get_rotation',m);n.s=matrix('get_lossyScale',m);
         }
         n.order=n.sortLayer=n.shaderUser=0;n.renderingLayerMask=1;n.prevObjectToWorld=null;
+        const projection=camera?.projection;
+        const view=projection?.customView?S.cameras.motion(camera):null;
+        n.reverseFaces=S.targets.reverseFaces(projection,view);
         n.graphDraw=false;n.stateBlock=null;n.drawOrder=undefined;n.onlyCamera=camera;n.layer=layer;n.selectedSubmesh=submesh;
         // DrawRenderer shares the current rig and deformation buffers.
         // Clear every borrowed reference when a pooled slot draws a static
@@ -417,13 +421,23 @@ function polyDrawCommands(M,S){
         put('unity_MatrixVP',matrix('op_Multiply',null,proj,view));
     }
     function run(rec,context){
+        // The command stream owns its raster override. Do not change a
+        // script's GL state, or let a later command mutate earlier draws.
+        if(rec[0]==='SetInvertCulling'){context.invertFaces=!!rec[1][0];return}
+        const first=draws.length;
+        const value=apply(rec,context);
+        if(context.invertFaces!==undefined&&context.invertFaces!==S.targets.invert)
+            for(let j=first;j<draws.length;j++)draws[j].reverseFaces=!draws[j].reverseFaces;
+        return value;
+    }
+    function apply(rec,context){
         const [op,args,param]=rec,[a,b,c,d,e,f]=args,{camera}=context;
         const image=key=>texture(key,camera);
         if(op==='RequestReadback')return S.readbacks.call(param,null,args,rec[3]);
         if(S.compute&&(op==='SetBufferBytes'||S.compute.command(op)))return S.compute.execute(op,args,image);
         switch(op){
             case 'BeginSample':case 'EndSample':return;
-            case 'DrawRendererList':return S.features.drawList(a);
+            case 'DrawRendererList':return S.features.drawList(a,null,null,context.invertFaces!==undefined);
             case 'FeatureBlit':return S.features.blit(...args);
             case 'DrawProcedural':return S.features.drawTriangle(args,context);
             case 'GetTemporaryRT':return temporary(args,camera,rec[3]);
@@ -531,7 +545,15 @@ function polyDrawCommands(M,S){
         if(type===identifier)return idCall(name,target,args,param);
         if(type==='RenderParams')return paramCall(name,target,args);
         if(type==='SpriteParams')return spriteParamCall(name,target,args);
-        if(type==='Graphics')return graphics(name,args);
+        if(type==='Graphics'){
+            // Graphics queues geometry for every matching camera. Command
+            // buffer records and DrawMeshNow already name a specific pass.
+            if(name==='ExecuteCommandBuffer'||name==='DrawMeshNow')return graphics(name,args);
+            const first=draws.length;
+            const result=graphics(name,args);
+            for(let i=first;i<draws.length;i++)draws[i].submitted=true;
+            return result;
+        }
         const x=S.get(target);
         if(type==='Camera')return cameraCall(name,x.$node,args);
         if(type==='Material'){

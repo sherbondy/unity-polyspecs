@@ -25,6 +25,8 @@ namespace PolySpecs.Editor
             {
                 if(!code.EndsWith(")",StringComparison.Ordinal))return;
                 bool pixels=code.StartsWith("R.call(\"Texture2D\",\"ReadPixels\",",StringComparison.Ordinal)||
+                    code.StartsWith("R.call(\"ScreenCapture\",\"CaptureScreenshotAsTexture\",",StringComparison.Ordinal)||
+                    code.StartsWith("R.call(\"ScreenCapture\",\"CaptureScreenshotIntoRenderTexture\",",StringComparison.Ordinal)||
                     code.StartsWith("R.call(\"Graphics\",\"CopyTexture\",",StringComparison.Ordinal)||
                     code.StartsWith("R.call(\"Graphics\",\"Blit\",",StringComparison.Ordinal);
                 int target=-1;

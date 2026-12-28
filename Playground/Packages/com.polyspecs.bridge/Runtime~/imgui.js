@@ -1048,6 +1048,11 @@ function polyIMGUI(M,S){
                 return {$type:type,text:typeof a==='string'?a:'',tooltip:strings[typeof a==='string'?1:0]||'',
                     image:args.find(i=>i?.id!=null)||null};
             }
+            if(name==='set_text'&&x.changed){
+                const next=a??'';
+                if(next!==x.text){x.text=next;S.broadcast(x.changed,[])}
+                return;
+            }
             if(name==='ToString')return x.text;
         }
         if(type==='GUIStyle'){
@@ -1160,5 +1165,7 @@ function polyIMGUI(M,S){
         finishWindows(id);
         if(!started&&root){if(!root.dead)S.dispose(root);root=null}
     }
-    return {frame,beginFrame,post,signal:controlSignal,call};
+    const edit=S.doc.textLayout?polyTextLayout(M,S,{fontStep,lineHeight,font:()=>skin.font,
+        point:p=>current?geometry('GUIToScreenPoint',[p]):copy(p)}):null;
+    return {frame,beginFrame,post,signal:controlSignal,call,edit};
 }

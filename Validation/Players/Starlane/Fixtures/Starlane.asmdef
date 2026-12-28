@@ -1,0 +1,8 @@
+{
+  "name": "Starlane",
+  "references": [
+    "UnityEngine.UI",
+    "Unity.Addressables",
+    "Unity.ResourceManager"
+  ]
+}

@@ -154,15 +154,15 @@ function polyComputeImages(M,S){
     // Native image IDs are shared with compute.hpp. A typed Vulkan storage
     // image must have exactly the format declared by the SPIR-V instruction.
     // Convert on upload/commit when an HLSL float4 writes to an RGBA8 surface.
-    const graphics={4:14,8:1,57:14,59:1,52:2,48:3,49:4,50:5,46:6,45:7,5:8,6:9,41:10,44:11,37:12,40:13};
-    const spirv={1:2,2:3,3:4,4:1,6:5,7:6,9:7,13:9,15:8,21:11,24:10,30:13,33:12};
-    const texture=[0,4,20,17,18,19,16,15,63,62,0,0,0,0,4];
-    const strides=[0,4,16,8,4,8,4,2,1,2,4,16,4,16,4];
+    const graphics={4:14,8:1,57:14,59:1,52:2,48:3,49:4,50:5,46:6,45:7,5:8,6:9,41:10,44:11,37:12,40:13,21:15,22:16,24:17};
+    const spirv={1:2,2:3,3:4,4:1,6:5,7:6,9:7,13:9,15:8,10:17,12:16,14:15,21:11,24:10,30:13,33:12};
+    const texture=[0,4,20,17,18,19,16,15,63,62,0,0,0,0,4,9,72,74];
+    const strides=[0,4,16,8,4,8,4,2,1,2,4,16,4,16,4,2,4,8];
     function supports(g){return !!graphics[g]&&graphics[g]!==14}
     function resource(bytes,id){
         return {data:bytes,stride:strides[id],format:texture[id],view:new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)};
     }
-    function convert(bytes,from,to){
+    function convert(bytes,from,to,curve=null){
         if(from===to)return bytes;
         if(!texture[from]||!texture[to])fail('Integer compute images require matching formats');
         const n=bytes.length/strides[from],size=n*strides[to];
@@ -171,17 +171,97 @@ function polyComputeImages(M,S){
         const l={offset:0};
         for(let i=0;i<n;i++){
             const c=fmt.read(a,l,i);
-            fmt.write(b,l,i,c.r,c.g,c.b,c.a);
+            if(curve)fmt.write(b,l,i,curve(c.r),curve(c.g),curve(c.b),c.a);
+            else fmt.write(b,l,i,c.r,c.g,c.b,c.a);
         }
         return b.data;
     }
-    function bind(slot,t,level=0){
+    // A sampled sRGB resource is decoded by the GPU. Storage images are
+    // linear. Convert at that boundary and retain the original encoded bytes
+    // for CopyTexture, ReadPixels and later sampling through another pass.
+    function linearStore(bytes,from,to){
+        if(from===to||from!==14&&to!==14)return convert(bytes,from,to);
+        const f=from===14?M.gammaToLinear:M.linearToGamma;
+        return convert(bytes,from,to,f);
+    }
+    function retain(target,raw,id){
+        const preview=convert(raw,id,1);
+        const channel=id===15?new Uint16Array(raw.buffer,raw.byteOffset,raw.length/2):null;
+        S.targets.uploaded(target,preview,channel);
+        target.computePixels=raw;target.computeId=id;
+    }
+    function sampleColor(t){
+        const width=t.sourceWidth||t.width,height=t.sourceHeight||t.height;
+        const id=t.computePixels?t.computeId:graphics[t.graphicsFormat];
+        let src;
+        if(t.channel&&!t.computePixels){
+            const ch=t.channel;
+            src=resource(new Uint8Array(ch.buffer,ch.byteOffset,ch.byteLength),ch.BYTES_PER_ELEMENT===2?15:8);
+        }else if(t.computePixels&&texture[id])src=resource(t.computePixels,id);
+        else if(!t.target&&t.uploaded&&t.uploadLevels?.[0]){
+            const l=t.uploadLevels[0],data=t.uploaded;
+            src={...t,data,view:new DataView(data.buffer,data.byteOffset,data.byteLength)};
+            if(l.offset||l.width!==width||l.height!==height)src=null;
+        }
+        if(!src)src=resource(S.targets.data(t),1);
+        const level={width,height,offset:0},gamma=t.sRGB&&S.doc.targets?.linear;
+        function at(x,y){
+            const c=fmt.read(src,level,y*width+x);
+            return gamma?M.color(M.gammaToLinear(c.r),M.gammaToLinear(c.g),M.gammaToLinear(c.b),c.a):c;
+        }
+        const address=(x,n,mode)=>{
+            if(mode===0)return (x%n+n)%n;
+            if(mode===2){
+                const j=(x%(n*2)+2*n)%(2*n);
+                return j<n?j:n*2-1-j;
+            }
+            return clamp(mode===3&&x<0?-x-1:x,0,n-1);
+        };
+        const u=x=>address(x,width,t.wrapU??t.wrap),v=y=>address(y,height,t.wrapV??t.wrap);
+        return (x,y,w,h)=>{
+            if(w===width&&h===height)return at(x,y);
+            const fx=(x+.5)*width/w,fy=(y+.5)*height/h;
+            if(t.filter===0)return at(u(Math.floor(fx)),v(Math.floor(fy)));
+            const a=Math.floor(fx-.5),b=Math.floor(fy-.5),p=fx-.5-a,q=fy-.5-b;
+            const left=u(a),right=u(a+1),bottom=v(b),top=v(b+1);
+            const sw=at(left,bottom),se=at(right,bottom),nw=at(left,top),ne=at(right,top);
+            const blend=key=>M.mix(M.mix(sw[key],se[key],p),M.mix(nw[key],ne[key],p),q);
+            return color(blend('r'),blend('g'),blend('b'),blend('a'));
+        };
+    }
+    function initialize(t,c,textureSource){
+        const id=graphics[t.graphicsFormat];
+        if(!texture[id])fail('Custom textures require a supported color format');
+        const width=t.width,height=t.height,size=width*height*strides[id];
+        if(size>limit)fail('Custom texture storage exceeds 16 MiB');
+        S.targets.create(t);
+        const read=textureSource&&sampleColor(textureSource);
+        const dst=resource(new Uint8Array(size),id),level={offset:0};
+        const gamma=id===14&&S.doc.targets?.linear;
+        function put(i,r,g,b,a){
+            if(gamma){r=M.linearToGamma(r);g=M.linearToGamma(g);b=M.linearToGamma(b)}
+            fmt.write(dst,level,i,r,g,b,a);
+        }
+        if(!read){
+            put(0,c.r,c.g,c.b,c.a);
+            // Duplicate the stored texel, including half and float channels.
+            for(let n=dst.stride;n<size;n*=2)dst.data.copyWithin(n,0,Math.min(n,size-n));
+        }else{
+            for(let y=0,i=0;y<height;y++)for(let x=0;x<width;x++){
+                const f=read(x,y,width,height);
+                put(i++,c.r*f.r,c.g*f.g,c.b*f.b,c.a*f.a);
+            }
+        }
+        retain(t,dst.data,id);
+    }
+    function bind(slot,t,level=0,custom=false){
         if(!t||t.$dead)fail('Missing texture for '+slot.name);
         const volume=t.$volume||t.target;
         const source=volume?t:null,write=slot.kind==='w';
         const dimension=source?.dimension??2,dim=dimension===5?4:dimension;
         if(slot.dim!==dim)fail('Compute texture dimension mismatch for '+slot.name);
-        if(write&&(!t.target||!t.enableRandomWrite))fail('Writable kernel images require enableRandomWrite');
+        const pass=custom&&custom.$type==='CustomRenderTexture'&&(custom===t||custom.doubleBuffered&&custom.back===t);
+        if(write&&(!t.target||!t.enableRandomWrite&&!pass))fail('Writable kernel images require enableRandomWrite');
         const count=t.mipmapCount??1;
         if(level<0||level>=count)fail('Invalid compute texture mip');
         const w=Math.max(1,(t.sourceWidth??t.width)>>level),h=Math.max(1,(t.sourceHeight??t.height)>>level);
@@ -191,6 +271,7 @@ function polyComputeImages(M,S){
             if(!id)fail('Unsupported compute target format '+t.graphicsFormat);
             S.targets.create(t);
             if(t.computePixels)bytes=t.computePixels;
+            else if(t.channel&&id===15)bytes=new Uint8Array(t.channel.buffer,t.channel.byteOffset,t.channel.byteLength);
             else if(t.cpu)bytes=convert(t.cpu,1,id);
             else if(!write&&dim===2)bytes=convert(S.targets.data(t),1,id);
             else{
@@ -220,18 +301,15 @@ function polyComputeImages(M,S){
         }
         if(t.sRGB&&id===14&&!S.doc.targets?.linear)id=1;
         if(bytes.length!==w*h*d*strides[id])fail('Texture dimensions changed before dispatch');
-        const expected=slot.format?spirv[slot.format]:id;
+        const expected=slot.format?spirv[slot.format]:(write&&id===14?1:id);
         if(!expected)fail('Unsupported SPIR-V image format '+slot.format);
         if((slot.scalar==='u')!==(expected===12||expected===13)||(slot.scalar==='i')!==(expected===10||expected===11))
             fail('Compute image scalar type mismatch');
-        const data=convert(bytes,id,expected);
+        const data=linearStore(bytes,id,expected);
         return {fields:[expected,w,h,d,dim===3?1:dim===4?2:0],data,commit:write?()=>{
-            const raw=convert(data,expected,id);
-            if(dim===2&&texture[id]){
-                const rgba=convert(raw,id,1);
-                S.targets.uploaded(t,rgba);
-            }
-            t.computePixels=raw;t.computeId=id;
+            const raw=linearStore(data,expected,id);
+            if(dim===2&&texture[id])retain(t,raw,id);
+            else{t.computePixels=raw;t.computeId=id}
         }:null};
     }
     function readTarget(src,t,sx,sy,x,y,w,h){
@@ -252,6 +330,6 @@ function polyComputeImages(M,S){
         return wrap*21|(lower.includes('point')?0:64);
     }
     function sample3D(t,u,v,w){return blend(t,t.levels[0],u,v,w)}
-    return {call,bind,sampler,readTarget,release,asset,supports,sample3D,
+    return {call,bind,sampler,initialize,readTarget,release,asset,supports,sample3D,
         layout:id=>({format:texture[id],stride:strides[id]})};
 }

@@ -43,7 +43,10 @@ function polyReadback(M,S){
                 if(!format)integer=layout.stride;
             }else{
                 if(depth!==1)bad('The volume has no completed GPU output');
-                bytes=S.targets.data(t);format=4;
+                if(t.channel&&t.cpu){
+                    bytes=new Uint8Array(t.channel.buffer,t.channel.byteOffset,t.channel.byteLength);
+                    format=t.channel.BYTES_PER_ELEMENT===2?9:63;srgb=false;
+                }else{bytes=S.targets.data(t);format=4}
             }
         }else if(t.$volume||t.uploaded){
             const level=(t.uploadLevels||t.levels)[m];

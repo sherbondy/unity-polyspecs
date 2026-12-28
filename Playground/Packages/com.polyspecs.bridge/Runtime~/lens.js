@@ -435,7 +435,21 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
     function releaseTarget(id){
         delete textures[id];display?.release(id);
     }
+    function readGameView(width,height){
+        const asset=display?.output();
+        if(!asset||width*height>4194304||asset.getWidth()!==width||asset.getHeight()!==height)return null;
+        const frozen=ProceduralTextureProvider.createFromTexture(asset);
+        if(frozen.getWidth()!==width||frozen.getHeight()!==height)return null;
+        const rgba=new Uint8Array(width*height*4);
+        frozen.control.getPixels(0,0,width,height,rgba);
+        return rgba;
+    }
     function drawReady(source){
+        if(source.gameFrame){
+            const asset=display?.output();
+            return !!asset&&asset.getWidth()===source.width&&asset.getHeight()===source.height&&
+                (!asset.control?.getLoadStatus||asset.control.getLoadStatus()===LoadStatus.Loaded);
+        }
         if(!display||source.$dead||!source.created)return true;
         const asset=display.target(world.doc,source.id);
         return !asset?.control?.getLoadStatus||asset.control.getLoadStatus()===LoadStatus.Loaded;
@@ -681,6 +695,13 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             pass.stencilState=settings;
             item.listStencil=true;
         }
+    }
+    function reverseFaces(item){
+        const pass=item.pass;
+        if(pass.twoSided)return;
+        const base=item.listBase||(item.listBase={});
+        if(!('cullMode' in base))base.cullMode=pass.cullMode;
+        pass.cullMode=pass.cullMode===CullMode.Front?CullMode.Back:CullMode.Front;
     }
     function stencil(item,n){
         const mode=n.stencil?3:n.maskInteraction||0;
@@ -1313,6 +1334,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
                 item.visual.enabled=visible&&!part.passDisabled;
             }
             if(n.stateBlock)applyListState(item,n.stateBlock);
+            if(n.captured?.reverse||n.reverseFaces)reverseFaces(item);
             const tint=part.displayColor||part.color;
             if(colorChanged(item.last,tint))item.pass.baseColor=item.alpha||item.overlay||item.cutout?rgba(tint):new vec4(tint.r,tint.g,tint.b,1);
         }
@@ -1492,9 +1514,15 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
         }
         tracks.$stream?.driver?.quiet(state.time.unscaledDeltaTime);
         state.sounds?.analysis?.flush();
-        if(state.commands||state.targets){
+        const foliage=state.terrain?.foliage;
+        if(state.commands||state.targets||foliage){
             const submitted=state.targets?.draws,commands=state.commands?.draws;
-            const draws=commands?.length&&submitted?.length?commands.concat(submitted):submitted?.length?submitted:commands||[];
+            let draws=commands?.length&&submitted?.length?commands.concat(submitted):submitted?.length?submitted:commands||[];
+            if(foliage){
+                const plants=foliage.present();
+                for(let i=0;i<plants.length;i++)plants[i].id=-1000000-draws.length-i;
+                draws=draws.concat(plants);
+            }
             const cam=state.map[state.doc.camera];
             const canGroup=state.doc.spriteInstances&&script.vertex&&!script.graphicLayer&&!script.spriteColor&&
                 !lightPass&&!state.video&&!state.pixelSnapSpacing&&!cam?.pixelSnapSpacing&&!cam?.pixel&&
@@ -1620,7 +1648,7 @@ function polyHost(config,library,tracks,extension,handAssets,navigation,fontLibr
             webAudio:doc.webDecoders&&doc.voices?polyLensWebAudio:null,
             battery:()=>global.deviceInfoSystem?.getBatteryState?.(),
             language:typeof polyDeviceLanguage==='function'?polyDeviceLanguage:null,
-            online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,deferDraw:true,drawReady,openPlanar,openCore2D,openCloth,bakeNavigation,openFace,compute,archive,images,openPlugins,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:decodeBytes,log,sync,destroy,audio:doc.voices?null:audio,upload,readTexture,releaseCube,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
+            online:()=>global.deviceInfoSystem?.isInternetAvailable()||false,layoutOnly,deferDraw:true,drawReady,readGameView,openPlanar,openCore2D,openCloth,bakeNavigation,openFace,compute,archive,images,openPlugins,canvasMasks:!!canvasStencil,maskedText:!!script.maskedText,bytes:decodeBytes,log,sync,destroy,audio:doc.voices?null:audio,upload,readTexture,releaseCube,releaseTarget,send,placement,haptic,rumble:pad?.rumble,
             hapticAvailable:side=>extension?.haptic?extension.hapticAvailable?.(side)===true:!!pad?.connected(),
             shadowMesh:id=>vertices(doc,id,null,true),openMovie,keyboard:typeof polyKeyboard==='function'?polyKeyboard:null,store:global.persistentStorageSystem.store,restart:()=>{reset=true}},native);
         if(layoutOnly){

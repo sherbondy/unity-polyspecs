@@ -156,6 +156,8 @@ function polyPhysics(M,S) {
             const out=[];
             for(const n of S.physical)if(n.shapes&&(mask&(1<<n.layer))&&S.active(n))
                 for(const c of n.shapes)if(c.enabled&&!c.merged&&!c.empty&&(two===undefined||!!c.d2===two)&&domain(n,!!c.d2)===key){
+                    if(c.kind==='TerrainCollider'&&c.data?.trees&&S.terrain?.foliage)
+                        S.terrain.foliage.colliders(n,c,out,G.build,owner(n,false));
                     const b=reuse&&reuse(n,c)||shape(n,c);
                     if(b.empty)continue;
                     if(b.d2){
@@ -176,10 +178,8 @@ function polyPhysics(M,S) {
         if(c.shape){
             const fixture=c.shape;
             if(!n.shapes?.includes(fixture))return;
-            if(!fixture.d2){
-                const attached=owner(n,false);
-                if(attached)attached.body.massDirty=true;
-            }
+            const attached=owner(n,!!fixture.d2);
+            if(attached)attached.body.massDirty=true;
             c.$enabled=fixture.enabled=false;
             c.$dying=true;
             clearQueries();
@@ -493,6 +493,8 @@ function polyPhysics(M,S) {
     function disableShape(c){
         if(!c.enabled)return;
         c.enabled=c.component.$enabled=false;
+        const node=owner(c.component.$node,true);
+        if(node)node.body.massDirty=true;
         clearQueries();
         detach2D(c);
         if(c.merged||c.bodyPaths)S.composites?.changed(c);

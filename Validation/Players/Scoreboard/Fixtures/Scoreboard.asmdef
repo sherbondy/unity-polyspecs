@@ -1,0 +1,6 @@
+{
+  "name": "Scoreboard",
+  "references": [
+    "Unity.Collections"
+  ]
+}

@@ -26,20 +26,109 @@ function polyAddressables(S){
         if(!locations.has(row))locations.set(row,{$type:place,row});
         return locations.get(row);
     }
-    function matches(row,type){
-        return row&&(!type||type==='System.Object'||row.types.includes(type));
+    const evaluator='AddressableAssets.IKeyEvaluator',baseRef='AddressableAssets.AssetReference';
+    const typedRef=baseRef+'T`1',atlasType='U2D.SpriteAtlas';
+    function runtimeKey(x){
+        if(x.$address==null)x.$address='';
+        return x.part?x.$address+'['+x.part+']':x.$address;
     }
-    const evaluator='AddressableAssets.IKeyEvaluator';
+    function validKey(x){
+        const main=runtimeKey(x).split('[',1)[0];
+        return +(S.guids?!!S.guids.parse(main):/^[0-9a-f]{32}$/i.test(main));
+    }
     function evaluate(key,method='get_RuntimeKey'){
         const id=S.serviceMethod(evaluator,key,method);
         if(id!=null)return S.run(id,[key]);
-        if(method==='get_RuntimeKey')return key?.$address??key;
-        return +/^[0-9a-f]{32}$/i.test(key?.$address);
+        if(key&&typeof key==='object'&&'$address' in key)
+            return method==='get_RuntimeKey'?runtimeKey(key):validKey(key);
+        return method==='get_RuntimeKey'?key:0;
+    }
+    function reference(value){
+        const kind=value.kind;
+        let assetType=value.assetType;
+        if(!assetType&&kind!==baseRef&&kind!==typedRef&&kind.startsWith(baseRef))
+            assetType=kind===baseRef+'AtlasedSprite'?'Sprite':kind.slice(baseRef.length);
+        return {$type:kind,$address:value.$address,part:value.part??null,assetType,operation:null};
+    }
+    function referenceMatches(x,type){
+        return x?.$address!==undefined&&(type===evaluator||type===baseRef||type===typedRef&&!!x.assetType);
+    }
+    function matches(row,type){
+        return row&&(!type||type==='System.Object'||row.types.includes(type));
+    }
+    // Intern only the authored representations. An unbounded stream of
+    // invalid user keys cannot grow the catalog or the handle cache.
+    const families=new Map();
+    function memberRows(root){
+        let group=families.get(root);
+        if(group)return group;
+        const parts=[];
+        function add(part){
+            const child={...part,primary:root.primary+'['+part.name+']',dependencies:root.dependencies};
+            identities.set(child,identities.size);
+            parts.push(child);
+        }
+        if(root.asset?.$spriteAtlas!=null){
+            const sheet=S.decode(root.asset);
+            for(const id of sheet.ids)
+                add({name:S.visual.sprites[id].name,types:['Sprite','Object'],atlas:root});
+        }else for(const part of root.parts||[])add(part);
+        group={parts,collections:new Map()};
+        families.set(root,group);
+        return group;
+    }
+    function element(type){
+        if(type?.endsWith('[]'))return type.slice(0,-2);
+        if(type?.startsWith(listType+'<')&&type.endsWith('>'))return type.slice(listType.length+1,-1);
+    }
+    function lookup(row,type,name){
+        if(name==null&&matches(row,type))return row;
+        if(row.scene!=null||row.collection||row.atlas)return null;
+        const item=element(type);
+        if(name==null&&row.types[0]===atlasType&&!item)return null;
+        if(!row.parts&&row.asset?.$spriteAtlas==null&&!item)return null;
+        const {parts,collections}=memberRows(row);
+        if(name!=null)return parts.find(p=>p.name===name&&matches(p,type));
+        if(!item)return parts.find(p=>matches(p,type));
+        if(!collections.has(type)){
+            const entries=[row,...parts].filter(r=>matches(r,item)&&!r.atlas);
+            if(!entries.length)return null;
+            const group={collection:entries,list:type.startsWith(listType),types:[type],primary:row.primary,dependencies:row.dependencies};
+            identities.set(group,identities.size);
+            collections.set(type,group);
+        }
+        return collections.get(type);
     }
     function select(key,type){
-        if(key?.$type===place)
-            return locations.get(key.row)===key&&matches(key.row,type)?[key.row]:[];
-        return (keys.get(evaluate(key))||[]).filter(row=>matches(row,type));
+        if(key?.$type===place){
+            if(locations.get(key.row)!==key)return [];
+            const row=lookup(key.row,type,null);
+            return row?[row]:[];
+        }
+        const value=evaluate(key);
+        if(!type&&key?.part)type=key.assetType;
+        let rows=keys.get(value),name=null;
+        if(!rows&&typeof value==='string'){
+            const start=value.indexOf('['),end=value.lastIndexOf(']');
+            if(start>0&&end>start){
+                rows=keys.get(value.slice(0,start));
+                name=value.slice(start+1,end);
+            }
+        }
+        const result=[];
+        for(const entry of rows||[]){
+            const row=lookup(entry,type,name);
+            if(row)result.push(row);
+        }
+        return result;
+    }
+    function materialize(row){
+        if(row.collection){
+            const assets=row.collection.map(entry=>S.decode(entry.asset));
+            return row.list?list(assets):assets;
+        }
+        if(row.atlas)return S.spriteAssets.atlasCall('GetSprite',S.decode(row.atlas.asset),[row.name]);
+        return S.decode(row.asset);
     }
     // UseFirst selects the first key with matches. Intersection fails for
     // a missing key, while Union retains the keys which resolved.
@@ -81,8 +170,9 @@ function polyAddressables(S){
                 case 'get_InternalId':return 'polyspecs://local/'+identities.get(row);
                 case 'get_ProviderId':return 'PolySpecs.Local';
                 case 'get_ResourceType':return row.types[0];
-                case 'get_Dependencies':return null;
-                case 'get_DependencyHashCode':case 'get_HasDependencies':return 0;
+                case 'get_Dependencies':return row.atlas?list([location(row.atlas)]):null;
+                case 'get_DependencyHashCode':return row.atlas?identities.get(row.atlas)+1:0;
+                case 'get_HasDependencies':return +!!row.atlas;
                 case 'get_Data':return null;
                 case 'Hash':{
                     let value=identities.get(row)+1;
@@ -186,7 +276,6 @@ function polyAddressables(S){
     // result is a value type, so default still exposes an invalid Scene.
     const empty=type=>type===instanceType?{$struct:true,$type:type,job:null,
         scene:{$type:'SceneManagement.Scene',handle:0,name:'',path:'',buildIndex:-1,loaded:false}}:handle(null,type);
-    const reference=value=>({$type:value.kind,$address:value.$address,operation:null});
     const waiting=h=>!!h?.$addressOp?.valid&&!h.$addressOp.done;
     const invalid=()=>{throw S.exception('Attempting to use an invalid operation handle')};
     let initializing=true,generation=0;
@@ -237,7 +326,10 @@ function polyAddressables(S){
                     if(n)pins.set(id,n);else pins.delete(id);
                 }
                 const lease=resolved.get(op.row);
-                if(!--lease.refs)resolved.delete(op.row);
+                if(!--lease.refs){
+                    resolved.delete(op.row);
+                    if(op.row.atlas)S.spriteAssets.dispose(lease.result);
+                }
             }
             if(op.child)drop(op.child);
             if(op.children)for(const child of op.children)drop(child);
@@ -312,7 +404,7 @@ function polyAddressables(S){
         else if(op.kind==='load'){
             let lease=resolved.get(op.row);
             if(!lease){
-                lease={result:S.decode(op.row.asset),refs:0};
+                lease={result:materialize(op.row),refs:0};
                 if(lease.result)resolved.set(op.row,lease);
             }
             if(!lease.result)op.failed=S.exception('Addressable asset is unavailable');
@@ -366,6 +458,10 @@ function polyAddressables(S){
         const op=operation('instance','GameObject',row);
         op.args=args;op.track=!!trackHandle;
         op.child=child;
+        // ResourceManager can execute an instance operation inline when
+        // its prefab handle already completed. The child lease outlives the
+        // caller. Handlers added to this finished handle still run later.
+        if(child?.done&&!initializing)complete(op);
         return handle(op);
     }
     function start(kind,type,rows,auto=false){
@@ -583,15 +679,32 @@ function polyAddressables(S){
             if(name==='Release')return release(a,false);
             return catalogCall(name,args,generic,param,second);
         }
+        if(name==='.ctor'&&type.startsWith(baseRef))
+            return reference({kind:type,$address:args.length?a:'',assetType:type===typedRef?generic:null});
         if(!x)throw S.exception('Missing Addressables reference');
         const op=x.operation;
         switch(name){
-            case 'get_AssetGUID':case 'get_RuntimeKey':return x.$address;
+            case 'get_AssetGUID':return x.$address;
+            case 'get_RuntimeKey':return runtimeKey(x);
+            case 'get_SubObjectName':return x.part;
+            case 'set_SubObjectName':x.part=a;return;
+            case 'ToString':return '['+(x.$address??'')+']';
+            case 'ValidateAsset':{
+                const bound=x.assetType||(type===typedRef?generic:null);
+                if(!bound)return 1;
+                if(param==='System.String'||typeof a==='string')return 0;
+                if(x.$type===baseRef+'AtlasedSprite')return +(a?.$type===atlasType);
+                if(a==null)throw S.exception('Asset is null','System.NullReferenceException');
+                return +(S.matches(a,bound)||bound==='Object'||
+                    bound==='Texture'&&['Texture2D','Texture3D','Texture2DArray','RenderTexture','Cubemap'].includes(a.$type));
+            }
             case 'get_OperationHandle':return handle(op,basic);
-            case 'get_Asset':return op?.valid&&op.kind!=='level'?op.result:null;
+            // AssetReference.Asset is a UnityEngine.Object. Lists and
+            // arrays are valid results only through the operation handle.
+            case 'get_Asset':return op?.valid&&op.kind!=='level'&&!op.row?.collection?op.result:null;
             case 'get_IsDone':return +(!op?.valid||op.done);
             case 'IsValid':return +!!op?.valid;
-            case 'RuntimeKeyIsValid':return +/^[0-9a-f]{32}$/i.test(x.$address);
+            case 'RuntimeKeyIsValid':return validKey(x);
             case 'ReleaseAsset':drop(op);x.operation=null;return;
             case 'ReleaseInstance':release(a,true);return;
             case 'InstantiateAsync':return spawn(x,args,true);
@@ -604,13 +717,13 @@ function polyAddressables(S){
             }
             case 'LoadAssetAsync':{
                 if(op?.valid)return empty(typed);
-                const h=load(x,generic);
+                const h=load(x,generic||x.assetType);
                 x.operation=h.$addressOp;
                 return h;
             }
         }
         throw Error('Unknown Addressables call '+name);
     }
-    return {tick,call,reference,handles:type=>type===instanceType||handles(type),waiting,empty,sceneUnloaded,
+    return {tick,call,reference,referenceMatches,handles:type=>type===instanceType||handles(type),waiting,empty,sceneUnloaded,
         count:()=>active.size+resolved.size+tracked.size+pins.size+cache.size+pending.size+delayed.size+openScenes.size};
 }

@@ -979,21 +979,21 @@ function polyRendererFeatures(M,S){
             if(draw)S.targets.select(previous?.$dead?null:previous);
         }
     }
-    function drawList(list,dest,source){
+    function drawList(list,dest,source,explicitFaces=false){
         const f=current();
         if(!list||list.frame!==f)fail('Expired renderer list');
         const dst=dest||S.targets.active||f.target;
         const entry=f.plans.get(dst);
         const custom=source?.state;
         const transformed=!!(custom?.viewport||custom?.matrix||custom?.project);
-        if(transformed&&!list.commands&&dst!==f.panel&&(!entry||entry.data.featureList?.size===0&&!entry.data.graphDraws)){
+        if(transformed&&!explicitFaces&&!list.commands&&dst!==f.panel&&(!entry||entry.data.featureList?.size===0&&!entry.data.graphDraws)){
             const viewport=custom.viewport;
             const data={...entry?.data,featureList:new Set(list.nodes),mask:-1};
             if(custom.matrix)data.customView=custom.matrix;
             if(custom.project)data.customProjection=custom.project;
             if(viewport)data.drawViewport=[viewport.x/dst.width,viewport.y/dst.height,viewport.width/dst.width,viewport.height/dst.height];
             assign(dst,{camera:f.camera,data});
-        }else if(list.commands||transformed){
+        }else if(explicitFaces||list.commands||transformed){
             const {overrideMaterial,overrideShader,overrideShaderPassIndex,overrideMaterialPassIndex}=list.draw;
             if(overrideMaterial&&overrideMaterialPassIndex>0||!overrideMaterial&&overrideShader&&overrideShaderPassIndex>0)
                 fail('Use shader pass zero');

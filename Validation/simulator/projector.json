@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.projector",
-  "packageSha256": "a36245bcfc62ed90c468af0c5ff08a103aee32aef99175ce9f51f3e308d71071",
-  "scriptSha256": "b857b949c27f4cd821a24732c3066d119cab384ced86ba20bc750d653cb4fc74",
-  "packageBytes": 1921713,
+  "packageSha256": "61df8759452853806473dad13b9222260dcc67d8a37c2b37410482cac10d9684",
+  "scriptSha256": "23d5b71a20124484a70b4ca9631bbced387c09fd25a8b16fc230436d536d4225",
+  "packageBytes": 1937400,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 2,
@@ -32,7 +32,7 @@
     "Projector | 28 checks, 59 measurements PASS"
   ],
   "usage": {
-    "id": "50185b5ad0dd2913a9e8112e598f533123653f78dc1093676f6d13d34c033e12",
+    "id": "c56f26d9498e9f95df63b37bbe0d770a4407af6be89d1ba3d9165f77bcff13cf",
     "slots": 148,
     "methods": 106,
     "bits": "+/////////////9/34H//s8T07/fZen//9l7/gd4vh8=",

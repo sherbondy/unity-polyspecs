@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "db7a31cf058ffaa5b049e653db1be5bdbc98cce33382b0deaca441d836d3f842",
+  "sourcesSha256": "5e68821af03e3d3f7d3b776d4c2baea41bdce6a337eb7cf4a14e5322bb3ada88",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 13754,
-      "matchingNameUnused": 11793
+      "matchingName": 13973,
+      "matchingNameUnused": 12012
     },
     "Unity packages": {
       "methods": 35861,
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 15610,
-      "matchingNameUnused": 15223
+      "matchingName": 15629,
+      "matchingNameUnused": 15242
     },
     ".NET": {
       "methods": 24194,
@@ -1663,8 +1663,8 @@
       "observedSceneFields": 2,
       "observedMatchedPlayerFields": 2,
       "observedCombinedFields": 57,
-      "matchingName": 4445,
-      "matchingNameUnused": 2994
+      "matchingName": 4480,
+      "matchingNameUnused": 3029
     },
     "UniTask": {
       "methods": 1835,
@@ -3322,6 +3322,11 @@
         8
       ],
       "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
         "InstantiateAsync": [
           2,
           1,
@@ -3357,8 +3362,18 @@
           1,
           1
         ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
         "UnLoadScene": [
           1,
+          0,
+          0
+        ],
+        "ValidateAsset": [
+          2,
           0,
           0
         ],
@@ -3386,6 +3401,68 @@
           1,
           0,
           0
+        ],
+        "get_SubObjectName": [
+          1,
+          0,
+          0
+        ],
+        "set_SubObjectName": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "AddressableAssets.AssetReferenceAtlasedSprite": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "ValidateAsset": [
+          2,
+          0,
+          0
+        ]
+      }
+    },
+    "AddressableAssets.AssetReferenceGameObject": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "AddressableAssets.AssetReferenceSprite": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "ValidateAsset": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -3396,10 +3473,62 @@
         1
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
         "LoadAssetAsync": [
           1,
           1,
           1
+        ],
+        "ValidateAsset": [
+          2,
+          0,
+          0
+        ]
+      }
+    },
+    "AddressableAssets.AssetReferenceTexture": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "AddressableAssets.AssetReferenceTexture2D": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "AddressableAssets.AssetReferenceTexture3D": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -8119,35 +8248,6 @@
         ]
       }
     },
-    "Assertions.Assert": {
-      "totals": [
-        62,
-        0,
-        0
-      ],
-      "members": {
-        "IsFalse": [
-          2,
-          0,
-          0
-        ],
-        "IsNotNull": [
-          3,
-          0,
-          0
-        ],
-        "IsNull": [
-          3,
-          0,
-          0
-        ],
-        "IsTrue": [
-          2,
-          0,
-          0
-        ]
-      }
-    },
     "AssetBundle": {
       "totals": [
         47,
@@ -11649,6 +11749,11 @@
           0,
           0
         ],
+        "Reset": [
+          1,
+          0,
+          0
+        ],
         "ResetAspect": [
           1,
           0,
@@ -11678,6 +11783,11 @@
           1,
           1,
           1
+        ],
+        "ResetTransparencySortSettings": [
+          1,
+          0,
+          0
         ],
         "ResetWorldToCameraMatrix": [
           1,
@@ -11714,7 +11824,17 @@
           1,
           1
         ],
+        "SetTargetBuffers": [
+          2,
+          0,
+          0
+        ],
         "SetupCurrent": [
+          1,
+          0,
+          0
+        ],
+        "SubmitRenderRequest": [
           1,
           0,
           0
@@ -11799,6 +11919,11 @@
           0,
           0
         ],
+        "get_areVRStereoViewMatricesWithinSingleCullTolerance": [
+          1,
+          0,
+          0
+        ],
         "get_aspect": [
           1,
           1,
@@ -11830,6 +11955,11 @@
           0
         ],
         "get_clearFlags": [
+          1,
+          0,
+          0
+        ],
+        "get_clearStencilAfterLightingPass": [
           1,
           0,
           0
@@ -11969,6 +12099,11 @@
           1,
           0
         ],
+        "get_previousViewProjectionMatrix": [
+          1,
+          0,
+          0
+        ],
         "get_projectionMatrix": [
           1,
           1,
@@ -11992,6 +12127,16 @@
         "get_scaledPixelWidth": [
           1,
           1,
+          0
+        ],
+        "get_scene": [
+          1,
+          0,
+          0
+        ],
+        "get_sceneViewFilterMode": [
+          1,
+          0,
           0
         ],
         "get_sensorSize": [
@@ -12064,6 +12209,11 @@
           1,
           0
         ],
+        "get_velocity": [
+          1,
+          0,
+          0
+        ],
         "get_worldToCameraMatrix": [
           1,
           1,
@@ -12114,7 +12264,17 @@
           0,
           0
         ],
+        "set_cameraType": [
+          1,
+          0,
+          0
+        ],
         "set_clearFlags": [
+          1,
+          0,
+          0
+        ],
+        "set_clearStencilAfterLightingPass": [
           1,
           0,
           0
@@ -12240,6 +12400,11 @@
           1
         ],
         "set_renderingPath": [
+          1,
+          0,
+          0
+        ],
+        "set_scene": [
           1,
           0,
           0
@@ -16668,6 +16833,239 @@
         ]
       }
     },
+    "CustomRenderTexture": {
+      "totals": [
+        39,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          5,
+          0,
+          0
+        ],
+        "ClearUpdateZones": [
+          1,
+          0,
+          0
+        ],
+        "EnsureDoubleBufferConsistency": [
+          1,
+          0,
+          0
+        ],
+        "GetDoubleBufferRenderTexture": [
+          1,
+          0,
+          0
+        ],
+        "GetUpdateZones": [
+          1,
+          0,
+          0
+        ],
+        "Initialize": [
+          1,
+          0,
+          0
+        ],
+        "SetUpdateZones": [
+          1,
+          0,
+          0
+        ],
+        "Update": [
+          2,
+          0,
+          0
+        ],
+        "get_cubemapFaceMask": [
+          1,
+          0,
+          0
+        ],
+        "get_doubleBuffered": [
+          1,
+          0,
+          0
+        ],
+        "get_initializationColor": [
+          1,
+          0,
+          0
+        ],
+        "get_initializationMaterial": [
+          1,
+          0,
+          0
+        ],
+        "get_initializationMode": [
+          1,
+          0,
+          0
+        ],
+        "get_initializationSource": [
+          1,
+          0,
+          0
+        ],
+        "get_initializationTexture": [
+          1,
+          0,
+          0
+        ],
+        "get_material": [
+          1,
+          0,
+          0
+        ],
+        "get_shaderPass": [
+          1,
+          0,
+          0
+        ],
+        "get_updateMode": [
+          1,
+          0,
+          0
+        ],
+        "get_updatePeriod": [
+          1,
+          0,
+          0
+        ],
+        "get_updateZoneSpace": [
+          1,
+          0,
+          0
+        ],
+        "get_wrapUpdateZones": [
+          1,
+          0,
+          0
+        ],
+        "set_cubemapFaceMask": [
+          1,
+          0,
+          0
+        ],
+        "set_doubleBuffered": [
+          1,
+          0,
+          0
+        ],
+        "set_initializationColor": [
+          1,
+          0,
+          0
+        ],
+        "set_initializationMaterial": [
+          1,
+          0,
+          0
+        ],
+        "set_initializationMode": [
+          1,
+          0,
+          0
+        ],
+        "set_initializationSource": [
+          1,
+          0,
+          0
+        ],
+        "set_initializationTexture": [
+          1,
+          0,
+          0
+        ],
+        "set_material": [
+          1,
+          0,
+          0
+        ],
+        "set_shaderPass": [
+          1,
+          0,
+          0
+        ],
+        "set_updateMode": [
+          1,
+          0,
+          0
+        ],
+        "set_updatePeriod": [
+          1,
+          0,
+          0
+        ],
+        "set_updateZoneSpace": [
+          1,
+          0,
+          0
+        ],
+        "set_wrapUpdateZones": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "CustomRenderTextureManager": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {
+        "GetAllCustomRenderTextures": [
+          1,
+          0,
+          0
+        ],
+        "add_initializeTriggered": [
+          1,
+          0,
+          0
+        ],
+        "add_textureLoaded": [
+          1,
+          0,
+          0
+        ],
+        "add_textureUnloaded": [
+          1,
+          0,
+          0
+        ],
+        "add_updateTriggered": [
+          1,
+          0,
+          0
+        ],
+        "remove_initializeTriggered": [
+          1,
+          0,
+          0
+        ],
+        "remove_textureLoaded": [
+          1,
+          0,
+          0
+        ],
+        "remove_textureUnloaded": [
+          1,
+          0,
+          0
+        ],
+        "remove_updateTriggered": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Debug": {
       "totals": [
         50,
@@ -16746,6 +17144,235 @@
           0
         ],
         "get_isDebugBuild": [
+          1,
+          0,
+          0
+        ],
+        "get_logger": [
+          1,
+          0,
+          0
+        ],
+        "get_unityLogger": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "DetailPrototype": {
+      "totals": [
+        46,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "Equals": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "Validate": [
+          2,
+          0,
+          0
+        ],
+        "get_alignToGround": [
+          1,
+          0,
+          0
+        ],
+        "get_density": [
+          1,
+          0,
+          0
+        ],
+        "get_dryColor": [
+          1,
+          0,
+          0
+        ],
+        "get_healthyColor": [
+          1,
+          0,
+          0
+        ],
+        "get_holeEdgePadding": [
+          1,
+          0,
+          0
+        ],
+        "get_maxHeight": [
+          1,
+          0,
+          0
+        ],
+        "get_maxWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_minHeight": [
+          1,
+          0,
+          0
+        ],
+        "get_minWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_noiseSeed": [
+          1,
+          0,
+          0
+        ],
+        "get_noiseSpread": [
+          1,
+          0,
+          0
+        ],
+        "get_positionJitter": [
+          1,
+          0,
+          0
+        ],
+        "get_prototype": [
+          1,
+          0,
+          0
+        ],
+        "get_prototypeTexture": [
+          1,
+          0,
+          0
+        ],
+        "get_renderMode": [
+          1,
+          0,
+          0
+        ],
+        "get_targetCoverage": [
+          1,
+          0,
+          0
+        ],
+        "get_useDensityScaling": [
+          1,
+          0,
+          0
+        ],
+        "get_useInstancing": [
+          1,
+          0,
+          0
+        ],
+        "get_usePrototypeMesh": [
+          1,
+          0,
+          0
+        ],
+        "set_alignToGround": [
+          1,
+          0,
+          0
+        ],
+        "set_density": [
+          1,
+          0,
+          0
+        ],
+        "set_dryColor": [
+          1,
+          0,
+          0
+        ],
+        "set_healthyColor": [
+          1,
+          0,
+          0
+        ],
+        "set_holeEdgePadding": [
+          1,
+          0,
+          0
+        ],
+        "set_maxHeight": [
+          1,
+          0,
+          0
+        ],
+        "set_maxWidth": [
+          1,
+          0,
+          0
+        ],
+        "set_minHeight": [
+          1,
+          0,
+          0
+        ],
+        "set_minWidth": [
+          1,
+          0,
+          0
+        ],
+        "set_noiseSeed": [
+          1,
+          0,
+          0
+        ],
+        "set_noiseSpread": [
+          1,
+          0,
+          0
+        ],
+        "set_positionJitter": [
+          1,
+          0,
+          0
+        ],
+        "set_prototype": [
+          1,
+          0,
+          0
+        ],
+        "set_prototypeTexture": [
+          1,
+          0,
+          0
+        ],
+        "set_renderMode": [
+          1,
+          0,
+          0
+        ],
+        "set_targetCoverage": [
+          1,
+          0,
+          0
+        ],
+        "set_useDensityScaling": [
+          1,
+          0,
+          0
+        ],
+        "set_useInstancing": [
+          1,
+          0,
+          0
+        ],
+        "set_usePrototypeMesh": [
           1,
           0,
           0
@@ -46567,6 +47194,11 @@
           1,
           1
         ],
+        "add_reapplyDrivenProperties": [
+          1,
+          0,
+          0
+        ],
         "get_anchorMax": [
           1,
           1,
@@ -46586,6 +47218,11 @@
           1,
           1,
           1
+        ],
+        "get_drivenByObject": [
+          1,
+          0,
+          0
         ],
         "get_offsetMax": [
           1,
@@ -46611,6 +47248,11 @@
           1,
           1,
           1
+        ],
+        "remove_reapplyDrivenProperties": [
+          1,
+          0,
+          0
         ],
         "set_anchorMax": [
           1,
@@ -48943,6 +49585,11 @@
           0,
           0
         ],
+        "SetInvertCulling": [
+          1,
+          0,
+          0
+        ],
         "SetKeyword": [
           3,
           0,
@@ -49440,6 +50087,16 @@
           0,
           0
         ],
+        "get_transparencySortAxis": [
+          1,
+          0,
+          0
+        ],
+        "get_transparencySortMode": [
+          1,
+          0,
+          0
+        ],
         "get_useScriptableRenderPipelineBatching": [
           1,
           0,
@@ -49451,6 +50108,16 @@
           0
         ],
         "set_renderPipelineAsset": [
+          1,
+          0,
+          0
+        ],
+        "set_transparencySortAxis": [
+          1,
+          0,
+          0
+        ],
+        "set_transparencySortMode": [
           1,
           0,
           0
@@ -56841,6 +57508,30 @@
           0
         ],
         "set_orientation": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "ScreenCapture": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        "CaptureScreenshot": [
+          3,
+          0,
+          0
+        ],
+        "CaptureScreenshotAsTexture": [
+          3,
+          0,
+          0
+        ],
+        "CaptureScreenshotIntoRenderTexture": [
           1,
           0,
           0
@@ -70200,6 +70891,25 @@
         ]
       }
     },
+    "System.Threading.ParameterizedThreadStart": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Invoke": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "System.Threading.RegisteredWaitHandle": {
       "totals": [
         1,
@@ -71049,6 +71759,51 @@
         3
       ],
       "members": {
+        ".ctor": [
+          4,
+          0,
+          0
+        ],
+        "AllocateDataSlot": [
+          1,
+          0,
+          0
+        ],
+        "AllocateNamedDataSlot": [
+          1,
+          0,
+          0
+        ],
+        "FreeNamedDataSlot": [
+          1,
+          0,
+          0
+        ],
+        "GetData": [
+          1,
+          0,
+          0
+        ],
+        "GetNamedDataSlot": [
+          1,
+          0,
+          0
+        ],
+        "Join": [
+          3,
+          0,
+          0
+        ],
+        "SetData": [
+          1,
+          0,
+          0
+        ],
+        "Start": [
+          2,
+          0,
+          0
+        ],
         "VolatileRead": [
           13,
           1,
@@ -71074,6 +71829,11 @@
           0,
           0
         ],
+        "get_IsAlive": [
+          1,
+          0,
+          0
+        ],
         "get_IsBackground": [
           1,
           0,
@@ -71094,12 +71854,81 @@
           0,
           0
         ],
+        "get_Priority": [
+          1,
+          0,
+          0
+        ],
+        "get_ThreadState": [
+          1,
+          0,
+          0
+        ],
         "set_CurrentCulture": [
           1,
           0,
           0
         ],
         "set_CurrentUICulture": [
+          1,
+          0,
+          0
+        ],
+        "set_IsBackground": [
+          1,
+          0,
+          0
+        ],
+        "set_Name": [
+          1,
+          0,
+          0
+        ],
+        "set_Priority": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "System.Threading.ThreadLocal`1": {
+      "totals": [
+        10,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          4,
+          0,
+          0
+        ],
+        "Dispose": [
+          1,
+          0,
+          0
+        ],
+        "ToString": [
+          1,
+          0,
+          0
+        ],
+        "get_IsValueCreated": [
+          1,
+          0,
+          0
+        ],
+        "get_Value": [
+          1,
+          0,
+          0
+        ],
+        "get_Values": [
+          1,
+          0,
+          0
+        ],
+        "set_Value": [
           1,
           0,
           0
@@ -71157,6 +71986,25 @@
           4,
           1,
           1
+        ]
+      }
+    },
+    "System.Threading.ThreadStart": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "Invoke": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -73689,6 +74537,11 @@
         0
       ],
       "members": {
+        "AddTreeInstance": [
+          1,
+          0,
+          0
+        ],
         "ApplyDelayedHeightmapModification": [
           1,
           0,
@@ -73749,6 +74602,16 @@
           0,
           0
         ],
+        "get_compressedHolesFormat": [
+          1,
+          0,
+          0
+        ],
+        "get_compressedHolesTextureFormat": [
+          1,
+          0,
+          0
+        ],
         "get_detailObjectDensity": [
           1,
           0,
@@ -73779,12 +74642,37 @@
           0,
           0
         ],
+        "get_heightmapFormat": [
+          1,
+          0,
+          0
+        ],
         "get_heightmapMaximumLOD": [
           1,
           0,
           0
         ],
         "get_heightmapPixelError": [
+          1,
+          0,
+          0
+        ],
+        "get_heightmapRenderTextureFormat": [
+          1,
+          0,
+          0
+        ],
+        "get_heightmapTextureFormat": [
+          1,
+          0,
+          0
+        ],
+        "get_holesFormat": [
+          1,
+          0,
+          0
+        ],
+        "get_holesRenderTextureFormat": [
           1,
           0,
           0
@@ -73906,6 +74794,35 @@
         ]
       }
     },
+    "TerrainCallbacks": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "add_heightmapChanged": [
+          1,
+          0,
+          0
+        ],
+        "add_textureChanged": [
+          1,
+          0,
+          0
+        ],
+        "remove_heightmapChanged": [
+          1,
+          0,
+          0
+        ],
+        "remove_textureChanged": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "TerrainCollider": {
       "totals": [
         3,
@@ -73937,8 +74854,38 @@
           0,
           0
         ],
+        "CopyActiveRenderTextureToHeightmap": [
+          1,
+          0,
+          0
+        ],
+        "CopyActiveRenderTextureToTexture": [
+          1,
+          0,
+          0
+        ],
+        "DirtyHeightmapRegion": [
+          1,
+          0,
+          0
+        ],
+        "DirtyTextureRegion": [
+          1,
+          0,
+          0
+        ],
+        "GetAlphamapTexture": [
+          1,
+          0,
+          0
+        ],
         "GetAlphamaps": [
           1,
+          0,
+          0
+        ],
+        "GetDetailLayer": [
+          2,
           0,
           0
         ],
@@ -73977,7 +74924,52 @@
           0,
           0
         ],
+        "GetSupportedLayers": [
+          2,
+          0,
+          0
+        ],
+        "GetTreeInstance": [
+          1,
+          0,
+          0
+        ],
         "IsHole": [
+          1,
+          0,
+          0
+        ],
+        "RefreshPrototypes": [
+          1,
+          0,
+          0
+        ],
+        "RemoveDetailPrototype": [
+          1,
+          0,
+          0
+        ],
+        "SetAlphamaps": [
+          1,
+          0,
+          0
+        ],
+        "SetBaseMapDirty": [
+          1,
+          0,
+          0
+        ],
+        "SetDetailLayer": [
+          2,
+          0,
+          0
+        ],
+        "SetDetailResolution": [
+          1,
+          0,
+          0
+        ],
+        "SetDetailScatterMode": [
           1,
           0,
           0
@@ -74002,7 +74994,37 @@
           0,
           0
         ],
+        "SetTreeInstance": [
+          1,
+          0,
+          0
+        ],
+        "SetTreeInstances": [
+          1,
+          0,
+          0
+        ],
         "SyncHeightmap": [
+          1,
+          0,
+          0
+        ],
+        "SyncTexture": [
+          1,
+          0,
+          0
+        ],
+        "UpdateDirtyRegion": [
+          1,
+          0,
+          0
+        ],
+        "get_AlphamapTextureName": [
+          1,
+          0,
+          0
+        ],
+        "get_HolesTextureName": [
           1,
           0,
           0
@@ -74027,6 +75049,11 @@
           0,
           0
         ],
+        "get_alphamapTextures": [
+          1,
+          0,
+          0
+        ],
         "get_alphamapWidth": [
           1,
           0,
@@ -74042,12 +75069,47 @@
           0,
           0
         ],
+        "get_detailHeight": [
+          1,
+          0,
+          0
+        ],
+        "get_detailPatchCount": [
+          1,
+          0,
+          0
+        ],
+        "get_detailPrototypes": [
+          1,
+          0,
+          0
+        ],
         "get_detailResolution": [
           1,
           0,
           0
         ],
         "get_detailResolutionPerPatch": [
+          1,
+          0,
+          0
+        ],
+        "get_detailScatterMode": [
+          1,
+          0,
+          0
+        ],
+        "get_detailWidth": [
+          1,
+          0,
+          0
+        ],
+        "get_enableHolesTextureCompression": [
+          1,
+          0,
+          0
+        ],
+        "get_heightmapHeight": [
           1,
           0,
           0
@@ -74062,7 +75124,27 @@
           0,
           0
         ],
+        "get_heightmapTexture": [
+          1,
+          0,
+          0
+        ],
+        "get_heightmapWidth": [
+          1,
+          0,
+          0
+        ],
         "get_holesResolution": [
+          1,
+          0,
+          0
+        ],
+        "get_holesTexture": [
+          1,
+          0,
+          0
+        ],
+        "get_maxDetailScatterPerRes": [
           1,
           0,
           0
@@ -74082,12 +75164,97 @@
           0,
           0
         ],
+        "get_treeInstances": [
+          1,
+          0,
+          0
+        ],
+        "get_treePrototypes": [
+          1,
+          0,
+          0
+        ],
+        "get_wavingGrassAmount": [
+          1,
+          0,
+          0
+        ],
+        "get_wavingGrassSpeed": [
+          1,
+          0,
+          0
+        ],
+        "get_wavingGrassStrength": [
+          1,
+          0,
+          0
+        ],
+        "get_wavingGrassTint": [
+          1,
+          0,
+          0
+        ],
+        "set_alphamapResolution": [
+          1,
+          0,
+          0
+        ],
+        "set_baseMapResolution": [
+          1,
+          0,
+          0
+        ],
+        "set_detailPrototypes": [
+          1,
+          0,
+          0
+        ],
+        "set_enableHolesTextureCompression": [
+          1,
+          0,
+          0
+        ],
         "set_heightmapResolution": [
           1,
           0,
           0
         ],
         "set_size": [
+          1,
+          0,
+          0
+        ],
+        "set_terrainLayers": [
+          1,
+          0,
+          0
+        ],
+        "set_treeInstances": [
+          1,
+          0,
+          0
+        ],
+        "set_treePrototypes": [
+          1,
+          0,
+          0
+        ],
+        "set_wavingGrassAmount": [
+          1,
+          0,
+          0
+        ],
+        "set_wavingGrassSpeed": [
+          1,
+          0,
+          0
+        ],
+        "set_wavingGrassStrength": [
+          1,
+          0,
+          0
+        ],
+        "set_wavingGrassTint": [
           1,
           0,
           0
@@ -74101,7 +75268,47 @@
         0
       ],
       "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "get_diffuseRemapMax": [
+          1,
+          0,
+          0
+        ],
+        "get_diffuseRemapMin": [
+          1,
+          0,
+          0
+        ],
+        "get_diffuseTexture": [
+          1,
+          0,
+          0
+        ],
+        "get_maskMapRemapMax": [
+          1,
+          0,
+          0
+        ],
+        "get_maskMapRemapMin": [
+          1,
+          0,
+          0
+        ],
+        "get_maskMapTexture": [
+          1,
+          0,
+          0
+        ],
         "get_metallic": [
+          1,
+          0,
+          0
+        ],
+        "get_normalMapTexture": [
           1,
           0,
           0
@@ -74112,6 +75319,11 @@
           0
         ],
         "get_smoothness": [
+          1,
+          0,
+          0
+        ],
+        "get_smoothnessSource": [
           1,
           0,
           0
@@ -74127,6 +75339,76 @@
           0
         ],
         "get_tileSize": [
+          1,
+          0,
+          0
+        ],
+        "set_diffuseRemapMax": [
+          1,
+          0,
+          0
+        ],
+        "set_diffuseRemapMin": [
+          1,
+          0,
+          0
+        ],
+        "set_diffuseTexture": [
+          1,
+          0,
+          0
+        ],
+        "set_maskMapRemapMax": [
+          1,
+          0,
+          0
+        ],
+        "set_maskMapRemapMin": [
+          1,
+          0,
+          0
+        ],
+        "set_maskMapTexture": [
+          1,
+          0,
+          0
+        ],
+        "set_metallic": [
+          1,
+          0,
+          0
+        ],
+        "set_normalMapTexture": [
+          1,
+          0,
+          0
+        ],
+        "set_normalScale": [
+          1,
+          0,
+          0
+        ],
+        "set_smoothness": [
+          1,
+          0,
+          0
+        ],
+        "set_smoothnessSource": [
+          1,
+          0,
+          0
+        ],
+        "set_specular": [
+          1,
+          0,
+          0
+        ],
+        "set_tileOffset": [
+          1,
+          0,
+          0
+        ],
+        "set_tileSize": [
           1,
           0,
           0
@@ -77483,6 +78765,60 @@
         ]
       }
     },
+    "TreePrototype": {
+      "totals": [
+        10,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "Equals": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
+        "get_bendFactor": [
+          1,
+          0,
+          0
+        ],
+        "get_navMeshLod": [
+          1,
+          0,
+          0
+        ],
+        "get_prefab": [
+          1,
+          0,
+          0
+        ],
+        "set_bendFactor": [
+          1,
+          0,
+          0
+        ],
+        "set_navMeshLod": [
+          1,
+          0,
+          0
+        ],
+        "set_prefab": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "U2D.PixelPerfectRendering": {
       "totals": [
         2,
@@ -77496,6 +78832,50 @@
           0
         ],
         "set_pixelSnapSpacing": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "U2D.SpriteAtlas": {
+      "totals": [
+        8,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "CanBindTo": [
+          1,
+          0,
+          0
+        ],
+        "GetSprite": [
+          1,
+          0,
+          0
+        ],
+        "GetSprites": [
+          2,
+          0,
+          0
+        ],
+        "get_isVariant": [
+          1,
+          0,
+          0
+        ],
+        "get_spriteCount": [
+          1,
+          0,
+          0
+        ],
+        "get_tag": [
           1,
           0,
           0

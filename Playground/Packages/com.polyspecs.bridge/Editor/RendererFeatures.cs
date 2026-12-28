@@ -310,6 +310,7 @@ namespace PolySpecs.Editor
             if(type=="Rendering.RenderPipeline+StandardRequest"||
                 type==UniversalPrefix+"UniversalRenderPipeline+SingleCameraRequest"||
                 type==UniversalPrefix+"UniversalRenderPipeline"&&name=="RenderSingleCamera"||
+                type=="Camera"&&name=="SubmitRenderRequest"||
                 type=="Rendering.RenderPipeline"&&(name=="SubmitRenderRequest"||name=="SupportsRenderRequest"))
             {
                 EnableFeatures();

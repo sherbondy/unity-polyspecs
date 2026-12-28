@@ -35,9 +35,15 @@ The builder targets **23 MB** and rejects packages over **25,000,000 bytes**. [A
 
 ## Read the full manual
 
+[Browse the manual](https://polyspecs.dev/start/) and [search Unity bindings](https://polyspecs.dev/bindings/) online.
+
 Download the **polyspecs-manual** ZIP from the [same release](https://github.com/sherbondy/unity-polyspecs/releases) as your SDK. It includes the searchable Unity binding directory, sample walkthroughs and interactive comparisons. [Serve it locally](Manual/Releases.md#read-the-manual-offline) or open the [guides on GitHub](Manual).
 
 ## Bring your own project
+
+[Compare a Starter Assets jump](https://polyspecs.dev/animation/#compare-a-jump) frame by frame. Inspect the character, camera and joints against Unity’s player, then [check frame times](Manual/Performance.md#compare-two-players) before adapting controls.
+
+[Load a prefab by address](Manual/LocalAssets.md#spawn-a-resident-prefab), [select a sprite from an atlas](Manual/LocalAssets.md#load-a-sprite-by-name) or [capture a game image](Manual/Cameras.md#save-a-picture-of-the-game).
 
 [Add an animation job](Manual/Animation.md#add-an-animation-job) or [inspect a Timeline](Manual/Playables.md#inspect-a-timeline). The manual includes a frame-by-frame comparison of Unity’s Gameplay Sequence Demo with Lens Studio.
 

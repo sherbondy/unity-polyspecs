@@ -296,7 +296,7 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/playables/#inspect-a-timeline" aria-label="Compare Timeline in Unity and Lens Studio"'));
+    assert(get('/index.html').includes('href="/animation/#compare-a-jump" aria-label="Compare a jump in Unity and Lens Studio"'));
     assert(routes.get('/playables/').has('inspect-a-timeline')&&get('/playables/index.html').includes('data-timeline'));
     assert(routes.get('/numerics/').has('follow-the-flock')&&routes.get('/physics-core-2d/').has('compare-pinball'));
     const pane=get('/projects/index.html');

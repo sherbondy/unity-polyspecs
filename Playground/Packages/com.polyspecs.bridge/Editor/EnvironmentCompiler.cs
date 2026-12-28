@@ -89,6 +89,8 @@ namespace PolySpecs.Editor
                 {"names",new JArray(names)},{"index",QualitySettings.GetQualityLevel()},
                 {"activeColorSpace",(int)QualitySettings.activeColorSpace},{"desiredColorSpace",(int)QualitySettings.desiredColorSpace},
                 {"maxQueuedFrames",QualitySettings.maxQueuedFrames},
+                {"sortMode",(int)GraphicsSettings.transparencySortMode},
+                {"sortAxis",Format.V(GraphicsSettings.transparencySortAxis)},
                 {"batch",GraphicsSettings.useScriptableRenderPipelineBatching}
             };
             var settings=AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset").FirstOrDefault();

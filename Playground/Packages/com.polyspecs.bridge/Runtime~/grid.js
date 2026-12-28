@@ -9,10 +9,21 @@ function polyGrid(M,S){
         return v(p[names[0]],p[names[1]],p[names[2]]);
     }
     function attach(n,data){
+        if(n.grid)return null;
         const g=n.grid=S.attach(n,'Grid');
+        if(!data)data=serialize(fallback);
         g.cellSize=vec(data.cellSize);g.cellGap=vec(data.cellGap);
         g.cellLayout=data.cellLayout;g.cellSwizzle=data.cellSwizzle;
         g.$enabled=data.enabled!==false;
+        if(S.tiles)S.tiles.invalidateGrid(g);
+        return g;
+    }
+    function detach(g){
+        const n=g.$node;
+        if(n.grid!==g)return;
+        // Invalidate before removing the owner. Nested grids keep their own cells.
+        if(S.tiles)S.tiles.invalidateGrid(g);
+        delete n.components.Grid;delete n.grid;g.$dead=true;
     }
     function serialize(g){
         return {cellSize:ar(g.cellSize),cellGap:ar(g.cellGap),cellLayout:g.cellLayout,cellSwizzle:g.cellSwizzle,enabled:g.$enabled};
@@ -105,5 +116,5 @@ function polyGrid(M,S){
         }
         throw Error(type+'.'+name);
     }
-    return {attach,serialize,owner,local,center,bounds,cells,call,fallback,swizzle};
+    return {attach,detach,serialize,owner,local,center,bounds,cells,call,fallback,swizzle};
 }

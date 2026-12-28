@@ -1,0 +1,8 @@
+{
+  "name": "Canopy",
+  "references": [
+    "UnityEngine.UI",
+    "Unity.Addressables",
+    "Unity.ResourceManager"
+  ]
+}

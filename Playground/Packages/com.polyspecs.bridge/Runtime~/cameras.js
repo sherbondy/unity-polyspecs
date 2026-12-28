@@ -369,9 +369,11 @@ function polyCameras(M,S){
     const defaults={cameraType:1,forceIntoRenderTexture:false,targetDisplay:0,depth:0,allowHDR:true,allowMSAA:true,allowDynamicResolution:false,
         opaqueSortMode:0,renderingPath:-1,eventMask:-1,useOcclusionCulling:true,layerCullSpherical:false,
         stereoTargetEye:3,stereoSeparation:.022,stereoConvergence:10,stereoEnabled:false,depthTextureMode:0,
+        clearStencilAfterLightingPass:false,sceneViewFilterMode:0,
         sortMode:0,sortAxis:[0,0,1],focalLength:50,sensorSize:[36,24],lensShift:[0,0],gateFit:2,
         focusDistance:10,iso:200,shutterSpeed:.005,aperture:16,bladeCount:5,curvature:[2,11],barrelClipping:.25,anamorphism:0,
         useJitteredProjectionMatrixForTransparentRendering:true,physical:false};
+    const sorting={mode:S.doc.host?.quality?.sortMode,axis:S.doc.host?.quality?.sortAxis};
     function authored(l){
         const out={...l};
         for(const key of Object.keys(out)){
@@ -614,6 +616,52 @@ function polyCameras(M,S){
         n.projection=Object.assign({aspect:S.doc.aspect||1.5,fov:S.doc.fov||40,ortho:!!S.doc.ortho,size:S.doc.ortho||5,
             near:.3,far:1000,mask:-1,clear:[0,0,0,0]},authored(l||{}));
     }
+    // CopyFrom copies the camera pose, even between unrelated GameObjects.
+    // Reset is narrower than replacing a component. It leaves the enabled
+    // state, Transform, layer distances and stereo calibration alone.
+    function reset(n,l){
+        const saved={};
+        for(const key of ['layerCullDistances','layerCullSpherical','useOcclusionCulling',
+            'stereoSeparation','stereoConvergence','depthTextureMode','graphicsSortMode',
+            'graphicsSortAxis','rendererSorting','scene','cameraType','clearStencilAfterLightingPass'])if(key in l)saved[key]=l[key];
+        for(const key of Object.keys(l))delete l[key];
+        Object.assign(l,{fov:60,size:5,ortho:false,near:.3,far:1000,clear:[49/255,77/255,121/255,0],
+            clearFlags:1,mask:-1,depth:0},saved);
+        set(n,l,'target',null);
+    }
+    function includesScene(l,n){
+        const scene=l?.scene;
+        return !scene?.handle||!scene.loaded||scene===S.scenes?.of(n.sourceRenderer||n);
+    }
+    const history=new WeakMap();
+    function viewProjection(n){
+        const gpu=S.targets.gpu(projection(n.projection),!!n.projection.target);
+        return product(gpu,view(n));
+    }
+    // An enabled camera starts a new motion history at its current pose.
+    // Disabling preserves the most recent screen/target projection even
+    // when a script keeps using the component for manual renders.
+    function activate(n,enabled){
+        let record=history.get(n);
+        if(!!record?.enabled===enabled)return;
+        if(!enabled){record.enabled=false;return}
+        record={enabled:true,position:copy(S.world(n).p),previous:viewProjection(n)};
+        history.set(n,record);
+    }
+    function commit(n,automatic){
+        const now=S.time.frameCount,record=history.get(n)||{};
+        if(record.frame!==now){
+            record.prior=record.position;
+            record.frame=now;
+        }
+        record.position=copy(S.world(n).p);
+        const dt=S.time.deltaTime;
+        record.velocity=record.prior&&dt>0?scale(sub(record.position,record.prior),1/dt):v();
+        // Camera.Render advances velocity, but only automatic rendering
+        // publishes the GPU view-projection consumed by the next update.
+        if(automatic)record.previous=viewProjection(n);
+        history.set(n,record);
+    }
     function set(n,l,k,a){
         switch(k){
             case 'rect':l.rect=[a.x,a.y,a.width,a.height];adjust(l);break;
@@ -622,8 +670,11 @@ function polyCameras(M,S){
                 l.rect=[a.x/w,a.y/h,a.width/w,a.height/h];adjust(l);break;
             }
             case 'aspect':l.aspect=a;l.fixedAspect=true;break;
-            case 'target':l.target=a?.id||null;adjust(l);break;
-            case 'clear':case 'sortAxis':case 'lensShift':l[k]=ar(a);break;
+            case 'target':l.buffers=false;l.target=a?.id||null;adjust(l);break;
+            case 'clear':case 'lensShift':l[k]=ar(a);break;
+            case 'sortMode':l.sortMode=a;l.sortReset=false;break;
+            case 'sortAxis':l.sortAxis=ar(unit(a));l.sortReset=false;break;
+            case 'scene':l.scene=a?.handle?a:null;break;
             case 'focusDistance':l[k]=Math.max(.1,a);break;
             case 'iso':l[k]=Math.max(1,a);break;
             case 'shutterSpeed':l[k]=Math.max(0,a);break;
@@ -663,6 +714,13 @@ function polyCameras(M,S){
     }
     function get(n,l,k){
         switch(k){
+            case 'scene':return l.scene?.loaded?l.scene:S.scenes.invalid();
+            case 'isProcessingRenderRequest':return +(!!n.processingRequest);
+            case 'velocity':return copy(history.get(n)?.velocity||v());
+            case 'previousViewProjectionMatrix':{
+                const previous=history.get(n)?.previous;
+                return previous?copy(previous):matrix('get_zero',null);
+            }
             case 'worldToCameraMatrix':return view(n);
             case 'cameraToWorldMatrix':return view(n,true);
             case 'nonJitteredProjectionMatrix':return l.nonJittered?copy(l.nonJittered):projection(l);
@@ -685,7 +743,7 @@ function polyCameras(M,S){
             }
             case 'pixelWidth':return raster(pixels(l)).width;
             case 'pixelHeight':return raster(pixels(l)).height;
-            case 'target':return S.visual.texture(l.target);
+            case 'target':return l.buffers?null:S.visual.texture(l.target);
             default:{
                 const x=l[k]??defaults[k];
                 return typeof x==='boolean'?+x:x;
@@ -741,6 +799,24 @@ function polyCameras(M,S){
             case 'get_main':return main();
             case 'get_actualRenderingPath':return n.projection.renderingPath>=0?n.projection.renderingPath:n.projection.actualRenderingPath??1;
             case 'get_stereoActiveEye':return 2;
+            // A game camera has no Unity XR stereo display or Scene View.
+            // Probe captures use a dedicated cubemap pass, not this Camera.
+            case 'get_areVRStereoViewMatricesWithinSingleCullTolerance':return 0;
+            case 'get_reflectionProbeRendered':return null;
+            case 'SubmitRenderRequest':return S.targets.request('Rendering.RenderPipeline',name,n.components.Camera,a);
+            case 'SetTargetBuffers':{
+                if(Array.isArray(a)&&a.length!==1)
+                    throw S.exception('Lens cameras support one color attachment','System.NotSupportedException');
+                const color=Array.isArray(a)?a[0]:a;
+                if(color?.$type!=='RenderBuffer'||color.depth||b?.$type!=='RenderBuffer'||!b.depth)
+                    throw S.exception('Use a color buffer and a depth buffer','System.ArgumentException');
+                if(b.texture!==color.texture)
+                    throw S.exception('Use the same Lens color and depth surface','System.NotSupportedException');
+                const tex=color.texture;
+                if(tex)S.targets.create(tex);
+                set(n,n.projection,'target',tex);n.projection.buffers=true;
+                return;
+            }
             case 'GetStereoNonJitteredProjectionMatrix':case 'CopyStereoDeviceProjectionMatrixToNonJittered':
             case 'GetStereoViewMatrix':case 'SetStereoViewMatrix':case 'GetStereoProjectionMatrix':case 'SetStereoProjectionMatrix':
             case 'ResetStereoProjectionMatrices':case 'ResetStereoViewMatrices':
@@ -769,14 +845,18 @@ function polyCameras(M,S){
         const l=n.projection;
         switch(name){
             case 'CopyFrom':{
-                const source=authored(a.$node.projection);
+                const source=authored(a.$node.projection),pivot=S.world(a.$node);
+                S.move(n,pivot.p);S.turn(n,pivot.q);S.setLocalScale(n,a.$node.s);
                 for(const k of Object.keys(l))delete l[k];
-                Object.assign(l,source);set(n,l,'target',S.visual.texture(l.target));return;
+                Object.assign(l,source);set(n,l,'target',S.visual.texture(l.target));
+                l.buffers=source.buffers;return;
             }
             case 'CalculateObliqueMatrix':return oblique(projection(l),a);
             case 'CalculateFrustumCorners':return corners(l,a,b,d);
             case 'GetGateFittedFieldOfView':return optics(l,true).fov;
             case 'GetGateFittedLensShift':{const p=optics(l,true);return v2(p.x,p.y)}
+            case 'Reset':return reset(n,l);
+            case 'ResetTransparencySortSettings':l.sortReset=true;return;
             case 'ResetFieldOfView':return set(n,l,'fov',60);
             case 'ResetAspect':l.fixedAspect=false;adjust(l);return;
             case 'ResetWorldToCameraMatrix':l.customView=null;return;
@@ -802,5 +882,5 @@ function polyCameras(M,S){
         if(name.startsWith('get_'))return x[name.slice(4)]||0;
         x[name.slice(4)]=args[0];
     }
-    return {grid,attachGrid,gridCall,spriteOffset,call,init,all,adjust,invalidate,enabled,xr,scaleCall,scales,obscurance,prepareViews,extension,additional,automatic,hydrate,snapshot,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels,screenPlane,screenCamera,cameraAt,screenRay,screenViews,isOverlay,separateOverlay};
+    return {sorting,includesScene,activate,commit,grid,attachGrid,gridCall,spriteOffset,call,init,all,adjust,invalidate,enabled,xr,scaleCall,scales,obscurance,prepareViews,extension,additional,automatic,hydrate,snapshot,overlays,geometry,gate,matrixCall,motion,optics,projection,output,clipPlanes,view,main,pixels,screenPlane,screenCamera,cameraAt,screenRay,screenViews,isOverlay,separateOverlay};
 }

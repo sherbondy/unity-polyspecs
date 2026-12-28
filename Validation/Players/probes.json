@@ -1,0 +1,123 @@
+{
+  "Canopy": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ]
+  },
+  "Crosswire": {
+    "sections": 30,
+    "hz": 60,
+    "controls": true,
+    "window": [
+      800,
+      600
+    ],
+    "timing": [
+      150,
+      150
+    ]
+  },
+  "Dockyard": {
+    "sections": 6,
+    "hz": 60,
+    "window": [
+      800,
+      600
+    ]
+  },
+  "Flare": {
+    "sections": 5,
+    "hz": 60,
+    "window": [
+      800,
+      600
+    ]
+  },
+  "Keel": {
+    "sections": 70,
+    "hz": 60
+  },
+  "Overlook": {
+    "sections": 28,
+    "hz": 60,
+    "foreground": true
+  },
+  "Printshop": {
+    "sections": 8,
+    "hz": 60,
+    "window": [
+      640,
+      360
+    ],
+    "foreground": true
+  },
+  "Ravine": {
+    "sections": 5,
+    "hz": 60
+  },
+  "Ridgeline": {
+    "sections": 60,
+    "hz": 60,
+    "timing": [
+      240,
+      240
+    ]
+  },
+  "Scoreboard": {
+    "sections": 109,
+    "hz": 60,
+    "window": [
+      640,
+      360
+    ]
+  },
+  "Starlane": {
+    "sections": 63,
+    "hz": 30,
+    "controls": true,
+    "window": [
+      800,
+      600
+    ],
+    "timing": [
+      300,
+      900
+    ]
+  },
+  "Switchback": {
+    "sections": 60,
+    "hz": 50
+  },
+  "Tincture": {
+    "sections": 27,
+    "hz": 60,
+    "window": [
+      800,
+      600
+    ]
+  },
+  "Typeset": {
+    "sections": 9,
+    "hz": 60,
+    "window": [
+      800,
+      600
+    ],
+    "foreground": true
+  },
+  "Waterline": {
+    "sections": 24,
+    "hz": 60
+  },
+  "Windbreak": {
+    "sections": 124,
+    "hz": 60,
+    "window": [
+      800,
+      600
+    ]
+  }
+}

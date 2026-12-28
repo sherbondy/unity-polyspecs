@@ -34,6 +34,10 @@ namespace PolySpecs.Editor
                 }
                 switch(kind){
                     case "Property":return Property(context,node);
+                    case "Camera":return CameraPort(port);
+                    case "Contrast":case "Saturation":case "Hue":case "WhiteBalance":
+                    case "ChannelMixer":case "InvertColors":case "ReplaceColor":
+                        return Adjust(context,node,kind);
                     case "Object":return ObjectInfo(port);
                     case "BakedGI":return Irradiance(context,node);
                     case "Ellipse":case "Polygon":case "Rectangle":case "RoundedRectangle":return Shape(context,node,kind);
@@ -298,7 +302,7 @@ namespace PolySpecs.Editor
             }
             // Noise and Voronoi use deterministic spatial hashes. Their seeds
             // differ from Unity's platform-specific HLSL implementations.
-            internal string Helpers=>(library.Contains("decode")?@"
+            internal string Helpers=>AdjustmentHelpers+(library.Contains("decode")?@"
             vec3 psLinear(vec3 c) {
                 return mix(c / 12.92, pow((max(c,vec3(0.0)) + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045),c));
             }
