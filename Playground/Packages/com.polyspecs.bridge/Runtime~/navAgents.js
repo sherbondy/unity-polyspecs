@@ -4,7 +4,7 @@
 function polyNavAgents(M,S,api){
     const {add,sub,scale,copy,v,vec,unit,len,dot,rotate,inv,look,clamp,slerp,rad}=M;
     const {N,area,price,locate,obstacles}=api;
-    const active=new Set(),up=v(0,1),epsilon=1e-6;
+    const active=new Set(),routes=new Set(),up=v(0,1),epsilon=1e-6;
     const f=Math.fround,rounded=p=>v(f(p.x),f(p.y),f(p.z));
     function valid(c){
         if(!c.on)return false;
@@ -17,10 +17,14 @@ function polyNavAgents(M,S,api){
     const filter=c=>({areaMask:c.areaMask,agentTypeID:c.agentTypeID,costs:c.costs});
     const planeUp=c=>c.sample?rotate(c.sample.cell.mesh.rotation,up):up;
     const atFeet=c=>c.position;
+    function radiusOf(c){
+        const s=S.world(c.$node).s;
+        return c.radius*Math.max(Math.abs(s.x),Math.abs(s.z));
+    }
     function body(c){
         const p=!c.arc&&c.sample?.cell.detail?.upper&&N.sq(c.position,c.sample.point)<1e-8?
             N.ground(c.sample):c.position;
-        return add(p,scale(planeUp(c),c.baseOffset));
+        return add(p,scale(planeUp(c),c.baseOffset*S.world(c.$node).s.y));
     }
     const position=c=>S.world(c.$node).p;
     const clampSpeed=(v,max)=>len(v)>max?scale(unit(v),max):v;
@@ -30,7 +34,7 @@ function polyNavAgents(M,S,api){
     // box scaled by the actor's radius. Static queries and link endpoints
     // use their own extents. A failed command must leave the path alone.
     function command(c,p){
-        const f=filter(c),r=c.radius;
+        const f=filter(c),r=radiusOf(c);
         f.extents=v(20*r,15*r,20*r);
         return locate(p,f);
     }
@@ -51,9 +55,11 @@ function polyNavAgents(M,S,api){
             c.sample=null;c.position=v();c.stopped=false;c.revision=-1;
             reset(c);
         }else{
-            Object.assign(c,{height:2,radius:.5,shape:1,carving:false,carveOnlyStationary:true,
+            Object.assign(c,{shape:1,carving:false,carveOnlyStationary:true,
                 carvingMoveThreshold:.1,carvingTimeToStationary:.5},raw);
-            c.size=vec(raw.size||[1,1,1]);c.velocity=vec(raw.velocity||[0,0,0]);c.center=vec(raw.center||[0,0,0]);
+            const diameter=2*(raw.radius??.5);
+            c.size=vec(raw.size||[diameter,raw.height??(c.shape===0?2:1),diameter]);
+            c.velocity=vec(raw.velocity||[0,0,0]);c.center=vec(raw.center||[0,0,0]);
         }
     }
     function enable(c,on){
@@ -75,24 +81,36 @@ function polyNavAgents(M,S,api){
         c.last=copy(position(c));
         return !!c.sample;
     }
-    function reset(c){
+    function reset(c,coast=false){
+        routes.delete(c);
         leave(c);
-        c.pending=false;c.request=null;c.stale=false;c.follow=false;
+        c.pending=false;c.request=null;c.stale=false;c.follow=false;c.filterChanged=false;
+        c.search=null;c.resteer=false;c.optimize=null;
         c.path=api.path();c.path.status=0;c.index=0;
         c.destination=copy(c.position);c.target=copy(c.position);c.routeGoal=null;
-        c.remaining=0;c.velocity=v();c.desired=v();c.manual=null;c.landing=null;
-        c.motor=v();c.resume=false;c.aim=null;
+        c.remaining=0;c.landing=null;c.resume=false;c.aim=null;
+        // ResetPath discards the corridor immediately. Commands already sent
+        // to the motor complete on the next tick, then decelerate normally.
+        if(!coast){c.velocity=v();c.desired=v();c.motor=v();c.manual=null;c.braking=false}
     }
     function leave(c){
         if(!c.arc)return;
         c.arc.link.occupants.delete(c);c.arc=null;c.crossing=null;
     }
-    function place(c,p,warp=false){
-        const point=warp?command(c,p):pointRef(c,p);
-        if(!point)return false;
-        c.sample=point;c.position=point.point;
-        if(warp)reset(c);
-        if(c.updatePosition||warp)S.move(c.$node,body(c));
+    function place(c,p,warp=false,external=false){
+        if(!N.finite(p))return false;
+        if(warp){
+            const point=command(c,p);
+            if(!point)return false;
+            c.sample=point;c.position=point.point;
+            reset(c);
+            // Warp sets the Transform even for detached agents. Projection
+            // and base offset belong to nextPosition until the next step.
+            S.move(c.$node,p);
+        }else{
+            displace(c,sub(p,c.position));
+            if(c.updatePosition&&!external)S.move(c.$node,body(c));
+        }
         c.last=copy(position(c));
         return true;
     }
@@ -132,8 +150,8 @@ function polyNavAgents(M,S,api){
         for(let i=c.index-1;i<c.path.links.length;i++)
             if(c.path.links[i]){c.remaining=Infinity;return}
         // The player reports a finite distance once the local corridor
-        // includes the destination (at most three remaining segments).
-        if(points.length-c.index>3){c.remaining=Infinity;return}
+        // includes the destination (at most two remaining segments).
+        if(points.length-c.index>2){c.remaining=Infinity;return}
         let d=len(sub(goal,c.position));
         for(let i=c.index+1;i<points.length;i++)d+=len(sub(points[i],points[i-1]));
         c.remaining=d;
@@ -141,14 +159,17 @@ function polyNavAgents(M,S,api){
     function snapshot(path,from=0,pos=null){
         const r={...path,corners:path.corners.slice(from).map(copy),areas:path.areas.slice(from),links:path.links.slice(from)};
         if(pos&&r.corners.length)r.corners[0]=copy(pos);
+        N.copyCorridor(path,r);
         return r;
     }
     function install(c,p){
         if(!p||!p.corners.length||p.status===2)return false;
         leave(c);
+        routes.delete(c);
         c.path=snapshot(p);c.index=1;c.pending=false;c.stale=false;c.request=null;c.resume=false;
+        c.search=null;c.resteer=false;c.optimize=null;
         c.destination=copy(p.corners[p.corners.length-1]);c.follow=true;
-        c.routeGoal=copy(c.destination);distance(c);return true;
+        c.routeGoal=copy(c.destination);c.filterChanged=false;distance(c);return true;
     }
     function queue(c,p){
         if(!valid(c)||!N.finite(p))return false;
@@ -156,8 +177,17 @@ function polyNavAgents(M,S,api){
         // is pending must not transiently reset a moving agent's velocity.
         const end=command(c,p);
         if(!end)return false;
-        if(c.follow&&!c.stale&&c.path.status===0&&!displaced(c.routeGoal,end.point))return true;
-        c.destination=copy(end.point);c.request=copy(end.point);c.pending=true;
+        if(c.request&&!displaced(c.request,end.point))return true;
+        if(!c.request&&c.follow&&!c.stale&&c.path.status===0&&!displaced(c.routeGoal,end.point))return true;
+        // An endpoint moving within its convex polygon can reuse the open
+        // search. Discarding it every frame would starve chase targets.
+        if(c.search&&c.search.end.cell.fan===end.cell.fan)Object.assign(c.search.end,end);
+        else c.search=null;
+        routes.add(c);
+        // Until the next navigation step the public destination is
+        // the first queued request. The search consumes the latest one.
+        if(!c.request)c.destination=copy(end.point);
+        c.request=copy(end.point);c.pending=true;
         // An endpoint on the current convex polygon needs no path search.
         // Unity exposes its target and distance immediately, but hasPath
         // first becomes true on the following simulation update.
@@ -167,18 +197,83 @@ function polyNavAgents(M,S,api){
         }
         return true;
     }
-    function solve(c){
-        // Repeated chase requests are common. Keep only the newest
-        // destination while the agent is between registered surfaces.
+    function solve(c,budget){
         if(!c.request||c.arc)return;
         if(!valid(c)){reset(c);return}
-        const result=api.path();
-        const target=c.request;
-        if(api.plan(atFeet(c),target,filter(c),result)){
-            install(c,result);
-            c.routeGoal=copy(target);
+        let work=c.search;
+        if(!work||work.revision!==api.revision()){
+            if(c.pending&&budget.left<=0)return;
+            const result=api.path(),f=filter(c);
+            const start=c.sample,end=locate(c.request,f);
+            if(!end){reset(c);c.path.status=2;return}
+            if(start.cell.fan!==end.cell.fan)c.pending=true;
+            const step=N.beginRoute(start,end,f,result);
+            work=c.search={result,start,end,step,revision:api.revision(),local:start.cell.fan===end.cell.fan};
         }
-        else{reset(c);c.path.status=2}
+        // Same-polygon commands need no graph expansion. A deferred search
+        // belongs only to its latest request and its original mesh revision.
+        const done=work.step(work.local?{left:1}:budget);
+        if(done===null)return;
+        if(!done){reset(c);c.path.status=2;return}
+        const target=c.request;
+        if(displaced(work.start.point,c.position)&&!N.rejoin(work.result,c.sample,work.start)){
+            // A linked path cannot be re-pulled through ordinary portals.
+            // Retain its crossings if the start stayed on the same polygon.
+            if(c.sample.cell.fan!==work.start.cell.fan){c.search=null;return}
+            work.result.corners[0]=copy(c.position);
+        }
+        install(c,work.result);
+        c.routeGoal=copy(target);
+    }
+    // Share asynchronous polygon expansions across all pending agents.
+    // A reissued chase keeps its place. An unfinished slice moves to
+    // the tail, even when the frame budget is only one polygon.
+    function schedule(){
+        let left=api.iterations(),waiting=routes.size;
+        for(const c of routes){
+            if(left<=0||!waiting)break;
+            const share=Math.ceil(left/waiting--);
+            routes.delete(c);
+            if(!c.request||!valid(c))continue;
+            if(!c.arc){
+                const budget={left:share};
+                solve(c,budget);
+                left-=share-budget.left;
+            }
+            if(c.request)routes.add(c);
+        }
+    }
+    function displace(c,delta){
+        const previous=c.sample;
+        constrain(c,delta);
+        if(!c.follow||c.arc)return;
+        const joined=N.rejoin(c.path,c.sample,previous);
+        if(joined){
+            c.index=1;
+            if(joined===2)c.optimize=.5;
+        }else if(previous.cell.fan!==c.sample.cell.fan&&!c.path.links.some(Boolean)){
+            // A large manual step can cross several polygons. Replan from
+            // the new floor when no shared edge can reconnect the corridor.
+            c.stale=true;
+            if(c.autoRepath&&!c.request)queue(c,c.routeGoal);
+        }
+        const target=c.target;
+        distance(c);
+        // remainingDistance is immediate, steeringTarget changes next tick.
+        c.target=target;c.resteer=true;
+    }
+    function steer(c,dt){
+        if(!c.follow||c.arc)return;
+        if(c.resteer){c.resteer=false;distance(c)}
+        if(c.optimize==null)return;
+        if(c.optimize>epsilon){c.optimize-=dt;return}
+        c.optimize=null;
+        if(c.index>=c.path.corners.length-1||c.request||c.path.links.some(Boolean))return;
+        const cell=c.sample.cell,goal=c.path.corners[c.path.corners.length-1];
+        if(N.shorten(c.path,c.sample,goal,filter(c))){
+            c.index=1;
+            distance(c);
+        }
     }
     // Re-evaluate the approach through both spans as the agent turns.
     // Keep simulation changes private to its own path snapshot.
@@ -198,7 +293,7 @@ function polyNavAgents(M,S,api){
         if(!c.follow||c.arc||c.stopped)return;
         approach(c);
         const ahead=c.path.links[c.index];
-        if(ahead&&ahead.link.active&&N.sq(c.position,ahead.startPos)<(c.radius*2.25)**2){
+        if(ahead&&ahead.link.active&&N.sq(c.position,ahead.startPos)<(radiusOf(c)*2.25)**2){
             c.index++;
             distance(c);
         }
@@ -227,7 +322,7 @@ function polyNavAgents(M,S,api){
         // At low speeds the last frame may run slightly past the landing.
         // Carry that displacement into the connected floor, then resume
         // normal steering at the configured maximum speed.
-        const duration=f(span/(2*c.speed)),entry=f(Math.min(span*.15,c.radius*2.25)/(2*c.speed));
+        const duration=f(span/(2*c.speed)),entry=f(Math.min(span*.15,radiusOf(c)*2.25)/(2*c.speed));
         anim.time=f(anim.time+dt);
         const p=rounded(anim.time<entry?N.between(anim.origin,a,anim.time/entry):
             N.between(a,b,(anim.time-entry)/Math.max(epsilon,duration-entry)));
@@ -268,7 +363,7 @@ function polyNavAgents(M,S,api){
         // accelerating the corresponding approach speed can be lower.
         const margin=c.remaining+vel*c.dt;
         let target=margin<=c.stoppingDistance?0:speed;
-        c.braking=c.autoBraking&&vel>epsilon&&margin*speed<=2*c.radius*vel;
+        c.braking=c.autoBraking&&vel>epsilon&&margin*speed<=2*radiusOf(c)*vel;
         if(c.braking)target=clamp(vel-vel*vel*c.dt/(2*margin),0,speed);
         return scale(unit(next),target);
     }
@@ -280,8 +375,9 @@ function polyNavAgents(M,S,api){
         const normal=planeUp(c);
         c.dt=dt;
         if(c.manual){
-            constrain(c,scale(c.manual,dt));c.manual=null;
-            c.velocity=scale(sub(c.position,old),1/dt);c.motor=c.velocity;
+            c.motor=c.manual;c.manual=null;
+            constrain(c,scale(c.motor,dt));
+            c.velocity=scale(sub(c.position,old),1/dt);
         }else{
             // Keep steering separate from motion on the sampled floor. A
             // step in the height mesh must not consume the next frame's
@@ -291,7 +387,7 @@ function polyNavAgents(M,S,api){
             const delta=rounded(scale(velocity,dt));
             if(c.follow){
                 const remaining=sub(c.target,old),last=c.index===c.path.corners.length-1;
-                if(len(remaining)<=len(delta)+epsilon){
+                if((last||c.path.links[c.index]||c.path.links[c.index-1])&&len(remaining)<=len(delta)+epsilon){
                     c.position=copy(c.target);
                     if(last){
                         c.follow=false;c.remaining=0;c.desired=v();velocity=v();
@@ -318,28 +414,39 @@ function polyNavAgents(M,S,api){
         }
         // Report motion over a slope, including its vertical component.
         const rise=dot(sub(c.position,old),normal);
-        if(c.follow)c.velocity=add(c.velocity,scale(normal,rise/dt-dot(c.velocity,normal)));
+        c.velocity=add(c.velocity,scale(normal,rise/dt-dot(c.velocity,normal)));
         // Drop a corner once a direct segment on the same area reaches
         // the next one. Revisiting a corner behind the actor induces loops.
         if(c.follow&&c.sample&&c.index+1<c.path.corners.length&&
            !c.path.links[c.index]&&!c.path.links[c.index-1]&&
-           N.sq(c.target,c.position)<=Math.max(c.radius*c.radius,len(c.velocity)**2*dt*dt)){
+           N.sq(c.target,c.position)<=Math.max(radiusOf(c)**2,len(c.velocity)**2*dt*dt)){
             const step=c.path.corners[c.index+1],floor=c.sample.cell;
-            const hit=N.cast(c.sample,step,{...filter(c),areaMask:floor.mask},c.position);
-            if(!hit.hit&&N.finite(hit.position)&&N.sq(hit.position,step)<1e-5)c.index++;
+            const arrival={};
+            const hit=N.cast(c.sample,step,{...filter(c),areaMask:floor.mask},c.position,arrival);
+            const entry=c.path.links[c.index+1]?.edge?.entry;
+            // A wide link can start above the walkable surface. Verify the
+            // walk reaches its own entry span, not an overlapping floor.
+            if(!hit.hit&&arrival.sample&&(N.sq(hit.position,step)<1e-5||
+                entry&&arrival.sample.cell.fan===entry.cell.fan))c.index++;
         }
         if(c.follow)distance(c);
         else c.target=copy(c.position);
         if(c.updatePosition)S.move(c.$node,body(c));
         c.last=copy(position(c));
-        if(c.updateRotation&&len(c.velocity)>.0001){
-            const desired=look(c.velocity,c.updateUpAxis?planeUp(c):up);
-            const rot=S.world(c.$node).q;
-            const angle=2*Math.acos(clamp(Math.abs(rot.x*desired.x+rot.y*desired.y+rot.z*desired.z+rot.w*desired.w)));
-            if(angle>epsilon)S.turn(c.$node,slerp(rot,desired,Math.min(1,c.angularSpeed*rad*dt/angle),false,true));
-        }
     }
-
+    function face(c,dt){
+        if(!c.updateRotation||c.angularSpeed<=0||c.arc)return;
+        // The motor turns toward its next step. A speed-dependent blend
+        // eases the final few degrees, subject to the angular speed cap.
+        const next=c.braking?c.desired:towards(c.motor,c.desired,c.acceleration*dt);
+        const axis=c.updateUpAxis?planeUp(c):up;
+        const forward=sub(next,scale(axis,dot(next,axis))),speed=len(forward);
+        if(speed<.0001)return;
+        const desired=look(forward,axis),rot=S.world(c.$node).q;
+        const angle=2*Math.acos(clamp(Math.abs(rot.x*desired.x+rot.y*desired.y+rot.z*desired.z+rot.w*desired.w)));
+        const amount=Math.min(1,dt*(1+speed),c.angularSpeed*rad*dt/angle);
+        if(angle>epsilon)S.turn(c.$node,slerp(rot,desired,amount,false,true,.99999));
+    }
     function remember(c){
         const w=S.world(c.$node);
         c.p=copy(w.p);c.q=copy(w.q);c.s=copy(w.s);c.stationary=0;
@@ -356,6 +463,71 @@ function polyNavAgents(M,S,api){
             c.visible=true;api.dirty();
         }
     }
+    // The obstacle stores local extents. Radius writes both horizontal extents,
+    // while the height setter takes a full size and the getter reads half of it.
+    function obstacleProperty(c,key,a){
+        if(key==='shape'){
+            if(a===c.shape)return;
+            c.shape=a;
+            c.size=v(1,a===0?2:1,1);
+        }else if(key==='radius'){
+            const diameter=2*Math.max(.00001,a);
+            c.size=v(diameter,c.size.y,diameter);
+        }else if(key==='height')c.size=v(c.size.x,Math.max(.00001,a),c.size.z);
+        else c[key]=copy(a);
+        if(c.on&&key!=='velocity'){
+            const before=c.visible;
+            remember(c);
+            if(before||c.visible)api.dirty();
+        }
+    }
+    // Convex silhouette in the horizontal plane of the registered surface.
+    // Project all axes, including the vertical one for a tilted obstacle.
+    function silhouette(c,center,toLocal,padding){
+        const pts=[];
+        const point=(x,z)=>pts.push(v(center.x+x,0,center.z+z));
+        const axis=p=>rotate(toLocal,rotate(c.q,p));
+        const size=M.mul(c.s,c.size);
+        let height;
+        if(c.shape===0){
+            const r=Math.abs(c.size.x)*.5*Math.max(Math.abs(c.s.x),Math.abs(c.s.z));
+            const half=axis(v(0,Math.max(0,Math.abs(size.y)*.5-r),0));
+            height=Math.abs(half.y)+r;
+            for(let i=0;i<16;i++){
+                const x=(r+padding)*Math.cos(i*Math.PI/8),z=(r+padding)*Math.sin(i*Math.PI/8);
+                point(x-half.x,z-half.z);
+                point(x+half.x,z+half.z);
+            }
+        }else{
+            const x=axis(v(size.x*.5)),y=axis(v(0,size.y*.5)),z=axis(v(0,0,size.z*.5));
+            height=Math.abs(x.y)+Math.abs(y.y)+Math.abs(z.y);
+            for(let i=-1;i<=1;i+=2)for(let j=-1;j<=1;j+=2)for(let k=-1;k<=1;k+=2)
+                point(i*x.x+j*y.x+k*z.x,i*x.z+j*y.z+k*z.z);
+        }
+        pts.sort((a,b)=>a.x-b.x||a.z-b.z);
+        function chain(start,end,step){
+            const seq=[];
+            for(let i=start;i!==end;i+=step){
+                const next=pts[i];
+                while(seq.length>=2&&N.side(seq[seq.length-2],seq[seq.length-1],next)<=1e-10)seq.pop();
+                seq.push(next);
+            }
+            seq.pop();return seq;
+        }
+        const hull=chain(0,pts.length,1).concat(chain(pts.length-1,-1,-1));
+        if(hull.length<3)return null;
+        if(c.shape===0||!padding)return {p:hull,h:height};
+        // Offset each side by the agent radius, meeting at the shifted corner.
+        const normals=hull.map((a,i)=>{
+            const b=hull[(i+1)%hull.length];
+            return unit(v(b.z-a.z,0,a.x-b.x));
+        });
+        const p=hull.map((a,i)=>{
+            const left=normals[(i+hull.length-1)%hull.length],right=normals[i];
+            return add(a,scale(add(left,right),padding/Math.max(1e-6,1+dot(left,right))));
+        });
+        return {p,h:height};
+    }
     // Subtract each convex silhouette from intersecting triangles. Clip the
     // remainder at the next plane only. Already emitted outside polygons
     // are disjoint. This also preserves narrow walkways on large source faces.
@@ -365,20 +537,9 @@ function polyNavAgents(M,S,api){
             if(!c.visible)continue;
             const position=add(c.p,rotate(c.q,M.mul(c.s,c.center)));
             const center=rotate(unrotate,sub(position,m.position));
-            const radius=m.settings.agentRadius;
-            const x=rotate(unrotate,rotate(c.q,v(1,0,0)));
-            const yaw=Math.atan2(x.z,x.x),co=Math.cos(yaw),si=Math.sin(yaw);
-            const p=[];
-            function corner(u,w){p.push(v(center.x+co*u-si*w,0,center.z+si*u+co*w))}
-            const h=Math.abs(c.s.y)*(c.shape===0?c.height:c.size.y)/2;
-            if(c.shape===0){
-                const r=c.radius*Math.max(Math.abs(c.s.x),Math.abs(c.s.z))+radius;
-                for(let i=0;i<12;i++)corner(r*Math.cos(Math.PI*i/6),r*Math.sin(Math.PI*i/6));
-            }else{
-                const a=Math.abs(c.s.x*c.size.x)/2+radius,b=Math.abs(c.s.z*c.size.z)/2+radius;
-                if(a<epsilon||b<epsilon)continue;
-                corner(-a,-b);corner(a,-b);corner(a,b);corner(-a,b);
-            }
+            const footprint=silhouette(c,center,unrotate,m.settings.agentRadius);
+            if(!footprint)continue;
+            const {p,h}=footprint;
             cuts.push({p,min:Math.min(...p.map(a=>a.x)),max:Math.max(...p.map(a=>a.x)),
                 near:Math.min(...p.map(a=>a.z)),far:Math.max(...p.map(a=>a.z)),
                 bottom:center.y-h-m.settings.agentHeight,top:center.y+h});
@@ -422,50 +583,139 @@ function polyNavAgents(M,S,api){
     }
     // Short-range steering for other agents and uncarved objects. Resolve
     // all requests from a common snapshot before updating any velocities.
+    // A sample represents a possible next velocity, in the agent's
+    // floor plane. Reuse the search pattern across agents and frames.
+    const rings=[null,[5,2,2],[5,2,3],[7,2,4],[7,3,4]].map(cfg=>{
+        if(!cfg)return null;
+        const [sectors,levels,passes]=cfg,points=[];
+        for(let i=levels;i>0;i--){
+            const offset=(levels-i)%2;
+            for(let j=0;j<sectors;j++){
+                const t=Math.PI*(2*j+offset)/sectors,r=i/levels;
+                points.push(Math.cos(t)*r,Math.sin(t)*r);
+            }
+        }
+        return {passes,points};
+    });
     function avoid(c,wanted){
-        if(!c.obstacleAvoidanceType||!c.follow||c.stopped||!len(wanted)||c.arc)return wanted;
-        const up=planeUp(c),right=unit(M.cross(up,wanted)),speed=len(wanted);
-        let correction=v();
-        const time=clamp(api.prediction(),.12,2);
-        function obstacle(center,radius,velocity,influence){
-            const offset=sub(center,c.position),depth=dot(offset,up);
-            if(Math.abs(depth)>c.height)return;
-            // Steering is applied on the following tick. Include a small
-            // margin for that interval when predicting a grazing encounter.
-            const delta=sub(offset,scale(up,depth)),range=(radius+c.radius)*1.035;
-            if(dot(delta,wanted)<0&&len(delta)>range)return;
-            const closing=sub(wanted,velocity);
-            const t=clamp(dot(delta,closing)/Math.max(.0001,dot(closing,closing)),0,time);
-            const closest=sub(delta,scale(closing,t));
-            if(len(closest)>=range)return;
-            const side=dot(right,closest);
-            const steering=Math.max(0,range-len(closest))/Math.max(t,.15);
-            correction=add(correction,scale(right,(side>.0001?-1:1)*influence*steering));
-            if(t<.17)correction=add(correction,scale(wanted,-.4*influence));
+        const pattern=rings[c.obstacleAvoidanceType];
+        if(!pattern||!c.follow||c.stopped||c.arc)return wanted;
+        const up=planeUp(c),vertical=dot(wanted,up);
+        const plano=sub(wanted,scale(up,vertical)),speed=len(plano);
+        if(speed<=epsilon)return wanted;
+        const forward=scale(plano,1/speed),right=M.cross(up,forward);
+        const self=radiusOf(c),height=c.height*Math.abs(S.world(c.$node).s.y);
+        const horizon=Math.max(c.dt,api.prediction());
+        const cx=dot(c.motor,forward),cy=dot(c.motor,right);
+        const neighbors=[];
+        function append(center,radius,h,velocity,cooperate){
+            const delta=sub(center,c.steeringPoint),rise=dot(delta,up);
+            if(rise>=height||rise<=-h)return;
+            const x=dot(delta,forward),y=dot(delta,right),r=radius+self;
+            const d=x*x+y*y;
+            if(!(r>0)||d>(r+horizon*(speed+len(velocity)))**2)return;
+            const vx=dot(velocity,forward),vy=dot(velocity,right);
+            const k=1,bx=cooperate?(cx+vx)*.5:vx,by=cooperate?(cy+vy)*.5:vy;
+            const gap=d-r*r;
+            if(gap>0){
+                if(x<0&&x*(speed-vx)-y*vy<0)return;
+                const approach=x*(speed*k-bx)-y*by;
+                if(approach<0&&x*(cx-vx)+y*(cy-vy)<=0)return;
+            }
+            neighbors.push({x,y,gap,k,bx,by});
         }
         for(const b of active){
-            // NavMesh registration is a path constraint, not a physical
-            // partition. Two different agent types can meet at the same
-            // gate. Check their world-space overlap on compatible planes.
             if(b===c||!valid(b)||b.arc||b.avoidancePriority>c.avoidancePriority)continue;
             if(b.sample.cell.mesh!==c.sample.cell.mesh&&dot(up,planeUp(b))<=0)continue;
-            if(N.sq(c.position,b.position)>(c.radius+b.radius+time*(speed+b.speed))**2)continue;
-            obstacle(b.position,b.radius,b.velocity,1);
+            const mutual=b.avoidancePriority===c.avoidancePriority&&b.follow&&!b.stopped&&!!b.obstacleAvoidanceType;
+            append(b.steeringPoint||b.position,radiusOf(b),b.height*Math.abs(S.world(b.$node).s.y),b.motor,mutual);
         }
         for(const b of obstacles)if(!b.visible){
             const w=S.world(b.$node);
-            const r=b.shape===0?b.radius*Math.max(Math.abs(w.s.x),Math.abs(w.s.z)):
+            const r=b.shape===0?Math.abs(b.size.x)*.5*Math.max(Math.abs(w.s.x),Math.abs(w.s.z)):
                 Math.hypot(b.size.x*w.s.x,b.size.z*w.s.z)*.5;
-            obstacle(add(w.p,rotate(w.q,M.mul(w.s,b.center))),r,b.velocity,1);
+            append(add(w.p,rotate(w.q,M.mul(w.s,b.center))),r,Math.abs(b.size.y*w.s.y),b.velocity,false);
         }
-        const next=clampSpeed(add(wanted,correction),speed);
-        const height=dot(next,up);
-        // While approaching a constrained turn use planar motor input.
-        // The height field supplies the rise, including on tilted floors.
-        if(Math.abs(height)>epsilon&&(c.index+1<c.path.corners.length||len(correction)>epsilon||
-            N.wallDistance(c.sample,filter(c),c.radius*2).hit))
-            return sub(next,scale(up,height));
-        return next;
+        function free(){
+            if(Math.abs(vertical)>epsilon&&(c.index+1<c.path.corners.length||
+                N.wallDistance(c.sample,filter(c),self*2).hit))return plano;
+            return wanted;
+        }
+        // Walk the exposed edges of the same surface through open portals.
+        // A turn around a convex corner has an outward edge ahead even
+        // though the current corridor and its corners are all walkable.
+        const walls=[];
+        if(c.aim&&c.steeringCorner&&dot(c.aim,c.aim)<=(speed*horizon*.5)**2){
+            N.wallDistance(c.steeringSurface,filter(c),speed*horizon*.5,(a,b)=>{
+                const u=sub(a,c.steeringPoint),w=sub(b,a);
+                const ax=dot(u,forward),ay=dot(u,right);
+                const dx=dot(w,forward),dy=dot(w,right),k=ax*dy-ay*dx;
+                if(k>epsilon)walls.push({ax,ay,dx,dy,k});
+            });
+        }
+        if(!neighbors.length&&!walls.length)return free();
+        let bx=speed,by=0,score=Infinity;
+        function consider(x,y){
+            if(x*x+y*y>speed*speed+.000001)return;
+            const direction=Math.sqrt((x-speed)**2+y*y);
+            const change=Math.sqrt((x-cx)**2+(y-cy)**2);
+            const cost=(2*direction+.75*change)/speed;
+            if(cost>=score)return;
+            let limit=horizon;
+            for(const n of neighbors){
+                const a=x*n.k-n.bx,b=y*n.k-n.by;
+                const proj=n.x*a+n.y*b,vl=a*a+b*b;
+                if(proj<=0&&n.gap>=0)continue;
+                if(vl<1e-8){if(n.gap<0)limit=0;continue}
+                const disc=proj*proj-vl*n.gap;
+                if(disc<=0)continue;
+                const crossing=(proj-Math.sqrt(disc))/vl;
+                const t=crossing<0?(proj+Math.sqrt(disc))*-.5/vl:crossing;
+                if(t<limit)limit=t;
+            }
+            for(const w of walls){
+                const det=x*w.dy-y*w.dx;
+                if(det<=epsilon||w.k*2>=limit*det)continue;
+                const u=(w.ax*y-w.ay*x)/det;
+                if(u>=-epsilon&&u<=1+epsilon)limit=2*w.k/det;
+            }
+            const danger=limit<0?10+Math.min(10,-limit/horizon):1/(.1+limit/horizon);
+            const loss=cost+25*danger;
+            if(loss<score){bx=x;by=y;score=loss}
+        }
+        consider(speed,0);
+        if(score>25/1.1+.00001+.75*Math.sqrt((speed-cx)**2+cy*cy)/speed){
+            const {points,passes}=pattern;
+            let x=.7*speed,y=.04*speed,r=.3*speed;
+            for(let k=1;k<passes;k++){
+                consider(x,y);
+                for(let j=0;j<points.length;j+=2)consider(x+r*points[j],y+r*points[j+1]);
+                x=bx;y=by;r*=.5;
+            }
+        }
+        if(by===0&&bx===speed)return free();
+        return add(scale(forward,bx),scale(right,by));
+    }
+    // An ancestor can move or rescale a whole rig between the agent
+    // update and LateUpdate. Refresh the sampled foot as soon as the
+    // position is read, including reads of a path or its remaining length.
+    function syncTransform(c){
+        if(!c.updatePosition||c.arc||!c.last||!c.sample?.cell.mesh.valid)return;
+        const p=position(c);
+        if(displaced(p,c.last))place(c,p,false,true);
+    }
+    function linksChanged(type){
+        for(const c of active)if(c.agentTypeID===type)c.stale=true;
+    }
+    function setPrice(c,index,value){
+        if(c.costs[index]===value)return;
+        c.costs[index]=value;
+        c.search=null;
+        if(c.follow)c.stale=c.filterChanged=true;
+    }
+    function areaCost(index,value){
+        // A global price change reaches agents with a local override too.
+        for(const c of active)setPrice(c,index,value);
     }
     function tick(dt){
         if(!active.size&&!obstacles.size)return;
@@ -474,29 +724,43 @@ function polyNavAgents(M,S,api){
         for(const c of active){
             if(c.revision!==api.revision()&&(!c.arc||!c.arc.link.valid)){
                 if(c.arc)leave(c);
-                c.stale=c.follow||c.path.status===1;
                 const target=c.request||c.routeGoal||c.destination;
+                const invalid=c.follow&&(c.path.areas.some(a=>!(c.areaMask&(1<<a)))||
+                    c.path.links.some((x,i)=>i>=c.index-1&&x&&(!x.link.valid||!x.link.active)));
+                c.stale=c.filterChanged||c.path.status===1;
                 if(!bind(c,c.position)){
                     if(!bind(c,position(c))){reset(c);continue}
                 }
-                if(c.stale&&c.autoRepath)queue(c,target);
+                // A missing span requires a new corridor even when
+                // automatic retries for partial paths are disabled.
+                if(invalid){reset(c,true);queue(c,target)}
+                else if(c.autoRepath&&(c.follow||c.path.status===1)&&!c.stopped&&!c.request){
+                    c.stale=true;queue(c,target);
+                }
             }
             if(!valid(c))continue;
-            if(c.updatePosition&&!c.arc&&displaced(position(c),c.last)){
-                place(c,position(c));if(c.follow)distance(c);
-            }
+            syncTransform(c);
+            steer(c,dt);
             const old=c.position;
             // Steering uses the heading at the start of this interval.
             // Velocity and the Transform report the result one step later.
+            c.steeringCorner=c.index+1<c.path.corners.length&&!c.path.links[c.index];
+            c.steeringSurface=c.sample;
+            c.steeringPoint=old;
             c.aim=c.follow&&!c.arc&&!c.request?sub(c.target,c.position):null;
             if(dt>0)integrate(c,dt);
-            solve(c);
+            // A request entirely within a polygon needs no search budget.
+            if(c.request&&!c.pending)solve(c,{left:0});
+        }
+        if(routes.size)schedule();
+        for(const c of active)if(c.sample?.cell.mesh.valid){
             onLink(c);
-            if(c.arc&&dt>0)stepLink(c,dt,old);
+            if(c.arc&&dt>0)stepLink(c,dt,c.steeringPoint);
         }
         if(dt<=0)return;
         for(const c of active)if(valid(c)&&(!c.arc||c.autoTraverseOffMeshLink)){
             c.desired=avoid(c,request(c));
+            face(c,dt);
         }
     }
 
@@ -519,24 +783,23 @@ function polyNavAgents(M,S,api){
         const [a,b,d]=args;
         let key=name.slice(4);
         if(c.role==='obstacle'){
+            if(name==='get_radius')return c.size.x*.5;
+            if(name==='get_height')return c.size.y*.5;
             if(name.startsWith('get_'))return copy(c[key]);
-            if(name.startsWith('set_')){
-                c[key]=copy(a);
-                if(c.on){remember(c);api.dirty()}
-                return;
-            }
+            if(name.startsWith('set_'))return obstacleProperty(c,key,a);
             fail(name);
         }
+        syncTransform(c);
         switch(name){
             case 'get_isOnNavMesh':return +!!valid(c);
             case 'get_navMeshOwner':return valid(c)?c.sample.cell.mesh.owner:null;
             case 'SetDestination':return +queue(c,a);
             case 'set_destination':queue(c,a);return;
-            case 'get_destination':return copy(c.destination);
+            case 'get_destination':return copy(c.follow||c.request||c.arc?c.destination:c.position);
             case 'get_velocity':return copy(c.landing||c.velocity);
             case 'set_velocity':if(N.finite(a))c.manual=copy(a);return;
             case 'get_desiredVelocity':return copy(c.desired);
-            case 'get_steeringTarget':return copy(c.target);
+            case 'get_steeringTarget':return copy(c.follow||c.request||c.arc?c.target:c.position);
             case 'get_remainingDistance':return c.remaining;
             case 'get_pathPending':return +c.pending;
             case 'get_isPathStale':return +c.stale;
@@ -560,35 +823,36 @@ function polyNavAgents(M,S,api){
             case 'CompleteOffMeshLink':finishLink(c,null,true);return;
             case 'Resume':c.stopped=false;return;
             case 'Stop':c.stopped=true;return;
-            case 'ResetPath':finishLink(c);reset(c);return;
+            case 'ResetPath':finishLink(c);reset(c,true);c.stopped=false;return;
             case 'Warp':return +(c.on&&place(c,a,true));
             case 'Move':
                 if(valid(c)&&N.finite(a)){
-                    constrain(c,a);
+                    displace(c,a);
                     if(c.updatePosition)S.move(c.$node,body(c));
                     c.last=copy(position(c));
-                    if(c.follow)distance(c);
                 }
                 return;
             case 'CalculatePath':if(!valid(c)){N.clear(b);return 0}return +api.plan(atFeet(c),a,filter(c),b);
             case 'FindClosestEdge':return writeHit(a,valid(c)?api.wall(atFeet(c),filter(c)):N.miss());
             case 'Raycast':return writeHit(b,valid(c)?api.ray(atFeet(c),a,filter(c)):N.miss());
             case 'SamplePathPosition':return sampleAhead(c,a,b,result=>writeHit(d,result));
-            case 'SetAreaCost':case 'SetLayerCost':c.costs[area(a)]=price(b);return;
+            case 'SetAreaCost':case 'SetLayerCost':setPrice(c,area(a),price(b));return;
             case 'GetAreaCost':case 'GetLayerCost':return c.costs[area(a)];
         }
         if(name.startsWith('get_'))return copy(c[key]);
         if(!name.startsWith('set_'))fail(name);
-        if(['radius','height','speed','acceleration','stoppingDistance','angularSpeed'].includes(key))
-            c[key]=Math.max(0,a);
+        if(key==='radius'||key==='height')c[key]=Math.max(.00001,a);
+        else if(['speed','acceleration','stoppingDistance','angularSpeed'].includes(key))c[key]=Math.max(0,a);
         else if(key==='avoidancePriority')c[key]=clamp(a,0,99);
         else c[key]=copy(a);
         if(key==='agentTypeID'||key==='areaMask'){
-            c.stale=c.follow;c.revision=-1;
+            c.search=null;c.stale=c.filterChanged=c.follow;
+            if(key==='agentTypeID'||!(a&c.sample?.cell.mask)||c.path.areas.some(area=>!(a&(1<<area))))c.revision=-1;
         }
-        if(key==='updatePosition'&&a&&valid(c)){
+        if(key==='updatePosition'&&a)c.last=copy(position(c));
+        if(key==='baseOffset'&&c.updatePosition&&valid(c)){
             S.move(c.$node,body(c));c.last=copy(position(c));
         }
     }
-    return {attach,enable,registered,tick,carve,call};
+    return {attach,enable,registered,tick,carve,call,linksChanged,areaCost};
 }

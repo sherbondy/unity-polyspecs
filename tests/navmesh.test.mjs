@@ -195,9 +195,20 @@ test('An animated wide jump hands the Transform back on the next simulation step
         near(actor.$node.p.x,arc.endPos.x+entry.x*dt);
         near(actor.$node.p.z,arc.endPos.z+entry.z*dt);
         near(actor.$node.p.y,.8);
+        // Clearing the route must not erase the in-flight motor command.
+        const released=run('get_velocity');
         run('ResetPath');
+        assert.equal(run('get_hasPath'),0);
+        near(run('get_velocity').x,released.x);
         tick(1,dt);
-        near(run('get_velocity').x,0);
+        const coast=run('get_velocity');
+        assert.ok(coast.x>3);
+        near(run('get_desiredVelocity').x,0);
+        const speed=p=>Math.hypot(p.x,p.z);
+        tick(1,dt);
+        near(speed(run('get_velocity')),speed(coast)-8*dt);
+        tick(30,dt);
+        near(speed(run('get_velocity')),0);
     }
 });
 
@@ -211,6 +222,8 @@ test('A detached animated link updates the navigation position without writing t
     tick(180);
     near(run('get_nextPosition').x,4);near(actor.$node.p.x,-3);
     run('set_updatePosition',1);
+    near(actor.$node.p.x,-3);
+    tick();
     near(actor.$node.p.x,4);
 });
 
@@ -249,7 +262,10 @@ test('Detached position, Move, base offset, Warp and manual velocity stay on the
     const {run,tick,actor}=scene(undefined,[],{baseOffset:.25,updatePosition:false});
     run('SetDestination',v(4));tick(300);
     near(actor.$node.p.x,-4);near(run('get_nextPosition').x,4);
-    run('set_updatePosition',1);near(actor.$node.p.x,4);near(actor.$node.p.y,.25);
+    run('set_updatePosition',1);
+    near(actor.$node.p.x,-4);
+    tick();
+    near(actor.$node.p.x,4);near(actor.$node.p.y,.25);
     run('Move',v(20,0,1));near(actor.$node.p.x,10);near(actor.$node.p.z,1);
     assert.equal(run('Warp',v(100)),0);
     assert.equal(run('Warp',v(1)),1);
@@ -322,4 +338,283 @@ test('Repeated target updates and pausing mid-air do not orphan an occupied link
     tick(160);
     assert.equal(nav('IsLinkOccupied',key),0);
     near(actor.position.x,4);near(actor.position.z,2);
+});
+
+test('Agent profiles and debug options are value copies in a per-world registry',()=>{
+    const {state,nav}=scene();
+    const count=nav('GetSettingsCount'),first=nav('GetSettingsByIndex',0);
+    const create=()=>nav('CreateSettings');
+    const a=create(),b=create();
+    const name=s=>nav('GetSettingsNameFromID',s.agentTypeID);
+    assert.equal(name(a),'New Agent');
+    assert.equal(name(b),'New Agent 1');
+    assert.notEqual(a.agentTypeID,b.agentTypeID);
+    assert.equal(nav('GetSettingsCount'),count+2);
+    assert.equal(nav('GetSettingsByIndex',count).agentTypeID,a.agentTypeID);
+    assert.equal(scene().nav('GetSettingsCount'),count);
+    assert.equal(a.tileSize,256);near(a.agentClimb,.4);near(a.agentRadius,.5);
+    const debug='AI.NavMeshBuildDebugSettings',type='AI.NavMeshBuildSettings';
+    const flags=state.call(debug,'.ctor',null,[]);
+    state.call(debug,'set_flags',flags,[7]);
+    state.call(type,'set_debug',a,[flags]);
+    state.call(debug,'set_flags',flags,[1]);
+    const copy=state.call(type,'get_debug',a,[]);
+    assert.equal(state.call(debug,'get_flags',copy,[]),7);
+    copy.flags=0;
+    assert.equal(a.debug.flags,7);
+    a.agentRadius=.9;
+    const other=nav('GetSettingsByID',a.agentTypeID);
+    near(other.agentRadius,.5);assert.equal(other.debug.flags,0);
+    nav('RemoveSettings',a.agentTypeID);
+    nav('RemoveSettings',a.agentTypeID);
+    assert.equal(name(a),'');assert.equal(nav('GetSettingsByIndex',count).agentTypeID,b.agentTypeID);
+    const unknown=nav('GetSettingsByID',a.agentTypeID);
+    assert.equal(unknown.agentTypeID,-1);near(unknown.agentHeight,2);near(unknown.agentRadius,.5);
+    const c=create();
+    assert.equal(name(c),'New Agent');assert.notEqual(c.agentTypeID,a.agentTypeID);
+    nav('RemoveSettings',b.agentTypeID);nav('RemoveSettings',c.agentTypeID);
+    assert.equal(nav('GetSettingsCount'),count);
+    assert.deepEqual(nav('GetSettingsByIndex',0),first);
+    for(const [key,high] of [['pathfindingIterationsPerFrame',1200000],['avoidancePredictionTime',1024]]){
+        nav('set_'+key,-1);assert.equal(nav('get_'+key),0);
+        nav('set_'+key,high);assert.equal(nav('get_'+key),high);
+    }
+});
+
+test('Build validation uses voxel resolution, discrete steps, tile limits and bounds without rebuilding',()=>{
+    const {nav,state}=scene();
+    const profile=nav('CreateSettings');
+    const report=(override={},y=20)=>state.call('AI.NavMeshBuildSettings','ValidationReport',
+        {...profile,...override},[{size:v(100,y,100)}]);
+    assert.equal(report().length,0);
+    assert.equal(report({agentRadius:0}).length,1);
+    assert.equal(report({agentHeight:0}).length,3);
+    assert.equal(report({agentClimb:.1}).length,1);
+    assert.match(report({agentClimb:.1})[0],/26\.565/);
+    assert.equal(report({tileSize:8}).length,0);
+    for(const t of [15,16,1024,1025])
+        assert.equal(report({overrideTileSize:true,tileSize:t}).length,+(t<16||t>1024));
+    assert.equal(report({overrideVoxelSize:true,voxelSize:.001}).length,4);
+    assert.equal(report({overrideVoxelSize:true,voxelSize:1}).length,2);
+    assert.equal(report({overrideVoxelSize:true,voxelSize:.25,agentClimb:.6}).length,0);
+    assert.equal(report({},8192).length,1);
+    assert.equal(report().length,0);
+});
+
+test('Box and capsule setters share extents, survive scale and recarve a raised gate',()=>{
+    const {obs,route,state,run}=scene(undefined,[{navObstacle:{carving:true},p:[0,3,0]}]);
+    const dimensions=(x,y,z)=>{
+        const size=obs('get_size');
+        near(size.x,x);near(size.y,y);near(size.z,z);
+        near(obs('get_height'),y/2);near(obs('get_radius'),x/2);
+    };
+    dimensions(1,1,1);
+    assert.equal(route().corners.length,2);
+    obs('set_size',v(2,3,4));dimensions(2,3,4);
+    obs('set_radius',.8);dimensions(1.6,3,1.6);
+    obs('set_shape',1);dimensions(1.6,3,1.6);
+    assert(route().corners.length>2);
+    obs('set_height',1);dimensions(1.6,1,1.6);
+    assert.equal(route().corners.length,2);
+    obs('set_shape',0);dimensions(1,2,1);
+    obs('set_size',v(1,5,3));dimensions(1,5,3);
+    obs('set_size',v(3,5,1));dimensions(3,5,1);
+    obs('set_radius',.7);dimensions(1.4,5,1.4);
+    assert(route().corners.length>2);
+    obs('set_height',1);assert.equal(route().corners.length,2);
+    obs('set_shape',1);dimensions(1,1,1);
+    obs('set_size',v(-2,-3,-4));dimensions(-2,-3,-4);
+    obs('set_height',-1);obs('set_radius',-1);dimensions(.00002,.00001,.00002);
+    for(const key of ['radius','height','speed','angularSpeed','acceleration','stoppingDistance','avoidancePriority']){
+        run('set_'+key,-1);near(run('get_'+key),(key==='radius'||key==='height') ? .00001 : 0);
+    }
+    run('set_avoidancePriority',170);assert.equal(run('get_avoidancePriority'),99);
+    obs('set_size',v(1,1,1));
+    const gate=state.find('Extra0');
+    state.call('Transform','set_localScale',state.component(gate,'Transform'),[v(1,4,1)]);
+    obs('set_center',v());
+    assert(route().corners.length>2);
+});
+
+test('A tilted gate can cut a horizontal route with its vertical axis',()=>{
+    const {route,obs}=scene(undefined,[{
+        navObstacle:{shape:1,carving:true,size:[.3,5,.3]},p:[0,0,1.8],q:[Math.SQRT1_2,0,0,Math.SQRT1_2]
+    }]);
+    assert(route().corners.length>2);
+    obs('set_height',.3);
+    assert.equal(route().corners.length,2);
+    obs('set_shape',0);obs('set_radius',.15);obs('set_height',5);
+    assert(route().corners.length>2);
+});
+
+test('Queued agents use the world expansion limit. A chase retains work and a reset drops it',()=>{
+    const tiles=Array.from({length:16},(_,i)=>platform(i-7.5,0,.5,3));
+    const {nav,run,tick,actor,route}=scene(tiles);
+    nav('set_pathfindingIterationsPerFrame',0);
+    run('SetDestination',v(5.2));
+    tick(3);
+    assert.equal(run('get_pathPending'),1);
+    assert.equal(run('get_hasPath'),0);
+    // Synchronous path queries do not borrow the agents' time slice.
+    assert.equal(route(v(-4),v(5.2)).status,0);
+    nav('set_pathfindingIterationsPerFrame',1);
+    for(let i=0;i<5;i++){tick();assert.equal(run('get_pathPending'),1)}
+    run('ResetPath');tick(20);
+    assert.equal(run('get_pathPending'),0);assert.equal(run('get_hasPath'),0);
+    near(actor.position.x,-4);
+    let goal;
+    for(let i=0;i<20;i++){
+        goal=v(5.1+i*.01,0,-.8+i*.06);
+        run('SetDestination',goal);tick();
+        if(run('get_hasPath'))break;
+    }
+    assert.equal(run('get_hasPath'),1);assert.equal(run('get_pathPending'),0);
+    const last=run('get_path').corners.at(-1);
+    near(last.x,goal.x);near(last.z,goal.z);
+    run('SetDestination',v(-6.5));tick();
+    assert.equal(run('get_pathPending'),1);
+    run('SetDestination',v(2.5));tick(340);
+    near(actor.position.x,2.5);near(actor.position.z,0);
+});
+
+test('Moving sideways exposes a hidden corridor bend, then cuts across the open apron',()=>{
+    const floor=[-1,1].flatMap(j=>[-1,1].map(i=>platform(i*7.25,j*4.25,7.25,4.25,.06666667)));
+    const {run,tick,actor}=scene(floor,[],{speed:3.5,angularSpeed:120,acceleration:8,obstacleAvoidanceType:4},
+        (_,n)=>{n.p=[-5,0,0];n.q=[0,0,0,1]});
+    run('set_baseOffset',.75);
+    near(actor.$node.p.y,.81666667);
+    tick(2,1/30);
+    run('SetDestination',v(5));
+    assert.equal(run('get_pathPending'),1);
+    tick(4,1/30);
+    const old=run('get_path');
+    run('Move',v(.4,.3,.2));
+    assert.equal(old.corners.length,2);
+    assert.equal(run('get_path').corners.length,3);
+    near(run('get_steeringTarget').x,5);
+    tick(1,1/30);
+    near(run('get_steeringTarget').x,0);
+    near(run('get_steeringTarget').z,0);
+    tick(15,1/30);
+    near(run('get_steeringTarget').x,5);
+    assert.equal(run('get_path').corners.length,2);
+    run('set_nextPosition',v(1,1,.7));
+    near(run('get_remainingDistance'),Math.hypot(4,.7));
+    run('set_updatePosition',0);
+    run('Warp',v(2,0,-1));
+    near(actor.$node.p.y,0);near(run('get_nextPosition').y,.81666667);
+    run('Move',v(0,0,1));
+    near(run('get_destination').z,0);
+    near(actor.$node.p.z,-1);
+    run('set_updatePosition',1);
+    near(actor.$node.p.z,-1);
+    tick();
+    near(actor.$node.p.z,0);
+});
+
+test('A changing target cannot starve the next route on a one-polygon budget',()=>{
+    const tiles=Array.from({length:16},(_,i)=>platform(i-7.5,0,.5,3));
+    const {nav,state,tick,actor,run}=scene(tiles,[{p:[-4,0,2],navAgent:{obstacleAvoidanceType:0}}],
+        {obstacleAvoidanceType:0},(_,n)=>{n.p[2]=-2});
+    const second=state.find('Extra0').components['AI.NavMeshAgent'];
+    const other=(method,...args)=>state.call('AI.NavMeshAgent',method,second,args);
+    nav('set_pathfindingIterationsPerFrame',1);
+    assert.equal(run('SetDestination',v(5.2,0,-2)),1);
+    assert.equal(other('SetDestination',v(5.2,0,2)),1);
+    tick();
+    assert.equal(run('get_pathPending'),1);
+    assert.equal(other('get_pathPending'),1);
+    for(let i=0;i<60&&other('get_pathPending');i++){
+        run('SetDestination',v(i%2?5.2:7.2,0,-2));
+        tick();
+    }
+    assert.equal(other('get_pathPending'),0);
+    assert.equal(other('get_hasPath'),1);
+    assert.equal(run('get_pathPending'),1);
+    near(actor.position.x,-4);
+    nav('set_pathfindingIterationsPerFrame',0);
+    other('ResetPath');tick(5);
+    assert.equal(other('get_hasPath'),0);
+    assert.equal(run('get_pathPending'),1);
+    assert.equal(run('Warp',v(0,0,-2)),1);
+    assert.equal(run('get_pathPending'),0);
+    nav('set_pathfindingIterationsPerFrame',100);
+    tick(3);
+    near(actor.position.x,0);assert.equal(run('get_hasPath'),0);
+});
+
+test('Queued work survives a budget pause without consuming the synchronous path or reviving cancelled actors',()=>{
+    const tiles=Array.from({length:28},(_,i)=>platform(i-13.5,0,.5,5));
+    const {nav,state,tick,actor,run}=scene(tiles,[{p:[-4.1,0,2],navAgent:{}},{p:[-4.1,0,-2],navAgent:{}}]);
+    const agents=[actor,...[0,1].map(i=>state.find('Extra'+i).components['AI.NavMeshAgent'])];
+    const command=(i,m,...a)=>state.call('AI.NavMeshAgent',m,agents[i],a);
+    nav('set_pathfindingIterationsPerFrame',3);
+    for(let i=0;i<3;i++)assert.equal(command(i,'SetDestination',v(10.3,0,i===0?0:i===1?2:-2)),1);
+    tick(3);
+    for(const a of agents)assert(a.search);
+    const path=state.call('AI.NavMeshPath','.ctor',null,[]);
+    nav('set_pathfindingIterationsPerFrame',0);
+    assert.equal(run('CalculatePath',v(-10.2),path),1);
+    assert.equal(run('SetPath',path),1);
+    assert.equal(run('get_pathPending'),0);
+    command(1,'ResetPath');tick(30);
+    assert.equal(command(2,'get_pathPending'),1);
+    nav('set_pathfindingIterationsPerFrame',80);tick(2);
+    assert.equal(command(1,'get_pathPending'),0);
+    assert.equal(command(1,'get_hasPath'),0);
+    assert.equal(command(2,'get_hasPath'),1);
+    assert.equal(command(2,'get_pathPending'),0);
+    near(run('get_destination').x,-10.2);
+});
+
+test('Queued destinations coalesce within a frame, and changing a filter marks only a live path stale',()=>{
+    const {nav,state,tick,actor,run}=scene(banks(),[{p:[4,0,0],navAgent:{}}],{autoRepath:false});
+    const friend=state.find('Extra0').components['AI.NavMeshAgent'];
+    const other=(method,...args)=>state.call('AI.NavMeshAgent',method,friend,args);
+    const bridge=nav('AddLink',{startPosition:v(-3),endPosition:v(3),area:2,width:0,bidirectional:true,agentTypeID:0,costModifier:-1});
+    tick();
+    run('set_isStopped',1);
+    run('SetDestination',v(3.75));run('SetDestination',v(4.5));
+    assert.equal(run('get_pathPending'),1);
+    near(run('get_destination').x,3.75);
+    tick();
+    near(run('get_destination').x,4.5);
+    assert.equal(run('get_hasPath'),1);
+    assert.equal(run('get_isPathStale'),0);
+    run('SetAreaCost',2,3);
+    other('SetAreaCost',2,5);
+    assert.equal(run('get_isPathStale'),1);
+    assert.equal(other('get_isPathStale'),0);
+    nav('SetAreaCost',2,4);
+    assert.equal(run('GetAreaCost',2),4);
+    assert.equal(other('GetAreaCost',2),4);
+    run('ResetPath');
+    assert.equal(run('get_isStopped'),0);
+    assert.equal(run('get_isPathStale'),0);
+    assert.equal(run('get_hasPath'),0);
+    near(actor.position.x,-4);
+    nav('SetLinkActive',bridge,0);
+    assert.equal(run('get_isPathStale'),1);
+    assert.equal(other('get_isPathStale'),1);
+    tick();
+    assert.equal(run('get_isPathStale'),0);
+    assert.equal(other('get_isPathStale'),0);
+});
+
+test('Disabling a required link trims the path to the reachable bank with automatic retries off',()=>{
+    const {nav,tick,link,run}=scene(banks(),[],{autoRepath:false},(_,agent)=>{agent.p[0]=-5});
+    const ferry=link();
+    run('SetDestination',v(4));tick(2);
+    assert.equal(run('get_pathStatus'),0);
+    assert.equal(run('get_isOnOffMeshLink'),0);
+    nav('SetLinkActive',ferry,0);
+    assert.equal(run('get_isPathStale'),1);
+    tick();
+    assert.equal(run('get_pathStatus'),1);
+    near(run('get_destination').x,-2.5);
+    tick(200);
+    near(run('get_nextPosition').x,-2.5);
+    nav('SetLinkActive',ferry,1);
+    tick(200);
+    near(run('get_nextPosition').x,-2.5);
 });

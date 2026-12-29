@@ -17,7 +17,8 @@ function polyWorld3D(M,S,api) {
     function send(packet,result=reply) {
         const data=packet instanceof Float32Array?packet:new Float32Array(packet);
         // CoreJS passes ArrayBuffers across the ABI, not typed array views.
-        const count=execute(data.buffer,result.buffer);
+        const count=data[0]===20&&stream?.modify?stream.modify(execute,data.buffer,result.buffer):
+            execute(data.buffer,result.buffer);
         if(!(count>=0&&count<=result.length))throw Error('PhysX command '+data[0]+': '+(reasons[-count]||count));
         return count;
     }
@@ -41,7 +42,8 @@ function polyWorld3D(M,S,api) {
     function mesh(b) {
         const {model,w}=b.surface;
         const reflect=model.convex?[Math.sign(w.s.x),Math.sign(w.s.y),Math.sign(w.s.z)]:[1,1,1];
-        const key=b.source.surface+'/'+reflect.join(',');
+        const flags=(b.source.cookingOptions??model.cookingOptions??30)&30;
+        const key=b.source.surface+'/'+flags+'/'+reflect.join(',');
         if(model.runtime){
             pending.delete(key);
             if(!dynamic.has(model))dynamic.set(model,new Set());
@@ -66,7 +68,8 @@ function polyWorld3D(M,S,api) {
         }
         const {points,indices,convex,xyz}=model;
         const n=xyz?xyz.length/3:points.length,t=convex?0:indices.length/4;
-        const data=new Float32Array(5+3*n+3*t);
+        const data=new Float32Array(5+3*n+3*t+(flags===30?0:1));
+        if(flags!==30)data[data.length-1]=flags;
         data.set([1,id,convex?5:4,n,t]);
         let k=5;
         // Packed triangle soup has no convex sign reflection.
@@ -119,6 +122,36 @@ function polyWorld3D(M,S,api) {
         }
         return b.round?b.r>0:Math.min(b.half.x,b.half.y,b.half.z)>0;
     }
+    // A movement query is independent of the simulation stream. It sees
+    // the same filtered neighborhood as the compact controller, including
+    // the selected physics scene and per-collider layer overrides.
+    let movement;
+    function character(cap,axis,cfg,height,delta,boxes){
+        // Convert the full height and radius independently, then subtract
+        // in Unity's float precision. Rounding just the final segment can
+        // put a flush foot a fraction inside the floor and trigger recovery.
+        const radius=Math.fround(cap.r),h=Math.fround(2*Math.fround(cap.half.y)-2*radius);
+        const contact=cfg.skinWidth;
+        if(!(radius>=.00001&&h>=.00001&&contact>=.00001&&height<=h+2*radius)||
+            boxes.some(b=>!queryable(b)))return null;
+        const limits=Math.max(0,Math.cos(cfg.slopeLimit*M.rad));
+        const values=[24,...xyz(cap.center),...xyz(delta),...xyz(axis),radius,h,contact,height,limits,
+            cfg.minMoveDistance,S.time.deltaTime,+!!cfg.enableOverlapRecovery|2,boxes.length];
+        for(const target of boxes)values.push(+(!!target.owner||!!target.n.character),...shape(target));
+        // Copy all fields before dispatch. A hit callback may move another
+        // controller, or disable a collider and invalidate the current view.
+        movement??=new Float32Array(5+11*256);
+        const size=send(values,movement),length=movement[4];
+        if(!Number.isInteger(length)||length<0||size!==5+11*length)throw Error('Incomplete PhysX movement');
+        const touches=[];
+        for(let i=0,k=5;i<length;i++,k+=11){
+            const b=boxes[movement[k]-1];
+            if(!b)throw Error('Unknown character obstacle');
+            touches.push([b,{normal:vecAt(movement,k+1),point:vecAt(movement,k+4),
+                direction:vecAt(movement,k+7),length:movement[k+10]}]);
+        }
+        return {delta:vecAt(movement,0),flags:movement[3],touches};
+    }
     function raycast(b,origin,dir,max){
         if(!queryable(b))return undefined;
         if(!(max>=0)||!Number.isFinite(origin.x)||!Number.isFinite(origin.y)||!Number.isFinite(origin.z)||
@@ -158,10 +191,10 @@ function polyWorld3D(M,S,api) {
         return {distance,point,normal,barycentricCoordinate,triangleIndex:-1,
             textureCoord:uv,textureCoord2:M.v2(uv.x,uv.y)};
     }
-    function sweep(a,b,d,max){
+    function sweep(a,b,d,max,rawDirection=false){
         if(!queryable(a)||!queryable(b)||a.surface&&!a.surface.model.convex)return undefined;
         const target=shape(b);
-        const flags=+!!S.doc.queriesHitBackfaces;
+        const flags=+!!S.doc.queriesHitBackfaces|(rawDirection?4:0);
         const count=send([4,...shape(a),...target,d.x,d.y,d.z,Math.min(max,1e8),flags]);
         if(!reply[0])return null;
         if(count!==9)throw Error('Incomplete PhysX sweep');
@@ -214,6 +247,7 @@ function polyWorld3D(M,S,api) {
     const equal=(a,b)=>a&&a.x===b.x&&a.y===b.y&&a.z===b.z;
     const samePose=(a,b)=>a===b||a&&equal(a.p,b.p)&&equal(a.q,b.q)&&a.q.w===b.q.w;
     const limited=n=>Math.max(0,Math.min(n,1e7));
+    let stream;
     function initialize(){
         const bounce=Math.max(.0001,settings.bounceThreshold);
         if(started){
@@ -222,7 +256,12 @@ function polyWorld3D(M,S,api) {
             return;
         }
         threshold=bounce;
-        send([10,...xyz(S.gravity),Math.max(.0001,settings.bounceThreshold??2),settings.flags||0,settings.friction||0]);
+        const init=[10,...xyz(S.gravity),threshold,settings.flags||0,settings.friction||0];
+        if(S.contactEvents){
+            stream=S.contactEvents.stream(api.key,send,byId,faceIds);
+            init.push(1);
+        }
+        send(init);
         frictionFlags=settings.flags&16;region=null;configure();
         started=true;
     }
@@ -244,13 +283,14 @@ function polyWorld3D(M,S,api) {
         const w=S.world(n);
         if(!b&&item.transform===w)return item;
         const c=b||{};
-        const extra=(c.customCom?1:0)|(c.customInertia?2:0);
+        const extra=(c.customCom?1:0)|(c.customInertia?2:0)|
+            (S.doc.physicsVersion>=67&&c.customCom&&c.customInertia?4:0);
         const attributes=[controller?2:b?(c.kinematic?2:1):0,c.constraints||0,+!!c.gravity,c.ccd??(c.continuous?1:0),
             c.drag||0,c.angularDrag||0,limited(c.maxLinearVelocity??1e7),limited(c.maxAngularVelocity??settings.maxAngularVelocity??7),
             limited(c.depenetration??settings.depenetration??10),c.sleepThreshold??settings.sleepThreshold??.005,
             c.iterations??settings.iterations??6,c.velocityIterations??settings.velocityIterations??1,
             c.mass??1,extra,...xyz(c.customCom&&c.com?c.com:v()),...xyz(c.customInertia&&c.inertia?c.inertia:v(1,1,1)),
-            ...xyzw(c.customInertia&&c.inertiaRotation?c.inertiaRotation:q())];
+            ...xyzw(c.customInertia&&c.inertiaRotation?c.authoredMass?.rotation||c.inertiaRotation:q())];
         if(!b&&!controller||!same(item.attributes,attributes)){
             send([11,item.id,attributes[0],...xyz(w.p),...xyzw(w.q),...attributes.slice(1)]);
             item.attributes=attributes;
@@ -278,7 +318,7 @@ function polyWorld3D(M,S,api) {
         // Materials, the collision matrix and overrides are mutable in
         // place. Compare the actual values on every step without allocating
         // a fresh packet for each stationary collider.
-        const trigger=+!!c.trigger,ccd=a.body?.ccd||0,priority=M.clamp(c.priority||0,-16777215,16777215);
+        const trigger=+!!c.trigger,ccd=(a.body?.ccd||0)|(c.modify?8:0)|(a.body?.detect===false?16:0),priority=M.clamp(c.priority||0,-16777215,16777215);
         const offset=c.offset3D??settings.contactOffset??.01;
         const sf=m?.staticFriction??.6,df=m?.dynamicFriction??.6,bounce=m?.bounciness??c.bounce??0;
         const fc=m?.frictionCombine||0,bc=m?.bounceCombine||0,prev=state.props;
@@ -350,7 +390,9 @@ function polyWorld3D(M,S,api) {
             if(newBodies.length>1)newBodies.sort((a,b)=>(a.body.sequence||Infinity)-(b.body.sequence||Infinity));
             for(const n of newBodies)syncActor(n);
             newBodies.length=0;
-            const list=api.all(false);
+            // A Rigidbody with detection off still rotates about its mass
+            // center. Keep its non-query geometry attached in the solver.
+            const list=api.all(false,-1,null,true);
             if(list.some(b=>b.source.sequence&&!shapes.has(b.source)))
                 list.sort((a,b)=>(a.source.sequence||Infinity)-(b.source.sequence||Infinity));
             for(const b of list)syncCollider(b);
@@ -428,16 +470,17 @@ function polyWorld3D(M,S,api) {
             a.transform=S.world(n);a.linear={...b.velocity};a.angular={...b.angular};
         }
     }
-    function report(event,phase) {
+    function report(event,phase,motion=event.motion) {
         const a=event.a.b,b=event.b.b;
         if(a.n.dead||b.n.dead)return;
-        const left=actors.get(a.owner)?.incoming||v(),right=actors.get(b.owner)?.incoming||v();
-        const relative=sub(left,right);
+        const left=motion?.[0]||actors.get(a.owner)?.incoming||v();
+        const right=motion?.[2]||actors.get(b.owner)?.incoming||v();
+        const relative=sub(right,left);
         const list=phase==='Exit'?[]:event.contacts;
         const normal=list[0]?.normal||v(),point=list[0]?.point||v();
-        api.notify(a,b,phase,normal,relative,point,list);
+        api.notify(a,b,phase,normal,relative,point,list,true,undefined,motion);
         const reverse=list.map(c=>({...c,normal:scale(c.normal,-1),impulse:scale(c.impulse,-1)}));
-        api.notify(b,a,phase,scale(normal,-1),scale(relative,-1),point,reverse);
+        api.notify(b,a,phase,scale(normal,-1),scale(relative,-1),point,reverse,true,undefined,motion,true);
     }
     function flush(count,breaks){
         const need=13*count+breaks;
@@ -445,16 +488,23 @@ function polyWorld3D(M,S,api) {
             if(contacts.length<need)contacts=new Float32Array(need*2);
             if(send([21],contacts)!==need)throw Error('Incomplete PhysX contact stream');
         }
+        const details=stream?.read(count);
+        stream?.publish(count,contacts);
         for(let i=13*count;i<need;i++)api.joints3D.broken(contacts[i]);
-        const changed=new Map(),lost=new Set();
+        const changed=new Map(),lost=new Map();
+        const motion=i=>{
+            if(!details||!S.doc.contactEvents.motion)return null;
+            const j=i/13*15+3;
+            return [vecAt(details,j),vecAt(details,j+3),vecAt(details,j+6),vecAt(details,j+9)];
+        };
         for(let i=0;i<13*count;i+=13) {
             const a=byId.get(contacts[i]),b=byId.get(contacts[i+1]),phase=contacts[i+2];
             if(!a||!b)continue;
             const key=a.id<b.id?a.id+'_'+b.id:b.id+'_'+a.id;
-            if(phase===2||phase===4){lost.add(key);continue}
+            if(phase===2||phase===4){lost.set(key,motion(i));continue}
             let value=changed.get(key);
             if(!value){
-                value={a,b,trigger:phase===3,contacts:[]};
+                value={a,b,trigger:phase===3,contacts:[],motion:motion(i)};
                 changed.set(key,value);
             }
             if(phase<2)value.contacts.push({point:vecAt(contacts,i+3),normal:vecAt(contacts,i+6),
@@ -468,7 +518,7 @@ function polyWorld3D(M,S,api) {
             // still delivers Exit, including when the solver puts one to sleep.
             if(!byId.has(value.a.id)||!byId.has(value.b.id))pairs.delete(key);
             else if(lost.has(key)){
-                report(value,'Exit');pairs.delete(key);
+                report(value,'Exit',lost.get(key));pairs.delete(key);
             }else if(value.trigger&&!changed.has(key))report(value,'Stay');
         }
         for(const [key,event] of changed){
@@ -518,6 +568,14 @@ function polyWorld3D(M,S,api) {
         lastDelta=dt;
         unpublished=true;
     }
+    let pendingRelease=false;
+    function releaseResults(){
+        if(simulating||unpublished){pendingRelease=true;return}
+        pendingRelease=false;
+        stream?.release();
+        buffer=new Float32Array(64);contacts=new Float32Array(64);
+        if(started)send([23]);
+    }
     function step(dt,stages=7,options=3) {
         if(simulating||(stages&2&&(!(dt>0)||dt>1||!Number.isFinite(dt))))return false;
         if(!started&&options&2){
@@ -533,6 +591,7 @@ function polyWorld3D(M,S,api) {
             }
             if(stages&2){
                 if(!prepared||unpublished)return false;
+                stream?.expire();
                 run(dt);
                 if(!(stages&4))receive(buffer,false);
             }
@@ -545,30 +604,141 @@ function polyWorld3D(M,S,api) {
                 flush(buffer[1],buffer[2]);
             }
             return true;
-        }finally{simulating=false}
+        }finally{
+            simulating=false;
+            if(pendingRelease&&!unpublished)releaseResults();
+        }
     }
-    function force(body,vector,mode,torque=false) {
+    // The solver stores accelerations and velocity changes at submission.
+    // Deferring conversion until Simulate would use a later mass or frame.
+    // Keep Single operations in the same order as the native body, including
+    // the symmetric world matrix and the singular inverse used for locks.
+    const round=Math.fround;
+    function productSum(a,x,b,y,c,z){
+        return round(round(round(a*x)+round(b*y))+round(c*z));
+    }
+    function applyBasis([a,b,c],d){
+        return v(productSum(a.x,d.x,b.x,d.y,c.x,d.z),
+            productSum(a.y,d.x,b.y,d.y,c.y,d.z),
+            productSum(a.z,d.x,b.z,d.y,c.z,d.z));
+    }
+    const relative=(r,d)=>applyBasis(M.transformBasis(r,null,true),d);
+    function massFrame(a,b){
+        if(!b)return a;
+        const x=round(a.x),y=round(a.y),z=round(a.z),w=round(a.w);
+        const i=round(b.x),j=round(b.y),k=round(b.z),l=round(b.w);
+        return q(round(productSum(w,i,l,x,y,k)-round(j*z)),
+            round(productSum(w,j,l,y,z,i)-round(k*x)),
+            round(productSum(w,k,l,z,x,j)-round(i*y)),
+            round(productSum(w,l,-x,i,-y,j)-round(z*k)));
+    }
+    // A body's pose and its centre-of-mass pose are different frames.
+    // Conversions through the engine Transform and PhysX each round to
+    // Single at different points. A nearly singular tensor can magnify
+    // a one-ULP difference in that rotation into a large torque readback.
+    const frames=new WeakMap();
+    function normalized(value,unity=false){
+        const {x,y,z,w}=M.single(value);
+        const xx=round(x*x),yy=round(y*y),zz=round(z*z),ww=round(w*w);
+        const xy=round(xx+yy),d=unity?round(xy+round(zz+ww)):round(round(xy+zz)+ww);
+        if(!(d>0))return q();
+        const s=round(1/round(Math.sqrt(d)));
+        return q(round(x*s),round(y*s),round(z*s),round(w*s));
+    }
+    function frame(n){
+        const b=n.body,r=S.physics.pose(n,false).q,prev=frames.get(b);
+        return prev&&prev.actor===r&&prev.axes===b.inertiaRotation?
+            prev.solver:massFrame(r,b.inertiaRotation);
+    }
+    function saveFrame(n,solver){
+        const b=n.body,axes=b.inertiaRotation;
+        const actor=axes?massFrame(solver,inv(axes)):solver;
+        S.physics.assign(n,'q',actor,true);
+        frames.set(b,{actor,axes,solver});
+    }
+    function orientation(n,value){
+        saveFrame(n,massFrame(normalized(value),n.body.inertiaRotation));
+    }
+    function rebuildFrame(n,automatic,lock){
+        // Recompute automatic mass properties before restoring any custom
+        // tensor. Each principal frame change preserves the actor pose.
+        const b=n.body,axes=b.inertiaRotation;
+        const toActor=(solver,r)=>massFrame(solver,inv(r));
+        let solver=massFrame(S.physics.pose(n,false).q,automatic);
+        if(b.customInertia)solver=massFrame(toActor(solver,automatic),axes);
+        if(lock){
+            // Unity reapplies the constraints to the world mass pose
+            // and then returns an actor pose to the native setter.
+            const compose=(a,r)=>normalized(M.transformProduct(a,r),true);
+            const center=compose(toActor(solver,axes),axes);
+            solver=massFrame(normalized(compose(center,inv(axes))),axes);
+        }
+        saveFrame(n,solver);
+    }
+    function inverseTensor(n){
+        const body=n.body,m=S.physics.moments(body);
+        const rot=frame(n);
+        const [x,y,z]=M.transformBasis(rot,null,true);
+        const reciprocal=a=>a?round(1/round(a)):0;
+        const i=reciprocal(m.x),j=reciprocal(m.y),k=reciprocal(m.z);
+        const entry=(a,b)=>productSum(round(i*x[a]),x[b],round(j*y[a]),y[b],round(k*z[a]),z[b]);
+        const xy=entry('x','y'),xz=entry('x','z'),yz=entry('y','z');
+        return [v(entry('x','x'),xy,xz),v(xy,entry('y','y'),yz),v(xz,yz,entry('z','z'))];
+    }
+    function tensor(n){
+        const [a,b,c]=inverseTensor(n);
+        const cross=(u,w)=>v(round(round(u.y*w.z)-round(u.z*w.y)),
+            round(round(u.z*w.x)-round(u.x*w.z)),round(round(u.x*w.y)-round(u.y*w.x)));
+        const x=cross(b,c),det=productSum(a.x,x.x,a.y,x.y,a.z,x.z);
+        if(!det||!Number.isFinite(round(1/det)))return [v(1),v(0,1),v(0,0,1)];
+        const s=round(1/det);
+        const row=u=>v(round(u.x*s),round(u.y*s),round(u.z*s));
+        return [row(x),row(cross(c,a)),row(cross(a,b))];
+    }
+    const times=(u,k)=>v(round(u.x*k),round(u.y*k),round(u.z*k));
+    const sum=(u,w)=>v(round(u.x+w.x),round(u.y+w.y),round(u.z+w.z));
+    function force(n,vector,mode,torque=false){
+        const body=n.body;
         if(body.kinematic)return;
-        const i=(mode===1?2:mode===2?4:mode===5?6:0)+Number(torque);
+        const impulse=mode===1||mode===2;
+        const i=(impulse?4:6)+Number(torque);
+        let value=times(vector,1);
+        if(mode!==2&&mode!==5){
+            value=torque?applyBasis(inverseTensor(n),value):times(value,round(1/round(body.mass)));
+        }
         if(!body.forces)body.forces=[];
-        body.forces[i]=add(body.forces[i]||v(),vector);
+        body.forces[i]=body.forces[i]?sum(body.forces[i],value):value;
     }
-    function mass(n){
+    function accumulated(n,torque,step){
+        const body=n.body,offset=+torque;
+        if(!body.forces)return v();
+        const inertia=torque?tensor(n):null;
+        function read(index){
+            const x=body.forces[index+offset];
+            return !x?v():inertia?applyBasis(inertia,x):times(x,body.mass);
+        }
+        return sum(read(6),times(read(4),round(1/round(step))));
+    }
+    function mass(n,lock=false){
         if(simulating||prepared||unpublished||!S.active(n))return;
         synchronize();
         const item=actors.get(n),body=n.body;
         if(!item||!body)return;
-        send([16,item.id]);
+        const staged=S.doc.physicsVersion>=67&&!body.kinematic;
+        send(staged?[16,item.id,1]:[16,item.id]);
         if(!body.customCom)body.com=vecAt(reply,0);
-        if(!body.customInertia){body.inertia=vecAt(reply,3);body.inertiaRotation=rotAt(reply,6)}
+        if(!body.customInertia)body.inertia=vecAt(reply,3);
+        if(!body.customInertia||staged)body.inertiaRotation=rotAt(reply,6);
+        if(staged)rebuildFrame(n,rotAt(reply,10),lock);
     }
     function ignore(a,b,value){
         send([15,idFor(a),idFor(b),+value]);
     }
     function close() {
+        stream?.expire();stream=null;
         links?.close();api.wheels?.close();
         send([99]);pending.clear();dynamic.clear();available.length=0;nextMesh=1;modelIds.clear();faceIds.clear();actors.clear();index.clear();shapes.clear();byId.clear();pairs.clear();
-        started=prepared=unpublished=false;
+        started=prepared=unpublished=pendingRelease=false;
     }
-    return {links,delta:()=>lastDelta,penetration,closest,sweep,raycast,overlap,step,force,settings,ignore,mass,retire,prune,close};
+    return {links,mesh,releaseResults,generate:send,delta:()=>lastDelta,penetration,closest,sweep,raycast,character,overlap,step,force,accumulated,relative,orientation,settings,ignore,mass,retire,prune,close};
 }

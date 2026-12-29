@@ -5,13 +5,22 @@ function polyLocomotion(M,S){
     const U=v(0,1,0),F=v(0,0,1),providers=new Set(),volumes=new Set();
     const rootType='Unity.XR.CoreUtils.XROrigin';
     const main=()=>S.map[S.doc.xr?.space],head=()=>S.doc.xr?.head===null?null:S.map[S.doc.xr?.head]||S.map[S.doc.camera];
-    const at=c=>c?.$node&&!c.$node.dead?c.$node:null;
+    const at=c=>c?.$node&&!c.$dead&&!c.$node.dead?c.$node:null;
     const live=c=>at(c)&&c.$enabled&&S.active(c.$node);
     const position=n=>S.world(n).p;
     const up=n=>rotate(S.world(n).q,U),forward=n=>rotate(S.world(n).q,F);
     const horizontal=(a,u)=>sub(a,scale(u,dot(a,u)));
     const component=(n,type='Transform')=>n?S.component(n,type):null;
     let origin=null,mediator=null,previous=null,reference=null,neutral=null;
+    // A provider captured as a managed component owns its own timing,
+    // input readers and XRBodyTransformer. Never advance it a second time
+    // during the interaction pass. Native selections enter through the
+    // exact methods retained by the player compiler.
+    function register(c,callbacks){
+        c.$provider=callbacks;
+        c.role=callbacks.role;
+        providers.add(c);
+    }
     function attach(n,raw){
         if(raw.xrSpace){
             origin=S.component(n,rootType)||S.attach(n,rootType);
@@ -185,6 +194,7 @@ function polyLocomotion(M,S){
         return true;
     }
     function queue(c,request){
+        if(c.$provider)return c.$provider.queue!=null&&S.run(c.$provider.queue,[c,request]);
         const dest=request?.destinationPosition;
         if(!dest||![dest.x,dest.y,dest.z].every(Number.isFinite))return 0;
         const rot=request.destinationRotation||q();
@@ -305,12 +315,24 @@ function polyLocomotion(M,S){
         for(const c of providers)if(c.role==='teleport'&&live(c))return x.teleportationProvider=c;
         return null;
     }
+    function canClimb(x,p){
+        if(!x.filterInteractionByDistance)return true;
+        const tip=p?.pose?.position;
+        if(!tip)return false;
+        let closest=Infinity;
+        for(const id of S.interaction.colliderIds(x)){
+            const n=S.map[id];
+            for(const shape of n?.shapes||[])if(!shape.d2&&shape.enabled)
+                closest=Math.min(closest,len(sub(tip,S.physics.closest(S.physics.shape(n,shape),tip))));
+        }
+        return closest<=x.maxInteractionDistance;
+    }
     function selectable(x,p){
-        if(x.config.climb)return !!S.movement&&S.movement.selectable(x,p);
+        if(x.config.climb)return canClimb(x,p);
         if(p?.config.climbAssist)return !!(x.anchorTransforms&&p.hovered===x&&x.destinationAnchor);
         const hit=p?.teleHit;
         if(!hit)return !p||!!p.near&&'teleportAnchorTransform' in x;
-        if(!hit.collider||!x.colliderIds.includes(hit.collider.$node.id))return false;
+        if(!hit.collider||!S.interaction.colliderIds(x).includes(hit.collider.$node.id))return false;
         if(!x.filterSelectionByHitNormal)return true;
         return !!hit.normal&&dot(up(x.$node),unit(hit.normal))>=Math.cos(x.upNormalToleranceDegrees*M.rad)-1e-6;
     }
@@ -338,7 +360,16 @@ function polyLocomotion(M,S){
     }
     const triggers=['selectExited','selectEntered','activated','deactivated'];
     function event(x,name,p,canceled){
-        if(x.config.climb)return S.movement?.climbEvent(x,name,p,canceled);
+        if(x.config.climb){
+            if(name!=='selectEntered'&&name!=='selectExited')return;
+            const c=x.climbProvider||Array.from(providers).find(t=>t.role==='climb'&&live(t));
+            if(!live(c))return;
+            if(!c.$provider)return S.movement?.climbEvent(x,name,p,canceled);
+            if(name==='selectEntered')S.run(c.$provider.start,[c,x,p]);
+            else S.run(c.$provider.finish,[c,p]);
+            S.interaction?.climbAssist(c,S.run(c.$provider.anchor,[c]),canceled);
+            return;
+        }
         if(x.anchorTransforms&&name.startsWith('hover'))evaluate(x);
         if(!canceled&&name===triggers[x.teleportTrigger])request(x,p);
     }
@@ -346,6 +377,7 @@ function polyLocomotion(M,S){
         for(const x of volumes)evaluate(x);
         const active=[];
         for(const c of providers){
+            if(c.$provider)continue;
             const on=!!live(c);
             if(S.movement)S.movement.enable(c,on);
             if(!on){
@@ -431,6 +463,6 @@ function polyLocomotion(M,S){
         }
         throw Error(type+'.'+name);
     }
-    return {attach,hydrate,dispose,start,placement,rebase,trackables,align,event,tick,call,selectable,ground,main,head,rotateBody,
+    return {register,attach,hydrate,dispose,start,placement,rebase,trackables,align,event,tick,call,selectable,ground,main,head,rotateBody,
         state,providers,body:()=>mediator?.bodyTransformer};
 }

@@ -3,14 +3,16 @@
 function polySpatial(M,S){
     const {v,v2,q,vec,unit,add,sub,len,scale,dot,clamp,inv,rotate,div,product}=M;
     const emptyPose=()=>({position:v(),rotation:q()});
-    const slots=[0,1,2].map(Source=>({
+    const pointer=Source=>({
         Source,Mode:0,Tracked:0,Down:0,Held:0,Up:0,Canceled:0,Strength:0,Viewport:v2(.5,.5),
         Ray:{origin:v(),direction:v(0,0,1)},Point:v(),Rotation:q(),Target:null,Captured:null
-    }));
+    });
+    const slots=[0,1,2].map(pointer);
     const hands=[null,{mask:0,poses:[],estimated:0},{mask:0,poses:[],estimated:0}];
     const terrain={point:v(),normal:v(0,1),until:-1};
-    const subsystem={running:1,leftHand:{side:1},rightHand:{side:2},
-        handSubsystemConfiguration:{$struct:true,$type:'XR.Hands.Configuration.XRHandSubsystemConfiguration',xrHandDevicePoseSource:1}};
+    const instance=()=>({running:1,leftHand:{side:1},rightHand:{side:2},
+        handSubsystemConfiguration:{$struct:true,$type:'XR.Hands.Configuration.XRHandSubsystemConfiguration',xrHandDevicePoseSource:1}});
+    let subsystem=instance();
     const sources=[{node:3,characteristics:33,role:1,name:'SPECS Head'},
         {node:4,characteristics:296,role:2,name:'SPECS Left Hand'},
         {node:5,characteristics:552,role:3,name:'SPECS Right Hand'}];
@@ -23,8 +25,9 @@ function polySpatial(M,S){
     function processor(add,instance){
         const existing=processors.findIndex(p=>p.instance===instance);
         if(!add){if(existing>=0)processors.splice(existing,1);return}
-        if(existing>=0)return;
-        const hooks=S.doc.types?.[instance?.$type];
+        if(!instance)throw S.exception('Processor cannot be null.','System.ArgumentException');
+        const hooks=S.doc.types?.$callbacks?.[instance.$type]?.['XR.Hands.Processing.IXRHandProcessor']||
+            S.doc.types?.[instance.$type];
         if(hooks?.ProcessJoints==null)throw Error('Missing IXRHandProcessor.ProcessJoints');
         const order=hooks.get_callbackOrder==null?0:S.run(hooks.get_callbackOrder,[instance]);
         processors.push({order,instance,run:hooks.ProcessJoints});
@@ -43,9 +46,56 @@ function polySpatial(M,S){
         }
         processed[side]=next;
     }
+    const handActions=S.doc.types?.$handActions;
+    const commonHands=[null,null,null];
+    function commonFor(side){
+        if(!handActions)return side===1?subsystem.leftHand:subsystem.rightHand;
+        return commonHands[side]??=S.make('XR.Hands.XRCommonHandGestures',handActions.init,[side],-1);
+    }
+    function updateGestures(side){
+        if(!handActions)return;
+        // The player owns the ten value transitions, change tests and
+        // reusable event arguments. The provider only supplies samples.
+        const palm=commonFor(side),result=[0],out=S.ref(result,0);
+        const prior=palm.$available||0;
+        if(!prior&&!slots[side].Tracked&&!tracked(side))return;
+        let next=0,mask=1;
+        for(const key of ['AimPose','AimActivateValue','AimActivatedState','GraspValue','GraspFirmState',
+            'GripPose','PinchPose','PinchValue','PinchTouchedState','PokePose']){
+            if(common(side,'TryGet'+key,out)){
+                next|=mask;
+                S.run(handActions['Update'+key],[palm,result[0],1]);
+            }else if(prior&mask)S.run(handActions['Invalidate'+key],[palm,1]);
+            mask<<=1;
+        }
+        palm.$available=next;
+    }
+    // A joint is a value at the instant GetJoint was called. Keep the
+    // sampled pose and velocity with the value through later updates.
+    function sampleJoint(side,index,value=readHand(side)?.[index]){
+        const motion=value&&S.doc.xr?.jointMotion&&S.xrDevices?.jointMotion(side,index);
+        return {$struct:true,$type:'XR.Hands.XRHandJoint',side,index,
+            m_IdAndHandedness:(index+1)|(side===2?0x80000000:0),
+            m_TrackingState:!value?0:2|(motion?.velocity?4:0)|(motion?.angularVelocity?8:0),
+            m_Pose:value?M.copy(value):emptyPose(),m_Radius:0,m_LinearVelocity:M.copy(motion?.velocity)||v(),
+            m_AngularVelocity:M.copy(motion?.angularVelocity)||v()};
+    }
     const managers=new Set();
     let primary=-1,lastFlags=0,manual=null,previousManager=null;
-    function setRunning(on){manual=!!on;subsystem.running=+manual}
+    function setRunning(on){
+        if(on&&!subsystem.running)subsystem.handSubsystemConfiguration.xrHandDevicePoseSource=1;
+        manual=!!on;subsystem.running=+manual;
+    }
+    const provider=S.doc.types?.$handProvider?polyHandProvider(M,S,{
+        emptyPose,readHand,sampleJoint,commonFor,updateHands,setRunning,
+        changed(side,next){processed[side]=next},
+        destroy(){
+            manual=false;lastFlags=0;processors.length=0;commonHands.fill(null);
+            processed.fill(null);
+        },
+        create(){subsystem=instance();setRunning(false);return subsystem}
+    }):null;
+    provider?.open(subsystem);
     function updateHands(phase){
         let managed=null;
         for(const manager of managers){
@@ -58,24 +108,29 @@ function polySpatial(M,S){
             else if(managed!==null)manual=null;
             previousManager=managed;
         }
-        const running=manual??managed??true;
+        const running=(!provider||!!provider.current)&&(manual??managed??true);
         subsystem.running=+running;
         const flags=running?(tracked(1)?3:0)|(tracked(2)?12:0):0;
         subsystem.updateSuccessFlags=flags;
         processed[1]=processed[2]=null;
+        if(provider&&(running||lastFlags))provider.sample(flags);
+        if(running&&!phase&&S.doc.xr?.jointMotion)S.xrDevices?.sampleAll();
         if(!running&&!lastFlags){if(!phase)S.xrDevices?.sampleAll();if(S.interaction)S.interaction.handEvents(phase,subsystem);return}
-        if(running)for(const p of processors.slice()){
-            if(p.instance.$dead||p.instance.$node?.dead){processor(false,p.instance);continue}
-            if(processors.includes(p))S.run(p.run,[p.instance,subsystem,flags,phase]);
-        }
-        if(!phase)S.xrDevices?.sampleAll();
         const changed=flags^lastFlags;
         lastFlags=flags;
         for(const side of [1,2])if(changed&(side===1?3:12))
             S.broadcast(deviceEvents[running&&connected(sources[side])?'deviceConnected':'deviceDisconnected'],[sources[side]]);
         if(changed&3)S.broadcast(flags&3?subsystem.trackingAcquired:subsystem.trackingLost,[subsystem.leftHand]);
         if(changed&12)S.broadcast(flags&12?subsystem.trackingAcquired:subsystem.trackingLost,[subsystem.rightHand]);
+        if(running)S.broadcast(subsystem.preprocessJoints,[subsystem,flags,phase]);
+        if(running)for(const p of processors.slice()){
+            if(p.instance.$dead||p.instance.$node?.dead){processor(false,p.instance);continue}
+            if(processors.includes(p))S.run(p.run,[p.instance,subsystem,flags,phase]);
+        }
+        if(!phase)S.xrDevices?.sampleAll();
+        if(running&&!phase&&handActions){updateGestures(1);updateGestures(2)}
         if(running)S.broadcast(subsystem.updatedHands,[subsystem,flags,phase]);
+        if(running&&subsystem.handsUpdated)S.broadcast(subsystem.handsUpdated,[flags,phase]);
         if(S.interaction)S.interaction.handEvents(phase,subsystem);
     }
     function pose(side,joint) {
@@ -115,19 +170,58 @@ function polySpatial(M,S){
     function relativePose(raw,w,inverse=inv(w.q)){
         return {position:div(rotate(inverse,sub(raw.position,w.p)),w.s),rotation:product(inverse,raw.rotation)};
     }
-    function update(data,replacing=false){
+    // The Unity replay API accepts independent hand and pointer submissions.
+    // Updating aim after the joints must not erase the just-supplied skeleton.
+    const finite3=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z);
+    const validQuat=r=>finite3(r)&&Number.isFinite(r.w)&&r.x*r.x+r.y*r.y+r.z*r.z+r.w*r.w>1e-6;
+    function submitJoints(side,poses,mask,estimated){
+        if(!hands[side]||poses?.length!==26)
+            throw S.exception('Provide 26 poses for a left or right hand.','System.ArgumentException');
+        const next=new Array(26);
+        mask&=67108863;
+        for(let i=0;i<26;i++)if(mask&(1<<i)){
+            const p=poses[i];
+            if(!finite3(p?.position)||!validQuat(p.rotation))mask&=~(1<<i);
+            else next[i]={position:M.copy(p.position),rotation:M.qnorm(p.rotation)};
+        }
+        processed[side]=null;
+        hands[side]={poses:next,mask,estimated:estimated&mask};
+    }
+    function lose(side){
+        const hand=hands[side];
+        if(hand){hand.mask=hand.estimated=0;processed[side]=null}
+    }
+    function submitPointer(slot,mode,viewport,ray,point,rotation,target,held,strength){
+        if(!slots[slot]||!(mode>=0&&mode<4)||!Number.isFinite(viewport?.x)||!Number.isFinite(viewport?.y)||
+           !finite3(ray?.origin)||!finite3(ray.direction)||dot(ray.direction,ray.direction)<1e-6||
+           !finite3(point)||!validQuat(rotation)||!Number.isFinite(strength))return;
+        update({slot,mode,x:viewport.x,y:viewport.y,ray:[...M.ar(ray.origin),...M.ar(ray.direction)],
+            point:M.ar(point),rotation:M.ar(rotation),id:target?.$node?.id||0,held,strength},false,true);
+    }
+    function clear(){
+        for(let i=0;i<3;i++){
+            if(slots[i].Tracked||slots[i].Held)update({slot:i,cancel:true},false,true);
+            slots[i]=pointer(i);lose(i);
+        }
+        terrain.until=-1;primary=-1;
+        Object.assign(S.input,{held:false,down:false,up:false,source:null,target:0,point:v2()});
+    }
+    function update(data,replacing=false,manualPointer=false){
         const source=data.slot||0,p=slots[source];
         if(!p)return;
         if(replacing===true)S.panel?.transition(source,p.Held);
-        else if(S.panel?.route(source,data))data={cancel:true};
+        else if(!manualPointer&&S.panel?.route(source,data))data={cancel:true};
         p.screenDirect=!!data.screenDirect;
         if(data.cancel){
             if(S.contacts)S.contacts.end(source);
             if(source)S.controllers?.set(source,null);
+            // A loss and reacquisition can be delivered before the next
+            // Dynamic pass. Never differentiate poses across that gap.
+            if(p.Tracked)p.trackingEpoch=(p.trackingEpoch||0)+1;
             p.Canceled=1;p.Tracked=0;p.Target=null;p.Strength=0;
             if(p.Held)p.Up=1;
             p.Held=0;
-            if(source)hands[source].mask=0;
+            lose(source);
             if(primary===source){S.primary(p.Viewport.x,p.Viewport.y,false,0,null);primary=-1}
             if(S.input.source===source)S.input.source=null;
             return;
@@ -158,7 +252,7 @@ function polySpatial(M,S){
         }
         if(!data.held&&p.Held)p.Up=1;
         p.Held=+!!data.held;
-        if(source){
+        if(source&&!manualPointer){
             processed[source]=null;
             const frame=hands[source];
             frame.mask=data.joints&&data.joints.length===182?(data.mask&67108863):0;
@@ -312,13 +406,21 @@ function polySpatial(M,S){
             return;
         }
         if(type==='XR.InputDevice')return name==='get_isValid'?+connected(x):x[name.slice(4)];
+        if(type==='XR.Hands.Processing.IXRHandProcessor'){
+            const method=S.doc.types?.$callbacks?.[x?.$type]?.[type]?.[name];
+            if(method==null)throw S.exception('Hand processor contract unavailable','System.MissingMethodException');
+            return S.run(method,[x,...args]);
+        }
         if(type==='XR.Hands.Configuration.XRHandSubsystemConfiguration'){
             if(name==='Equals')return +(x.xrHandDevicePoseSource===a?.xrHandDevicePoseSource);
             if(name==='set_xrHandDevicePoseSource'){x.xrHandDevicePoseSource=a;return}
             return x.xrHandDevicePoseSource||0;
         }
         if(type==='PolySpecs.SpatialInput'){
-            if(name==='Get')return Object.assign({},slots[a]);
+            if(name==='Submit')return submitPointer(...args);
+            if(name==='Cancel'){if(slots[a])update({slot:a,cancel:true},false,true);return}
+            if(name==='Reset')return clear();
+            if(name==='Get')return M.copy({$type:'PolySpecs.SpatialPointer',$struct:true,...(slots[a]||pointer(0))});
             if(name==='TryGetSource'){
                 const item=a?.record||a;
                 const linked=!!item?.valid&&Number.isInteger(item.source)&&item.source>=0&&item.source<=2;
@@ -336,14 +438,20 @@ function polySpatial(M,S){
             return M.copy(name==='get_Point'?terrain.point:terrain.normal);
         }
         if(type==='PolySpecs.SpecsHands'){
+            if(name==='Submit')return submitJoints(...args);
+            if(name==='Lost')return lose(a);
             if(name==='IsTracked')return +tracked(a);
-            if(name==='IsEstimated')return +(!!hands[a]&&!!(hands[a].estimated&(1<<b)));
+            if(name==='IsEstimated')return +(!!hands[a]&&b>=0&&b<26&&!!(hands[a].estimated&(1<<b)));
             if(name==='Matches')return +matches(...args);
             if(name==='Curl')return curl(a,b);
             if(name==='Flexion')return flexion(a,b);
             if(name==='TryGetPose'){const joint=pose(a,b);S.write(c,joint||emptyPose());return +!!joint}
         }
-        if(type==='SubsystemManager'){a.length=0;a.push(subsystem);return}
+        if(type==='SubsystemManager'){
+            if(provider)return provider.discover(a,name==='GetSubsystemDescriptors');
+            a.length=0;a.push(subsystem);return;
+        }
+        if(provider&&type==='XR.Hands.XRHandSubsystemDescriptor')return provider.call(x,name,args);
         // This inspector flag stays local to the running scene. Standalone
         // builds have no Unity Analytics transport.
         if(type==='XR.Hands.Analytics.XRHandAnalyticsData'){
@@ -413,15 +521,19 @@ function polySpatial(M,S){
             return {signals:x.events,key:name.slice(4)};
         }
         if(type==='XR.Hands.XRHandSubsystem'){
+            if(provider&&provider.current!==x)return provider.call(x,name,args);
             if(name==='get_handSubsystemConfiguration')return M.copy(x.handSubsystemConfiguration);
             if(name==='UpdateHandsConfiguration'){x.handSubsystemConfiguration=M.copy(a);return}
             if(name==='get_detectedHandMeshLayout')return 0;
             if(name==='RegisterProcessor'||name==='UnregisterProcessor')return processor(name==='RegisterProcessor',a);
             if(name==='get_updateSuccessFlags')return x.updateSuccessFlags||0;
-            if(name.startsWith('get_'))return name.startsWith('get_left')?x.leftHand:x.rightHand;
+            if(name==='get_leftHandCommonGestures'||name==='get_rightHandCommonGestures')
+                return commonFor(name.startsWith('get_left')?1:2);
+            if(provider)return provider.call(x,name,args);
+            if(name==='get_leftHand'||name==='get_rightHand')return name==='get_leftHand'?x.leftHand:x.rightHand;
             const isTry=name.startsWith('Try');
             const mode=args.length>(isTry?2:1)?b:0;
-            const item=a===1?x.leftHand:a===2?x.rightHand:null;
+            const item=a!==1&&a!==2?null:name.endsWith('CommonGestures')?commonFor(a):a===1?x.leftHand:x.rightHand;
             if(isTry){S.write(args[args.length-1],mode===0?item:null);return +(mode===0&&!!item)}
             if(mode!==0||!item)throw Error('Unavailable XR hand or extrapolation mode');
             return item;
@@ -431,7 +543,10 @@ function polySpatial(M,S){
             if(name==='get_isTracked')return +(subsystem.running&&tracked(x.side));
             if(name==='get_handedness')return x.side;
             if(name==='get_rootPose')return trackingPose(x.side,0)||emptyPose();
-            if(name==='GetJoint')return {side:x.side,index:a-1};
+            if(name==='GetJoint'){
+                if(!(a>0&&a<=26))throw S.exception('Invalid joint index','System.IndexOutOfRangeException');
+                return sampleJoint(x.side,a-1);
+            }
         }
         if(type==='XR.Hands.XRHandJoint'){
             if(name==='get_id')return x.index+1;
@@ -457,5 +572,5 @@ function polySpatial(M,S){
         }
         throw Error('Unsupported spatial operation '+type+'.'+name);
     }
-    return {slots,managers,setRunning,rebase,offset,pose,tracked,readHand,trackingPose,localPose,common,subsystem,update,updateHands,surface,finish,curl,flexion,matches,call};
+    return {slots,managers,setRunning,rebase,offset,pose,tracked,readHand,trackingPose,localPose,common,get subsystem(){return subsystem},provider,update,updateHands,surface,finish,curl,flexion,matches,call};
 }

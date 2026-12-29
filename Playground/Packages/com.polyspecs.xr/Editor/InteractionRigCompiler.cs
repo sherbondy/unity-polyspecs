@@ -21,6 +21,171 @@ namespace PolySpecs.XR.Editor
     {
         readonly HashSet<Component> members=new HashSet<Component>();
 
+        // Use the installed package's actual input and ray algorithms, including
+        // legacy controller readers reached from migrated prefabs.
+        static void ConfigureRays(PolySpecs.Editor.ScriptCompiler c)
+        {
+            Type X(string name)=>typeof(XRRayInteractor).Assembly.GetType("UnityEngine.XR.Interaction.Toolkit."+name,true);
+            c.IncludeImplementation(typeof(XRRayInteractor),typeof(XRGazeInteractor),typeof(NearFarInteractor),
+                typeof(InteractionAttachController));
+            c.RequireCallbacks(typeof(IInteractionAttachController));
+            c.RequireCallbacks(typeof(ICurveInteractionDataProvider));
+            c.RequireCallbacks(typeof(IXRRayProvider));
+            c.RequireCallbacks(typeof(IXRScaleValueProvider));
+            c.IncludeImplementation(X("Utilities.Curves.CurveUtility"));
+            c.IncludeImplementation(X("Interactors.XRBaseInputInteractor"));
+            c.IncludeProviderMethods(X("Interactors.XRBaseInteractor"),"CreateAttachTransform");
+            c.IncludeProviderMethods(X("XRController"),"get_axisToPressThreshold","get_directionalAnchorRotation",
+                "get_inputDevice","get_moveObjectIn","get_moveObjectOut","get_rotateObjectLeft","get_rotateObjectRight");
+            c.IncludeProviderMethods(X("XRScreenSpaceController"),"get_dragDeltaAction","get_scaleDelta",
+                "get_screenTouchCountAction","get_twistDeltaRotationAction");
+            c.IncludeProviderMethods(X("ActionBasedController"),"get_directionalAnchorRotationAction","get_rotateAnchorAction",
+                "get_scaleDeltaAction","get_scaleToggleAction","get_translateAnchorAction");
+            c.IncludeProviderMethods(X("XRBaseController"),"get_currentControllerState","get_uiPressInteractionState","get_uiScrollValue","set_hideControllerModel","SetupControllerState","get_activateInteractionState","get_selectInteractionState");
+            c.IncludeProviderMethods(typeof(InputAction).Assembly.GetType("UnityEngine.InputSystem.InputExtensions",true),"IsInProgress");
+            c.RequireCallbacks(X("Attachment.IFarAttachProvider"));
+            c.IncludeImplementation(X("Interactors.XRBaseInputInteractor+LogicalInputState"));
+            c.IncludeImplementation(X("Feedback.SimpleAudioFeedback"),X("Feedback.SimpleHapticFeedback"),X("Feedback.HapticImpulseData"));
+            c.IncludeRecordConstructor(X("ActivateEventArgs"));
+            c.IncludeRecordConstructor(X("DeactivateEventArgs"));
+            c.RequireCallbacks(X("Interactables.IXRActivateInteractable"));
+            c.IncludeProviderMethods(X("Inputs.Haptics.HapticImpulsePlayer"),"GetOrCreateInHierarchy");
+
+        }
+
+        // Keep XRI's continuity, hover and poke state machines, including
+        // thresholds authored inline or as a shared ScriptableObject.
+        static void ConfigurePoke(PolySpecs.Editor.ScriptCompiler scripts)
+        {
+            var host=typeof(XRPokeInteractor);
+            Type X(string name)=>host.Assembly.GetType("UnityEngine.XR.Interaction.Toolkit.Filtering."+name,true);
+            scripts.IncludeProviderMethods(typeof(XRBaseInteractor),"TryGetXROrigin");
+            var filter=X("XRPokeFilter");
+            scripts.IncludeImplementation(host,filter,X("XRPokeLogic"),typeof(Unity.XR.CoreUtils.Vector3Extensions));
+            scripts.IncludePackageData(filter);
+            var threshold=X("PokeThresholdDatumProperty");
+            var datum=X("PokeThresholdDatum");
+            scripts.IncludeImplementation(threshold,threshold.BaseType,datum,datum.BaseType,X("PokeThresholdData"));
+            scripts.RequireCallbacks(X("IXRSelectFilter"));
+            scripts.RequireCallbacks(X("IXRInteractionStrengthFilter"));
+            scripts.RequireCallbacks(X("IPokeStateDataProvider"));
+            // The input host can query or edit the same live controls as
+            // gameplay scripts. Keep the actual setters (including provider
+            // initialization and UI registration) as the sole source of truth.
+            scripts.ComponentRegistered+=(type,hooks)=>{
+                var owner=host.IsAssignableFrom(type)?host:filter.IsAssignableFrom(type)?filter:null;
+                if(owner==null)return;
+                var entry=new JObject();
+                foreach(var property in owner.GetProperties(System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.DeclaredOnly)
+                        .OrderBy(p=>p.Name,StringComparer.Ordinal)){
+                    if(property.GetIndexParameters().Length!=0)continue;
+                    foreach(var method in property.GetAccessors())
+                        entry[method.Name]=scripts.ProviderMethod(method);
+                }
+                hooks["$pokeProperties"]=entry;
+            };
+        }
+
+        // Keep XRI's device-model, event ordering, drag thresholds and
+        // registration lifecycle in the installed player's code. The Lens
+        // supplies poses, uGUI hit testing and the EventSystem instance.
+        static void ConfigureUI(PolySpecs.Editor.ScriptCompiler scripts)
+        {
+            var host=typeof(UnityEngine.XR.Interaction.Toolkit.UI.XRUIInputModule);
+            Type X(string name)=>host.Assembly.GetType("UnityEngine.XR.Interaction.Toolkit."+name,true);
+            scripts.IncludePackageData(X("UI.TrackedDeviceModel"));
+            // Raycasters retain the XRPokeLogic state per object and per
+            // interactor. This also covers ones added to a Canvas at runtime.
+            scripts.IncludeImplementation(X("UI.TrackedDeviceGraphicRaycaster"));
+            scripts.RequireCallbacks(X("Filtering.IMultiPokeStateDataProvider"));
+            scripts.IncludeImplementation(X("UI.TrackedDeviceEventData"),X("UI.UIInputModule"),host,X("Inputs.ScrollUtility"));
+            var settings=X("XRInteractionRuntimeSettings");
+            var core=settings.BaseType;
+            scripts.IncludeImplementation(settings,core,core.BaseType,core.BaseType.BaseType,
+                core.Assembly.GetType("Unity.XR.CoreUtils.XRLoggingUtils",true));
+            var locator=X("Utilities.ComponentLocatorUtility`1");
+            scripts.IncludeImplementation(locator.MakeGenericType(typeof(UnityEngine.EventSystems.EventSystem)),
+                locator.MakeGenericType(host));
+            scripts.RequireCallbacks(X("UI.IUIInteractor"));
+            scripts.RequireCallbacks(X("UI.IUIInteractorRegistrationHandler"));
+            scripts.RequireCallbacks(X("UI.IUIHoverInteractor"));
+        }
+
+        static JObject UIProviders(PolySpecs.Editor.ScriptCompiler scripts)
+        {
+            var host=typeof(UnityEngine.XR.Interaction.Toolkit.UI.XRUIInputModule);
+            Type UI(string name)=>host.Assembly.GetType("UnityEngine.XR.Interaction.Toolkit.UI."+name,true);
+            var service=UI("RegisteredUIInteractorCache");
+            var model=UI("TrackedDeviceModel");
+            const System.Reflection.BindingFlags find=System.Reflection.BindingFlags.Instance|
+                System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic|
+                System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.DeclaredOnly;
+            var config=new JObject{
+                {"constructor",scripts.ProviderMethod(service.GetConstructor(find,null,new[]{UI("IUIInteractor")},null))},
+                {"GetInteractor",scripts.ProviderMethod(host.GetMethod("GetInteractor",find))}
+            };
+            foreach(var name in new[]{"HandleOnEnable","HandleOnDisable","HandleOnRegistered",
+                "HandleOnUnregistered","UpdateEnableUIInteraction","TryGetUIModel","IsOverUIGameObject"})
+                config[name]=scripts.ProviderMethod(service.GetMethod(name,find));
+            foreach(var name in new[]{"get_invalid","set_position","set_orientation","set_positionProvider",
+                "set_raycastLayerMask","set_pokeDepth","set_scrollDelta","set_interactionType","set_clickOnDown",
+                "set_select","get_raycastPoints","get_currentRaycast","get_currentRaycastEndpointIndex",
+                "set_changedThisFrame","Reset","UpdatePokeSelectState"})
+                config[name]=scripts.ProviderMethod(model.GetMethod(name,find));
+            return config;
+        }
+
+        static void ConfigureAttachment(PolySpecs.Editor.ScriptCompiler scripts)
+        {
+            var host=typeof(AttachPointVelocityTracker);
+            var buffer=host.Assembly.GetType("UnityEngine.XR.Interaction.Toolkit.Utilities.Collections.CircularBuffer`1",true);
+            scripts.IncludeImplementation(host,typeof(AttachPointVelocityProviderExtensions),
+                buffer.MakeGenericType(typeof(ValueTuple<Vector3,float>)),
+                buffer.MakeGenericType(typeof(ValueTuple<Quaternion,float>)));
+            // The tracker keeps a twenty-sample history. Only pay its
+            // runtime cost in games that read a poke velocity.
+            void RetainVelocity(){
+                if(scripts.types["$xrVelocity"]==null)
+                    scripts.types["$xrVelocity"]=VelocityCallbacks(scripts);
+            }
+            foreach(var owner in new[]{typeof(IAttachPointVelocityProvider),typeof(XRPokeInteractor)})
+                scripts.RetainProviderOnUse(owner,RetainVelocity,
+                    "GetAttachPointVelocity","GetAttachPointAngularVelocity");
+            scripts.RequireCallbacks(typeof(IAttachPointVelocityProvider));
+            scripts.RequireCallbacks(typeof(IAttachPointVelocityTracker));
+        }
+
+        static JObject VelocityCallbacks(PolySpecs.Editor.ScriptCompiler scripts)
+        {
+            var t=typeof(AttachPointVelocityTracker);
+            return new JObject {
+                {"constructor",scripts.ProviderMethod(t.GetConstructor(Type.EmptyTypes))},
+                {"sample",scripts.ProviderMethod(t.GetMethod("UpdateAttachPointVelocityData",
+                    new[]{typeof(Transform),typeof(Transform)}))},
+                {"reset",scripts.ProviderMethod(t.GetMethod("ResetVelocityTracking"))},
+                {"GetAttachPointVelocity",scripts.ProviderMethod(t.GetMethod("GetAttachPointVelocity"))},
+                {"GetAttachPointAngularVelocity",scripts.ProviderMethod(t.GetMethod("GetAttachPointAngularVelocity"))}
+            };
+        }
+
+        static void ConfigureCasters(PolySpecs.Editor.ScriptCompiler scripts)
+        {
+            // These are normal package behaviours. The same caster and
+            // PhysicsScene back script calls and near/far targeting.
+            var assembly=typeof(InteractionCasterBase).Assembly;
+            Type X(string name)=>assembly.GetType("UnityEngine.XR.Interaction.Toolkit."+name,true);
+            scripts.IncludeImplementation(typeof(InteractionCasterBase),typeof(SphereInteractionCaster),
+                typeof(CurveInteractionCaster),typeof(XRTransformStabilizer),
+                typeof(UnityEngine.XR.Interaction.Toolkit.Utilities.BurstMathUtility),
+                typeof(UnityEngine.XR.Interaction.Toolkit.UI.TrackedDeviceModel));
+            var toolkit=assembly.GetType("UnityEngine.XR.Interaction.Toolkit.UI.XRUIToolkitHandler");
+            if(toolkit!=null)scripts.IncludeImplementation(toolkit);
+            scripts.IncludeRecordConstructor(X("UI.UIHoverEventArgs"));
+            scripts.RequireCallbacks(typeof(IInteractionCaster));
+            scripts.RequireCallbacks(typeof(ICurveInteractionCaster));
+            scripts.RequireCallbacks(typeof(UnityEngine.XR.Interaction.Toolkit.UI.IUIModelUpdater));
+        }
+
         static void Rig(SceneCompiler scene) => Xr(scene)["rig"]=true;
 
         // Track the meaning of each action separately. The official hand
@@ -74,6 +239,8 @@ namespace PolySpecs.XR.Editor
         void Group(XRInteractionGroup group,JObject node,SceneCompiler scene,string path)
         {
             Rig(scene);
+            if(scene.Standalone&&scene.scripts.types["$xrGroup"]==null)
+                scene.scripts.types["$xrGroup"]=GroupCallbacks(scene.scripts);
             var list=new JArray();
             int Member(UnityEngine.Object value)=>value is Component c?scene.Id(c.transform):0;
             foreach(var member in group.startingGroupMembers){
@@ -98,7 +265,7 @@ namespace PolySpecs.XR.Editor
             }
             node["interactionGroup"]=new JObject{{"type",TypeKey(group.GetType())},{"enabled",group.enabled},
                 {"manager",scene.Id(group.interactionManager?group.interactionManager.transform:null)},
-                {"members",list},{"overrides",overrides}};
+                {"members",list},{"overrides",overrides},{"groupName",group.groupName}};
         }
 
         static void Casters(NearFarInteractor n,JObject settings,SceneCompiler scene,string path)
@@ -119,7 +286,7 @@ namespace PolySpecs.XR.Editor
                 settings["nearTriggers"]=(int)sphere.physicsTriggerInteraction;
                 settings["radius"]=sphere.castRadius;
                 settings["nearCaster"]=scene.Id(sphere.transform);
-            }else if(n.enableNearCasting){
+            }else if(!scene.Standalone&&n.enableNearCasting){
                 settings["near"]=false;
                 scene.Report.Warn("PS431",path,"Assign a Sphere Interaction Caster. Near casts disabled for this interactor.");
             }
@@ -132,7 +299,7 @@ namespace PolySpecs.XR.Editor
                 settings["sphereRadius"]=curve.sphereCastRadius;
                 settings["coneAngle"]=curve.coneCastAngle;
                 settings["farCaster"]=scene.Id(curve.transform);
-            }else if(n.enableFarCasting){
+            }else if(!scene.Standalone&&n.enableFarCasting){
                 settings["far"]=false;
                 scene.Report.Warn("PS431",path,"Assign a Curve Interaction Caster. Far casts disabled for this interactor.");
             }
@@ -153,9 +320,10 @@ namespace PolySpecs.XR.Editor
 
         bool CaptureRig(Component component,JObject node,SceneCompiler scene,string path)
         {
-            if(CaptureFollow(component,node,scene,path))return true;
+            if(CaptureSimulation(component,node,scene,path)||CaptureFollow(component,node,scene,path))return true;
             if(component is XRGazeAssistance gaze){
                 Rig(scene);
+                if(scene.Standalone)ConfigureAim(scene.scripts);
                 var pairs=new JArray();
                 foreach(var item in gaze.rayInteractors){
                     if(item?.interactor is Component target&&target&&scene.Id(target.transform)!=0)
@@ -163,13 +331,19 @@ namespace PolySpecs.XR.Editor
                 }
                 node["gazeAssistance"]=new JObject{{"type",TypeKey(gaze.GetType())},{"enabled",gaze.enabled},
                     {"gaze",scene.Id(gaze.gazeInteractor?gaze.gazeInteractor.transform:null)},
-                    {"rays",pairs},{"angle",gaze.fallbackDivergence},{"hide",gaze.hideCursorWithNoActiveRays}};
+                    {"rays",pairs},{"angle",gaze.fallbackDivergence},{"hide",gaze.hideCursorWithNoActiveRays},
+                    {"angleLimit",gaze.aimAssistRequiredAngle},{"speed",gaze.aimAssistRequiredSpeed},
+                    {"percent",gaze.aimAssistPercent},{"maxSpeed",gaze.aimAssistMaxSpeedPercent}};
                 if(!gaze.gazeInteractor||pairs.Count==0)
                     scene.Report.Warn("PS438",path,"Assign a Gaze Interactor and at least one ray for gaze fallback.");
                 return true;
             }
             if(component is InteractionAttachController controller){
                 Rig(scene);
+                if(scene.Standalone){
+                    scene.CaptureScript(controller,typeof(MonoBehaviour),node,path);
+                    return true;
+                }
                 var data=new JObject{{"type",TypeKey(controller.GetType())},{"enabled",controller.enabled},
                     {"transformToFollow",scene.Reference(controller.transformToFollow,path)},
                     {"useManipulationInput",controller.useManipulationInput},
@@ -179,14 +353,31 @@ namespace PolySpecs.XR.Editor
                     {"manipulationTranslateSpeed",controller.manipulationTranslateSpeed},
                     {"manipulationRotateSpeed",controller.manipulationRotateSpeed},
                     {"manipulationRotateReferenceFrame",scene.Reference(controller.manipulationRotateReferenceFrame,path)}};
-                if(scene.Standalone&&controller.manipulationInput!=null)
-                    data["manipulationInput"]=scene.Reader(controller.manipulationInput,path);
                 node["attachController"]=data;
                 return true;
             }
             if(component is XRInteractionGroup group){Group(group,node,scene,path);return true;}
             if(component is XRInputModalityManager modality){
                 Rig(scene);
+                if(scene.Standalone){
+                    scene.CaptureScript(modality,typeof(MonoBehaviour),node,path);
+                    // An empty hand slot normally deactivates the only usable
+                    // interaction tree when a controller-only project sees
+                    // tracked hands. Adapt each side independently. Decorative
+                    // controller models and dedicated hand rigs stay intact.
+                    bool Reuse(GameObject hand,GameObject controller) =>
+                        !hand&&controller&&controller!=modality.gameObject&&
+                        controller.GetComponentsInChildren<XRBaseInteractor>(true).Any(i=>i&&i is not XRSocketInteractor);
+                    int sides=(Reuse(modality.leftHand,modality.leftController)?1:0)|
+                              (Reuse(modality.rightHand,modality.rightController)?2:0);
+                    if(sides!=0){
+                        node["controllerHands"]=sides;
+                        scene.Report.Warn("PS488",path,"The Lens uses the "+
+                            (sides==3?"left and right":sides==1?"left":"right")+
+                            " controller interaction rig as the hand rig. Assign a hand root in XR Input Modality Manager to keep separate rigs.");
+                    }
+                    return true;
+                }
                 int Root(GameObject target)=>target?scene.Id(target.transform):0;
                 node["modality"]=new JObject{{"type",TypeKey(modality.GetType())},{"enabled",modality.enabled},
                     {"hands",new JArray(Root(modality.leftHand),Root(modality.rightHand))},
@@ -195,11 +386,12 @@ namespace PolySpecs.XR.Editor
                         ("trackedHandModeEnded",modality.trackedHandModeEnded))}};
                 return true;
             }
-            if(component is SphereInteractionCaster||component is CurveInteractionCaster){
+            if(component is InteractionCasterBase caster){
                 Rig(scene);
-                var caster=(InteractionCasterBase)component;
-                string key=caster is SphereInteractionCaster?"sphereCaster":"curveCaster";
-                node[key]=new JObject{{"type",TypeKey(caster.GetType())},{"enabled",caster.enabled}};
+                if(scene.Standalone)scene.CaptureScript(caster,typeof(MonoBehaviour),node,path);
+                string key=caster is ICurveInteractionCaster?"curveCaster":"sphereCaster";
+                node[key]=new JObject{{"type",TypeKey(caster.GetType())},{"enabled",caster.enabled},
+                    {"managed",scene.Standalone}};
                 return true;
             }
             if(component is XRInteractorReticleVisual reticle){

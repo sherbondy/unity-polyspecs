@@ -4,24 +4,24 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.rally",
-  "packageSha256": "41f3d50f06eea65a3d3ca24e5f984e8c3f8f7d01b87bb0b95850294a9f9ba64e",
-  "scriptSha256": "563a41a8aad81f2e25e99336a2a7b774f4bc82d5f86d481d5d8f042b67ce9803",
-  "packageBytes": 1530158,
+  "packageSha256": "66166fde0e7e43c6555911f2c44384707ac7a1f5999e601e6aff76a7ec076afe",
+  "scriptSha256": "12a3255f56f9aaf078e461ce87a1815af02f44f12219f1580a78175832f3e665",
+  "packageBytes": 2804175,
   "signatureVerified": true,
   "meshCount": 17,
   "triangles": 494,
   "textures": 3,
-  "nativeBytes": 25064,
+  "nativeBytes": 2318824,
   "objects": 121,
   "scripts": 7,
-  "methods": 35,
+  "methods": 370,
   "diagnostics": [
     "PS329"
   ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Dusk Rally ready | 121 objects | 11 meshes | 35 methods | NDK",
+    "Dusk Rally ready | 121 objects | 11 meshes | 370 methods | NDK | PhysX 4.1.2",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 121 objects"
   ]

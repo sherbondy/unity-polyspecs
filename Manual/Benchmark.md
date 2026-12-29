@@ -16,10 +16,22 @@ The [UI Toolkit](Elements.md#read-the-comparison), [Jobs101](Jobs.md), [XR Examp
 
 ## Highest impact work
 
-- **Complete more original projects.** Use the [tilemap and design pattern comparisons](Projects.md#compare-a-game-input) for a short test of controls, saved commands and map changes. They are separate from the 40 fixed checks. The [2D checks](Projects.md) cover a board move and a harvest in the simulator, with exported audio and longer offline input runs. Happy Harvest throws on three empty light references. The [scene setup](Projects.md#set-up-the-house-lights) lets you play through with the same game code. Only the original project counts here. The [PICO Spatial UI test](Projects.md#pico-spatial-ui) covers placement, interaction and reset. [Boat Attack](Projects.md#boat-attack) completes a race and rematch in the Simulator, with substantial frame time and material limits. [3D Game Kit](Projects.md#3d-game-kit) reaches checkpoint five at a low frame rate. Its complete level transition remains unverified.
-- **Close library gaps.** Compare contact, full-body motion and [muscle channels](Humanoid.md#move-a-character-at-runtime). Check text and material appearance as fonts, layouts and shaders change. Check async cancellation and tween timelines in complete games.
-- **Keep gameplay intact.** [Cue Sheet](Animation.md#verify-the-export) checks blend weights, clip events and playback when characters return from a pool. [Stride Sync](Humanoid.md) compares root movement and planted feet on two Humanoid rigs. [Camera effects](Volumes.md#inspect-the-recorded-colors) compare sampled colors, optical effects and [custom passes](RendererFeatures.md#compare-the-colors). Check bloom and grain visually with moving content. [Cloth](Cloth.md#compare-the-meshes) compares vertices and normals around moving colliders. Test high strain and layered sheets separately. The [audio tests](Audio.md#what-was-tested) still need listening checks. The [physics comparison](Physics.md#inspect-the-2d-measurements) matches all 54 dynamic scenes against the macOS player. For the fixed benchmark, 51 match across five Unity Editor captures. The other three also vary between Editor loads.
-- **Measure on glasses.** [Device observations](../Validation/device.md) cover hands and a tunneled live session. Direct Wi-Fi recovery and sustained frame times with real input need separate hardware runs.
+Seven checks remain open. Three need repeatable results in the reference projects. Four require a physical pair of glasses.
+
+| Reference project | What still needs to pass |
+| --- | --- |
+| [PhysicsExamples2D](Physics.md#inspect-the-2d-measurements) | Match all 54 scenes within 1 cm and 1° across five Unity Editor captures. All 54 match the standalone player. Three also vary between Editor captures, leaving 51 repeatable matches. |
+| [Happy Harvest](Projects.md#happy-harvest) | Harvest twice and restore inventory offline at four rates. The original scene has three missing light references. [Repairing the scene](Projects.md#set-up-the-house-lights) enables play but changes the reference. |
+| [3D Game Kit](Projects.md#3d-game-kit) | Complete a checkpoint, respawn and change levels with input adaptations alone. The recording reaches checkpoint five. The level transition still needs a playable run. |
+
+| On glasses | What to verify |
+| --- | --- |
+| [Frame times](Device.md#measure-sustained-play) | Play **Tidepool** and **Orbit Foundry** for ten minutes each. In each game at least 95% of frame intervals must be at most 1/30 second. |
+| [Direct Wi-Fi](Device.md#compare-live-behavior) | Finish a round and reconnect to Unity over local Wi-Fi. A tunneled preview uses a different network path. |
+| [Text composition](Device.md#check-the-keyboard-in-both-ui-systems) | Compose, edit and commit multilingual text in both uGUI and UI Toolkit on the device keyboard. |
+| [Persistent placement](Device.md#check-a-persistent-anchor) | Place an object on a tracked plane, quit the Lens and recover the same AR Foundation anchor after relaunch. |
+
+For a shorter project check, [run Unity’s 2D platformer](Projects.md#run-the-2d-platformer) or [follow a finger through a button press](Hands.md#trace-a-poke). The [comparison results](Performance.md#compare-two-players) describe which values were measured. A matching game state can still have visible differences or miss the frame budget.
 
 ## What the score measures
 

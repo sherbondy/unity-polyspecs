@@ -1,36 +1,78 @@
-// Unity creates each local physics scene independently. The other dimension
-// of an additive scene may still share the default world. A value copied out
-// of a Scene stays invalid after unload, even when its 3D slot is recycled.
+// A 2D world belongs to one scene. A 3D world can be shared by multiple
+// additive loads. A queued load owns a reference from request to activation,
+// even if a Single transition unloads the scene which created the world.
 function polyScenePhysics(S){
-    const P=S.physics,versions=[1],free=[],byKey=new Map();
+    const P=S.physics,versions=[1],free=[],planar=new Set(),worlds=new Map();
+    let scoped=null;
     const handle=(two,domain=0,index=0,version=1)=>two?
         {$type:'PhysicsScene2D',$struct:true,domain}:{$type:'PhysicsScene',$struct:true,domain,index,version};
-    const defaults=[handle(false),handle(true)];
-    function open(scene,mode){
+    const defaults=[handle(false),handle(true)],registered=new WeakSet();
+    function valid(h,two){
+        if(!h)return false;
+        if(!h.domain)return two||h.version===1&&!h.index;
+        if(two)return planar.has(h.domain);
+        const live=worlds.get(h.domain)?.scene;
+        return !!live&&live.version===h.version&&live.index===h.index;
+    }
+    function retain(h){
+        if(h?.domain)worlds.get(h.domain).refs++;
+        return h;
+    }
+    function drop(h){
+        if(!h?.domain)return;
+        const world=worlds.get(h.domain);
+        if(!world||!valid(h,false)||--world.refs)return;
+        worlds.delete(h.domain);
+        P.release(h.domain,2);
+        free.push(h.index);
+    }
+    function scope(name,target,args){
+        const type='PhysicsSceneLoadScope',h=args[0];
+        if(name==='.ctor'){
+            if(scoped||!valid(h,false))throw S.exception(
+                'Unable to push a new PhysicsSceneLoadScope. A previous scope has not been disposed yet or the handle is invalid.',
+                'System.InvalidOperationException');
+            scoped=retain({...h});
+            const value={$type:type,$struct:true,scene:{...h}};
+            if(target?.$ref)S.write(target,value);
+            return value;
+        }
+        const value=S.get(target),scene=value?.scene;
+        if(name==='get_scene')return {...(scene||S.zero('PhysicsScene'))};
+        if(scoped&&scene&&scoped.domain===scene.domain&&scoped.version===scene.version){
+            drop(scoped);
+            scoped=null;
+        }
+        // Dispose mutates this struct instance. Copies keep the original
+        // handle. A failed constructor must never pop another scope.
+        if(value){
+            value.scene=S.zero('PhysicsScene');
+            if(target?.$ref)S.write(target,value);
+        }
+    }
+    function capture(mode){
         if(mode&~3)throw S.exception('Unknown local physics mode','System.ArgumentException');
-        const key=scene.handle;
-        if(mode&1)scene.local2D=handle(true,key);
+        if(scoped?.domain&&!(mode&2))return retain(scoped);
+    }
+    function open(scene,mode,shared){
+        if(mode&~3)throw S.exception('Unknown local physics mode','System.ArgumentException');
+        const key=scene.handle;registered.add(scene);
+        if(mode&1){scene.local2D=handle(true,key);planar.add(key)}
         if(mode&2){
             const index=free.pop()??versions.length;
             versions[index]=(versions[index]||0)+1;
             scene.local3D=handle(false,key,index,versions[index]);
-        }
-        byKey.set(key,scene);
+            worlds.set(key,{scene:scene.local3D,refs:1});
+        }else if(shared)scene.local3D=shared;
     }
     function release(scene){
-        if(!byKey.delete(scene.handle))return;
-        P.release(scene.handle);
-        if(scene.local3D)free.push(scene.local3D.index);
+        if(!registered.delete(scene))return;
+        if(planar.delete(scene.handle))P.release(scene.handle,1);
+        drop(scene.local3D);
     }
     function get(scene,two){
         if(!scene?.loaded)throw S.exception('The scene is invalid','System.ArgumentException');
         return {...(scene[two?'local2D':'local3D']||defaults[+two])};
-    }
-    function valid(h,two){
-        if(!h)return false;
-        if(!h.domain)return two||h.version===1&&!h.index;
-        const scene=byKey.get(h.domain);
-        return two?!!scene?.local2D:!!scene?.local3D&&scene.local3D.version===h.version;
     }
     function call(type,name,x,args,flags,dispatch){
         const two=type.endsWith('2D'),[a,b,c]=args;
@@ -60,6 +102,7 @@ function polyScenePhysics(S){
             return P.query(key,()=>S.queries2D.call(type,name,h,args,flags));
         }
         switch(name){
+            case 'ReleaseLastSimulationStepBuffers':return P.releaseResults(key);
             case 'Simulate':case 'RunSimulationStages':
                 if(key||P.spatialSettings.simulationMode===2)P.simulate3D(a,key,b,c);
                 return;
@@ -70,7 +113,11 @@ function polyScenePhysics(S){
         // Scene queries reuse the Physics overloads, including the out
         // parameter and caller-owned non-allocating hit buffers.
         const bounded=args.some(Array.isArray);
+        // The three-argument scene overload uses DefaultRaycastLayers.
+        // Physics.OverlapBoxNonAlloc instead includes Ignore Raycast.
+        if(name==='OverlapBox'&&args.length===3)args=[...args,undefined,-5,0];
         return P.query(key,()=>dispatch('Physics',name+(bounded?'NonAlloc':''),null,args));
     }
-    return {open,release,call};
+    const spatial=key=>({...key?worlds.get(key).scene:defaults[0]});
+    return {open,release,scope,capture,drop,call,spatial};
 }

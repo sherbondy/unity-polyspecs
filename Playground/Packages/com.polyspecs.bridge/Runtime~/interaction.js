@@ -17,20 +17,47 @@ function polyInteraction(M,S){
     }
     function process(phase){
         if(S.doc.xr?.custom)for(const p of pointers.slice())
-            if(p.cells&&live(p)&&p.$running)custom(p,'ProcessInteractor',[phase]);
+            if((p.cells||p.config.managedDirect||p.config.managedPoke||p.config.managedRay)&&live(p)&&p.$running){
+                if((p.config.managedDirect||p.config.managedPoke||p.config.managedRay)&&phase!==1)custom(p,'PreprocessInteractor',[phase]);
+                custom(p,'ProcessInteractor',[phase]);
+            }
         if(!controls.length)return;
         // A control may disable or destroy itself from a value changed event.
         for(const x of controls.slice())if(live(x)&&x.$running)custom(x,'ProcessInteractable',[phase]);
     }
     const filters=S.doc.xr?.filterLists&&typeof polyXRFilters==='function'?polyXRFilters(S,live,pokeTest):null;
-    function targetAllows(x,p,kind){
-        return (!x.config.custom||S.truth(custom(x,kind==='select'?'IsSelectableBy':'IsHoverableBy',[p],1)))&&
-            (!filters||!!filters.test(x,kind,p,x));
+    function colliderIds(x){
+        // UI Toolkit can supply a generated surface without a Collider.
+        if(!x.m_Colliders||x.$node.document)return x.colliderIds;
+        const ids=[];
+        for(const c of x.colliders)if(c?.$node&&!c.$dead&&!ids.includes(c.$node.id))ids.push(c.$node.id);
+        return ids;
     }
-    function eligible(x,p,kind){
-        if(!managers.paired(p,x))return false;
-        if(filters&&(!filters.test(managers.resolve(p,false),kind,p,x)||!filters.test(p,kind,p,x)))return false;
-        return targetAllows(x,p,kind);
+    function gazeAllows(x,p,kind){
+        return !p?.config.gaze||x.config.allowGazeInteraction&&(kind!=='select'||x.config.allowGazeSelect);
+    }
+    // XRI's explicit interface implementations run the concrete override
+    // before the local filter list. A public virtual (including a call to
+    // base from C#) is only the override. Keep the two entry points apart.
+    function sourceAllows(p,x,kind){
+        const name=kind==='select'?'CanSelect':'CanHover';
+        const policy=p.config.socket?socketAllows(p,name,x):S.truth(custom(p,name,[x],1));
+        return policy&&(!filters||!!filters.test(p,kind,p,x));
+    }
+    function targetAllows(x,p,kind){
+        const name=kind==='select'?'IsSelectableBy':'IsHoverableBy';
+        return S.truth(custom(x,name,[p],gazeAllows(x,p,kind)))&&(!filters||!!filters.test(x,kind,p,x));
+    }
+    function interfacePolicy(type,name){
+        return name==='CanHover'&&type===base+'Interactors.IXRHoverInteractor'||
+            name==='CanSelect'&&type===base+'Interactors.IXRSelectInteractor'||
+            name==='IsHoverableBy'&&type===base+'Interactables.IXRHoverInteractable'||
+            name==='IsSelectableBy'&&type===base+'Interactables.IXRSelectInteractable';
+    }
+    function eligible(x,p,kind,manager=null){
+        if(!manager&&!managers.paired(p,x))return false;
+        if(filters&&!filters.test(manager||managers.resolve(p,false),kind,p,x))return false;
+        return sourceAllows(p,x,kind)&&targetAllows(x,p,kind);
     }
     function component(n,type){
         if(type===base+'Interactors.Visuals.IXRCustomReticleProvider'&&n.interactorVisual)return n.interactorVisual;
@@ -39,10 +66,13 @@ function polyInteraction(M,S){
         if(type===base+'Filtering.IXRPokeFilter'||type===base+'Filtering.IXRSelectFilter'||type===base+'Filtering.IXRInteractionStrengthFilter')return n.pokeProvider||null;
         if(type===base+'Filtering.IPokeStateDataProvider')return n.pokeProvider||n.raycaster||(n.pointer?.config.nativePoke?n.pointer:null);
         if(type===base+'Filtering.IMultiPokeStateDataProvider')return n.raycaster||null;
+        if(type===base+'Attachment.IAttachPointVelocityProvider')return n.pointer?.config.nativePoke?n.pointer:null;
         if(type===base+'Attachment.IInteractionAttachController')return n.attachController||null;
         if(type===base+'Interactors.IXRRayProvider'||type===base+'Interactors.Visuals.ICurveInteractionDataProvider')
             return n.pointer&&(n.pointer.config.mode===2||n.pointer.config.nearFar)?n.pointer:null;
+        if(type===base+'Gaze.IXRAimAssist'&&n.gazeAssistance)return n.gazeAssistance;
         if(type===base+'XRInteractionManager')return n.manager;
+        if(type===base+'IXRParentInteractableLink')return n.pointer||n.target||null;
         if(type===base+'Interactors.IXRGroupMember')return n.pointer||n.interactionGroup||null;
         if(type===base+'Interactors.IXRInteractionGroup')return n.interactionGroup||null;
         if(type.startsWith(base+'Interactables.')&&n.target&&
@@ -60,7 +90,10 @@ function polyInteraction(M,S){
     function tracked(n,enabled=true,settings={}){
         if(n.raycaster&&!n.raycaster.$dead)return null;
         const caster=n.raycaster=init(n,{type:base+'UI.TrackedDeviceGraphicRaycaster',enabled});
-        caster.$tracked=true;
+        // PointerEventData and range controls resolve their event camera
+        // through BaseRaycaster even for a tracked device. Without this,
+        // screen pixels were interpreted as world coordinates on press.
+        caster.$caster=caster.$tracked=true;
         Object.assign(caster,{ignoreReversedGraphics:false,checkFor2DOcclusion:false,checkFor3DOcclusion:false,
             blockingMask:-1,raycastTriggerInteraction:1},settings);
         return caster;
@@ -121,12 +154,18 @@ function polyInteraction(M,S){
             const active=live(p);
             if(p.inputActive===active)continue;
             p.inputActive=active;
-            for(const key of readerNames)if(p[key])S.readers.direct(p[key],active);
+            if(!p.config.managedInput)
+                for(const key of readerNames)if(p[key])S.readers.direct(p[key],active);
             const reader=p.interactionAttachController?.manipulationInput;
             if(reader)S.readers.direct(reader,active);
         }
     }
     function buttons(){
+        for(const p of pointers){
+            if(p.config.managedPoke)pokeSettings(p);
+            if(p.config.managedRay)raySettings(p);
+            if(p.config.managedInput||p.config.managedRay)inputSettings(p);
+        }
         if(!S.readers)return;
         for(const p of pointers){
             p.buttons=null;
@@ -224,7 +263,7 @@ function polyInteraction(M,S){
         }
         if(filters)filters.hydrate(n,remap);
         if(n.target||n.pointer||n.targetFilter)targeting.hydrate(n,remap);
-        if(n.target||n.pointer||n.interactionGroup||n.snapVolume)managers.hydrate(n,remap);
+        if(n.manager||n.target||n.pointer||n.interactionGroup||n.snapVolume)managers.hydrate(n,remap);
     }
     // A listener may teleport an object or change the active hierarchy before
     // the next interactor runs. A collider array is a pose snapshot, even if
@@ -232,7 +271,24 @@ function polyInteraction(M,S){
     let contactVersion=0;
     function activate(n){
         contactVersion++;
+        const x=n.target;
+        if(x?.config.discoverColliders&&!x.scanned&&S.active(n)){
+            // Match GetComponentsInChildren at Awake, after load or prefab
+            // instantiation has finished constructing the descendants.
+            x.scanned=true;
+            const list=x.colliders;
+            list.length=0;
+            const collect=owner=>{
+                for(const shape of owner.shapes||[])
+                    if(!shape.d2&&!shape.trigger&&shape.component)list.push(shape.component);
+                for(const child of S.childrenForRead(owner)||[])if(S.active(child))collect(child);
+            };
+            collect(n);
+            x.colliderIds=Array.from(new Set(list.map(c=>c.$node.id)));
+        }
+        if(n.snapVolume&&live(n.snapVolume))S.rig?.bindVolume(n.snapVolume,true);
         managers.activate(n);
+        if(n.pointer)S.ui?.xr?.enable(n.pointer);
         if(n.target?.pipeline)pipeline.awake(n.target);
     }
     function start(){
@@ -249,6 +305,8 @@ function polyInteraction(M,S){
         if(key==='focusEntered'&&x.focusing.length===1)emit(x,'firstFocusEntered',args);
         if(key==='focusExited'&&!x.focusing.length)emit(x,'lastFocusExited',args);
         if(key==='hoverEntered'&&x.hovers.length===1)emit(x,'firstHoverEntered',args);
+        if((key==='selectEntered'&&x.selectors.length===1)||(key==='selectExited'&&!x.selectors.length))
+            S.rig?.selectedVolume(x);
         if(key==='selectEntered'&&x.selectors.length===1)emit(x,'firstSelectEntered',args);
         if(key==='hoverExited'&&!x.hovers.length)emit(x,'lastHoverExited',args);
         if(key==='selectExited'&&!x.selectors.length)emit(x,'lastSelectExited',args);
@@ -266,16 +324,18 @@ function polyInteraction(M,S){
         const args={interactorObject:p,interactableObject:x,manager:managers.resolve(p,false),isCanceled:+canceled};
         const title=kind==='select'?'Select':'Hover';
         if(p.cells&&pipeline&&kind==='hover'&&!on)pipeline.socketEvent(p,x,kind,on);
-        if(p.cells)custom(p,'On'+title+(on?'Entering':'Exiting'),[args]);
+        if(p.cells||p.config.managedPoke||p.config.managedRay||p.config.managedInput)custom(p,'On'+title+(on?'Entering':'Exiting'),[args]);
         if(kind==='hover'&&(x.customReticle||x.markers))S.rig?.customMarker(x,p,on);
         if(x.config.custom)custom(x,'On'+title+(on?'Entering':'Exiting'),[args]);
-        if(p.cells){
+        if(p.cells||p.config.managedPoke||p.config.managedRay||p.config.managedInput){
             const hook='On'+title+(on?'Entered':'Exited');
             if(S.doc.types?.[p.$type]?.['$'+hook]!=null)custom(p,hook,[args]);else emit(p,name,args);
         }else emit(p,name,args);
+        if(kind==='select'&&!on&&!p.selected)p.firstSelected=null;
         if(p.cells&&pipeline&&(kind==='select'||on))pipeline.socketEvent(p,x,kind,on);
         if(kind==='select'&&on)targeting.entered(p,x);
         notify(x,'On'+title+(on?'Entered':'Exited'),args);
+        if(kind==='select'&&!on&&!x.selectors.length)x.firstSelector=null;
         if(haptics)haptics.event(p,x,kind,on,canceled);
         if((x.config.teleport||x.config.climb)&&S.locomotion)S.locomotion.event(x,name,p,canceled);
     }
@@ -387,7 +447,7 @@ function polyInteraction(M,S){
                 point=hand.position;
                 if(x.motion?.snapToColliderVolume){
                     let closest=Infinity;
-                    for(const id of x.colliderIds){
+                    for(const id of colliderIds(x)){
                         const node=S.map[id];
                         for(const c of node?.shapes||[])if(c.enabled&&!c.d2&&!c.trigger){
                             const candidate=S.physics.closest(S.physics.shape(node,c),hand.position);
@@ -479,7 +539,12 @@ function polyInteraction(M,S){
                 const key=name.slice(name.indexOf('_')+1);
                 x[key]=S.combine(x[key],a,name.startsWith('remove_'));return;
             }
-            case 'OnFocusEntering':case 'OnFocusExiting':return;
+            case 'OnFocusEntering':case 'OnFocusExiting':
+                if(x.$role==='interactionGroup'){
+                    if(name==='OnFocusEntering'){x.focusInteractable=a.interactableObject;x.focusInteractor=a.interactorObject}
+                    else if(x.focusInteractable===a.interactableObject)x.focusInteractable=x.focusInteractor=null;
+                }
+                return;
             case 'OnFocusEntered':case 'OnFocusExited':return callback(x,name,a);
             default:return {signals:x.events,key:name.slice(4)};
         }
@@ -494,9 +559,10 @@ function polyInteraction(M,S){
             if(p.cells)p.cells.delete(old);
             p.selected=p.cells?.keys().next().value||null;p.adjustment=null;p.scaleValue=0;
             if(p.activated===old)changeActivation(p,null,canceled);
-            remove(old.selectors,p);
+            if(!old.config.managedGrab)remove(old.selectors,p);
+            managers.select(p,old,false);
             targeting.restoreRay(p,old);
-            if(old.selectors.length){
+            if(!old.config.managedGrab&&old.selectors.length){
                 if(old.config.reinitialize)targeting.dynamic(old,old.selectors[0],true);
                 beginGrab(old);
             }
@@ -518,17 +584,32 @@ function polyInteraction(M,S){
         }
         if(!x||!live(x)||!live(p)||!validated&&(p.config.select===false||!eligible(x,p,'select')))return;
         if((x.config.teleport||x.config.climb)&&S.locomotion&&!S.locomotion.selectable(x,p))return;
-        if(!validated&&!p.config.socket&&x.selectors.length===1&&x.selectors[0].config.socket)select(x.selectors[0],null,false,x);
-        if(!x.config.multiple&&x.selectors.length||x.selectors.includes(p))return;
+        // ResolveExistingSelect runs after policy checks on every entry
+        // path, including prevalidated ray/direct selections. The exiting
+        // owner receives its normal release before the next owner enters.
+        if(x.selectors.includes(p))return;
+        if(!x.config.multiple&&x.selectors.length){
+            for(const owner of x.selectors.slice())select(owner,null,false,x);
+            // A release listener can deactivate, destroy or reselect a target.
+            if(!live(x)||!live(p)||!managers.paired(p,x)||x.selectors.length||!p.cells&&p.selected)return;
+        }
         if(p.cells){
             const point=S.component(S.map[p.attach]||p.$node,'Transform');
             const attach=custom(p,'GetAttachTransform',[x],point);
             if(!attach||attach.$node.dead)return;
             p.cells.set(x,attach);
         }
-        p.selected=p.selected||x;x.selectors.push(p);
-        targeting.dynamic(x,p);
-        beginGrab(x);
+        if(!p.selected)p.firstSelected=x;
+        p.selected=p.selected||x;
+        if(!x.config.managedGrab){
+            if(!x.selectors.length)x.firstSelector=p;
+            x.selectors.push(p);
+        }
+        managers.select(p,x,true);
+        if(!x.config.managedGrab){
+            targeting.dynamic(x,p);
+            beginGrab(x);
+        }
         targeting.selected(p,x);
         dispatch(p,x,'select',true);
         targeting.afterRay(p,x);
@@ -584,11 +665,12 @@ function polyInteraction(M,S){
         return len(sub(point,S.physics.closest(b,point)));
     }
     function targetFor(p,n,collider){
-        for(const x of targets)if(live(x)&&(collider?x.colliders.includes(collider):x.colliderIds.includes(n.id))&&(x.config.layers&p.config.layers)&&
+        for(const x of targets)if(live(x)&&(collider?x.colliders.includes(collider):colliderIds(x).includes(n.id))&&(x.config.layers&p.config.layers)&&
             (!p.config.gaze||x.config.allowGazeInteraction)&&eligible(x,p,'hover'))return x;
         return null;
     }
     function uiHover(p,next){
+        if(S.ui?.xr?.isTracked(p))return;
         if(p.uiTarget===next)return;
         const old=p.uiTarget;p.uiTarget=next;
         if(old)emit(p,'uiHoverExited',{interactorObject:p,uiObject:S.component(old,'GameObject'),deviceModel:{isScrollable:0}});
@@ -630,7 +712,11 @@ function polyInteraction(M,S){
         }
     }
     function release(p,reason){
-        p.waitRelease=false;p.dwell=null;p.currentHit=p.validHits=null;p.linePath=null;p.panelTarget=null;p.pokeSample=null;
+        if(p.velocityTracker){
+            S.run(velocity.reset,[p.velocityTracker]);
+            p.velocityRoot=null;
+        }
+        p.waitRelease=false;p.dwell=null;p.candidates=p.currentHit=p.validHits=null;p.linePath=null;p.panelTarget=null;p.pokeSample=null;
         p.activationInput=p.pressed=false;p.prevTip=p.armed=null;uiHover(p,null);p.uiNear=false;changeActivation(p,null,reason);p.teleHit=null;
         if(p.cells){
             for(const item of Array.from(p.cells.keys()))select(p,null,reason,item);
@@ -694,24 +780,134 @@ function polyInteraction(M,S){
     }
     function nearTarget(p,boxes,point){
         const c=p.config,mask=c.nearMask??c.mask,trigger=c.nearTriggers??c.triggers??2;
+        const cast=c.nearFar&&S.rig?.query(p,false,point);
+        if(cast)point=cast.origin;
         let hit=null,x=null,nearest=Infinity;
         const candidates=c.nearOrder!=null||targeting.canProcess(p.targetFilter)?[]:null;
         for(const b of boxes){
-            if(b.d2||!(mask&(1<<b.n.layer))||b.source.trigger&&(trigger===1||
+            if(b.d2)continue;
+            if(cast){if(!cast.colliders.includes(b.source.component))continue}
+            else if(!(mask&(1<<b.n.layer))||b.source.trigger&&(trigger===1||
                trigger===0&&S.doc.queriesHitTriggers===false))continue;
             const item=targetFor(p,b.n,b.source.component);
             if(!item||c.needsFilter&&(!item.filter||item.provider&&!live(item.provider))||c.mode===3&&!c.nativePoke&&item.config.grab)continue;
             const d=distance(point,b);
-            if(d>c.radius)continue;
+            if(!cast&&d>c.radius)continue;
             if(candidates){candidates.push({x:item,hit:b,nearest:d});continue}
             if(d>=nearest)continue;
             nearest=d;x=item;hit=b;
         }
         if(candidates?.length){
-            const first=targeting.nearOrder(p,candidates)[0];
+            const first=(p.candidates=targeting.nearOrder(p,candidates))[0];
             if(first)return first;
         }
         return {x,hit,nearest};
+    }
+    const velocity=S.doc.types?.$xrVelocity;
+    function movePoke(p,tip){
+        const follow=S.map[p.attach]||p.$node;
+        S.move(follow,tip.position);S.turn(follow,tip.rotation);
+        if(!velocity||p.config.managedPoke)return;
+        if(!p.velocityTracker)
+            p.velocityTracker=S.make(base+'Attachment.AttachPointVelocityTracker',velocity.constructor,[],-1);
+        let root=null;
+        for(let n=p.$node;n;n=S.map[n.parent])if(n.raw.xrSpace){
+            root=S.map[S.doc.xr.space]||n;
+            break;
+        }
+        p.velocityRoot=root;
+        S.run(velocity.sample,[p.velocityTracker,S.component(follow,'Transform'),
+            root?S.component(root,'Transform'):null]);
+    }
+    function pokeSpeed(p,name){
+        if(!p.velocityTracker)return v();
+        const value=S.run(velocity[name],[p.velocityTracker]);
+        const root=p.velocityRoot;
+        return root&&!root.dead?rotate(S.unityWorld(root).q,value):value;
+    }
+    // The hand supplies the fingertip pose. XRI owns its continuity test,
+    // choice of overlap vs sweep, snap-volume policy, target filter and the
+    // finger velocity tracker. Keep the UI pass on the same live settings.
+    function pokeSettings(p){
+        if(p.config!==p.pokeSettings)p.config=p.pokeSettings={...p.config};
+        const c=p.config;
+        // Disabling UI interaction unregisters the XRI pointer but leaves
+        // UI Toolkit's stationary hover until the pen sends another ray.
+        if(!live(p)||!managers.ready(p)||!S.panelSpace?.managed())
+            S.panelSpace?.cancelOwner(p);
+        c.ui=!!p.m_EnableUIInteraction;c.clickDown=!!p.m_ClickUIOnDown;
+        c.needsFilter=!!p.m_RequirePokeFilter;
+        c.mask=p.m_PhysicsLayerMask;c.triggers=p.m_PhysicsTriggerInteraction;
+        c.radius=p.m_PokeHoverRadius;c.pokeRadius=p.m_PokeInteractionOffset;
+        c.width=p.m_PokeWidth;c.selectWidth=p.m_PokeSelectWidth;c.depth=p.m_PokeDepth;
+        c.snapVolumes=p.m_SnapVolumeInteraction;c.documents=p.m_UIDocumentTriggerInteraction;
+    }
+    function pokePose(p){
+        const c=p.config,slot=slotFor(p);
+        const point=S.map[p.attach]||p.$node;
+        const tip=S.spatial.pose(c.source,10);
+        if(tip&&slot?.Tracked&&!slot.Canceled){
+            // Start the velocity history at acquisition. Crossing out of
+            // the back of a control also begins a fresh approach. Neither
+            // motion is a stroke toward the front of the surface.
+            const ui=S.ui?.slots[c.source];
+            const plane=ui?.direct&&ui.owner===p?ui.hit:null;
+            const returning=plane&&p.behindUI===plane.n&&plane.signed>0;
+            p.behindUI=plane&&plane.signed<0?plane.n:null;
+            const acquired=!p.pokeContinuous||p.trackingEpoch!==slot.trackingEpoch;
+            p.trackingEpoch=slot.trackingEpoch;
+            if((acquired||returning||p.leftContact)&&velocity){
+                const tracker=p['<attachPointVelocityTracker>k__BackingField'];
+                if(tracker?.$type===base+'Attachment.AttachPointVelocityTracker')S.run(velocity.reset,[tracker]);
+            }
+            p.leftContact=false;p.pokeContinuous=p.pokeTracked=true;
+            if(!point.poseDriver){S.move(point,tip.position);S.turn(point,tip.rotation)}
+        }else if(p.pokeTracked){
+            p.pokeContinuous=false;p.behindUI=null;
+            S.panelSpace?.cancelOwner(p);return;
+        }
+        return true;
+    }
+    function preparePoke(p){
+        p.pokeReady=false;
+        if(!trackedPose(p))return;
+        const pose=S.world(S.map[p.attach]||p.$node);
+        p.pose={position:copy(pose.p),rotation:copy(pose.q)};
+        p.pokeSample=null;
+        if(S.panelSpace)S.panelSpace.process(p,custom);
+        else custom(p,'PreprocessInteractor',[1]);
+        const hits=p.directHits||(p.directHits=[]);
+        hits.length=0;
+        custom(p,'GetValidTargets',[hits]);
+        p.pokeReady=true;
+    }
+    function managedPoke(p){
+        if(!p.pokeReady){release(p,true);return}
+        const x=p.directHits[0];
+        const over=x&&possibleInteraction(p,x,'hover')?x:null;
+        p.candidates=p.validHits=over?[{x:over}]:[];
+        p.near=!!over;
+        // A poke's selection is driven by the interactable's filter, not
+        // by crossing the edge of its hover volume. An unfiltered selection
+        // can outlive hover when keepSelectedTargetValid is set.
+        const old=p.selected,manual=!!p.m_IsPerformingManualInteraction;
+        const active=manual||!p.blocked&&p.config.select!==false;
+        const keep=old&&active&&possibleInteraction(p,old,'select')&&
+            (manual||p.config.keep!==false||p.directHits.includes(old));
+        if(old&&!keep)select(p,null,!live(old));
+        // XRI clears departed hover targets, evaluates selection, then
+        // enters hover. The filter resets travel on that final event.
+        if(p.hovered&&p.hovered!==over){
+            // A new physical stroke starts after leaving a 3D control.
+            // Don't carry lateral exit velocity into the next approach.
+            if(p.pokeContinuous&&!x)p.leftContact=true;
+            hover(p,null);
+        }
+        const pressed=keep||active&&x&&x!==old&&possibleInteraction(p,x,'select');
+        p.poke=p.pressed=!!pressed;
+        const priority=!keep&&x&&p.config.priority&&managers.choose(p,[x]);
+        if(!priority&&pressed&&!p.selected&&x)select(p,x,false,null,true);
+        hover(p,over);
     }
     function nativePoke(p,boxes,tip){
         const c=p.config;
@@ -719,18 +915,18 @@ function polyInteraction(M,S){
         const {x,hit}=nearTarget(p,boxes,tip.position);
         p.pokeSample=null;
         p.pose=copy(tip);
-        const follow=S.map[p.attach]||p.$node;
-        S.move(follow,tip.position);S.turn(follow,tip.rotation);
+        movePoke(p,tip);
         if(!x)p.armed=null;
         p.pressed=p.poke=!!(x&&nativeContact(p,x,hit,tip.position));
         p.prevTip=copy(tip.position);p.near=!!x;
         if(p.selected&&(p.selected!==x||!p.pressed))select(p,null);
         hover(p,c.hover===false?null:x);
+        if(x&&p.config.priority&&managers.choose(p,[x]))return;
         if(p.pressed&&!p.selected)select(p,x);
     }
     function pick(p,boxes,slot,tip,pinch){
         const c=p.config;
-        p.validHits=null;
+        p.candidates=p.validHits=null;
         if(tip&&c.mode!==2&&(!S.rig||S.rig.near(p))){
             const point=c.nearFar?pinch:tip.position;
             if(!p.selected&&c.nearOrder!=null&&S.map[p.attach]?.raw.xrAttach)S.move(S.map[p.attach],point);
@@ -759,7 +955,7 @@ function polyInteraction(M,S){
                 seen.add(x);
                 ordered.push({x,hit:volume?{...hit,point:S.rig.snapPoint(volume,hit.point,false)}:hit});
             }
-            const valid=targeting.rank(p,ordered);
+            const valid=p.candidates=targeting.rank(p,ordered);
             if(c.closestOnly===false)p.validHits=valid;
             if(valid.length){
                 if(c.nearFar)p.currentHit=valid[0].hit;
@@ -791,6 +987,8 @@ function polyInteraction(M,S){
         if(!live(p))return false;
         if(p.items)return p.items.some(c=>canOverride(c,boxes,target));
         const c=p.config,slot=slotFor(p);
+        if(c.managedPoke)return p.pokeReady&&p.directHits.includes(target)&&possibleInteraction(p,target,'select');
+        if(c.managedDirect||c.managedRay)return p.directReady&&p.pressed&&p.directHits.includes(target)&&possibleInteraction(p,target,'select');
         if(!slot||!slot.Tracked||slot.Canceled||c.select===false||c.socket)return false;
         const tip=S.spatial.pose(c.source,10),thumb=S.spatial.pose(c.source,5);
         const result=pick(p,boxes,slot,tip,tip&&thumb?scale(add(tip.position,thumb.position),.5):tip?.position);
@@ -802,8 +1000,160 @@ function polyInteraction(M,S){
         }
         return !!selecting(p,slot);
     }
-    function sample(p,boxes){
+    // A direct interactor may be driven by a SPECS hand, a controller
+    // pose or application code. Only take over the pose when a source
+    // actually tracks, and discard the swept interval across tracking loss.
+    // The installed interactor performs overlap/sweep, trigger bookkeeping,
+    // layer and target filtering, and sorting on its own PhysicsScene.
+    // The hand is an input source. Sample points, shape casts, UI ordering,
+    // dwell timers, select policy and far attachment run in XRI's C# code.
+    function raySettings(p){
+        if(p.config!==p.raySettings)p.config=p.raySettings={...p.config};
+        const c=p.config;
+        c.ui=!!p.m_EnableUIInteraction;c.blockUI=!!p.m_BlockUIOnInteractableSelection;
+        c.selectActionTrigger=p.m_SelectActionTrigger;c.hoverActivate=!!p.m_AllowHoveredActivate;
+        if(!live(p)||!managers.ready(p)||!S.panelSpace?.managed())S.panelSpace?.cancelOwner(p);
+        if(c.nearFar){
+            const far=p.farCaster=p.m_FarInteractionCaster;
+            p.nearCaster=p.m_NearInteractionCaster;
+            p.interactionAttachController=p.m_InteractionAttachController;
+            c.near=!!p.m_EnableNearCasting;c.far=!!p.m_EnableFarCasting;
+            c.forceGrab=p.m_FarAttachMode===0;
+            if(far){
+                c.distance=far.m_CastDistance??c.distance;
+                c.mask=far.m_RaycastMask??c.mask;
+                c.triggers=far.m_RaycastTriggerInteraction??c.triggers;
+                c.snapVolumes=far.m_RaycastSnapVolumeInteraction??c.snapVolumes;
+            }
+            return;
+        }
+        c.distance=p.m_MaxRaycastDistance;c.mask=p.m_RaycastMask;
+        c.triggers=p.m_RaycastTriggerInteraction;c.lineType=p.m_LineType||0;c.sampleFrequency=p.m_SampleFrequency;
+        c.cast=p.m_HitDetectionType||0;c.sphereRadius=p.m_SphereCastRadius;c.coneAngle=p.m_ConeCastAngle;
+        c.closestOnly=!!p.m_HitClosestOnly;
+        c.snapVolumes=p.m_RaycastSnapVolumeInteraction;
+        c.forceGrab=!!p.m_UseForceGrab;c.manipulate=!!p.m_ManipulateAttachTransform;
+        c.hoverToSelect=!!p.m_HoverToSelect;c.hoverTimeToSelect=p.m_HoverTimeToSelect;
+        c.autoDeselect=!!p.m_AutoDeselect;c.timeToAutoDeselect=p.m_TimeToAutoDeselect;
+        for(const k of ['velocity','acceleration','additionalGroundHeight','additionalFlightTime',
+            'endPointDistance','endPointHeight','controlPointDistance','controlPointHeight'])
+            c[k]=p['m_'+k[0].toUpperCase()+k.slice(1)];
+        p.rayOrigin=p.m_RayOriginTransform?.$node||null;
+    }
+    function inputSettings(p){
+        for(const key of readerNames){
+            const field='m_'+(key.startsWith('ui')?'UI'+key.slice(2):key[0].toUpperCase()+key.slice(1));
+            if(field in p)p[key]=p[field];
+        }
+        // An unassigned action reference has no backend on the glasses.
+        // Leave manual, object, bypass and configured Input System readers intact.
+        for(const reader of [p.uiPressInput,p.selectInput])
+            if(reader)reader.$tracked=p;
+    }
+    function trackedPose(p){
+        if(!live(p)||!managers.ready(p)||!p.$running)return false;
+        if(p.sourceFrame!==S.time.frameCount){
+            p.sourceFrame=S.time.frameCount;
+            p.hasSource=!!(p.config.managedPoke?pokePose(p):rayPose(p));
+        }
+        return p.hasSource;
+    }
+    function rayPose(p){
         const c=p.config,slot=slotFor(p);
+        if(slot?.Tracked&&!slot.Canceled&&slot.Ray){
+            p.rayTracked=true;
+            if(c.nearFar){
+                const tip=S.spatial.pose(c.source,10),thumb=S.spatial.pose(c.source,5);
+                const center=tip&&thumb?scale(add(tip.position,thumb.position),.5):tip?.position||slot.Point;
+                S.rig.aim(p,slot,center);
+            }else if(!p.$node.poseDriver&&(!c.rayOrigin||p.rayOrigin===p.$node)){
+                S.move(p.$node,slot.Ray.origin);
+                S.turn(p.$node,M.look(slot.Ray.direction));
+            }
+        }else if(p.rayTracked&&!p.m_IsPerformingManualInteraction){
+            S.panelSpace?.cancelOwner(p);return;
+        }
+        return true;
+    }
+    function prepareRay(p){
+        const c=p.config;
+        p.directReady=false;p.currentHit=null;
+        if(!trackedPose(p))return;
+        if(S.panelSpace)S.panelSpace.process(p,custom);
+        else custom(p,'PreprocessInteractor',[1]);
+        const hits=p.directHits||(p.directHits=[]);
+        hits.length=0;
+        custom(p,'GetValidTargets',[hits]);
+        p.currentHit=c.nearFar?p.m_FarRayCastHits?.[0]||null:
+            p.m_RaycastHitsCount>0?p.m_RaycastHits[0]:null;
+        p.hitPoint=p.currentHit?.point||null;
+        p.pressed=c.select!==false&&!!custom(p,'get_isSelectActive',[],0);
+        const w=S.world(S.map[p.attach]||p.$node);
+        p.pose={position:copy(w.p),rotation:copy(w.q)};
+        p.directReady=true;
+    }
+    function prepareDirect(p){
+        const c=p.config,slot=slotFor(p);
+        p.directReady=false;
+        if(!live(p)||!managers.ready(p)||!p.$running)return;
+        const tracked=slot?.Tracked&&!slot.Canceled;
+        const at=S.map[p.attach]||p.$node;
+        if(tracked){
+            const tip=S.spatial.pose(c.source,10),thumb=S.spatial.pose(c.source,5);
+            const point=tip&&thumb?scale(add(tip.position,thumb.position),.5):tip?.position||slot.Point;
+            const palm=S.spatial.pose(c.source,1);
+            if(!p.$node.poseDriver&&!at.poseDriver&&point){
+                S.move(p.$node,point);
+                S.turn(p.$node,palm?.rotation||slot.Rotation);
+            }
+            p.directTracked=true;
+        }else if(p.directTracked&&!p.m_IsPerformingManualInteraction){
+            p.m_FirstFrame=1;
+            return;
+        }
+        const pose=S.world(at);
+        p.pose={position:copy(pose.p),rotation:copy(pose.q)};
+        custom(p,'PreprocessInteractor',[1]);
+        p.pressed=c.select!==false&&!!(p.m_IsPerformingManualInteraction||
+            (c.managedInput?custom(p,'get_isSelectActive',[],0):selecting(p,tracked?slot:{})));
+        const hits=p.directHits||(p.directHits=[]);
+        hits.length=0;
+        custom(p,'GetValidTargets',[hits]);
+        p.directReady=true;
+    }
+    function direct(p){
+        if(!p.directReady){release(p,true);return}
+        p.near=p.config.nearFar?(p.m_SelectedTargetCastSource||p.m_ValidTargetCastSource)===1:!p.config.managedRay;
+        p.poke=false;
+        const seen=p.directHits;
+        const selected=p.selected;
+        if(selected&&(!p.pressed||!possibleInteraction(p,selected,'select')||
+            !p.m_IsPerformingManualInteraction&&!p.config.keep&&!seen.includes(selected))){
+            select(p,null,!live(selected));
+            // Exiting can reset dwell, sticky and toggle state. Re-read
+            // XRI's logical state before considering a new selection.
+            if(p.config.managedInput)p.pressed=activeInput(p,'select');
+        }
+        const hoverable=[],selectable=[];
+        for(const x of seen){
+            if(possibleInteraction(p,x,'hover'))hoverable.push({x});
+            if(possibleInteraction(p,x,'select'))selectable.push(x);
+        }
+        p.candidates=p.validHits=hoverable;
+        hoverRanked(p,hoverable[0]?.x||null);
+        const priority=p.config.priority&&managers.choose(p,selectable);
+        if(!priority&&p.pressed&&!p.selected&&selectable.length)select(p,selectable[0],false,null,true);
+        if(p.config.managedRay||p.config.managedInput)return;
+        const activate=p.activationInput||p.buttons?.activate||p.activateGesture?.recognized;
+        changeActivation(p,activate?activationTarget(p):null);
+    }
+    function sample(p,boxes){
+        if(p.config.managedDirect||p.config.managedRay)return direct(p);
+        if(p.config.managedPoke&&!S.ui?.slots[p.config.source]?.hit?.n)return managedPoke(p);
+        const c=p.config,slot=slotFor(p);
+        if(p.m_IsPerformingManualInteraction&&p.selected&&live(p)&&live(p.selected)&&managers.paired(p,p.selected)){
+            if(!slot?.Tracked||slot.Canceled)return;
+        }
         if(!live(p)||!slot||!slot.Tracked||slot.Canceled||!managers.ready(p)){release(p,true);return}
         const tip=S.spatial.pose(c.source,10),thumb=S.spatial.pose(c.source,5),palm=S.spatial.pose(c.source,1);
         const ui=S.ui&&S.ui.slots[c.source];
@@ -822,8 +1172,7 @@ function polyInteraction(M,S){
             p.panelTarget=target;p.near=ui.direct;p.poke=!!ui.poke;p.pressed=!!ui.held;
             p.pose=ui.direct&&tip?copy(tip):{position:copy(ui.hit.point),rotation:copy(slot.Rotation)};
             if(c.nativePoke&&tip){
-                const follow=S.map[p.attach]||p.$node;
-                S.move(follow,tip.position);S.turn(follow,tip.rotation);
+                movePoke(p,tip);
                 p.prevTip=copy(tip.position);
                 if(S.feedback&&target.filter&&ui.direct){
                     const axis=scale(ui.hit.normal,-1);
@@ -831,21 +1180,22 @@ function polyInteraction(M,S){
                 }
             }
             hover(p,c.hover===false?null:target);
-            select(p,p.pressed?target:null);
+            if(!p.pressed&&p.selected)select(p,null);
+            if(!c.priority||!managers.choose(p,[target]))select(p,p.pressed?target:null);
             return;
         }
         if(!p.selected&&c.ui!==false&&ui&&(ui.capture||ui.scroll||ui.hit)){
             if(c.nativePoke&&tip){
-                const follow=S.map[p.attach]||p.$node;
-                S.move(follow,tip.position);S.turn(follow,tip.rotation);
+                movePoke(p,tip);
                 p.armed=null;p.prevTip=copy(tip.position);
             }
             p.pressed=!!ui.held;
             changeActivation(p,null);hover(p,null);p.near=p.poke=false;return;
         }
+        if(c.managedPoke)return managedPoke(p);
         if(c.nativePoke){nativePoke(p,boxes,tip);return}
         if(c.rayAttach)targeting.beforeRay(p,slot);
-        let x=p.selected,press=selecting(p,slot);
+        let x=p.selected,press=p.m_IsPerformingManualInteraction||selecting(p,slot);
         const pinch=tip&&thumb?scale(add(tip.position,thumb.position),.5):tip?.position;
         p.hitPoint=p.teleHit=null;
         if(x&&(!live(x)||p.near&&!tip||!eligible(x,p,'select'))){release(p,true);return}
@@ -858,7 +1208,7 @@ function polyInteraction(M,S){
             if(matched.x!==x){select(p,null,!!x.config.teleport);x=null}
         }
         if(x){
-            if(p.poke)press=boxes.some(box=>x.colliderIds.includes(box.n.id)&&distance(tip.position,box)<=c.pokeRadius*1.45);
+            if(p.poke)press=boxes.some(box=>colliderIds(x).includes(box.n.id)&&distance(tip.position,box)<=c.pokeRadius*1.45);
         }else{
             p.near=p.poke=false;
             const pickInfo=pick(p,boxes,slot,tip,pinch);
@@ -873,7 +1223,8 @@ function polyInteraction(M,S){
             }
         }
         if(c.hoverToSelect||c.gaze)press=dwell(p,x,press);
-        const snap=x&&!p.near&&press&&pinch&&(x.config.farAttach===1||!x.config.farAttach&&c.forceGrab);
+        const force=x&&targeting.forceGrab(x,p);
+        const snap=!p.near&&press&&pinch&&force;
         const at=p.near?(p.poke?tip.position:pinch):snap?pinch:
             x?p.hitPoint||(c.lineType&&S.rig?S.rig.paths.at(S.rig.paths.path(p,slot.Ray),p.reach):
                 add(slot.Ray.origin,scale(slot.Ray.direction,p.reach))):slot.Point;
@@ -881,7 +1232,7 @@ function polyInteraction(M,S){
         if(S.rig)S.rig.manipulation.apply(p,slot);
         const follow=S.map[p.attach]||p.$node;
         if(c.rayAttach&&follow!==p.$node){
-            if(x&&(p.selected?p.rayLocked:x.config.farAttach===1||!x.config.farAttach&&c.forceGrab)){
+            if(x&&(p.selected?p.rayLocked:force)){
                 const w=S.world(follow);
                 p.pose={position:copy(w.p),rotation:copy(w.q)};
             }else if(p.selected||press&&x){
@@ -891,28 +1242,29 @@ function polyInteraction(M,S){
         p.pressed=c.select!==false&&!!press;
         hoverRanked(p,c.hover===false?null:x||null);
         if(!press&&p.selected)select(p,null);
-        if(press&&!p.selected&&x)select(p,x);
+        const byPriority=c.priority&&managers.choose(p,p.candidates?.map(hit=>hit.x)||(x?[x]:[]));
+        if(!byPriority&&press&&!p.selected&&x)select(p,x);
         const request=p.activationInput||p.buttons?.activate||p.activateGesture&&p.activateGesture.recognized;
         changeActivation(p,request?activationTarget(p):null);
     }
     function activeInput(p,kind){
         if(!live(p)||p.config[kind]===false)return false;
         if(p.config.socket)return !!p.config.active;
-        if(kind==='hover')return !p.blocked;
-        return !!(p.pressed||p.buttons?.press);
+        if(kind==='hover'||p.config.managedPoke)return !p.blocked;
+        if(p.config.managedInput)return !!custom(p,'get_isSelectActive',[],0);
+        return !!(p.m_IsPerformingManualInteraction||p.pressed||p.buttons?.press);
     }
-    function possibleInteraction(p,x,kind){
-        if(!p||!x||!(p.config.layers&x.config.layers)||!managers.paired(p,x))return false;
-        if(p.config.socket&&!socketAllows(p,kind==='hover'?'CanHover':'CanSelect',x))return false;
-        if(p.config.gaze&&(!x.config.allowGazeInteraction||kind==='select'&&!x.config.allowGazeSelect))return false;
-        return eligible(x,p,kind);
+    // Query APIs test policy even for a disabled or unregistered target.
+    // The automatic interaction loop separately requires a live pair.
+    function possibleInteraction(p,x,kind,manager=null){
+        return !!(p&&x&&(p.config.layers&x.config.layers)&&eligible(x,p,kind,manager));
     }
     function request(p,x){
         if(possibleInteraction(p,x,'select'))select(p,x,false,null,true);
     }
     function manage(m,name,p,x){
         if(name.startsWith('CancelInter')){
-            if(!managers.registered(p,m))return;
+            if(!managers.enrolled(p,m))return;
             if(name==='CancelInteractorSelection'){
                 for(const item of p.cells?Array.from(p.cells.keys()):[p.selected])if(item)select(p,null,true,item);
             }else if(name==='CancelInteractableSelection'){
@@ -925,14 +1277,11 @@ function polyInteraction(M,S){
             return;
         }
         const kind=name.includes('Hover')?'hover':'select';
-        if(name==='CanSelect'||name==='CanHover')return +(activeInput(p,kind)&&possibleInteraction(p,x,kind));
-        if(name==='IsSelectPossible'||name==='IsHoverPossible')return +possibleInteraction(p,x,kind);
+        if(name==='CanSelect'||name==='CanHover')return +(activeInput(p,kind)&&possibleInteraction(p,x,kind,m));
+        if(name==='IsSelectPossible'||name==='IsHoverPossible')return +possibleInteraction(p,x,kind,m);
         if(!managers.registered(p,m)||!managers.registered(x,m))return;
         if(name==='SelectEnter'||name==='SelectEnterUnconditionally'){
             if(name==='SelectEnter'&&!possibleInteraction(p,x,'select'))return;
-            if(!x.config.multiple&&!x.selectors.includes(p)){
-                for(const owner of x.selectors.slice())select(owner,null,false,x);
-            }
             select(p,x,false,null,true);
         }else if(name==='SelectExit'||name==='SelectCancel'){
             if(x.selectors.includes(p))select(p,null,name==='SelectCancel',x);
@@ -945,7 +1294,7 @@ function polyInteraction(M,S){
         }else throw Error('Unsupported XR manager operation '+name);
     }
     function baseSocket(p,name,x){
-        if(!live(p)||!p.config.active||!live(x))return 0;
+        if(!x)return 0;
         if(name==='CanHover')return +(p.config.hover!==false&&(p.config.hoverSocketSnapping||p.cooldown<=S.time.time));
         const selecting=p.cells?p.cells.has(x):p.selected===x;
         return +(p.config.select!==false&&(!p.selected&&!x.selectors.length||selecting&&x.selectors.length===1));
@@ -978,7 +1327,8 @@ function polyInteraction(M,S){
         return targeting.rank(p,candidates);
     }
     function socket(p,boxes){
-        if(!live(p)||!p.config.active||!managers.ready(p)){release(p,true);return}
+        if(!live(p)||!managers.ready(p)){release(p,true);return}
+        if(!p.config.active){release(p,false);return}
         const w=S.world(S.map[p.attach]||p.$node);
         p.pose={position:w.p,rotation:w.q};
         // A hover listener can move the candidate before selection. Check
@@ -991,18 +1341,19 @@ function polyInteraction(M,S){
             }
             return contains(x);
         }
-        const ranked=socketCandidates(p,contains);
+        const ranked=p.candidates=socketCandidates(p,contains);
         const valid=new Set(ranked.map(e=>e.x));
         for(const x of Array.from(p.cells.keys()))
-            if(!live(x)||!socketAllows(p,'CanSelect',x)||p.config.keep===false&&!valid.has(x)||!eligible(x,p,'select'))
+            if(!live(x)||p.config.keep===false&&!valid.has(x)||!eligible(x,p,'select'))
                 select(p,null,!live(x),x);
         for(const x of Array.from(p.visitors))
-            if(!valid.has(x)||!socketAllows(p,'CanHover',x)||!eligible(x,p,'hover'))hover(p,null,!live(x),x);
+            if(!valid.has(x)||!eligible(x,p,'hover'))hover(p,null,!live(x),x);
         for(const {x} of ranked){
             if(!live(p)||!touching(x))continue;
-            if(socketAllows(p,'CanHover',x)&&eligible(x,p,'hover'))hover(p,x);
-            if(!x.selectors.length&&socketAllows(p,'CanSelect',x)&&touching(x))select(p,x);
+            if(eligible(x,p,'hover'))hover(p,x);
+            if(!p.config.priority&&!x.selectors.length&&touching(x))select(p,x);
         }
+        if(p.config.priority)managers.choose(p,ranked.map(hit=>hit.x).filter(x=>live(p)&&touching(x)));
     }
     function matchesNow(g){
         const c=g.config;
@@ -1085,7 +1436,8 @@ function polyInteraction(M,S){
             // at BeforeRender when the subscriber requested both phases.
             if(!live(c)||!tracked||!(c.config.phases&(1<<phase))||phase===0&&(c.config.phases&3)===3)continue;
             for(const rig of skeletons)if(live(rig)&&rig.tracker===c)applySkeleton(rig,source);
-            emit(c,'jointsUpdated',{hand,subsystem:system});
+            emit(c,'jointsUpdated',{$type:'XR.Hands.XRHandJointsUpdatedEventArgs',
+                hand:M.copy(hand),subsystem:system,'<subsystem>k__BackingField':system});
             emit(c,'poseUpdated',S.spatial.trackingPose(source,0));
         }
         for(const m of meshes)syncHandMesh(m);
@@ -1102,6 +1454,7 @@ function polyInteraction(M,S){
         }
     }
     function tick(){
+        managers.flush();
         for(const x of targets)if(live(x)){
             if(x.pipeline)pipeline.defaults(x);
             else if(x.transformers&&!x.linked)link(x);
@@ -1111,6 +1464,11 @@ function polyInteraction(M,S){
             if(pipeline)for(const x of targets)if(x.pipeline)moveGrab(x);
             if(S.feedback)S.feedback.update(pointers);
             process(1);return;
+        }
+        for(const p of pointers){
+            if(p.config.managedRay)prepareRay(p);
+            else if(p.config.managedDirect)prepareDirect(p);
+            else if(p.config.managedPoke)preparePoke(p);
         }
         let snapshot,version=-1;
         function currentShapes(){
@@ -1141,6 +1499,9 @@ function polyInteraction(M,S){
     // immediately. Waiting for the next tick keeps a stale grab transform.
     function deactivate(n,component=null){
         contactVersion++;
+        managers.pause(n,component);
+        if(n.snapVolume&&(!component||n.snapVolume===component))S.rig?.bindVolume(n.snapVolume,false);
+        if(n.pointer&&(!component||n.pointer===component))S.ui?.xr?.disable(n.pointer);
         if(n.manager&&(!component||component===n.manager))managers.disabled(n.manager);
         if(n.interactionGroup&&(!component||component===n.interactionGroup)){
             for(const g of Array.from(focused))for(let parent=g;parent;parent=parent.group)
@@ -1207,10 +1568,44 @@ function polyInteraction(M,S){
         hitClosestOnly:'closestOnly',blockUIOnInteractableSelection:'blockUI',allowHover:'hover',allowSelect:'select',keepSelectedTargetValid:'keep',
         useForceGrab:'forceGrab',allowHoveredActivate:'hoverActivate'};
     function virtual(type,name,x,args){
+        if(x?.config&&interfacePolicy(type,name))return call(type,name,x,args);
         const id=x?.config?.custom?S.doc.types?.[x.$type]?.['$'+name]:undefined;
         return id!=null?S.run(id,[x,...args]):call(type,name,x,args);
     }
     function call(type,name,x,args,generic){
+        // Reachable C# implementations of XRI contracts get the same
+        // dispatch whether called from game code or an input driver.
+        const callbacks=x&&S.doc.types?.$callbacks?.[x.$type]?.[type];
+        const implementation=callbacks&&(callbacks[name]??callbacks[name+'#'+args.length]);
+        if(implementation!=null){
+            const managedUI=x.config?.managedPoke||x.config?.managedRay;
+            if(managedUI&&name==='UpdateUIModel'&&S.ui?.xr)
+                return S.ui.xr.call(type,name,x,args);
+            if(managedUI&&name==='OnUIHoverEntered')x.uiTarget=args[0]?.uiObject?.$node||null;
+            if(managedUI&&name==='OnUIHoverExited')x.uiTarget=null;
+            return S.run(implementation,[x,...args]);
+        }
+        if(x?.config&&interfacePolicy(type,name)){
+            const kind=name==='CanHover'||name==='IsHoverableBy'?'hover':'select';
+            return +(name.startsWith('Can')?sourceAllows(x,args[0],kind):targetAllows(x,args[0],kind));
+        }
+        const property=x&&S.doc.types?.[x.$type]?.$pokeProperties?.[name];
+        if(property!=null&&type===x.$type){
+            const result=S.run(property,[x,...args]);
+            if(x.config?.managedPoke&&name.startsWith('set_'))pokeSettings(x);
+            return result;
+        }
+        if(name==='GetAttachPointVelocity'||name==='GetAttachPointAngularVelocity')return pokeSpeed(x,name);
+        if(type===base+'UI.IUIInteractorRegistrationHandler'||
+            ['OnUIHoverEntered','OnUIHoverExited','UpdateUIModel','TryGetUIModel','IsOverUIGameObject','TryGetCurrentUIRaycastResult'].includes(name)){
+            if(S.ui?.xr)return S.ui.xr.call(type,name,x,args);
+            if(name==='TryGetUIModel')S.write(args[0],S.zero(base+'UI.TrackedDeviceModel'));
+            if(name==='TryGetCurrentUIRaycastResult'){
+                S.write(args[0],S.zero('EventSystems.RaycastResult'));
+                if(args[1])S.write(args[1],0);
+            }
+            return 0;
+        }
         if(filters&&filters.handles(type,name))return filters.call(type,name,x,args);
         if(filters&&name==='set_pokeInteractable')return assignPoke(x,args[0]);
         if(x&&x.$node?.reticleVisual===x)return S.rig.reticleCall(x,name,args[0]);
@@ -1229,11 +1624,93 @@ function polyInteraction(M,S){
         }
         if(name==='get_disableVisualsWhenBlockedInGroup')return +(x.config.disableVisualsWhenBlockedInGroup!==false);
         if(name==='set_disableVisualsWhenBlockedInGroup'){x.config={...x.config,disableVisualsWhenBlockedInGroup:!!args[0]};return}
+        if(type===base+'InteractionLayerMask'){
+            const names=S.doc.xr?.layers;
+            const layer=i=>names?.[i]??(i===0?'Default':'');
+            if(name==='LayerToName')return args[0]>=0&&args[0]<32?layer(args[0]):'';
+            if(name==='NameToLayer'){
+                for(let i=0;i<32;i++)if(layer(i)===args[0])return i;
+                return -1;
+            }
+        }
+        // The native reader/registration shell owns input enablement.
+        // Derived interactors still run their full player lifecycle, trigger
+        // callbacks and PreprocessInteractor implementation.
+        if(type===base+'Interactors.XRBaseInputInteractor'||type===base+'Interactors.XRBaseInteractor'){
+            if(name==='.ctor')return;
+            if(name==='Awake'){targeting.awake(x);return}
+            if(name==='OnEnable'||name==='OnDisable')return inputs();
+        }
+        if((name==='OnRegistered'||name==='OnUnregistered')&&x.config?.managedDirect&&
+           type!==base+'Interactors.XRBaseInteractor')return custom(x,name,args);
+        if(name==='OnRegistered'||name==='OnRegisteredInternal')return managers.transition(x,true,args[0]);
+        if(name==='OnUnregistered'||name==='OnUnregisteredInternal')return managers.transition(x,false,args[0]);
+        if(name==='add_registered'||name==='remove_registered'||name==='add_unregistered'||name==='remove_unregistered'){
+            const key=name.slice(name.indexOf('_')+1);
+            x[key]=S.combine(x[key],args[0],name.startsWith('remove_'));return;
+        }
+        if(x?.$role==='interactionGroup'&&managers.graph?.[name]!=null)
+            return managers.groupCall(x,name,args);
+        if(name==='OnRegisteringAsGroupMember'){x.group=args[0];return}
+        if(name==='OnRegisteringAsNonGroupMember'){x.group=null;return}
+        if(name==='set_activeInteractor'){x.active=args[0];return}
+        if(name==='get_groupName')return x.m_GroupName||x.config.groupName||x.$node.name;
+        if(name==='get_selectMode')return +!!x.config.multiple;
+        if(name==='set_selectMode'){x.config={...x.config,multiple:args[0]===1};return}
+        if(name==='GetCustomReticle')return x.markers?.get(args[0])?.obj||null;
+        if(name==='get_targetPriorityMode')return x.config.priority||0;
+        if(name==='set_targetPriorityMode'){x.config={...x.config,priority:args[0]};return}
+        if(name==='get_targetsForSelection')return x.targetsForSelection;
+        if(name==='set_targetsForSelection'){x.targetsForSelection=args[0];return}
+        if(name==='get_selectedInteractableMovementTypeOverride')return x.config.socket?2:null;
+        if(name==='PreprocessInteractor'||name==='ProcessInteractor')return;
+        if(x?.events&&/^(get_|set_)((first|last)?(Hover|Select|Focus)(Entered|Exited)|(hover|select|focus)(Entered|Exited)|activated|deactivated|uiHoverEntered|uiHoverExited)$/.test(name)){
+            const key=name.slice(4);
+            if(name.startsWith('set_')){x[key]=args[0];return}
+            if(x[key]===undefined)x[key]={signals:x.events,key};
+            return x[key];
+        }
+        if(name==='get_handedness')return x.config.handedness??x.config.source??0;
+        if(name==='set_handedness'){
+            x.config={...x.config,handedness:args[0],source:args[0]};
+            return;
+        }
+        if(name==='get_autoFindParentInteractableInHierarchy')return +!!x.autoFindParentInteractableInHierarchy;
+        if(name==='set_autoFindParentInteractableInHierarchy'){x.autoFindParentInteractableInHierarchy=!!args[0];return}
+        if(name==='get_parentInteractable')return x.parentInteractable||null;
+        if(name==='set_parentInteractable'){x.parentInteractable=args[0];return}
+        if(name==='get_interactionLayers'){
+            const value=x.config.layers|0;
+            return {$type:base+'InteractionLayerMask',$struct:true,m_Mask:value,m_Bits:value>>>0};
+        }
+        if(name==='set_interactionLayers'){x.config={...x.config,layers:args[0].m_Mask|0};return}
+        if(x?.config?.managedPoke&&type.startsWith(base+'Interactors.IXR')&&
+           ['GetValidTargets','PreprocessInteractor','ProcessInteractor'].includes(name))
+            return custom(x,name,args);
+        if((x?.config?.managedDirect||x?.config?.managedRay)&&type.startsWith(base+'Interactors.IXR')&&
+           ['GetValidTargets','PreprocessInteractor'].includes(name))
+            return custom(x,name,args);
+        if(name==='GetValidTargets'){
+            const results=args[0];
+            results.length=0;
+            if(x.candidates){
+                for(const hit of x.candidates)if(live(hit.x)&&!results.includes(hit.x))results.push(hit.x);
+            }else if(x.hovered)results.push(x.hovered);
+            return;
+        }
+        if(name==='OnBeforeUnregistered'){
+            managers.group(x,false);
+            return;
+        }
         if(name==='get_interactionManager')return managers.resolve(x);
         if(name==='set_interactionManager')return managers.reassign(x,args[0]);
         if(type===base+'XRInteractionManager'&&managers.supports(name))return managers.call(name,x,args);
         if(type===base+'XRInteractionManager'&&!name.toLowerCase().includes('focus'))
             return manage(x,name,args[0],args[1]);
+        if((x?.config?.managedRay||x?.config?.managedInput)&&type===base+'Interactors.XRBaseInteractor'){
+            if(name==='get_isSelectActive')return +(x.config.select!==false);
+            if(name==='get_isHoverActive')return +(x.config.hover!==false);
+        }
         if(name==='get_isHoverActive'||name==='get_isSelectActive')return +activeInput(x,name==='get_isHoverActive'?'hover':'select');
         if(name==='IsHovered')return +x.hovers.includes(args[0]);
         if(name==='IsSelected')return +x.selectors.includes(args[0]);
@@ -1256,7 +1733,12 @@ function polyInteraction(M,S){
                 case 'get_targetBoundsSize':case 'set_targetBoundsSize':
                     return pipeline.socketCall(x,name,args[0]);
                 case 'get_socketActive':return +x.config.active;
-                case 'set_socketActive':if(pipeline)pipeline.set(x,'canProcess',+!!args[0]);x.config={...x.config,active:!!args[0]};if(!args[0])release(x,true);return;
+                case 'set_socketActive':
+                    // Eligibility changes now, but existing selections
+                    // exit normally during the manager's next Dynamic pass.
+                    if(pipeline)pipeline.set(x,'canProcess',+(!!args[0]&&live(x)));
+                    x.config={...x.config,active:!!args[0]};
+                    return;
                 case 'get_recycleDelayTime':return x.config.delay;
                 case 'set_recycleDelayTime':x.config={...x.config,delay:Math.max(0,args[0])};return;
                 case 'get_interactableHoverMeshMaterial':case 'get_interactableCantHoverMeshMaterial':return x[name.slice(4)]||null;
@@ -1268,11 +1750,34 @@ function polyInteraction(M,S){
         if(name==='IsHovering')return +(x.visitors?x.visitors.has(args[0]):x.hovered===args[0]);
         if(name==='CanHover'||name==='CanSelect'){
             const kind=name==='CanHover'?'hover':'select';
-            if(filters&&type.includes('.IXR')&&!filters.test(x,kind,x,args[0]))return 0;
+            // The component's base virtual is a policy hook. The manager
+            // separately tests registration, layers and activation.
+            if(type===base+'Interactors.XRBaseInteractor')return 1;
             if(x.config.socket)return +socketAllows(x,name,args[0]);
             return +(live(x)&&live(args[0])&&x.config[kind]!==false&&!!(x.config.layers&args[0].config.layers));
         }
         if(type===base+'Interactables.XRBaseInteractable'||type===base+'Interactables.XRGrabInteractable'){
+            // The grab override creates its attach point before the base
+            // call, then consults the updated selection count on return.
+            // Changing the roster before this call breaks the two-to-one
+            // transition and captures a pose from the wrong transform.
+            if(x.config.managedGrab){
+                const p=args[0]?.interactorObject;
+                if(name==='OnSelectEntering'){
+                    if(!x.selectors.length)x.firstSelector=p;
+                    if(!x.selectors.includes(p))x.selectors.push(p);
+                    targeting.capture(x,p);
+                    return;
+                }
+                if(name==='OnSelectExiting'){remove(x.selectors,p);return}
+                if(name==='OnSelectExited'){
+                    callback(x,name,args[0]);
+                    if(!x.selectors.length)x.firstSelector=null;
+                    return;
+                }
+                if(name==='GetAttachTransform'&&type===base+'Interactables.XRBaseInteractable')
+                    return S.component(x.$node,'Transform');
+            }
             // Manager membership and ownership are native bridge state. Base
             // Entered/Exited calls publish the corresponding UnityEvent.
             switch(name){
@@ -1280,18 +1785,29 @@ function polyInteraction(M,S){
                 case 'OnHoverEntering':case 'OnHoverExiting':case 'OnSelectEntering':case 'OnSelectExiting':return;
                 case 'OnHoverEntered':case 'OnHoverExited':case 'OnSelectEntered':case 'OnSelectExited':
                 case 'OnActivated':case 'OnDeactivated':return callback(x,name,args[0]);
-                case 'IsHoverableBy':case 'IsSelectableBy':return +live(x);
+                case 'IsHoverableBy':case 'IsSelectableBy':return +gazeAllows(x,args[0],name==='IsSelectableBy'?'select':'hover');
             }
         }
         if(name==='IsHoverableBy'||name==='IsSelectableBy')
-            return +(live(x)&&targetAllows(x,args[0],name==='IsSelectableBy'?'select':'hover'));
+            return +(gazeAllows(x,args[0],name==='IsSelectableBy'?'select':'hover')&&
+                targetAllows(x,args[0],name==='IsSelectableBy'?'select':'hover'));
         if(name==='GetAttachTransform'&&type.includes('.IXR')&&x.config?.custom)return targeting.attach(x,args[0]);
         if(name==='GetAttachTransform'&&x.config?.grab)return S.component(targeting.targetPoint(x,args[0]),'Transform');
         if(haptics&&(type===base+'Inputs.Haptics.HapticImpulsePlayer'||type===base+'Feedback.SimpleHapticFeedback'||
             type===base+'Feedback.HapticImpulseData'))return haptics.call(x,name,args);
+        if(name==='GetAssistedVelocity'&&(type===base+'Gaze.IXRAimAssist'||type===base+'Gaze.XRGazeAssistance')){
+            const id=x.$node?.gazeAssistance===x?S.doc.types.$assist?.['#'+args.length]:
+                S.doc.types.$callbacks?.[x.$type]?.[type]?.[name+'#'+args.length];
+            if(id==null)throw S.exception('No aim assist implementation for '+x.$type,'System.MissingMethodException');
+            return S.run(id,[x,...args]);
+        }
         if(type===base+'Gaze.XRGazeAssistance'||type===base+'Gaze.XRGazeAssistance+InteractorData'){
             const k=name.slice(4);
-            if(name.startsWith('set_')){x[k]=args[0];return}
+            if(name.startsWith('set_')){
+                x[k]=args[0];
+                if(k==='gazeInteractor')x.m_GazeInteractor=args[0];
+                return;
+            }
             return typeof x[k]==='boolean'?+x[k]:x[k];
         }
         if(x?.followKind&&S.rig?.follow)return S.rig.follow.call(x,name,args);
@@ -1312,7 +1828,17 @@ function polyInteraction(M,S){
         }
         if(name==='get_isActive')return +live(x);
         if(name==='get_hasValidSelect')return +!!x.selected;
-        if(name==='get_curveOrigin')return S.component(x.farCaster?.$node||x.$node,'Transform');
+        if(name==='get_curveOrigin')return S.rig?.casterCall(x.farCaster,'get_effectiveCastOrigin')||
+            S.component(x.farCaster?.$node||x.$node,'Transform');
+        if(name==='get_samplePoints')return S.rig?.casterCall(x.farCaster,'get_samplePoints',true);
+        if(name==='get_lastSamplePoint'&&x.farCaster?.$record)return S.rig.casterCall(x.farCaster,'get_lastSamplePoint',true);
+        if(name==='GetOrCreateRayOrigin')return S.rig?.casterCall(x.farCaster,'get_castOrigin')||S.component(x.rayOrigin||x.$node,'Transform');
+        if(name==='SetRayOrigin'){
+            if(x.farCaster)return S.rig?.casterCall(x.farCaster,'set_castOrigin',false,args[0]);
+            x.rayOrigin=args[0]?.$node;return;
+        }
+        if(name==='TryGetCurveEndPoint'||name==='TryGetCurveEndNormal')
+            return S.rig.endPoint(x,name==='TryGetCurveEndNormal',args);
         if(name==='get_hasOffset')return +(!!x.pointer?.selected&&!x.pointer.near);
         if(S.rig&&x?.$node?.pointer===x&&S.rig.paths.supports(name)){
             const slot=slotFor(x);
@@ -1329,7 +1855,12 @@ function polyInteraction(M,S){
                 (ray?add(ray.origin,scale(ray.direction,x.config.distance||12)):v()));
         }
         if(type===base+'Filtering.XRPokeFilter'&&name==='get_canProcess')return +live(x);
-        if(name==='get_deviceModel')return x.deviceModel;
+        if(type===base+'Interactables.IXRActivateInteractable'&&(name==='OnActivated'||name==='OnDeactivated'))
+            return notify(x,name,args[0]);
+        if(type===base+'UI.UIHoverEventArgs'||type===base+'ActivateEventArgs'||type===base+'DeactivateEventArgs'){
+            if(name.startsWith('set_')){x[name.slice(4)]=args[0];return}
+            return x[name.slice(4)];
+        }
         if(name==='get_isScrollable')return +!!x.isScrollable;
         if(name==='set_isScrollable'){x.isScrollable=!!args[0];return}
         if(['interactionAttachController','rotateReferenceFrame','manipulateAttachTransform','reticle',
@@ -1358,6 +1889,10 @@ function polyInteraction(M,S){
             const flag=!['depth','width','selectWidth','radius','pokeRadius','nearOrder'].includes(option);
             if(name.startsWith('set_')){
                 if(x.config===x.$node.raw.interactor)x.config=Object.assign({},x.config);
+                if(option==='ui'&&x.config.ui!==!!args[0]){
+                    x.config.ui=!!args[0];
+                    S.ui?.xr?.toggle(x,x.config.ui);return;
+                }
                 x.config[option]=flag?!!args[0]:args[0];return;
             }
             return flag?+!!x.config[option]:x.config[option];
@@ -1367,6 +1902,8 @@ function polyInteraction(M,S){
         if(name==='get_containingGroup')return x.group||null;
         if(name==='ContainsGroupMember')return +x.items.includes(args[0]);
         if(name==='GetGroupMembers'){args[0].length=0;args[0].push(...x.items);return}
+        if(name==='set_nearInteractionCaster'){x.nearCaster=args[0];x.$nearQuery=null;return}
+        if(name==='set_farInteractionCaster'){x.farCaster=args[0];x.$farQuery=null;return}
         if(name==='get_nearInteractionCaster')return x.nearCaster||null;
         if(name==='get_farInteractionCaster')return x.farCaster||null;
         if(name==='get_farAttachMode')return x.config.forceGrab?0:1;
@@ -1399,8 +1936,8 @@ function polyInteraction(M,S){
         if(name==='get_isHovered')return +(x.hovers.length>0);
         if(name==='get_hasSelection')return +!!x.selected;
         if(name==='get_hasHover')return +!!x.hovered;
-        if(name==='get_firstInteractorSelecting')return x.selectors[0]||null;
-        if(name==='get_firstInteractableSelected')return x.selected;
+        if(name==='get_firstInteractorSelecting')return x.firstSelector||null;
+        if(name==='get_firstInteractableSelected')return x.firstSelected||null;
         if(name==='get_interactorsSelecting')return x.selectors.slice();
         if(name==='get_interactorsHovering')return x.hovers.slice();
         if(name==='get_interactablesSelected')return x.cells?Array.from(x.cells.keys()):x.selected?[x.selected]:[];
@@ -1412,5 +1949,5 @@ function polyInteraction(M,S){
         if(name.startsWith('get_'))return x[name.slice(4)];
         throw Error('Unsupported XRI operation '+type+'.'+name);
     }
-    return {dispatch:virtual,component,attach,tracked,hydrate,awake:targeting.awake,activate,start,climbAssist,inputs,buttons,tick,fixed,late:()=>{S.rig?.follow?.late(pointers);process(2)},before,handEvents,addHandComponent,syncHandMesh,deactivate,detach,dispose,call};
+    return {trackedPose,managerFor:managers.resolve,attachTarget:targeting.targetPoint,prepareGroup:managers.prepare,dispatch:virtual,component,attach,tracked,hydrate,colliderIds,changeSnap:managers.changeSnap,awake:targeting.awake,activate,start,climbAssist,inputs,buttons,tick,fixed,late:()=>{S.rig?.follow?.late(pointers);process(2)},before,handEvents,addHandComponent,syncHandMesh,deactivate,detach,dispose,call};
 }

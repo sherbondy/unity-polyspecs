@@ -142,7 +142,7 @@ Review [the results](unity67-library/results.json) before retiring any private b
 
 ### Verify binding evidence in Unity 6.7
 
-The [6.7 test set](bindings67.json) covers 194 signed library replays and 211 [engine and gameplay tests](../tools/binding-evidence67.py). Keep the private report for every build. Use the standalone macOS target and Unity 6000.7.1f1 for every inventory.
+The [6.7 test set](bindings67.json) lists the signed library replays and [engine and gameplay tests](../tools/binding-evidence67.py). Keep the private report for every build. Use the standalone macOS target and Unity 6000.7.1f1 for every inventory.
 
 Place `Playground` and the projects listed under `CLIENTS` in `.work/Unity67`. Generate a reader for each client, then execute the script in that project's batch Editor with Unity CLI. For example, the following command prepares the HTTP and numerics profile.
 
@@ -179,6 +179,7 @@ python3 -B tools/stage-player.py Cutscene --source "$TIMELINE" --sdk Builds/Unit
 | Scribe | Included | `client.txt` | Ledger, Archive, Quill or Census |
 | Cadence | Included | None | Run CadenceExport and ChorusExport separately |
 | Gauge, Menus, WindTunnel, Hoist | Included | None | Device properties, UI Toolkit, particles and articulations |
+| Pines | [2D Platformer](https://github.com/UnityTechnologies/2D_Platformer_Template_Multiplayer/tree/5958c09cf8b6375ff685fa43c9e3038cf6c3c178) | None | Single-player SampleScene, jumping, pickups and respawn |
 | Ridgeline | [Client Driven](https://github.com/Unity-Technologies/com.unity.multiplayer.samples.bitesize/tree/215156271b77e451c36a90410dee8a641e3e89b9/Basic/ClientDriven) directory | None | Starter Assets Playground, third-person movement and jumping |
 | Starlane | [SpaceShooter](https://github.com/Unity-Technologies/Addressables-Sample/tree/3112f7dc30f30d4c118a03de9c3d7ccc56e89bb2/Basic/SpaceShooter) directory | None | Local Addressables, projectiles and scoring |
 | Canopy | [Sprite Land](https://github.com/Unity-Technologies/Addressables-Sample/tree/3112f7dc30f30d4c118a03de9c3d7ccc56e89bb2/Basic/Sprite%20Land) directory | None | Sprite sheet and atlas loading |
@@ -191,6 +192,7 @@ python3 -B tools/stage-player.py Cutscene --source "$TIMELINE" --sdk Builds/Unit
 | Keel, Windbreak | Included | None | Rigidbody2D changes and terrain edits |
 | Overlook, Printshop | Included | None | Camera settings and screen capture |
 | Flare, Alloy | Included | None | Assertions, logging, object pools, conversions and queries |
+| Other [recording profiles](Players/probes.json) | Included | None | XR interaction, navigation, 2D and 3D physics, animation and hands |
 
 1. Keep one project open at a time. Use the Unity CLI in batch Edit Mode on macOS with a clean saved scene or an untouched empty scene and the macOS build target. Let Unity import materials and upgrade its Editor APIs. The Sentry project sets input execution order to −200. Strands removes Editor selection from the FullBodyIK controller in both builds. No upstream job implementation changes.
 2. If the table lists a selector, write exactly one choice to that file. Run `AgentScripts/<lab>Export.cs` through Unity Pipeline. For a second test in the same project, change the selector and run the exporter again. Check that the exporter accepted and signed the build. Read the output directory in `Builds/latest-<label>.txt`. The [catalog](players67.json) maps test labels to projects.
@@ -206,7 +208,7 @@ node tools/record-player.mjs --verify Ridgeline
 
 Supply each linked project before opening it in Unity. For Ridgeline, Starlane and Canopy, pass the linked subdirectory to `--source`. The other links identify repository roots. Canopy drops one unused Editor namespace so the original script compiles in a player. Crosswire and Starlane use deterministic key input in the reference player. The Lens receives keys through Unity input bindings. Starlane preloads the prefabs to isolate event order from disk timing.
 
-The [comparison tables](../Manual/Performance.md#compare-two-players) include full frame intervals for the three timed runs. For the remaining tests the measurements describe correctness. For example, the camera and cloud components in Waterline only cover part of Boat Attack.
+The [comparison tables](../Manual/Performance.md#compare-two-players) include full frame intervals for the four timed runs. For the remaining tests the measurements describe correctness. For example, the camera and cloud components in Waterline only cover part of Boat Attack.
 
 For example, run the following after exporting Gauge and closing the batch Editor.
 
@@ -223,9 +225,38 @@ With `$OUT/Project` open in Lens Studio, run the comparison below. This writes a
 node tools/accept.mjs "$OUT/Project" gauge "Gauge | 129 host checks PASS" "Gauge | 129 host checks PASS" 138000
 ```
 
+### Repeat the platformer run
+
+For [Pines](../Manual/Projects.md#run-the-2d-platformer), set `PLATFORMER` to an untouched checkout of the linked repository. The [staging script](../tools/stage-pines.py) checks 408 files, including 36 C# scripts, the input map, the scene and eight game sounds. It omits network tutorials and music. Leave `com.unity.learn.iet-framework` 5.0.4 installed for the source scene's tutorial references. The build uses a 1024 × 768 view, Cinemachine, URP and accelerated 2D physics.
+
+```sh
+python3 -B tools/stage-player.py Pines --source "$PLATFORMER" --sdk Builds/Unity
+```
+
+Run `AgentScripts/PinesExport.cs` in the staged project and close the batch Editor. Run the following in the PolySpecs repository before opening the signed Lens.
+
+```sh
+node tools/record-player.mjs --run Pines
+node tools/record-player.mjs --verify Pines
+```
+
+Capture 160 updates in the Simulator. [PinesTrial](Players/Pines/Runtime/PinesTrial.cs) compares two object invariants every update and four gameplay conditions at the end. [The verifier](../tools/pines-measures.mjs) compares 30 fields per update plus two token counts every fourth update. It checks every state flag and sprite rectangle position exactly. Time, camera and motion use separate absolute tolerances. The frame intervals measure actual delivery independently of the 30 Hz game clock.
+
+### Repeat a recorded interaction
+
+Choose an included project from [the recording profiles](Players/probes.json). For example, stage `Keystone` for uGUI or `Keycap` for UI Toolkit without a `--source` argument. Follow the same export, desktop capture and Simulator steps. The [comparison tables](../Manual/Performance.md#compare-two-players) group the tests by feature. Check both the raw player values and the signed usage record. A completion marker alone cannot establish that the expected code ran.
+
+After both exports, use `node tools/hand-transitions.mjs` with the [native physics driver](../tools/compare-native.mjs) to interrupt a ray, a uGUI poke and a UI Toolkit poke. The test removes and restores tracking while pressed. It checks the original target for stray clicks and sends another press to check recovery. This extra replay runs on the host and uses the signed builds' game data. It does not measure tracking on a device.
+
 ### Retire older paired runs
 
 Close the test project in both editors. Preview the files with `python3 -B tools/clean-validation.py --compact-players --verbose`. Add `--apply` to remove the listed runs. The tool checks the latest signed package and its Bridge.js against the Simulator report for the same client. It keeps the latest build, active Unity projects, directories with a `.keep` file, runs with a macOS app or extra files beside the capture and anything modified in the last 15 minutes. Use `--keep <path>` for a run you still need.
+
+For grouped test projects such as Stations, Hall and Playroom, use `python3 -B tools/clean-validation.py --compact-payloads --verbose` after closing both editors. Check the list, then add `--apply`. The command removes the old signed archive, generated methods and serialized scene only when a newer build of the same scene and package has a matching Simulator receipt. It keeps reference data, reports, project files and any run pinned by a current pointer, a `.keep` marker or `--keep <path>`.
+
+After closing the staged Unity 6.7 clients, run `python3 -B tools/clean-validation.py --compact-imports --verbose`. This lists unused import databases in scratch projects whose artifact and package caches have already been retired. Add `--apply` to clear the listed databases and older successful build reports. The latest successful report, failed reports, assemblies, project sources and comparison results stay in place. Unity recreates the import databases the next time it opens the project. This mode skips projects active within the past hour. Use `--keep <project>` to exclude a client.
+
+To reclaim the macOS player build cache too, run `python3 -B tools/clean-validation.py --compact-player-cache --verbose` separately. Review the project paths and sizes before adding `--apply`. It only removes Unity’s generated `Library/PlayerDataCache/OSXUniversal2` intermediates in closed validation projects with retired import caches. Keep a project warm with `--keep <project>`. The original player, its measurements and the signed Lens stay available. Unity regenerates this cache on the next player build.
 
 ### Check input fields, request handlers and render targets
 
@@ -754,7 +785,7 @@ node --test tests/cell-measures.test.mjs tests/example-measures.test.mjs
 node --test tests/contact-lifetime.test.mjs tests/kinematic-contacts.test.mjs
 ```
 
-For a paired comparison, keep the first five reports at a **30 fps** preview limit. Repeat with the same five signed packages at **60 fps** using one muted Simulator. Save the second reports in a separate folder under the same filenames. Restore the preview limit. Pass the folder to [preview-cadence.mjs](../tools/preview-cadence.mjs). The capture requires identical build hashes, usage, Unity controls and gameplay observations. Only wall clock intervals can change. The [paired recordings](preview-cadence.json) store those intervals and both report digests.
+For a paired comparison, record the five board scenes, six [XR stations](../Manual/Stations.md) and three [Gem Hunter runs](../Manual/Projects.md#gem-hunter-match) at a **30 fps** preview limit. Repeat with the same 14 signed packages at **60 fps** using one muted Simulator. Save the second reports in a separate folder under the same filenames. Restore the preview limit. Pass the folder to [preview-cadence.mjs](../tools/preview-cadence.mjs). The capture requires identical build hashes, usage, Unity controls and gameplay observations. Only wall clock intervals can change. The [paired recordings](preview-cadence.json) store those intervals and both report digests.
 
 ```sh
 node tools/preview-cadence.mjs "$SECOND_RECORDINGS" > preview-candidate.json

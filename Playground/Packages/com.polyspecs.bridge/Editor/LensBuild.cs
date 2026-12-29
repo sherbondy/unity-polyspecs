@@ -781,6 +781,8 @@ namespace PolySpecs.Editor
                 js.AppendLine(Source("core2dPackets.js"));
                 js.AppendLine(Source("core2d.js"));
             }
+            if(!live&&(scene?.data["panelWorld"]!=null||scene?.data["xr"]?["toolkit"]!=null))
+                js.AppendLine(Source("panelWorld.js"));
             if(scene?.data["toolkit"]!=null){
                 if(scene.data["styleSheets"]!=null)js.AppendLine(Source("panelStyles.js"));
                 if(scene.data["panelMotion"]!=null)js.AppendLine(Source("panelMotion.js"));
@@ -905,6 +907,11 @@ namespace PolySpecs.Editor
                 if(scene.data["webDecoders"]!=null)js.AppendLine(Source("webAssets.js"));
             }
             if(scene?.data["jobs"]!=null)js.AppendLine(Source("jobs.js"));
+            if(scene?.data["contactEvents"]!=null){
+                js.AppendLine(Source("contactEvents.js"));
+                if((int?)scene.data["contactEvents"]["modifySize"]>0)js.AppendLine(Source("contactModify.js"));
+            }
+            if(scene?.data["immediatePhysics"]!=null)js.AppendLine(Source("immediatePhysics.js"));
             if(scene?.data["physicsCommands"]!=null)js.AppendLine(Source("physicsCommands.js"));
             if(scene?.data["jobProducers"]!=null)js.AppendLine(Source("jobProducers.js"));
             if(scene?.data["transformJobs"]!=null)js.AppendLine(Source("transformJobs.js"));
@@ -1037,6 +1044,7 @@ namespace PolySpecs.Editor
             if(live||scene?.data["pictures"]!=null)js.AppendLine(Source("pictures.js"));
             if(scene?.data["choices"]!=null)js.AppendLine(Source("choices.js"));
             if(live||scene?.data["ui"]!=null)js.AppendLine(Source("ui.js"));
+            if(!live&&scene?.data["xr"]?["module"]!=null)js.AppendLine(Source("xrUI.js"));
             if(!live&&scene?.data["moduleInput"]!=null)js.AppendLine(Source("moduleInput.js"));
             if(!live&&scene?.data["ui"]!=null)js.AppendLine(Source("navigation.js"));
             if(live||scene?.data["clip"]!=null||scene?.data["targets"]!=null)js.AppendLine(Source("clipping.js"));
@@ -1086,6 +1094,7 @@ namespace PolySpecs.Editor
             bool tracking=live||scene?.data["xr"]!=null;
             if(tracking){
                 Copy(Path.Combine(source,"XR~","Tracking"),Path.Combine(assets,"Tracking"));
+                if(!live&&scene?.data["types"]?["$handProvider"]!=null)js.AppendLine(Source("handProvider.js"));
                 if(!live&&scene?.data["xr"]?["devices"]!=null)js.AppendLine(Source("trackedDevices.js"));
                 if(!live&&scene?.data["xr"]?["haptics"]!=null)js.AppendLine(Source("haptics.js"));
                 if(!live&&scene?.data["xr"]?["grabs"]!=null)js.AppendLine(Source("xrGrabs.js"));

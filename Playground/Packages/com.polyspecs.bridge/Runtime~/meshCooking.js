@@ -69,16 +69,16 @@ function polyMeshCooking(M,S){
             for(const i of outside)if(i!==tip)bucket(i,start);
         }
     }
-    function adjacency(p,faces){
+    function adjacency(p,faces,weld){
         const pairs=new Map();
         const ids=new Map();
-        const shared=p.map(({x,y,z},i)=>{
+        const shared=weld?p.map(({x,y,z},i)=>{
             const key=x+','+y+','+z;
             if(!ids.has(key))ids.set(key,i);
             return ids.get(key);
-        });
+        }):null;
         function edge(f,k,a,b,c){
-            a=shared[a];b=shared[b];
+            if(shared){a=shared[a];b=shared[b]}
             const id=Math.min(a,b)*131072+Math.max(a,b);
             const last=pairs.get(id);
             if(!last){pairs.set(id,[f,k]);return}
@@ -94,7 +94,7 @@ function polyMeshCooking(M,S){
     function finish(model){
         model.runtime=true;model.key=-(++serial);model.users=new Set();return model;
     }
-    function build(m,convex=false){
+    function build(m,convex=false,cookingOptions=30){
         if(!m||m.$dead||!m.vertexCount)return null;
         if(!m.readable)fail('a CPU-readable mesh is required');
         const points=m.vertices.map(({x,y,z})=>v(x,y,z));
@@ -119,7 +119,7 @@ function polyMeshCooking(M,S){
                 }
             }
             if(!faces.length)return null;
-            adjacency(points,faces);
+            adjacency(points,faces,cookingOptions&8);
         }
         const cells=[],indices=new Uint32Array(4*faces.length),active=new Uint8Array(faces.length);
         function partition(start,end){
@@ -155,13 +155,13 @@ function polyMeshCooking(M,S){
         }
         let interior=v();
         if(convex)for(const p of points)interior=add(interior,scale(p,1/points.length));
-        return finish({points,indices,cells,active,convex,uv:uv(m.uv),uv2:uv(m.uv2),interior});
+        return finish({points,indices,cells,active,convex,cookingOptions,sourceMesh:m,uv:uv(m.uv),uv2:uv(m.uv2),interior});
     }
     function release(shape){
         const model=shape.cooked;
         if(!model)return;
         model.users.delete(shape);
-        if(!model.users.size)S.physics.retire(model);
+        if(!model.users.size&&!model.prepared)S.physics.retire(model);
         delete shape.cooked;delete shape.surface;
     }
     function use(shape,model){
@@ -179,17 +179,56 @@ function polyMeshCooking(M,S){
         if(shape.editable!=null&&shape.mesh===undefined)shape.mesh=S.meshes.load(shape.editable);
         return shape.mesh||null;
     }
-    function set(shape,m,convex){
-        const model=build(m,convex);
+    // BakeMesh accepts EntityId and legacy instance IDs. Retain the cooked
+    // geometry for matching assignments even after UploadMeshData(true).
+    // A vertex or topology edit invalidates all variants. Existing colliders
+    // keep their previous snapshot until a mesh is assigned again.
+    const options=value=>value===undefined?30:(value|0)&30;
+    const variant=(convex,flags)=>options(flags)|+!!convex;
+    const prepared=new WeakMap();
+    function forget(mesh){
+        const variants=prepared.get(mesh);
+        if(!variants)return;
+        for(const model of variants.values()){
+            model.prepared=false;
+            if(!model.users.size)S.physics.retire(model);
+        }
+        prepared.delete(mesh);
+    }
+    function bake(id,convex,flags){
+        const mesh=S.resources.call('EntityIdToObject',id);
+        if(!mesh||mesh.$type!=='Mesh'||mesh.$dead)return;
+        const key=variant(convex,flags);
+        let variants=prepared.get(mesh);
+        if(variants?.has(key))return;
+        const model=build(mesh,!!convex,options(flags));
+        if(!model)return;
+        if(!variants){variants=new Map();prepared.set(mesh,variants)}
+        try{
+            S.physics.world3D?.mesh({source:{surface:model.key,cookingOptions:model.cookingOptions},
+                surface:{model,w:{s:v(1,1,1)}}});
+            model.prepared=true;
+            variants.set(key,model);
+        }catch(e){S.physics.retire(model);throw e}
+    }
+    function set(shape,m,convex,flags=options(shape.cookingOptions)){
+        const key=variant(convex,flags);
+        const model=m&&prepared.get(m)?.get(key)||build(m,convex,flags);
         use(shape,model);shape.mesh=m;
         shape.convex=convex;
+        shape.cookingOptions=flags;
     }
     function call(shape,name,value){
         switch(name){
+            case 'set_cookingOptions':{
+                const flags=options(value);
+                if(flags!==options(shape.cookingOptions))set(shape,get(shape),!!shape.convex,flags);
+                return;
+            }
             case 'get_sharedMesh':return get(shape);
             case 'set_sharedMesh':return set(shape,value,!!shape.convex);
             case 'set_convex':if(!!value!==!!shape.convex)set(shape,get(shape),!!value);return;
         }
     }
-    return {build,use,release,call,finish};
+    return {build,use,release,call,finish,bake,forget};
 }

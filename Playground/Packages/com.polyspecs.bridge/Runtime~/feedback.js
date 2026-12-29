@@ -28,8 +28,15 @@ function polyXRFeedback(M,S){
         return x.inputStrengths?.get(p)??rawStrength(x,p);
     }
     function rawStrength(x,p){
-        if(p?.selected===x)return 1;
-        if(!p||p.hovered!==x)return 0;
+        if(!p||!x)return 0;
+        const held=p.selected===x||p.cells?.has(x);
+        if(!held&&p.hovered!==x&&!p.visitors?.has(x))return 0;
+        if(p.config.inputInteractor){
+            if(p.selectInput&&S.readers)return S.readers.read(p.selectInput,'ReadValue');
+            return S.spatial.slots[p.config.source]?.Strength??+!!held;
+        }
+        if(held)return 1;
+        if(p.config.inputInteractor===false||p.config.socket)return 0;
         if(p.pokeSample&&p.config.nativePoke)return p.pokeSample.interactionStrength;
         return S.spatial.slots[p.config.source]?.Strength||0;
     }
@@ -64,7 +71,9 @@ function polyXRFeedback(M,S){
         for(const x of strengths){
             if(dead(x)){strengths.delete(x);continue}
             let high=0;
-            for(const p of pointers)high=Math.max(high,strength(x,p));
+            if(x.$node.pointer===x){
+                for(const target of targets||[])high=Math.max(high,strength(target,x));
+            }else for(const p of pointers)high=Math.max(high,strength(x,p));
             S.reactive.set(x.largestInteractionStrength,high);
         }
         if(!tracking.size)return;
@@ -106,7 +115,7 @@ function polyXRFeedback(M,S){
             case 'get_selectionRegion':
                 if(!x.selectionRegion){regions.add(x);x.selectionRegion=S.reactive.variable(x.selected?(x.near?1:2):0)}
                 return x.selectionRegion;
-            case 'GetInteractionStrength':return strength(x,a);
+            case 'GetInteractionStrength':return x.$node.pointer===x?strength(a,x):strength(x,a);
             case 'get_largestInteractionStrength':
                 if(!x.largestInteractionStrength){strengths.add(x);x.largestInteractionStrength=S.reactive.variable(0)}
                 return x.largestInteractionStrength;

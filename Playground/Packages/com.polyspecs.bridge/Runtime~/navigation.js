@@ -17,7 +17,7 @@ function polyNavigation(M,S,controls,slots,usable,text){
         c.pixelDragThreshold=source.threshold??10;
         c.sendNavigationEvents=source.navigate!==false;
         c.currentSelectedGameObject=null;
-        if(source.module){
+        if(source.module&&!raw.scripts?.some(s=>s.type===source.module)){
             const module=S.attach(n,source.module);
             n.components['EventSystems.BaseInputModule']=module;
             c.currentInputModule=module;
@@ -36,7 +36,16 @@ function polyNavigation(M,S,controls,slots,usable,text){
     function hydrate(n,map){
         const system=n.components['EventSystems.EventSystem'];
         if(n.uiModule)modules.hydrate(n,map);
-        if(system)system.firstSelectedGameObject=game(S.map[map(n.raw.events.first)]);
+        if(system){
+            system.firstSelectedGameObject=game(S.map[map(n.raw.events.first)]);
+            for(const script of n.scripts)if(script.$type===n.raw.events.module||script.$type==='XR.Interaction.Toolkit.UI.XRUIInputModule'){
+                script.eventSystem=system;
+                if(script.$type===n.raw.events.module||!system.currentInputModule){
+                    n.components['EventSystems.BaseInputModule']=script;
+                    if(script.$enabled)system.currentInputModule=script;
+                }
+            }
+        }
         if(n.control)hydrateControl(n.control,map);
     }
     function hydrateControl(c,map){
@@ -103,7 +112,7 @@ function polyNavigation(M,S,controls,slots,usable,text){
         if(m&&m!==sys.currentInputModule)return;
         let used=false;
         if(n&&(!S.active(n)||n.control&&!usable(n.control)))choose(sys,null,null,false);
-        else if(n&&tick){
+        else if(n&&tick&&!sys.currentInputModule?.$record){
             const data=base();
             if(n.control?.$type==='UI.InputField')text.call(n.control,'OnUpdateSelected',data);
             S.hook(n,'OnUpdateSelected',[data]);
@@ -154,9 +163,30 @@ function polyNavigation(M,S,controls,slots,usable,text){
     }
     function call(type,name,x,args){
         const [a,b]=args,key=name.slice(4);
+        if(type==='EventSystems.BaseEventData'&&name==='get_currentInputModule')
+            return (x.system||current())?.currentInputModule||null;
         if(type==='EventSystems.BaseInputModule'){
             const pointer=args[0];
             switch(name){
+                case '.ctor':x.m_RaycastResultCache=[];return;
+                case 'get_eventSystem':return x.eventSystem||x.$node?.components['EventSystems.EventSystem']||null;
+                case 'OnEnable':
+                    x.eventSystem=x.$node.components['EventSystems.EventSystem'];
+                    if(x.eventSystem&&!x.eventSystem.currentInputModule)x.eventSystem.currentInputModule=x;
+                    return;
+                case 'OnDisable':
+                    if(x.eventSystem?.currentInputModule===x)x.eventSystem.currentInputModule=null;
+                    return;
+                case 'GetBaseEventData':{
+                    const obj=x.baseEventData??={...base(),system:x.eventSystem};
+                    obj.used=0;
+                    return obj;
+                }
+                case 'FindFirstRaycast':return a.find(item=>item.gameObject&&!item.gameObject.$node.dead)||S.zero('EventSystems.RaycastResult');
+                case 'FindCommonRoot':
+                    for(let n=a?.$node;n;n=S.map[n.parent])
+                        for(let q=b?.$node;q;q=S.map[q.parent])if(n===q)return game(n);
+                    return null;
                 case 'get_input':
                     if(x.inputOverride)return x.inputOverride;
                     return x.$node.components['EventSystems.BaseInput']||S.attach(x.$node,'EventSystems.BaseInput');

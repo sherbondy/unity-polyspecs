@@ -1,6 +1,6 @@
 import {pairedValues} from './paired-values.mjs';
 
-export const {capture:captureSwitchback,verify:verifySwitchback}=pairedValues({
+export const {capture:captureSwitchback,verify:verifySwitchback,checkLayout}=pairedValues({
     title:'Switchback',stages:Array.from({length:60},(_,i)=>['Tick '+(i+1),85]),
     checks:79,methods:26,
     sources:['Players/Switchback/Runtime/SwitchbackTrial.cs','Players/Switchback/Editor/SwitchbackExport.cs'],

@@ -257,15 +257,19 @@ namespace PolySpecs.Editor
 
         // Unity 6.2+ stores these fields on world-space UI. Look them up
         // by serialized name so the package also compiles on 6000.0.
-        bool CapturePanelInput(Component component,string path)
+        bool CapturePanelInput(Component component,JObject node,string path)
         {
             if(component.GetType().FullName!="UnityEngine.UIElements.PanelInputConfiguration")return false;
-            if(!Standalone||component is Behaviour behaviour&&!behaviour.enabled||!component.gameObject.activeInHierarchy)return true;
+            if(!Standalone)return true;
             using var so=new SerializedObject(component);
             var settings=so.FindProperty("m_Settings");
             if(settings==null)return true;
             var input=new JObject{
+                {"active",!(component is Behaviour behaviour)||behaviour.enabled},
                 {"enabled",settings.FindPropertyRelative("m_ProcessWorldSpaceInput")?.boolValue??true},
+                {"main",settings.FindPropertyRelative("m_DefaultEventCameraIsMainCamera")?.boolValue??true},
+                {"create",settings.FindPropertyRelative("m_AutoCreatePanelComponents")?.boolValue??true},
+                {"redirection",settings.FindPropertyRelative("m_PanelInputRedirection")?.intValue??0},
                 {"layers",settings.FindPropertyRelative("m_InteractionLayers")?.intValue??-1}
             };
             float distance=settings.FindPropertyRelative("m_MaxInteractionDistance")?.floatValue??float.PositiveInfinity;
@@ -273,7 +277,15 @@ namespace PolySpecs.Editor
             if(settings.FindPropertyRelative("m_DefaultEventCameraIsMainCamera")?.boolValue==false||
                settings.FindPropertyRelative("m_EventCameras")?.arraySize>0)
                 report.Warn("PS162",path,"World-space UI uses the main Lens camera and tracked pointers. Check custom event cameras.");
-            data["panelInput"]=input;
+            var cameras=settings.FindPropertyRelative("m_EventCameras");
+            if(cameras!=null&&cameras.arraySize>0){
+                var entries=new JArray();
+                for(int i=0;i<cameras.arraySize;++i)
+                    entries.Add(Reference(cameras.GetArrayElementAtIndex(i).objectReferenceValue,path));
+                input["cameras"]=entries;
+            }
+            node["panelConfiguration"]=input;
+            data["panelWorld"]=true;
             return true;
         }
         internal static bool UsesPanelCollider(GameObject owner)
@@ -285,7 +297,7 @@ namespace PolySpecs.Editor
             if(!panel)return false;
             using var settings=new SerializedObject(panel);
             return settings.FindProperty("m_RenderMode")?.intValue==1&&
-                settings.FindProperty("m_ColliderUpdateMode")?.intValue==0;
+                (settings.FindProperty("m_ColliderUpdateMode")?.intValue is 0 or 2);
         }
 #if UNITY_6000_7_OR_NEWER
         static JObject AuthorPath(UIE.AuthoringIdPath p)=>new JObject{
@@ -371,7 +383,7 @@ namespace PolySpecs.Editor
                     var pivot=view.FindProperty("m_Pivot")?.intValue??0;
                     entry["space"]=new JObject{{"pixels",pixels>0?pixels:100},{"mode",mode},{"pivot",pivot},
                         {"width",width},{"height",height}};
-                    if(so.FindProperty("m_ColliderUpdateMode")?.intValue==0){
+                    if(so.FindProperty("m_ColliderUpdateMode")?.intValue is 0 or 2){
                         entry["space"]["autoCollider"]=true;
                         entry["space"]["isTrigger"]=so.FindProperty("m_ColliderIsTrigger")?.boolValue??false;
                     }
@@ -452,6 +464,9 @@ namespace PolySpecs.Editor
                 if(panel.themeStyleSheet&&AssetDatabase.GetAssetPath(panel.themeStyleSheet).EndsWith(".tss",StringComparison.OrdinalIgnoreCase))
                     fields["themeStyleSheet"]=Reference(panel.themeStyleSheet,path);
 #endif
+                using var settings=new SerializedObject(panel);
+                fields["colliderUpdateMode"]=settings.FindProperty("m_ColliderUpdateMode")?.intValue??1;
+                fields["colliderIsTrigger"]=settings.FindProperty("m_ColliderIsTrigger")?.boolValue??false;
                 fields["resolution"]=V(panel.referenceResolution);
                 fields["scaleMode"]=(int)panel.scaleMode;
                 fields["screenMatchMode"]=(int)panel.screenMatchMode;

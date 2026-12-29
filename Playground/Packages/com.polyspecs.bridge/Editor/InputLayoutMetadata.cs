@@ -162,16 +162,50 @@ namespace PolySpecs.Editor
         // format getter in the exporter could execute project code. The
         // standalone VM evaluates it on a zero state at registration.
         internal readonly SortedDictionary<string,Type> DeviceLayouts=new(StringComparer.Ordinal);
+        // Managed device subclasses may extend a package-provided XR
+        // controller or headset. Execute its constructor, inherited setup
+        // and protected setters on the same device as the user's override.
+        // Public tracked values still come from the lookup and state paths.
+        readonly HashSet<Type> deviceRoots=new HashSet<Type>();
+        void DeviceRoots(Type derived)
+        {
+            for(var owner=derived.BaseType;owner!=null&&owner!=typeof(InputDevice);owner=owner.BaseType){
+                if(ScriptBody(owner)||!deviceRoots.Add(owner))continue;
+                if(TypeKey(owner) is not ("InputSystem.TrackedDevice" or "InputSystem.XR.XRHMD" or "InputSystem.XR.XRController"))continue;
+                // The caller and its parent can live in separately loaded
+                // player images. Register lifecycle bodies on both sides of
+                // that boundary, keeping the native public lookup intact.
+                var host=EditorType(owner);
+                IncludeModule(host.Assembly,false);
+                foreach(var image in new[]{owner,host,PlayerType(host),PlayerType(host,true)}.Distinct()){
+                    var ctor=image.GetConstructor(Instance,null,Type.EmptyTypes,null);
+                    if(ctor?.GetMethodBody()==null)throw new NotSupportedException("Missing Input System device initializer "+image);
+                    providerBodies.Add((image,".ctor"));
+                    providerState.Add(image);
+                    foreach(var m in image.GetMethods(Instance|System.Reflection.BindingFlags.DeclaredOnly))
+                        if((m.Name=="FinishSetup"||m.Name.StartsWith("set_",StringComparison.Ordinal))&&
+                           !m.IsStatic&&!m.IsPublic&&m.GetMethodBody()!=null)
+                            providerBodies.Add((image,m.Name));
+                }
+                if(TypeKey(owner)=="InputSystem.XR.XRController"){
+                    var desc=owner.Assembly.GetType("UnityEngine.InputSystem.XR.XRDeviceDescriptor");
+                    if(desc!=null)IncludeImplementation(desc);
+                }
+            }
+        }
+        internal event Action<Type> DeviceRegistered;
         void DeviceLayoutType(Type type)
         {
             if(type==null||type.IsAbstract||type.ContainsGenericParameters||
-                ResolveContract(type,typeof(InputDevice))==null||!scripts.Contains(type.Assembly))return;
+                ResolveContract(type,typeof(InputDevice))==null||!ScriptBody(type))return;
             type=PlayerType(type);
             var key=TypeKey(type);
             if(DeviceLayouts.ContainsKey(key))return;
             var ctor=type.GetConstructor(Instance,null,Type.EmptyTypes,null);
             if(ctor==null)throw new NotSupportedException("Input device "+key+" needs a parameterless constructor.");
             DeviceLayouts.Add(key,type);
+            DeviceRegistered?.Invoke(EditorType(type));
+            DeviceRoots(type);
             UsesInput=UsesSensors=UsesLayoutLibrary=UsesInputValues=UsesInputProcessors=true;
             RequireEventQueue();
             Observe(type);
@@ -180,7 +214,7 @@ namespace PolySpecs.Editor
             types["$deviceClasses"][key]=spec;
             foreach(string method in new[]{"FinishSetup","OnAdded","OnRemoved","MakeCurrent","OnConfigurationChanged"}){
                 var hook=type.GetMethod(method,Instance,null,Type.EmptyTypes,null);
-                if(hook!=null&&hook.IsVirtual&&!hook.IsAbstract&&scripts.Contains(hook.DeclaringType.Assembly))
+                if(hook!=null&&hook.IsVirtual&&!hook.IsAbstract&&(ScriptBody(hook.DeclaringType)||providerBodies.Contains((hook.DeclaringType,hook.Name))))
                     spec[method]=Id(hook);
             }
             var attr=EditorType(type).GetCustomAttribute<InputControlLayoutAttribute>(true);

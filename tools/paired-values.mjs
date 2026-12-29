@@ -11,7 +11,7 @@ function decode(text,size){
     assert.equal(typeof text,'string');
     assert.equal(text.length,4*Math.ceil(size/3),'base64 length');
     const data=Buffer.from(text,'base64');
-    assert.equal(data.length,size);
+    assert.equal(data.length,size,'decoded length');
     assert.equal(data.toString('base64'),text);
     return data;
 }
@@ -59,8 +59,29 @@ export function paceLines(rows,title,bounds){
     return {intervals:out,summary:pace(out,bounds)};
 }
 
-export function pairedValues({title,stages,checks,methods,sources,accept}){
+// Validate both halves of the usage bitmap independently of the reported
+// totals. The declaration prefix need not end on a byte boundary. Counts
+// guard against a missing execution path, never replace the player oracle.
+function verifyCoverage(usage,methods,calls,label){
+    const {slots,methods:emitted,bits}=usage;
+    for(const n of [slots,emitted])assert(Number.isSafeInteger(n)&&n>0&&n<=0x1000000);
+    const raw=decode(bits,Math.ceil((slots+emitted)/8));
+    let entered=0,reached=0;
+    for(let i=0;i<raw.length*8;i++){
+        if(!(raw[i>>>3]&(1<<(i&7))))continue;
+        assert(i<slots+emitted,'Nonzero padding in '+label);
+        if(i<slots)reached++;
+        else entered++;
+    }
+    assert.equal(usage.entered,entered,label+' method entries differ from the bitmap');
+    assert.equal(usage.reached,reached,label+' declaration count differs from the bitmap');
+    assert(entered>=methods,label+' entered '+entered+' methods, expected at least '+methods);
+    assert(reached>=calls,label+' reached '+reached+' declarations, expected at least '+calls);
+}
+
+export function pairedValues({title,stages,checks,methods,calls,sources,accept}){
     assert.match(title,/^[A-Z][a-zA-Z0-9]+$/);
+    if(calls!==undefined)assert(Number.isSafeInteger(calls)&&calls>0);
     assert.equal(typeof accept,'function');
     for(const n of [checks,methods,stages.length,sources.length])assert(Number.isSafeInteger(n)&&n>0);
     const label=title.toLowerCase();
@@ -92,14 +113,19 @@ export function pairedValues({title,stages,checks,methods,sources,accept}){
         return hashes.length===1?hashes[0]:hashes;
     };
 
+    // Reject a stale observer before launching the second player. A
+    // valid binary with a matching Unity log can still describe a
+    // different number of contacts or an extra frame in one section.
+    function checkLayout(data){
+        assert.equal(data.length,length,title+' recording byte count');
+        assert.equal(data.readUInt32LE(),stages.length,title+' section count');
+        assert.equal(data.readUInt32LE(4),checks,title+' check count');
+        for(const [i,bound] of ends.entries())
+            assert.equal(data.readUInt32LE(8+4*i),bound,title+' section '+i+' end ('+stages[i][0]+')');
+    }
     function compare(player,lens){
-        for(const data of [player,lens]){
-            assert.equal(data.length,length);
-            assert.equal(data.readUInt32LE(),stages.length);
-            assert.equal(data.readUInt32LE(4),checks);
-            for(const [i,bound] of ends.entries())
-                assert.equal(data.readUInt32LE(8+4*i),bound,'section '+i+' end');
-        }
+        checkLayout(player);
+        checkLayout(lens);
         return stages.map(([stage,count],i)=>{
             let peak=0,equal=0,missed=0,first;
             for(let offset=0;offset<count;offset++){
@@ -125,7 +151,8 @@ export function pairedValues({title,stages,checks,methods,sources,accept}){
         assert.equal(p.unity,'6000.7.1f1');
         assert.equal(p.signatureVerified,true);
         assert(Number.isSafeInteger(p.packageBytes)&&p.packageBytes>0&&p.packageBytes<=25_000_000);
-        assert(Number.isSafeInteger(p.usage.entered)&&p.usage.entered>=methods);
+        if(calls!==undefined)verifyCoverage(p.usage,methods,calls,title);
+        else assert(Number.isSafeInteger(p.usage.entered)&&p.usage.entered>=methods);
         assert.equal(p.errors,0);
         assert.equal(p.warningCount,0);
         assert.equal(p.checkpoints.filter(l=>l===marker).length,1);
@@ -185,5 +212,5 @@ export function pairedValues({title,stages,checks,methods,sources,accept}){
             lens:b.toString('base64'),lensSha256:digest(b),summary:compare(a,b),...(intervalRange?{timing:measured}:{})};
         verify(p,root);
     }
-    return {capture,verify};
+    return {capture,verify,checkLayout};
 }

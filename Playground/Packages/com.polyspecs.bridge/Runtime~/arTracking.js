@@ -296,13 +296,22 @@ function polyARTracking(M,S){
     }
     // These providers represent managers that exist in this scene. A
     // stopped manager remains discoverable. Destroyed managers disappear.
-    function modules(type,out,descriptors){
+    function create(d){
+        for(const set of [sessions,managers])for(const c of set){
+            if(c.descriptor!==d)continue;
+            if(c.subsystem.destroyed)
+                c.subsystem={$type:sub+'XR'+c.kind+'Subsystem',manager:c,subsystemDescriptor:d,stopped:true};
+            return c.subsystem;
+        }
+        return null;
+    }
+    function modules(type,out,descriptors,append=false){
         if(!out)throw S.exception('A subsystem list is required','System.ArgumentNullException');
         const list='System.Collections.Generic.List`1';
-        S.collections.call(list,'Clear',out,[]);
+        if(!append)S.collections.call(list,'Clear',out,[]);
         for(const set of [sessions,managers])for(const c of set){
             const item=descriptors?c.descriptor:c.subsystem;
-            if(item.$type===type)S.collections.addList(out,item);
+            if(!item.destroyed&&(!type||item.$type===type))S.collections.addList(out,item);
         }
     }
     function usable(c){
@@ -313,6 +322,12 @@ function polyARTracking(M,S){
     }
     function service(x,name,args=[]){
         const c=x.manager;
+        if(name==='Destroy'){x.stopped=x.destroyed=true;return}
+        if(x.destroyed||c.$dead){
+            if(name==='get_running')return 0;
+            if(name==='Stop')return;
+            throw S.exception('The subsystem is no longer available.','System.InvalidOperationException');
+        }
         switch(name){
             case 'get_running':return +(!x.stopped&&usable(c)&&available()&&current!==1);
             case 'GetPermissionState':return 0; // XRPermissionState.Unknown
@@ -454,7 +469,7 @@ function polyARTracking(M,S){
         if(type.startsWith('Unity.XR.CoreUtils.Collections.ReadOnlyList'))return lists.call(type,name,target,args);
         if(type==='Unity.XR.CoreUtils.XROrigin'&&name==='get_TrackablesParent')
             return S.component(parent(x.$node),'Transform');
-        if(name==='get_subsystem')return x.subsystem;
+        if(name==='get_subsystem')return x.subsystem?.destroyed?null:x.subsystem;
         if(name==='get_descriptor')return x.descriptor;
         if(name==='get_subsystemDescriptor')return x.subsystemDescriptor;
         if(type===ar+'ARSession')return session(name,x,args);
@@ -529,7 +544,10 @@ function polyARTracking(M,S){
     function matches(x,type){
         if(type===sub+'ITrackable'&&records?.owns(x?.$type))return true;
         if(type==='System.IDisposable'&&x?.$type===sub+'TrackableChanges`1')return true;
-        if(x?.subsystemDescriptor&&x.manager?.subsystem===x)
+        if(x?.id&&x.$type?.startsWith(sub)&&x.$type.endsWith('SubsystemDescriptor'))
+            return type==='ISubsystemDescriptor'||type==='SubsystemsImplementation.SubsystemDescriptorWithProvider'||
+                type==='SubsystemsImplementation.SubsystemDescriptorWithProvider`2';
+        if(x?.subsystemDescriptor&&x.manager)
             return type===sub+'TrackingSubsystem`4'&&x.manager.kind!=='Session'||type==='ISubsystem'||type==='SubsystemsImplementation.SubsystemWithProvider'||
                 type==='SubsystemsImplementation.SubsystemWithProvider`3'||type===sub+'XRSubsystem`3';
         if(x?.$hostNext)return type==='System.Collections.IEnumerator'||type==='System.IDisposable'||
@@ -539,7 +557,7 @@ function polyARTracking(M,S){
         if(x.kind==='Session')return type===ar+'SubsystemLifecycleManager`3';
         return type===ar+'ARTrackable'||type===ar+'ARTrackable`2'||type===sub+'ITrackable';
     }
-    return {values,lists,records,located:anchors?.located,attach,hydrate,add,dispose,tick,call,pause,close,matches,modules,service};
+    return {values,lists,records,located:anchors?.located,attach,hydrate,add,dispose,tick,call,pause,close,matches,modules,service,create};
 }
 
 // Convert Lens tracking information to ARSessionState and NotTrackingReason.

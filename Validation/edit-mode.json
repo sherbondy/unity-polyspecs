@@ -915,6 +915,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.PreparedPlayerChecks.ConstructingInputActionAssetsRetainsActionSetupAndBindingDetails",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.PreparedPlayerChecks.DisjointRootsDoNotPullInUnrelatedAssemblies",
       "result": "Passed"
     },
@@ -924,6 +928,10 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.PreparedPlayerChecks.ExportTheActualInheritedOverrideOnTheConcreteReceiver",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.PreparedPlayerChecks.InputEventOperatorsKeepTheBoxedDeviceStreamAndManagedSubscriber",
       "result": "Passed"
     },
     {
@@ -971,6 +979,10 @@
       "result": "Passed"
     },
     {
+      "name": "PolySpecs.Checks.Editor.RuntimeFeatureChecks.FieldHandlesReferToTheProjectedDeclaration",
+      "result": "Passed"
+    },
+    {
       "name": "PolySpecs.Checks.Editor.RuntimeFeatureChecks.MathematicsUsesTheInstalledImplementation(\"Face\")",
       "result": "Passed"
     },
@@ -1000,6 +1012,10 @@
     },
     {
       "name": "PolySpecs.Checks.Editor.RuntimeFeatureChecks.OnlySelectedFeaturesPullInTheirRuntimeDependencies(\"Value\")",
+      "result": "Passed"
+    },
+    {
+      "name": "PolySpecs.Checks.Editor.RuntimeFeatureChecks.ReflectedGenericEngineCallsUseThePublicBinding",
       "result": "Passed"
     },
     {

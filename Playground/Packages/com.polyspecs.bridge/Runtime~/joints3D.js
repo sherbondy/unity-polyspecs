@@ -3,7 +3,7 @@
 // positions each tick would quietly move the zero of a motor or spring.
 function polyJoints3D(M,S){
     const {v,q,ar,copy,vec,mul,div,add,sub,scale,rotate,inv,product,unit,cross,look,len,rad,deg,clamp,qnorm,axisAngle}=M;
-    const fields=['axis','anchor','connectedAnchor','swingAxis','secondaryAxis','targetPosition','targetVelocity',
+    const fields=['axis','anchor','connectedAnchor','connectedOrientation','swingAxis','secondaryAxis','targetPosition','targetVelocity',
         'targetRotation','targetAngularVelocity'];
     const angular=['angularXMotion','angularYMotion','angularZMotion'];
     const motion=['xMotion','yMotion','zMotion',...angular];
@@ -23,6 +23,7 @@ function polyJoints3D(M,S){
     const spring=()=>S.zero('SoftJointLimitSpring');
     function defaults(kind){
         const j={kind,connectedBody:null,anchor:v(),axis:v(1),connectedAnchor:v(),autoConfigureConnectedAnchor:true,
+            connectedOrientation:q(),autoConfigureConnectedOrientation:true,
             breakForce:Infinity,breakTorque:Infinity,enableCollision:false,enablePreprocessing:true,
             massScale:1,connectedMassScale:1,currentForce:v(),currentTorque:v()};
         if(kind==='HingeJoint'){
@@ -75,6 +76,8 @@ function polyJoints3D(M,S){
         }
         if(orientation){
             c.initial=frame(n);c.other=frame(m);
+            if(j.autoConfigureConnectedOrientation)
+                j.connectedOrientation=qnorm(product(inv(c.other),jointFrame(c)));
         }
         c.dirty=true;
     }
@@ -114,12 +117,16 @@ function polyJoints3D(M,S){
         if(name.startsWith('get_'))return typeof j[k]==='boolean'?+j[k]:copy(j[k]);
         if(!name.startsWith('set_'))throw Error('Unsupported Joint member '+name);
         if(k==='connectedBody'&&value?.$node===c.$node)return;
+        if(k==='connectedOrientation'){
+            if(j.autoConfigureConnectedOrientation)return;
+            value=qnorm(value);
+        }
         if(typeof j[k]==='boolean')value=!!value;
         if(j[k]===value)return;
         j[k]=copy(value);c.dirty=true;
         if(k==='connectedBody')calibrate(c);
         if(k==='autoConfigureConnectedAnchor'||k==='anchor')calibrate(c,true,false);
-        if(k==='axis'||k==='swingAxis'||k==='secondaryAxis'||k==='configuredInWorldSpace')calibrate(c,false,true);
+        if(k==='autoConfigureConnectedOrientation'||k==='axis'||k==='swingAxis'||k==='secondaryAxis'||k==='configuredInWorldSpace')calibrate(c,false,true);
     }
 
     const force=f=>!Number.isFinite(f)||f>=3.40282e38?-1:Math.max(f,0);
@@ -140,12 +147,8 @@ function polyJoints3D(M,S){
         if(len(z)<.0001)z=cross(x,Math.abs(x.y)<.9?v(0,1):v(0,0,1));
         return qnorm(look(z,cross(z,x)));
     }
-    function packet(c,a,b,sa,sb){
-        const j=c.$joint3D,hinge=j.kind==='HingeJoint',character=j.kind==='CharacterJoint';
-        const kind=j.kind==='FixedJoint'?1:hinge&&!j.useSpring?2:j.kind==='SpringJoint'?3:4;
-        const swap=!!j.swapBodies;
-        const flags=(j.enableCollision?1:0)|(j.enablePreprocessing?0:2)|(j.enableProjection||j.projectionMode?4:0)|
-            (j.extendedLimits?8:0)|(j.rotationDriveMode?16:0);
+    function jointFrame(c){
+        const j=c.$joint3D,hinge=j.kind==='HingeJoint';
         // A hinge specifies one axis. Build its second axis from a
         // perpendicular tangent. Using world up as the second axis
         // directly can rotate the solver rows by a quarter turn. That
@@ -154,9 +157,17 @@ function polyJoints3D(M,S){
         const axis=j.axis;
         const tangent=hinge?cross(axis,Math.abs(axis.y)>.9999*len(axis)?v(0,0,-1):v(0,1)):null;
         const orientation=basis(axis,tangent||j.secondaryAxis||j.swingAxis);
-        const reference=j.configuredInWorldSpace?orientation:product(c.initial,orientation);
+        return j.configuredInWorldSpace?orientation:product(c.initial,orientation);
+    }
+    function packet(c,a,b,sa,sb){
+        const j=c.$joint3D,hinge=j.kind==='HingeJoint',character=j.kind==='CharacterJoint';
+        const kind=j.kind==='FixedJoint'?1:hinge&&!j.useSpring?2:j.kind==='SpringJoint'?3:4;
+        const swap=!!j.swapBodies;
+        const flags=(j.enableCollision?1:0)|(j.enablePreprocessing?0:2)|(j.enableProjection||j.projectionMode?4:0)|
+            (j.extendedLimits?8:0)|(j.rotationDriveMode?16:0);
+        const reference=jointFrame(c);
         const owner=[...ar(mul(j.anchor,sa)),...ar(qnorm(product(inv(c.initial),reference)))];
-        const other=[...ar(mul(j.connectedAnchor,sb)),...ar(qnorm(product(inv(c.other),reference)))];
+        const other=[...ar(mul(j.connectedAnchor,sb)),...ar(j.connectedOrientation)];
         const s0=clamp(j.massScale,0,1e6),s1=clamp(j.connectedMassScale,0,1e6);
         const data=[30,c.id,kind,swap?b:a,swap?a:b,flags,force(j.breakForce),force(j.breakTorque),
             swap?s1:s0,swap?s0:s1,...(swap?other:owner),...(swap?owner:other)];

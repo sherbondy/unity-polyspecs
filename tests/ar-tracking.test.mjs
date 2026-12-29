@@ -17,6 +17,7 @@ function fixture(options={}){
     if(raycast)components.push({type:ar+'ARRaycastManager'});
     if(anchors)components.push({type:ar+'ARAnchorManager'});
     const doc={v:1,collections:true,buffers:true,guids:true,
+        types:options.typedHands?{$handProvider:true}:{},
         ...(options.xr?{xr:options.xr,locomotion:true,origin:[0,0,0],rotation:[0,0,0,1]}:{}),pointers:options.layouts?{}:undefined,
         ar:{planes,anchors:!!anchors,records:true,layouts:options.layouts},valueContracts:true,
         awaitables:!!anchors,scheduling:!!anchors,camera:3,nodes:[
@@ -841,4 +842,68 @@ test('XR Origin, tracking space and AR plane provider agree across floor offsets
     assert.equal(read(root,'RequestedTrackingOriginMode'),0);
     assert.equal(read(root,'CurrentTrackingOriginMode'),1);
     s.ar.close();
+});
+
+test('XR Hands and AR descriptor lists replace stale results and preserve provider lifetimes',()=>{
+    const {s,tick,read,plane,session,feed}=fixture({xr:{space:1,head:3,hands:true},typedHands:true});
+    const rows=s.call(list,'.ctor',null,[]);
+    const query=(method,type)=>{
+        s.call('SubsystemManager',method,null,[rows],type);
+        return Array.from(rows);
+    };
+    const discover=type=>query('GetSubsystems',type);
+    const manage=(x,name)=>s.call('ISubsystem',name,x,[]);
+    const make=d=>s.call('ISubsystemDescriptor','Create',d,[]);
+    const hand='XR.Hands.XRHandSubsystem',sensor=sub+'XRPlaneSubsystem';
+    tick();
+    const descriptors=query('GetAllSubsystemDescriptors');
+    assert.deepEqual(descriptors.map(x=>x.id).sort(),['PolySpecs-Hands','PolySpecs-Plane','PolySpecs-Raycast','PolySpecs-Session']);
+    assert.equal(query('GetSubsystemDescriptors','ISubsystemDescriptor').length,4);
+    assert.deepEqual(discover('ISubsystem').map(x=>x.$type).sort(),[hand,sensor,sub+'XRRaycastSubsystem',sub+'XRSessionSubsystem'].sort());
+    assert.deepEqual(discover(sub+'XRAnchorSubsystem'),[]);
+    for(const d of descriptors){
+        const x=make(d);
+        assert.equal(make(d),x);
+        assert.ok(s.matches(d,'ISubsystemDescriptor')&&s.matches(x,'ISubsystem'));
+        assert.equal(discover(x.$type)[0],x);
+        assert.equal(query('GetSubsystemDescriptors',d.$type)[0],d);
+    }
+    const original=discover(hand)[0],d=original.subsystemDescriptor,layout=read(original,'jointsInLayout');
+    const previous=read(original,'leftHand').m_Joints;
+    assert.equal(s.buffers.count(layout),26);
+    assert.equal(s.buffers.count(previous),26);
+    manage(original,'Destroy');manage(original,'Destroy');tick();
+    assert.equal(manage(original,'get_running'),0);
+    assert.deepEqual(discover(hand),[]);
+    assert.equal(query('GetSubsystemDescriptors',hand+'Descriptor')[0],d);
+    assert.throws(()=>s.buffers.get(previous,0),/disposed/);
+    assert.throws(()=>s.buffers.get(layout,0),/disposed/);
+    const replacement=make(d);
+    assert.notEqual(replacement,original);
+    assert.equal(manage(replacement,'get_running'),0);
+    manage(replacement,'Start');tick();
+    assert.equal(manage(replacement,'get_running'),1);
+    assert.throws(()=>manage(original,'Start'));
+    assert.equal(s.buffers.count(read(replacement,'leftHand').m_Joints),26);
+    assert.equal(discover(hand)[0],replacement);
+    const a=read(plane,'subsystem'),definition=read(plane,'descriptor');
+    feed.rows=[row(17)];tick();
+    assert.equal(manage(a,'get_running'),1);
+    manage(a,'Destroy');tick();
+    assert.deepEqual(discover(sensor),[]);
+    assert.equal(read(plane,'subsystem'),null);
+    const b=make(definition);
+    assert.notEqual(b,a);
+    assert.equal(manage(b,'get_running'),0);
+    manage(b,'Start');tick();
+    assert.equal(manage(b,'get_running'),1);
+    assert.equal(manage(a,'get_running'),0);
+    assert.equal(discover(sensor)[0],b);
+    assert.equal(read(plane,'subsystem'),b);
+    const old=read(session,'subsystem');
+    manage(old,'Destroy');tick();
+    assert.equal(manage(b,'get_running'),0);
+    const next=make(read(session,'descriptor'));
+    manage(next,'Start');tick();
+    assert.equal(manage(b,'get_running'),1);
 });

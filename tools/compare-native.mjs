@@ -9,7 +9,7 @@ import {createHash} from 'node:crypto';
 import {play,root} from './runtime.mjs';
 import {casts,surfaces} from './compare-physics.mjs';
 
-const driver=resolve(root,'.work/ps-physics/host/world_driver.node');
+const driver=resolve(root,process.env.POLYSPECS_PHYSICS_DRIVER||'.work/ps-physics/host/world_driver.node');
 export const available=existsSync(driver);
 export function openDriver(){
     if(!available)throw Error('Build Native~/build-physics.py .work/ps-physics --targets host --node-include <node header directory> first');

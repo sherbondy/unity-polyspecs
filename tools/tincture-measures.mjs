@@ -1,6 +1,6 @@
 import {pairedValues} from './paired-values.mjs';
 
-export const {capture:captureTincture,verify:verifyTincture}=pairedValues({
+export const {capture:captureTincture,verify:verifyTincture,checkLayout}=pairedValues({
     title:'Tincture',stages:[
         ['Custom target settings',7],
         ...['Clear','Seed','Feedback','Second update','Update zone','Full image','New clear color',

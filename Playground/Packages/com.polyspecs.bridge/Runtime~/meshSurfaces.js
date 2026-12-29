@@ -225,6 +225,9 @@ function polyMeshSurfaces(M,S,linePair){
         hit.triangleIndex=k[first+3];
         const i=k[first]*2,j=k[first+(s.parity<0?2:1)]*2,h=k[first+(s.parity<0?1:2)]*2;
         hit.uvAt=(weights,second)=>{
+            // Baked triangles survive Mesh.UploadMeshData(true), but CPU
+            // texture coordinates are no longer available to RaycastHit.
+            if(m.sourceMesh&&(!m.sourceMesh.readable||m.sourceMesh.$dead))return v2();
             const uv=second?m.uv2||m.uv:m.uv;
             if(!uv)return v2();
             const coord=n=>uv[i+n]*weights.x+uv[j+n]*weights.y+uv[h+n]*weights.z;

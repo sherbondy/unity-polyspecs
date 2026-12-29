@@ -119,13 +119,13 @@ function polySweeps(M,S,G,all,matches){
         hit.point=at(hit.point,d,hit.distance);
         return hit;
     }
-    function single(a,b,d,max,inward=false){
+    function single(a,b,d,max,inward=false,rawDirection=false){
         const span=interval(a,b,d,max);
         if(!span)return null;
         // Use the cooked grid or mesh for both edge normals and the
         // incident face. A per-triangle cast can change the selected seam.
         if(!inward&&S.physics.world3D){
-            const hit=S.physics.spatial(b.n).sweep(a,b,d,max);
+            const hit=S.physics.spatial(b.n).sweep(a,b,d,max,rawDirection);
             if(hit!==undefined)return hit;
         }
         if(!b.surface||b.surface.model.convex)return convexCast(a,b,d,span);
@@ -144,15 +144,18 @@ function polySweeps(M,S,G,all,matches){
         });
         return best;
     }
-    function cast(a,direction,max=Infinity,mask=-5,trigger=0,initial=false,boxes=null,owner=null){
+    function cast(a,direction,max=Infinity,mask=-5,trigger=0,initial=false,boxes=null,owner=null,buffer=false){
         const raw=M.single(direction),m=Math.fround(len(raw)),hits=[];
-        const d=M.single(v(raw.x/m,raw.y/m,raw.z/m));
-        if(!(m>0&&Number.isFinite(m))||max<0||Number.isNaN(max)||a.r<0||a.empty)return hits;
+        // In the managed PhysicsScene shape casts only the single-hit and
+        // allocating overloads divide by magnitude. A caller-owned results
+        // array keeps the original parameterization, even with a finite limit.
+        if(!(m>1.401298464324817e-45&&Number.isFinite(m))||max<0||Number.isNaN(max)||a.r<0||a.empty)return hits;
+        const d=buffer?raw:M.single(v(raw.x/m,raw.y/m,raw.z/m));
         const candidates=Array.isArray(boxes)?boxes:
             S.physics.subset(boxes||S.physics.indexed(mask),a.center,d,max,a.h);
         for(const b of candidates){
             if((owner&&b.owner===owner)||!matches(b,false,mask,trigger,-Infinity,Infinity))continue;
-            const hit=single(a,b,d,max);
+            const hit=single(a,b,d,max,false,buffer);
             if(!hit||hit.distance>max+epsilon||hit.initial&&!initial)continue;
             let uv=v2();
             if(!hit.initial&&b.surface?.model.terrain){
@@ -195,7 +198,7 @@ function polySweeps(M,S,G,all,matches){
         const all=name.endsWith('All'),buffer=name.endsWith('NonAlloc');
         const out=buffer||args[pos]?.$ref?args[pos++]:null;
         if(isBox)shape=box(a,b,args[pos++]);
-        const hits=cast(shape,direction,args[pos],args[pos+1],args[pos+2],buffer||all);
+        const hits=cast(shape,direction,args[pos],args[pos+1],args[pos+2],buffer||all,null,null,buffer);
         return buffer?writeHits(out,hits):all?hits:writeHit(out,hits[0]);
     }
     return {query,body,cast,single,capsule,box};

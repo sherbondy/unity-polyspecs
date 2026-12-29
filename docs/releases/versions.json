@@ -336,9 +336,14 @@
   },
   "0.68.0": {
     "title": "Animation jobs, articulation physics and managed libraries",
-    "source": "ffaa91c8805e74f071933d55190d028aeac754f9"
+    "source": "ffaa91c8805e74f071933d55190d028aeac754f9",
+    "archive": "af347b5266cb6fb10ab421adf4ed4c85110a404c"
   },
   "0.69.0": {
-    "title": "Character motion, local assets and camera rendering"
+    "title": "Character motion, local assets and camera rendering",
+    "source": "af347b5266cb6fb10ab421adf4ed4c85110a404c"
+  },
+  "0.70.0": {
+    "title": "XR hands, world-space UI and physics contacts"
   }
 }

@@ -382,11 +382,14 @@ namespace PolySpecs.Editor
         // fields and static storage separate, just like a game's own classes.
         public static bool ManagedObservable(Type type)
         {
-            if(type.Assembly!=typeof(UnityEngine.InputSystem.InputSystem).Assembly)return false;
-            while(type.DeclaringType!=null)type=type.DeclaringType;
-            if(type==typeof(UnityEngine.InputSystem.Utilities.Observable))return true;
+            // A compiled player dependency can have its own in-memory assembly
+            // identity. Classify both images by the canonical module and owner
+            // while keeping the original image for field and IL resolution.
             if(type.Namespace is not ("UnityEngine.InputSystem.Utilities" or "UnityEngine.InputSystem.LowLevel")||
-                type.IsValueType||type.IsAbstract)return false;
+                ScriptCompiler.ModuleName(type.Assembly)!="Unity.InputSystem")return false;
+            while(type.DeclaringType!=null)type=type.DeclaringType;
+            if(type.FullName==typeof(UnityEngine.InputSystem.Utilities.Observable).FullName)return true;
+            if(type.IsValueType||type.IsAbstract)return false;
             return type.GetInterfaces().Any(t=>t.IsGenericType&&
                 (t.GetGenericTypeDefinition()==typeof(IObserver<>)||t.GetGenericTypeDefinition()==typeof(IObservable<>)));
         }

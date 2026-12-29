@@ -129,6 +129,12 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
                 invoke(path[i],true);if(data.stopped)return data;
             }
             invoke(e,true);
+            // The built-in Button's Clickable is registered before user
+            // bubble callbacks. It takes the pointer after the trickle pass.
+            if(detail.nativeButton&&!data.immediate&&!data.defaultPrevented&&enabled(e)){
+                capture(detail.pointerId,e);
+                data.immediate=data.stopped=true;
+            }
             if(!data.immediate)invoke(e,false);
             const owner=e.parent?.fieldBody===e?e.parent:e;
             if(navigation&&(event==='NavigationMove'||event==='NavigationSubmit')&&owner===e)navigation.target(e,data,event);
@@ -312,7 +318,8 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
             if(!item.target?.panel||!enabled(item.target)||!held.has(r.id)){repeat.delete(item);continue}
             if(now()>=r.at){
                 r.at=now()+Math.max(1,item.interval);
-                if(S.ui.slots[r.slot]?.hover?.element===item.target)invokeClick(item,r.data);
+                const p=S.panelSpace?.pointers.get(r.id)??S.ui.slots[r.slot];
+                if(p?.hover?.element===item.target)invokeClick(item,r.data);
             }
         }
         for(const [id,e] of captures)if(!e.node||!S.active(e.node)||!enabled(e))capture(id,null);
@@ -337,6 +344,8 @@ function polyPanelEvents(M,S,enabled,dirty,coords,interactive,displayed,findAt,b
             held.set(id,e);primaryPress.set(id,!!detail.isPrimary);
             if(detail.isPrimary&&id>=23)trackedOwner=id;
             detail.pressedButtons=1;e.clickEvent=null;
+            if(data.$trackedPanel&&e.kind==='Button'&&e.clickable&&detail.button===0)
+                detail.nativeButton=true;
         }
         if(event==='PointerUp'||event==='Click')detail.pressedButtons=0;
         const result=paired(e,event,detail,true);

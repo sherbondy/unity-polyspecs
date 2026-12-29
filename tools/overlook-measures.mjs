@@ -7,7 +7,7 @@ const sections=[
     ...Array.from({length:14},(_,i)=>['Frame '+(i+1),i<2?19:38])
 ];
 
-export const {capture:captureOverlook,verify:verifyOverlook}=pairedValues({
+export const {capture:captureOverlook,verify:verifyOverlook,checkLayout}=pairedValues({
     title:'Overlook',stages:sections,checks:6,methods:18,
     sources:['Players/Overlook/Runtime/OverlookTrial.cs','Runtime/OpticsProbe.cs'],
     accept:(a,b,i)=>{

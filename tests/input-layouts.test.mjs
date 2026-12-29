@@ -141,3 +141,49 @@ test('removing an override keeps active control defaults but returns new devices
     system('ResetDevice',active,true);
     assert.equal(sample(child(active,'mode')),.25);
 });
+
+test('derived packed state relocates inherited tracking fields and vector axes without moving the base controls',()=>{
+    const {register,system,child,call,sample,update}=rig();
+    register('Tracker',[
+        {name:'position',layout:'Vector3',offset:8},
+        {name:'rotation',layout:'Quaternion',offset:24},
+        {name:'valid',layout:'Button',offset:4},
+        {name:'tracking',layout:'Integer',offset:0}
+    ],{format:'BASE'});
+    const original=system('AddDevice','Tracker');
+    for(const [layout,pos,rot,flag,bits,last] of [
+        ['Glove',35,47,34,30,63],['Visor',89,101,88,84,117]
+    ]){
+        register(layout,[
+            {name:'position',offset:pos},
+            {name:'rotation',offset:rot},
+            {name:'valid',offset:flag},
+            {name:'tracking',offset:bits}
+        ],{format:'POSE',extend:'Tracker'});
+        const d=system('AddDevice',layout);
+        update(child(d,'position/x'),.125);
+        update(child(d,'position/y'),-2);
+        update(child(d,'position/z'),.75);
+        update(child(d,'rotation/w'),1);
+        assert.equal(d.state.length,last);
+        const view=new DataView(d.state.buffer);
+        assert.equal(view.getFloat32(pos,true),.125);
+        assert.equal(view.getFloat32(pos+4,true),-2);
+        assert.equal(view.getFloat32(rot+12,true),1);
+        assert.equal(sample(child(d,'position/z')),.75);
+        const value=call('InputControl','ReadValue',child(d,'position'),[],'Vector3');
+        assert.deepEqual([value.x,value.y,value.z],[.125,-2,.75]);
+    }
+    update(child(original,'position/x'),.5);
+    assert.equal(new DataView(original.state.buffer).getFloat32(8,true),.5);
+    assert.equal(original.state.length,40);
+});
+
+test('out-of-range overrides on inherited controls fail before a device is attached',()=>{
+    const {register,system}=rig();
+    register('Controls',[axis('x',0)]);
+    register('Corrupt',[{name:'x',offset:65532}],{extend:'Controls'});
+    const prior=system('get_devices').length;
+    assert.throws(()=>system('AddDevice','Corrupt'),/packet/);
+    assert.equal(system('get_devices').length,prior);
+});

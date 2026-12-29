@@ -256,6 +256,7 @@ namespace PolySpecs.Editor
                         config=new JObject{{"type",planar?"EventSystems.Physics2DRaycaster":"EventSystems.PhysicsRaycaster"},
                             {"eventMask",physics.eventMask.value},{"maxRayIntersections",physics.maxRayIntersections}};
                     }else continue;
+                    if(Standalone&&scripts.Compiles(caster.GetType()))config["derived"]=TypeKey(caster.GetType());
                     if(!caster.enabled)config["enabled"]=false;
                     if(node["casters"]==null)node["casters"]=new JArray();
                     ((JArray)node["casters"]).Add(config);

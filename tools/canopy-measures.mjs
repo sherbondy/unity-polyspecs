@@ -1,6 +1,6 @@
 import {pairedValues} from './paired-values.mjs';
 
-export const {capture:captureCanopy,verify:verifyCanopy}=pairedValues({
+export const {capture:captureCanopy,verify:verifyCanopy,checkLayout}=pairedValues({
     title:'Canopy',stages:[
         ...['Single image','Sheet list','Atlas lookup','Sheet reference',
             'Atlas reference','Named sheet sprite','Named atlas sprite'].map(title=>[title,94]),

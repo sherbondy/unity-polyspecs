@@ -71,6 +71,16 @@ The sample counts bending at the knuckles and pauses a pending hold for up to 75
 
 Orbit Foundry’s Show paths and Reset are 3D interactables. Cloud Post and Hand Lab provide actual world-space Unity UI controls. See [feature coverage](Compatibility.md) for limits on native components and custom filters.
 
+## Trace a poke
+
+Select **Down** to see a world-space Button get a pointer press. Step forward until you see **Up**. The counters compare one Unity 6.7 player with its signed Lens in the Simulator. The blue ring marks the Unity position and the green dot marks the Simulator position.
+
+In **Poke · click on release**, the tip selects the button before the EventSystem sends `pointerDown`. When the tip retreats, selection ends before the button gets `pointerUp` and `onClick`. In **Poke · click on down**, all three arrive in the same recorded update. Set [`clickUIOnDown`](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/api/UnityEngine.XR.Interaction.Toolkit.Interactors.XRPokeInteractor.html#UnityEngine_XR_Interaction_Toolkit_Interactors_XRPokeInteractor_clickUIOnDown) on the interactor to choose this behavior. Show a short visual pulse for a click that starts and ends in one update.
+
+Try **Ray · release outside**. The ray leaves the button while held. The original button still receives `pointerUp`, but its click count stays at zero. Put game actions on `onClick` and use the pointer events for visual feedback.
+
+The [Keystone test](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Keystone/Runtime/KeystoneTrial.cs) drives both interactors with scripted poses and records the result at the start of each `Update`. Counts start at zero for each excerpt. Measurements describe this Canvas in the [recorded run](../Validation/simulator/keystone.json). Actual hover distance and time between events depend on your rig, tracking and frame rate. Try the same sequence in **Hand Lab** with your own hands.
+
 ## References
 
 [Unity XR Hands 1.10](https://docs.unity3d.com/Packages/com.unity.xr.hands@1.10/manual/index.html) · [XR Poke Interactor 3.7](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/xr-poke-interactor.html) · [Poke and uGUI](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/poke-interactions-with-ugui-objects.html) · [Snap hand tracking](https://docs.lensstudio.com/develop/frameworks/interaction-kit/handtracking) · [Gesture Module](https://docs.lensstudio.com/develop/capabilities/interaction/gesture-module)

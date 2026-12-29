@@ -1,0 +1,43 @@
+import {pairedValues} from './paired-values.mjs';
+
+export const {capture:captureBascule,verify:verifyBascule,checkLayout}=pairedValues({
+    title:'Bascule',stages:[
+        ['aim',68],
+        ['hover',68],
+        ['grab far',68],
+        ['settle far',68],
+        ['slide',68],
+        ['turn',68],
+        ['move anchor',68],
+        ['twist',68],
+        ['far off',68],
+        ['release far',68],
+        ['no far',68],
+        ['near',68],
+        ['near priority',68],
+        ['near select',68],
+        ['settle near',68],
+        ['withdraw',68],
+        ['near release',68],
+        ['far restored',68],
+        ['near attach',68],
+        ['far brought near',68],
+        ['drop',68],
+        ['just outside',68],
+        ['reach',68],
+        ['near off',68],
+        ['neither',68],
+        ['far only',68],
+        ['farther',68],
+        ['limit',68],
+        ['override distance',68],
+        ['hold',68],
+        ['drop last',68],
+        ['restore',68],
+        ['home',68],
+        ['both reset',68]
+    ],
+    checks:136,methods:314,calls:306,
+    sources:['Players/Bascule/Runtime/BasculeTrial.cs'],
+    accept:(a,b)=>Math.abs(a-b)<=.0001
+});

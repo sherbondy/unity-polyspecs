@@ -265,6 +265,14 @@ function typeView({key,label,members,usage},index){
     const hint=key.startsWith('Terrain')?'Open <a href="/terrain/#choose-a-tile-size">tile and layer limits</a> or <a href="/terrain/#play-breakwater">edit a working harbor</a>.':
         key.startsWith('TextCore.')&&ref?.[0]==='Unity C# reference'?
         'Unity uses this code for text layout and editing. For game scripts, <a href="/text-input/#update-a-textmeshpro-score">use a TextMeshPro label</a>. Some members are internal to Unity.':
+        key.startsWith('InputForUI.')||['UIElements.PointerDeviceState','UIElements.WorldSpaceInput'].includes(key)?
+        'Unity uses this internal type to route input. In game code, use <a href="/toolkit/#poke-a-world-space-document">UI Toolkit pointer events</a>.':
+        key==='XR.Interaction.Toolkit.Interactors.XRPokeInteractor'||key==='XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster'?
+        '<a href="/hands/#trace-a-poke">Trace a poke</a> from hover to button click or <a href="/ui/#drive-stock-xri-poke">set up a world-space Canvas</a>.':
+        key.startsWith('XR.Interaction.Toolkit.Locomotion.')?'<a href="/rigs/#movement-and-comfort">Set up locomotion</a> and check body movement in the rig.':
+        key==='CharacterController'?'<a href="/physics/#check-steps-and-slopes">Compare movement, step height and collision flags</a>.':
+        ['Physics','ModifiableContactPair','ContactPair','ContactPairHeader','ContactPairPoint'].includes(key)?
+        'See <a href="/physics/#change-a-collision-before-the-bounce">when to read and modify contacts</a>.':
         key==='MeshCollider'?'See <a href="/terrain/#rebuild-a-mesh-collider">when to assign sharedMesh</a> for a changing mesh.':
         /^XR\.Interaction\.Toolkit\..*(Focus|InteractionGroup|InteractionManager)/.test(key)?'Trace <a href="/controls/#keep-focus-after-release">how hand groups gain and lose focus</a> with Breakwater.':
         key==='XR.Interaction.Toolkit.Interactors.XRSocketInteractor'?'Read the <a href="/controls/#use-a-custom-socket">grid and lock example</a>. Inherited callbacks link to XRBaseInteractor.':

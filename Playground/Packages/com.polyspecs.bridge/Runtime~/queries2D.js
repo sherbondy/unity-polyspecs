@@ -12,13 +12,41 @@ function polyQueries2D(M,S){
     const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
     const at=(a,b,t)=>point(a,minus(b,a),t);
     const emptyHit=()=>S.zero('RaycastHit2D');
-    const shapeCache=new WeakMap();
+    const shapeCache=new WeakMap(),leafCache=new WeakMap();
+    function part(p,margin){
+        let item=leafCache.get(p);
+        if(!item){
+            item={points:p.points,r:p.kind<2?p.padding:margin+(p.padding||0)};
+            leafCache.set(p,item);
+        }
+        return item;
+    }
+    // A tilemap can own thousands of convex pieces. Its outer bounds only
+    // reject a cast outside the map. Visit the cells intersecting the swept
+    // bounds in the same order used by a full traversal, including ties.
+    function candidatesIn(b,x,y,u,w,margin){
+        if(!b.tree||b.custom)return parts(b);
+        const found=[],radius=b.source.skin2D??skin;
+        const pad=Math.max(margin,skin*.5)+1e-8;
+        x-=pad;y-=pad;u+=pad;w+=pad;
+        function intersects(p){
+            return p.max.x>=x&&p.max.y>=y&&p.min.x<=u&&p.min.y<=w;
+        }
+        function visit(t){
+            if(!intersects(t))return;
+            if(t.parts){
+                for(const cell of t.parts)if(intersects(cell))found.push(part(cell,radius));
+            }else{visit(t.left);visit(t.right)}
+        }
+        visit(b.tree);
+        return found;
+    }
     function pieces(b){
         if(shapeCache.has(b))return shapeCache.get(b);
         const out=[],margin=b.source.skin2D??(b.n?skin:P.simulation.defaultContactOffset);
         if(b.tree){
             function visit(t){
-                if(t.parts)for(const p of t.parts)out.push({points:p.points,r:p.kind<2?p.padding:margin+(p.padding||0)});
+                if(t.parts)for(const p of t.parts)out.push(part(p,margin));
                 else{visit(t.left);visit(t.right)}
             }
             visit(b.tree);
@@ -47,13 +75,20 @@ function polyQueries2D(M,S){
         };
         return half(0,sorted.length,1).concat(half(sorted.length-1,-1,-1));
     }
-    function separation(h,offset,a,b){
+    function separation(h,offset,a,b,initialCast=false){
         let inside=h.length>=3,best=Infinity,i0=0,t0=0,delta;
         for(let i=0;i<h.length;i++){
             const p=h[i],q=h[(i+1)%h.length],e=minus(q,p),d=minus(offset,p);
             if(inside&&cross(p,q,offset)<0)inside=false;
             const t=clamp(dot(e,d)/(dot(e,e)||1)),f=point(d,e,-t),s=dot(f,f);
-            if(s<best){best=s;delta=f;t0=t;i0=i}
+            // The first reference face wins an equal-depth polygon cast
+            // starting inside another polygon. Box2D starts on the +X
+            // face of the moving box. Keep segment and disk ties separate.
+            if(initialCast&&a.points.length>2&&b.points.length>2&&Math.abs(best-s)<1e-10){
+                const edge=minus(a.points[1],a.points[0]),bias=dot(minus(f,delta),edge);
+                if(bias<0||bias===0&&f.y<=delta.y)continue;
+            }else if(s>=best)continue;
+            best=s;delta=f;t0=t;i0=i;
         }
         const p=h[i0],q=h[(i0+1)%h.length],radius=a.r+b.r;
         const len=Math.sqrt(best),distance=(inside?-len:len)-radius;
@@ -93,7 +128,7 @@ function polyQueries2D(M,S){
     // circular joins separately, without stepping or sampling the path.
     function sweep(a,b,offset,dir,maxDistance,particle=false){
         const h=hull(a,b),radius=Math.max(skin*.5,a.r+b.r-skin*1.5);
-        const initial=separation(h,offset,a,b);
+        const initial=separation(h,offset,a,b,!particle);
         if(particle)return particleTOI(h,a,b,offset,dir,maxDistance,radius,initial);
         let best=Infinity;
         if(initial.distance<=radius-a.r-b.r+1e-8)best=0;
@@ -112,7 +147,21 @@ function polyQueries2D(M,S){
             const proj=dot(point(rel,dir,t),edge);
             if(proj>=-1e-9&&proj<=dot(edge,edge)+1e-9)best=t;
         }
-        if(!Number.isFinite(best)||best>maxDistance+1e-8)return null;
+        if(!Number.isFinite(best))return null;
+        // Box2D's finite sweep accepts the endpoint itself when its
+        // separation is within one quarter of linear slop on either side
+        // of the target. An exact infinite ray test alone loses ground
+        // contacts just before landing on a flat surface.
+        if(best>0&&Number.isFinite(maxDistance)&&maxDistance<3e38){
+            const tolerance=skin*.125;
+            const approach=-dot(dir,initial.axis);
+            if(approach>0&&Math.abs(best-maxDistance)*approach<=tolerance+1e-8){
+                const end=separation(h,point(offset,dir,maxDistance),a,b);
+                if(dot(dir,end.axis)<0&&Math.abs(end.distance+a.r+b.r-radius)<=tolerance)
+                    return {distance:maxDistance,pointA:end.pointA,pointB:end.pointB,normal:end.axis};
+            }
+        }
+        if(best>maxDistance+1e-8)return null;
         // Unity can return the last safe approach point on a rounded
         // corner. Advance on separating planes up to its contact tolerance.
         let hit=initial,t=0;
@@ -124,6 +173,37 @@ function polyQueries2D(M,S){
             hit=separation(h,point(offset,dir,t),a,b);
         }
         return {distance:t,pointA:hit.pointA,pointB:hit.pointB,normal:hit.axis};
+    }
+    // A separating vertex is a unique witness, but parallel faces have
+    // an interval of valid witnesses. Unity returns the middle of the
+    // clipped contact manifold. Interpolating two unrelated support
+    // vertices instead makes a sliding contact drift along the surface.
+    function faceWitness(a,b,offset,dir,hit,witness){
+        if(a.points.length<2||b.points.length<2)return witness;
+        const n=hit.normal,t=v2(-n.y,n.x);
+        function support(points,sign,shift){
+            let limit=-Infinity,lo,hi;
+            for(const p of points){
+                const projection=sign*dot(p,n);
+                if(projection>limit+1e-8){
+                    limit=projection;
+                    lo=hi=dot(p,t)+shift;
+                }else if(projection>=limit-1e-8){
+                    const x=dot(p,t)+shift;
+                    lo=Math.min(lo,x);hi=Math.max(hi,x);
+                }
+            }
+            return hi>lo+1e-8?[lo,hi]:null;
+        }
+        const from=support(a.points,-1,dot(offset,t)+dot(dir,t)*hit.distance);
+        if(!from)return witness;
+        const to=support(b.points,1,0);
+        if(!to)return witness;
+        // Polygon clipping expands the reference edge by both margins.
+        // Capsules and edges clip their centre segments directly.
+        const margin=a.points.length>2&&b.points.length>2?a.r+b.r:0;
+        const lo=Math.max(from[0]-margin,to[0]),hi=Math.min(from[1]+margin,to[1]);
+        return lo<hi?point(witness,t,(lo+hi)*.5-dot(witness,t)):witness;
     }
     function within(x,lo,hi,outside){
         const inside=x>=Math.min(lo,hi)&&x<=Math.max(lo,hi);
@@ -160,6 +240,22 @@ function polyQueries2D(M,S){
         const size=Math.min(buffer.length,items.length);
         for(let i=0;i<size;i++)buffer[i]=items[i];
         return size;
+    }
+    // Unity can move a query shape independently of its Transform
+    // only when the shape belongs to a Rigidbody2D (including static).
+    function requireBody(obj,operation){
+        if(obj?.shape&&!P.owner(obj.$node,true))
+            throw S.exception('Cannot perform a Collider '+operation+
+                (operation==='Cast'?' from':' at')+' a specific position and angle if the Collider is not attached to a Rigidbody2D.',
+                'System.InvalidOperationException');
+    }
+    function gap(a,b,pa,ra,pb,rb){
+        if(!a||!b)throw S.exception('Collider cannot be null.','System.ArgumentNullException');
+        if(a===b)throw S.exception('Cannot calculate the distance between the same collider.','System.ArgumentException');
+        if(!pa&&!a.shape&&b.shape&&P.owner(b.$node,true)===a.$node)
+            throw S.exception('The collider cannot be attached to the Rigidbody2D being searched.','System.ArgumentException');
+        if(pa){requireBody(a,'Distance');requireBody(b,'Distance')}
+        return distance(sources(a,pa,ra),sources(b,pb,rb));
     }
     function sources(obj,position,rotation,selected,includeTriggers=true){
         let src;
@@ -205,17 +301,24 @@ function polyQueries2D(M,S){
             if(!accepted(item,f))continue;
             const margin=(box.source.skin2D??skin)+(box.source.edge||0);
             if(box.max.x+margin<x||box.max.y+margin<y||box.min.x-margin>x1||box.min.y-margin>y1)continue;
+            const targets=candidatesIn(box,x,y,x1,y1,margin);
+            if(!targets.length)continue;
             let closest=null;
             for(const b of src){
                 if(b.source===box.source||siblings&&b.owner&&b.owner===box.owner)continue;
                 if(slide&&b.n&&!P.allowed(b,box))continue;
-                for(const a of parts(b))for(const target of parts(box)){
+                for(const a of parts(b))for(const target of targets){
                     if(!dir){
                         if(separation(hull(a,target),offset,a,target).distance<=1e-8)closest=item;
                         continue;
                     }
-                    const h=sweep(a,target,offset,dir,closest?closest.distance:limit,!!candidates);
+                    // The contact tolerance applies at the caller's endpoint,
+                    // not at the current best hit on a different child edge.
+                    const h=sweep(a,target,offset,dir,limit,!!candidates);
                     if(!h||filterName(f,'NormalAngle',h.normal)||slide&&dot(dir,h.normal)>=-1e-8)continue;
+                    // Suppress origin hits per convex piece. A collider
+                    // with a disjoint second path can still be hit later.
+                    if(!h.distance&&!slide&&!candidates&&S.doc.queriesStartInColliders===false)continue;
                     if(!closest||h.distance<closest.distance){
                         // The public hit reports travel between the two
                         // single-precision centroids. Keep the sweep and
@@ -234,6 +337,7 @@ function polyQueries2D(M,S){
                             distance=round(Math.hypot(centroid.x-round(start.x),centroid.y-round(start.y)));
                             const contact=(a,b,x,y)=>round(.5*(round(a+(x-y))+round(b)));
                             witness=v2(contact(h.pointA.x,h.pointB.x,centroid.x,center.x),contact(h.pointA.y,h.pointB.y,centroid.y,center.y));
+                            witness=faceWitness(a,target,offset,dir,h,witness);
                         }
                         closest={$type:'RaycastHit2D',$struct:true,normal:h.normal,point:witness,centroid,distance,
                             fraction,collider:item,rigidbody:S.component(box.owner,'Rigidbody2D'),
@@ -329,9 +433,16 @@ function polyQueries2D(M,S){
             if(!invert&&!matches(pair.a,obj))continue;
             const a=invert?pair.b:pair.a,b=invert?pair.a:pair.b;
             const collider=b.source.component;
-            if(other&&!matches(b,other)||!accepted(collider,k)||!P.captured(a,b))continue;
+            const explicit=other&&name==='GetContacts';
+            // Unity filters explicit manifolds by their registered first
+            // collider for layers and depth, independently of query order.
+            // Single-collider queries and IsTouching filter the peer.
+            const candidate=explicit?pair.a.source.component:collider;
+            if(other&&!matches(b,other)||!accepted(candidate,k)||!P.captured(a,b))continue;
             const sign=invert?-1:1,normal=scale(pair.normal,sign);
-            if(filterName(k,'NormalAngle',normal))continue;
+            // Paired queries return normals pointing at the second argument,
+            // but evaluate the normal filter relative to the first.
+            if(filterName(k,'NormalAngle',explicit?scale(normal,-1):normal))continue;
             // A paused body is no longer touching. A trigger's cached
             // collider list survives until the next simulation. Non-trigger
             // manifolds are invalidated on body or sensor mode changes.
@@ -354,8 +465,8 @@ function polyQueries2D(M,S){
     }
     function attached(obj,name,args,flags){
         if(name==='GetContacts'||name.startsWith('IsTouching'))return contacts(obj,name,args,flags);
-        if(name==='Distance')return args.length===1?distance(sources(obj),sources(args[0])):
-            distance(sources(obj,args[0],args[1]),sources(args[2],args[3],args[4]));
+        if(name==='Distance')return args.length===1?gap(obj,args[0]):
+            gap(obj,args[2],args[0],args[1],args[3],args[4]);
         if(name==='ClosestPoint'){
             let best=args[0],d=Infinity;
             for(const b of sources(obj)){
@@ -376,6 +487,7 @@ function polyQueries2D(M,S){
                 .filter(h=>h.collider!==obj&&accepted(h.collider,test)&&!filterName(test,'NormalAngle',h.normal));
             return output(buffer,hits,flags);
         }
+        if(placed)requireBody(obj,cast?'Cast':'Overlap');
         const rule=f||filter(),multi=cast&&!obj.shape;
         const src=sources(obj,placed?args[0]:null,placed?args[1]:0,null,!multi||!!rule.useTriggers);
         const result=scan(src,v2(),direction,limit,rule,args[i]===undefined||!!args[i],false,null,multi);
@@ -457,6 +569,7 @@ function polyQueries2D(M,S){
         const placed=args[0]?.x!==undefined;
         const obj=args[placed?2:0],buffer=args.find(Array.isArray);
         const f=args.find(x=>x?.$type==='ContactFilter2D')||filter(!placed&&Array.isArray(args[1])?args[2]??-1:-1);
+        if(placed)requireBody(obj,'Overlap');
         const src=sources(obj,placed?args[0]:null,placed?args[1]:0);
         return output(buffer,scan(src,v2(),null,0,f),flags);
     }
@@ -481,7 +594,7 @@ function polyQueries2D(M,S){
         if(type==='ContactFilter2D')return filterCall(obj,name,a,b);
         if(type==='ColliderDistance2D'||type.startsWith('Rigidbody2D+Slide')){
             if(name==='.ctor'){
-                const m=movement();
+                const m=type==='Rigidbody2D+SlideMovement'?movement():S.zero(type);
                 if(target?.$ref)S.write(target,m);
                 else if(obj)Object.assign(obj,m);
                 return m;
@@ -493,8 +606,7 @@ function polyQueries2D(M,S){
         }
         if(name==='Slide')return slide(obj,a,b,c);
         if(type!=='Physics2D')return attached(obj,name,args,flags);
-        if(name==='Distance')return args.length===2?distance(sources(a),sources(b)):
-            distance(sources(a,b,c),sources(args[3],args[4],args[5]));
+        if(name==='Distance')return args.length===2?gap(a,b):gap(a,args[3],b,c,args[4],args[5]);
         if(name==='ClosestPoint')return attached(b,name,[a],flags);
         if(name==='OverlapCollider')return overlapCollider(args,flags);
         // The pair overload returns collider1 in ContactPoint2D.collider.

@@ -19,6 +19,7 @@ import {layout,mark,home,esc,pill,icon,figure} from './design.mjs';
 import {manual,markdown,headings,code,bytes,table,exampleNames,comparisonFiles} from './render.mjs';
 import {clothViewer} from './cloth.mjs';
 import {flockChart} from './flock-chart.mjs';
+import {pokeChart} from './poke.mjs';
 import {movementChart} from './movement.mjs';
 import {timelineChart} from './timeline-chart.mjs';
 import {indexTrials} from '../tools/player-trials.mjs';
@@ -146,6 +147,7 @@ for(const [name,path] of Object.entries(manual)){
         .replace(/(<h2>Compare the scenes<\/h2>\s*<p>.*?<\/p>)/s,match=>match+packageResults(projects))
         .replace(/(<h2>Check dependency coverage<\/h2>\s*<p>.*?<\/p>)/s,match=>match+references(inventory));
     if(path==='/cloth/')body=body.replace('<h2>Compare the meshes</h2>',()=>'<h2>Compare the meshes</h2>'+clothViewer(write));
+    if(path==='/hands/')body=body.replace(/(<h2>Trace a poke<\/h2>\s*<p>.*?<\/p>)/s,match=>match+pokeChart());
     if(path==='/animation/')body=body.replace(/(<h2>Compare a jump<\/h2>\s*<p>.*?<\/p>)/s,match=>match+movementChart(write));
     if(path==='/playables/')body=body.replace('<h2>Inspect a Timeline</h2>',()=>'<h2>Inspect a Timeline</h2>'+timelineChart(write));
     if(path==='/numerics/')body=body.replace('<h2>Follow the flock</h2>',()=>'<h2>Follow the flock</h2>'+flockChart(write));
@@ -384,6 +386,13 @@ const browserHelpers=new Map(Object.entries({
     animationEvents:'animationEvents',legacyAnimation:'legacyAnimation',clipEdits:'clipEdits',blendSpaces:'blendSpace',
     numerics:'mathematics',rotations:'rotations',affine:'affine',mathRandom:'mathRandom',numericText:'numericText',numericHashes:'numericHashes',
     managedText:'textOps',scheduling:'scheduling',valueContracts:'valueContracts',sceneRandom:'sceneRandom',
+    textConversion:'textConversion',textAssets:'resourceFiles',fixedValues:'fixedValues',tasks:'tasks',
+    ordering:'ordering',sorting:'sorting',harmonics:'harmonics',illumination:'harmonics',reactive:'reactive',
+    scenes:'scenes',queries2D:'queries2D',host:'environment',locomotion:'locomotion',readers:'readers',feedback:'feedback',
+    canvasApi:'canvasSpace',inputPaths:'inputPaths',inputLayouts:'inputLayouts',inputValues:'inputValues',
+    inputUsers:'inputUsers',bindingDetails:'actionBindings',setupActions:'actionSetup',rebind:'rebinding',
+    pointers:'pointers',uiRays:'raycasters',rectArrays:'rectArrays',
+    contactEvents:'contactEvents',immediatePhysics:'immediatePhysics',panelWorld:'panelWorld',
     physicsCommands:'physicsCommands',meshAssembly:'meshAssembly',inputLibrary:'inputLibrary',
     graphicMeshes:'canvasUpdates',comparisons:'comparisons',deepLinks:'deepLinks',preferences:'preferences',storage:'storage',
     mutableMeshes:'procedural',skinSources:'skinSources',groundFeet:'groundFeet',characters:'characters',
@@ -400,10 +409,26 @@ function browserRuntime(modules,...scenes){
         const doc=JSON.parse(text);
         for(const [flag,file] of browserHelpers)if(doc[flag]!=null)selected.add(file);
         if(doc.toolkit!=null)selected.add('panelQuery');
+        if(doc.graphicMeshes)selected.add('graphicMeshes');
+        if(doc.inputEvents!=null)
+            for(const name of ['inputPackets','inputTraces','inputState','inputBinary','inputEvents'])selected.add(name);
+        if(doc.input!=null)
+            for(const name of ['touches','touchActions','actionPipeline','actionDevices','actionPhases','input'])selected.add(name);
         if(doc.input!=null||doc.xr?.devices!=null||doc.inputManager?.xrControllers!=null)selected.add('controllerChannels');
         if(doc.types?.$members!=null||Object.values(doc.types?.$reflection||{}).some(row=>row?.methods?.length))
             selected.add('memberInfo');
         if(doc.navMesh?.queries!=null)selected.add('navQueries');
+        if(doc.pointers||doc.meshBuffers||doc.inputEvents?.payloads)selected.add('storageViews');
+        if(doc.storage||doc.inputEvents||doc.textConversion)selected.add('byteText');
+        if(doc.textAssets||doc.fixedValues||doc.hashes||doc.host?.recorders||selected.has('byteText'))selected.add('utf8');
+        if(doc.types?.$shared)selected.add('sharedStorage');
+        if(doc.contactEvents?.modifySize>0)selected.add('contactModify');
+        if(doc.xr?.toolkit!=null)selected.add('panelWorld');
+        if(doc.xr?.module!=null)selected.add('xrUI');
+        if(doc.types?.$handProvider!=null)selected.add('handProvider');
+        if(doc.scenePhysics||doc.queries2D)selected.add('scenePhysics');
+        if(doc.voices?.generators)selected.add('generators');
+        if(doc.xr?.limits)selected.add('handshapes');
         if(doc.xr?.grabs)selected.add('xrGrabs');
         if(doc.xr?.filterLists)selected.add('xrFilters');
         if(doc.post?.classic)selected.add('imageEffects');
@@ -431,7 +456,7 @@ function browserRuntime(modules,...scenes){
     }
     return source;
 }
-await build({entryPoints:['docs/web/movement.js','docs/web/timeline.js','docs/web/flights.js','docs/web/arc-map.js','docs/web/engine.js','docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/downloads.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/tide-bell.js','docs/web/composition.js','docs/web/recording.js','docs/web/movies.js','docs/web/input-menus.js','docs/web/interactions.js','docs/web/protocol.js','docs/web/shelf.js','docs/web/ribbon-flight.js','docs/web/lightwell.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
+await build({entryPoints:['docs/web/poke.js','docs/web/movement.js','docs/web/timeline.js','docs/web/flights.js','docs/web/arc-map.js','docs/web/engine.js','docs/web/benchmark.js','docs/web/packages.js','docs/web/archive.js','docs/web/downloads.js','docs/web/guide.js','docs/web/picker.js','docs/web/sky.js','docs/web/desk.js','docs/web/flight.js','docs/web/stride.js','docs/web/rail.js','docs/web/brook.js','docs/web/fieldnotes.js','docs/web/filters.js','docs/web/volumes.js','docs/web/updraft.js','docs/web/echo.js','docs/web/tide-bell.js','docs/web/composition.js','docs/web/recording.js','docs/web/movies.js','docs/web/input-menus.js','docs/web/interactions.js','docs/web/protocol.js','docs/web/shelf.js','docs/web/ribbon-flight.js','docs/web/lightwell.js','docs/web/breakwater.js','docs/web/inline.js','docs/web/canvas.js','docs/web/orbit.js','docs/web/styles.css'],outdir:out+'/assets',
     external:['/assets/*'],minify:true,bundle:true,format:'esm',target:'es2022',legalComments:'eof',logLevel:'warning',
     plugins:[{name:'reviewed-orbit',setup(ctx){
         ctx.onResolve({filter:/^polyspecs:blends$/},()=>({path:'weights',namespace:'blends'}));

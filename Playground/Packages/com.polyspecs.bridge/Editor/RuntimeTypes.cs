@@ -22,6 +22,8 @@ namespace PolySpecs.Editor
             "UI.Text","UI.Toggle","UI.ToggleGroup","UI.Selectable","UI.Slider","UI.Scrollbar","UI.ScrollRect","UI.InputField","UI.Dropdown",
             "UI.LayoutElement","UI.CanvasScaler","CanvasGroup","UI.Image","UI.RawImage","UI.Button","UI.RectMask2D","UI.Mask","UI.GraphicRaycaster",
             "XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster",
+            "XR.Interaction.Toolkit.Inputs.Haptics.HapticImpulsePlayer",
+            "XR.Interaction.Toolkit.Interactables.XRInteractableSnapVolume",
             "EventSystems.EventSystem","EventSystems.PhysicsRaycaster","EventSystems.Physics2DRaycaster","RectTransform","Renderer","CanvasRenderer","Canvas","MeshFilter","MeshRenderer","SpriteRenderer","SkinnedMeshRenderer","TextMesh","Light","Camera","AudioSource","AudioListener","Video.VideoPlayer","LODGroup","Animator","Animation","InputSystem.PlayerInput","InputSystem.PlayerInputManager","InputSystem.UI.InputSystemUIInputModule","AreaEffector2D","PointEffector2D","SurfaceEffector2D","BuoyancyEffector2D",
             "AudioChorusFilter","AudioDistortionFilter","AudioEchoFilter","AudioHighPassFilter","AudioLowPassFilter","AudioReverbFilter","AudioReverbZone",
             "PlatformEffector2D","ConstantForce2D","ConstantForce","FixedJoint","HingeJoint","SpringJoint","CharacterJoint","ConfigurableJoint",
@@ -204,14 +206,14 @@ namespace PolySpecs.Editor
 
         // Retain engine-owned scriptable assets through all three Unity
         // construction paths (generic, reflected type and string name).
-        static bool NativeAssetFactory(Type t)=>t==typeof(GUISkin)||t==typeof(UnityEngine.InputSystem.InputActionAsset)||
+        bool NativeAssetFactory(Type t)=>t==typeof(GUISkin)||SameClosedType(t,typeof(UnityEngine.InputSystem.InputActionAsset))||
             t==typeof(UnityEngine.Tilemaps.Tile)||TypeKey(t) is "UIElements.VectorImage" or "TextCore.Text.TextSettings" or "TextCore.Text.TextStyleSheet";
 
         internal void FactoryType(Type t,bool asset=false)
         {
             if(asset&&PipelineAsset(t)){RequireVolumeStack();return;}
             if(asset&&t==typeof(GUISkin)){UsesIMGUI=true;return;}
-            if(asset&&t==typeof(UnityEngine.InputSystem.InputActionAsset)){
+            if(asset&&SameClosedType(t,typeof(UnityEngine.InputSystem.InputActionAsset))){
                 UsesInput=UsesActionSetup=UsesBindingDetails=true;
                 return;
             }
@@ -233,7 +235,8 @@ namespace PolySpecs.Editor
                 table[key]=new JObject{{"kind","asset"}};
                 return;
             }
-            if(!asset&&CreatableComponents.Contains(key)){
+            if(!asset&&CreatableComponents.Contains(key)&&
+               !(key=="XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster"&&ScriptBody(t))){
                 if(key=="Grid")UsesGrid=true;
                 if(key=="MeshFilter"||key=="MeshRenderer"||key=="Renderer")UsesMeshes=true;
                 if(key=="SpriteRenderer")UsesSpriteApi=true;

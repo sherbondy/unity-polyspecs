@@ -24,12 +24,8 @@ namespace PolySpecs.XR.Editor
                 if(obj)record[name]=scene.Reference(obj,path+"."+name);
             }
             if(source is XRTransformStabilizer st){
-                Reference("targetTransform",st.targetTransform);
-                Reference("aimTarget",serialized.FindProperty("m_AimTargetObject")?.objectReferenceValue);
-                record["useLocalSpace"]=st.useLocalSpace;
-                record["positionStabilization"]=st.positionStabilization;
-                record["angleStabilization"]=st.angleStabilization;
-                node["stabilizer"]=record;
+                scene.CaptureScript(st,typeof(MonoBehaviour),node,path);
+                node["managedStabilizer"]=TypeKey(st.GetType());
             }else if(source is XRHandSkeletonPokeDisplacer d){
                 scene.data["feedback"]=scene.data["reactive"]=true;
                 Reference("pokeInteractor",serialized.FindProperty("m_PokeInteractorObject")?.objectReferenceValue);

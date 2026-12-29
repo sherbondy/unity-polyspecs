@@ -1,0 +1,6 @@
+{
+  "name": "Sightline",
+  "references": [
+    "UnityEngine.UI"
+  ]
+}

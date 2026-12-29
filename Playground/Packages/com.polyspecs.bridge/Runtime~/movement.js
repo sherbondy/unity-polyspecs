@@ -26,7 +26,7 @@ function polyMovement(M,S){
             if(c.grabs){c.grabs=[];chooseGrab(c,true)}
         }
     }
-    function inputs(){for(const c of providers)enable(c,active(c))}
+    function inputs(){for(const c of providers)if(!c.$provider)enable(c,active(c))}
     function override(c,name,args,base){
         const id=S.doc.types?.[c.$type]?.['$'+name];
         return id==null?base(c,...args):S.run(id,[c,...args]);
@@ -136,18 +136,6 @@ function polyMovement(M,S){
         const delta=scale(locked(c,sub(prev.mid,mid)),c.moveFactor);
         translate(c,rotate(w(n).q,mul(delta,w(n).s)));
         done(c);
-    }
-    function selectable(x,p){
-        if(!x.filterInteractionByDistance)return true;
-        const tip=p?.pose?.position;
-        if(!tip)return false;
-        let closest=Infinity;
-        for(const id of x.colliderIds){
-            const n=S.map[id];
-            for(const shape of n?.shapes||[])if(!shape.d2&&shape.enabled)
-                closest=Math.min(closest,len(sub(tip,S.physics.closest(S.physics.shape(n,shape),tip))));
-        }
-        return closest<=x.maxInteractionDistance;
     }
     function chooseGrab(c,canceled=false){
         const item=c.grabs[c.grabs.length-1];
@@ -287,5 +275,5 @@ function polyMovement(M,S){
             case 'get_isJumping':return +!!c.isJumping;
         }
     }
-    return {inputs,enable,prepare,step,handles:name=>methods.has(name),call,selectable,climbEvent};
+    return {inputs,enable,prepare,step,handles:name=>methods.has(name),call,climbEvent};
 }

@@ -105,12 +105,24 @@ export function recordPlayer(root,name,run=false){
         expectedMarker:measurements(name,bytes,readFileSync(log,'utf8'))};
 }
 
+export async function checkProfile(name,bytes){
+    assert(Object.hasOwn(profiles,name),'Unknown player profile');
+    const {checkLayout}=await import('./'+name.toLowerCase()+'-measures.mjs');
+    checkLayout(bytes);
+}
+
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
     const [mode,name]=process.argv.slice(2);
     if(!['--run','--verify'].includes(mode)||process.argv.length!==4){
         console.error('Usage: node tools/record-player.mjs --run|--verify <lab>');
         process.exitCode=2;
     }else{
-        console.log(JSON.stringify(recordPlayer(checkout,name,mode==='--run'),null,2));
+        const record=recordPlayer(checkout,name,mode==='--run');
+        if(name!=='Alloy'){
+            const bytes=readFileSync(join(record.directory,name.toLowerCase()+'.values'));
+            assert.equal(digest(bytes),record.desktopSha256,'Desktop recording changed during verification');
+            await checkProfile(name,bytes);
+        }
+        console.log(JSON.stringify(record,null,2));
     }
 }

@@ -13,51 +13,103 @@ namespace PolySpecs.XR.Editor
 {
     internal sealed partial class XriCompiler
     {
+        // Unity XR Hands owns gesture event arguments, validity transitions,
+        // comparison rules, and the per-joint value implementation. Supply
+        // only the poses and capabilities available from the active provider.
+        static void ConfigureHandValues(ScriptCompiler scripts)
+        {
+            var common=typeof(XRCommonHandGestures);
+            var api=common.Assembly;
+            Type Value(string name)=>api.GetType(common.Namespace+"."+name,true);
+            scripts.IncludeImplementation(typeof(XRHandJoint),common,Value("XRCommonHandGesturesState"),
+                Value("XRCommonHandGesturesFlagsExtensions"),typeof(XRHandAimState),typeof(MetaAimHandState),Value("HashCodeUtil"),Value("XRHand"),
+                Value("Processing.XRHandProcessingUtility"),Value("ProviderImplementation.XRHandProviderUtility"));
+            var system=typeof(XRHandSubsystem);
+            scripts.IncludePackageData(common);
+            var math=Value("Gestures.XRFingerShapeMath");
+            scripts.IncludePackageData(math);
+            scripts.IncludeImplementation(math,Value("Gestures.XRFingerShape"),Value("Gestures.XRFingerShapeCondition"),
+                Value("Gestures.XRFingerShapeConfiguration"),Value("Gestures.XRFingerShapeConfigurationState"),
+                Value("ProviderImplementation.XRHandSubsystemProvider+FingerConfigDefaults"),
+                Value("HandsUtility"),Value("XRHandJointIDUtility"));
+            scripts.RetainProviderOnUse(math,()=>{
+                var method=math.GetMethod("ClearFingerStateCaches",System.Reflection.BindingFlags.NonPublic|
+                    System.Reflection.BindingFlags.Static);
+                scripts.types["$fingerCache"]=scripts.ProviderMethod(method);
+            },"CalculateFingerShape","CalculateFingerShapeUncached","SetFingerShapeConfiguration","ResetFingerShapeConfiguration");
+            var shape=Value("Gestures.XRHandShape");
+            var pose=Value("Gestures.XRHandPose");
+            scripts.IncludeImplementation(shape,pose,Value("XRHandJointsUpdatedEventArgs"),
+                Value("Gestures.XRHandRelativeOrientation"),Value("Gestures.XRHandOrientationUtility"));
+            scripts.RequireCallbacks(Value("Processing.IXRHandProcessor"));
+            scripts.IncludeProviderMethods(system,
+                "RegisterHandExtendedDataHandler","UnregisterHandExtendedDataHandler",
+                "RegisterConfigurationHandler","UnregisterConfigurationHandler",
+                "TryGetExtendedData","TryGetConfiguration","TryUpdateConfiguration");
+            var mesh=Value("Meshing.XRHandMeshData");
+            scripts.IncludeImplementation(mesh,Value("Meshing.XRHandMeshDataQueryResult"),
+                Value("Meshing.XRHandMeshDataQueryParams"),
+                Value("Meshing.ProviderImplementation.XRHandMeshDataExtensions"),
+                Value("Meshing.ProviderImplementation.XRHandMeshDataQueryResultExtensions"));
+            scripts.RetainProviderOnUse(system,()=>{
+                var ctor=mesh.GetConstructor(System.Reflection.BindingFlags.Instance|
+                    System.Reflection.BindingFlags.NonPublic,null,new[]{typeof(Handedness)},null);
+                scripts.types["$handMesh"]=scripts.ProviderMethod(ctor);
+            },"TryGetMeshData");
+            scripts.RetainProviderOnUse(typeof(XRHandSubsystem),()=>{
+                const System.Reflection.BindingFlags find=System.Reflection.BindingFlags.Instance|
+                    System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic;
+                var methods=new JObject();
+                methods["init"]=scripts.ProviderMethod(common.GetConstructor(find,null,new[]{typeof(Handedness)},null));
+                foreach(var field in common.GetFields(System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.Public))
+                {
+                    if(!field.Name.EndsWith("Updated",StringComparison.Ordinal)||
+                       !typeof(Delegate).IsAssignableFrom(field.FieldType))continue;
+                    var channel=char.ToUpperInvariant(field.Name[0])+field.Name.Substring(1,field.Name.Length-8);
+                    foreach(var verb in new[]{"Update","Invalidate"})
+                        methods[verb+channel]=scripts.ProviderMethod(common.GetMethod(verb+channel,find));
+                }
+                if(methods.Count!=21)throw new NotSupportedException("Check the installed XR Hands gesture interface.");
+                scripts.types["$handActions"]=methods;
+            },"get_leftHandCommonGestures","get_rightHandCommonGestures",
+                nameof(XRHandSubsystem.GetCommonGestures),nameof(XRHandSubsystem.TryGetCommonGestures));
+        }
+
         bool shapes;
         string posePath;
-        static JArray Direction(int axis,int alignment,int direction,float tolerance,bool horizontal)=>
-            new JArray(axis,alignment,direction,tolerance,horizontal);
-
         public bool CaptureAsset(ScriptableObject asset,JObject fields,SceneCompiler scene,string path)
         {
             if(asset is XRHandShape shape)
             {
-                shapes=true;
-                var conditions=new JArray();
                 foreach(var rule in shape.fingerShapeConditions)
                 {
                     if(rule==null||(uint)rule.fingerID>4)throw new NotSupportedException("Invalid XR Hand Shape finger condition.");
-                    var targets=new JArray();
                     foreach(var bound in rule.targets??Array.Empty<XRFingerShapeCondition.Target>())
                     {
                         if((uint)bound.shapeType>=5)throw new NotSupportedException("Set a finger shape type on each XR Hand Shape target.");
                         if(rule.fingerID==XRHandFingerID.Thumb&&bound.shapeType==XRFingerShapeType.Pinch||
                            rule.fingerID==XRHandFingerID.Little&&bound.shapeType==XRFingerShapeType.Spread)
                             scene.Report.Warn("PS414",path,rule.fingerID+" has no "+bound.shapeType+" value.");
-                        targets.Add(new JObject{{"shapeType",(int)bound.shapeType},{"desired",bound.desired},
-                            {"lowerTolerance",bound.lowerTolerance},{"upperTolerance",bound.upperTolerance}});
                     }
-                    conditions.Add(new JObject{{"fingerID",(int)rule.fingerID},{"targets",targets}});
                 }
-                fields["fingerShapeConditions"]=conditions;
-                return true;
             }
-            if(asset is XRHandPose pose)
+            else if(asset is XRHandPose pose)
             {
-                shapes=true;
                 posePath=path;
-                if(!pose.handShape||pose.relativeOrientation==null)throw new NotSupportedException("XR Hand Pose needs a shape and an orientation.");
-                fields["handShape"]=scene.Reference(pose.handShape,path+".handShape");
-                var relative=pose.relativeOrientation;
-                var users=new JArray();var targets=new JArray();
-                foreach(var c in relative.userConditions??Array.Empty<XRHandRelativeOrientation.UserCondition>())
-                    users.Add(Direction((int)c.handAxis,(int)c.alignmentCondition,(int)c.referenceDirection,c.angleTolerance,c.ignorePositionY));
-                foreach(var c in relative.targetConditions??Array.Empty<XRHandRelativeOrientation.TargetCondition>())
-                    targets.Add(Direction((int)c.handAxis,(int)c.alignmentCondition,(int)c.referenceDirection,c.angleTolerance,c.ignorePositionY));
-                fields["relativeOrientation"]=new JObject{{"userConditions",users},{"targetConditions",targets},
-                    {"targetTransform",scene.Reference(relative.targetTransform,path+".targetTransform")}};
-                return true;
+                if(!pose.handShape||pose.relativeOrientation==null)
+                    throw new NotSupportedException("XR Hand Pose needs a shape and an orientation.");
             }
+            else return false;
+
+            // Both game scripts and the built-in gesture tracker evaluate
+            // the same managed asset. Use standard ScriptableObject capture
+            // for lists, fields, nested constructors and shared references.
+            shapes=true;
+            var owner=asset is XRHandPose?typeof(XRHandPose):typeof(XRHandShape);
+            var hooks=scene.scripts.types;
+            if(hooks["$handConditions"]==null)hooks["$handConditions"]=new JObject();
+            hooks["$handConditions"][TypeKey(owner)]=scene.scripts.ProviderMethod(
+                owner.GetMethod(nameof(XRHandShape.CheckConditions),new[]{typeof(XRHandJointsUpdatedEventArgs)}));
             return false;
         }
 
@@ -134,7 +186,10 @@ namespace PolySpecs.XR.Editor
 
         public void Complete(SceneCompiler scene)
         {
-            if(!scene.Standalone||!shapes&&!scene.scripts.UsesFingerShapes)return;
+            if(!scene.Standalone)return;
+            if(scene.scripts.Creates("XR.Interaction.Toolkit.Interactables.XRInteractableSnapVolume"))Rig(scene);
+            if(scene.scripts.Creates("XR.Interaction.Toolkit.Inputs.Haptics.HapticImpulsePlayer"))Xr(scene)["haptics"]=true;
+            if(!shapes&&!scene.scripts.UsesFingerShapes)return;
             var xr=Xr(scene);
             // Read the installed provider, including per-finger calibration. No
             // dependency on a vendor's internal serialized representation.

@@ -201,14 +201,15 @@ namespace PolySpecs.Editor
                 // The compiler executes these value types' property and method
                 // bodies. Preserve their actual storage, including internal
                 // handles. Validate every field recursively, as for user code.
-                bool managed=Core2DRecord(element)&&element.IsValueType;
+                bool engine=Core2DRecord(element)&&element.IsValueType;
+                bool managed=engine||element.IsValueType&&Compiles(element);
                 if(element.IsGenericType||!managed&&!element.IsVisible||!element.IsLayoutSequential||
                    fields.Length==0||fields.Any(f=>!managed&&!f.IsPublic||f.Name=="__proto__"||f.Name.StartsWith("$",StringComparison.Ordinal)))
                     throw new NotSupportedException("Unsupported native element "+TypeKey(element)+".");
                 foreach(var field in fields){
                     // Typed engine records may borrow existing storage. The
                     // underlying handles cannot be reinterpreted as bytes.
-                    if(managed&&(field.FieldType==typeof(IntPtr)||
+                    if(engine&&(field.FieldType==typeof(IntPtr)||
                         field.FieldType.FullName=="Unity.Collections.LowLevel.Unsafe.AtomicSafetyHandle"))continue;
                     CheckNativeElement(field.FieldType);
                 }
@@ -225,6 +226,9 @@ namespace PolySpecs.Editor
                 "TransformSceneHandle" or "PropertySceneHandle" or "MuscleHandle")return true;
             if(TypeKey(t) is "Unity.AI.Navigation.LowLevel.NavNode" or "Unity.AI.Navigation.LowLevel.NavLocation" or
                 "Experimental.AI.PolygonId" or "Experimental.AI.NavMeshLocation")return true;
+            if(t.Namespace=="UnityEngine.LowLevelPhysics"&&t.Name is "GeometryHolder" or "ImmediateTransform" or "ImmediateContact"
+                or "BoxGeometry" or "CapsuleGeometry" or "SphereGeometry" or "TriangleMeshGeometry" or "ConvexMeshGeometry" or "TerrainGeometry")return true;
+            if(t.Namespace=="UnityEngine"&&ContactRecord(t.Name))return true;
             if(t==typeof(RaycastHit)||t.Namespace=="UnityEngine"&&PhysicsCommand(t.Name))return true;
             if(t==typeof(PhysicsShape2D)||t==typeof(ContactPoint2D)||t==typeof(RaycastHit2D))return true;
             if(t.FullName is "UnityEngine.MeshLodRange" or "UnityEngine.Mesh+LodSelectionCurve")return true;
@@ -258,12 +262,23 @@ namespace PolySpecs.Editor
                 RequireNavQueries();
                 return "R.get("+value+")";
             }
+            if(name=="CopyToNativeArray"&&TypeKey(owner)=="ContactPair"&&key=="ContactPairPoint"){
+                RequireContactEvents();
+                return "R.get("+value+")";
+            }
+            if(name=="GenerateContacts"&&TypeKey(owner)=="LowLevelPhysics.ImmediatePhysics"&&
+                key is "LowLevelPhysics.GeometryHolder" or "LowLevelPhysics.ImmediateTransform" or
+                    "LowLevelPhysics.ImmediateContact" or "System.Int32"){
+                RequireGeometry(true);
+                return "R.get("+value+")";
+            }
             if(name=="ScheduleBatch"&&PhysicsCommand(TypeKey(owner))&&owner.Name.EndsWith("Command",StringComparison.Ordinal)){
                 // The job reads from the original view and writes into the caller's
                 // result blocks, including views with nonzero start offsets.
-                var result=owner.Name.StartsWith("Overlap",StringComparison.Ordinal)?"ColliderHit":"RaycastHit";
+                var result=owner.Name=="ClosestPointCommand"?"Vector3":
+                    owner.Name.StartsWith("Overlap",StringComparison.Ordinal)?"ColliderHit":"RaycastHit";
                 if(p.Position==0&&owner==element||p.Position==1&&key==result){
-                    RequireCommands();
+                    RequireCommands(owner.Name);
                     return "R.get("+value+")";
                 }
                 throw new NotSupportedException("Unsupported "+owner.Name+" job buffer "+key);

@@ -3,7 +3,7 @@
 // checks and feedback paths as uGUI. Pixels are local to the panel.
 function polyToolkit(M,S){
     const {v,v2,q,copy,ar,vec,scale,add,sub,rotate,clamp,color}=M;
-    const panels=new Set(),scheduled=new Set();
+    const panels=new Set(),scheduled=new Set(),pendingShapes=new Set();
     const views=S.doc.panelViews?polyPanelViews(M,S,panels,findAt):null;
     const api='UIElements.',unit=S.doc.toolkit.graphic;
     const white=[1,1,1,1],clear=[0,0,0,0],zeros=[0,0,0,0];
@@ -367,6 +367,7 @@ function polyToolkit(M,S){
         if(!node||!e.local||r&&r.epoch!==panel.epoch)return;
         const {width:w,height:h}=e.bounds;
         const t=transform(e,'get_position','position');
+        if(panel.collider)panel.extentsDirty=true;
         placeTransform(e,node,w,h,e.local.x+t.x,e.local.y+t.y,r?.pw??panel.width,r?.ph??panel.height,number(t.z));
     }
     function panelRotation(e){
@@ -698,14 +699,10 @@ function polyToolkit(M,S){
             c.screenSpaceOffset=raw.screenSpaceOffset?v2(...raw.screenSpaceOffset):v2();
         }
         const panel=c.panel={document:c,width,height,dirty:true,root:null,shown:false,draw:null};
-        if(space?.autoCollider){
-            panel.collider=S.addShape(n,{panelCollider:true,kind:'BoxCollider',trigger:!!space.isTrigger,enabled:false});
-            if(n.target){
-                if(!n.target.colliderIds.includes(n.id))n.target.colliderIds.push(n.id);
-                const provider=n.target.provider||n.pokeProvider;
-                if(provider&&!provider.pokeCollider)provider.pokeCollider=panel.collider;
-            }
-        }
+        // World-space boxes are created by the first completed panel
+        // layout. Awake / Start can still discover an authored collider.
+        if(space&&S.doc.toolkit.styleVersion>=67)pendingShapes.add(panel);
+        else panelShape(panel,false);
         panels.add(panel);
         bindTree(c,layout);
     }
@@ -1830,7 +1827,66 @@ function polyToolkit(M,S){
         const px=!views&&c.settings?.matchScreen?Math.pow(sx,1-c.settings.match)*Math.pow(sy,c.settings.match):Math.min(sx,sy);
         panel.draw.p=frame.p;panel.draw.q=frame.q;panel.draw.s=v(px,px,px);
     }
+    // Keep authored colliders separate from the panel's generated shape.
+    // Reusing the generated component preserves XRI's collider registration.
+    function finishLayout(){
+        for(const panel of pendingShapes){
+            if(!panels.has(panel)){pendingShapes.delete(panel);continue}
+            if(!panel.shown)continue;
+            pendingShapes.delete(panel);
+            panelShape(panel,true);panelExtents(panel);
+        }
+    }
+    function panelShape(panel,visible){
+        const c=panel.document,space=c.space;
+        if(!space)return;
+        const mode=c.settings?.colliderUpdateMode??(space.autoCollider?0:1);
+        const generate=mode===0||mode===2;
+        if(generate&&(!panel.collider||panel.collider.$dead)){
+            const n=c.$node;
+            panel.collider=S.addShape(n,{panelCollider:true,kind:'BoxCollider',enabled:false});
+            if(n.target){
+                if(!n.target.colliderIds.includes(n.id))n.target.colliderIds.push(n.id);
+                const provider=n.target.provider||n.pokeProvider;
+                if(provider&&!provider.pokeCollider)provider.pokeCollider=panel.collider;
+            }
+        }
+        const col=panel.collider;
+        if(!col)return;
+        col.shape.enabled=col.$enabled=generate&&visible;
+        col.shape.trigger=!!(c.settings?.colliderIsTrigger??space.isTrigger);
+    }
+    function panelExtents(panel){
+        const c=panel.document,col=panel.collider;
+        if(!col||!panel.draw||!c.space||c.settings?.colliderUpdateMode===1)return;
+        const px=1/c.space.pixels;
+        const base=panel.draw.p;
+        let l=base.x-panel.width*px*.5,r=base.x+panel.width*px*.5;
+        let b=base.y-panel.height*px*.5,t=base.y+panel.height*px*.5,near=0,far=0;
+        if(c.settings?.colliderUpdateMode!==2){
+            // Include protruding descendants for MatchBoundingBox, including
+            // elements translated towards the viewer by an XR press effect.
+            function include(e){
+                const n=e.node;
+                if(!n||!n.active)return;
+                const w=e.bounds.width*.5,h=e.bounds.height*.5;
+                for(let i=0;i<4;i++){
+                    let p=v(i&1?w:-w,i&2?h:-h,0);
+                    for(let a=n;a&&a!==c.$node;a=S.map[a.parent])
+                        p=add(a.p,rotate(a.q,M.mul(a.s,p)));
+                    l=Math.min(l,p.x);r=Math.max(r,p.x);b=Math.min(b,p.y);t=Math.max(t,p.y);
+                    near=Math.min(near,p.z);far=Math.max(far,p.z);
+                }
+                if(!e.body&&!n.ui?.mask?.component.$enabled)
+                    for(const child of e.children)include(child);
+            }
+            if(panel.root)include(panel.root);
+        }
+        col.shape.center=v((l+r)*.5,(t+b)*.5,(near+far)*.5);
+        col.shape.size=v(r-l,t-b,Math.max(.0001,px*.1,far-near));
+    }
     function layout(panel,partial=false){
+        if(panel.collider)panel.extentsDirty=true;
         const {width,height,document:c}=panel;
         let order;
         if(partial){
@@ -1877,12 +1933,6 @@ function polyToolkit(M,S){
             const x=[1,4,6].includes(pivot)?.5:[3,5,8].includes(pivot)?-.5:0;
             const y=pivot>=6?.5:pivot>=1&&pivot<=3?-.5:0;
             panel.draw.p=v(x*width*px,y*height*px);panel.draw.q=q();
-            // UI Toolkit maps planar graphics to a thin box in document
-            // coordinates. Follow panel pivot and scale once at layout.
-            if(panel.collider){
-                panel.collider.shape.center=copy(panel.draw.p);
-                panel.collider.shape.size=v(width*px,height*px,Math.max(.0001,px*.1));
-            }
         }else if(panel.output)views.position(panel);
         else if(doc.display)alignPanel(panel);
         else{
@@ -2066,7 +2116,8 @@ function polyToolkit(M,S){
                 S.enable(panel.draw,visible);
                 if(!visible)visit(panel.root,input.detach);
             }
-            if(panel.collider&&panel.shown!==visible)panel.collider.shape.enabled=panel.collider.$enabled=visible;
+            if(panel.collider&&panel.shown!==visible)panelShape(panel,visible);
+            if(visible&&panel.extentsDirty){panel.extentsDirty=false;panelExtents(panel)}
             panel.shown=visible;
             if(visible&&fields)fields.connect(panel.focus?.focusedElement);
         }
@@ -2199,7 +2250,7 @@ function polyToolkit(M,S){
                 if(slot.hit?.n?.element){point=slot.hit.point;panel=slot.hit.n.element.panel}
                 else for(const screen of panels){
                     if(!screen.shown||screen.output||screen.document.settings?.mapToPanel)continue;
-                    const filter=screen.document.space&&S.doc.panelInput;
+                    const filter=screen.document.space&&(S.panelSpace?S.panelSpace.filter():S.doc.panelInput);
                     if(filter&&(!filter.enabled||!(filter.layers&(1<<screen.document.$node.layer))))continue;
                     const draw=S.world(screen.draw),normal=rotate(draw.q,v(0,0,1)),ray=input.Ray;
                     const den=M.dot(normal,ray.direction);
@@ -2457,6 +2508,16 @@ function polyToolkit(M,S){
             x.panel.dirty=true;return;
         }
         if(kind==='PanelSettings'){
+            if(k==='colliderUpdateMode'||k==='colliderIsTrigger'){
+                if(get)return +(x[k]??0);
+                if(x[k]!==a){
+                    x[k]=a;
+                    for(const p of panels)if(p.document.settings===x&&p.document.space){
+                        panelShape(p,p.shown);panelExtents(p);
+                    }
+                }
+                return;
+            }
             if(views&&k!=='themeStyleSheet'&&k!=='extraVertexChannels'){
                 if(name==='SetScreenToPanelSpaceFunction'||name==='SetScreenToPanelSpaceFunction3D'){
                     x.mapToPanel=a;
@@ -2909,5 +2970,5 @@ function polyToolkit(M,S){
         }
         throw Error('Missing UI Toolkit binding '+type+'.'+name);
     }
-    return {views,dropdown,attach,hydrate,release,notifyPanel,refresh,tick,feedback,pointer,control,call,panels,input,fields,ranges,lists,motion,styles,clips,surfaces,grid,styleKey};
+    return {views,dropdown,finishLayout,attach,hydrate,release,notifyPanel,refresh,tick,feedback,pointer,control,call,panels,input,fields,ranges,lists,motion,styles,clips,surfaces,grid,styleKey};
 }

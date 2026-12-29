@@ -93,9 +93,10 @@ function polyComfort(M,S){
         for(const p of c.locomotionVignetteProviders||[]){
             const l=p?.locomotionProvider;
             if(!p?.enabled||!l||l.$node.dead)continue;
-            const moving=l.$enabled&&S.active(l.$node)&&(l.locomotionState===1||l.locomotionState===2||l.motionFrame===S.time.frameCount);
+            const state=l.$provider&&!l.$dead?S.run(l.$provider.state,[l]):l.locomotionState;
+            const moving=l.$enabled&&S.active(l.$node)&&(state===1||state===2||l.motionFrame===S.time.frameCount);
             if(moving){request(c,p,true);c.moving.add(p)}
-            else if(c.moving.has(p)||l.locomotionState===3&&c.states.has(p)){
+            else if(c.moving.has(p)||state===3&&c.states.has(p)){
                 request(c,p,false);c.moving.delete(p);
             }
         }

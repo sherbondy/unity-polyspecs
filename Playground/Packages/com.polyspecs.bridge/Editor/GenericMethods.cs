@@ -186,7 +186,11 @@ namespace PolySpecs.Editor
         readonly HashSet<MethodBase> methodLiterals=new HashSet<MethodBase>();
         string MethodToken(MethodBase source)
         {
+            // A native call keeps its original binding, while ldtoken
+            // refers to the declaration in the reflected player image.
             var method=PlayerMethod(source);
+            if(method.DeclaringType!=null&&PlayerType(method.DeclaringType)!=method.DeclaringType)
+                method=PlayerMethod(source,true);
             var owner=method.DeclaringType;
             if(owner==null||owner.ContainsGenericParameters||method.ContainsGenericParameters||
                method is MethodInfo m&&!ReflectedShape(m))
@@ -306,8 +310,17 @@ namespace PolySpecs.Editor
                 var definition=pair.Key;
                 int count=definition.GetGenericArguments().Length;
                 void Record(MethodInfo method){
-                    if(!closedMethods.Add(method)||!ReflectedShape(method)||
-                        !method.IsAbstract&&ManagedBody(method)==null)return;
+                    if(!closedMethods.Add(method)||!ReflectedShape(method))return;
+                    // Closing a reflected engine method must use the same
+                    // call path as taking its method group. A native entry
+                    // can lack IL or contain a desktop-only wrapper.
+                    if(!method.IsAbstract){
+                        if(!Compiles(method.DeclaringType)&&
+                            bindings.TryGetValue(TypeKey(method.DeclaringType),out var names)&&
+                            names.Split(' ').Contains(method.Name))
+                            Target(method,"null",false);
+                        else if(ManagedBody(method)==null)return;
+                    }
                     ((JArray)pair.Value["definitions"]).Add(MethodDescriptor(method));
                 }
                 foreach(var existing in calls[definition])Record(existing);

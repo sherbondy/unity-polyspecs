@@ -13,6 +13,10 @@ namespace PolySpecs.XR.Editor
     {
         static bool CaptureHaptics(Component component,JObject node,SceneCompiler scene,string path)
         {
+            if(scene.Standalone&&component is SimpleAudioFeedback audio){
+                scene.CaptureScript(audio,typeof(MonoBehaviour),node,path);
+                return true;
+            }
             if(!(component is SimpleHapticFeedback)&&!(component is HapticImpulsePlayer))return false;
             var xr=Xr(scene);
             if(xr["haptics"]==null&&scene.Standalone)
@@ -31,6 +35,10 @@ namespace PolySpecs.XR.Editor
                 }
                 node["hapticPlayer"]=new JObject{{"type",TypeKey(component.GetType())},{"enabled",player.enabled},
                     {"multiplier",player.amplitudeMultiplier},{"side",side}};
+                return true;
+            }
+            if(scene.Standalone){
+                scene.CaptureScript((MonoBehaviour)component,typeof(MonoBehaviour),node,path);
                 return true;
             }
             var feedback=(SimpleHapticFeedback)component;

@@ -5,9 +5,24 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {verifyExample} from './example-measures.mjs';
+import {timing,verifyExample} from './example-measures.mjs';
+import {verifyMatch} from './match-measures.mjs';
+import {verifyStation} from './station-measures.mjs';
 
-const names=['bricktiles','tilepalette','digtiles','cascade','patterns'];
+const boards=['bricktiles','tilepalette','digtiles','cascade','patterns'];
+const stations=['station01','station02','station03','station04','station08','station09'];
+const matches=['matchmoves','matchglass','matchtouch'];
+const names=[...boards,...stations,...matches];
+function verify(label,proof){
+    assert.equal(proof.label,label);
+    if(stations.includes(label)){
+        const {frames}=verifyStation(proof);
+        return timing(proof.comparison.microseconds,frames);
+    }
+    if(matches.includes(label))return verifyMatch(proof).timing;
+    assert(boards.includes(label));
+    return verifyExample(proof).timing;
+}
 const read=file=>JSON.parse(readFileSync(file,'utf8'));
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const base=label=>read('Validation/simulator/'+label+'.json');
@@ -18,8 +33,8 @@ export function captureCadence(directory){
     const samples={};
     for(const label of names){
         const original=base(label),again=read(join(directory,label+'.json'));
-        verifyExample(original);
-        verifyExample(again);
+        verify(label,original);
+        verify(label,again);
         const {microseconds}=again.comparison;
         assert.deepEqual(again,result(original,microseconds),'Different gameplay or build for '+label);
         samples[label]={packageSha256:original.packageSha256,original:hash(original),
@@ -41,8 +56,9 @@ export function compareCadence(proof){
         const again=result(original,row.microseconds);
         assert.equal(row.repeated,hash(again));
         assert.notEqual(row.repeated,row.original);
-        const baseline=verifyExample(original),repeat=verifyExample(again);
-        return {label,baseline:summary(baseline.timing),repeat:summary(repeat.timing)};
+        const baseline=verify(label,original),repeat=verify(label,again);
+        assert.equal(repeat.intervals,baseline.intervals);
+        return {label,baseline:summary(baseline),repeat:summary(repeat)};
     });
 }
 

@@ -33,6 +33,13 @@ export const unityLabel=version=>version==='6000.7'?'Unity 6.7 LTS':'Unity '+ver
 // Pin line anchors to the same revision as the binding directory.
 export const sourceRoot='https://github.com/Unity-Technologies/UnityCsReference/blob/5806a4be2e81a3112ff65fa25835b23efbd4d0a8/';
 const sourceOnly={
+    'InputForUI.PointerEvent':['Modules/InputForUI/Events/PointerEvent.cs',14,{eventSource:227}],
+    'InputForUI.Event':['Modules/InputForUI/Events/Event.cs',20,{From:141}],
+    'InputForUI.EventProvider':['Modules/InputForUI/Provider/EventProvider.cs',18,{Dispatch:84}],
+    'SubsystemsImplementation.SubsystemDescriptorWithProvider\x602':['Modules/Subsystems/SubsystemDescriptorWithProvider.cs',25,{Create:32}],
+    'UIElements.PointerDeviceState':['Modules/UIElements/Core/Events/PointerDeviceState.cs',13,{GetTrackedState:317}],
+    'UIElements.WorldSpaceInput':['Modules/UIElements/Core/GameObjects/WorldSpaceInput.cs',17,
+        {Pick3D:65,PickAll3D:78,PickElement3D:176,PickDocument3D:279}],
     'UIElements.UQueryState\x601+Enumerator':['Modules/UIElements/Core/UQuery.cs',437,{Current:452,MoveNext:458,Reset:464,Dispose:470}],
     'GUI+Scope':['Modules/IMGUI/GUI.cs',6416,{Dispose:6439}],
     'GUI+ClipScope':['Modules/IMGUI/GUI.cs',6650,{'.ctor':6653}],

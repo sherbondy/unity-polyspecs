@@ -337,11 +337,25 @@ export function exampleGuide(text,readCase){
     assert(from>start&&to>from&&from===first.lastIndexOf(repeated),'Expected one repeated measurement');
     const titles={bricktiles:'Brick',tilepalette:'Palette Swap',digtiles:'Destructible',cascade:'Animated Tile',patterns:'Design patterns'};
     const second=[repeated,'| --- | ---: | ---: | ---: | ---: |'];
-    for(const {label,repeat:t} of compareCadence(read('Validation/preview-cadence.json'))){
+    const names={station01:'01 · Controls',station02:'02 · Grabs',station03:'03 · Two hands',
+        station04:'04 · Pegboard',station08:'08 · Claw',station09:'09 · Door',
+        matchmoves:'Score',matchglass:'Glass',matchtouch:'Glass with hands'};
+    const headerPair='| Interaction | 30 fps limit | 60 fps limit | p95 at 60 | Late at 60 | Slowest at 60 |';
+    const extra=[headerPair,'| --- | ---: | ---: | ---: | ---: | ---: |'];
+    for(const {label,baseline:b,repeat:t} of compareCadence(read('Validation/preview-cadence.json'))){
+        if(names[label]){
+            extra.push('| ['+names[label]+'](../Validation/simulator/'+label+'.json) | '+b.fps.toFixed(2)+' fps | '+
+                t.fps.toFixed(2)+' fps | '+t.p95.toFixed(2)+' ms | '+number(t.late)+' / '+number(t.intervals)+' | '+
+                t.worst.toFixed(2)+' ms |');
+            continue;
+        }
+        assert(titles[label]);
         second.push('| '+titles[label]+' | '+t.fps.toFixed(2)+' fps | '+t.p95.toFixed(2)+' ms | '+
             number(t.late)+' / '+number(t.intervals)+' | '+t.worst.toFixed(2)+' ms |');
     }
-    return first.slice(0,from)+second.join('\n')+first.slice(to);
+    const at=first.indexOf(headerPair),stop=first.indexOf('\n\n',at);
+    assert(at>to&&stop>at&&at===first.lastIndexOf(headerPair),'Expected one repeated interaction table');
+    return first.slice(0,from)+second.join('\n')+first.slice(to,at)+extra.join('\n')+first.slice(stop);
 }
 
 export function carouselGuide(text,readCase){

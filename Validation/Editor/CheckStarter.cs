@@ -39,6 +39,17 @@ try
         bool desk=scene.name=="Ferry Desk";
         var report=LensBuild.Analyze(new BuildOptions{packageId="dev.polyspecs.starter"});
         var expected=new List<string>();
+        // The original XRI runtime looks up its settings by type. Require
+        // exactly one such asset and reject a wider Resources dependency.
+        if(scene.name is "Cloud Post" or "Hand Lab" or "Beacon Atlas" or
+            "Pocket Rail" or "Glowbrook" or "Field Notes")
+        {
+            var settings=report.issues.Where(i=>i.code=="PS325").ToArray();
+            if(settings.Length!=1||settings[0].path!="Resources/XR.Interaction.Toolkit.XRInteractionRuntimeSettings"||
+                !settings[0].message.StartsWith("A runtime path retains 1 matching Resources entries.",System.StringComparison.Ordinal))
+                throw new System.Exception("Check XRI runtime settings in "+scene.name);
+            expected.Add("warning PS325");
+        }
         if(desk)expected.Add("warning PS146");
         if(scene.name=="Beacon Atlas")expected.Add("warning PS334");
         if(scene.name=="Echo Keys")expected.Add("warning PS369");
@@ -50,7 +61,8 @@ try
             expected.Add("warning PS452");
         }
         if(!report.issues.Select(i=>i.severity+" "+i.code).SequenceEqual(expected))
-            throw new System.Exception("Unexpected starter diagnostic. "+report.ToJson());
+            throw new System.Exception("Unexpected starter diagnostic in "+scene.name+". "+
+                string.Join(", ",report.issues.Select(i=>i.severity+" "+i.code+" "+i.path)));
         if(report.Failed||scene.isDirty||missing!=0||broken.Count!=0)
             throw new System.Exception(report.scene+" "+missing+" missing scripts. "+string.Join(", ",broken.Take(15))+" "+string.Join(", ",report.issues.Select(i=>i.code)));
         scenes.Add(new{report.scene,report.objects,report.methods,profile=QualitySettings.names[QualitySettings.GetQualityLevel()],missingScripts=missing,brokenComponentReferences=broken.Count,diagnostics=report.issues.Count,codes=report.issues.Select(i=>i.code).ToArray()});

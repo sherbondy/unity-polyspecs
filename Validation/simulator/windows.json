@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.windows",
-  "packageSha256": "31c0b9596d52d4c4cf09a67533757224c1c5fc30870df4182de48ca8e6ffcca2",
-  "scriptSha256": "f5b4b3bd80a87fc88c768be9574d1a0d32f88988ac6560c898d24e2290f7b0af",
-  "packageBytes": 827590,
+  "packageSha256": "c0969e8871767442f93b0c0ee4be6cb89589e8b255f15d9a182a07e1eb227c08",
+  "scriptSha256": "f47a417bd87c39f8cc83bd6640b70d35a524bd3696a881229a37752cf6265ead",
+  "packageBytes": 868154,
   "signatureVerified": true,
   "meshCount": 1,
   "triangles": 12,
@@ -28,7 +28,7 @@
     "Windows | 256 pixels, horizontal, vertical, quadrants, inset, depth and camera handoff PASS"
   ],
   "usage": {
-    "id": "4a6a79c21aeccc1650e967f99c3b54f558a2580acbc88235504bd2bb82f715e1",
+    "id": "b3afd1929f2cfb3508582342549964c9f54a1d7ae3b86630e7c4ec3cda265752",
     "slots": 7,
     "methods": 3,
     "bits": "/wM=",

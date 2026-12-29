@@ -48,6 +48,15 @@ namespace PolySpecs.Editor
 #pragma warning restore CS0618
     }
 
+    // A package can retain its own player code while keeping the platform
+    // input and rendering boundary at specific components. Registration
+    // runs before scene traversal so the first serialized reference and
+    // dynamic AddComponent calls see the same implementation.
+    internal interface IPlayerLibrary
+    {
+        void Configure(SceneCompiler scene);
+    }
+
     internal interface ISceneFinalizer
     {
         void Complete(SceneCompiler scene);

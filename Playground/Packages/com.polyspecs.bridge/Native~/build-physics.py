@@ -117,6 +117,16 @@ def prepare_neon(root, work):
                 start = data.index(marker) + len(marker)
                 end = data.index(b'\t{\n\t\tconst bool kine0', start)
                 data = data[:start] + b'\tif(!isTriggerPair)\n' + data[end:]
+            if path.as_posix() == 'physx/source/physxcharacterkinematic/src/CctCharacterController.cpp':
+                # The slope retry skips the artificial upward step. Applying
+                # the step twice on descent lengthens the retry and reports
+                # a spurious contact when a nearby lower surface is in reach.
+                if hashlib.sha256(data).hexdigest() != '12a50ead365a66c3dc8abf54ef89f6418c3a334e99df5f664fae7a40ce9a8526':
+                    raise ValueError('Unexpected controller pass revision.')
+                descent = b'DownVector -= upDirection*stepOffset;'
+                if data.count(descent) != 1:
+                    raise ValueError('Unexpected controller descent.')
+                data = data.replace(descent, b'if(!(mFlags & STF_WALK_EXPERIMENT)) ' + descent)
             if path.as_posix() == 'physx/source/lowleveldynamics/src/DyFeatherstoneForwardDynamic.cpp':
                 # Keep the orientation branch produced by integration. Flipping
                 # the relative quaternion at pi changes the generalized angles

@@ -538,7 +538,10 @@ function polyInputPaths(M,S,h){
     function retained(d){
         const ranges=[];
         for(const {row} of tree(d).all){
-            if(!row[12]||row[9]&4)continue;
+            // The root's noisy flag aggregates its children. The reset
+            // mask is built from device.allControls, which excludes the
+            // device itself and controls sharing someone else's state.
+            if(row[0]<0||!row[12]||row[9]&4)continue;
             if(row[9]&17||row[13]?.keep)ranges.push(row[12]);
         }
         return ranges;

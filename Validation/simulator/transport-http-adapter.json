@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.httpadapter",
-  "packageSha256": "bfa9ab547e98781f7c188c682a74698498c70979383105c362b88237932bf4f8",
-  "scriptSha256": "419a91b7e751eb6f9e3f523d144e68b71b82a4b35d59dcb48c47c54a4978a57b",
-  "packageBytes": 1722824,
+  "packageSha256": "11acdb6b1fb15d0da8b779e14c9eaba2be40f1c33b104e0998b55362b8d2d919",
+  "scriptSha256": "a86a18011566304fccc89b26db202e7ec22f2756a07566f52796c3595f97ac7c",
+  "packageBytes": 1732769,
   "signatureVerified": true,
   "meshCount": 0,
   "triangles": 0,
@@ -30,7 +30,7 @@
     "HTTP adapter | 65 transfers, 65 callbacks, 662 checks, binary files, forms, handlers, texture, silent WAV, timeout and abort PASS"
   ],
   "usage": {
-    "id": "98e4402a6d585c7afd537c5d9cd33de55910ff249b4ecc1e3f5ba68062c2fbf0",
+    "id": "47ecf279659a81ac0e72a1f8f4af96e3e7d1492ecba3a249d17e7ea33cc1c10c",
     "slots": 302,
     "methods": 300,
     "bits": "//////////////////9//+v///v//+//+/8n/v3//x0ACv7858j7//////////////f///73///8u///5DVMhI58+Df/K/8PmPnaAQ==",

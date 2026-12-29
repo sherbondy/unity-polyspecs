@@ -71,6 +71,12 @@ public sealed class WalkToMarker : MonoBehaviour
 
 For a continuously changing destination, [SetDestination](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/AI.NavMeshAgent.SetDestination.html) schedules the route. Give a new request time to resolve. Do not use `!hasPath` alone to detect arrival. On an automatic link we measured an infinite remaining distance followed by a landing frame with no active path. Check `pathPending`, `isOnOffMeshLink` and proximity to the destination. See [Glowbrook.Update](https://github.com/sherbondy/unity-polyspecs/blob/main/Playground/Packages/com.polyspecs.samples/Runtime/Glowbrook.cs).
 
+### Queue more than one agent
+
+Route requests share the search budget in `NavMesh.pathfindingIterationsPerFrame`. Set destinations when they change and let pending work run. Resubmitting every frame can keep a long path from settling. For a door or crossing, check the agent’s `areaMask`, `isPathStale` and `autoRepath` after the link or area cost changes. Keep an arrival test separate from the successful return of `SetDestination`.
+
+[Portage](../Validation/simulator/portage.json) queues two agents and changes a ferry link, costs and filters while they travel. [Excursion](../Validation/simulator/excursion.json) compares stopping, manual velocity, warping and handing position updates to a script. Check [crowd movement](#compare-the-nine-samples) separately. Two agents can find the same route as Unity and still steer around one another differently.
+
 ### Hand a jump back to navigation
 
 For a scripted jump, set `autoTraverseOffMeshLink` to `false`. When `isOnOffMeshLink` becomes true, read `currentOffMeshLinkData` once. Animate toward its `endPos` plus the agent's base offset along the surface normal. A wide crossing can put two agents on different parts of the same landing.

@@ -1,0 +1,6 @@
+{
+  "name": "Excursion",
+  "references": [
+    "Unity.AI.Navigation"
+  ]
+}

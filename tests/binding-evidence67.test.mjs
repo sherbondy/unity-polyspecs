@@ -8,10 +8,10 @@ test('the Unity 6.7 method inventory uses signed replays from every contributing
     const raw=readFileSync('Validation/bindings67.json','utf8');
     assert.doesNotMatch(raw,/\/Users\/|\/home\/|Assets\/|\.unitypackage|\.work\//);
     const latest=JSON.parse(raw),previous=JSON.parse(readFileSync('Validation/api-surface.json'));
-    assert.equal(Object.keys(latest.programs).length,422);
+    assert.equal(Object.keys(latest.programs).length,460);
     const catalog=JSON.parse(readFileSync('Validation/players67.json'));
     const clients=catalog.groups.flatMap(g=>Object.keys(g.clients));
-    assert.equal(clients.length,57);
+    assert.equal(clients.length,95);
     assert.equal(new Set(clients).size,clients.length,'Every player label must be unique');
     const profiles=JSON.parse(readFileSync('Validation/Players/probes.json'));
     for(const lab of Object.keys(profiles)){

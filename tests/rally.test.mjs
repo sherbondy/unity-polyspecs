@@ -124,7 +124,13 @@ test('Loaded and instantiated courses follow their own Unity suspension and cont
         app.tick(ref.settle-1,.02);
         const button=s.world(g.drive.$node).p;
         const aim=held=>s.spatial.update({slot:0,x:.5,y:.5,held,ray:[0,0,-18,button.x,button.y,button.z+18]});
+        // The reference applies SetDrive before the first motor step.
+        const clock=s.time.fixedTime;
         aim(true);
+        assert.equal(g.direction,0);
+        app.tick(1,0);
+        assert.equal(g.direction,1);
+        assert.equal(s.time.fixedTime,clock);
         for(const [i,row] of ref.forward.entries()){
             if(i)app.tick(1,.02);
             if(i===1)aim(false);
@@ -194,6 +200,13 @@ test('Both final braking decisions match Unity through a reversal on the joined 
                 const gear=ref.gears[cursor++];
                 release=gear>0?g.drive:gear<0?g.reverse:g.brake;
                 aim(release,true);
+                // Dispatch Dynamic selection between the same two steps
+                // as Unity. Keep both the fixed clock and step count pinned.
+                const clock=s.time.fixedTime;
+                app.tick(1,0);
+                assert.equal(g.direction,gear);
+                assert.equal(s.time.fixedTime,clock);
+                assert.equal(steps.native+steps.script,index);
             }else if(release){
                 aim(release,false);
                 release=null;

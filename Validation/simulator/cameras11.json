@@ -4,14 +4,14 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cameras11",
-  "packageSha256": "e365ed1ba66adad4a06f83007dde265fbd927498a4a8a8cc3edbd9040e172b8e",
-  "scriptSha256": "0d716b3bd3017f10386caea0199dffd8e4e3b794ffad844f5a008a23fdbde431",
-  "packageBytes": 3850229,
+  "packageSha256": "77c1ab11a10a1c545ace6c85c3c7d3e63e66607f9c5bd32da7f015a8530333f7",
+  "scriptSha256": "60714823bea06366238a974673d4d71276119d42d1292ade0b59f5ac1fe3046f",
+  "packageBytes": 3955530,
   "signatureVerified": true,
   "meshCount": 5,
   "triangles": 1950,
   "textures": 33,
-  "nativeBytes": 2213720,
+  "nativeBytes": 2318824,
   "objects": 63,
   "scripts": 16,
   "methods": 994,
@@ -33,14 +33,14 @@
     "Course | 60 frames captured"
   ],
   "usage": {
-    "id": "cbf5fa6f3cb8e03317bd51c54b938861fc536503b8bcaa7ae2ed6d139b92c87c",
+    "id": "e596c350cb66447b1a498a21bc0c8904c56abeac1b6d89136fdd9fb0064c262b",
     "slots": 1230,
     "methods": 994,
-    "bits": "v//9/w///3/////9/v//f37g///7z/v/u//F//////j/5////6Hj50/7f3u9APB+BADuf0gArN//Bnpd/AMA/v//n96RzwL/93cEGPBA/+HH/1/4A7gDAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwN7/+wGS3fwu2u/PO8//3/3+X+P094WefIdB3Pcn9LzJHvv63/wZ5/z/Af9/nRn+/+cPwLz//wM8gP8AAABAHgAAAAAAAAAAAPIAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+    "bits": "v//9/w///3//+//9/v//f37g///7z/v/u//F//////j/5////6Hj50/b/3u9APB+BADuf0gArN//Bnpd/AMA/v//n96RzwL/93cEGPBA/+HH/1/4A7gDAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwN7/+wGS3fwuyu/PO8//3/3+X+P094WefIdB3Pcn9LzJHvv63/wZ5/z/Af9/nRn+/+cPwLz//wM8gP8AAABAHgAAAAAAAAAAAPIAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
     "siteDeclarations": 1230,
-    "reached": 495,
+    "reached": 494,
     "emittedMethods": 994,
-    "entered": 324,
+    "entered": 323,
     "enteredPublicDeclarations": 135
   },
   "comparison": {
@@ -171,13 +171,13 @@
             "aspect": 1.33333337,
             "position": {
               "x": 0,
-              "y": 2.75,
+              "y": 2.7500996589660645,
               "z": -29
             },
             "rotation": {
-              "x": 0.05055439472198486,
+              "x": 0.05055440589785576,
               "y": -4.225706362603887e-8,
-              "z": 2.1390154092415514e-9,
+              "z": 2.1390158533307613e-9,
               "w": 0.9987213611602783
             }
           }
@@ -211,13 +211,13 @@
             "aspect": 1.33333337,
             "position": {
               "x": 0,
-              "y": 2.75,
+              "y": 2.7500996589660645,
               "z": -29
             },
             "rotation": {
-              "x": 0.05055439472198486,
-              "y": -1.630677815001036e-7,
-              "z": 8.254347427794073e-9,
+              "x": 0.05055452510714531,
+              "y": -8.605631052205354e-8,
+              "z": 4.356106142466842e-9,
               "w": 0.9987213611602783
             }
           }
@@ -227,7 +227,7 @@
           "height": 768,
           "min": 32,
           "max": 248,
-          "light": 20719.666666666657,
+          "light": 21170.666666666653,
           "opaque": 144
         }
       },
@@ -251,13 +251,13 @@
             "aspect": 1.33333337,
             "position": {
               "x": 0,
-              "y": 2.75,
+              "y": 2.7500996589660645,
               "z": -29
             },
             "rotation": {
-              "x": 0.05055439472198486,
-              "y": -2.305828985527114e-7,
-              "z": 1.1671903443755127e-8,
+              "x": 0.05055452510714531,
+              "y": -8.843652210543951e-8,
+              "z": 4.476590653723633e-9,
               "w": 0.9987213611602783
             }
           }
@@ -267,7 +267,7 @@
           "height": 768,
           "min": 32,
           "max": 248,
-          "light": 20739.666666666657,
+          "light": 21188.99999999999,
           "opaque": 144
         }
       }
@@ -277,8 +277,8 @@
       "selection": 3,
       "matched": 3,
       "peaks": {
-        "metres": 0.00009965896606445312,
-        "degrees": 0.000021052056881276857,
+        "metres": 0,
+        "degrees": 0.0000034150945850063755,
         "size": 0,
         "fov": 0,
         "clip": 0,

@@ -2,6 +2,8 @@ using System.Linq;
 using Newtonsoft.Json.Linq;
 using PolySpecs.Editor;
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Inputs;
+using UnityEngine.XR.Management;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
@@ -14,24 +16,83 @@ using static PolySpecs.Editor.Format;
 
 namespace PolySpecs.XR.Editor
 {
-    internal sealed partial class XriCompiler
+    internal sealed partial class XriCompiler : IPlayerLibrary
     {
         static void Locomotion(SceneCompiler scene)
         {
             Xr(scene);
             if(scene.Standalone)scene.data["locomotion"]=true;
         }
-        static JArray Axes(ClimbSettings settings)=>settings==null?null:new JArray(
-            settings.allowFreeXMovement,settings.allowFreeYMovement,settings.allowFreeZMovement);
+        // Keep XRI's execution order, state machine, queues, body constraints,
+        // event arguments and user overrides in one managed object graph. The
+        // engine supplies inputs, transforms and CharacterController.Move.
+        public void Configure(SceneCompiler scene)
+        {
+            var scripts=scene.scripts;
+            ConfigureHandValues(scripts);
+            ConfigureSimulation(scripts);
+            ConfigureManagers(scene);
+            ConfigureCasters(scripts);
+            ConfigurePoke(scripts);
+            ConfigureRays(scripts);
+            ConfigureUI(scripts);
+            ConfigureAttachment(scripts);
+            scripts.IncludeImplementation(typeof(UnityEngine.XR.Interaction.Toolkit.Interactors.XRDirectInteractor));
+            scripts.IncludeImplementation(typeof(UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable));
+            scripts.IncludeRecordConstructor(typeof(UnityEngine.XR.Interaction.Toolkit.Transformers.DropEventArgs));
+            scripts.IncludeProviderMethods(typeof(Unity.XR.CoreUtils.TransformExtensions),"InverseTransformPose");
+            // The input manager observes both Input System and XR devices.
+            // Keep the installed version's per-hand selection rules, event
+            // ordering and controller monitoring in one managed instance.
+            scripts.IncludePackageData(typeof(XRInputModalityManager));
+            scripts.IncludeImplementation(typeof(XRInputModalityManager),
+                typeof(XRInputTrackingAggregator),typeof(XRGeneralSettings));
+            // Lens supplies tracking directly, without preloading the desktop
+            // player's XRGeneralSettings asset or starting its native loaders.
+            // Retain the package's real Instance and InitManagerOnStart reads.
+            scripts.UseHostStartup(typeof(XRGeneralSettings));
+            scripts.IncludePackageData(typeof(XRMovableBody));
+            scripts.IncludePackageData(typeof(ClimbSettings));
+            scripts.IncludePackageData(typeof(GravityProvider));
+            scripts.IncludePackageData(typeof(Unity.XR.CoreUtils.Datums.Datum<ClimbSettings>));
+            scripts.IncludePackageData(typeof(UnityEngine.XR.Interaction.Toolkit.Utilities.BurstMathUtility));
+            scripts.IncludeImplementation(typeof(XRBodyTransformer),typeof(LocomotionMediator),
+                typeof(LocomotionProvider),typeof(LocomotionStateExtensions),typeof(TeleportationProvider),
+                typeof(ContinuousMoveProvider),typeof(ConstrainedMoveProvider),typeof(GrabMoveProvider),
+                typeof(TwoHandedGrabMoveProvider),typeof(ContinuousTurnProvider),typeof(SnapTurnProvider),
+                typeof(GravityProvider),typeof(JumpProvider),typeof(ClimbProvider),
+                typeof(UnderCameraBodyPositionEvaluator),typeof(ScriptableConstrainedBodyManipulator),
+                typeof(CharacterControllerBodyManipulator),typeof(ClimbSettingsDatum),typeof(ClimbSettingsDatum).BaseType);
+            scripts.ComponentRegistered+=(type,hooks)=>{
+                if(!typeof(LocomotionProvider).IsAssignableFrom(type))return;
+                Locomotion(scene);
+                // Only retain calls that can cross from native interactions
+                // into a provider. Everything else is ordinary player IL.
+                var record=new JObject{{"state",scripts.ManagedGetter(type,nameof(LocomotionProvider.locomotionState))}};
+                int Callback(string name,params System.Type[] args)=>scripts.RegisterCallback(type.GetMethod(name,args));
+                if(typeof(TeleportationProvider).IsAssignableFrom(type)){
+                    record["role"]="teleport";
+                    record["queue"]=Callback(nameof(TeleportationProvider.QueueTeleportRequest),typeof(TeleportRequest));
+                }else if(typeof(ClimbProvider).IsAssignableFrom(type)){
+                    record["role"]="climb";
+                    var interactor=typeof(UnityEngine.XR.Interaction.Toolkit.Interactors.IXRSelectInteractor);
+                    record["start"]=Callback(nameof(ClimbProvider.StartClimbGrab),typeof(ClimbInteractable),interactor);
+                    record["finish"]=Callback(nameof(ClimbProvider.FinishClimbGrab),interactor);
+                    record["anchor"]=scripts.ManagedGetter(type,nameof(ClimbProvider.climbAnchorInteractable));
+                }
+                hooks["$provider"]=record;
+            };
+        }
+
         static void CaptureClimb(ClimbInteractable climb,JObject value,SceneCompiler scene,string path)
         {
             Locomotion(scene);
-            scene.data["movement"]=true;
+            if(!scene.Standalone)return;
             value["climb"]=new JObject{
                 {"climbProvider",scene.Reference(climb.climbProvider,path)},
                 {"climbAssistanceTeleportVolume",scene.Reference(climb.climbAssistanceTeleportVolume,path)},
                 {"climbTransform",scene.Reference(climb.climbTransform,path)},
-                {"axis",Axes(climb.climbSettingsOverride?.Value)},
+                {"climbSettingsOverride",Settings(scene,climb.climbSettingsOverride,path+".climbSettingsOverride")?["value"]},
                 {"filterInteractionByDistance",climb.filterInteractionByDistance},
                 {"maxInteractionDistance",climb.maxInteractionDistance}
             };
@@ -98,123 +159,7 @@ namespace PolySpecs.XR.Editor
             if(!(c is LocomotionProvider)&&!(c is LocomotionMediator)&&!(c is XRBodyTransformer))return false;
             Locomotion(scene);
             if(!scene.Standalone)return true;
-            var list=(JArray)(node["motion"]??(node["motion"]=new JArray()));
-            var record=new JObject{{"type",TypeKey(c.GetType())},{"enabled",((Behaviour)c).enabled}};
-            void Read(string name,object value){
-                if(value!=null)record[name]=scene.Reader(value,path+"."+name);
-            }
-            if(c is LocomotionProvider provider){
-                record["mediator"]=scene.Reference(provider.mediator,path);
-                record["transformationPriority"]=provider.transformationPriority;
-            }
-            if(c is ConstrainedMoveProvider constrained){
-                record["enableFreeXMovement"]=constrained.enableFreeXMovement;
-                record["enableFreeYMovement"]=constrained.enableFreeYMovement;
-                record["enableFreeZMovement"]=constrained.enableFreeZMovement;
-                record["gravityProvider"]=scene.Reference(constrained.gravityProvider,path);
-            }
-            switch(c){
-                case TeleportationProvider teleport:
-                    record["role"]="teleport";
-                    record["delayTime"]=teleport.delayTime;
-                    break;
-                case ContinuousMoveProvider move:
-                    record["role"]="move";
-                    record["moveSpeed"]=move.moveSpeed;
-                    record["enableStrafe"]=move.enableStrafe;
-                    record["enableFly"]=move.enableFly;
-                    record["inAirControlModifier"]=move.inAirControlModifier;
-                    record["forwardSource"]=scene.Reference(move.forwardSource,path);
-                    record["gravityProvider"]=scene.Reference(move.gravityProvider,path);
-                    Read("leftHandMoveInput",move.leftHandMoveInput);
-                    Read("rightHandMoveInput",move.rightHandMoveInput);
-                    scene.CaptureScript(move,typeof(ContinuousMoveProvider),node,path,"ComputeDesiredMove","MoveRig");
-                    break;
-                case ContinuousTurnProvider turn:
-                    record["role"]="turn";
-                    record["turnSpeed"]=turn.turnSpeed;
-                    record["enableTurnAround"]=turn.enableTurnAround;
-                    record["enableTurnLeftRight"]=turn.enableTurnLeftRight;
-                    Read("leftHandTurnInput",turn.leftHandTurnInput);
-                    Read("rightHandTurnInput",turn.rightHandTurnInput);
-                    scene.CaptureScript(turn,typeof(ContinuousTurnProvider),node,path,"GetTurnAmount");
-                    break;
-                case SnapTurnProvider snap:
-                    record["role"]="snap";
-                    record["turnAmount"]=snap.turnAmount;
-                    record["debounceTime"]=snap.debounceTime;
-                    record["delayTime"]=snap.delayTime;
-                    record["enableTurnAround"]=snap.enableTurnAround;
-                    record["enableTurnLeftRight"]=snap.enableTurnLeftRight;
-                    Read("leftHandTurnInput",snap.leftHandTurnInput);
-                    Read("rightHandTurnInput",snap.rightHandTurnInput);
-                    scene.CaptureScript(snap,typeof(SnapTurnProvider),node,path,"GetTurnAmount");
-                    break;
-                case GrabMoveProvider grab:
-                    record["role"]="pull";
-                    record["moveFactor"]=grab.moveFactor;
-                    record["controllerTransform"]=scene.Reference(grab.controllerTransform,path);
-                    record["canMove"]=grab.canMove;
-                    record["enableMoveWhileSelecting"]=grab.enableMoveWhileSelecting;
-                    Read("grabMoveInput",grab.grabMoveInput);
-                    break;
-                case TwoHandedGrabMoveProvider pair:
-                    record["role"]="pair";
-                    record["leftGrabMoveProvider"]=scene.Reference(pair.leftGrabMoveProvider,path);
-                    record["rightGrabMoveProvider"]=scene.Reference(pair.rightGrabMoveProvider,path);
-                    record["overrideSharedSettingsOnInit"]=pair.overrideSharedSettingsOnInit;
-                    record["requireTwoHandsForTranslation"]=pair.requireTwoHandsForTranslation;
-                    record["enableRotation"]=pair.enableRotation;
-                    record["enableScaling"]=pair.enableScaling;
-                    record["moveFactor"]=pair.moveFactor;
-                    record["minimumScale"]=pair.minimumScale;
-                    record["maximumScale"]=pair.maximumScale;
-                    break;
-                case GravityProvider gravity:
-                    record["role"]="gravity";
-                    record["useGravity"]=gravity.useGravity;
-                    record["useLocalSpaceGravity"]=gravity.useLocalSpaceGravity;
-                    record["terminalVelocity"]=gravity.terminalVelocity;
-                    record["gravityAccelerationModifier"]=gravity.gravityAccelerationModifier;
-                    record["updateCharacterControllerCenterEachFrame"]=gravity.updateCharacterControllerCenterEachFrame;
-                    record["sphereCastRadius"]=gravity.sphereCastRadius;
-                    record["sphereCastDistanceBuffer"]=gravity.sphereCastDistanceBuffer;
-                    record["sphereCastLayerMask"]=gravity.sphereCastLayerMask.value;
-                    record["sphereCastTriggerInteraction"]=(int)gravity.sphereCastTriggerInteraction;
-                    break;
-                case JumpProvider jump:
-                    record["role"]="jump";
-                    record["gravityProvider"]=scene.Reference(jump.gravityProvider,path);
-                    record["disableGravityDuringJump"]=jump.disableGravityDuringJump;
-                    record["unlimitedInAirJumps"]=jump.unlimitedInAirJumps;
-                    record["inAirJumpCount"]=jump.inAirJumpCount;
-                    record["jumpForgivenessWindow"]=jump.jumpForgivenessWindow;
-                    record["jumpHeight"]=jump.jumpHeight;
-                    record["variableHeightJump"]=jump.variableHeightJump;
-                    record["minJumpHoldTime"]=jump.minJumpHoldTime;
-                    record["maxJumpHoldTime"]=jump.maxJumpHoldTime;
-                    record["earlyOutDecelerationSpeed"]=jump.earlyOutDecelerationSpeed;
-                    Read("jumpInput",jump.jumpInput);
-                    break;
-                case ClimbProvider climb:
-                    record["role"]="climb";
-                    record["enableGravityOnClimbEnd"]=climb.enableGravityOnClimbEnd;
-                    record["gravityProvider"]=scene.Reference(climb.gravityProvider,path);
-                    record["axis"]=Axes(climb.climbSettings?.Value);
-                    break;
-                case LocomotionMediator mediator:
-                    record["role"]="mediator";
-                    record["bodyTransformer"]=scene.Reference(mediator.GetComponent<XRBodyTransformer>(),path);
-                    break;
-                case XRBodyTransformer body:
-                    record["role"]="body";
-                    record["useCharacterControllerIfExists"]=body.useCharacterControllerIfExists;
-                    record["xrOrigin"]=scene.Reference(body.xrOrigin,path);
-                    break;
-                default:return false;
-            }
-            if(c is LocomotionProvider&&!(c is TeleportationProvider))scene.data["movement"]=true;
-            list.Add(record);
+            scene.CaptureScript((MonoBehaviour)c,typeof(MonoBehaviour),node,path);
             return true;
         }
         static bool CaptureTeleport(BaseTeleportationInteractable target,JObject value,SceneCompiler scene,string path)

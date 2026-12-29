@@ -194,6 +194,12 @@ namespace PolySpecs.Editor
 
         void CaptureLoaded()
         {
+            if(Standalone){
+                // CommonUsages constructs InternedString values from this
+                // project's Input System package. Keep its static initializer.
+                scripts.IncludeImplementation(typeof(UnityEngine.InputSystem.CommonUsages));
+                foreach(var library in adapters.OfType<IPlayerLibrary>())library.Configure(this);
+            }
             var scene=SceneManager.GetActiveScene();
             report.scene=scene.name;report.mode=options.mode.ToString();report.unity=Application.unityVersion;
             report.budgetBytes=options.Budget; report.packageId=options.packageId;
@@ -287,6 +293,10 @@ namespace PolySpecs.Editor
                     try{CaptureCatalog();}
                     catch(Exception ex){report.Error("PS198",scene.name,ex.Message+" Set Addressable keys to limit computed lookups.");}
                 }
+                CapturePending();
+            };
+            scripts.CaptureResourceTest=test=>{
+                Resource(typeof(UnityEngine.Object),null,false,test);
                 CapturePending();
             };
             scripts.CaptureResource=(type,key,all)=>{
@@ -402,6 +412,7 @@ namespace PolySpecs.Editor
                 if(scripts.UsesVoiceEffects&&options.includeAudio)CheckSoundEffects("AudioSource");
                 if(scripts.UsesPanelMotion)data["panelMotion"]=true;
                 if(scripts.UsesPanelPointers)data["panelPointers"]=true;
+                if(scripts.UsesPanelWorld)data["panelWorld"]=true;
                 if(scripts.UsesPanelNavigation)data["panelNavigation"]=true;
                 if(scripts.UsesPanelViews)data["panelViews"]=true;
                 if(scripts.UsesPanelClips)PanelClips();
@@ -523,6 +534,11 @@ namespace PolySpecs.Editor
                 if(scripts.NumericHashes.Count>0)data["numericHashes"]=scripts.NumericHashes;
                 if(scripts.UsesQueries2D)data["queries2D"]=true;
                 if(scripts.UsesLocalPhysics)data["scenePhysics"]=true;
+                if(scripts.UsesContactEvents)data["contactEvents"]=new JObject{
+                    {"headerSize",Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf<ContactPairHeader>()},
+                    {"motion",scripts.UsesCollisionMotion},
+                    {"modifySize",scripts.UsesContactEdits?Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf<ModifiableContactPair>():0}};
+                if(scripts.UsesImmediatePhysics)data["immediatePhysics"]=true;
                 if(scripts.UsesPhysicsCommands)data["physicsCommands"]=data["sweeps"]=true;
                 if(scripts.UsesShapes2D||program.Contains("\"CustomCollider2D\"")){
                     data["polygons"]=true;
@@ -978,11 +994,14 @@ namespace PolySpecs.Editor
             return new JObject{{"$textAsset",id}};
         }
         readonly HashSet<(Type,bool)> computedResources = new HashSet<(Type,bool)>();
-        void Resource(Type type,string key,bool all)
+        readonly HashSet<Type> resourceTests=new HashSet<Type>();
+        void Resource(Type type,string key,bool all,Type test=null)
         {
             if(key==null||all&&key=="")
             {
-                if(!computedResources.Add((type,all)))return;
+                if(test!=null){
+                    if(computedResources.Contains((type,all))||!resourceTests.Add(test))return;
+                }else if(!computedResources.Add((type,all)))return;
                 // Match the player's Resources roots, even for a computed
                 // subfolder. Resolve each entry through Unity for subassets
                 // and type filtering. Never embed Editor or absolute paths.
@@ -1000,11 +1019,15 @@ namespace PolySpecs.Editor
                 }
                 int hits=0;
                 foreach(string candidate in paths){
-                    if(all?Resources.LoadAll(candidate,type).Length==0:!Resources.Load(candidate,type))continue;
-                    Resource(type,candidate,all);
+                    if(test!=null){
+                        // Loading as Object preserves Unity's main-asset choice.
+                        // A typed load could instead select a matching subasset.
+                        if(!test.IsInstanceOfType(Resources.Load(candidate,type)))continue;
+                    }else if(all?Resources.LoadAll(candidate,type).Length==0:!Resources.Load(candidate,type))continue;
+                    Resource(type,candidate,all,test);
                     hits++;
                 }
-                if(hits>0)report.Warn("PS325","Resources/"+TypeKey(type),"A runtime path retains "+hits+" matching Resources entries. Use literal paths to reduce size.");
+                if(hits>0)report.Warn("PS325","Resources/"+TypeKey(test??type),"A runtime path retains "+hits+" matching Resources entries. Use literal paths to reduce size.");
                 if(all)data["resourceTrees"]??=new JObject();
                 if(all)data["resourceTrees"][TypeKey(type)]=true;
                 return;
@@ -1015,7 +1038,7 @@ namespace PolySpecs.Editor
             var resources=(JObject)data["resources"];
             if(resources==null){resources=new JObject();data["resources"]=resources;}
             var id=(all?"all:":"one:")+TypeKey(type)+"/"+key;
-            if(computedResources.Contains((type,all)))id=(all?"all:":"one:")+TypeKey(type)+"/"+key.ToLowerInvariant();
+            if(test!=null||computedResources.Contains((type,all)))id=(all?"all:":"one:")+TypeKey(type)+"/"+key.ToLowerInvariant();
             if(resources[id]!=null)return;
             var label="Resources/"+key;
             if(all)
@@ -1449,7 +1472,7 @@ namespace PolySpecs.Editor
                     if(Standalone)CaptureSignals(n,c,path);
                     continue;
                 }
-                if(CapturePanelInput(c,path))continue;
+                if(CapturePanelInput(c,n,path))continue;
                 if(c is UnityEngine.UIElements.UIDocument document){CaptureDocument(n,document,path);continue;}
                 if(type==typeof(UnityEngine.EventSystems.EventTrigger))continue; // Listener modes and routing captured by CaptureUI.
                 if(c is Behaviour spriteComponent&&(CaptureLibrary(spriteComponent,n,path)||CaptureIK(spriteComponent,n,path)))continue;
@@ -1596,6 +1619,7 @@ namespace PolySpecs.Editor
                     shape["sidewaysFriction"]=JointValue(tire.sidewaysFriction);
                 }
                 if(c is MeshCollider surface){
+                    if((int)surface.cookingOptions!=30)shape["cookingOptions"]=(int)surface.cookingOptions;
                     if(surface.sharedMesh)MeshSurface(shape,surface,path);
                     else{shape["empty"]=true;shape["convex"]=surface.convex;}
                     capturedColliders.Add((shape,surface,path));
@@ -1831,6 +1855,10 @@ namespace PolySpecs.Editor
                 scripts.RequireNavMesh();
                 return new JObject{{"$runtimeDefault",TypeKey(value.GetType())}};
             }
+            if(value.GetType().Namespace=="UnityEngine"&&ScriptCompiler.ContactRecord(value.GetType().Name))
+                return new JObject{{"$runtimeDefault",TypeKey(value.GetType())}};
+            if(value.GetType().Namespace=="UnityEngine.LowLevelPhysics"&&!value.GetType().IsEnum)
+                return new JObject{{"$runtimeDefault",TypeKey(value.GetType())}};
             if(value is RaycastHit||value is RaycastHit2D||value is WheelHit||value is FrameTiming||
                value.GetType().Namespace=="UnityEngine"&&ScriptCompiler.PhysicsCommand(value.GetType().Name))
                 return new JObject{{"$runtimeDefault",TypeKey(value.GetType())}};

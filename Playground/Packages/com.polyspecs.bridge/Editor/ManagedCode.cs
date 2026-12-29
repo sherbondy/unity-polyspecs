@@ -16,7 +16,7 @@ namespace PolySpecs.Editor
         internal void CaptureTypes(Action capture)
         {
             var previous = Format.compiled;
-            try { Format.compiled=ScriptBody;capture(); }
+            try { Format.compiled=ScriptIdentity;capture(); }
             finally { Format.compiled=previous; }
         }
 
@@ -62,6 +62,20 @@ namespace PolySpecs.Editor
                 IncludeType(PlayerType(type));
             }
         }
+        // A managed package can bind its generic definition to a player
+        // image and an argument to the Editor copy of a dependency (or
+        // vice versa). Admit only the exact closed type requested by the
+        // package. Matching the generic definition alone also admits users'
+        // unrelated specializations.
+        bool RetainedImplementation(Type type)
+        {
+            if(implementations.Contains(type))return true;
+            if(!type.IsConstructedGenericType||type.ContainsGenericParameters||
+               !implementationFamilies.Contains(type.GetGenericTypeDefinition()))return false;
+            foreach(var retained in implementations)
+                if(retained.IsConstructedGenericType&&SameClosedType(type,retained))return true;
+            return false;
+        }
         bool Implements(Type t)
         {
             // Reflection returns an open declaring type even for a closed
@@ -69,13 +83,13 @@ namespace PolySpecs.Editor
             // before checking the explicitly selected implementation.
             var receiver=t;
             for(;t!=null;t=t.DeclaringType){
-                if(implementations.Contains(t))return true;
+                if(RetainedImplementation(t))return true;
                 if(t==receiver||!implementationFamilies.Contains(t)||receiver.ContainsGenericParameters)continue;
                 var arity=t.GetGenericArguments().Length;
                 var args=receiver.GetGenericArguments();
                 if(args.Length<arity)continue;
                 if(args.Length>arity)Array.Resize(ref args,arity);
-                if(implementations.Contains(t.MakeGenericType(args)))return true;
+                if(RetainedImplementation(t.MakeGenericType(args)))return true;
             }
             return false;
         }
@@ -129,11 +143,56 @@ namespace PolySpecs.Editor
                 scripts.Add(PlayerType(t).Assembly);
             }
         }
+        // Some player assemblies contain both engine-backed objects and
+        // ordinary C# helpers. Admit reachable helper bodies by namespace,
+        // including closed generics, callback contracts and nested caches.
+        // Component and asset lifetimes still require explicit registration.
+        readonly HashSet<(string module,string scope)> packageData=new HashSet<(string,string)>();
+        internal void IncludePackageData(Type example)
+        {
+            IncludeModule(example.Assembly,false);
+            var pair=(ModuleName(example.Assembly),example.Namespace);
+            if(!packageData.Add(pair))return;
+            foreach(var t in recordTypes.Keys.Where(t=>t.Namespace==example.Namespace&&
+                ModuleName(t.Assembly)==pair.Item1).ToArray())recordTypes.Remove(t);
+        }
+        // Closed helpers such as a package's Handler<T> can implement
+        // the same non-generic interface for unrelated argument types.
+        // Match the key used by the virtual table to the constructed object
+        // and its static storage, even in a mixed engine/player assembly.
+        bool ScriptIdentity(Type type)=>ScriptBody(type)||
+            type.IsConstructedGenericType&&PlayerHelper(type);
+        bool PlayerHelper(Type type)
+        {
+            if(type.IsArray||type.IsEnum||type.IsPointer||type.IsByRef||type.ContainsGenericParameters||
+                type.IsExplicitLayout||type.IsByRefLike||typeof(UnityEngine.Object).IsAssignableFrom(type)||
+                typeof(Delegate).IsAssignableFrom(type))return false;
+            // Named UnityEvents in mixed assemblies can have constructors
+            // and additional C# logic. Keep the concrete type and let its
+            // managed call to UnityEvent<T> initialize the listener store.
+            bool signal=typeof(UnityEngine.Events.UnityEventBase).IsAssignableFrom(type)&&
+                type.Assembly!=typeof(UnityEngine.Events.UnityEventBase).Assembly&&
+                playerModules.Contains(ModuleName(type.Assembly));
+            if(!signal&&(packageData.Count==0||
+                !packageData.Contains((ModuleName(type.Assembly),type.Namespace))))return false;
+            for(var owner=type;owner!=null&&owner!=typeof(object)&&owner!=typeof(ValueType);owner=owner.BaseType){
+                if(signal&&owner!=type&&owner.Assembly==typeof(UnityEngine.Events.UnityEventBase).Assembly)
+                    return bindings.ContainsKey(TypeKey(owner));
+                if(bindings.ContainsKey(TypeKey(owner.IsConstructedGenericType?owner.GetGenericTypeDefinition():owner)))return false;
+                const BindingFlags all=Instance|BindingFlags.Static|BindingFlags.DeclaredOnly;
+                if(owner.GetFields(all).Any(f=>f.FieldType.IsPointer||f.FieldType==typeof(IntPtr)||
+                    f.FieldType==typeof(UIntPtr)))return false;
+                if(owner.GetMethods(all).Any(m=>(m.Attributes&MethodAttributes.PinvokeImpl)!=0||
+                    (m.GetMethodImplementationFlags()&(MethodImplAttributes.InternalCall|MethodImplAttributes.Native))!=0))return false;
+            }
+            return true;
+        }
+
         internal bool Compiles(Type type)
         {
             if(ScriptBody(type))return true;
             if(recordTypes.TryGetValue(type,out var lower))return lower;
-            lower=ManagedRecord(type);
+            lower=PlayerHelper(type)||ManagedRecord(type);
             recordTypes.Add(type,lower);
             return lower;
         }
@@ -184,7 +243,82 @@ namespace PolySpecs.Editor
             return key;
         }
 
-        static bool EngineBody(MethodBase method)=>
+        // Some packages combine native providers and ordinary IL in a single
+        // class. Import a complete method family without pulling in its host
+        // lifecycle. Type identity follows the player's assembly, including
+        // closed generic method calls made by game code.
+        readonly HashSet<(Type Owner,string Method)> providerBodies=new HashSet<(Type,string)>();
+        // A provider can own an engine-facing component whose collections,
+        // pooled event arguments and static state still belong to its player
+        // assembly. Retain the constructor independently of scene callbacks.
+        readonly HashSet<Type> providerState=new HashSet<Type>();
+        internal int ProviderInitializer(Type host)
+        {
+            IncludeModule(host.Assembly,false);
+            var player=PlayerType(host);
+            var ctor=player.GetConstructor(Instance,null,Type.EmptyTypes,null);
+            if(!typeof(MonoBehaviour).IsAssignableFrom(player)||player.IsAbstract||
+                player.ContainsGenericParameters||ctor==null||ctor.GetMethodBody()==null)
+                throw new NotSupportedException("Expected a concrete player component with an initializer: "+host);
+            providerState.Add(player);
+            EnsureInitializer(player);
+            // Delegate caches belong to the same image as the owning method.
+            // Private Roslyn helper names can change with player defines.
+            foreach(var t in player.GetNestedTypes(BindingFlags.Public|BindingFlags.NonPublic))
+                if(t.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute),false)&&
+                    !t.ContainsGenericParameters&&!t.IsInterface)IncludeType(t);
+            return Id(ctor);
+        }
+
+        // Constructors of managed reference records can run even when an
+        // engine service supplies the object's properties at runtime.
+        internal void IncludeRecordConstructor(Type type)
+        {
+            IncludeModule(type.Assembly,false);
+            var t=PlayerType(type);
+            if(!t.IsClass||t.ContainsGenericParameters||typeof(UnityEngine.Object).IsAssignableFrom(t)||
+                typeof(Delegate).IsAssignableFrom(t)||!playerModules.Contains(ModuleName(t.Assembly)))
+                throw new ArgumentException("Expected a player record type.");
+            var ctors=t.GetConstructors(Instance);
+            if(ctors.Length!=1||ctors[0].GetParameters().Length!=0||ctors[0].GetMethodBody()==null)
+                throw new NotSupportedException("Expected one managed default constructor for "+TypeKey(t));
+            providerBodies.Add((type,".ctor"));
+            providerBodies.Add((t,".ctor"));
+        }
+
+        internal void IncludeProviderMethods(Type owner,params string[] names)
+        {
+            IncludeModule(owner.Assembly,false);
+            var player=PlayerType(owner);
+            const BindingFlags all=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|
+                BindingFlags.NonPublic|BindingFlags.DeclaredOnly;
+            var methods=player.GetMethods(all);
+            providerState.Add(player);
+            // C# factors local functions and captured predicates out of the
+            // entry point. Learn their names from the compiled player, never
+            // from editor metadata tokens or Roslyn's generated ordinal.
+            // Type initializers can own pooled factories. Burst emits an
+            // extra managed body behind attributed static forwarders.
+            bool Local(MethodInfo method)=>method.Name.StartsWith("<.cctor>",StringComparison.Ordinal)||
+                names.Any(entry=>method.Name.StartsWith("<"+entry+">",StringComparison.Ordinal));
+            foreach(var method in methods)
+                if(Local(method)&&method.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute),false))
+                    providerBodies.Add((player,method.Name));
+            foreach(var nested in player.GetNestedTypes(BindingFlags.Public|BindingFlags.NonPublic))
+                if(!nested.ContainsGenericParameters&&nested.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute),false)&&
+                    nested.GetMethods(all).Any(Local))IncludeType(nested);
+            foreach(var name in names){
+                if(!methods.Any(m=>m.Name==name)||methods.Any(m=>m.Name==name&&
+                    (m.IsAbstract||m.GetMethodBody()==null)))
+                    throw new NotSupportedException("Expected a complete managed implementation of "+TypeKey(player)+"."+name);
+                providerBodies.Add((owner,name));
+                providerBodies.Add((player,name));
+                if(methods.Any(m=>m.IsStatic&&m.Name==name+"$BurstManaged"))
+                    providerBodies.Add((player,name+"$BurstManaged"));
+            }
+        }
+        bool EngineBody(MethodBase method)=>
+            providerBodies.Count!=0&&providerBodies.Contains((method.DeclaringType,method.Name))||
             EngineValueBody(method)||RectBody(method)||LayoutAccessor(method)||WideMath(method)||MathBody(method)||LocalizedBody(method)||
             NativeReferenceValue(method)||
             // Let the installed package decide whether an implicit conversion
@@ -275,6 +409,10 @@ namespace PolySpecs.Editor
 
         bool ManagedRecord(Type type)
         {
+            // Use the installed property bodies for scheduling options. Keep
+            // all fields in the managed value so copying, boxing and ref
+            // access follow the same path as application-defined structs.
+            if(type==typeof(PhysicsJobOptions2D))return true;
             if(type==typeof(DrivenRectTransformTracker)||Core2DRecord(type)||DiagnosticRecord(type)||TextEditingRecord(type))return true;
             if(type.FullName is "UnityEngine.UIElements.AnimationIterationCount" or "UnityEngine.UIElements.StyleUIAnimationClip")return true;
             if(MathRecord(type)||AudioRecord(type)||IntegerTimeRecord(type)||CollectionImplementation(type)||EngineGuid(type)||ManagedStrings(type))return true;
@@ -573,24 +711,55 @@ namespace PolySpecs.Editor
             }
         }
 
+        // Keep the installed package's own phase and initializer for a
+        // selected provider. Explicit roots and a retained full module can
+        // overlap. Each callback must run exactly once.
+        readonly HashSet<MethodInfo> startupCallbacks=new HashSet<MethodInfo>();
+        void LinkStartup(MethodInfo method)
+        {
+            if(!startupCallbacks.Add(method))return;
+            var phase=method.GetCustomAttribute<RuntimeInitializeOnLoadMethodAttribute>().loadType.ToString();
+            types["$startup"]??=new JObject();
+            types["$startup"][phase]??=new JArray();
+            EnsureInitializer(method.DeclaringType);
+            ((JArray)types["$startup"][phase]).Add(Id(method));
+        }
+
+        // A platform provider may own the bootstrap for an engine service
+        // without replacing its public managed API. Only exclude automatic
+        // discovery on that exact declaring type. Explicit calls and startup
+        // callbacks on all other types in the same assembly stay reachable.
+        readonly HashSet<Type> hostStartup=new HashSet<Type>();
+        internal void UseHostStartup(Type owner)
+        {
+            IncludeModule(owner.Assembly,false);
+            var player=PlayerType(owner);
+            if(!Compiles(player))throw new NotSupportedException("No managed provider for "+owner);
+            hostStartup.Add(player);
+        }
+
+        internal void IncludeProviderStartup(Type owner)
+        {
+            owner=PlayerType(owner);
+            if(!Compiles(owner))throw new NotSupportedException("No managed provider for "+owner);
+            foreach(var m in owner.GetMethods(BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static|BindingFlags.DeclaredOnly)
+                .Where(m=>!m.ContainsGenericParameters&&m.GetParameters().Length==0&&
+                    m.IsDefined(typeof(RuntimeInitializeOnLoadMethodAttribute),false)).OrderBy(m=>m.MetadataToken))
+                LinkStartup(m);
+        }
+
         void LinkManagedCode()
         {
             var modules = methods.Select(m=>Player(m.DeclaringType.Assembly)).Where(scripts.Contains)
                 .Distinct().Where(asm=>initializedModules.Add(asm)).ToArray();
             if (modules.Length!=0)
             {
-                var startup = modules.SelectMany(a=>a.GetTypes()).SelectMany(t=>t.GetMethods(BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static|BindingFlags.DeclaredOnly))
+                var startup = modules.SelectMany(a=>a.GetTypes()).Where(t=>!hostStartup.Contains(t))
+                    .SelectMany(t=>t.GetMethods(BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static|BindingFlags.DeclaredOnly))
                     .Where(m=>!m.ContainsGenericParameters && m.GetParameters().Length==0 &&
                         m.IsDefined(typeof(RuntimeInitializeOnLoadMethodAttribute),false))
                     .OrderBy(m=>m.DeclaringType.FullName,StringComparer.Ordinal).ThenBy(m=>m.MetadataToken);
-                foreach (var callback in startup)
-                {
-                    var phase=callback.GetCustomAttribute<RuntimeInitializeOnLoadMethodAttribute>().loadType.ToString();
-                    types["$startup"]??=new JObject();
-                    types["$startup"][phase]??=new JArray();
-                    EnsureInitializer(callback.DeclaringType);
-                    ((JArray)types["$startup"][phase]).Add(Id(callback));
-                }
+                foreach(var callback in startup)LinkStartup(callback);
             }
             LinkFactoryShapes();
             if(!dynamicTypeLookup)return;

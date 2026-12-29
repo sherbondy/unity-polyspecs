@@ -201,7 +201,7 @@ function polyCanvasSpace(M,S){
         const root=nearest(n,true)||n,u=root.ui;
         const local=n.ui;
         function resort(){
-            for(const c of n.casters||[])if(c.$type==='UI.GraphicRaycaster'){
+            for(const c of n.casters||[])if((c.$casterType||c.$type)==='UI.GraphicRaycaster'){
                 c.layer=local.layerID||0;
                 c.priority=local.layerValue||0;
             }
@@ -386,6 +386,6 @@ function polyCanvasSpace(M,S){
         }
         throw Error('Unsupported RectTransformUtility API '+name);
     }
-    return {call,eventCamera,pointer,intersect,nearest,ray,resizeScreen,
+    return {call,eventCamera,pointer,intersect,nearest,ray,resizeScreen,canvasOrder,
         scaler,scaleActive,refreshScalers,attachScaler,snapshotScaler,pixelRect:n=>pixelRect(n,nearest(n))};
 }

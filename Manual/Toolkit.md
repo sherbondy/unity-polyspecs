@@ -23,6 +23,18 @@ This view uses browser fonts and a flat color renderer. Use Simulator to judge t
 
 ![The Sky Dial Game view in Unity Play Mode. The mint and gold instruments share one UIDocument.](../docs/public/images/sky-unity.png)
 
+## Poke a world-space document
+
+Use one `UIDocument` and two buttons to check the full route from the interactor to the target. The [Keycap setup](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Keycap/Editor/KeycapExport.cs) creates a 400 × 200 panel at 1,000 pixels per unit. It measures 40 × 20 cm at a game scale of 100 centimeters per unit.
+
+1. Choose **World Space** on the document’s Panel Settings. Enable automatic collider updates. If you use an `XRPokeFilter` with that collider, enable the filter after the first layout so it can resolve the collider.
+2. Add `XRUIToolkitManager` beside `XRInteractionManager`. Enable XR input on the EventSystem’s `XRUIInputModule`. This setup uses `PanelInputConfiguration` with **Panel Input Redirection** set to **Never**.
+3. Put an `XRSimpleInteractable` and `XRPokeFilter` on the document host. Assign the interactable on the filter. Enable **UI Interaction** on the `XRPokeInteractor`. Verify the physics layer and the panel’s input mask.
+4. Subscribe to `uiHoverEntered` on the interactor and inspect `uiDocument` and `visualElement` in the callback. Press one button, move toward the second and withdraw. Compare the selected interactable, the hovered element and the button that received the click.
+5. For a missed press, check both the hit on the document collider and the panel coordinates. Screen pointer settings alone cannot disable the independent tracked pointer. To stop UI submission by one hand, disable **UI Interaction** on its interactor.
+
+The [signed run](../Validation/simulator/keycap.json) compares 79 updates with [Unity’s player](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Keycap/Runtime/KeycapTrial.cs). It checks filter activation, a foreground collider, masks, distance changes, event ownership and withdrawal. It uses generated poses. Retest tracking loss and reacquisition on the glasses.
+
 ## Capture one pointer per control
 
 Register callbacks on the element that should own the drag. Labels and decorations use `PickingMode.Ignore` so they cannot steal the hit. Keep `evt.pointerId` for the whole drag. A hovered element can change while the captured element still owns the gesture.

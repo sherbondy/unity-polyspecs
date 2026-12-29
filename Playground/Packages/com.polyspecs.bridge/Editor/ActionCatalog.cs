@@ -47,6 +47,7 @@ namespace PolySpecs.Editor
         {
             var s=InputSystem.settings;
             var settings=new JObject{{"updateMode",(int)s.updateMode},{"backgroundBehavior",(int)s.backgroundBehavior},
+                {"scrollDeltaBehavior",(int)s.scrollDeltaBehavior},
                 {"maxEventBytesPerUpdate",s.maxEventBytesPerUpdate},{"maxQueuedEventsPerUpdate",s.maxQueuedEventsPerUpdate},
                 {"defaultDeadzoneMin",s.defaultDeadzoneMin},{"defaultDeadzoneMax",s.defaultDeadzoneMax},
                 {"defaultButtonPressPoint",s.defaultButtonPressPoint},{"buttonReleaseThreshold",s.buttonReleaseThreshold},

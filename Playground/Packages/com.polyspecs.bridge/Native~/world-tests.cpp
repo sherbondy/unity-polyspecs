@@ -379,6 +379,33 @@ void terrain() {
     CHECK(d.run({13,2})==0);
     CHECK(d.run({6,10})==1 && d.out[0]==1);
 }
+void angularLocks(){
+    Driver d;
+    CHECK(d.run({10,0,0,0,2,0,0})==0);
+    auto body=actor(1,1,0,3);
+    body[10]=32;body[14]=0;body[22]=2;body[27]=2;body[28]=4;
+    CHECK(d.run(body)==0);
+    CHECK(d.run({16,1,1})==14&&d.out[4]==0&&d.out[13]==1);
+    CHECK(d.run({16,1,2})<0&&d.run({16,1,1,0})<0);
+    // VelocityChange integrates once. The next frame keeps the two free
+    // components in the rotated axes (Unity 6.7 Flywheel, tilted Y axis).
+    CHECK(d.run({20,.02f,0,0,0,1,1,2048,.7f,.1f,1.4f})==28);
+    const auto eq=[](float a,float b){return std::abs(a-b)<.00001f;};
+    auto projected=[&](){
+        CHECK(eq(d.out[14],.70279819f)&&eq(d.out[15],.000049f)&&eq(d.out[16],1.39859748f));
+    };
+    projected();
+    CHECK(d.run({20,.02f,0,0,0,0})==28);
+    projected();
+    body[10]=112;
+    body[22]=4;
+    CHECK(d.run(body)<0);
+    body[22]=7;
+    CHECK(d.run(body)==0&&d.run({16,1})==10&&d.out[4]==2);
+    CHECK(d.run({20,.02f,0,0,0,1,1,2048,.7f,.1f,1.4f})==28);
+    CHECK(eq(d.out[14],0)&&eq(d.out[15],0)&&eq(d.out[16],0));
+    CHECK(d.run({20,.02f,0,0,0,1,1,16})==28&&d.out[17]==1);
+}
 void kinematicMass(){
     Driver d;
     CHECK(d.run({10,0,-9.81f,0,2,0,0})==0);
@@ -527,13 +554,168 @@ void sweeps(){
     CHECK(d.run(packet)==1&&d.out[0]==1);
     packet[16]=2;CHECK(d.run(packet)==1&&d.out[0]==0);
 }
+void characters(){
+    Driver d;
+    const Vec base={24, 0,1.9f,0, 0,-2,0, 0,1,0,
+        .25f,1.3f,.01f,.3f,.7071068f,.001f,1.f/30,3,1};
+    Vec drop=base;
+    drop.insert(drop.end(),{0,1,0,-.5f,0,0,0,0,1,10,.5f,10,0});
+    auto landing=[&]{
+        CHECK(d.run(drop)==16);
+        CHECK(std::abs(d.out[1]+.99f)<.00001f);
+        CHECK(d.out[3]==4&&d.out[4]==1&&d.out[5]==1);
+        CHECK(d.out[7]>.9999f&&d.out[13]==-1&&d.out[15]==2);
+    };
+    landing();
+    for(int i=0;i<20;i++)landing();
+    Vec corner=drop;
+    corner[2]=.91f;corner[4]=3;corner[5]=-.03f;corner[6]=.5f;
+    corner[18]=2;
+    corner.insert(corner.end(),{1,1,2.1f,1,0,0,0,0,1,.1f,2,10,0});
+    CHECK(d.run(corner)==27&&d.out[3]==5&&d.out[4]==2);
+    CHECK(std::abs(d.out[0]-1.74f)<.001f&&std::abs(d.out[2]-.5f)<.001f);
+    CHECK(d.out[5]==2&&d.out[16]==1&&d.out[6]<-.99f&&std::abs(d.out[21])<.001f);
+    // Per-pass directions and lengths, including the step down.
+    CHECK(d.out[12]>.98f&&d.out[13]==0&&d.out[24]==-1);
+    CHECK(std::abs(d.out[26]-.33f)<.00001f);
+    d.out.resize(5);CHECK(d.run(corner)==-2);d.out.resize(256);
+    landing();
+    for(size_t n=1;n<drop.size();n++)CHECK(d.run(Vec(drop.begin(),drop.begin()+n))<0);
+    for(const auto& [slot,value]:std::vector<std::pair<size_t,float>>{{8,0},{10,0},{11,-1},{13,99},
+        {15,-1},{16,-1},{17,4},{18,16385},{19,2},{20,0},{28,-1},{6,std::numeric_limits<float>::quiet_NaN()}}){
+        auto bad=drop;bad[slot]=value;CHECK(d.run(bad)<0);
+    }
+    landing();
+    Vec mesh=base;mesh.insert(mesh.end(),{0,4,0,0,0,0,0,0,1,1,1,1,12});
+    CHECK(d.run(mesh)==-4);
+    const Vec tri={1,12,4,3,1, -3,0,-3, 0,0,3, 3,0,-3, 0,1,2};
+    CHECK(d.run(tri)==0);
+    CHECK(d.run(mesh)>=16&&d.out[3]==4&&std::abs(d.out[1]+.99f)<.0001f);
+    CHECK(d.run({6,12})==1&&d.out[0]==1);
+    CHECK(d.run(mesh)==-4);
+    CHECK(d.run(tri)==0&&d.run(mesh)>=16);
+    CHECK(d.run({99})==0);
+    landing();
+}
+void immediateContacts(){
+    Driver d;
+    auto eq=[](float a,float b){return std::abs(a-b)<.00001f;};
+    auto sphere=[](float x){return Vec{2,x,0,0,0,0,0,1,.5f,0,0,0, 0,0,0,1};};
+    auto append=[](Vec& v,const Vec& part){v.insert(v.end(),part.begin(),part.end());};
+    Vec pairs={9,4,.02f};
+    for(float x:{.75f,1.3f,1.01f,-.5f}){
+        append(pairs,sphere(0));append(pairs,sphere(x));
+    }
+    CHECK(d.run(pairs)==25);
+    // PhysX returns the witness point on the second sphere.
+    CHECK(d.out[0]==1&&eq(d.out[1],-1)&&eq(d.out[4],.25f)&&eq(d.out[7],-.25f));
+    CHECK(d.out[8]==0&&d.out[9]==1&&eq(d.out[16],.01f));
+    CHECK(d.out[17]==1&&eq(d.out[18],1)&&eq(d.out[24],-.5f));
+    Vec box={1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,1},second=box;
+    second[2]=1.75f;
+    Vec flat={9,1,0};
+    append(flat,box);append(flat,second);
+    for(int repeat=0;repeat<3;repeat++){
+        CHECK(d.run(flat)==29&&d.out[0]==4);
+        for(int i=0;i<4;i++)CHECK(eq(d.out[2+7*i],-1)&&eq(d.out[7+7*i],-.25f));
+    }
+    d.out.resize(24);CHECK(d.run(pairs)==-2);
+    d.out.resize(256);
+    for(size_t n=1;n<flat.size();++n)CHECK(d.run(Vec(flat.begin(),flat.begin()+n))<0);
+    for(size_t n=1;n<flat.size();++n){
+        Vec invalid=flat;invalid[n]=std::numeric_limits<float>::quiet_NaN();
+        CHECK(d.run(invalid)<0);
+    }
+    auto invalid=flat;
+    invalid[1]=33;CHECK(d.run(invalid)<0);
+    invalid=flat;invalid[2]=-1;CHECK(d.run(invalid)<0);
+    invalid=flat;invalid[11]=0;CHECK(d.run(invalid)<0);
+    invalid=flat;invalid[18]=0;CHECK(d.run(invalid)<0);
+    invalid=flat;invalid.push_back(1);CHECK(d.run(invalid)<0);
+    CHECK(d.run({99})==0&&d.run(flat)==29);
+}
+void contactEdits(){
+    struct Callback {
+        Driver* driver;
+        int mode,calls=0;
+        static int edit(void* context,std::span<std::uint8_t> data) noexcept {
+            auto& ctx=*static_cast<Callback*>(context);
+            ctx.calls++;
+            CHECK(data.size()==4*(3+33+15));
+            Vec packet(data.size()/4);
+            std::memcpy(packet.data(),data.data(),data.size());
+            CHECK(packet[0]==51&&packet[1]==1&&packet[2]==0&&packet[5]==1);
+            // Do not release or mutate a world while PhysX is using it.
+            CHECK(ctx.driver->run({99})==-7);
+            CHECK(ctx.driver->run({20,.02f,0,-9.81f,0,0})==-7);
+            if(ctx.mode==1)packet[36+10]=0;
+            if(ctx.mode==2)packet[5]=12;
+            if(ctx.mode==3)packet[36+3]=std::numeric_limits<float>::quiet_NaN();
+            if(ctx.mode==4)packet[36+10]=-1;
+            if(ctx.mode==5)packet[32]=-1;
+            if(ctx.mode==6)packet[4]=0;
+            if(ctx.mode==7)packet[36+11]=2;
+            if(ctx.mode==8)packet[36+13]=std::numeric_limits<float>::infinity();
+            std::memcpy(data.data(),packet.data(),data.size());
+            return ctx.mode==9?-1:(ctx.mode==0?0:1);
+        }
+    };
+    for(int mode=0;mode<=9;++mode){
+        Driver d;
+        CHECK(d.run({10,0,-9.81f,0,2,0,0})==0);
+        CHECK(d.run(actor(1,1,.75f))==0&&d.run(actor(2,0,0))==0);
+        auto ball=sphere(1,1,.2f);
+        ball[7]=4;CHECK(d.run(ball)<0);
+        ball[7]=8;CHECK(d.run(ball)==0&&d.run(sphere(2,2,.25f))==0);
+        Callback cb{&d,mode};
+        ps::ContactSink sink{&cb,Callback::edit};
+        Vec step={20,.02f,0,-9.81f,0,0};
+        for(int i=0;i<22&&!cb.calls;++i){
+            const auto code=d.world.execute(bytes(step),bytes(d.out),&sink);
+            if(cb.calls&&mode>=2){CHECK(code==-7);break;}
+            CHECK(code==28);
+            if(cb.calls){
+                const auto y=d.out[5];
+                if(mode==0)CHECK(y>.43f);
+                if(mode==1)CHECK(y<.44f);
+            }
+        }
+        CHECK(cb.calls>0);
+        const auto calls=cb.calls;
+        CHECK(d.run(step)==28&&cb.calls==calls);
+        CHECK(d.run({99})==0);
+    }
+}
+void contactHeaders(){
+    Driver d;
+    CHECK(d.run({10,0,-9.81f,0,2,0,0,2})<0);
+    CHECK(d.run({10,0,-9.81f,0,2,0,0,1})==0);
+    CHECK(d.run(actor(1,1,.75f))==0&&d.run(actor(2,0,0))==0);
+    CHECK(d.run(sphere(1,1,.2f))==0&&d.run(sphere(2,2,.25f))==0);
+    bool impact=false;
+    for(int k=0;k<22;k++){
+        CHECK(d.run({20,.02f,0,-9.81f,0,0})==28);
+        if(d.out[1]==0){CHECK(d.run({22})==0);continue;}
+        CHECK(d.out[1]==1);
+        CHECK(d.run({21})==13);
+        const int incoming=d.out[0]==1?4:10;
+        CHECK(d.run({22,1})<0);
+        d.out.resize(14);CHECK(d.run({22})==-2);
+        d.out.resize(256);
+        CHECK(d.run({22})==15&&d.out[0]==1&&d.out[1]==1&&d.out[2]==-1);
+        CHECK(d.out[incoming]<-1);
+        impact=true;break;
+    }
+    CHECK(impact);
+    CHECK(d.run({99})==0&&d.run({10,0,-9.81f,0,2,0,0})==0&&d.run({22})<0);
+}
 }
 int main() {
-    articulations(); articulatedWorlds();
-    kinematicMass();largeIsland();editedSurfaces();terrain();constrainedContact();settings();
+    contactEdits(); contactHeaders(); immediateContacts(); articulations(); articulatedWorlds();
+    angularLocks();kinematicMass();largeIsland();editedSurfaces();terrain();constrainedContact();settings();
 #ifdef POLYSPECS_VEHICLES
     vehicles();
 #endif
-    queries();sweeps();triggerPairs();dynamics();joints();queries();
+    queries();sweeps();characters();triggerPairs();dynamics();joints();queries();
     return 0;
 }

@@ -112,6 +112,18 @@ function polyHandShapes(M,S) {
     }
     function matches(asset,side,override=null){
         if(!S.spatial.tracked(side)||!asset)return false;
+        const method=S.doc.types?.$handConditions?.[asset.$type];
+        if(method!=null){
+            const subsystem=S.spatial.provider?.current;
+            if(!subsystem?.running)return false;
+            const hand=side===1?subsystem.leftHand:subsystem.rightHand;
+            // A gesture's target applies only to this evaluation. Do not
+            // mutate the shared pose or its authored orientation object.
+            const pose=override&&asset.m_RelativeOrientation?
+                {...asset,m_RelativeOrientation:{...asset.m_RelativeOrientation,m_TargetTransform:override}}:asset;
+            return !!S.run(method,[pose,{$type:'XR.Hands.XRHandJointsUpdatedEventArgs',
+                hand:M.copy(hand),'<subsystem>k__BackingField':subsystem}]);
+        }
         if(asset.handShape)return matches(asset.handShape,side)&&orientation(asset.relativeOrientation,S.spatial.readHand(side)?.[0],side,override);
         return !!asset.fingerShapeConditions&&asset.fingerShapeConditions.every(c=>condition(c,side));
     }

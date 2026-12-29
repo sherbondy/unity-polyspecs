@@ -154,11 +154,13 @@ function polyProcedural(M,S){
         if(!m?.$clone||m.$dead)return;
         buffers?.invalidate(m);
         skins?.expire(m);
+        S.cooking?.forget(m);
         m.$dead=true;for(const n of m.users)assign(n,null,false);
         for(const n of m.streamUsers)setStream(n,null);
     }
     function dirty(m,topology=false){
         buffers?.invalidate(m);
+        S.cooking?.forget(m);
         m.revision++;if(topology){m.topology++;m.batches=null}
         if(skins)skins.touched(m);
         for(const n of m.users)update(n);

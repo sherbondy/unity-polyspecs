@@ -4,12 +4,14 @@ import {polyScene,polyMath} from '../tools/runtime.mjs';
 
 const M=polyMath(),{v,copy}=M;
 const collider={result2D:'Collider2D',stride:8},ray={result2D:'RaycastHit2D',stride:32};
-function sample(){
+function sample(attached=false){
     const base={scale:100,offset:[0,0,0],rotation:[0,0,0,1],origin:[0,0,-1],dt:.02,aspect:1.5,fov:40};
     const source={...base,index:0,name:'Main',path:'Assets/Main.unity'};
     const target={...base,index:1,name:'Other',path:'Assets/Other.unity'};
     const shape={kind:'BoxCollider2D',center:[0,0,0],size:[1,1,1],enabled:true,d2:true};
     const nodes=['Main','Other','Neighbor'].map((name,i)=>({id:i+1,name,scene:i?1:0,shapes:[shape]}));
+    if(attached)for(const n of nodes)n.body={d2:true,kinematic:true,bodyType:1,mass:1,
+        velocity:[0,0,0],angular:[0,0,0]};
     const s=polyScene({...source,v:1,scenePhysics:true,queries2D:true,buffers:true,nodes,scenes:[source,target]},[]);
     const manager=(name,...args)=>s.call('SceneManagement.SceneManager',name,null,args);
     const shared=s.call('Physics2D','get_defaultPhysicsScene',null,[]);
@@ -48,8 +50,17 @@ test('allocated collider collections have independent contents, shared handle li
     assert.throws(()=>it.$hostNext());
 });
 
+test('Posed overlap needs a Rigidbody2D even for an owned result',()=>{
+    const {other,f,alloc,array,inWorld}=sample(),local=other();
+    const c=array(inWorld(local,v(),2),'get_Item',0);
+    for(const api of ['Physics2D','PhysicsScene2D']){
+        assert.equal(array(alloc(api,'OverlapCollider',null,[c,f,2]),'get_Length'),1);
+        assert.throws(()=>alloc(api,'OverlapCollider',null,[v(),0,c,f,2]),
+            e=>e.$type==='System.InvalidOperationException'&&e.message.includes('Rigidbody2D'));
+    }
+});
 test('owned overlap and cast overloads preserve scene, posed source, filters and distance',()=>{
-    const {s,shared,other,f,alloc,array,inWorld}=sample(),local=other();
+    const {s,shared,other,f,alloc,array,inWorld}=sample(true),local=other();
     const hits=inWorld(local,v(),2),c=array(hits,'get_Item',0);
     assert.equal(array(hits,'get_Length'),2);
     assert.equal(array(inWorld(shared,v(),2),'get_Length'),1);

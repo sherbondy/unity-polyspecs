@@ -62,10 +62,25 @@ namespace PolySpecs.Editor
         internal bool WantsWireOptions {get;private set;}
         internal bool UsesDownloadScript {get;private set;}
         internal bool SetsCertificateHandler {get;private set;}
+        internal bool UsesContactEvents {get;private set;}
+        internal bool UsesContactEdits {get;private set;}
+        internal bool UsesCollisionMotion {get;private set;}
+        internal static bool ContactRecord(string type)=>type is "ContactPairHeader" or "ContactPair" or "ContactPairPoint"
+            or "ModifiableContactPair" or "ModifiableMassProperties";
+        void RequireContactEvents(bool edits=false){
+            UsesContactEdits|=edits;
+            UsesContactEvents=UsesSpatialScene=UsesLocalPhysics=UsesScenes=UsesBuffers=true;
+        }
+        internal bool UsesImmediatePhysics {get;private set;}
+        void RequireGeometry(bool contacts=false){
+            UsesImmediatePhysics=true;
+            if(contacts)UsesSpatialScene=UsesLocalPhysics=UsesScenes=UsesBuffers=true;
+        }
         internal bool UsesPhysicsCommands {get;private set;}
         internal static bool PhysicsCommand(string type)=>type is
             "QueryParameters" or
             "ColliderHit" or
+            "ClosestPointCommand" or
             "RaycastCommand" or
             "SpherecastCommand" or
             "CapsulecastCommand" or
@@ -73,7 +88,8 @@ namespace PolySpecs.Editor
             "OverlapSphereCommand" or
             "OverlapBoxCommand" or
             "OverlapCapsuleCommand";
-        void RequireCommands(){
+        void RequireCommands(string type){
+            if(type=="ClosestPointCommand")UsesFiles=UsesResourceIndex=true;
             UsesBuffers=UsesJobs=UsesScenes=UsesSpatialScene=UsesLocalPhysics=UsesPhysicsCommands=true;
         }
         internal bool UsesLocalPhysics {get;private set;}
@@ -106,6 +122,7 @@ namespace PolySpecs.Editor
         internal bool ReadsAudioData {get;private set;}
         internal bool UsesWebAudio {get;private set;}
         internal bool UsesPanelMotion {get;private set;}
+        internal bool UsesPanelWorld {get;private set;}
         internal bool UsesPanelPointers {get;private set;}
         internal bool UsesPanelNavigation {get;private set;}
         internal bool UsesPanelViews {get;private set;}
@@ -164,7 +181,7 @@ namespace PolySpecs.Editor
                 method.GetParameters().Any(p=>p.ParameterType.IsPointer))UsesAddresses=true;
             if(type=="InputSystem.InputSystem"&&member=="AddDevice"){
                 if(method.IsGenericMethod&&!Compiles(method.GetGenericArguments()[0])&&
-                    !typeof(UnityEngine.InputSystem.Sensor).IsAssignableFrom(method.GetGenericArguments()[0])&&
+                    ResolveContract(method.GetGenericArguments()[0],typeof(UnityEngine.InputSystem.Sensor))==null&&
                     TypeKey(method.GetGenericArguments()[0]) is not
                     ("InputSystem.Keyboard" or "InputSystem.Gamepad" or "InputSystem.Mouse" or
                      "InputSystem.Pen" or "InputSystem.Touchscreen" or "InputSystem.Joystick" or
@@ -174,7 +191,7 @@ namespace PolySpecs.Editor
             }
             if(type=="InputSystem.LowLevel.StateEvent"||type=="InputSystem.LowLevel.DeltaStateEvent"){
                 if(member is "From" or "FromDefaultStateFor"){
-                    if(method.GetParameters()[0].ParameterType==typeof(UnityEngine.InputSystem.LowLevel.InputEventPtr))
+                    if(SameClosedType(method.GetParameters()[0].ParameterType,typeof(UnityEngine.InputSystem.LowLevel.InputEventPtr)))
                         throw new NotSupportedException("Use the event value APIs in place of unmanaged input pointers.");
                     UsesBuffers=true;
                 }
@@ -197,15 +214,18 @@ namespace PolySpecs.Editor
             if(EventPayloads[key]!=null)return;
             var size=ManagedSize(item);
             var spec=new JObject { ["size"]=size };
-            if(typeof(UnityEngine.InputSystem.LowLevel.IInputEventTypeInfo).IsAssignableFrom(item)){
+            // Fields and interface maps live on the payload's actual player
+            // image. Referencing an editor contract here can silently drop
+            // the FourCC when another package also uses the Input System.
+            var contract=ResolveContract(item,typeof(UnityEngine.InputSystem.LowLevel.IInputEventTypeInfo));
+            if(contract!=null){
                 // Layout is resolved from the installed player's assemblies.
                 // Read the declared FourCC in the Lens, never run game code here.
-                var contract=typeof(UnityEngine.InputSystem.LowLevel.IInputEventTypeInfo);
                 var info=item.GetInterfaceMap(contract).TargetMethods.Single();
                 if(!Compiles(info.DeclaringType))throw new NotSupportedException("No managed event type code for "+key);
                 spec["event"]=Id(info);
                 var fields=item.GetFields(Instance).OrderBy(Unity.Collections.LowLevel.Unsafe.UnsafeUtility.GetFieldOffset).ToArray();
-                if(size<20||size>65535||fields.Length==0||fields[0].FieldType!=typeof(UnityEngine.InputSystem.LowLevel.InputEvent)||
+                if(size<20||size>65535||fields.Length==0||!SameClosedType(fields[0].FieldType,typeof(UnityEngine.InputSystem.LowLevel.InputEvent))||
                     Unity.Collections.LowLevel.Unsafe.UnsafeUtility.GetFieldOffset(fields[0])!=0)
                     throw new NotSupportedException("Input event "+key+" needs its InputEvent header at byte zero.");
                 spec["header"]=fields[0].Name;
@@ -215,21 +235,27 @@ namespace PolySpecs.Editor
                     int offset=Unity.Collections.LowLevel.Unsafe.UnsafeUtility.GetFieldOffset(field);
                     if(offset<end)throw new NotSupportedException("Overlapping input fields in "+key);
                     end=offset+ManagedSize(field.FieldType);
-                    parts.Add(new JArray(field.Name,offset-20,JToken.Parse(StorageLayout(field.FieldType))));
+                    parts.Add(new JArray(field.Name,offset-20,JToken.Parse(RawLayout(field.FieldType))));
                 }
                 spec["fields"]=parts;
             }else{
-                if(typeof(UnityEngine.InputSystem.LowLevel.IInputStateTypeInfo).IsAssignableFrom(item)){
-                    var info=item.GetInterfaceMap(typeof(UnityEngine.InputSystem.LowLevel.IInputStateTypeInfo)).TargetMethods.Single();
+                var state=ResolveContract(item,typeof(UnityEngine.InputSystem.LowLevel.IInputStateTypeInfo));
+                if(state!=null){
+                    var info=item.GetInterfaceMap(state).TargetMethods.Single();
                     if(!Compiles(info.DeclaringType))throw new NotSupportedException("No managed input format for "+key);
                     spec["format"]=Id(info);
                 }
-                spec["shape"]=JToken.Parse(StorageLayout(item));
+                // The Input System copies the unmanaged CLR state, including
+                // one-byte booleans and two-byte chars. Texture upload and
+                // P/Invoke marshalling rules do not describe these bytes.
+                spec["shape"]=JToken.Parse(RawLayout(item));
             }
             EventPayloads.Add(key,spec);
         }
 
-        static bool EventStream(Type t)=>t==typeof(IObservable<UnityEngine.InputSystem.LowLevel.InputEventPtr>);
+        bool EventStream(Type t)=>t!=null&&t.IsConstructedGenericType&&
+            t.GetGenericTypeDefinition()==typeof(IObservable<>)&&
+            SameClosedType(t,typeof(IObservable<UnityEngine.InputSystem.LowLevel.InputEventPtr>));
 
         internal void RequireEventQueue()
         {
@@ -319,6 +345,7 @@ namespace PolySpecs.Editor
         internal bool UsesEmitterSources {get;private set;}
         internal bool UsesShapes2D {get;private set;}
         internal bool UsesQueries2D {get;private set;}
+        internal bool UsesJobOptions2D {get;private set;}
         internal bool UsesCharacters {get;private set;}
         internal bool UsesValues {get;private set;}
         internal bool UsesSpans {get;private set;}
@@ -397,6 +424,7 @@ namespace PolySpecs.Editor
         internal readonly JObject types=new JObject();
         internal readonly JArray symbols=new JArray();
         internal Action<Type,string,bool> CaptureResource;
+        internal Action<Type> CaptureResourceTest;
         internal ScriptCompiler(BuildReport report,string[] managedPackages=null)
         {
             this.report=report;
@@ -463,6 +491,31 @@ namespace PolySpecs.Editor
                     hooks["$after"]=Id(map.TargetMethods[i]);
         }
 
+        // Some object graphs begin at a provider callback, not an ordinary
+        // newobj. Keep their constructors and callbacks only if the program
+        // reads that provider. Roots join the normal IL work list once.
+        readonly Dictionary<string,Dictionary<string,Action>> providerRoots=
+            new Dictionary<string,Dictionary<string,Action>>(StringComparer.Ordinal);
+        internal void RetainProviderOnUse(Type owner,Action connect,params string[] accessors)
+        {
+            var key=TypeKey(owner);
+            if(!providerRoots.TryGetValue(key,out var table))
+                providerRoots[key]=table=new Dictionary<string,Action>(StringComparer.Ordinal);
+            void Link(){
+                foreach(var name in accessors)table.Remove(name);
+                if(table.Count==0)providerRoots.Remove(key);
+                connect();
+            }
+            foreach(var name in accessors)table.Add(name,Link);
+        }
+        internal int ProviderMethod(MethodBase method)
+        {
+            if(method==null||!Compiles(method.DeclaringType)&&!providerBodies.Contains((method.DeclaringType,method.Name))||
+                method.IsAbstract||method.ContainsGenericParameters)
+                throw new NotSupportedException("Expected a concrete managed provider method.");
+            return Id(method);
+        }
+        internal event Action<Type,JObject> ComponentRegistered;
         internal void Register(Type t)
         {
             if(!ARPackage(t))IncludeComponentBody(t);
@@ -474,6 +527,8 @@ namespace PolySpecs.Editor
             if(types[name]!=null)return;
             var hooks=new JObject();
             types[name]=hooks;
+            if(typeof(MonoBehaviour).IsAssignableFrom(t)&&!t.IsAbstract)
+                ComponentRegistered?.Invoke(EditorType(t),hooks);
             Observe(t);
             // Unity runs instance field initializers before restoring authored
             // fields. Private reference state is often first read in Awake.
@@ -483,6 +538,19 @@ namespace PolySpecs.Editor
             }
             RendererOverrides(t);
             RegisterLayout(t,hooks);
+            if(!t.IsAbstract&&typeof(UnityEngine.EventSystems.BaseRaycaster).IsAssignableFrom(t)){
+                UsesRaycasters=true;
+                hooks["$casterType"]=typeof(UnityEngine.UI.GraphicRaycaster).IsAssignableFrom(t)?"UI.GraphicRaycaster":
+                    typeof(UnityEngine.EventSystems.Physics2DRaycaster).IsAssignableFrom(t)?"EventSystems.Physics2DRaycaster":
+                    typeof(UnityEngine.EventSystems.PhysicsRaycaster).IsAssignableFrom(t)?"EventSystems.PhysicsRaycaster":
+                    "EventSystems.BaseRaycaster";
+                RegisterOverrides(t,typeof(UnityEngine.EventSystems.BaseRaycaster),
+                    new[]{"Raycast","get_eventCamera","get_sortOrderPriority","get_renderOrderPriority"});
+                if(name=="XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster"){
+                    UsesHands=UsesGraphicMeshes=UsesMeshes=true;
+                    hooks["$trackedCaster"]=true;
+                }
+            }
             // Explicit interface implementations can have private or qualified
             // method names. Resolve each through the player's own interface map.
             if(!t.IsInterface)foreach(var contract in new[]{typeof(UnityEngine.UI.IClippable),typeof(UnityEngine.UI.IClipper),typeof(UnityEngine.UI.IMaskable)}){
@@ -552,14 +620,6 @@ namespace PolySpecs.Editor
                     for(int j=0;j<reader.InterfaceMethods.Length;j++)
                         if(scripts.Contains(reader.TargetMethods[j].DeclaringType.Assembly))
                             hooks["$reader"+reader.InterfaceMethods[j].Name]=Id(reader.TargetMethods[j]);
-                }
-                if(TypeKey(contract)=="XR.Hands.Processing.IXRHandProcessor"){
-                    var processor=t.GetInterfaceMap(contract);
-                    for(int i=0;i<processor.InterfaceMethods.Length;i++){
-                        var hookName=processor.InterfaceMethods[i].Name;
-                        if(hookName=="ProcessJoints"||hookName=="get_callbackOrder")hooks[hookName]=Id(processor.TargetMethods[i]);
-                    }
-                    UsesHands=true;
                 }
                 if(contract.Namespace!="UnityEngine.EventSystems")continue;
                 var map=t.GetInterfaceMap(contract);
@@ -803,7 +863,9 @@ namespace PolySpecs.Editor
         }
         void TrackValue(Type t)
         {
-            if(t.Namespace=="UnityEngine"&&PhysicsCommand(t.Name))RequireCommands();
+            if(t.Namespace=="UnityEngine"&&ContactRecord(t.Name))RequireContactEvents(t.Name.StartsWith("Modifiable",StringComparison.Ordinal));
+            if(t.Namespace=="UnityEngine.LowLevelPhysics")RequireGeometry();
+            if(t.Namespace=="UnityEngine"&&PhysicsCommand(t.Name))RequireCommands(t.Name);
             if(t.Namespace=="UnityEngine.XR"&&TrackedAPI(TypeKey(t)))RequireDevices();
             if(t.Namespace=="UnityEngine.AI")RequireNavMesh();
             if(t.Namespace is "Unity.AI.Navigation.LowLevel" or "UnityEngine.Experimental.AI")RequireNavQueries();
@@ -820,7 +882,7 @@ namespace PolySpecs.Editor
             if(DateType(t))UsesCivilTime=UsesInt64=UsesScheduling=true;
             if(t==typeof(Guid))UsesGuid=true;
             if(t==typeof(decimal))UsesDecimal=UsesInt64=true;
-            if(t==typeof(UnityEngine.InputSystem.InputBinding))UsesBindingDetails=true;
+            if(t.Name=="InputBinding"&&SameClosedType(t,typeof(UnityEngine.InputSystem.InputBinding)))UsesBindingDetails=true;
             if(t==typeof(Unity.Jobs.JobHandle))UsesJobs=true;
             if(t==typeof(UnityEngine.Jobs.TransformAccessArray)||t==typeof(UnityEngine.Jobs.TransformAccess))UsesTransformJobs=UsesJobs=true;
             if(NumericData(t))UsesNumerics=true;
@@ -964,7 +1026,7 @@ namespace PolySpecs.Editor
             // A standalone Debug entry uses the lazy ILogger instead of the
             // Editor's lifecycle cleanup and native console registration.
             if(method.DeclaringType!=typeof(UnityEngine.Debug)&&
-                !LayoutAccessor(method)&&method.DeclaringType!=typeof(UnityEngine.InputSystem.InputSystem)&&!NativeReferenceValue(method)&&!EngineValueBody(method)&&
+                !LayoutAccessor(method)&&!SameClosedType(method.DeclaringType,typeof(UnityEngine.InputSystem.InputSystem))&&!NativeReferenceValue(method)&&!EngineValueBody(method)&&
                 method.Name!=".cctor"&&method.DeclaringType.TypeInitializer!=null&&
                 (method.IsStatic||method.IsConstructor||method.DeclaringType.IsValueType)){
                 EnsureInitializer(method.DeclaringType);
@@ -1335,11 +1397,12 @@ namespace PolySpecs.Editor
                         else if(v is MethodBase methodToken)Push(MethodToken(methodToken));
                         else if(v is FieldInfo fieldToken&&(fieldToken.Attributes&FieldAttributes.HasFieldRVA)==0){
                             var definition=PlayerType(fieldToken.DeclaringType);
+                            var retained=DeclaredField(fieldToken,definition);
                             typeLiterals.Add(definition);
-                            IndexSignature(fieldToken.FieldType);
-                            NoteDeclaration(fieldToken,"field");
+                            IndexSignature(retained.FieldType);
+                            NoteDeclaration(retained,"field");
                             Push("({$type:'System.RuntimeFieldHandle',$struct:true,owner:"+Quote(Descriptor(definition))+
-                                ",token:"+fieldToken.MetadataToken+"})");
+                                ",token:"+retained.MetadataToken+"})");
                         }else Push(ArrayLiteral(il,index));
                         break;
                     case "ldfld":case "stfld":case "ldflda":case "ldsfld":case "stsfld":case "ldsflda":
@@ -1511,7 +1574,8 @@ namespace PolySpecs.Editor
                             else if(field.DeclaringType.FullName=="UnityEngine.TextCore.NativeRichTextAssetRegistry"&&
                                 field.Name.StartsWith("external",StringComparison.Ordinal)&&typeof(Delegate).IsAssignableFrom(field.FieldType))RequireTextCore();
                             else{
-                                if(!Compiles(field.DeclaringType)&&field.DeclaringType!=typeof(File))
+                                if(!Compiles(field.DeclaringType)&&field.DeclaringType!=typeof(File)&&
+                                   !providerState.Contains(field.DeclaringType))
                                     throw new NotSupportedException("Static field "+key);
                                 EnsureInitializer(field.DeclaringType);
                                 if(field.DeclaringType.TypeInitializer!=null&&
@@ -1648,7 +1712,17 @@ namespace PolySpecs.Editor
                                !il.Skip(path+1).Take(index-path).Any(step=>targets.Contains(step.offset))
                                ?il[path].operand as string:null;
                             if(callee.Name=="LoadAsync")UsesFiles=true;
-                            CaptureResource(EditorType(wanted),resource,callee.Name=="LoadAll");
+                            // Resources.Load(path) as T can observe only null or a
+                            // T. Keep the untyped lookup key and prune unrelated
+                            // assets only for an immediate type test. A castclass
+                            // must still throw, and a stored value may escape.
+                            if(resource==null&&count==1&&callee.Name=="Load"&&
+                                !callee.IsGenericMethod&&CaptureResourceTest!=null&&
+                                index+1<il.Count&&il[index+1].code=="isinst"&&il[index+1].operand is Type test&&
+                                !test.ContainsGenericParameters&&typeof(UnityEngine.Object).IsAssignableFrom(test)&&
+                                test!=typeof(UnityEngine.Object))
+                                CaptureResourceTest(EditorType(test));
+                            else CaptureResource(EditorType(wanted),resource,callee.Name=="LoadAll");
                         }
                         if(callee.DeclaringType==typeof(MonoBehaviour)&&(callee.Name=="Invoke"||callee.Name=="InvokeRepeating"||
                            callee.Name=="StartCoroutine"&&callee.GetParameters()[0].ParameterType==typeof(string))){
@@ -1678,7 +1752,9 @@ namespace PolySpecs.Editor
                         // body is nonvirtual and never reads 'this'. Check it
                         // after all arguments have been evaluated, before
                         // entering either managed code or a host binding.
-                        if(op=="callvirt"&&!callee.IsStatic&&!callee.DeclaringType.IsValueType){
+                        if(op=="callvirt"&&!callee.IsStatic&&!callee.DeclaringType.IsValueType&&
+                            !(index>0&&il[index-1].code=="constrained."&&il[index-1].operand is Type receiverType&&
+                                Nullable.GetUnderlyingType(receiverType)!=null)){
                             var value=index>0&&il[index-1].code=="constrained."?"R.get("+self+")":self;
                             Emit("if("+value+"==null)R.nullCall();");
                         }
@@ -1873,6 +1949,20 @@ namespace PolySpecs.Editor
             return null;
         }
 
+        // Nullable<T> uses null for an empty value. Object virtual calls on
+        // the struct still have a receiver, even when boxing would yield null.
+        // Resolve the underlying override with its full object signature.
+        string NullableOverride(Type value,string name,string self,string[] args)
+        {
+            var parameters=name=="Equals"?new[]{typeof(object)}:Type.EmptyTypes;
+            var slot=typeof(object).GetMethod(name,BindingFlags.Instance|BindingFlags.Public,null,parameters,null);
+            var direct=Constrained(value,slot);
+            var target=direct==null?ValueContract("box",value,"R.get("+self+")"):self;
+            string empty=name=="Equals"?"+("+args[0]+"==null)":name=="ToString"?"\"\"":"0";
+            string invoke=TranslateCall(direct??slot,false,target,args,false);
+            return "(R.get("+self+")==null?"+empty+":"+invoke+")";
+        }
+
         string TranslateCall(MethodBase m,bool ctor,string self,string[] args,bool dispatch=false,bool generatedClip=false)
         {
             string arguments="["+string.Join(",",args)+"]";
@@ -1880,6 +1970,19 @@ namespace PolySpecs.Editor
             var t=m.DeclaringType;
             var type=TypeKey(t);
             var name=m.Name;
+            if(t.Namespace=="UnityEngine.SubsystemsImplementation.Extensions"&&
+               t.Assembly==typeof(SubsystemManager).Assembly&&m.IsGenericMethod&&
+               name is "GetProvider" or "CreateProxy"){
+                var service=m.GetGenericArguments()[0];
+                if(Compiles(service)){
+                    IncludeImplementation(t);
+                    if(name=="CreateProxy")IncludeImplementation(((MethodInfo)m).ReturnType);
+                }
+            }
+            if(providerRoots.Count!=0&&providerRoots.TryGetValue(type,out var accessors)&&
+                accessors.TryGetValue(name,out var connect))connect();
+            if(Nullable.GetUnderlyingType(t) is Type underlying&&name is "GetHashCode" or "ToString" or "Equals")
+                return NullableOverride(underlying,name,self,args);
             if(DiagnosticCall(m,arguments) is string diagnostic)return diagnostic;
             if(TextLayoutCall(m,self,arguments) is string textLayout)return textLayout;
             if(FrameworkCall(m,ctor,self,args) is string framework)return framework;
@@ -2028,9 +2131,10 @@ namespace PolySpecs.Editor
             if(type=="UIElements.VisualElement"&&name=="NotifyComponentChanged")RequirePanelData();
             HostCall(type,name);
             if(t==typeof(UnityEngine.Random))UsesSceneRandom=true;
+            if(type=="Physics"&&name=="BakeMesh")UsesResourceIndex=UsesFiles=UsesMeshCooking=UsesMeshes=true;
             if(type=="MeshCollider"&&name!="get_convex"){
                 UsesMeshCooking=UsesMeshes=true;
-                if(name=="get_sharedMesh"||name=="set_convex")ReadsColliderMeshes=true;
+                if(name is "get_sharedMesh" or "set_convex" or "set_cookingOptions")ReadsColliderMeshes=true;
             }
             if(type=="TreePrototype"||type=="DetailPrototype"||type=="Terrain"&&name=="AddTreeInstance"||
                 type=="TerrainData"&&name!="get_treeInstanceCount"&&(name.Contains("Prototype")||name.Contains("Tree")||name.Contains("treeInstance")||
@@ -2323,11 +2427,26 @@ namespace PolySpecs.Editor
                 if(name=="UnloadUnusedAssets")UsesScenes=true;
                 if(name is "InstanceIDsToValidArray" or "EntityIdsToValidArray" or "InstanceIDToObjectList" or "EntityIdsToObjectList")UsesBuffers=true;
             }
-            if(PhysicsCommand(type))RequireCommands();
+            if(type.StartsWith("LowLevelPhysics.",StringComparison.Ordinal)||
+               type=="Collider"&&name is "GetGeometry" or "get_GeometryHolder")
+                RequireGeometry(type=="LowLevelPhysics.ImmediatePhysics");
+            if(type=="Collision"&&name is "get_relativeVelocity" or "get_linearVelocity" or "get_angularVelocity" or "get_thisLinearVelocity" or "get_thisAngularVelocity"){
+                UsesCollisionMotion=true;
+                RequireContactEvents();
+            }
+            if(ContactRecord(type)||type=="Physics"&&name is "add_ContactEvent" or "remove_ContactEvent"
+                or "add_ContactModifyEvent" or "remove_ContactModifyEvent" or "add_ContactModifyEventCCD" or "remove_ContactModifyEventCCD")
+                RequireContactEvents(type is "ModifiableContactPair" or "ModifiableMassProperties"||name.Contains("ContactModify"));
+            if(PhysicsCommand(type))RequireCommands(type);
             if(TrackedAPI(type)){
                 RequireDevices();
                 if(type=="XR.InputDevice"&&name=="TryGetFeatureValue"&&m.GetParameters().Length==3)
                     UsesXRHistory=UsesCivilTime=UsesInt64=UsesScheduling=true;
+            }
+            if(type is "XR.Hands.XRHand" or "XR.Hands.XRHandSubsystem" or "XR.Hands.XRHandSubsystemDescriptor" or
+                "XR.Hands.Processing.XRHandProcessingUtility"){
+                UsesHands=UsesBuffers=true;
+                types["$handProvider"]=true;
             }
             if(type=="XR.Hands.XRHandJoint"&&name is "TryGetLinearVelocity" or "TryGetAngularVelocity"){
                 RequireDevices();UsesJointMotion=true;
@@ -2335,7 +2454,7 @@ namespace PolySpecs.Editor
             if(type.StartsWith("PhysicsScene",StringComparison.Ordinal)||name=="get_defaultPhysicsScene"||
                type=="SceneManagement.CreateSceneParameters"||type=="SceneManagement.LoadSceneParameters"){
                 UsesScenes=UsesLocalPhysics=true;
-                UsesSpatialScene|=type=="PhysicsScene"||type=="PhysicsSceneExtensions"||type=="Physics";
+                UsesSpatialScene|=type=="PhysicsScene"||type=="PhysicsSceneExtensions"||type=="PhysicsSceneLoadScope"||type=="Physics";
             }
             if(type.StartsWith("SceneManagement.",StringComparison.Ordinal)||type=="UnityEditor.SceneManagement.EditorSceneManager"||
                type=="AsyncOperation"||type=="GameObject"&&name=="get_scene"||type=="Object"&&name=="DontDestroyOnLoad"){
@@ -2345,6 +2464,9 @@ namespace PolySpecs.Editor
             if(type is "Cloth" or "ClothSkinningCoefficient" or "ClothSphereColliderPair"||
                 type=="Physics"&&(name.EndsWith("_clothGravity",StringComparison.Ordinal)||name.Contains("_interCollision")))
                 UsesCloth=true;
+            if(type.StartsWith("InputForUI.",StringComparison.Ordinal)||
+               (type is "UIElements.WorldSpaceInput" or "UIElements.PointerDeviceState" or "UIElements.PanelInputConfiguration"))
+                UsesPanelWorld=true;
             if(type.StartsWith("UIElements.",StringComparison.Ordinal)){
                 UsesToolkit=true;
                 if(name is "GetPooled" or ".ctor"){
@@ -2635,8 +2757,19 @@ namespace PolySpecs.Editor
                 Observe(t);
                 return "R.make("+Quote(type)+","+Id(m)+","+arguments+",-1)";
             }
+            if(ctor&&providerBodies.Contains((t,name))){
+                EnsureInitializer(t);
+                Observe(t);
+                return "R.make("+Quote(type)+","+Id(m)+","+arguments+",-1)";
+            }
             if(EngineBody(m)&&m.IsStatic)return "R.run("+Id(m)+","+arguments+")";
             if(EngineBody(m))return "R.run("+Id(m)+",["+self+(args.Length>0?","+string.Join(",",args):"")+"])";
+            // The common base classes are shared with the platform-backed
+            // providers. The registry routes their public methods by owner.
+            if(!m.IsStatic&&m.IsPublic&&(
+                t==typeof(UnityEngine.SubsystemsImplementation.SubsystemWithProvider)&&name is "Start" or "Stop" or "Destroy" or "get_running"||
+                t==typeof(UnityEngine.SubsystemsImplementation.SubsystemDescriptorWithProvider)&&name=="get_id"))
+                return "R.call("+Quote(type)+","+Quote(name)+","+self+","+arguments+")";
             if(Compiles(t)&&!(t==typeof(Attribute)&&m.IsStatic&&m.IsPublic)||typeof(MulticastDelegate).IsAssignableFrom(t))
             {
                 if(typeof(MulticastDelegate).IsAssignableFrom(t)){
@@ -2668,12 +2801,20 @@ namespace PolySpecs.Editor
                 var actual=dispatch&&t.IsInterface?"R.receiver("+self+")":self;
                 var all=m.IsStatic?arguments:"["+actual+(args.Length>0?","+string.Join(",",args):"")+"]";
                 var target=m is MethodInfo mi?Target(mi,self,dispatch):Id(m).ToString();
+                // A managed provider and a platform service can expose
+                // the same concrete class. Resolve by receiver at runtime.
+                if(!m.IsStatic&&m.IsPublic&&
+                   (typeof(ISubsystem).IsAssignableFrom(t)||typeof(ISubsystemDescriptor).IsAssignableFrom(t)))
+                    return "R.subsystem("+target+","+Quote(name)+","+all+")";
                 return "R.run("+target+","+all+")";
             }
             // Internal tracker calls are reachable from the installed
             // player struct. Keep these out of the public API inventory.
             if(t==typeof(RectTransform)&&!m.IsPublic&&name is "set_drivenByObject" or "get_drivenProperties" or "set_drivenProperties")
                 return "R.layout.call(\"RectTransform\","+Quote(name)+","+self+","+arguments+")";
+            if(t==typeof(SubsystemManager)&&!m.IsPublic&&name is
+                "FindStandaloneSubsystemByDescriptor" or "AddStandaloneSubsystem" or "RemoveStandaloneSubsystem")
+                return "R.call("+Quote(type)+","+Quote(name)+",null,"+arguments+")";
             if(!bindings.TryGetValue(type,out string members)||!members.Split(' ').Contains(name)){
                 // A standard framework exception can use the common constructor
                 // path even if it has no additional exposed properties.
@@ -2916,7 +3057,14 @@ namespace PolySpecs.Editor
             if(type=="SubsystemManager"){
                 var requestedType=m.IsGenericMethod?m.GetGenericArguments()[0]:null;
                 var key=requestedType==null?"":TypeKey(requestedType);
-                var descriptor=name=="GetSubsystemDescriptors";
+                var descriptor=name is "GetSubsystemDescriptors" or "GetAllSubsystemDescriptors";
+                bool all=name=="GetAllSubsystemDescriptors"||key is "ISubsystem" or "ISubsystemDescriptor" or
+                    "SubsystemsImplementation.SubsystemWithProvider" or "SubsystemsImplementation.SubsystemDescriptorWithProvider";
+                UsesCollections=true;
+                if(all||key is "XR.Hands.XRHandSubsystem" or "XR.Hands.XRHandSubsystemDescriptor"){
+                    UsesHands=UsesBuffers=true;
+                    types["$handProvider"]=true;
+                }
                 if(descriptor&&key.EndsWith("Descriptor",StringComparison.Ordinal))
                     key=key.Substring(0,key.Length-"Descriptor".Length);
                 if(key is "XR.ARSubsystems.XRAnchorSubsystem" or "XR.ARSubsystems.XRPlaneSubsystem" or
@@ -2924,8 +3072,11 @@ namespace PolySpecs.Editor
                     ARType(requestedType);
                     UsesCollections=true;
                 }
-                else if(descriptor||key!="XR.Hands.XRHandSubsystem")
-                    throw new NotSupportedException("Query XR Hands or the session, plane, raycast and anchor subsystems exposed by AR Foundation.");
+                else if(!all&&key!="XR.Hands.XRHandSubsystem"){
+                    if(requestedType==null||!(descriptor?typeof(ISubsystemDescriptor):typeof(ISubsystem)).IsAssignableFrom(requestedType))
+                        throw new NotSupportedException("Expected a player subsystem or descriptor.");
+                    if(!requestedType.IsInterface&&!requestedType.IsAbstract)Observe(requestedType);
+                }
             }
             if(type.StartsWith("XR.Interaction.Toolkit.",StringComparison.Ordinal)&&name=="GetLinePoints"&&
                 (pars.Length!=2||pars[0].ParameterType!=typeof(Vector3[]).MakeByRefType()))
@@ -2981,6 +3132,7 @@ namespace PolySpecs.Editor
                     UsesBuffers=true;
                 UsesShapes2D=true;
             }
+            if(type=="Physics2D"&&name is ("get_jobOptions" or "set_jobOptions"))UsesJobOptions2D=true;
             bool planar=type=="PhysicsScene2D"||type=="Physics2D"||type=="Collider2D"||type=="Rigidbody2D";
             bool queryBuffer=planar&&pars.Any(p=>p.ParameterType.IsArray||p.ParameterType.IsGenericType);
             if(type=="PhysicsScene2D"||type=="PhysicsSceneExtensions2D"||type=="Physics2D"&&
@@ -2991,7 +3143,10 @@ namespace PolySpecs.Editor
                name.StartsWith("CapsuleCast",StringComparison.Ordinal)||name.StartsWith("OverlapCapsule",StringComparison.Ordinal)||name.StartsWith("OverlapArea",StringComparison.Ordinal)||
                type!="Collider2D"&&(name=="ClosestPoint"||name=="OverlapPoint"&&type=="Rigidbody2D")))
                 UsesQueries2D=true;
-            if(type=="Physics"&&pars.Any(p=>p.ParameterType.IsGenericType))throw new NotSupportedException("Unsupported query buffer.");
+            // Subscription delegates such as Action<PhysicsScene, NativeArray<T>>
+            // are not query result buffers.
+            if(type=="Physics"&&pars.Any(p=>p.ParameterType.IsGenericType&&!typeof(Delegate).IsAssignableFrom(p.ParameterType)))
+                throw new NotSupportedException("Unsupported query buffer.");
             if(type=="GameObject"&&name=="AddComponent"&&m.IsGenericMethod)FactoryType(m.GetGenericArguments()[0]);
             if(type=="ScriptableObject"&&name=="CreateInstance"&&m.IsGenericMethod)FactoryType(m.GetGenericArguments()[0],true);
             if((type=="Object"||type=="InputSystem.PlayerInput")&&(name=="Instantiate"||name=="InstantiateAsync")||
@@ -3082,6 +3237,8 @@ namespace PolySpecs.Editor
             if(GraphicsSignature(type,name,pars) is string graphicsSignature)typeArgument=Quote(graphicsSignature);
             string param=pars.Length>0?TypeKey(pars[0].ParameterType):"";
             string second=pars.Length>1&&(type is "Transform" or "TransformHandle")&&name=="Rotate"?","+Quote(TypeKey(pars[1].ParameterType)):"";
+            if(type=="UIElements.WorldSpaceInput"&&name=="Pick3D"&&pars.Length==3&&pars[2].IsOut)
+                second=","+Quote(pars[2].ParameterType.GetElementType()?.Name??"");
             if(type=="Object"&&(name=="InstantiateAsync"||name=="Instantiate"&&pars.Any(p=>
                 p.ParameterType.Name=="InstantiateParameters"||p.ParameterType==typeof(UnityEngine.SceneManagement.Scene))))
                 second=","+Quote(string.Join("|",pars.Skip(1).Select(p=>p.ParameterType.Name)));
@@ -3276,12 +3433,12 @@ namespace PolySpecs.Editor
             if(type=="XR.Interaction.Toolkit.Interactables.XRBaseInteractable"){
                 if(name=="get_isSelected")return "+!!"+self+".selectors.length";
                 if(name=="get_isHovered")return "+!!"+self+".hovers.length";
-                if(name=="get_firstInteractorSelecting")return "("+self+".selectors[0]||null)";
+                if(name=="get_firstInteractorSelecting")return "("+self+".firstSelector||null)";
             }
             if(type=="XR.Interaction.Toolkit.Interactors.XRBaseInteractor"){
                 if(name=="get_hasSelection")return "+!!"+self+".selected";
                 if(name=="get_hasHover")return "+!!"+self+".hovered";
-                if(name=="get_firstInteractableSelected")return self+".selected";
+                if(name=="get_firstInteractableSelected")return "("+self+".firstSelected||null)";
             }
             if(type=="Renderer"&&name=="set_enabled")return self+".$node.visible=!!"+args[0];
             if(type=="RectTransform")return "R.layout.call(\"RectTransform\","+Quote(name)+","+self+","+arguments+")";

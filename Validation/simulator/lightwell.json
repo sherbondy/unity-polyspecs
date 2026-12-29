@@ -4,24 +4,24 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.well",
-  "packageSha256": "bc7f769b2d5ae8d0a773911f997c7115d007b0e782f231f27937e0b59791c3e1",
-  "scriptSha256": "ef79243d84e592939066b67a7d1f3da0da276deed795f3e6e44a79ad0fc556c3",
-  "packageBytes": 1368160,
+  "packageSha256": "1b08f013f2b8930ef640ab1148f3392f0c174d3de2768db751b6858aa4ad848c",
+  "scriptSha256": "a29f2bcfccaec06096ea796d40ca044f6fdedf4cf340d9ccda6ff93ced96242e",
+  "packageBytes": 2575916,
   "signatureVerified": true,
   "meshCount": 17,
   "triangles": 4088,
   "textures": 2,
-  "nativeBytes": 219616,
+  "nativeBytes": 2513376,
   "objects": 140,
   "scripts": 27,
-  "methods": 42,
+  "methods": 376,
   "diagnostics": [
     "PS329"
   ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Lightwell ready | 140 objects | 2 meshes | 42 methods | NDK",
+    "Lightwell ready | 140 objects | 2 meshes | 376 methods | NDK | PhysX 4.1.2",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 140 objects"
   ]

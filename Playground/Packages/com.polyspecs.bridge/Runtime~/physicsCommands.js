@@ -3,6 +3,15 @@
 // after the first invalid collider in each result block.
 function polyPhysicsCommands(M,S){
     const {v,q,copy}=M,P=S.physics,B=S.buffers;
+    const nearest='ClosestPointCommand';
+    const idField=S.doc.entityBits===64?'m_rawData':'m_Data';
+    const entity=id=>({$type:'EntityId',$struct:true,[idField]:id});
+    function identifier(object){
+        if(object==null)throw S.exception('Expected a collider.','System.NullReferenceException');
+        if(object.$type==='EntityId')return copy(object);
+        if(typeof object==='number')return entity(object);
+        return S.entityId(object);
+    }
     const shapes={
         RaycastCommand:['from','direction'],
         SpherecastCommand:['origin','radius','direction'],
@@ -12,7 +21,7 @@ function polyPhysicsCommands(M,S){
         OverlapBoxCommand:['center','halfExtents','orientation'],
         OverlapCapsuleCommand:['point0','point1','radius']
     };
-    const supports=t=>t==='QueryParameters'||t==='ColliderHit'||Object.prototype.hasOwnProperty.call(shapes,t);
+    const supports=t=>t===nearest||t==='QueryParameters'||t==='ColliderHit'||Object.prototype.hasOwnProperty.call(shapes,t);
     const params=(layerMask=-5,hitMultipleFaces=0,hitTriggers=0,hitBackfaces=0)=>({
         $type:'QueryParameters',$struct:true,layerMask,hitMultipleFaces:+!!hitMultipleFaces,hitTriggers,hitBackfaces:+!!hitBackfaces
     });
@@ -20,6 +29,7 @@ function polyPhysicsCommands(M,S){
     function zero(t){
         if(t==='QueryParameters')return params(0);
         if(t==='ColliderHit')return found(null);
+        if(t===nearest)return {$type:t,$struct:true,point:v(),position:v(),rotation:q(0,0,0,0),scale:v(),colliderEntityId:entity(0)};
         const x={$type:t,$struct:true,physicsScene:S.zero('PhysicsScene'),queryParameters:params(0)};
         if(!t.startsWith('Overlap'))x.distance=0;
         for(const k of shapes[t])x[k]=k==='orientation'?q(0,0,0,0):k==='radius'?0:v();
@@ -28,6 +38,8 @@ function polyPhysicsCommands(M,S){
     function create(t,args){
         if(!args.length)return zero(t);
         if(t==='QueryParameters')return params(...args);
+        if(t===nearest)return {$type:t,$struct:true,point:copy(args[0]),colliderEntityId:identifier(args[1]),
+            position:copy(args[2]),rotation:copy(args[3]),scale:copy(args[4])};
         const fields=shapes[t];
         let i=0;
         const physicsScene=args[0]?.$type==='PhysicsScene'?copy(args[i++]):S.scenePhysics.call('Physics','get_defaultPhysicsScene',null,[]);
@@ -69,7 +81,7 @@ function polyPhysicsCommands(M,S){
     function schedule(t,args){
         const [commands,results,min,limit]=args;
         const overlap=t.startsWith('Overlap');
-        const max=typeof limit==='number'?limit:1;
+        const max=t!==nearest&&typeof limit==='number'?limit:1;
         const input=B.check(commands),output=B.check(results,true),count=B.count(commands);
         if(!Number.isInteger(max)||max<=0||!Number.isInteger(min)||min<1)
             throw S.exception('A query batch needs positive sizes.','System.ArgumentOutOfRangeException');
@@ -80,6 +92,16 @@ function polyPhysicsCommands(M,S){
         try{
             for(let i=0;i<count;i++){
                 const c=B.get(commands,i),base=i*max;
+                if(t===nearest){
+                    // Store handles rather than retaining live components in a NativeArray.
+                    // Geometry is read at execution. Position, rotation and scale are snapshots.
+                    const target=S.resources.call('EntityIdToObject',c.colliderEntityId);
+                    const shape=target?.shape;
+                    const point=shape&&!shape.d2&&!shape.empty?
+                        P.closest(P.placed(target,c.position,c.rotation,c.scale),c.point):v();
+                    B.put(results,i,point);
+                    continue;
+                }
                 const valid=c.$type===t&&S.scenePhysics.call('PhysicsScene','IsValid',c.physicsScene,[]);
                 const hits=valid?P.query(c.physicsScene.domain,()=>run(c,max)):[];
                 const n=Math.min(hits.length,max);
@@ -105,6 +127,11 @@ function polyPhysicsCommands(M,S){
             if(k==='entityId')return c.collider?S.entityId(c.collider):{$type:'EntityId',$struct:true,[S.doc.entityBits===64?'m_rawData':'m_Data']:0};
             if(k==='instanceID')return c.collider?S.identity(c.collider):0;
             return c.collider&&!c.collider.$dead&&!c.collider.$node?.dead?c.collider:null;
+        }
+        if(t===nearest&&k==='colliderInstanceID'){
+            if(name==='get_colliderInstanceID')return Number(c.colliderEntityId[idField]);
+            c.colliderEntityId=entity(args[0]);
+            return;
         }
         const x=k==='layerMask'?c.queryParameters:c;
         if(k==='maxHits')return name==='get_maxHits'?1:undefined;

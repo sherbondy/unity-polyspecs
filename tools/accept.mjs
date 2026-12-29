@@ -35,8 +35,8 @@ assert.equal(report.sha256,hash(bytes));
 assert.equal(bytes.length,report.packageBytes);
 assert(bytes.length<=25_000_000&&bytes.length<=report.budgetBytes);
 if(/^station\d\d$/.test(label)){
-    const {stationCallbacks}=await import('./station-measures.mjs');
-    stationCallbacks(JSON.parse(readFileSync(join(parent,'scene.json'),'utf8')),label.slice(-2));
+    const {stationProgram}=await import('./station-measures.mjs');
+    stationProgram(parent,label.slice(-2));
 }
 const hasTS=readdirSync(join(folder,'Assets'),{recursive:true}).some(p=>p.endsWith('.ts'));
 const typescript=hasTS?tool('RecompileTypeScriptTool'):{status:'succeeded'};

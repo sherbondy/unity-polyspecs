@@ -1,0 +1,121 @@
+{
+  "label": "harbour",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.harbour",
+  "packageSha256": "a1485c8afd7e0832c3cdae91c662353387c202c1cc82cf9d00127251816af581",
+  "scriptSha256": "557c2c170276f6fea87157086ddcc22cdb01e561357cb88bbf60675a6dfe0963",
+  "packageBytes": 2063862,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 2318824,
+  "objects": 4,
+  "scripts": 1,
+  "methods": 9,
+  "diagnostics": [
+    "PS003",
+    "PS002",
+    "PS002"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "HarbourClient ready | 4 objects | 0 meshes | 9 methods | NDK | PhysX 4.1.2",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 2 objects",
+    "Harbour | 26 checks, 75 measurements PASS"
+  ],
+  "usage": {
+    "id": "606d9a488d765971892aee92632b5bf1a91e195ac27b75d06b0a273c99726d2c",
+    "slots": 47,
+    "methods": 9,
+    "bits": "/////z///w==",
+    "siteDeclarations": 47,
+    "reached": 45,
+    "emittedMethods": 9,
+    "entered": 9,
+    "enteredPublicDeclarations": 1
+  },
+  "harbour": {
+    "source": [
+      "321bafce5c4a7a06a900614223795bdf146612008446ee8d14d58a8b5980afad",
+      "8fd97320af2f9b54b3690f59b95912dc66a8cb5096d6d18e7529c8cad4d6dbac",
+      "a6f9be8e2e91e1d3b2a52922d877d76209406c0973b8c27730c94b3ac53a6ebb",
+      "b4c1ec86bb794f4f4e323c530a51c98c722cc6b055d398634e69589e8dccc963",
+      "79d477b26c2333e6418044786e541840e4a8129929cc2e58b1eb9c35dc989b42",
+      "dc7b0165ff64fa1a82f0af23313af47f0f3e36ee36a5145a971fc2ab983f096c"
+    ],
+    "desktop": "CQAAABoAAAANAAAAGQAAACkAAAAzAAAAPgAAAEAAAABCAAAARgAAAEsAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AAAARAAAAAAAAIA/AACAQwAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAA0EAAACBAAAAAAAAAAAAAAIA/AAAARAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAABEAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAIA/AAAARAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAgD8=",
+    "desktopSha256": "e203fcebf03c05ba11bc8c3568249ecb6652832a47979af2c94834cdeeaf05ef",
+    "lens": "CQAAABoAAAANAAAAGQAAACkAAAAzAAAAPgAAAEAAAABCAAAARgAAAEsAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AAAARAAAAAAAAIA/AACAQwAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAA0EAAACBAAAAAAAAAAAAAAIA/AAAARAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAABEAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAIA/AAAARAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAgD8=",
+    "lensSha256": "e203fcebf03c05ba11bc8c3568249ecb6652832a47979af2c94834cdeeaf05ef",
+    "summary": [
+      {
+        "stage": "Exclusive physics worlds",
+        "count": 13,
+        "equal": 13,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Queued activation",
+        "count": 12,
+        "equal": 12,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Additive isolation",
+        "count": 16,
+        "equal": 16,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Unload a visitor",
+        "count": 10,
+        "equal": 10,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Unload an owner",
+        "count": 11,
+        "equal": 11,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Release the shared world",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Release the other world",
+        "count": 2,
+        "equal": 2,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Reload without scopes",
+        "count": 4,
+        "equal": 4,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Final scene",
+        "count": 5,
+        "equal": 5,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

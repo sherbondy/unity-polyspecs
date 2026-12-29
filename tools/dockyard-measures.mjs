@@ -1,6 +1,6 @@
 import {pairedValues} from './paired-values.mjs';
 
-export const {capture:captureDockyard,verify:verifyDockyard}=pairedValues({
+export const {capture:captureDockyard,verify:verifyDockyard,checkLayout}=pairedValues({
     title:'Dockyard',stages:[
         ['Corners and offsets',136],
         ['Move and resize edges',336],

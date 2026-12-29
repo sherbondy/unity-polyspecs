@@ -96,6 +96,10 @@ function polyCharacters(M,S){
         // not the straight-line start/end box. Requery after depenetration.
         const nearby=neighborhood(c,len(side)+Math.abs(vertical)+height+cfg.skinWidth+4*skin);
         let cap=build(position),boxes=nearby(cap);
+        if(S.physics.world3D&&S.doc.world3D.characterMotion){
+            const response=S.physics.spatial(n).character(core(position),axis,cfg,height,motion,boxes);
+            if(response)return publish(c,w,motion,add(position,response.delta),response.flags,response.touches);
+        }
         function note(hit,classification){
             const cos=dot(hit.normal,axis);
             flags|=classification??(cos>=slope?4:cos<=-.5?2:1);
@@ -203,6 +207,10 @@ function polyCharacters(M,S){
                 rest=sub(rest,scale(normal,Math.min(0,dot(rest,normal))));
             }
         }
+        return publish(c,w,motion,position,flags,touches);
+    }
+    function publish(c,w,motion,position,flags,touches){
+        const n=c.$node,cfg=c.shape;
         const delta=sub(position,w.p);
         S.move(n,position);
         // Move updates the Transform immediately. The next simulation
@@ -217,12 +225,14 @@ function polyCharacters(M,S){
         c.collisionFlags=flags;
         // Contact notifications can dispatch through native event handlers.
         // No spatial snapshot can survive one of those callbacks.
-        if(S.spatialRead&&touches.size)S.physics.endRead();
+        if(S.spatialRead&&(touches.size||touches.length))S.physics.endRead();
         for(const [b,hit] of touches){
-            const target=b.owner||b.n;
-            if(n.dead||target.dead)continue;
+            // The object and transform identify the leaf collider. A
+            // compound body's Rigidbody can live on a different node.
+            const target=b.n;
+            if(n.dead||target.dead||b.owner?.dead)continue;
             S.hook(n,'OnControllerColliderHit',[{$type:'ControllerColliderHit',controller:c,normal:hit.normal,point:hit.point,
-                moveDirection:unit(motion),moveLength:distance,collider:b.source.component,
+                moveDirection:hit.direction||unit(motion),moveLength:hit.length??len(motion),collider:b.source.component,
                 rigidbody:S.component(b.owner,'Rigidbody'),transform:S.component(target,'Transform'),gameObject:S.component(target,'GameObject')}]);
         }
         return flags;

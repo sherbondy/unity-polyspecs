@@ -1,6 +1,93 @@
 import test from 'node:test';
 import {execFileSync} from 'node:child_process';
 
+test('Grouped lab cleanup keeps captures, active exports and unmatched signed scenes',()=>{
+    execFileSync('python3',['-B','-c',`
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from hashlib import sha256
+import json, os, runpy, time
+compact = runpy.run_path('tools/clean-validation.py')['compact_payloads']
+with TemporaryDirectory() as name:
+    root = Path(name).resolve()
+    lab = root / '.work/Unity67/Stations'
+    base = lab / 'Builds'
+    (lab/'ProjectSettings').mkdir(parents=True)
+    (lab/'ProjectSettings/ProjectVersion.txt').touch()
+    (lab/'Temp').mkdir()
+    sim = root / 'Validation/simulator'
+    sim.mkdir(parents=True)
+    def create(i, scene='Grip', code='01'):
+        p = base / ('Stations-' + ('%032x' % i)) / code
+        p.mkdir(parents=True)
+        archive = bytes([i]) + code.encode()
+        (p/'PolySpecs.spk').write_bytes(archive)
+        (p/'methods.js').write_text('(function(Math,Number,Object,Array,f32){return []})')
+        (p/'scene.json').write_text(json.dumps(dict(v=1, name=scene, nodes=[])))
+        data = dict(packageId='dev.polyspecs.stations.s' + code, unity='6000.7.1f1',
+            accepted=True, signatureVerified=True, mode='Standalone', scene=scene, objects=0,
+            packageBytes=len(archive), sha256=sha256(archive).hexdigest())
+        (p/'reference.json').write_text('[1,2,3]')
+        (p/'report.json').write_text(json.dumps(data))
+        for f in p.iterdir():
+            t = time.time() - 6000 + i + int(f.name=='report.json')
+            os.utime(f,(t,t))
+        return p, data
+    stale, old = create(1)
+    sibling, _ = create(1,'Aim','02')
+    pin, _ = create(2)
+    same, _ = create(3)
+    diff, _ = create(4,'Other scene')
+    changed, _ = create(5)
+    (changed/'methods.js').write_text('private')
+    link, _ = create(6)
+    (link/'methods.js').unlink()
+    (link/'methods.js').symlink_to(changed/'methods.js')
+    hold, _ = create(7)
+    (hold/'.keep').touch()
+    earlier, _ = create(8)
+    corrupt, _ = create(9)
+    (corrupt/'PolySpecs.spk').write_bytes(b'bad')
+    newest, data = create(10)
+    latest, data2 = create(10,'Aim','02')
+    after, _ = create(11)
+    shortcut = base/'latest-station01.txt'
+    shortcut.write_text(str(newest))
+    (base/'latest-station02.txt').write_text(str(latest.relative_to(base)))
+    (base/'order58-station01.txt').write_text(str(pin))
+    def receipt(label, report):
+        (sim/(label+'.json')).write_text(json.dumps(dict(label=label, runner='Lens Studio Simulator',
+            mode='Standalone', signatureVerified=True, errors=0, checkpoints=[1], packageId=report['packageId'],
+            packageSha256=report['sha256'], scriptSha256='f'*64)))
+    def check(apply=False):
+        return compact(root, apply, [earlier/'report.json'], minutes=0)
+    assert not check(True)
+    receipt('older',old)
+    assert not check(True)
+    receipt('a',data)
+    receipt('b',data2)
+    assert check()['runs']==2  # stale is still a published receipt, but its sibling can retire.
+    (sim/'older.json').unlink()
+    assert check()['files']==9
+    assert not compact(root)  # age guard covers the whole group.
+    lock=lab/'Temp/UnityLockfile'
+    lock.touch()
+    assert not check(True)
+    lock.unlink()
+    shortcut.write_text(str(stale))
+    assert check()['files']==0  # pin protects every sibling in the group.
+    shortcut.write_text(str(newest))
+    result=check(True)
+    assert result['runs']==2 and result['files']==9
+    for p in (stale, sibling, same):
+        assert not any((p/f).exists() for f in ('PolySpecs.spk','methods.js','scene.json'))
+        assert (p/'reference.json').read_text()=='[1,2,3]' and (p/'report.json').is_file()
+    for p in (newest, latest, diff, changed, link, hold, pin, corrupt, earlier, after):
+        assert (p/'PolySpecs.spk').exists() and (p/'methods.js').exists() and (p/'scene.json').exists()
+    assert not check(True)
+`]);
+});
+
 test('Validation cleanup retains current runs, keep markers, shared files and user builds',()=>{
     execFileSync('python3',['-B','-c',`
 from pathlib import Path
@@ -652,5 +739,136 @@ with TemporaryDirectory() as d:
     assert run()==0
     assert all(p.is_dir() for p in (pinned,linked,marker,broken,custom,manual,latest,newer))
     assert pointer.read_text()==str(latest)
+`]);
+});
+
+test('Orphaned Unity import indices require closed designated scratch projects, verified headers and retired artifacts',()=>{
+    execFileSync('python3',['-B','-c',`
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import json, os, runpy, time
+compact = runpy.run_path('tools/clean-validation.py')['compact_imports']
+with TemporaryDirectory() as name:
+    root = Path(name).resolve()
+    old = time.time() - 7200
+    def make(client):
+        project = root / '.work/Unity67' / client
+        lib = project / 'Library'
+        for folder in ('Assets','Builds','Temp','ProjectSettings','Packages','Library/ScriptAssemblies'):
+            (project / folder).mkdir(parents=True)
+        (project / 'ProjectSettings/ProjectVersion.txt').write_text('m_EditorVersion: 6000.7.1f1')
+        manifest = 'file:' + str(root / '.work/candidate-703/com.polyspecs.bridge-0.70.0.tgz')
+        (project / 'Packages/manifest.json').write_text(json.dumps({'dependencies':{'com.polyspecs.bridge':manifest}}))
+        for db in ('SourceAssetDB','ArtifactDB'):
+            (lib / db).write_bytes(bytes(16)+bytes.fromhex('dec0efbe01000000')+bytes(4096))
+            (lib / (db+'-lock')).write_bytes(bytes.fromhex('dec0efbe010001002f4d4442')+bytes(4096))
+        (lib / 'ScriptAssemblies/Probe.dll').write_text('pinned')
+        (project / 'Builds/measurements').write_text('pinned')
+        for n in range(1,5):
+            guid = str(n)*32
+            folder = lib / 'BuildHistory' / ('20261219-12000'+str(n)+'Z-'+guid[:8])
+            folder.mkdir(parents=True)
+            out = project / 'Builds' / (client+'-'+guid) / (client+'.app')
+            summary = {'OutputPath':str(out),'BuildSessionGUID':guid,'BuildResultName':'Failed' if n==3 else 'Succeeded'}
+            (folder/'BuildReportSummary.json').write_text(json.dumps(summary))
+            for file in ('BuildLog.jsonl','BuildPlayerTEP.json',guid+'.buildreport'):
+                (folder/file).write_text('generated')
+            if n==2:(folder/'unrelated').write_text('keep')
+        for p in [lib,*lib.rglob('*')]:os.utime(p,(old,old))
+        return lib
+    ok = make('Keel')
+    for client,extra in [('Hall','Artifacts'),('Warriors','Bee'),('Pines','.keep')]:
+        p = make(client)
+        (p/extra).mkdir()
+        os.utime(p,(old,old))
+    make('Playground')
+    make('Unknown')
+    make('Match').joinpath('SourceAssetDB').write_text('unrelated')
+    make('Room').parent.joinpath('Temp/UnityLockfile').touch()
+    make('Scoreboard').joinpath('SourceAssetDB-lock').touch()
+    p=make('Rigs')
+    (p/'ArtifactDB').unlink()
+    (p/'ArtifactDB').symlink_to(ok/'SourceAssetDB')
+    os.utime(p,(old,old))
+    keep=[make('Paddle')/'SourceAssetDB']
+    dry=compact(root,keep=keep)
+    assert dry['runs']==1 and dry['files']==8 and dry['bytes']>16384, dry
+    assert (ok/'SourceAssetDB').exists()
+    assert compact(root,True,keep=keep)==dry
+    assert not (ok/'SourceAssetDB').exists()
+    assert len(list((ok/'BuildHistory').iterdir()))==3
+    assert (ok/'ScriptAssemblies/Probe.dll').read_text()=='pinned'
+    assert (ok.parent/'Builds/measurements').read_text()=='pinned'
+    assert not compact(root,True,keep=keep)
+    assert all((p/'Library/SourceAssetDB').is_file() for p in ok.parent.parent.iterdir() if p!=ok.parent)
+`]);
+});
+
+test('Player cache cleanup preserves recorded players, library inputs and ambiguous trees',()=>{
+    execFileSync('python3',['-B','-c',`
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import json, os, runpy, time
+compact = runpy.run_path('tools/clean-validation.py')['compact_player_cache']
+with TemporaryDirectory() as name:
+    root = Path(name).resolve()
+    old = time.time() - 8 * 3600
+    def make(client):
+        project = root / '.work/Unity67' / client
+        cache = project / 'Library/PlayerDataCache/OSXUniversal2'
+        data = cache / 'Data'
+        for folder in ('Assets','Builds','Temp','ProjectSettings','Packages','Library/ScriptAssemblies'):
+            (project / folder).mkdir(parents=True)
+        (data / 'Resources').mkdir(parents=True)
+        (project / 'ProjectSettings/ProjectVersion.txt').write_text('m_EditorVersion: 6000.7.1f1')
+        path = 'file:' + str(root / 'Builds/Unity/com.polyspecs.bridge-0.70.0.tgz')
+        (project / 'Packages/manifest.json').write_text(json.dumps({'dependencies':{'com.polyspecs.bridge':path}}))
+        (project / 'Library/ScriptAssemblies/Game.dll').write_text('loaded')
+        (project / 'Builds/Control.app').write_text('player')
+        (project / 'Builds/result.values').write_text('reference')
+        (cache / 'ScriptsOnlyCache.yaml').write_text('ScriptsOnlyBuild:')
+        (cache / 'DataBuildDirtyInfo.json').write_text(json.dumps({'scenes':[
+            {'path':'Assets/Control.unity','contentHash':'a'*32}]}))
+        (data / 'ScriptingAssemblies.json').write_text('{"names":["PolySpecs.dll"]}')
+        (data / 'RuntimeInitializeOnLoads.json').write_text('{"root":[]}')
+        for file in ('level0','sharedassets0.assets','globalgamemanagers','Resources/unity_builtin_extra'):
+            (data / file).write_text('generated')
+        return project
+    def age(folder):
+        for p in (folder, *folder.rglob('*')):
+            if not p.is_symlink():os.utime(p,(old,old))
+    ok = make('Keel')
+    unknown = make('Unrelated')
+    mixed = make('Sentry')
+    linked = make('Scribe')
+    busy = make('Hall')
+    pinned = make('Patterns')
+    live = make('Tiles')
+    changed = make('Playroom')
+    multiple = make('Room')
+    base = Path('Library/PlayerDataCache')
+    system = base / 'OSXUniversal2'
+    (mixed / system / 'Data/user.asset').touch()
+    (linked / system / 'Data/boot.config').symlink_to(ok / 'Builds/result.values')
+    os.link(ok / 'Builds/result.values', multiple / system / 'Data/boot.config')
+    (busy / 'Temp/UnityLockfile').touch()
+    (live / 'Library/Bee').mkdir()
+    (changed / system / 'ScriptsOnlyCache.yaml').write_text('not a cache')
+    age(root)
+    keep = [pinned / system / 'Data/level0']
+    plan = compact(root, keep=keep)
+    assert plan['runs']==1 and plan['files']==8 and plan['bytes']>0
+    assert (ok / base).exists()
+    (ok / system / 'Data/level0').touch()
+    assert compact(root, keep=keep, minutes=0)['runs']==0
+    age(ok)
+    assert compact(root, apply=True, keep=keep)==plan
+    assert not (ok / base).exists()
+    for p in (unknown,mixed,linked,busy,pinned,live,changed,multiple):
+        assert (p/system/'Data/level0').read_text()=='generated'
+    assert (ok / 'Library/ScriptAssemblies/Game.dll').read_text()=='loaded'
+    assert (ok / 'Builds/Control.app').read_text()=='player'
+    assert (ok / 'Builds/result.values').read_text()=='reference'
+    assert compact(root, keep=keep)['runs']==0
 `]);
 });

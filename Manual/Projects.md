@@ -26,9 +26,9 @@ The two automated rounds use Unity’s bot. The hand recording alternates a simu
 
 | Round | Moves used | Score | Glass left | Result | Simulator fps | Frame p95 | Slowest frame | Over 33.33 ms |
 | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
-| [Score](../Validation/simulator/matchmoves.json) | 4 | 10,200 | — | win | 31.33 | 35.75 ms | 964.38 ms | 59 / 646 |
-| [Glass](../Validation/simulator/matchglass.json) | 9 | 6,000 | 0 | win | 27.91 | 29.37 ms | 1013.16 ms | 26 / 694 |
-| [Glass with hands](../Validation/simulator/matchtouch.json) | 10 | 5,600 | 10 | loss | 43.75 | 29.81 ms | 510.13 ms | 20 / 925 |
+| [Score](../Validation/simulator/matchmoves.json) | 4 | 10,200 | — | win | 31.13 | 36.69 ms | 997.00 ms | 58 / 646 |
+| [Glass](../Validation/simulator/matchglass.json) | 9 | 6,000 | 0 | win | 27.48 | 31.22 ms | 1019.05 ms | 28 / 694 |
+| [Glass with hands](../Validation/simulator/matchtouch.json) | 10 | 5,600 | 10 | loss | 42.84 | 30.33 ms | 501.78 ms | 20 / 925 |
 
 Start with **Glass with hands** to test aiming and dragging. The last column counts frames that took longer than the 30 fps budget. Watch the slowest frame as well as the average. A pause during a swap can disrupt play even when the average exceeds 30 fps.
 
@@ -69,11 +69,11 @@ The first table uses a 30 fps preview limit. The Simulator rates include stalls 
 
 | Scene | Lens size | Simulator fps | Frame p95 | Late intervals |
 | --- | ---: | ---: | ---: | ---: |
-| [Brick](../Validation/simulator/bricktiles.json) | 1.37 MB | 28.95 | 40.83 ms | 113 / 216 |
-| [Palette Swap](../Validation/simulator/tilepalette.json) | 1.49 MB | 29.04 | 37.74 ms | 124 / 216 |
-| [Destructible](../Validation/simulator/digtiles.json) | 1.32 MB | 27.50 | 42.45 ms | 100 / 216 |
-| [Animated Tile](../Validation/simulator/cascade.json) | 0.99 MB | 29.02 | 38.80 ms | 107 / 180 |
-| [Design patterns](../Validation/simulator/patterns.json) | 14.28 MB | 29.54 | 38.42 ms | 805 / 2,124 |
+| [Brick](../Validation/simulator/bricktiles.json) | 1.41 MB | 28.97 | 39.98 ms | 111 / 216 |
+| [Palette Swap](../Validation/simulator/tilepalette.json) | 1.54 MB | 28.99 | 37.86 ms | 117 / 216 |
+| [Destructible](../Validation/simulator/digtiles.json) | 1.36 MB | 27.97 | 41.64 ms | 97 / 216 |
+| [Animated Tile](../Validation/simulator/cascade.json) | 1.03 MB | 29.11 | 37.31 ms | 100 / 180 |
+| [Design patterns](../Validation/simulator/patterns.json) | 14.38 MB | 29.54 | 38.48 ms | 845 / 2,124 |
 
 ### Check the preview limit
 
@@ -83,11 +83,25 @@ The [second recording](../Validation/preview-cadence.json) uses the same signed 
 
 | Scene | 60 fps limit | Frame p95 | Late intervals | Slowest frame |
 | --- | ---: | ---: | ---: | ---: |
-| Brick | 56.63 fps | 22.16 ms | 3 / 216 | 124.26 ms |
-| Palette Swap | 57.22 fps | 18.31 ms | 3 / 216 | 113.56 ms |
-| Destructible | 50.65 fps | 22.84 ms | 6 / 216 | 227.65 ms |
-| Animated Tile | 57.49 fps | 18.95 ms | 2 / 180 | 76.63 ms |
-| Design patterns | 53.15 fps | 23.19 ms | 29 / 2,124 | 600.41 ms |
+| Brick | 56.65 fps | 22.00 ms | 3 / 216 | 127.73 ms |
+| Palette Swap | 57.34 fps | 18.17 ms | 3 / 216 | 106.13 ms |
+| Destructible | 50.45 fps | 22.72 ms | 6 / 216 | 228.04 ms |
+| Animated Tile | 57.32 fps | 19.72 ms | 2 / 180 | 75.28 ms |
+| Design patterns | 53.49 fps | 23.31 ms | 30 / 2,124 | 594.06 ms |
+
+The same check covers [six XR Interaction Toolkit stations](Stations.md) and [three Gem Hunter Match runs](#gem-hunter-match). The two limits describe the Preview settings. Compare the measured rates as well as the longest stall. A high average can hide a delay when a scene opens or an effect starts.
+
+| Interaction | 30 fps limit | 60 fps limit | p95 at 60 | Late at 60 | Slowest at 60 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [01 · Controls](../Validation/simulator/station01.json) | 23.81 fps | 25.69 fps | 45.13 ms | 35 / 154 | 1038.96 ms |
+| [02 · Grabs](../Validation/simulator/station02.json) | 27.54 fps | 28.38 fps | 37.63 ms | 95 / 204 | 275.51 ms |
+| [03 · Two hands](../Validation/simulator/station03.json) | 23.50 fps | 24.42 fps | 65.01 ms | 39 / 67 | 207.22 ms |
+| [04 · Pegboard](../Validation/simulator/station04.json) | 20.55 fps | 20.61 fps | 72.53 ms | 80 / 80 | 256.56 ms |
+| [08 · Claw](../Validation/simulator/station08.json) | 24.62 fps | 24.62 fps | 45.77 ms | 318 / 354 | 207.00 ms |
+| [09 · Door](../Validation/simulator/station09.json) | 28.14 fps | 32.30 fps | 37.51 ms | 12 / 159 | 189.44 ms |
+| [Score](../Validation/simulator/matchmoves.json) | 31.13 fps | 30.97 fps | 36.04 ms | 60 / 646 | 1016.22 ms |
+| [Glass](../Validation/simulator/matchglass.json) | 27.48 fps | 27.68 fps | 30.20 ms | 27 / 694 | 1041.40 ms |
+| [Glass with hands](../Validation/simulator/matchtouch.json) | 42.84 fps | 43.68 fps | 30.16 ms | 19 / 925 | 517.30 ms |
 
 ## Prepare a baseline
 
@@ -265,9 +279,25 @@ Unity’s [Prefab Workflows UI Demo](https://github.com/UnityTechnologies/Prefab
 
 | [Carousel recording](../Validation/simulator/carousel.json) | Values compared | Simulator fps | Frame p95 | Late intervals |
 | --- | ---: | ---: | ---: | ---: |
-| 4.93 MB | 702 / 702 | 20.84 | 71.63 ms | 72 / 192 |
+| 5.02 MB | 702 / 702 | 20.64 | 68.59 ms | 98 / 192 |
 
 The [desktop observer](../Validation/Runtime/WheelReference.cs) sends commands to the original action methods. The [Lens observer](../Validation/Interop/Carousel.js) sends key presses through the game’s Update loop. Both advance simulation at a fixed 1/30 second. The table measures actual delivery intervals for 192 updates, including stalls. Each of the 26 samples compares IDs, fingerprints of labels and icons, button color, visibility, emitter state and the carousel’s forward direction. This test checks menu behavior. Check the rendered particles and material appearance separately before using the scene on SPECS.
+
+## Run the 2D platformer
+
+Use [Unity’s 2D Platformer](https://github.com/UnityTechnologies/2D_Platformer_Template_Multiplayer/tree/5958c09cf8b6375ff685fa43c9e3038cf6c3c178) to test whether a small change in input timing affects a whole jump. The **Pines** test uses the single-player `SampleScene` and its original gameplay scripts. The network tutorials and soundtrack are outside this test.
+
+Point `PLATFORMER` at the pinned checkout before opening it in Unity. In the PolySpecs repository, [unpack the SDK](Install.md) into `Builds/Unity` and stage the scene.
+
+```sh
+python3 -B tools/stage-player.py Pines --source "$PLATFORMER" --sdk Builds/Unity
+```
+
+1. Open `.work/Unity67/Pines` with Unity 6.7. Let Package Manager resolve the dependencies, including the In-Editor Tutorials package. Open **Assets / Scenes / SampleScene**. In Play Mode use **A** and **D** to move and **Space** to jump.
+2. For a repeatable comparison, follow the [platformer test steps](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/README.md#repeat-the-platformer-run) with `PinesExport.cs`. The [input recording](../Validation/Players/Pines/Runtime/PinesTrial.cs) sends virtual keyboard events to both players. It queues **A** on updates 16–18, **D** on 19–75 and **Space** on 35–65. The platformer handles collisions, animation, pickups and camera movement.
+3. For a separate interactive build, reopen **SampleScene**. The exporter saves its recorder in **PinesClient**. In [Build and Preview](Games.md#choose-a-layout), enable **Game view on screen**, choose **Movement** and enter `Space` under **Screen keys**. Use the stick to steer and press the jump button with the other hand. Keep the 4:3 game view and accelerated 2D physics for comparison.
+
+The [160-update recording](../Validation/simulator/pines.json) comes from an earlier 0.70 candidate. It includes a turn, a jump, five pickups, a collision and the character’s return to the start. It ends before controls recover. All 4,880 values met the [comparison tolerances](../tools/pines-measures.mjs). The Simulator delivered [15.65 fps](Performance.md#compare-two-players) across those 160 updates. This misses the 30 fps target. Use this scene to check behavior. Inspect sprite lighting, camera framing, effects and responsiveness on your own build before sharing a Lens.
 
 ## Start a wave
 

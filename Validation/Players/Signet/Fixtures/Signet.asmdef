@@ -1,0 +1,11 @@
+{
+  "name": "Signet",
+  "references": [
+    "PolySpecs",
+    "PolySpecs.XR",
+    "Unity.XR.Hands",
+    "Unity.Collections",
+    "Unity.InputSystem",
+    "Unity.XR.CoreUtils"
+  ]
+}

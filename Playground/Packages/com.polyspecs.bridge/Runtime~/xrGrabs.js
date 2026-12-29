@@ -310,7 +310,7 @@ function polyXRTransformers(M,S,grabs,invoke,custom,callbacks){
             hoverSocketSnapping:+!!c.hoverSnap,fixedScale:vec(c.fixedScale),targetBoundsSize:vec(c.targetBoundsSize)};
     }
     function snap(p,x){
-        if(!socketType||!x?.pipeline)return false;
+        if(!socketType||!x?.pipeline&&!x?.config.managedGrab)return false;
         prepare(p);
         if(!p.transformer){
             p.transformer=S.decode({$type:socketType.type});
@@ -323,13 +323,15 @@ function polyXRTransformers(M,S,grabs,invoke,custom,callbacks){
         if(p.snapped.has(x)||p.snapped.size>=custom(p,'get_socketSnappingLimit',[],1))return false;
         if(custom(p,'get_ejectExistingSocketsWhenSnapping',[],1))
             for(const prev of p.snapped)unsnap(p,prev);
-        insert(x,x.pipeline.lists[0],p.transformer);
+        if(x.config.managedGrab)S.run(socketType.AddSingleGrabTransformer,[x,p.transformer]);
+        else insert(x,x.pipeline.lists[0],p.transformer);
         p.snapped.add(x);
         return true;
     }
     function unsnap(p,x){
         if(!p.snapped?.delete(x))return false;
-        remove(x,x.pipeline.lists[0],p.transformer);
+        if(x.config.managedGrab)S.run(socketType.RemoveSingleGrabTransformer,[x,p.transformer]);
+        else remove(x,x.pipeline.lists[0],p.transformer);
         return true;
     }
     function canHover(p,x){
@@ -337,7 +339,7 @@ function polyXRTransformers(M,S,grabs,invoke,custom,callbacks){
         return !!p.socketProps.hoverSocketSnapping&&(!p.selected||p.cells.has(x));
     }
     function socketEvent(p,x,kind,on){
-        if(!socketType||!x.pipeline)return;
+        if(!socketType||!x.pipeline&&!x.config.managedGrab)return;
         if(kind==='select'){
             if(on)snap(p,x);
             else if(p.visitors.has(x))set(p,'scaleOnlyMode',1);

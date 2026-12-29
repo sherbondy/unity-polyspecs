@@ -13,7 +13,12 @@ function polyXRTargets(M,S,live,custom){
     function ownedTransform(parent,name){
         return S.makeNode({name,parent:parent.id,generated:true,xrAttach:true});
     }
+    function forceGrab(x,p){
+        const mode=x.config.managedGrab?x.m_FarAttachMode:x.config.farAttach;
+        return mode===1||!mode&&p.config.forceGrab;
+    }
     function targetPoint(x,p){
+        if(x.config.managedGrab)return custom(x,'GetAttachTransform',[p],null)?.$node||x.$node;
         const second=x.selectors.length>1&&x.selectors[0]!==p;
         if(p&&(x.config.dynamic||second&&!x.secondary)){
             const node=x.dynamicNodes?.get(p);
@@ -77,12 +82,13 @@ function polyXRTargets(M,S,live,custom){
         const n=S.map[p.attach];
         if(!n||n===p.$node)return;
         const w=S.world(n);
-        p.rayLocked=len(sub(w.p,p.pose.position))>1e-5||x.config.farAttach===1||!x.config.farAttach&&p.config.forceGrab;
+        p.rayLocked=len(sub(w.p,p.pose.position))>1e-5||forceGrab(x,p);
         p.pose={position:copy(w.p),rotation:copy(w.q)};
     }
     function attach(x,other){
         if(x.cells?.has(other))return x.cells.get(other);
         if(x.config?.teleport)return x.teleportAnchorTransform||x.destinationAnchor||S.component(x.$node,'Transform');
+        if(x.config.managedGrab)return custom(x,'GetAttachTransform',[other],null);
         const point=S.component(x.config?.grab?targetPoint(x,other):S.map[x.attach]||x.$node,'Transform');
         return custom(x,'GetAttachTransform',[other],point);
     }
@@ -98,7 +104,7 @@ function polyXRTargets(M,S,live,custom){
             if(!p.snapshots)p.snapshots=new Map();
             p.snapshots.set(x,p.rayRest);
         }else capture(p,x);
-        capture(x,p);
+        if(!x.config.managedGrab)capture(x,p);
     }
     function entered(p,x){
         if(!tracked.size)return;
@@ -404,5 +410,5 @@ function polyXRTargets(M,S,live,custom){
             (type.startsWith(xr+'Interactables.')||type.startsWith(xr+'Interactors.'))&&
             /^(?:(?:get|set)_(?:startingSelectedInteractable|startingTargetFilter|targetFilter|distanceCalculationMode|getDistanceOverride|colliders)|Get(?:Local)?AttachPoseOnSelect|CaptureAttachPose|GetDistance(?:SqrToInteractor)?)$/.test(name);
     }
-    return {awake,hydrate,start,capture,targetPoint,dynamic,attach,beforeRay,afterRay,restoreRay,entered,selected,exited,canProcess,rank,nearOrder,toInteractor,deactivate,detach,handles,call};
+    return {awake,hydrate,start,capture,forceGrab,targetPoint,dynamic,attach,beforeRay,afterRay,restoreRay,entered,selected,exited,canProcess,rank,nearOrder,toInteractor,deactivate,detach,handles,call};
 }

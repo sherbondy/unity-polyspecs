@@ -2,7 +2,7 @@ import {pairedValues} from './paired-values.mjs';
 
 // Check every gameplay frame of the original level. Each reported position
 // is an independent Unity measurement in world units.
-export const {capture:captureCrosswire,verify:verifyCrosswire}=pairedValues({
+export const {capture:captureCrosswire,verify:verifyCrosswire,checkLayout}=pairedValues({
     title:'Crosswire',stages:Array.from({length:30},(_,i)=>['Frames '+(5*i+1)+'–'+(5*i+5),5*16]),
     checks:153,methods:31,
     sources:['Players/Crosswire/Runtime/CrosswireTrial.cs','Players/Crosswire/Runtime/CrosswireControl.cs',

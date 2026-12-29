@@ -485,6 +485,9 @@ function polyInputLibrary(M,S,layouts,paths,values,events,pipeline){
             model.type||'InputSystem.InputDevice',0,0,'','System.Byte[]',[0,0,0,'']]];
         const root=rows[0],rootSize=root[12]?.[2]||0;
         root[1]=root[2]=name;root[3]=model.displayName||root[3];
+        // A derived InputDevice reuses the base control tree, but owns
+        // its constructor, setup, CLR type and lifecycle callbacks.
+        if(model.type&&has(classData,model.type))root[7]=model.type;
         const names=new Map(),locations=[''];
         function remember(i){
             const row=rows[i],parent=locations[row[0]];
@@ -493,6 +496,47 @@ function polyInputLibrary(M,S,layouts,paths,values,events,pipeline){
         }
         for(let i=1;i<rows.length;i++)remember(i);
         let end=rootSize;
+        // The layout of a *derived* state struct can place controls at
+        // different byte offsets, including inside unaligned packets. Move
+        // inherited blocks first. Child axes retain their relative offsets
+        // unless their own layout supplies an explicit replacement.
+        if(rows.length>1){
+            const places=new Map();
+            for(const c of model.controls){
+                if(c.offset===invalid&&c.bit===invalid&&!c.sizeInBits&&!c.format)continue;
+                if(!Number.isInteger(c.arraySize)||c.arraySize<0||c.arraySize>4096)
+                    fail('Layout array exceeds the control budget','NotSupportedException');
+                for(let n=0;n<Math.max(1,c.arraySize);n++){
+                    const index=names.get(lower(c.name+(c.arraySize?n:'')));
+                    if(index!=null)places.set(index,[c,n]);
+                }
+            }
+            if(places.size){
+                end=0;
+                const origin=b=>b[0]*8+b[1],delta=[0];
+                for(let i=1;i<rows.length;i++){
+                    const row=rows[i],parent=row[0],source=row[12];
+                    if(!source)continue;
+                    const entry=places.get(i),old=origin(source);
+                    let start=old+(delta[parent]||0),size=source[2],fmt=source[3];
+                    if(entry){
+                        const [c,n]=entry;
+                        fmt=format(c.format)||fmt;
+                        size=c.sizeInBits||(c.format&&sizes[fmt])||size;
+                        if(c.offset!==invalid){
+                            start=(parent?origin(rows[parent][12]):0)+c.offset*8+
+                                (c.bit===invalid?0:c.bit)+n*size;
+                        }else if(c.bit!==invalid)start=start-source[1]+c.bit;
+                    }
+                    if(!Number.isSafeInteger(start)||start<0||!Number.isSafeInteger(size)||size<=0)
+                        fail('Invalid state block for '+row[1],'NotSupportedException');
+                    delta[i]=start-old;
+                    if(delta[i]||size!==source[2]||fmt!==source[3])
+                        row[12]=[Math.floor(start/8),start%8,size,fmt];
+                    end=Math.max(end,start+size);
+                }
+            }
+        }
         const controls=model.controls.slice().sort((a,b)=>+(!!a.useStateFrom)-+(!!b.useStateFrom)||
             (a.offset===invalid)-(b.offset===invalid));
         for(const c of controls){

@@ -257,7 +257,7 @@ function polyPolygons(M){
         });
         return result;
     }
-    return {build,closest,contact,ray,slice};
+    return {build,closest,contact,ray,slice,bounds,each,overlap};
 }
 
 function polyPathMember(S,shape,method,a,b,buffer,args){

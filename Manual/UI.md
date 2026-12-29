@@ -155,7 +155,11 @@ A dropdown can also create a Canvas at runtime. Keep its [Tracked Device Graphic
 
 Create a separate `XRPokeInteractor` for each hand. Set **Handedness** to **Left** or **Right**. Select each object and run **Tools / PolySpecs / XR / Drive selected XR Poke Interactor**. Check **UI Interaction** on each interactor intended to press UI. A second interactor submitting the same hand can cause duplicate clicks.
 
-With **Click UI On Down** enabled, check the action at contact. Otherwise check it on release. Approach from the front and withdraw between activations. A missing index tip must cancel contact. The standalone mapping approximates direction, angle and depth. Test your actual Canvas thickness, scale and layer masks in both modes.
+With **Click UI On Down** enabled, check the action at contact. Otherwise check it on release. Approach from the front and withdraw between activations. A missing index tip must cancel contact. [Trace a poke](Hands.md#trace-a-poke) to compare selection, the pointer press and the button click. Test your Canvas scale, orientation and masks in both modes.
+
+The standalone build runs the installed XRI code for `XRPokeInteractor`, `TrackedDeviceGraphicRaycaster` and `XRUIInputModule`. The bridge supplies tracking poses, the Canvas hit geometry and the EventSystem. The [pointer test](../Validation/simulator/inkwell.json) exercises registration, hover, press, cancellation and drag. The [two-pointer test](../Validation/simulator/keystone.json) adds a ray and a poke on the same Canvas, 3D occlusion, a toggle, a slider and a disabled raycaster.
+
+For custom picking, inspect the [raycaster comparison](../Validation/simulator/sightline.json). It runs subclasses of `BaseRaycaster`, `GraphicRaycaster` and `PhysicsRaycaster`. A clone must report its own event camera and sort priorities. After disabling or destroying a caster, check the results of `EventSystem.RaycastAll` for duplicate hits.
 
 ## Test both hands
 

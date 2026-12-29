@@ -22,6 +22,16 @@ In **Project Settings / XR Plug-in Management / Project Validation**, the XRI 3.
 
 If your project already uses interaction layer 31, review the interaction masks on the teleport ray and its destinations before renaming anything. Changing a name leaves the bit selected on objects that already use it.
 
+## Bring a controller rig to SPECS
+
+Check **Left Hand**, **Right Hand**, **Left Controller** and **Right Controller** on the XR Input Modality Manager. The manager switches the active GameObjects as input changes. A controller-only project can have a working ray in Unity and no dedicated hand objects.
+
+- Assign a hand root for each side that needs its own visuals or bindings. Verify the left hand can appear and disappear while the right hand keeps its selection.
+- An empty hand slot can reuse the corresponding controller root in the standalone Lens. The root must contain an interactor other than a socket and must be separate from the manager object. [PS488](https://polyspecs.dev/diagnostics/#PS488) identifies the affected side. Controller art under that root can appear with the hand. Replace it or assign a hand root if you see a controller model.
+- Inspect the input actions on the reused rig. A tracked pose and pinch can drive a ray or grab. Bind a visible control for any required thumbstick, extra button or device-specific action. The build leaves the Unity scene and its controller assignments intact.
+
+The Lens supplies tracking at startup. The standalone build skips automatic initialization of desktop XR loaders. Scripts that explicitly call a vendor service still need a working provider on the target. For a test with generated tracking, inspect the [per-hand input switch](../Validation/simulator/beacons.json) and [controller and hand playback](../Validation/simulator/gimbal.json).
+
 ## Run four small acceptance tests
 
 | Original XRI sample | Action | What the simulator verified |
@@ -44,6 +54,18 @@ Use the [XR Interaction Toolkit Examples](Stations.md) to try a replenishing peg
 **Affordances**. Compare the value on the material property block with the rendered color or scale. A custom property can animate successfully while the current shader ignores it. PS433 identifies that case. Check the [six-state feedback trace](../Validation/simulator/responses.json) and the [hand highlight test](../Validation/simulator/highlights.json).
 
 **Tracking loss**. In [Hand Lab](Hands.md), switch between bones and meshes, spread the fingers, close both hands and roll the wrists. Move a hand out of view during a pinch. It should release its selection and hide on loss. Returning an open hand should never invent a press.
+
+### Compare the input path
+
+The standalone build compiles the installed XRI package’s interactor code and connects it to Lens tracking, physics and UI. Start with the first differing observation when a gesture behaves differently in your game.
+
+| Symptom | What to compare in Unity and the Lens |
+| --- | --- |
+| The ray passes through a target | Inspect the [sampled ray and occlusion](../Validation/simulator/prism.json), then [caster hits](../Validation/simulator/searchlight.json). Check collider layers before changing the curve. |
+| A finger crosses a small target | Check [direct sweeps and trigger contacts](../Validation/simulator/kestrel.json) or [poke depth and filtering](../Validation/simulator/thimble.json). |
+| The pointer jumps during a grab | Compare the [near and far attachment points](../Validation/simulator/bascule.json), then change hands. Inspect [scaling, transfer and throw](../Validation/simulator/belfry.json) separately. |
+| A socket steals a held object | Inspect [registration and socket order](../Validation/simulator/junction.json) and the [group override and priority](../Validation/simulator/berth.json). |
+| A gaze target selects too early | Check [dwell, target timing and snap volumes](../Validation/simulator/iris.json) with a fixed pose first. A supplied gaze ray can come from the head or a test driver. This check uses generated input. |
 
 ## Choose between overlapping targets
 
@@ -125,8 +147,8 @@ Two independent Simulator tests compare 2,048 positions each against Unity over 
 Use the XR Origin to move through the virtual world. The physical hands, head pose, pointers and body collider need to stay in the same virtual frame. A second camera offset or hand-root correction can double the motion.
 
 - **Teleportation** supports areas, anchors, queued requests, delay and selected orientation rules. Assign the destination transform on each [Unity teleportation anchor](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/teleportation-anchor.html). For a hand ray, check the resulting heading. Custom volume filters may fall back to the farthest active anchor. [Teleport trace](../Validation/simulator/travel.json)
-- **Continuous and snap movement** use mapped inputs and the portable body transformer. A [continuous move provider](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/continuous-move-provider.html) still needs movement input. Adapt controller-only stick bindings before testing on glasses.
-- **Grab movement, climbing, gravity and jump** share the virtual body. Verify cancellation when a tracked hand disappears. Inspect slopes, capsule sweeps, steps and head height near a doorway. [Movement trace](../Validation/simulator/motion.json) and [capsule trace](../Validation/simulator/capsules.json)
+- **Continuous and snap movement** use the XRI locomotion mediator and body transformer. [Compare teleportation, turning and body movement](../Validation/simulator/mooring.json). A [continuous move provider](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.7/manual/continuous-move-provider.html) still needs movement input. Adapt controller-only stick bindings before testing on glasses.
+- **Grab movement, climbing, gravity and jump** share the virtual body. Verify cancellation when a tracked hand disappears. Inspect slopes, capsule sweeps, steps and head height near a doorway. [Two-hand movement and climbing](../Validation/simulator/towline.json) and [capsule movement](../Validation/simulator/capsules.json)
 
 A simulator cannot judge comfort or physical safety. For a first device session, keep the wearer stationary in a clear area. Start with teleportation. Verify scale and turning in a short session before using continuous motion. Check custom comfort masks, controller haptics, gaze, controller stabilizers and unsupported interaction filters separately.
 

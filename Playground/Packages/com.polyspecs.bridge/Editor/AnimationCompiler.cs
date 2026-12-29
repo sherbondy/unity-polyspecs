@@ -444,6 +444,42 @@ namespace PolySpecs.Editor
                 {"InitialModule.startRotationY","spinY"},{"InitialModule.gravityModifier","gravity"},
                 {"EmissionModule.rateOverTime","rate"},{"EmissionModule.rateOverDistance","distance"}
             };
+            // AnimationClip bindings address a component by its concrete
+            // type and a serialized channel. Resolve the matching component
+            // on each animated instance, never on a shared controller.
+            static string ColliderKey(Type type,string path)
+            {
+                bool two=typeof(Collider2D).IsAssignableFrom(type);
+                if(!two&&!typeof(Collider).IsAssignableFrom(type))return null;
+                string Scalar(string name)=>"collider:f:"+type.Name+":"+name;
+                string Discrete(string name)=>"collider:d:"+type.Name+":"+name;
+                string Vector(string token,string name){
+                    if(!path.StartsWith(token+".",StringComparison.Ordinal)||path.Length!=token.Length+2)return null;
+                    char axis=path.Last();
+                    return (two?"xy":"xyz").IndexOf(axis)>=0?Scalar(name+"."+axis):null;
+                }
+                if(path=="m_Enabled")return Discrete("enabled");
+                if(path=="m_IsTrigger")return Discrete("isTrigger");
+                if(two){
+                    if(path=="m_Density")return Scalar("density");
+                    if(path=="m_UsedByEffector")return Discrete("usedByEffector");
+                    if(path=="m_EdgeRadius"&&(type==typeof(EdgeCollider2D)||type==typeof(BoxCollider2D)||type==typeof(CompositeCollider2D)))return Scalar("edgeRadius");
+                    if(path=="m_Direction"&&type==typeof(CapsuleCollider2D))return Discrete("direction");
+                    if(path=="m_Radius"&&type==typeof(CircleCollider2D))return Scalar("radius");
+                    if(path.StartsWith("m_Offset.",StringComparison.Ordinal))return Vector("m_Offset","offset");
+                    if(type==typeof(CapsuleCollider2D)||type==typeof(BoxCollider2D))return Vector("m_Size","size");
+                }else{
+                    bool capsule=type==typeof(CapsuleCollider)||type==typeof(CharacterController);
+                    if(path=="m_ContactOffset")return Scalar("contactOffset");
+                    if(path=="m_Direction"&&type==typeof(CapsuleCollider))return Discrete("direction");
+                    if(path=="m_Height"&&capsule)return Scalar("height");
+                    if(path=="m_Radius"&&(capsule||type==typeof(SphereCollider)))return Scalar("radius");
+                    if(type==typeof(BoxCollider)&&path.StartsWith("m_Size.",StringComparison.Ordinal))return Vector("m_Size","size");
+                    if(capsule||type==typeof(SphereCollider)||type==typeof(BoxCollider))return Vector("m_Center","center");
+                }
+                return null;
+            }
+
             static string ParticleKey(string path)
             {
                 int stop=path.LastIndexOf('.');
@@ -575,6 +611,7 @@ namespace PolySpecs.Editor
                         key=BlockKey(p.Substring(9));
                     if(channel.type==typeof(CanvasGroup)&&p=="m_Alpha")key="canvas:alpha";
                     if(channel.type==typeof(ParticleSystem))key=ParticleKey(p);
+                    if(key==null)key=ColliderKey(channel.type,p);
                     if(channel.type==typeof(Light)){
                         if(p.StartsWith("m_Color.",StringComparison.Ordinal))key="lampColor."+p.Last();
                         if(p=="m_Intensity")key="lampPower";
@@ -624,7 +661,7 @@ namespace PolySpecs.Editor
                     }
                     else if(curve.keys.All(k=>k.value==curve[0].value&&k.inTangent==0f&&k.outTangent==0f))
                         values.Add(curve[0].value);
-                    else if(key.StartsWith("field:b:",StringComparison.Ordinal)||key.StartsWith("field:i:",StringComparison.Ordinal)||key=="order"||key=="groupOrder"||key=="groupRoot"||key=="groupEnabled"||key=="ikFlip"||key=="planarEnabled"||key=="lampEnabled"||key=="visible"||key=="flipX"||key=="flipY"||key=="active"||
+                    else if(key.StartsWith("collider:d:",StringComparison.Ordinal)||key.StartsWith("field:b:",StringComparison.Ordinal)||key.StartsWith("field:i:",StringComparison.Ordinal)||key=="order"||key=="groupOrder"||key=="groupRoot"||key=="groupEnabled"||key=="ikFlip"||key=="planarEnabled"||key=="lampEnabled"||key=="visible"||key=="flipX"||key=="flipY"||key=="active"||
                         curve.keys.All(k=>float.IsInfinity(k.inTangent)||float.IsInfinity(k.outTangent)))
                     {
                         foreach(var frame in curve.keys){times.Add(frame.time);values.Add(frame.value);}

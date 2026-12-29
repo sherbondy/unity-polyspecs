@@ -10,7 +10,7 @@ function polyXRRig(M,S){
     function attach(n,raw){
         if(follow)follow.attach(n,raw);
         for(const key of ['sphereCaster','curveCaster',...Object.keys(lists)]){
-            const data=raw[key];if(!data)continue;
+            const data=raw[key];if(!data||data.managed)continue;
             const c=n[key]=S.attach(n,data.type);
             c.config=data;c.$enabled=data.enabled!==false;c.events=Object.create(null);
             if(lists[key])lists[key].push(c);
@@ -22,8 +22,8 @@ function polyXRRig(M,S){
         if(n.pointer){
             const p=n.pointer;
             p.rayOrigin=node(p.config.rayOrigin);
-            p.nearCaster=node(p.config.nearCaster)?.sphereCaster;
-            p.farCaster=node(p.config.farCaster)?.curveCaster;
+            p.nearCaster=caster(node(p.config.nearCaster),'sphereCaster');
+            p.farCaster=caster(node(p.config.farCaster),'curveCaster');
         }
         if(g){
             g.items=[];g.overrides=[];g.active=null;
@@ -36,6 +36,20 @@ function polyXRRig(M,S){
             for(const [from,to] of g.config.overrides||[]){
                 const a=node(from),b=node(to);
                 if(a&&b)g.overrides.push([a,b]);
+            }
+            S.interaction.prepareGroup(g);
+        }
+        if(n.raw.controllerHands){
+            const manager=n.scripts.find(s=>s.$type==='XR.Interaction.Toolkit.Inputs.XRInputModalityManager');
+            if(manager)for(const side of ['Left','Right']){
+                if(!(n.raw.controllerHands&(side==='Left'?1:2)))continue;
+                const hand='m_'+side+'Hand',controller='m_'+side+'Controller';
+                if(!manager[hand]&&manager[controller]){
+                    manager[hand]=manager[controller];
+                    manager[controller]=null;
+                }
+                // A clone can already have the adapted fields.
+                if(manager[hand]&&!manager[controller])manager[hand].$node.controllerHand=true;
             }
         }
         if(m){
@@ -53,7 +67,11 @@ function polyXRRig(M,S){
         }
         if(n.gazeAssistance){
             const a=n.gazeAssistance;
-            a.gazeInteractor=node(a.config.gaze)?.pointer||null;
+            a.m_GazeInteractor=a.gazeInteractor=node(a.config.gaze)?.pointer||null;
+            a.m_AimAssistRequiredAngle=a.config.angleLimit;
+            a.m_AimAssistRequiredSpeed=a.config.speed;
+            a.m_AimAssistPercent=a.config.percent;
+            a.m_AimAssistMaxSpeedPercent=a.config.maxSpeed;
             a.fallbackDivergence=a.config.angle;
             a.hideCursorWithNoActiveRays=a.config.hide;
             a.rayInteractors=a.config.rays.map(([id,teleportRay])=>({interactor:node(id)?.pointer,teleportRay,fallback:false}));
@@ -75,10 +93,50 @@ function polyXRRig(M,S){
             visual.target=node(visual.config.line);
         }
     }
+    // Gaze interactors create a snap volume at runtime when none is
+    // authored. Prefer an existing trigger, then the first eligible shape.
+    function addVolume(n,type){
+        if(n.snapVolume&&!n.snapVolume.$dead)return null;
+        const shapes=(n.shapes||[]).filter(s=>!s.d2&&!s.component.$dead&&
+            (['BoxCollider','SphereCollider','CapsuleCollider'].includes(s.kind)||s.kind==='MeshCollider'&&s.convex));
+        const shape=shapes.find(s=>s.trigger)||shapes[0];
+        const c=n.snapVolume=S.attach(n,type);
+        c.$role='snapVolume';c.events=Object.create(null);
+        c.config={type,enabled:true,disable:true};
+        c.disableSnapColliderWhenSelected=true;
+        c.interactable=null;
+        c.snapToCollider=null;
+        if(shape){shape.trigger=true;setSnap(c,shape.component)}
+        volumes.push(c);
+        if(S.active(n))S.interaction.activate(n);
+        return c;
+    }
     function setSnap(c,collider){
         if(c.snapCollider?.snapVolume===c)c.snapCollider.snapVolume=null;
         c.snapCollider=collider;
         if(collider)collider.snapVolume=c;
+    }
+    function updateSnap(c,enabled=live(c)){
+        const col=c.snapCollider;
+        if(!col?.shape||col.$dead)return;
+        const show=!!enabled&&!(c.disableSnapColliderWhenSelected&&c.interactable?.selectors?.length);
+        if(show!==col.shape.enabled)S.call('Collider','set_enabled',col,[+show]);
+    }
+    function bindVolume(c,enabled){
+        if(!c||!!c.boundVolume===enabled)return;
+        c.boundVolume=enabled;
+        if(enabled){
+            if(!c.interactable||c.interactable.$dead){
+                for(let n=c.$node;n;n=S.map[n.parent])if(n.target&&!n.target.$dead){
+                    c.interactable=n.target;break;
+                }
+            }
+            if(c.snapCollider?.shape)c.snapCollider.shape.trigger=true;
+        }
+        updateSnap(c,enabled);
+    }
+    function selectedVolume(x){
+        for(const c of volumes)if(c.boundVolume&&c.interactable===x&&c.disableSnapColliderWhenSelected)updateSnap(c);
     }
     function volumeFor(collider){
         const c=collider?.snapVolume;
@@ -96,8 +154,19 @@ function polyXRRig(M,S){
         if(name==='GetClosestPointOfAttachTransform')return snapPoint(x,null,true);
         const prop=name.slice(4)==='interactableObject'?'interactable':name.slice(4);
         if(name.startsWith('set_')){
-            if(prop==='snapCollider')setSnap(x,args[0]);
-            else x[prop]=args[0];
+            if(prop==='snapCollider'){
+                if(x.snapCollider===args[0])return;
+                S.interaction.changeSnap(x,()=>{
+                    setSnap(x,args[0]);
+                    if(live(x)&&args[0]?.shape){
+                        args[0].shape.trigger=true;updateSnap(x);
+                    }
+                });
+            }
+            else{
+                x[prop]=prop==='disableSnapColliderWhenSelected'?!!args[0]:args[0];
+                if(live(x)&&(prop==='disableSnapColliderWhenSelected'||prop==='interactable'))updateSnap(x);
+            }
             return;
         }
         return typeof x[prop]==='boolean'?+x[prop]:x[prop]??null;
@@ -155,13 +224,15 @@ function polyXRRig(M,S){
         const slot=S.spatial.slots[side];
         return slot.Tracked?{position:slot.Ray.origin,rotation:look(slot.Ray.direction)}:null;
     }
+    function drive(c){
+        if(!live(c))return;
+        const cfg=c.config,p=pose(cfg.source,cfg.position),r=pose(cfg.source,cfg.rotation);
+        c.hasPose=!!(p||r);
+        if(p)S.move(c.$node,p.position);
+        if(r)S.turn(c.$node,r.rotation);
+    }
     function poses(){
-        for(const c of drivers)if(live(c)){
-            const cfg=c.config,p=pose(cfg.source,cfg.position),r=pose(cfg.source,cfg.rotation);
-            c.hasPose=!!(p||r);
-            if(p)S.move(c.$node,p.position);
-            if(r)S.turn(c.$node,r.rotation);
-        }
+        for(const c of drivers)drive(c);
         if(follow)follow.poses();
     }
     // Resolve a single assisted pose per source and frame before UI or
@@ -204,7 +275,9 @@ function polyXRRig(M,S){
         if(p.rayOrigin&&S.active(p.rayOrigin)&&(p.config.gaze||slot?.Tracked)){
             // A ray-only sample may lack wrist joints. Only replace its
             // measured ray when a driver actually supplied the authored pose.
-            let target=p.rayOrigin.stabilizer?.targetTransform?.$node||p.rayOrigin;
+            const filter=p.rayOrigin.raw.managedStabilizer;
+            let target=p.rayOrigin.stabilizer?.targetTransform?.$node||
+                filter&&p.rayOrigin.scripts.find(c=>c.$type===filter)?.m_Target?.$node||p.rayOrigin;
             while(target&&!target.poseDriver)target=S.map[target.parent];
             if(target?.poseDriver?.hasPose&&live(target.poseDriver)){
                 const w=S.world(p.rayOrigin),direction=M.rotate(w.q,v(0,0,1));
@@ -245,6 +318,7 @@ function polyXRRig(M,S){
         const p=member.active||member;
         if(!live(p)||!p.config||p.items)return false;
         if(p.config.socket)return !!(p.config.active&&p.selected);
+        if(p.config.managedDirect||p.config.managedRay)return p.directReady&&!!(p.selected||p.hovered&&p.pressed);
         const slot=slotFor(p);
         return !!(slot&&slot.Tracked&&!slot.Canceled&&(p.selected||p.hovered&&
             (p.selectGesture?p.selectGesture.recognized:p.buttons?p.buttons.press:slot.Held||slot.Down)));
@@ -291,6 +365,111 @@ function polyXRRig(M,S){
     // A cone uses a radius that increases with distance. Always prefer a
     // straight hit and never acquire a target behind a direct occluder.
     const paths=polyXRPaths(M,S,straight);
+    const castContract='XR.Interaction.Toolkit.Interactors.Casters.IInteractionCaster';
+    const curveContract='XR.Interaction.Toolkit.Interactors.Casters.ICurveInteractionCaster';
+    function caster(n,key){
+        if(!n)return null;
+        const settings=n.raw[key];
+        if(!settings?.managed)return n[key]||null;
+        return n.scripts.find(c=>c.$type===settings.type&&!c.$dead)||null;
+    }
+    function method(c,op,curve=false){
+        return S.doc.types?.$callbacks?.[c?.$type]?.[curve?curveContract:castContract]?.[op];
+    }
+    function invoke(c,name,curve=false,...args){
+        const id=method(c,name,curve);
+        if(id!=null)return S.run(id,[c,...args]);
+    }
+    function authored(n){
+        for(let root=n;root;root=S.map[root.parent]){
+            if(root.raw.managedStabilizer||root.stabilizer)return true;
+            // A controller root supplies one pose. A tracked hand can aim
+            // independently of the pinch. Preserve any more specific driver.
+            if(root.controllerHand)return false;
+            const driver=root.poseDriver;
+            if(driver&&driver.hasPose&&live(driver))return true;
+        }
+        return false;
+    }
+    // A SPECS source may provide a pinch and an aim ray without a
+    // TrackedPoseDriver. Give each caster its own fallback pose. Never
+    // move the user's rig or overwrite an explicit origin.
+    function aim(p,slot,center){
+        if(!authored(p.$node)){
+            S.move(p.$node,center||slot.Ray.origin);
+            S.turn(p.$node,slot.Rotation||look(slot.Ray.direction));
+        }
+        // A single SPECS hand provides two distinct transforms. Preserve
+        // assigned origins and let the installed caster handle stabilization.
+        const c=p.farCaster;
+        if(!c||!live(c)||authored(c.$node))return;
+        const origin=invoke(c,'get_castOrigin')?.$node;
+        if(origin!==c.$node&&origin!==p.aimOrigin)return;
+        if(!p.aimOrigin||p.aimOrigin.dead)
+            p.aimOrigin=S.makeNode({name:'Aim pose',parent:p.$node.id,generated:true,xrAttach:true});
+        S.move(p.aimOrigin,slot.Ray.origin);
+        S.turn(p.aimOrigin,look(slot.Ray.direction));
+        if(origin!==p.aimOrigin)invoke(c,'set_castOrigin',false,S.component(p.aimOrigin,'Transform'));
+    }
+    function query(p,far,position,direction){
+        const c=far?p.farCaster:p.nearCaster;
+        if(!c||method(c,'TryGetColliderTargets',far)==null)return null;
+        const key=far?'$farQuery':'$nearQuery';
+        const result=p[key]??={colliders:[],hits:[]};
+        if(result.frame===S.time.frameCount&&result.caster===c)return result;
+        result.caster=c;result.frame=S.time.frameCount;
+        const origin=invoke(c,'get_castOrigin');
+        const auto=position&&origin?.$node===c.$node&&!authored(c.$node);
+        if(auto){
+            if(!result.source||result.source.dead)
+                result.source=S.makeNode({name:far?'Aim pose':'Pinch pose',parent:p.$node.id,generated:true,xrAttach:true});
+            S.move(result.source,position);
+            S.turn(result.source,direction?look(direction):S.world(origin.$node).q);
+            invoke(c,'set_castOrigin',false,S.component(result.source,'Transform'));
+        }
+        try{
+            result.colliders.length=0;result.hits.length=0;
+            const manager=S.interaction.managerFor(p);
+            const valid=far?invoke(c,'TryGetColliderTargets',true,manager,result.colliders,result.hits):
+                invoke(c,'TryGetColliderTargets',false,manager,result.colliders);
+            if(!valid){result.colliders.length=0;result.hits.length=0}
+            const t=invoke(c,'get_effectiveCastOrigin');
+            result.origin=t&&S.world(t.$node).p||position;
+            if(far){
+                result.end=invoke(c,'get_lastSamplePoint',true);
+                for(const hit of result.hits){
+                    hit.travel=len(sub(hit.point,result.origin));
+                    hit.endpoint=1;
+                }
+            }
+        }finally{
+            if(auto)invoke(c,'set_castOrigin',false,origin);
+        }
+        return result;
+    }
+    function cast(p,ray,boxes,many=false){
+        const data=query(p,true,ray.origin,ray.direction);
+        if(data)return many?data.hits:data.hits[0]||null;
+        return paths.cast(p,ray,filterVolumes(p,boxes),many);
+    }
+    function endPoint(p,normal,args){
+        const ui=p.uiTarget&&S.ui?.slots[p.config.source]?.hit;
+        const hit=p.currentHit;
+        const far=!p.near&&p.selected;
+        const snap=hit?.collider&&volumeFor(hit.collider);
+        const attach=args[1]&&far||!normal&&args[2]&&snap?.interactable;
+        if(attach){
+            const tr=S.interaction.attachTarget(attach,p);
+            const w=S.world(tr);
+            S.write(args[0],normal?M.rotate(w.q,p.localEndNormal||v(0,1)):copy(w.p));
+            return 3;
+        }
+        const data=ui||hit;
+        const node=data?.transform?.$node;
+        if(!ui&&node&&data.normal)p.localEndNormal=M.rotate(M.inv(S.world(node).q),data.normal);
+        S.write(args[0],copy(normal?data?.normal||v():data?.point||p.hitPoint||v()));
+        return !data?0:ui?4:far||p.candidates?.length?2:1;
+    }
     function straight(p,ray,boxes,distance,many=false){
         const c=p.config,trigger=volumes.length&&c.snapVolumes!==undefined?2:c.triggers??2;
         const rays=S.physics.cast(ray,distance,c.mask,trigger,false,-Infinity,Infinity,boxes);
@@ -582,6 +761,6 @@ function polyXRRig(M,S){
         if(follow)follow.dispose(n);
         detach(n);
     }
-    return {attach,hydrate,awake,reticleCall,detach,show,provide,customMarker,forgetMarkers,markerProperty,markers,follow,manipulation,modalitiesChanged,poses,assist,slotFor,near,far,uiOrder,interact,paths,volumeCall,volumeFor,snapPoint,
-        cast:(p,ray,boxes,many=false)=>paths.cast(p,ray,filterVolumes(p,boxes),many),draw,deactivate,dispose};
+    return {attach,hydrate,awake,aim,drive,addVolume,bindVolume,selectedVolume,reticleCall,detach,show,provide,customMarker,forgetMarkers,markerProperty,markers,follow,manipulation,modalitiesChanged,poses,assist,slotFor,near,far,uiOrder,interact,paths,volumeCall,volumeFor,snapPoint,
+        cast,query,endPoint,casterCall:invoke,draw,deactivate,dispose};
 }

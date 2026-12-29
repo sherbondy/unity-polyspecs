@@ -176,7 +176,7 @@ function polyNavTopology(M,S){
         let det=side(a,b,c);
         if(Math.abs(det)<small)return;
         if(det>0){const old=b;b=c;c=old;det=-det}
-        const t={mesh,a,b,c,area,polygon,detail,mask:1<<area,det,edges:[],arcs:[],mid:scale(add(add(a,b),c),1/3)};
+        const t={mesh,a,b,c,area,polygon,detail,ordinal:mesh.cells.length,mask:1<<area,det,edges:[],arcs:[],mid:scale(add(add(a,b),c),1/3)};
         mesh.cells.push(t);
         function edge(p,q){
             const entry={cell:t,a:p,b:q,normal:unit(v(q.z-p.z,0,p.x-q.x)),open:[]};
@@ -250,7 +250,9 @@ function polyNavTopology(M,S){
                     const dist=sq(local,q);
                     if(radius!==undefined?dist>radius*radius+small:
                         Math.abs(local.x-q.x)>dx+eps||Math.abs(local.z-q.z)>dz+eps||Math.abs(local.y-q.y)>dy+eps)continue;
-                    if(dist+small<score){
+                    // Exactly shared edges belong to the first authored
+                    // polygon. A BVH split must not decide link ownership.
+                    if(dist+small<score||best&&best.cell.mesh===m&&Math.abs(dist-score)<small&&t.ordinal<best.cell.ordinal){
                         best={cell:t,local:q,point:toWorld(m,q),distance:Math.sqrt(dist)};
                         score=dist;
                     }
@@ -259,7 +261,7 @@ function polyNavTopology(M,S){
         }
         return best;
     }
-    function wallDistance(start,filter,range=Infinity){
+    function wallDistance(start,filter,range=Infinity,visit=null){
         if(!start)return miss();
         const p=start.local,mesh=start.cell.mesh,queue=[start.cell],seen=new Set(queue);
         let best=null,d=range*range;
@@ -267,6 +269,7 @@ function polyNavTopology(M,S){
             if(flat(a,b)<small)return;
             const q=segment(a,b,p),s=sq(q,p);
             if(s+small>=d)return;
+            if(visit){visit(toWorld(mesh,a),toWorld(mesh,b));return}
             d=s;
             best={position:toWorld(mesh,q),normal:rotate(mesh.rotation,e.normal),mask:e.cell.mask,
                 distance:Math.sqrt(d),hit:true};
@@ -296,7 +299,7 @@ function polyNavTopology(M,S){
     function cast(start,end,f,origin,arrival=null){
         if(!start||!finite(end))return miss();
         const m=start.cell.mesh,a=start.local,b=toLocal(m,end),queue=[start.cell],seen=new Set(queue);
-        // Keep the visited corridor only for low-level Raycast with area costs.
+        // Record costs or ancestry only for callers that request them.
         const trace=arrival?.trace;
         let wall=null,travel=-1;
         for(let k=0;k<queue.length;k++){
@@ -332,7 +335,10 @@ function polyNavTopology(M,S){
                     if(pos< -eps||pos>1+eps)continue;
                     if(!writable(f,span.to)){mask=span.to.mask;continue}
                     open=true;
-                    if(!seen.has(span.to)){seen.add(span.to);queue.push(span.to)}
+                    if(!seen.has(span.to)){
+                        seen.add(span.to);queue.push(span.to);
+                        if(arrival?.parents)arrival.parents.set(span.to,{from:t,span});
+                    }
                 }
                 if(open||high<travel||dot(sub(b,a),e.normal)>=0)continue;
                 const point=toWorld(m,surface(t,between(e.a,e.b,clamp(u))));
@@ -390,13 +396,15 @@ function polyNavTopology(M,S){
     }
     // Pull a taut path inside a portal corridor. Left and right are ordered
     // in XZ. Never pull across an off-mesh link, even for collinear endpoints.
-    function pull(a,b,portals,append){
+    function pull(a,b,portals,append,fromLink=false){
         let point=a,left=a,right=a,li=0,ri=0;
         // A point on a tile edge can be assigned to either adjacent cell.
         // A portal containing the current apex imposes no angular bounds.
         let first=0,n=portals.length;
         const touches=(p,e)=>flat(segment(e.a,e.b,p),p)<small;
-        while(first<n&&touches(a,portals[first]))first++;
+        // A landing on a tile seam starts from the link's selected
+        // polygon. Preserve that first portal when leaving the link.
+        while(!fromLink&&first<n&&touches(a,portals[first]))first++;
         while(n>first&&touches(b,portals[n-1]))n--;
         li=ri=first;
         for(let i=first;i<=n;i++){
@@ -416,7 +424,71 @@ function polyNavTopology(M,S){
         }
         append(b);
     }
+    // A public NavMeshPath exposes corners. Keep the corresponding ordered
+    // polygon portals privately so moving the start can expose a bend which
+    // was collinear when the path was first pulled.
+    const corridors=new WeakMap();
+    function copyCorridor(from,to){
+        if(corridors.has(from))corridors.set(to,corridors.get(from));
+    }
+    // When a visibility shortcut replaces a bent path, keep the exact spans
+    // crossed by the shortcut. A subsequent displacement must not put the
+    // agent back on a corridor it has already left.
+    function shorten(path,start,goal,f){
+        const {cell,point}=start,parents=new Map(),arrival={parents};
+        const hit=cast(start,goal,{...f,areaMask:cell.mask},point,arrival);
+        if(hit.hit||!arrival.sample||sq(hit.position,goal)>1e-6)return false;
+        const portals=[];
+        for(let t=arrival.sample.cell;t!==cell;){
+            const entry=parents.get(t);
+            if(!entry)return false;
+            if(t.fan!==entry.from.fan)portals.push(entry.span);
+            t=entry.from;
+        }
+        corridors.set(path,{start:cell,portals:portals.reverse(),end:arrival.sample.local});
+        path.corners=[copy(point),copy(goal)];
+        path.areas=[cell.area,arrival.sample.cell.area];
+        return true;
+    }
+    function rejoin(path,start,previous){
+        const corridor=corridors.get(path),cell=start?.cell;
+        if(!corridor||!cell||!cell.mesh.valid||cell.mesh!==corridor.start.mesh)return 0;
+        const {start:root,portals,end}=corridor;
+        const find=fan=>fan===root.fan?0:portals.findIndex(g=>g.to.fan===fan)+1||-1;
+        const index=find(cell.fan);
+        let gates;
+        if(index>=0)gates=portals.slice(index);
+        else{
+            // A lateral Move can step into a neighbouring polygon. Reconnect
+            // to the old corridor through the shared edge, without skipping a
+            // cost boundary, turning a corner through a wall or jumping a gap.
+            if(!previous||previous.cell.mesh!==cell.mesh)return 0;
+            const via=find(previous.cell.fan);
+            if(via<0)return 0;
+            let best=null,dist=Infinity;
+            for(const face of cell.fan)for(const e of face.edges)for(const s of e.open){
+                if(s.to.fan!==previous.cell.fan)continue;
+                const d=flat(segment(s.a,s.b,previous.local),previous.local);
+                if(d<dist){dist=d;best=s}
+            }
+            if(!best)return 0;
+            gates=[best,...portals.slice(via)];
+        }
+        const points=[copy(start.point)];
+        pull(start.local,end,gates,p=>{
+            const q=toWorld(cell.mesh,p),n=points.length;
+            if(sq(q,points[n-1])<=small)return;
+            if(n>=2&&flat(segment(points[n-2],q,points[n-1]),points[n-1])<small&&
+               sq(segment(points[n-2],q,points[n-1]),points[n-1])<small)points.pop();
+            points.push(q);
+        });
+        path.corners=points;
+        path.areas=points.map((_,i)=>i&&gates.length?gates[gates.length-1].to.area:cell.area);
+        corridors.set(path,{start:cell,portals:gates,end});
+        return index<0?2:1;
+    }
     function clear(path){
+        corridors.delete(path);
         path.corners=[];path.links=[];path.status=2;path.areas=[];path.mask=0;
     }
     function collect(path,target,end){
@@ -456,7 +528,7 @@ function polyNavTopology(M,S){
                     }
                     through=crossing(through.edge,toWorld(mesh,current),toward,toward!==target.point);
                 }
-                pull(current,through.a,parts,append);
+                pull(current,through.a,parts,append,path.links.length>0);
                 const index=path.corners.length-1;
                 path.links[index]=through;
                 parts=[];mesh=step.cell.mesh;current=through.b;
@@ -469,11 +541,18 @@ function polyNavTopology(M,S){
         }
         const complete=end.cell.fan===target.cell.fan;
         const last=complete?target.local:closest(end.cell,toLocal(mesh,target.point));
-        pull(current,last,parts,append);
+        pull(current,last,parts,append,path.links.length>0);
+        if(!path.links.some(Boolean))corridors.set(path,{start:root.cell,portals:parts,end:last});
         path.status=complete?0:1;
         return true;
     }
+    // Synchronous queries exhaust the same search that agents can resume
+    // on later frames. One expansion consumes one polygon from the budget.
     function route(start,goal,f,path){
+        const search=beginRoute(start,goal,f,path);
+        return !!search&&search({left:Infinity});
+    }
+    function beginRoute(start,goal,f,path){
         clear(path);
         if(!start||!goal)return false;
         path.mask=f.areaMask;
@@ -490,54 +569,54 @@ function polyNavTopology(M,S){
         }
         visit(start.cell,start.local,0,null,null);
         let nearest=null,d=Infinity;
-        while(heap.length){
-            const t=pop(heap),cell=t.cell;
-            if(best.get(cell.fan)!==t)continue;
-            if(cell.fan===goal.cell.fan){
-                collect(path,goal,t);
-                // A polygon search can choose a longer corridor across
-                // seams on an open floor. Pull it straight only when a
-                // single minimum-cost area reaches the same endpoint.
-                const floor=start.cell;
-                if(path.corners.length>2&&!path.links.some(Boolean)&&
-                   floor.mesh===cell.mesh&&floor.mask===cell.mask&&cost(floor.area)===1){
-                    const hit=cast(start,goal.point,{...f,areaMask:floor.mask},start.point);
-                    if(!hit.hit&&sq(hit.position,goal.point)<1e-6){
-                        path.corners=[copy(start.point),copy(goal.point)];
-                        path.areas=[floor.area,cell.area];
+        return budget=>{
+            while(heap.length){
+                if(budget.left<=0)return null;
+                const t=pop(heap),cell=t.cell;
+                if(best.get(cell.fan)!==t)continue;
+                budget.left--;
+                if(cell.fan===goal.cell.fan){
+                    collect(path,goal,t);
+                    // A polygon search can choose a longer corridor across
+                    // seams on an open floor. Pull it straight only when a
+                    // single minimum-cost area reaches the same endpoint.
+                    const floor=start.cell;
+                    if(path.corners.length>2&&!path.links.some(Boolean)&&
+                       floor.mesh===cell.mesh&&floor.mask===cell.mask&&cost(floor.area)===1){
+                        shorten(path,start,goal.point,f);
                     }
+                    return true;
                 }
-                return true;
+                const destination=heuristic(cell);
+                for(const piece of cell.fan){
+                    const distance=sq(destination,closest(piece,destination));
+                    if(distance<d-eps){d=distance;nearest=piece===cell?t:{...t,cell:piece}}
+                }
+                const rate=cost(cell.area);
+                for(const piece of cell.fan)for(const edge of piece.edges)for(const span of edge.open){
+                    const dest=span.to;
+                    if(dest.fan===cell.fan||!writable(f,dest)||t.prev?.cell.fan===dest.fan)continue;
+                    const p=between(span.a,span.b,.5);
+                    let g=t.g+rate*Math.sqrt(sq(t.p,p));
+                    if(dest.fan===goal.cell.fan){
+                        g+=cost(dest.area)*Math.sqrt(sq(p,goal.local));
+                        visit(dest,goal.local,g,t,span);
+                    }else visit(dest,p,g,t,span);
+                }
+                for(const piece of cell.fan)for(const edge of piece.arcs){
+                    const link=edge.link;
+                    if(!link.active||!(f.areaMask&(1<<link.area))||!writable(f,edge.to))continue;
+                    // Match the node query's midpoint cost. Actual crossing
+                    // points are determined by the selected route in collect.
+                    const arc=edge.entry?crossing(edge):edge;
+                    const rateLink=link.costModifier>0?link.costModifier:cost(link.area);
+                    const g=t.g+rate*Math.sqrt(sq(t.p,arc.a))+arc.distance*rateLink;
+                    if(arc.to.fan===goal.cell.fan)visit(arc.to,goal.local,g+cost(arc.to.area)*Math.sqrt(sq(arc.b,goal.local)),t,arc);
+                    else visit(arc.to,arc.b,g,t,arc);
+                }
             }
-            const destination=heuristic(cell);
-            for(const piece of cell.fan){
-                const distance=sq(destination,closest(piece,destination));
-                if(distance<d-eps){d=distance;nearest=piece===cell?t:{...t,cell:piece}}
-            }
-            const rate=cost(cell.area);
-            for(const piece of cell.fan)for(const edge of piece.edges)for(const span of edge.open){
-                const dest=span.to;
-                if(dest.fan===cell.fan||!writable(f,dest)||t.prev?.cell.fan===dest.fan)continue;
-                const p=between(span.a,span.b,.5);
-                let g=t.g+rate*Math.sqrt(sq(t.p,p));
-                if(dest.fan===goal.cell.fan){
-                    g+=cost(dest.area)*Math.sqrt(sq(p,goal.local));
-                    visit(dest,goal.local,g,t,span);
-                }else visit(dest,p,g,t,span);
-            }
-            for(const piece of cell.fan)for(const edge of piece.arcs){
-                const link=edge.link;
-                if(!link.active||!(f.areaMask&(1<<link.area))||!writable(f,edge.to))continue;
-                // Match the node query's midpoint cost. Actual crossing
-                // points are determined by the selected route in collect.
-                const arc=edge.entry?crossing(edge):edge;
-                const rateLink=link.costModifier>0?link.costModifier:cost(link.area);
-                const g=t.g+rate*Math.sqrt(sq(t.p,arc.a))+arc.distance*rateLink;
-                if(arc.to.fan===goal.cell.fan)visit(arc.to,goal.local,g+cost(arc.to.area)*Math.sqrt(sq(arc.b,goal.local)),t,arc);
-                else visit(arc.to,arc.b,g,t,arc);
-            }
-        }
-        return !!nearest&&collect(path,goal,nearest);
+            return !!nearest&&collect(path,goal,nearest);
+        };
     }
     // A wide link connects two line segments. Clip each segment in the
     // receiving mesh's local plane. Gaps between islands remain gaps even
@@ -630,5 +709,5 @@ function polyNavTopology(M,S){
         attach(a,b);
         if(link.bidirectional)attach(b,a);
     }
-    return {build,advance,push,pop,ground,closest,crossing,portalPoint,closestPoint,miss,value,wallDistance,cast,route,clear,bind,finite,sq,flat,side,segment,toLocal,toWorld,between};
+    return {build,advance,push,pop,ground,closest,crossing,portalPoint,closestPoint,miss,value,wallDistance,cast,route,beginRoute,copyCorridor,shorten,rejoin,clear,bind,finite,sq,flat,side,segment,toLocal,toWorld,between};
 }

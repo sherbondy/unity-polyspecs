@@ -645,3 +645,20 @@ test('Reconnecting a physical keyboard in manual mode clears a key that was down
     s.actions.setKeys([]);s.tick(.02);step();
     assert.equal(down(call(key,'get_current',null),'a'),0);
 });
+
+test('Aggregate device noise does not preserve unrelated buttons across a soft reset',()=>{
+    const {s,system,keys,queue,step,down}=lab();
+    const [device,,b]=s.doc.inputPaths.Keyboard;
+    device[9]|=1; // One noisy child sets InputDevice.noisy.
+    b[9]|=1|16;
+    const d=keys();
+    queue(d,15,16);step();
+    assert.equal(down(d,'a'),1);
+    assert.equal(down(d,'b'),1);
+    system('DisableDevice',d);
+    system('EnableDevice',d);
+    assert.equal(down(d,'a'),0);
+    assert.equal(down(d,'b'),1);
+    system('ResetDevice',d,true);
+    assert.equal(down(d,'b'),0);
+});

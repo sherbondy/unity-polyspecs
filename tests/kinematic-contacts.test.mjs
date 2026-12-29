@@ -118,3 +118,68 @@ for(const native of [false,true]){
         assert.deepEqual(totals,{Event:2620,Point:350,Impact:700,State:1368});
     });
 }
+
+for(const native of [false,true]){
+    const backend=native?'native':'script';
+    const options={skip:native&&!existsSync(driverPath)&&'Build the planar host to exercise the accelerated solver'};
+    test('Kinematic pairs visit the same cooked tiles before and after a transform change ('+backend+')',options,()=>{
+        const pieces=Array.from({length:36},(_,i)=>{
+            const x=i-18;
+            return [x-.3,-.25,x+.3,-.25,x+.3,0,x-.3,0];
+        });
+        function trial(groups,reverse,trigger){
+            const floor=groups.map((paths,i)=>({id:i+2,name:'Tiles',layer:10,shapes:[{
+                kind:'PolygonCollider2D',d2:true,paths,pieces:paths,trigger,enabled:true
+            }]}));
+            const actor={id:1,name:'Puck',layer:11,body:{d2:true,gravity:0,bodyType:1,kinematic:true,fullKinematic:true},
+                shapes:[{kind:'CircleCollider2D',d2:true,sphere:true,size:[.25,.25,1]}]};
+            const s=sceneFactory({...common,polygons:true,world2D:{simulationMode:2,nativeStep:native},
+                nodes:reverse?[actor,...floor]:[...floor,actor]},[],native?nativePlanar():{});
+            const b=s.component(s.map[1],'Rigidbody2D');
+            const records=[];
+            try{
+                for(const y of [0,.9]){
+                    for(const node of floor)s.move(s.map[node.id],v(.14,y,0));
+                    for(const x of [-18,-11,-6,-.5,0,.49,3,7,10,14,17,18]){
+                        s.call('Rigidbody2D','set_position',b,[v2(x+.14,y+.12)]);
+                        s.physics.simulate(.02);
+                        const contacts=Array.from(s.physics.pairs2D());
+                        records.push(contacts.map(p=>[p.sensor,(p.contacts||[]).length,Math.round(Math.abs(p.normal.y))]));
+                    }
+                }
+                assert.equal(s.physics.planar.steps[backend],records.length);
+                assert.equal(records.filter(x=>x.length).length,18);
+                return records;
+            }finally{s.physics.close()}
+        }
+        for(const trigger of [false,true])for(const reverse of [false,true]){
+            assert.deepEqual(trial([pieces],reverse,trigger),trial(pieces.map(p=>[p]),reverse,trigger));
+        }
+    });
+    test('Explicit contact filters separate registration order from normal direction ('+backend+')',options,()=>{
+        for(const reverse of [false,true]){
+            const nodes=[10,11].map((layer,i)=>({id:i+1,name:'Body '+i,p:[0,i?0:.98,i?1:-1],layer,
+                body:i?undefined:{d2:true,mass:1,bodyType:0,gravity:0},
+                shapes:[{d2:true,kind:'BoxCollider2D',size:[1,1,1]}]}));
+            const s=sceneFactory({...common,world2D:{simulationMode:2,nativeStep:native},
+                nodes:reverse?nodes.reverse():nodes},[],native?nativePlanar():{});
+            try{
+                s.physics.simulate(.02);
+                const a=s.component(s.map[1],'Collider2D'),b=s.component(s.map[2],'Collider2D');
+                const count=(a,b,fields)=>{
+                    const filter=s.call('ContactFilter2D','get_noFilter',null,[]);
+                    Object.assign(filter,fields);
+                    return s.call('Physics2D','GetContacts',null,[a,b,filter,[]],null,null,1);
+                };
+                for(const l of [10,11]){
+                    const mask={useLayerMask:true,layerMask:1<<l},expected=(l===10)!==reverse?2:0;
+                    assert.equal(count(a,b,mask),expected);
+                    assert.equal(count(b,a,mask),expected);
+                }
+                const angle={useNormalAngle:true,minNormalAngle:80,maxNormalAngle:100};
+                assert.equal(count(a,b,angle),2);
+                assert.equal(count(b,a,angle),0);
+            }finally{s.physics.close()}
+        }
+    });
+}

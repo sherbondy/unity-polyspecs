@@ -1,6 +1,6 @@
 import {pairedValues} from './paired-values.mjs';
 
-export const {capture:captureKeel,verify:verifyKeel}=pairedValues({
+export const {capture:captureKeel,verify:verifyKeel,checkLayout}=pairedValues({
     title:'Keel',stages:[
         ['Cargo settings',16],['Initial pose',17],['Auto mass',17],['Configured',16],
         ['Off world',16],['Kinematic',16],['Dynamic',16],['Sleep and wake',4],

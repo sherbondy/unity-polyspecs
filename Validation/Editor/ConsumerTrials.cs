@@ -72,6 +72,15 @@ void Export(string label,string extension=null){
     if(extension!=null)options.extension=Path.GetFullPath("Inputs/"+extension+".js");
     const string environment="environment/Default-Skybox-Cubemap";
     var strict=LensBuild.Analyze(options);
+    // These samples run XRI's own settings lookup in the installed kit.
+    // Keep strict build coverage for the exact resource and cardinality.
+    if(label is "kit-hands" or "kit-beacon" or "kit-rail" or "kit-brook" or "kit-photo"){
+        var settings=strict.issues.Where(i=>i.code=="PS325").ToArray();
+        if(settings.Length!=1||settings[0].path!="Resources/XR.Interaction.Toolkit.XRInteractionRuntimeSettings"||
+           !settings[0].message.StartsWith("A runtime path retains 1 matching Resources entries.",StringComparison.Ordinal))
+            throw new InvalidDataException("Check XRI runtime settings in "+label+". "+strict.ToJson());
+        expected.Insert(0,"warning PS325");
+    }
     if(strict.assets.TryGetValue(environment,out var atlas)){
         if(atlas!=32*64*64)throw new InvalidDataException("Check default skybox allocation for "+label);
         expected.Add("warning PS452");

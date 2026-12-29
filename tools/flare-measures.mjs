@@ -1,6 +1,6 @@
 import {pairedValues} from './paired-values.mjs';
 
-export const {capture:captureFlare,verify:verifyFlare}=pairedValues({
+export const {capture:captureFlare,verify:verifyFlare,checkLayout}=pairedValues({
     title:'Flare',stages:[
         ['Assertion exceptions',28],['Float tolerances',46],
         ['Custom log handler',143],['Shared logger',98],['Pooled instances',2]

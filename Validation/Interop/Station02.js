@@ -6,7 +6,8 @@ function lift(name,mode){
             start=loc(n);
             a=x.attach?loc(s.map[x.attach]):start;
             b=plus(a,[.06,.25,.04]);
-            check(name+' mode',x.motion.movementType===mode,mode);
+            const kind=x.config.managedGrab?x.m_MovementType:x.motion.movementType;
+            check(name+' mode',kind===mode,kind);
         }
         pose(2,a);
     });

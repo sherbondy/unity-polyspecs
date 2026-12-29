@@ -38,16 +38,63 @@ namespace PolySpecs.Checks.Editor
         static Joystick Stick()=>Joystick.current;
         static float Value(float x)=>x*x;
 
-        static ScriptCompiler Compile(string name)
+        static ScriptCompiler Compile(string name) => Compile(name,out _);
+        static ScriptCompiler Compile(string name,out string output)
         {
             var report=new BuildReport();
             var compiler=new ScriptCompiler(report);
             var entry=typeof(RuntimeFeatureChecks).GetMethod(name,BindingFlags.Static|BindingFlags.NonPublic);
-            compiler.RegisterCallback(entry);
-            var output=compiler.Compile();
+            // Use the exporter's type scope for closed generic receivers.
+            string program=null;
+            compiler.CaptureTypes(()=>{
+                compiler.RegisterCallback(entry);
+                program=compiler.Compile();
+            });
+            output=program;
             Assert.IsFalse(report.issues.Any(i=>i.severity=="error"),string.Join("\n",report.issues.Select(i=>i.message)));
             Assert.IsNotEmpty(output);
             return compiler;
+        }
+
+        // Use different declaration layouts as the two sides of the
+        // image boundary. A matching name alone is insufficient.
+        class EditorRow<T>
+        {
+            public int editorOnly=1;
+            public T amount=default;
+        }
+
+        class PlayerRow<T>
+        {
+            public T amount=default;
+        }
+
+        class DerivedRow : PlayerRow<float> {}
+        class StaticRow { public static float amount=1; }
+
+        [Test]
+        public void FieldHandlesReferToTheProjectedDeclaration()
+        {
+            var compiler=new ScriptCompiler(new BuildReport());
+            var source=typeof(EditorRow<float>).GetField("amount");
+            var target=typeof(PlayerRow<float>);
+            var field=compiler.DeclaredField(source,target);
+            Assert.AreEqual(target,field.DeclaringType);
+            Assert.AreEqual(target.GetField("amount").MetadataToken,field.MetadataToken);
+            Assert.AreNotEqual(source.MetadataToken,field.MetadataToken);
+            Assert.AreSame(field,compiler.DeclaredField(field,target));
+            foreach(var owner in new[]{typeof(PlayerRow<int>),typeof(DerivedRow),typeof(StaticRow)})
+                Assert.Throws<System.NotSupportedException>(()=>compiler.DeclaredField(source,owner));
+        }
+
+        static System.Linq.Expressions.Expression<System.Func<InputAction,float>> ReadAxis()
+            =>action=>action.ReadValue<float>();
+
+        [Test]
+        public void ReflectedGenericEngineCallsUseThePublicBinding()
+        {
+            Compile(nameof(ReadAxis),out var code);
+            StringAssert.Contains("R.call(\"InputSystem.InputAction\",\"ReadValue\",",code);
         }
 
         [TestCase(nameof(Terrain))]

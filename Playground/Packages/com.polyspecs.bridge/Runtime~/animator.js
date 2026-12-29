@@ -114,6 +114,22 @@ function polyAnimation(M,S){
             if(value===undefined)return n.ui?.group?.alpha??1;
             if(n.ui?.group)n.ui.group.alpha=clamp(value);
         };
+        if(kind==='collider'){
+            const [member,axis]=d.split('.');
+            return value=>{
+                const target=S.component(n,b);
+                if(!target?.shape||target.$dead)return 0;
+                const current=S.call(b,'get_'+member,target,[]);
+                const scalar=axis?current[axis]:current;
+                if(value===undefined)return scalar;
+                if(a==='d')value=Math.round(value);
+                if(value===scalar)return;
+                // Always round-trip the current vector. Unkeyed axes
+                // can be animated independently or written by scripts.
+                if(axis){current[axis]=value;value=current}
+                S.call(b,'set_'+member,target,[value]);
+            };
+        }
         if(kind==='field'){
             const path=d.split('.'),leaf=path.pop();
             return value=>{
@@ -217,7 +233,11 @@ function polyAnimation(M,S){
         if(track.times){
             const times=track.times;
             let low=0,high=times.length;
-            while(low+1<high){const mid=(low+high)>>1;if(times[mid]<=seconds)low=mid;else high=mid}
+            // Both the clip clock and authored key times are Singles in
+            // Unity. Decimal JSON and JS doubles otherwise leave a sprite
+            // on the preceding key at a shared sample boundary.
+            const clock=Math.fround(seconds);
+            while(low+1<high){const mid=(low+high)>>1;if(Math.fround(times[mid])<=clock)low=mid;else high=mid}
             let sample=keys[low];
             if(track.tangents&&high<keys.length&&seconds>times[low]){
                 const span=times[high]-times[low],f=clamp((seconds-times[low])/span);
@@ -243,7 +263,7 @@ function polyAnimation(M,S){
         const b=read(start);
         return mix(a,b,u*u*(3-2*u));
     }
-    function poseAt(clip,t,excluded,flags=0,baseline=false,seconds=t*clip.time){
+    function poseAt(clip,t,excluded,flags=0,baseline=false,seconds=t*Math.fround(clip.time)){
         const pose=Object.create(null);
         for(const channel of clip.groups){
             const p=channel.prop;
@@ -331,10 +351,13 @@ function polyAnimation(M,S){
                 let prop=c.props[id];
                 const channel=prop?.channel||propertyChannel(n,track.key);
                 if(channel){
-                    // The child script may still be waiting for deserialization
-                    // while the parent Animator binds the clip.
+                    // Capture collider defaults as soon as the Animator
+                    // binds. SampleAnimation can change them before the
+                    // first state update. Child scripts, by contrast, may
+                    // still be waiting for their serialized fields.
                     if(!prop)prop=c.props[id]={id,n,channel,key:track.key,
-                        discrete:/^field:[bi]:/.test(track.key)||track.key.startsWith('panel:')&&track.key.endsWith('.unit'),
+                        baseline:track.key.startsWith('collider:')?channel():undefined,
+                        discrete:/^(?:field:[bi]|collider:d):/.test(track.key)||track.key.startsWith('panel:')&&track.key.endsWith('.unit'),
                         get rest(){return this.baseline??(this.baseline=channel())},
                         set rest(value){this.baseline=value}};
                     groups[id]={prop,tracks:[track]};
@@ -521,8 +544,22 @@ function polyAnimation(M,S){
             }
         }
     }
+    const phaseFloat=new Float32Array(1),phaseBits=new Uint32Array(phaseFloat.buffer);
+    // For normalized Animator states the 6.7 player samples at the
+    // first representable phase that reaches the Single clip time.
+    // Rounding a phase up unconditionally would switch adjacent sprites
+    // early. Direct SampleAnimation and Playable times are already seconds.
+    function stateSeconds(duration,normalized){
+        duration=Math.fround(duration);
+        const phase=Math.fround(normalized),seconds=phase*duration;
+        if(Math.fround(seconds)<=seconds||!(phase>=0&&phase<1))return Math.fround(seconds);
+        phaseFloat[0]=phase;
+        phaseBits[0]++;
+        return Math.fround(phaseFloat[0]*duration);
+    }
     function blendClip(l,pose,k,normalized,flags,weight,write){
-        const frame=poseAt(k.clip,normalized,l.excluded,flags);
+        const seconds=stateSeconds(k.clip.time,normalized);
+        const frame=poseAt(k.clip,normalized,l.excluded,flags,false,seconds);
         const base=l.layer.additive?reference(k.clip,flags):null;
         for(const p of l.props){
             let a=pose[p.id],b=frame[p.id];
@@ -573,7 +610,8 @@ function polyAnimation(M,S){
         let from=item.t;
         const pose=defer?null:Object.create(null);
         if(item.seek){dt=0;item.seek=false}
-        item.t=state.timeParam?get(c,state.timeParam):Math.fround(from+Math.fround(dt*data.speed/data.length));
+        const rate=Math.fround(Math.fround(dt)*Math.fround(data.speed));
+        item.t=state.timeParam?get(c,state.timeParam):Math.fround(from+Math.fround(rate/Math.fround(data.length)));
         const t=item.t+data.phase;
         let sum=0,delta=null;
         for(const k of data.clips){
@@ -694,7 +732,9 @@ function polyAnimation(M,S){
                 let overshoot=0,threshold=-1;
                 if(tr.exit>=0){
                     threshold=tr.exit>=1?tr.exit:tr.exit+Math.max(0,Math.floor(to-tr.exit+1e-7));
-                    if(from>=threshold-1e-7&&!(tr.exit===0&&from===0)||to<threshold-1e-7)continue;
+                    // An exit at phase zero crosses at the next cycle
+                    // boundary. Entering a state at zero is not a crossing.
+                    if(from>=threshold-1e-7||to<threshold-1e-7)continue;
                     overshoot=Math.max(0,(to-threshold)*data.length/Math.max(1e-6,data.speed));
                 }
                 if(!tr.conditions.every(test=>condition(c,test))){
@@ -741,7 +781,7 @@ function polyAnimation(M,S){
         for(const p of l.props){
             const av=a.pose[p.id],bv=b.pose[p.id];
             if(av===undefined&&bv===undefined)continue;
-            const basis=l.layer.additive?relative(p,p.rest,p.rest):p.parameter!=null?c.parameters[p.parameter]:rest(p.n,p.key);
+            const basis=l.layer.additive?relative(p,p.rest,p.rest):p.parameter!=null?c.parameters[p.parameter]:p.channel?p.channel():rest(p.n,p.key);
             const start=av??basis;
             pose[p.id]=tween(p,start,bv??(p.parameter!=null||l.layer.additive?basis:start),fraction);
         }
@@ -749,7 +789,7 @@ function polyAnimation(M,S){
     }
     function applyLayer(c,l,a,b,fraction,out,lower,weight){
         for(const p of l.props){
-            const previous=()=>p.parameter!=null?c.parameters[p.parameter]:out?(out[p.id]??p.rest):rest(p.n,p.key);
+            const previous=()=>p.parameter!=null?c.parameters[p.parameter]:out?(out[p.id]??p.rest):p.channel?p.channel():rest(p.n,p.key);
             const prior=()=>lower&&l.index?(lower[p.id]??p.rest):previous();
             const unkeyed=()=>l.layer.additive?relative(p,p.rest,p.rest):previous();
             const mixed=l.retargeted?.[p.id];
@@ -804,7 +844,9 @@ function polyAnimation(M,S){
             const start=transition(c,l,a);
             if(start){
                 beginTransition(c,l,start);
-                if(l.current!==source)a=advance(c,l,l.current,0,pending);
+                // An instantaneous transition still carries the portion
+                // of the frame after the exit into its destination.
+                if(l.current!==source)a=advance(c,l,l.current,start.overshoot,pending);
             }
         }
         let b=null,fraction=0,interrupted=null;
@@ -828,7 +870,7 @@ function polyAnimation(M,S){
                     incoming.progress=Math.fround(Math.abs(elapsed)/incoming.duration);
                     fraction=clamp(incoming.progress);
                 }else{
-                    a=advance(c,l,l.current,0,pending);
+                    a=advance(c,l,l.current,replacement.overshoot,pending);
                     b=null;fraction=0;
                 }
             }

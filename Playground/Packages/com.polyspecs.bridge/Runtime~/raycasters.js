@@ -7,6 +7,9 @@ function polyRaycasters(M,S,targets,opaque){
     function attach(n,raw){
         if(!raw.casters)return;
         n.casters=raw.casters.map(data=>{
+            // The component is created by addBehaviour. Keep its exact place
+            // in the native list without registering a second hit producer.
+            if(data.derived)return {$pending:data};
             const previous=n.components[data.type],c=S.attach(n,data.type);
             if(previous)n.components[data.type]=previous;
             Object.assign(c,data,{$caster:true,$enabled:data.enabled!==false});
@@ -14,41 +17,82 @@ function polyRaycasters(M,S,targets,opaque){
             return c;
         });
     }
+    function defaults(n,type){
+        return type===graphic?{type,ignoreReversedGraphics:true,blockingObjects:0,blockingMask:-1,
+            layer:n.ui?.layerID||0,priority:n.ui?.layerValue||0}:{type,eventMask:-1,maxRayIntersections:0};
+    }
     function create(n,type){
         if(type===graphic&&!n.ui?.canvas)S.canvasUpdates.add(n,'Canvas');
         if(type!==graphic&&!n.components.Camera)S.call('GameObject','AddComponent',n.components.GameObject,[],'Camera');
         const existing=n.casters||[];
-        const data=type===graphic?{type,ignoreReversedGraphics:true,blockingObjects:0,blockingMask:-1,
-            layer:n.ui?.layerID||0,priority:n.ui?.layerValue||0}:{type,eventMask:-1,maxRayIntersections:0};
-        attach(n,{casters:[data]});
+        attach(n,{casters:[defaults(n,type)]});
         const caster=n.casters[0];
         n.casters=existing.concat(caster);
         return caster;
     }
     function snapshot(n){
-        return n.casters.map(c=>{
+        return n.casters.filter(c=>!c.$dead).map(c=>{
+            if(c.$pending)return c.$pending;
             const {type,eventMask,maxRayIntersections,blockingObjects,blockingMask,ignoreReversedGraphics,layer,priority}=c;
-            return {type,eventMask,maxRayIntersections,blockingObjects,blockingMask,ignoreReversedGraphics,layer,priority,enabled:c.$enabled};
+            return {type:c.$casterType||type,derived:c.$record?.type,eventMask,maxRayIntersections,blockingObjects,blockingMask,ignoreReversedGraphics,layer,priority,enabled:c.$enabled};
         });
     }
-    function dispose(n){if(n.casters)for(const c of n.casters)registry.delete(c)}
-    function camera(c){
+    function register(c,table){
+        c.$caster=true;
+        if(table.$trackedCaster||c.$tracked){
+            c.$tracked=true;
+            c.$node.raycaster=c;
+            return;
+        }
+        const n=c.$node,type=table.$casterType;
+        if(type&&type!=='EventSystems.BaseRaycaster'){
+            if(!n.casters)n.casters=[];
+            const index=n.casters.findIndex(item=>item.$pending?.derived===c.$type);
+            const data=index<0?defaults(n,type):n.casters[index].$pending;
+            c.$casterType=type;
+            for(const k of Object.keys(data))
+                if(k!=='type'&&k!=='enabled'&&k!=='derived')c[k]=data[k];
+            if(index<0)n.casters.push(c);else n.casters[index]=c;
+            if(!n.components[type])n.components[type]=c;
+        }
+        registry.add(c);
+    }
+    function unregister(c){
+        registry.delete(c);
+        const n=c.$node;
+        if(n.raycaster===c)n.raycaster=null;
+        const index=n.casters?.indexOf(c)??-1;
+        if(index>=0)n.casters.splice(index,1);
+    }
+    function dispose(n){
+        if(n.casters)for(const c of n.casters)registry.delete(c);
+        for(const c of n.scripts||[])if(c.$caster)registry.delete(c);
+    }
+    function camera(c,base=false){
+        const id=!base&&c.$record?S.doc.types?.[c.$type]?.$get_eventCamera:null;
+        if(id!=null)return S.run(id,[c]);
         const n=c.$node;
         if(!n)return c.eventCamera||null;
         if(c.$tracked)return space.eventCamera(n)||S.map[S.doc.camera]?.components.Camera||null;
-        if(c.$type===graphic)return space.eventCamera(n);
+        if((c.$casterType||c.$type)===graphic)return space.eventCamera(n);
         return n.components.Camera||S.map[S.doc.camera]?.components.Camera||null;
     }
     function root(c){
         if(!c.$node)return c;
-        for(let n=parent(c.$node);n;n=parent(n))
-            if(n.casters?.length||n.raycaster)c=n.casters?.[0]||n.raycaster;
+        for(let n=c.$node;n;n=parent(n)){
+            if(n!==c.$node&&!S.active(n))continue;
+            if(n.casters?.length)c=n.casters[n.casters.length-1];
+            if(n.raycaster)c=n.raycaster;
+            for(const item of n.scripts||[])if(item.$caster&&!item.$dead)c=item;
+        }
         return c;
     }
-    function sortPriority(c,render){
+    function sortPriority(c,render,base=false){
+        const id=!base&&c.$record?S.doc.types?.[c.$type]?.[render?'$get_renderOrderPriority':'$get_sortOrderPriority']:null;
+        if(id!=null)return S.run(id,[c]);
         const n=c.$node;
-        if(c.$type!==graphic||!n.ui.screen||n.ui.screenCamera)return -2147483648;
-        return (render?space.nearest(n,true)?.ui.order:n.ui.sorting)||0;
+        if((c.$casterType||c.$type)!==graphic||!n.ui?.screen||n.ui.screenCamera)return -2147483648;
+        return (render?space.canvasOrder(space.nearest(n,true)||n):n.ui.sorting)||0;
     }
     // Graphic.Raycast tests ICanvasRaycastFilter components. The caller
     // (GraphicRaycaster) tests padding and containment before invoking it.
@@ -106,7 +150,7 @@ function polyRaycasters(M,S,targets,opaque){
                 worldPosition:point,worldNormal:normal,sortingLayer:layer,sortingOrder:sorting});
         };
         const start=out.length;
-        if(c.$type===graphic){
+        if((c.$casterType||c.$type)===graphic){
             if(!n.components.Canvas.$enabled)return;
             let block=Infinity;
             if(cam&&c.blockingObjects){
@@ -128,7 +172,7 @@ function polyRaycasters(M,S,targets,opaque){
             for(const {t,d,world} of hits)
                 push(t,d,world,rotate(S.world(t).q,v(0,0,-1)),depth(t),c.layer||0,n.ui.sorting||0);
         }else if(cam){
-            const mask=view.mask&c.eventMask,two=c.$type===planar;
+            const mask=view.mask&c.eventMask,two=(c.$casterType||c.$type)===planar;
             const hits=two?query2D(ray,distance,mask):S.physics.cast(ray,distance,mask);
             const limit=c.maxRayIntersections>0?Math.min(hits.length,c.maxRayIntersections):hits.length;
             for(let i=0;i<limit;i++){
@@ -154,18 +198,25 @@ function polyRaycasters(M,S,targets,opaque){
         if(!out||!data)throw S.exception('RaycastAll needs pointer data and a result list');
         out.length=0;out.$version=(out.$version||0)+1;
         S.readSpace(()=>{
-            for(const c of registry)if(c.$enabled&&S.active(c.$node))append(c,data,out);
-            if(data.rayPoints)for(const node of S.nodes)if(node.raycaster)S.ui.trackedResults(node.raycaster,data,out);
+            for(const c of registry)if(!c.$dead&&c.$enabled&&S.active(c.$node)){
+                const id=c.$record?S.doc.types?.[c.$type]?.$Raycast:null;
+                if(id!=null)S.run(id,[c,data,out]);else append(c,data,out);
+            }
+            if(data.rayPoints||data['<rayPoints>k__BackingField'])
+                for(const node of S.nodes)if(node.raycaster)S.ui.trackedResults(node.raycaster,data,out);
             out.sort(compare);
         });
     }
     function call(c,name,args){
         const [a,b]=args;
         switch(name){
-            case 'get_eventCamera':return camera(c);
+            // The component registry lives on the scene. The active hierarchy
+            // and enabled flags are tested at each EventSystem pass.
+            case '.ctor':case 'OnEnable':case 'OnDisable':return;
+            case 'get_eventCamera':return camera(c,true);
             case 'get_rootRaycaster':return root(c);
-            case 'get_sortOrderPriority':return sortPriority(c,false);
-            case 'get_renderOrderPriority':return sortPriority(c,true);
+            case 'get_sortOrderPriority':return sortPriority(c,false,true);
+            case 'get_renderOrderPriority':return sortPriority(c,true,true);
             case 'get_depth':return Math.trunc(camera(c)?.$node.projection.depth??-16777215);
             case 'get_finalEventMask':return camera(c)?camera(c).$node.projection.mask&c.eventMask:-1;
             case 'Raycast':
@@ -180,5 +231,5 @@ function polyRaycasters(M,S,targets,opaque){
         if(name.startsWith('set_')){c[name.slice(4)]=a;return}
         throw S.exception('Unsupported raycaster operation '+name);
     }
-    return {attach,create,snapshot,dispose,camera,call,all,filters,depth};
+    return {attach,create,snapshot,register,unregister,dispose,camera,call,all,filters,depth};
 }

@@ -9,7 +9,7 @@ function polyNavMesh(M,S){
     const fail=s=>{throw S.exception('NavMesh: '+s)};
     const handles=type=>type.startsWith('AI.')||type.startsWith('Unity.AI.Navigation.')||type.startsWith('Experimental.AI.');
     const costs=config.costs.slice(),names=config.names;
-    const ai=type=>config.settings.find(a=>a.agentTypeID===type);
+    const ai=type=>registry.find(a=>a.agentTypeID===type);
     const area=i=>Number.isInteger(i)&&i>=0&&i<32?i:fail('invalid area index');
     const price=k=>Number.isFinite(k)&&k>=1?k:fail('area costs must be at least 1');
     const toFilter=f=>typeof f==='number'?{areaMask:f,costs}:{agentTypeID:f.agentTypeID,areaMask:f.areaMask,costs:f.costs};
@@ -20,7 +20,7 @@ function polyNavMesh(M,S){
     let revision=1,built=0,iterations=config.iterations,prediction=config.prediction;
     const dirty=()=>{revision++};
     const state={N,ai,costs,dirty,meshes,path,query,locate,plan,wall,ray,info,project,
-        area,price,obstacles,revision:()=>revision,prediction:()=>prediction};
+        area,price,obstacles,revision:()=>revision,iterations:()=>iterations,prediction:()=>prediction};
     const agents=polyNavAgents(M,S,state);
     const builder=config.builder||config.collector?polyNavBuilder(M,S,{struct,area,info,dirty,refresh:refreshSurface}):null;
 
@@ -39,15 +39,77 @@ function polyNavMesh(M,S){
             startPos:v(),endPos:v(),owner:null,offMeshLink:null});
         if(type===dataInstance||type===linkInstance)return struct(type,{entry:null});
         if(type==='AI.NavMeshTriangulation')return struct(type,{vertices:null,indices:null,areas:null});
-        if(type==='AI.NavMeshBuildSettings')return struct(type,{agentTypeID:0,agentRadius:0,agentHeight:0,agentSlope:0,agentClimb:0,
+        if(type===debugType)return debug(0);
+        if(type===buildType)return struct(type,{debug:debug(0),agentTypeID:0,agentRadius:0,agentHeight:0,agentSlope:0,agentClimb:0,
             ledgeDropHeight:0,maxJumpAcrossDistance:0,minRegionArea:0,overrideVoxelSize:false,voxelSize:0,
             overrideTileSize:false,tileSize:0,maxJobWorkers:0,preserveTilesOutsideBounds:false,buildHeightMesh:false});
         return null;
     }
+    // Settings are registered per navigation world. A settings struct is a
+    // value copy. Changing one configures a build, never the project defaults.
+    const buildType='AI.NavMeshBuildSettings',debugType='AI.NavMeshBuildDebugSettings';
+    const debug=flags=>struct(debugType,{flags:flags??0});
+    const registry=config.settings.slice(),reserved=new Set(registry.map(s=>s.agentTypeID));
+    let nextAgent=1;
+    function defaults(id){
+        return Object.assign(zero(buildType),{agentTypeID:id,agentRadius:.5,agentHeight:2,agentSlope:45,
+            agentClimb:.4,minRegionArea:2,voxelSize:Math.fround(1/6),tileSize:256});
+    }
     function info(type){
-        const settings=ai(type);
-        return settings?struct('AI.NavMeshBuildSettings',{...settings}):
-            Object.assign(zero('AI.NavMeshBuildSettings'),{agentTypeID:-1});
+        const s=ai(type);
+        if(!s)return defaults(-1);
+        const {name,...fields}=s;
+        return Object.assign(zero(buildType),fields,{debug:debug(s.debug?.flags)});
+    }
+    function registerAgent(){
+        while(reserved.has(nextAgent))nextAgent++;
+        const names=new Set(registry.map(s=>s.name));
+        let name='New Agent';
+        for(let i=1;names.has(name);i++)name='New Agent '+i;
+        const s=defaults(nextAgent++);
+        reserved.add(s.agentTypeID);
+        registry.push({...s,name});
+        return info(s.agentTypeID);
+    }
+    function unregisterAgent(id){
+        const index=registry.findIndex(s=>s.agentTypeID===id);
+        if(index>=0)registry.splice(index,1);
+    }
+    // Use the public settings and build bounds, including the automatic voxel
+    // size. This is a diagnostic query, so invalid combinations are reportable
+    // even when geometry collection and the native builder were stripped.
+    function validateBuild(s,bounds){
+        const issues=[],rad=Math.PI/180;
+        const height=Math.max(.001,s.agentHeight),radius=Math.max(.001,s.agentRadius);
+        const voxel=Math.max(.01,s.overrideVoxelSize?s.voxelSize:radius/3);
+        const climb=Math.min(height,s.agentClimb),slope=s.agentSlope;
+        const cellHeight=voxel*.5;
+        if(s.agentRadius<.001)issues.push('The agent radius is very small. Adjust the voxel size to limit the build cost.');
+        if(s.agentHeight<.001)issues.push('The agent height must be larger than zero.');
+        if(slope<0)issues.push('The maximum slope must be at least zero.');
+        else if(slope>60)issues.push('A maximum slope above 60.0 degrees can introduce artifacts.');
+        if(s.agentClimb>=height)issues.push('Step height should be less than agent height. The build limits it to '+height.toFixed(1)+'.');
+        if(s.overrideVoxelSize&&s.voxelSize<Math.fround(.01))issues.push('Choose a voxel size of at least 0.0100.');
+        if(s.overrideTileSize&&(s.tileSize<16||s.tileSize>1024))issues.push('Tile size must be in range 16 - 1024.');
+        if(s.overrideVoxelSize){
+            if(height>125*voxel)issues.push('Too many voxels per agent height. Use a voxel size of at least '+(height/125).toFixed(4)+'.');
+            if(radius>8*voxel)issues.push('Too many voxels per agent radius. Try '+(radius/8).toFixed(4)+' (8 voxels per radius).');
+            else if(radius<voxel)issues.push('Too few voxels per agent radius. Try '+(radius/2).toFixed(4)+' (2 voxels per radius).');
+        }
+        // Quantize the riser before testing slope. The builder compares the
+        // maximum discrete rise across two horizontal cells.
+        const steps=Math.ceil(Math.fround(Math.fround(climb)/Math.fround(cellHeight)));
+        const tangent=Math.fround(Math.tan(Math.fround(slope*Math.fround(rad))));
+        if(4*tangent>steps&&slope>=0){
+            const degrees=(Math.atan(steps*.25)/rad).toFixed(3);
+            issues.push('Step height conflicts with maximum slope. Reduce slope below '+degrees+
+                ' degrees or increase step height above '+((Math.ceil(4*tangent)-1)*cellHeight).toFixed(3)+'.');
+        }
+        if((s.overrideVoxelSize||s.agentRadius>=.001)&&height+climb>255*cellHeight)
+            issues.push('The agent is too large for this voxel size. Increase it above '+((height+climb)*2/255).toFixed(3)+'.');
+        if((bounds.size?.y??2*bounds.extents.y)>65535*cellHeight)
+            issues.push('The vertical build bounds are too large. Limit their height to '+Math.floor(65535*cellHeight).toFixed(1)+'.');
+        return issues;
     }
     function asset(id){
         if(assetCache[id])return assetCache[id];
@@ -100,7 +162,7 @@ function polyNavMesh(M,S){
     }
     function toggle(entry,active){
         if(!entry?.valid||entry.active===!!active)return;
-        entry.active=!!active;dirty();
+        entry.active=!!active;dirty();agents.linksChanged(entry.agentTypeID);
     }
     if(config.world) addData({raw:config.world,agentTypeID:config.world.agentTypeID},v(),q());
     function query(){
@@ -267,14 +329,21 @@ function polyNavMesh(M,S){
             case 'GetAreaNames':return Object.keys(names);
             case 'GetNavMeshLayerFromName':
             case 'GetAreaFromName':return Object.prototype.hasOwnProperty.call(names,a)?names[a]:-1;
-            case 'SetLayerCost':case 'SetAreaCost':costs[area(a)]=price(b);return;
+            case 'SetLayerCost':case 'SetAreaCost':
+                costs[area(a)]=price(b);
+                agents.areaCost(a,b);
+                return;
             case 'GetLayerCost':case 'GetAreaCost':return costs[area(a)];
             case 'get_avoidancePredictionTime':return prediction;
-            case 'set_avoidancePredictionTime':prediction=clamp(a,0,100);return;
+            case 'set_avoidancePredictionTime':prediction=Math.max(0,a);return;
             case 'get_pathfindingIterationsPerFrame':return iterations;
-            case 'set_pathfindingIterationsPerFrame':iterations=clamp(a,1,1000000);return;
-            case 'GetSettingsCount':return config.settings.length;
-            case 'GetSettingsByIndex':return info(config.settings[a]?.agentTypeID??-1);
+            case 'set_pathfindingIterationsPerFrame':iterations=Math.max(0,a);return;
+            // Unity keeps these two deprecated entry points for binary compatibility.
+            case 'AddOffMeshLinks':case 'RestoreNavMesh':return;
+            case 'CreateSettings':return registerAgent();
+            case 'RemoveSettings':return unregisterAgent(a);
+            case 'GetSettingsCount':return registry.length;
+            case 'GetSettingsByIndex':return info(registry[a]?.agentTypeID??-1);
             case 'GetSettingsByID':return info(a);
             case 'GetSettingsNameFromID':return ai(a)?.name||'';
             case 'SamplePosition':return h(b,project(a,toFilter(d),c));
@@ -319,6 +388,7 @@ function polyNavMesh(M,S){
             return;
         }
         let key=name.slice(4);
+        if(key==='navMeshLayer')key='area';
         if(key==='costOverride')key='costModifier';
         if(key==='biDirectional')key='bidirectional';
         if(key==='autoUpdatePositions')key='autoUpdate';
@@ -334,6 +404,7 @@ function polyNavMesh(M,S){
     function call(type,name,x,args,self){
         const [a,b]=args,key=name.slice(4);
         if(queries?.handles(type))return queries.call(type,name,x,args,self);
+        if(type===buildType&&name==='ValidationReport')return validateBuild(x,a);
         if(type==='AI.NavMeshBuilder')return builder.call(name,args);
         if(type==='AI.NavMesh')return staticCall(name,args);
         if(type===pathType){

@@ -251,7 +251,15 @@ PLAYERS = {
     'Keel': None, 'Ridgeline': None, 'Ravine': None, 'Crosswire': None,
     'Windbreak': None, 'Starlane': None, 'Canopy': None, 'Tincture': None,
     'Flare': None, 'Typeset': None, 'Printshop': None, 'Scoreboard': None,
-    'Dockyard': None,
+    'Dockyard': None, 'Pines': None,
+    'Excursion': None, 'Quarry': None, 'Tumbler': None, 'Deflector': None, 'Sounding': None,
+    'Winch': None, 'Harbour': None, 'Sonar': None, 'Dredge': None, 'Scree': None,
+    'Paver': None, 'Flywheel': None, 'Portage': None, 'Spinner': None, 'Mooring': None,
+    'Towline': None, 'Gauntlet': None, 'Signet': None, 'Beacons': None, 'Junction': None,
+    'Berth': None, 'Inkwell': None, 'Searchlight': None, 'Switchboard': None, 'Gimbal': None,
+    'Belfry': None, 'Kestrel': None, 'Thimble': None, 'Wicket': None, 'Rivet': None,
+    'Sconce': None, 'Keycap': None, 'Prism': None, 'Iris': None, 'Bascule': None,
+    'Keystone': None, 'Sightline': None,
 }
 
 
@@ -508,6 +516,352 @@ def compact_lab(root, lab, apply, keep, minutes, verbose):
     return counts
 
 
+# These scratch clients keep a small report and reference data for each
+# attempt. A newer signed replay makes the older, generated program files
+# redundant. Keep player builds, test logs, signing material and projects.
+PAYLOAD_RUNS = {
+    'Stations': ('Stations', 'SelectionCase'), 'Match': ('Matches',),
+    'Hall': ('Hall',), 'Paddle': ('Pilot',), 'Playroom': ('Pilot', 'Campaign'),
+    'Warriors': ('Pilot', 'SkinCase'), 'Carousel': ('Carousel',),
+    'Room': ('Rigs',), 'Streams': ('StreamCase', 'SeekCase'),
+}
+PAYLOAD_FILES = ('PolySpecs.spk', 'methods.js', 'scene.json')
+
+
+def signed_payload(path):
+    report = metadata(path / 'report.json')
+    archive = path / 'PolySpecs.spk'
+    if (not direct(path) or not path.is_dir() or path.is_mount() or report.get('accepted') is not True
+            or report.get('signatureVerified') is not True or report.get('mode') != 'Standalone'
+            or not str(report.get('unity', '')).startswith('6000.7.')
+            or not isinstance(report.get('scene'), str) or not report['scene']
+            or not isinstance(report.get('packageId'), str) or not report['packageId'].startswith('dev.polyspecs.')
+            or not direct(archive) or not archive.is_file()
+            or not 0 < archive.stat().st_size <= 25_000_000 or report.get('packageBytes') != archive.stat().st_size
+            or sha256(archive.read_bytes()).hexdigest() != report.get('sha256')):
+        return None
+    return (report['packageId'], report['scene'], report['sha256'])
+
+
+def payload_pins(root, base):
+    pins = set(current(base))
+    # Other tools pin a secondary reference or an export in progress.
+    for file in (*base.glob('*.txt'), *(root / '.work').glob('*.path')):
+        if not direct(file) or not file.is_file() or file.stat().st_size > 16384:
+            return {base}
+        for line in file.read_text().splitlines():
+            if line.strip():
+                if len(line) > 1024 or '\x00' in line:
+                    return {base}
+                for parent in (base, base.parent, root):
+                    target = (parent / line.strip()).resolve()
+                    if base == target or base in target.parents:
+                        pins.add(target)
+    return pins
+
+
+def payload_version(path):
+    # Reject edited, linked or unexpected content even inside an old test.
+    report = metadata(path / 'report.json')
+    marker = (path / 'report.json').stat().st_mtime_ns
+    stamps = []
+    for name in PAYLOAD_FILES:
+        file = path / name
+        if not direct(file) or not file.is_file():
+            return None
+        info = file.stat()
+        if info.st_nlink != 1 or info.st_mtime_ns > marker or not 0 < info.st_size <= 25_000_000:
+            return None
+        stamps.append((info.st_dev, info.st_ino, info.st_mtime_ns, info.st_size))
+    scene = metadata(path / 'scene.json')
+    if (scene.get('v') != 1 or scene.get('name') != report.get('scene')
+            or not isinstance(scene.get('nodes'), list) or len(scene['nodes']) != report.get('objects')):
+        return None
+    with (path / 'methods.js').open('rb') as stream:
+        if not stream.read(80).startswith(b'(function(Math,Number,Object,Array,f32){'):
+            return None
+    return tuple(stamps)
+
+
+def compact_payloads(root, apply=False, keep=(), minutes=15, verbose=False):
+    """Retire only superseded signed program files with a current Simulator receipt."""
+    counts = Counter()
+    verified = {(package, digest) for package, digest, _ in receipts(root)}
+    cutoff = time.time() - minutes * 60
+    for lab, kinds in PAYLOAD_RUNS.items():
+        base = root / '.work/Unity67' / lab / 'Builds'
+        if (not direct(base) or not base.is_dir() or not idle_project(base)
+                or not (base.parent / 'ProjectSettings/ProjectVersion.txt').is_file()
+                or any(os.path.lexists(folder / '.keep') for folder in (base, base.parent))):
+            continue
+        pins = payload_pins(root, base)
+        current_builds = {}
+        for folder in set(current(base)):
+            if base not in folder.parents or len(folder.relative_to(base).parts) not in (1, 2):
+                continue
+            group = RUN.fullmatch(folder.relative_to(base).parts[0])
+            if not group or group[1] not in kinds:
+                continue
+            key = signed_payload(folder)
+            if key and (key[0], key[2]) in verified:
+                current_builds[key[:2]] = (folder, key)
+        if not current_builds:
+            continue
+        for run in sorted(base.iterdir()):
+            match = RUN.fullmatch(run.name)
+            if (not match or match[1] not in kinds or protected(run, keep) or protected(run, pins)
+                    or not direct(run) or not run.is_dir() or run.is_mount() or not inventory(run, cutoff)):
+                continue
+            paths = [run] if (run / 'report.json').is_file() else [p for p in run.iterdir() if p.is_dir()]
+            plan = []
+            for path in paths:
+                key = signed_payload(path)
+                if not key or key[:2] not in current_builds or (key[0], key[2]) in verified:
+                    continue
+                replacement, fresh = current_builds[key[:2]]
+                if (path / 'report.json').stat().st_mtime_ns >= (replacement / 'report.json').stat().st_mtime_ns:
+                    continue
+                stamps = payload_version(path)
+                if not stamps:
+                    continue
+                size = sum(item[-1] for item in stamps)
+                if verbose:
+                    print(path.relative_to(root), *PAYLOAD_FILES, size)
+                plan.append((path, key, stamps, replacement, fresh, size))
+            if not plan:
+                continue
+            if apply:
+                now = set(current(base))
+                if (not idle_project(base) or protected(run, payload_pins(root, base))
+                        or not inventory(run, cutoff) or any(
+                            replacement not in now or signed_payload(replacement) != fresh or
+                            signed_payload(path) != key or payload_version(path) != stamps
+                            for path, key, stamps, replacement, fresh, _ in plan)):
+                    continue
+                for path, *_ in plan:
+                    for name in PAYLOAD_FILES:
+                        (path / name).unlink()
+            counts.update(runs=1, files=len(PAYLOAD_FILES) * len(plan), bytes=sum(row[-1] for row in plan))
+    return counts
+
+
+# A closed, staged comparison sometimes keeps Unity's import indices
+# after the corresponding Artifacts have been retired. Reusing an index
+# without the imported files saves no work. Keep settings, assemblies,
+# captures, failed build reports and the newest successful build report.
+def retired_library(root, project, cutoff, keep):
+    lib = project / 'Library'
+    if (not direct(project / 'Temp') or not idle_project(project / 'Builds') or protected(lib, keep)
+            or any(not direct(d) or not d.is_dir() or d.is_mount()
+                   for d in (project, project / 'Assets', project / 'Builds', lib))
+            or any(os.path.lexists(lib / d) for d in ('.keep', 'Artifacts', 'Bee', 'PackageCache'))
+            or os.path.lexists(project / '.keep') or lib.stat().st_mtime > cutoff):
+        return None
+    version = project / 'ProjectSettings/ProjectVersion.txt'
+    manifest = metadata(project / 'Packages/manifest.json')
+    if (not isinstance(manifest, dict) or not isinstance(manifest.get('dependencies'), dict)
+            or not version.is_file() or not direct(version) or version.stat().st_size > 4096
+            or not version.read_bytes().startswith(b'm_EditorVersion: 6000.7.')):
+        return None
+    bridge_path = manifest['dependencies'].get('com.polyspecs.bridge')
+    if (not isinstance(bridge_path, str) or not re.fullmatch(
+            re.escape('file:' + str(root)) + r'/(?:Builds/Unity|\.work/candidate-\d{3,5})/com\.polyspecs\.bridge-\d+\.\d+\.\d+\.tgz',
+            bridge_path)):
+        return None
+
+    return lib
+
+
+def retired_imports(root, project, cutoff, keep):
+    lib = retired_library(root, project, cutoff, keep)
+    if not lib:
+        return None
+    result = []
+    for name in ('ArtifactDB', 'ArtifactDB-lock', 'SourceAssetDB', 'SourceAssetDB-lock'):
+        path = lib / name
+        if not path.is_file() or not direct(path):
+            return None
+        item = path.stat()
+        if (item.st_mtime > cutoff or item.st_nlink != 1 or item.st_dev != lib.stat().st_dev
+                or item.st_size < 4096):
+            return None
+        # The two Unity LMDB files have a metadata page. Locks have a
+        # different header. Never match an arbitrary file by name alone.
+        with path.open('rb') as stream:
+            prefix = stream.read(24)
+        if name.endswith('-lock'):
+            if prefix[:4] != bytes.fromhex('dec0efbe') or prefix[8:12] != b'/MDB':
+                return None
+        elif prefix[16:] != bytes.fromhex('dec0efbe01000000'):
+            return None
+        result.append((path, item.st_ino, item.st_mtime_ns, item.st_size))
+    return result
+
+
+def build_reports(project, cutoff):
+    history = project / 'Library/BuildHistory'
+    if (not direct(history) or not history.is_dir() or history.is_mount()
+            or os.path.lexists(history / '.keep')):
+        return []
+    found = []
+    for path in sorted(history.iterdir(), reverse=True):
+        m = re.fullmatch(r'\d{8}-\d{6}Z-([0-9a-f]{8})', path.name)
+        if not m or not direct(path) or not path.is_dir() or path.is_mount():
+            continue
+        summary = metadata(path / 'BuildReportSummary.json')
+        if not isinstance(summary, dict) or summary.get('BuildResultName') != 'Succeeded':
+            continue
+        guid = summary.get('BuildSessionGUID')
+        if not isinstance(guid, str) or not re.fullmatch(m[1] + '[0-9a-f]{24}', guid):
+            continue
+        output = summary.get('OutputPath')
+        if not isinstance(output, str):
+            continue
+        app = Path(output)
+        if (app.parent.parent != project / 'Builds' or not RUN.fullmatch(app.parent.name)
+                or app.suffix != '.app' or not direct(app)):
+            continue
+        if not found:
+            found.append(None)
+            continue
+        required = {guid + '.buildreport', 'BuildLog.jsonl', 'BuildPlayerTEP.json', 'BuildReportSummary.json'}
+        files = set(d.name for d in path.iterdir())
+        if (files not in (required, required | {'ContentSizeSummary.txt'}) or os.path.lexists(app)
+                or any(not d.is_file() or not direct(d) or d.stat().st_nlink != 1 for d in path.iterdir())):
+            continue
+        stats = inventory(path, cutoff)
+        if stats:
+            found.append((path, path.stat().st_ino, path.stat().st_mtime_ns, tuple(sorted(files)), *stats))
+    return found[1:]
+
+
+def player_cache(root, project, cutoff, keep):
+    """Recognize Unity's generated scripts-only player cache. Keep every actual player."""
+    lib = project / 'Library'
+    folder = lib / 'PlayerDataCache'
+    platform = folder / 'OSXUniversal2'
+    data = platform / 'Data'
+    if (not retired_library(root, project, cutoff, keep)
+            or not all(direct(p) and p.is_dir() for p in (folder, platform, data))):
+        return None
+
+    # Treat any unfamiliar content, link or recent write as a reason to
+    # keep the entire cache. Enumerate files explicitly before unlinking.
+    allowed = {
+        folder: re.compile('OSXUniversal2'),
+        platform: re.compile(r'ScriptsOnlyCache\.yaml|DataBuildDirtyInfo\.json|Data'),
+        data: re.compile(r'RuntimeInitializeOnLoads\.json|ScriptingAssemblies\.json|boot\.config|Resources|'
+                         r'globalgamemanagers|level\d+|sharedassets\d+\.resource|'
+                         r'(?:globalgamemanagers|resources|sharedassets\d+)\.assets(?:\.resS)?'),
+        data / 'Resources': re.compile('unity_builtin_extra'),
+    }
+    device = lib.stat().st_dev
+    def inspect(path):
+        info = path.lstat()
+        if info.st_dev != device or info.st_mtime > cutoff or not direct(path):
+            return None
+        if path in allowed:
+            if not path.is_dir() or path.is_mount():
+                return None
+        elif not path.is_file() or info.st_nlink != 1:
+            return None
+        return path, info.st_ino, info.st_mtime_ns, info.st_size
+    files, directories = [], []
+    for path in allowed:
+        if path.name == 'Resources' and not os.path.lexists(path):
+            continue
+        row = inspect(path)
+        if not row:
+            return None
+        directories.append(row)
+        for file in sorted(path.iterdir()):
+            if not allowed[path].fullmatch(file.name):
+                return None
+            if file not in allowed:
+                row = inspect(file)
+                if not row:
+                    return None
+                files.append(row)
+    summary = metadata(platform / 'DataBuildDirtyInfo.json')
+    scenes = summary.get('scenes')
+    names = metadata(data / 'ScriptingAssemblies.json').get('names')
+    if (not isinstance(scenes, list) or not scenes
+            or not all(isinstance(s, dict) and isinstance(s.get('path'), str)
+                       and re.fullmatch(r'Assets/.+\.unity', s['path'])
+                       and re.fullmatch('[a-f0-9]{32}', str(s.get('contentHash'))) for s in scenes)
+            or not isinstance(names, list) or 'PolySpecs.dll' not in names
+            or not isinstance(metadata(data / 'RuntimeInitializeOnLoads.json').get('root'), list)
+            or not all(path.is_file() for path in (data / 'globalgamemanagers', data / 'level0',
+                                                   platform / 'ScriptsOnlyCache.yaml'))):
+        return None
+    with (platform / 'ScriptsOnlyCache.yaml').open('rb') as stream:
+        if stream.read(17) != b'ScriptsOnlyBuild:':
+            return None
+    return files, directories
+
+
+def compact_player_cache(root, apply=False, keep=(), minutes=360, verbose=False):
+    """Clear generated player intermediates from idle Unity 6.7 validation projects."""
+    result = Counter()
+    cutoff = time.time() - max(60, minutes) * 60
+    for lab in sorted(set(PLAYERS) | set(PAYLOAD_RUNS) | {'Patterns', 'Tiles', 'Accessors'}):
+        project = root / '.work/Unity67' / lab
+        plan = player_cache(root, project, cutoff, keep)
+        if not plan:
+            continue
+        files, directories = plan
+        size = sum(item[-1] for item in files)
+        if verbose:
+            print(directories[0][0].relative_to(root), len(files), size)
+        if apply:
+            if player_cache(root, project, cutoff, keep) != plan:
+                raise RuntimeError('Player cache changed during cleanup: ' + lab)
+            # Never recursively remove a tree. A new file must stay in place.
+            for path, inode, stamp, length in files:
+                info = path.lstat()
+                if (not idle_project(project / 'Builds') or not direct(path) or info.st_nlink != 1
+                        or (info.st_ino, info.st_mtime_ns, info.st_size) != (inode, stamp, length)):
+                    raise RuntimeError('Cache file changed during cleanup: ' + lab)
+                path.unlink()
+            for path, inode, *_ in reversed(directories):
+                if not idle_project(project / 'Builds') or not direct(path) or path.stat().st_ino != inode:
+                    raise RuntimeError('Cache directory changed during cleanup: ' + lab)
+                path.rmdir()
+        result.update(runs=1, files=len(files), bytes=size)
+    return result
+
+
+def compact_imports(root, apply=False, keep=(), minutes=15, verbose=False):
+    """Clear orphaned import indices only in closed Unity 6.7 scratch clients."""
+    result = Counter()
+    cutoff = time.time() - max(60, minutes) * 60
+    labs = set(PLAYERS) | set(PAYLOAD_RUNS)
+    labs.update(Path(n).name for n in LABS if n.startswith('.work/Unity67/') and not n.endswith('Playground'))
+    for lab in sorted(labs):
+        project = root / '.work/Unity67' / lab
+        files = retired_imports(root, project, cutoff, keep)
+        if not files:
+            continue
+        reports = build_reports(project, cutoff)
+        if verbose:
+            print((project / 'Library').relative_to(root), len(files), 'indices,', len(reports), 'older build reports')
+        if apply:
+            if (build_reports(project, cutoff) != reports or not shutil.rmtree.avoids_symlink_attacks
+                    or retired_imports(root, project, cutoff, keep) != files):
+                raise RuntimeError('Scratch project changed during cleanup: ' + lab)
+            for path, *_ in files:
+                path.unlink()
+            for path, inode, _, names, _, _ in reports:
+                if not direct(path) or path.stat().st_ino != inode or not idle_project(project / 'Builds'):
+                    raise RuntimeError('Scratch build report changed: ' + lab)
+                for name in names:
+                    (path / name).unlink()
+                path.rmdir()
+        result.update(runs=1, files=len(files) + sum(r[-2] for r in reports),
+                      bytes=sum(f[-1] for f in files) + sum(r[-1] for r in reports))
+    return result
+
+
 def clean(root, apply=False, playground=False, keep=(), minutes=15, verbose=False, finish=False):
     if apply and not shutil.rmtree.avoids_symlink_attacks:
         raise RuntimeError('This Python cannot safely remove validation directories.')
@@ -584,11 +938,30 @@ if __name__ == '__main__':
                         help='Only retire signed original-scene runs with separate reports and matching Simulator evidence.')
     parser.add_argument('--compact-pacing', action='store_true',
                         help='Only retire superseded signed LibraryPace tests with a matching paired recording.')
+    parser.add_argument('--compact-imports', action='store_true',
+                        help='Clear unused import indices and older reports in closed, staged 6.7 clients.')
+    parser.add_argument('--compact-payloads', action='store_true',
+                        help='Only retire superseded generated payloads for labs with newer signed Simulator replays.')
+    parser.add_argument('--compact-player-cache', action='store_true',
+                        help='Only clear generated macOS player caches from closed Unity 6.7 validation projects.')
     opts = parser.parse_args()
     if opts.minutes < 0 or any(not path.exists() for path in opts.keep):
         parser.error('Check the retention period and every --keep path.')
     keep = [p.resolve() for p in opts.keep]
-    if opts.compact_players:
+    if opts.compact_player_cache:
+        if (opts.finish or opts.playground or opts.compact_players or opts.compact_pacing or opts.compact_scenes
+                or opts.compact_payloads or opts.compact_imports):
+            parser.error('Use --compact-player-cache by itself.')
+        result = compact_player_cache(ROOT, opts.apply, keep, opts.minutes, opts.verbose)
+    elif opts.compact_imports:
+        if opts.finish or opts.playground or opts.compact_players or opts.compact_pacing or opts.compact_scenes or opts.compact_payloads:
+            parser.error('Use --compact-imports by itself.')
+        result = compact_imports(ROOT, opts.apply, keep, opts.minutes, opts.verbose)
+    elif opts.compact_payloads:
+        if opts.finish or opts.playground or opts.compact_players or opts.compact_pacing or opts.compact_scenes:
+            parser.error('Use --compact-payloads by itself.')
+        result = compact_payloads(ROOT, opts.apply, keep, opts.minutes, opts.verbose)
+    elif opts.compact_players:
         if opts.finish or opts.playground or opts.compact_pacing or opts.compact_scenes:
             parser.error('Use --compact-players by itself.')
         result = compact_players(ROOT, opts.apply, keep, opts.minutes, opts.verbose)

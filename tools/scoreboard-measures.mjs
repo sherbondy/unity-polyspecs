@@ -6,7 +6,7 @@ const stages=[['Single label',84],
     ['Managed and native copies',90],['Ring queue',18]
 ];
 
-export const {capture:captureScoreboard,verify:verifyScoreboard}=pairedValues({
+export const {capture:captureScoreboard,verify:verifyScoreboard,checkLayout}=pairedValues({
     title:'Scoreboard',stages,checks:568,methods:410,
     sources:['Players/Scoreboard/Runtime/ScoreboardTrial.cs','../tools/score-cases.py','Players/Scoreboard/Editor/ScoreboardExport.cs'],
     accept:(a,b)=>a===b

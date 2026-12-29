@@ -132,3 +132,61 @@ test('Batched rays keep the nearest mesh faces, preserve triangle IDs and confin
         assert.equal(s.doc.queriesHitBackfaces,false);
     }
 });
+
+test('Closest-point jobs use the supplied pose and the attached shape dimensions in offset buffers',()=>{
+    for(const entityBits of [32,64]){
+        const {s,b,make,buffer,list}=stage({entityBits,resourceIndex:true,textAssets:[]});
+        const T='ClosestPointCommand',solid=s.map[2].shapes[0].component;
+        const id=s.entityId(solid),at=v(3,-2,4),point=v(8,1,6),scale=v(2,4,8);
+        const angle=Math.SQRT1_2,rotation=q(0,0,angle,angle);
+        const command=make(T,point,solid,at,rotation,scale);
+        point.x=16;scale.y=20;rotation.w=1;at.y=-9;
+        const second=make(T,v(.1,.2,.3),id,v(),q(),v(1,1,1));
+        const get=(x,k)=>s.call(T,'get_'+k,x,[]);
+        assert.deepEqual({...get(command,'colliderEntityId')},{...id});
+        assert.equal(get(command,'colliderInstanceID'),s.identity(solid));
+        assert.deepEqual(get(command,'scale'),v(2,4,8));
+        assert.equal(get(command,'rotation').w,angle);
+        assert.equal(get(command,'position').y,-2);
+        assert.equal(get(command,'point').x,8);
+        assert.equal(get(second,'colliderInstanceID'),get(command,'colliderInstanceID'));
+        const cmds=list([s.zero(T),command,second,s.zero(T)]),results=buffer('Vector3',5);
+        const span=(x,n)=>b.call(TYPE,'GetSubArray',x,[1,n]);
+        for(let i=0;i<5;i++)b.put(results,i,v(9,8,7));
+        const job=s.call(T,'ScheduleBatch',null,[span(cmds,2),span(results,3),1,s.zero(handle)]);
+        assert.equal(s.jobs.handle('get_IsCompleted',job,[]),1);
+        s.jobs.handle('Complete',job,[]);
+        const first=b.get(results,1);
+        // The Unity 6.7 player retains the cooked 1 m cube at the
+        // new pivot. Command scale only changes its local center.
+        assert.ok(Math.hypot(first.x-3.5,first.y+1.5,first.z-4.5)<1e-5);
+        assert.deepEqual(b.get(results,2),v(.1,.2,.3));
+        for(const i of [0,3,4])assert.deepEqual(b.get(results,i),v(9,8,7));
+        assert.deepEqual(s.call('Collider','ClosestPoint',solid,[v()]),v(0,0,4.5));
+        assert.throws(()=>s.call(T,'ScheduleBatch',null,[cmds,span(results,3),1,job]),/result buffer/);
+    }
+});
+
+test('A closest-point command is a value and resolves the collider when the job runs',()=>{
+    const T='ClosestPointCommand',shape={center:[1,0,0],size:[1,1,1],kind:'SphereCollider',enabled:true,sphere:true};
+    const {s,b,make,buffer,list}=stage({entityBits:64,resourceIndex:true,textAssets:[],
+        nodes:[{id:1,name:'Ball',shapes:[shape]},{id:2,name:'Bar',shapes:[{kind:'CapsuleCollider',
+            center:[0,0,0],size:[1,4,1],capsule:1,enabled:true}]}]});
+    const ball=s.map[1].shapes[0].component,bar=s.map[2].shapes[0].component;
+    const set=(x,k,a)=>s.call(T,'set_'+k,x,[a]);
+    const ballId=s.entityId(ball),barId=s.identity(bar);
+    const command=make(T,v(9),ballId,v(),q(),v(2,1,1));
+    ballId.m_rawData=0;
+    const out=buffer('Vector3',2),cmds=list([command,command]);
+    set(command,'point',v(0,10,0));set(command,'scale',v(1,1,1));
+    set(command,'colliderInstanceID',barId);
+    b.put(cmds,1,command);
+    set(command,'colliderEntityId',s.entityId(ball));
+    s.call('SphereCollider','set_radius',ball,[.75]);
+    s.call(T,'ScheduleBatch',null,[cmds,out,2,s.zero(handle)]);
+    // The local center scales to 2 m. The current radius stays .75 m.
+    assert.deepEqual(b.get(out,0),v(2.75,0,0));
+    assert.deepEqual(b.get(out,1),v(0,2,0));
+    assert.equal(s.call(T,'get_colliderEntityId',command,[]).m_rawData,s.identity(ball));
+    assert.throws(()=>make(T,v(),null,v(),q(),v(1,1,1)),/collider/i);
+});

@@ -380,6 +380,9 @@ namespace PolySpecs.Editor
             var owner = type;
             while (owner.IsNested) owner = owner.DeclaringType;
             if (owner.IsGenericType) owner = owner.GetGenericTypeDefinition();
+            // Keep the installed framework's defaults, comparer behavior,
+            // exception paths and handling of custom dictionary interfaces.
+            if(owner==typeof(System.Collections.Generic.CollectionExtensions))return true;
             if(owner==typeof(LensLambda)||owner==typeof(LensSite<>)||owner==typeof(System.Runtime.CompilerServices.CallSite<>))return true;
             switch (ModuleName(owner.Assembly))
             {

@@ -28,6 +28,7 @@ namespace PolySpecs.Editor
         void SurfaceSettings(JObject result,Collider shape)
         {
             if(shape.providesContacts)result["provides"]=true;
+            if(shape.hasModifiableContacts)result["modify"]=true;
             if(shape.sharedMaterial)result["material3D"]=ContactMaterial(shape.sharedMaterial);
             if(shape.contactOffset!=Physics.defaultContactOffset)result["offset3D"]=shape.contactOffset;
             if(shape.includeLayers.value!=0)result["include"]=shape.includeLayers.value;
@@ -106,6 +107,7 @@ namespace PolySpecs.Editor
         {
             int flags=Physics.improvedPatchFriction?16:0;
             world["invokeCollisionCallbacks"]=Physics.invokeCollisionCallbacks;
+            world["generateOnTriggerStayEvents"]=Physics.generateOnTriggerStayEvents;
             world["reuseCollisionCallbacks"]=Physics.reuseCollisionCallbacks;
             world["integrationId"]=Physics.GetCurrentIntegrationInfo().id;
             var settings=AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/DynamicsManager.asset");
@@ -197,7 +199,8 @@ namespace PolySpecs.Editor
             // and after SyncTransforms without containing any Rigidbody.
             bool reads=program.Contains("\"Physics\"");
             if(reads)data["sync3D"]=LegacySceneSettings.AutoSync3D;
-            bool precise=spatialScene||scripts.Creates("ConstantForce")||program.Contains("\"ConstantForce\"")||scripts.BundleUsesClass(54)||reads&&program.Contains("SyncTransforms")||data["sweeps"]!=null||scripts.Creates("Rigidbody")||program.Contains("\"ComputePenetration\"")||program.Contains("\"Rigidbody\"")||
+            bool characters=data["characters"]!=null||scripts.UsesCharacters;
+            bool precise=characters||spatialScene||scripts.Creates("ConstantForce")||program.Contains("\"ConstantForce\"")||scripts.BundleUsesClass(54)||reads&&program.Contains("SyncTransforms")||data["sweeps"]!=null||scripts.Creates("Rigidbody")||program.Contains("\"ComputePenetration\"")||program.Contains("\"Rigidbody\"")||
                 program.Contains("\"Physics\"")&&(program.Contains("imulationMode")||program.Contains("\"Simulate\"")||program.Contains("\"RebuildBroadphaseRegions\"")||program.Contains("\"GetCurrentIntegrationInfo\""));
             bool joints=joints3D||scripts.CreatesEnding("Joint")||program.Contains("Joint\"")&&
                 (program.Contains("\"Joint\"")||program.Contains("\"HingeJoint\"")||program.Contains("\"FixedJoint\"")||
@@ -216,6 +219,7 @@ namespace PolySpecs.Editor
             if(options.physics3D!=PhysicsBackend3D.PhysX&&!articulations&&!wheels&&!joints&&!movable3D&&!precise)return;
             report.physX=true;
             data["world3D"]=new JObject{
+                {"characterMotion",characters},
                 {"required",articulations||spatialScene||joints||wheels||options.physics3D==PhysicsBackend3D.PhysX},
                 {"autoSyncTransforms",LegacySceneSettings.AutoSync3D},{"simulationMode",(int)Physics.simulationMode},{"contactOffset",Physics.defaultContactOffset},
                 {"sleepThreshold",Physics.sleepThreshold},{"iterations",Physics.defaultSolverIterations},

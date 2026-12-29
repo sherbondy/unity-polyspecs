@@ -155,13 +155,18 @@ namespace PolySpecs.Editor
             return true;
         }
 
+        static JObject NavDebug(NavMeshBuildDebugSettings debug)=>new JObject{
+            {"$type","AI.NavMeshBuildDebugSettings"},{"$struct",true},{"flags",(int)debug.flags}
+        };
+
         static JObject NavSettings(NavMeshBuildSettings s)=>new JObject{
             {"name",NavMesh.GetSettingsNameFromID(s.agentTypeID)},{"agentTypeID",s.agentTypeID},{"agentHeight",s.agentHeight},
             {"agentClimb",s.agentClimb},{"agentRadius",s.agentRadius},{"agentSlope",s.agentSlope},
             {"minRegionArea",s.minRegionArea},{"overrideVoxelSize",s.overrideVoxelSize},{"voxelSize",s.voxelSize},
             {"overrideTileSize",s.overrideTileSize},{"tileSize",s.tileSize},{"buildHeightMesh",s.buildHeightMesh},
             {"maxJumpAcrossDistance",s.maxJumpAcrossDistance},{"ledgeDropHeight",s.ledgeDropHeight},
-            {"maxJobWorkers",s.maxJobWorkers},{"preserveTilesOutsideBounds",s.preserveTilesOutsideBounds}
+            {"maxJobWorkers",s.maxJobWorkers},{"preserveTilesOutsideBounds",s.preserveTilesOutsideBounds},
+            {"debug",NavDebug(s.debug)}
         };
 
         JToken NavStruct(object value,string path,int depth)
@@ -170,6 +175,8 @@ namespace PolySpecs.Editor
             JObject obj;
             if(value is NavMeshBuildSettings settings){
                 obj=NavSettings(settings);obj.Remove("name");
+            }else if(value is NavMeshBuildDebugSettings debug){
+                obj=NavDebug(debug);
             }else if(value is NavMeshLinkData link){
                 obj=new JObject{{"startPosition",Value(link.startPosition,path,depth+1)},{"endPosition",Value(link.endPosition,path,depth+1)},
                     {"costModifier",link.costModifier},{"width",link.width},{"bidirectional",link.bidirectional},

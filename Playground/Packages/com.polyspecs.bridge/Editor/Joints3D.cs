@@ -23,6 +23,12 @@ namespace PolySpecs.Editor
                     {"enableCollision",j.enableCollision},{"enablePreprocessing",j.enablePreprocessing},
                     {"massScale",j.massScale},{"connectedMassScale",j.connectedMassScale}
                 };
+#if UNITY_6000_7_OR_NEWER
+                if(!j.autoConfigureConnectedOrientation){
+                    item["autoConfigureConnectedOrientation"]=false;
+                    item["connectedOrientation"]=V(j.connectedOrientation);
+                }
+#endif
                 scenePhysics.Add((j,j.gameObject.scene,item));
                 if(float.IsFinite(j.breakForce))item["breakForce"]=j.breakForce;
                 if(float.IsFinite(j.breakTorque))item["breakTorque"]=j.breakTorque;

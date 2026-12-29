@@ -50,6 +50,7 @@ function polyUI(M,S){
     const text=S.doc.keyboard&&typeof polyTextInput!=='undefined'?polyTextInput(S,usable):null;
     const raycasters=S.doc.uiRays?polyRaycasters(M,S,rayTargets,picturesForRay):null;
     const navigation=typeof polyNavigation==='function'?polyNavigation(M,S,controls,slots,usable,text):null;
+    const xr=S.doc.types?.$xrUI?polyXRUI(M,S,slots,navigation):null;
     const scrolling=S.doc.scroll&&typeof polyScroll!=='undefined'?polyScroll(M,S,local,project,set,update):null;
     const clipping=S.doc.clip&&typeof polyClipping!=='undefined'?polyClipping(M,S,local,graphics):null;
     const masks=(S.doc.canvasMasks||S.doc.canvasOrder)&&typeof polyCanvasMasks==='function'?polyCanvasMasks(S):null;
@@ -531,9 +532,39 @@ function polyUI(M,S){
         return !!(c.checkFor2DOcclusion&&S.queries2D?.call('Physics2D','GetRayIntersectionAll',null,[ray,distance,c.blockingMask],0).length);
     }
     function trackedResults(c,data,out){
-        const points=data?.rayPoints;
+        const raycast=c.$record&&S.doc.types?.[c.$type]?.$Raycast;
+        // Overlay coordinates are in pixels, with no plane in tracking
+        // space. Let XRI end an existing poke when a canvas becomes an
+        // overlay. Other casters still see the original pointer mask.
+        const overlay=c.$node.ui?.screen&&!c.$node.ui.screenCamera;
+        if(raycast!=null){
+            if(!c.$enabled||!S.active(c.$node))return;
+            if(!overlay){S.run(raycast,[c,data,out]);return}
+            const key='<layerMask>k__BackingField',mask=data?.[key];
+            if(mask==null)return;
+            data[key]=0;
+            try{S.run(raycast,[c,data,out])}
+            finally{data[key]=mask}
+            return;
+        }
+        if(overlay)return;
+        const points=data?.rayPoints||data?.['<rayPoints>k__BackingField'];
         if(!points||points.length<2||!c.$enabled||!S.active(c.$node))return;
-        const mask=data.layerMask??-1,cam=raycasters.camera(c);
+        const contact=xr?.projected(data);
+        if(contact!=null){
+            if(!contact||contact.caster!==c)return;
+            const cam=raycasters.camera(c),n=contact.n;
+            const xy=S.canvasSpace.pointer(n,contact.point,cam);
+            out.push({...S.zero('EventSystems.RaycastResult'),module:c,gameObject:n.components.GameObject,
+                distance:contact.depth,index:out.length,depth:raycasters.depth(n),
+                screenPosition:xy?v2(xy.x,xy.y):v2(),worldPosition:copy(contact.point),
+                worldNormal:contact.normal?scale(contact.normal,-1):rotate(S.world(n).q,v(0,0,-1)),
+                sortingLayer:c.$node.ui.layerID||0,sortingOrder:c.$node.ui.sort||0});
+            out.$version=(out.$version||0)+1;
+            data['<rayHitIndex>k__BackingField']=contact.endpoint||1;
+            return;
+        }
+        const mask=data.layerMask??data['<layerMask>k__BackingField']??-1,cam=raycasters.camera(c);
         let travel=0;
         S.readSpace(()=>{
             for(let i=1;i<points.length;i++){
@@ -549,7 +580,11 @@ function polyUI(M,S){
                         screenPosition:xy?v2(xy.x,xy.y):v2(),worldPosition:h.point,worldNormal:scale(h.normal,-1),
                         sortingLayer:c.$node.ui.layerID||0,sortingOrder:c.$node.ui.sort||0});
                 }
-                if(rows.length){out.$version=(out.$version||0)+1;data.rayHitIndex=i;return}
+                if(rows.length){
+                    out.$version=(out.$version||0)+1;
+                    if(data.rayPoints)data.rayHitIndex=i;else data['<rayHitIndex>k__BackingField']=i;
+                    return;
+                }
                 if(blockedByCaster(c,segment,distance))return;
                 travel+=distance;
             }
@@ -609,8 +644,9 @@ function polyUI(M,S){
             if(caster&&(!caster.$enabled||caster.$dead||caster.$node.components.Canvas?.$enabled===false))continue;
             if(denominator<0&&(!caster||caster.ignoreReversedGraphics))continue;
             if(caster&&!tip&&blockedByCaster(caster,ray,depth-.0001))continue;
-            const filter=panelOf(n)?.space&&S.doc.panelInput;
-            if(filter&&(!filter.enabled||!(filter.layers&(1<<n.layer))||depth>filter.range))continue;
+            const doc=panelOf(n);
+            const filter=doc?.space&&(S.panelSpace?S.panelSpace.filter():S.doc.panelInput);
+            if(filter&&(!filter.enabled||!(filter.layers&(1<<doc.$node.layer))||depth>filter.range))continue;
             const point=v(w.p.x+px,w.p.y+py,w.p.z+pz);
             if(clipping&&!clipping.contains(n,point))continue;
             if(pictures&&S.doc.alphaHits){
@@ -735,6 +771,48 @@ function polyUI(M,S){
             text.call(n.control,name,data);
         if(!n.dead)S.hook(n,name,[data]);
     }
+    // ExecuteEvents already resolved the handler list, including
+    // inherited interfaces. Dispatch to that one component. Broadcasting
+    // to the entire object here would call every attached listener twice.
+    function execute(x,name,data){
+        const n=x?.$node;
+        if(!n||n.dead||x.$dead)return;
+        if(n.triggers?.includes(x))return S.signal(x,name,[data]);
+        if(n.onScreen?.includes(x)&&!data?.button)return S.actions.onScreen.route(n,name,data);
+        if(n.scroll===x&&scrolling){
+            if(name==='OnScroll')return call('EventSystems.IScrollHandler',name,x,[data]);
+            if(data.button)return;
+            if(name==='OnInitializePotentialDrag'){x.velocity=v2();return}
+            const p=x.dragSource??={};
+            if(name==='OnEndDrag'){if(p.id===data.pointerId)scrolling.end(p,false);return}
+            if(name==='OnDrag'&&(!p.scroll||p.id!==data.pointerId))return;
+            const points=data.rayPoints||data['<rayPoints>k__BackingField'];
+            const i=data.rayHitIndex||data['<rayHitIndex>k__BackingField']||1;
+            const camera=data.pointerPressRaycast?.module;
+            const ray=points?.[i]?{origin:points[i-1],direction:M.unit(sub(points[i],points[i-1]))}:
+                S.canvasSpace.ray(camera&&raycasters.camera(camera),data.position);
+            if(name==='OnBeginDrag'&&!p.scroll){
+                p.id=data.pointerId;scrolling.begin(p,x,ray,null);
+            }else if(name==='OnDrag')scrolling.drag(p,ray,null);
+            return;
+        }
+        const method=S.doc.types?.[x.$type]?.[name];
+        if(method!=null&&x.$record)return S.run(method,[x,data]);
+        const c=n.control;
+        if(!c||x!==c&&x!==c.derived)return;
+        if(['OnPointerEnter','OnPointerExit','OnPointerDown','OnPointerUp','OnMove','OnSelect','OnDeselect'].includes(name)){
+            call('UI.Selectable',name,c,[data]);
+            if(name!=='OnPointerDown'&&name!=='OnPointerUp'&&!c.edit)return;
+        }
+        if(c.edit)return text.call(c,name,data);
+        if(slider(c)){
+            if(['OnInitializePotentialDrag','OnBeginDrag','OnDrag','OnPointerDown','OnPointerUp'].includes(name))
+                return rangeEvent(c,name,c,data);
+            return;
+        }
+        if(name==='OnPointerClick'||name==='OnSubmit'||name==='OnCancel'&&c.options)
+            return call(c.$type,name,c,[data]);
+    }
     function pointerMove(n,data){
         if(n.scripts.some(c=>c.$enabled&&S.doc.types?.[c.$type]?.OnPointerMove!=null))
             route(n,'OnPointerMove',data);
@@ -786,8 +864,31 @@ function polyUI(M,S){
         p.hit=p.hover=p.capture=p.prevTip=p.data=p.owner=p.armed=p.clickOwner=p.last=null;
         p.direct=p.held=p.poke=false;
     }
+    // Native tracked UI Toolkit devices arrive from InputForUI. They use
+    // the same event path and control logic as other panel pointers, with
+    // independent capture even when two interactors share one hand.
+    function trackedPanel(p,id,result,ray,event){
+        const n=result.pickedElement?.node;
+        const c=n&&parentControl(n);
+        const hit=n?{n,control:c,point:result.point,depth:result.distance}:null;
+        const down=event.type===3&&event.button===1&&!p.held;
+        const up=event.type===4&&event.button===1&&p.held;
+        p.hit=hit;p.hover=usable(c)?c:null;
+        if(down){
+            p.held=true;p.capture=p.hover;
+            if(text&&(c||text.panelFocused))text.blurExcept(c);
+        }
+        if(up)p.held=false;
+        if(p.capture&&!usable(p.capture))p.capture=null;
+        if(p.held&&p.capture&&slider(p.capture))drag(p.capture,ray,null,p,down);
+        dispatchPointer(p,id-22,{$trackedPanel:id,scrollDelta:event.type===2?event.scroll:null},hit,down,up,ray,null);
+        if(up){
+            const prev=p.capture;p.capture=null;p.range=null;p.grab=null;
+            if(prev&&prev===p.hover&&!p.data?.$preventClick)click(prev);
+        }
+    }
     function dispatchPointer(p,index,input,hit,down,up,ray,tip,button=0){
-        const module=navigation?.modules&&navigation.input();
+        const module=!input.$trackedPanel&&navigation?.modules&&navigation.input();
         const cached=!p.data&&module&&navigation.modules.acquire(module,input);
         const data=p.data||(p.data=Object.assign(cached||{},{$type:'EventSystems.PointerEventData',button,pointerId:index,
             pressPosition:v2(),scrollDelta:v2(),clickCount:0,clickTime:0,dragging:0,eligibleForClick:0,
@@ -814,7 +915,7 @@ function polyUI(M,S){
             worldNormal:hit?rotate(S.world(hit.n).q,v(0,0,-1)):v(),distance:hit?.depth||0,screenPosition:xy};
         const scroll=p.owner?.uiScrollInput&&S.readers?S.readers.read(p.owner.uiScrollInput,'ReadValue'):null;
         const speed=S.doc.xr?.trackedScrollDeltaMultiplier??5;
-        data.scrollDelta=scroll?v2(scroll.x*speed,scroll.y*speed):
+        data.scrollDelta=input.$trackedPanel?input.scrollDelta||v2():scroll?v2(scroll.x*speed,scroll.y*speed):
             !index&&navigation?.modules?navigation.modules.scroll(navigation.module())||v2():v2();
         const toolkit=button?null:S.toolkit?.input;
         if(toolkit){
@@ -825,7 +926,8 @@ function polyUI(M,S){
             // Switching a projected hand from a ray to a poke must keep
             // its tracked ID and cannot take the first touchscreen ID.
             const hand=index===1||index===2;
-            if(module&&!p.owner&&(module.pointerBehavior===1||!hand||!S.panel))
+            if(input.$trackedPanel){data.$panelId=input.$trackedPanel;data.$trackedPanel=true}
+            else if(module&&!p.owner&&(module.pointerBehavior===1||!hand||!S.panel))
                 data.$panelId=module.pointerBehavior===1?0:data.uiToolkitPointerId;
             else if(hand)data.$panelId=22+index;
             else data.$panelId=input.screenDirect?1+(input.touchIndex??Math.max(0,index-3)):0;
@@ -945,9 +1047,9 @@ function polyUI(M,S){
         if(!input||!input.Tracked||input.Canceled){cancel(p);return}
         const pair=interactors.filter(x=>x&&x.config.source===index);
         const candidates=S.rig?S.rig.uiOrder(pair):pair;
-        const active=candidates.filter(x=>S.active(x.$node)&&x.$enabled&&x.config.ui!==false&&
+        const active=candidates.filter(x=>S.active(x.$node)&&x.$enabled&&x.config.ui!==false&&(!xr||xr.allowed(x))&&
             (!x.config.nearFar||S.rig?.far(x)));
-        if(candidates.length&&(!active.length||S.doc.xr?.uiInput===false||candidates.some(x=>x.selected&&!x.panelTarget&&x.config.blockUI!==false))){cancel(p);return}
+        if(candidates.length&&(!active.length||!xr&&S.doc.xr?.uiInput===false||candidates.some(x=>x.selected&&!x.panelTarget&&x.config.blockUI!==false))){cancel(p);return}
         let ray=input.Ray;
         const joint=!input.actionRay&&index>0&&index<=2&&S.spatial?.pose(index,10);
         const tip=joint?joint.position:null;
@@ -1003,6 +1105,12 @@ function polyUI(M,S){
                 }
             }
         }
+        // XRI dispatches tracked panels through InputForUI. Leave uGUI
+        // and hand-only scenes on their usual path.
+        if((cfg.managedPoke||cfg.managedRay)&&candidate&&S.panelSpace?.managed()){
+            const panel=panelOf(candidate.n);
+            if(panel?.space&&panel.$node.target)candidate=near=null;
+        }
         const target=candidate&&candidate.control;
         let poke=!!(near&&(cfg.poke!==false||cfg.mode===3)&&near.depth<=(cfg.pokeRadius??.008)*(p.poke?1.45:1));
         if(cfg.nativePoke){
@@ -1034,6 +1142,13 @@ function polyUI(M,S){
             p.capture=p.hover;
         }
         if(p.capture&&!usable(p.capture))p.capture=null;
+        if(xr?.isTracked(a)){
+            xr.prepare(a,ray,tip,held);
+            // UIInputModule dispatches the button and drag callbacks in
+            // script order. Keep the hover and pressed state for XRI.
+            if(up)p.capture=null;
+            return;
+        }
         if((down||held)&&p.capture&&slider(p.capture))drag(p.capture,ray,near?tip:null,p,down);
         // The XRI module synthesizes an immediate up after down for eligible
         // click controls. Sliders, scrollbars and drag handlers keep capture.
@@ -1107,6 +1222,7 @@ function polyUI(M,S){
     }
     function tick(){
         if(navigation)navigation.check(true);
+        xr?.check();
         if(text)text.tick();
         for(const c of controls)if(c.repeat)hold(c);
         if(!graphics.size){touches();for(const p of slots)if(p.hit||p.capture||p.owner)cancel(p);return}
@@ -1400,6 +1516,7 @@ function polyUI(M,S){
             if(name==='OnPointerEnter'||name==='OnPointerExit')c.pointerOver=name==='OnPointerEnter';
             if((name==='OnPointerDown'||name==='OnPointerUp')&&!a?.button){
                 c.pointerDown=name==='OnPointerDown';
+                if(a)xr?.press(c,a,c.pointerDown);
                 if(c.pointerDown&&c.nav?.mode&&usable(c))navigation?.select(c,a,false);
             }
             transition(c);return;
@@ -1494,5 +1611,5 @@ function polyUI(M,S){
         }
         throw Error('Unsupported Canvas API '+type+'.'+name);
     }
-    return {outline,triangle,panelPress,text,contact,attach,attachControl,controlType,createControl,hydrate,snapshot,tick,refresh,visibility,pictures,masks,clipping,transition,target,call,dispose,slots,hit,trackedResults,navigation,raycasters,reset:()=>{touchQueue.length=0;touchPositions.clear();slots.forEach(cancel);if(text)text.reset();S.softInput?.reset()},close:()=>{if(text)text.reset(true);S.softInput?.reset()},ray:data=>{lastRay=data}};
+    return {xr,execute,trackedPanel,cancel,outline,triangle,panelPress,text,contact,attach,attachControl,controlType,createControl,hydrate,snapshot,tick,refresh,visibility,pictures,masks,clipping,transition,target,call,dispose,slots,hit,trackedResults,navigation,raycasters,reset:()=>{touchQueue.length=0;touchPositions.clear();slots.forEach(cancel);S.panelSpace?.reset();if(text)text.reset();S.softInput?.reset()},close:()=>{if(text)text.reset(true);S.softInput?.reset()},ray:data=>{lastRay=data}};
 }

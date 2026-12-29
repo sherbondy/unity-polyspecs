@@ -4,17 +4,17 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.port",
-  "packageSha256": "6a3affe87df6530f428d279b55c7af000cab95baef819c10419461fa8d644b50",
-  "scriptSha256": "b30a5d8b1f76d25c9f6e8a5f1c55f52f0ddc7ad2ceeba9ecc8847680f251b170",
-  "packageBytes": 2396769,
+  "packageSha256": "ec9118d670513559ef644a46aef43d56384c2c1635a793173c2b1278b424d346",
+  "scriptSha256": "ce45aa38bb8c79ae00b0f7535a7d441659367014e06eee3c62b7703661c34e3d",
+  "packageBytes": 2672571,
   "signatureVerified": true,
   "meshCount": 11,
   "triangles": 2128,
   "textures": 3,
-  "nativeBytes": 2408272,
+  "nativeBytes": 2513376,
   "objects": 105,
   "scripts": 6,
-  "methods": 32,
+  "methods": 367,
   "diagnostics": [
     "PS329",
     "PS452"
@@ -22,7 +22,7 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Port Shift ready | 105 objects | 3 meshes | 32 methods | NDK | PhysX 4.1.2",
+    "Port Shift ready | 105 objects | 3 meshes | 367 methods | NDK | PhysX 4.1.2",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 105 objects"
   ]

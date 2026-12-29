@@ -1,6 +1,6 @@
 import {pairedValues} from './paired-values.mjs';
 
-export const {capture:captureStarlane,verify:verifyStarlane}=pairedValues({
+export const {capture:captureStarlane,verify:verifyStarlane,checkLayout}=pairedValues({
     title:'Starlane',stages:[
         ['Catalog and hazard order',9],['Pilot and wave',10],
         ...Array.from({length:60},(_,i)=>['Frame '+((i+1)*5),12]),

@@ -1,7 +1,7 @@
 import {pairedValues} from './paired-values.mjs';
 
 // One section holds four consecutive frames, with no decimation.
-export const {capture:captureRidgeline,verify:verifyRidgeline}=pairedValues({
+export const {capture:captureRidgeline,verify:verifyRidgeline,checkLayout}=pairedValues({
     title:'Ridgeline',stages:Array.from({length:60},(_,i)=>['Frames '+(4*i+1)+'–'+(4*i+4),4*58]),
     checks:493,methods:20,
     sources:['Players/Ridgeline/Runtime/RidgelineTrial.cs','Players/Ridgeline/Runtime/RidgelineInput.cs',

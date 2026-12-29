@@ -1586,7 +1586,7 @@
       "declarationsSha256": "f3dbacb0ebf925f030ffbd3cd62da6c1b9965c81dd69a37167b8cf5b8d3597d8"
     }
   },
-  "sourcesSha256": "5e68821af03e3d3f7d3b776d4c2baea41bdce6a337eb7cf4a14e5322bb3ada88",
+  "sourcesSha256": "c2fafbd1c323b55efff6560dc2f4b8bd6f5839a3c34921a39cbd017fda35d1b2",
   "inputs": {
     "SampleLab": {
       "unity": "6000.2.6f2",
@@ -1621,8 +1621,8 @@
       "observedSceneFields": 18,
       "observedMatchedPlayerFields": 17,
       "observedCombinedFields": 64,
-      "matchingName": 13973,
-      "matchingNameUnused": 12012
+      "matchingName": 14151,
+      "matchingNameUnused": 12190
     },
     "Unity packages": {
       "methods": 35861,
@@ -1642,8 +1642,8 @@
       "observedSceneFields": 152,
       "observedMatchedPlayerFields": 151,
       "observedCombinedFields": 161,
-      "matchingName": 15629,
-      "matchingNameUnused": 15242
+      "matchingName": 15902,
+      "matchingNameUnused": 15515
     },
     ".NET": {
       "methods": 24194,
@@ -1663,8 +1663,8 @@
       "observedSceneFields": 2,
       "observedMatchedPlayerFields": 2,
       "observedCombinedFields": 57,
-      "matchingName": 4480,
-      "matchingNameUnused": 3029
+      "matchingName": 4483,
+      "matchingNameUnused": 3032
     },
     "UniTask": {
       "methods": 1835,
@@ -1780,12 +1780,22 @@
           0,
           0
         ],
+        "AddOffMeshLinks": [
+          1,
+          0,
+          0
+        ],
         "CalculatePath": [
           2,
           0,
           0
         ],
         "CalculateTriangulation": [
+          1,
+          0,
+          0
+        ],
+        "CreateSettings": [
           1,
           0,
           0
@@ -1876,6 +1886,16 @@
           0
         ],
         "RemoveNavMeshData": [
+          1,
+          0,
+          0
+        ],
+        "RemoveSettings": [
+          1,
+          0,
+          0
+        ],
+        "RestoreNavMesh": [
           1,
           0,
           0
@@ -2321,6 +2341,25 @@
         ]
       }
     },
+    "AI.NavMeshBuildDebugSettings": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "get_flags": [
+          1,
+          0,
+          0
+        ],
+        "set_flags": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "AI.NavMeshBuildMarkup": {
       "totals": [
         16,
@@ -2417,6 +2456,11 @@
         0
       ],
       "members": {
+        "ValidationReport": [
+          1,
+          0,
+          0
+        ],
         "get_agentClimb": [
           1,
           0,
@@ -2443,6 +2487,11 @@
           0
         ],
         "get_buildHeightMesh": [
+          1,
+          0,
+          0
+        ],
+        "get_debug": [
           1,
           0,
           0
@@ -2518,6 +2567,11 @@
           0
         ],
         "set_buildHeightMesh": [
+          1,
+          0,
+          0
+        ],
+        "set_debug": [
           1,
           0,
           0
@@ -3155,6 +3209,11 @@
           0,
           0
         ],
+        "get_navMeshLayer": [
+          1,
+          0,
+          0
+        ],
         "get_occupied": [
           1,
           0,
@@ -3191,6 +3250,11 @@
           0
         ],
         "set_endTransform": [
+          1,
+          0,
+          0
+        ],
+        "set_navMeshLayer": [
           1,
           0,
           0
@@ -13441,6 +13505,75 @@
         ]
       }
     },
+    "ClosestPointCommand": {
+      "totals": [
+        13,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          2,
+          0,
+          0
+        ],
+        "ScheduleBatch": [
+          1,
+          0,
+          0
+        ],
+        "get_colliderInstanceID": [
+          1,
+          0,
+          0
+        ],
+        "get_point": [
+          1,
+          0,
+          0
+        ],
+        "get_position": [
+          1,
+          0,
+          0
+        ],
+        "get_rotation": [
+          1,
+          0,
+          0
+        ],
+        "get_scale": [
+          1,
+          0,
+          0
+        ],
+        "set_colliderInstanceID": [
+          1,
+          0,
+          0
+        ],
+        "set_point": [
+          1,
+          0,
+          0
+        ],
+        "set_position": [
+          1,
+          0,
+          0
+        ],
+        "set_rotation": [
+          1,
+          0,
+          0
+        ],
+        "set_scale": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "Cloth": {
       "totals": [
         61,
@@ -13796,10 +13929,20 @@
           0,
           0
         ],
+        "GetGeometry": [
+          1,
+          0,
+          0
+        ],
         "Raycast": [
           1,
           1,
           1
+        ],
+        "get_GeometryHolder": [
+          1,
+          0,
+          0
         ],
         "get_attachedArticulationBody": [
           1,
@@ -13827,6 +13970,11 @@
           0
         ],
         "get_excludeLayers": [
+          1,
+          0,
+          0
+        ],
+        "get_hasModifiableContacts": [
           1,
           0,
           0
@@ -13872,6 +14020,11 @@
           1
         ],
         "set_excludeLayers": [
+          1,
+          0,
+          0
+        ],
+        "set_hasModifiableContacts": [
           1,
           0,
           0
@@ -14298,6 +14451,11 @@
           0
         ],
         "get_articulationBody": [
+          1,
+          0,
+          0
+        ],
+        "get_body": [
           1,
           0,
           0
@@ -16340,6 +16498,233 @@
           0
         ],
         "get_noFilter": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "ContactPair": {
+      "totals": [
+        21,
+        0,
+        0
+      ],
+      "members": {
+        "CopyToNativeArray": [
+          1,
+          0,
+          0
+        ],
+        "GetContactPoint": [
+          1,
+          0,
+          0
+        ],
+        "GetContactPointFaceIndex": [
+          1,
+          0,
+          0
+        ],
+        "get_Collider": [
+          1,
+          0,
+          0
+        ],
+        "get_ColliderInstanceID": [
+          1,
+          0,
+          0
+        ],
+        "get_ContactCount": [
+          1,
+          0,
+          0
+        ],
+        "get_ImpulseSum": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCollisionEnter": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCollisionExit": [
+          1,
+          0,
+          0
+        ],
+        "get_IsCollisionStay": [
+          1,
+          0,
+          0
+        ],
+        "get_OtherCollider": [
+          1,
+          0,
+          0
+        ],
+        "get_OtherColliderInstanceID": [
+          1,
+          0,
+          0
+        ],
+        "get_collider": [
+          1,
+          0,
+          0
+        ],
+        "get_colliderInstanceID": [
+          1,
+          0,
+          0
+        ],
+        "get_contactCount": [
+          1,
+          0,
+          0
+        ],
+        "get_impulseSum": [
+          1,
+          0,
+          0
+        ],
+        "get_isCollisionEnter": [
+          1,
+          0,
+          0
+        ],
+        "get_isCollisionExit": [
+          1,
+          0,
+          0
+        ],
+        "get_isCollisionStay": [
+          1,
+          0,
+          0
+        ],
+        "get_otherCollider": [
+          1,
+          0,
+          0
+        ],
+        "get_otherColliderInstanceID": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "ContactPairHeader": {
+      "totals": [
+        11,
+        0,
+        0
+      ],
+      "members": {
+        "GetContactPair": [
+          1,
+          0,
+          0
+        ],
+        "get_Body": [
+          1,
+          0,
+          0
+        ],
+        "get_BodyInstanceID": [
+          1,
+          0,
+          0
+        ],
+        "get_OtherBody": [
+          1,
+          0,
+          0
+        ],
+        "get_OtherBodyInstanceID": [
+          1,
+          0,
+          0
+        ],
+        "get_PairCount": [
+          1,
+          0,
+          0
+        ],
+        "get_body": [
+          1,
+          0,
+          0
+        ],
+        "get_bodyInstanceID": [
+          1,
+          0,
+          0
+        ],
+        "get_otherBody": [
+          1,
+          0,
+          0
+        ],
+        "get_otherBodyInstanceID": [
+          1,
+          0,
+          0
+        ],
+        "get_pairCount": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "ContactPairPoint": {
+      "totals": [
+        8,
+        0,
+        0
+      ],
+      "members": {
+        "get_Impulse": [
+          1,
+          0,
+          0
+        ],
+        "get_Normal": [
+          1,
+          0,
+          0
+        ],
+        "get_Position": [
+          1,
+          0,
+          0
+        ],
+        "get_Separation": [
+          1,
+          0,
+          0
+        ],
+        "get_impulse": [
+          1,
+          0,
+          0
+        ],
+        "get_normal": [
+          1,
+          0,
+          0
+        ],
+        "get_position": [
+          1,
+          0,
+          0
+        ],
+        "get_separation": [
           1,
           0,
           0
@@ -19024,6 +19409,11 @@
           1,
           1
         ],
+        "get_currentInputModule": [
+          1,
+          0,
+          0
+        ],
         "get_selectedObject": [
           1,
           1,
@@ -19297,6 +19687,202 @@
         ]
       }
     },
+    "EventSystems.IBeginDragHandler": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "OnBeginDrag": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "EventSystems.ICancelHandler": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "OnCancel": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "EventSystems.IDeselectHandler": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "OnDeselect": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "EventSystems.IDragHandler": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "OnDrag": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "EventSystems.IDropHandler": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "OnDrop": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "EventSystems.IEndDragHandler": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "OnEndDrag": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "EventSystems.IInitializePotentialDragHandler": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "OnInitializePotentialDrag": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "EventSystems.IMoveHandler": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "OnMove": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "EventSystems.IPointerClickHandler": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "OnPointerClick": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "EventSystems.IPointerDownHandler": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "OnPointerDown": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "EventSystems.IPointerEnterHandler": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "OnPointerEnter": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "EventSystems.IPointerExitHandler": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "OnPointerExit": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "EventSystems.IPointerMoveHandler": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "OnPointerMove": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "EventSystems.IPointerUpHandler": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "OnPointerUp": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "EventSystems.IScrollHandler": {
       "totals": [
         1,
@@ -19307,6 +19893,48 @@
         "OnScroll": [
           1,
           1,
+          0
+        ]
+      }
+    },
+    "EventSystems.ISelectHandler": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "OnSelect": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "EventSystems.ISubmitHandler": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "OnSubmit": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "EventSystems.IUpdateSelectedHandler": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "OnUpdateSelected": [
+          1,
+          0,
           0
         ]
       }
@@ -23498,6 +24126,11 @@
         0
       ],
       "members": {
+        "Destroy": [
+          1,
+          0,
+          0
+        ],
         "Start": [
           1,
           0,
@@ -23522,6 +24155,11 @@
         0
       ],
       "members": {
+        "Create": [
+          1,
+          0,
+          0
+        ],
         "get_id": [
           1,
           0,
@@ -27222,6 +27860,11 @@
           0,
           0
         ],
+        "get_scrollDeltaBehavior": [
+          1,
+          0,
+          0
+        ],
         "get_shortcutKeysConsumeInput": [
           1,
           0,
@@ -27288,6 +27931,11 @@
           0
         ],
         "set_multiTapDelayTime": [
+          1,
+          0,
+          0
+        ],
+        "set_scrollDeltaBehavior": [
           1,
           0,
           0
@@ -33883,6 +34531,305 @@
         ]
       }
     },
+    "LowLevelPhysics.BoxGeometry": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "get_GeometryType": [
+          1,
+          0,
+          0
+        ],
+        "get_HalfExtents": [
+          1,
+          0,
+          0
+        ],
+        "set_HalfExtents": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "LowLevelPhysics.CapsuleGeometry": {
+      "totals": [
+        6,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "get_GeometryType": [
+          1,
+          0,
+          0
+        ],
+        "get_HalfLength": [
+          1,
+          0,
+          0
+        ],
+        "get_Radius": [
+          1,
+          0,
+          0
+        ],
+        "set_HalfLength": [
+          1,
+          0,
+          0
+        ],
+        "set_Radius": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "LowLevelPhysics.ConvexMeshGeometry": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        "get_GeometryType": [
+          1,
+          0,
+          0
+        ],
+        "get_Scale": [
+          1,
+          0,
+          0
+        ],
+        "get_ScaleAxisRotation": [
+          1,
+          0,
+          0
+        ],
+        "set_Scale": [
+          1,
+          0,
+          0
+        ],
+        "set_ScaleAxisRotation": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "LowLevelPhysics.GeometryHolder": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "As": [
+          1,
+          0,
+          0
+        ],
+        "Create": [
+          1,
+          0,
+          0
+        ],
+        "get_Type": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "LowLevelPhysics.IGeometry": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "get_GeometryType": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "LowLevelPhysics.ImmediateContact": {
+      "totals": [
+        6,
+        0,
+        0
+      ],
+      "members": {
+        "get_Normal": [
+          1,
+          0,
+          0
+        ],
+        "get_Point": [
+          1,
+          0,
+          0
+        ],
+        "get_Separation": [
+          1,
+          0,
+          0
+        ],
+        "set_Normal": [
+          1,
+          0,
+          0
+        ],
+        "set_Point": [
+          1,
+          0,
+          0
+        ],
+        "set_Separation": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "LowLevelPhysics.ImmediatePhysics": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "GenerateContacts": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "LowLevelPhysics.ImmediateTransform": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "get_Position": [
+          1,
+          0,
+          0
+        ],
+        "get_Rotation": [
+          1,
+          0,
+          0
+        ],
+        "set_Position": [
+          1,
+          0,
+          0
+        ],
+        "set_Rotation": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "LowLevelPhysics.SphereGeometry": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        ".ctor": [
+          1,
+          0,
+          0
+        ],
+        "get_GeometryType": [
+          1,
+          0,
+          0
+        ],
+        "get_Radius": [
+          1,
+          0,
+          0
+        ],
+        "set_Radius": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "LowLevelPhysics.TerrainGeometry": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "get_GeometryType": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "LowLevelPhysics.TriangleMeshGeometry": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        "get_GeometryType": [
+          1,
+          0,
+          0
+        ],
+        "get_Scale": [
+          1,
+          0,
+          0
+        ],
+        "get_ScaleAxisRotation": [
+          1,
+          0,
+          0
+        ],
+        "set_Scale": [
+          1,
+          0,
+          0
+        ],
+        "set_ScaleAxisRotation": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "MainThreadAwaitable": {
       "totals": [
         4,
@@ -35831,12 +36778,22 @@
           0,
           0
         ],
+        "get_cookingOptions": [
+          1,
+          0,
+          0
+        ],
         "get_sharedMesh": [
           1,
           0,
           0
         ],
         "set_convex": [
+          1,
+          0,
+          0
+        ],
+        "set_cookingOptions": [
           1,
           0,
           0
@@ -35953,6 +36910,160 @@
           0
         ],
         "get_useMipmapLimit": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "ModifiableContactPair": {
+      "totals": [
+        29,
+        0,
+        0
+      ],
+      "members": {
+        "GetBounciness": [
+          1,
+          0,
+          0
+        ],
+        "GetDynamicFriction": [
+          1,
+          0,
+          0
+        ],
+        "GetFaceIndex": [
+          1,
+          0,
+          0
+        ],
+        "GetMaxImpulse": [
+          1,
+          0,
+          0
+        ],
+        "GetNormal": [
+          1,
+          0,
+          0
+        ],
+        "GetPoint": [
+          1,
+          0,
+          0
+        ],
+        "GetSeparation": [
+          1,
+          0,
+          0
+        ],
+        "GetStaticFriction": [
+          1,
+          0,
+          0
+        ],
+        "GetTargetVelocity": [
+          1,
+          0,
+          0
+        ],
+        "IgnoreContact": [
+          1,
+          0,
+          0
+        ],
+        "SetBounciness": [
+          1,
+          0,
+          0
+        ],
+        "SetDynamicFriction": [
+          1,
+          0,
+          0
+        ],
+        "SetMaxImpulse": [
+          1,
+          0,
+          0
+        ],
+        "SetNormal": [
+          1,
+          0,
+          0
+        ],
+        "SetPoint": [
+          1,
+          0,
+          0
+        ],
+        "SetSeparation": [
+          1,
+          0,
+          0
+        ],
+        "SetStaticFriction": [
+          1,
+          0,
+          0
+        ],
+        "SetTargetVelocity": [
+          1,
+          0,
+          0
+        ],
+        "get_bodyAngularVelocity": [
+          1,
+          0,
+          0
+        ],
+        "get_bodyInstanceID": [
+          1,
+          0,
+          0
+        ],
+        "get_bodyVelocity": [
+          1,
+          0,
+          0
+        ],
+        "get_colliderInstanceID": [
+          1,
+          0,
+          0
+        ],
+        "get_contactCount": [
+          1,
+          0,
+          0
+        ],
+        "get_massProperties": [
+          1,
+          0,
+          0
+        ],
+        "get_otherBodyAngularVelocity": [
+          1,
+          0,
+          0
+        ],
+        "get_otherBodyInstanceID": [
+          1,
+          0,
+          0
+        ],
+        "get_otherBodyVelocity": [
+          1,
+          0,
+          0
+        ],
+        "get_otherColliderInstanceID": [
+          1,
+          0,
+          0
+        ],
+        "set_massProperties": [
           1,
           0,
           0
@@ -42257,6 +43368,11 @@
         29
       ],
       "members": {
+        "BakeMesh": [
+          2,
+          0,
+          0
+        ],
         "BoxCast": [
           10,
           0,
@@ -42417,6 +43533,21 @@
           1,
           1
         ],
+        "add_ContactEvent": [
+          1,
+          0,
+          0
+        ],
+        "add_ContactModifyEvent": [
+          1,
+          0,
+          0
+        ],
+        "add_ContactModifyEventCCD": [
+          1,
+          0,
+          0
+        ],
         "get_autoSimulation": [
           1,
           0,
@@ -42518,6 +43649,21 @@
           1
         ],
         "get_sleepThreshold": [
+          1,
+          0,
+          0
+        ],
+        "remove_ContactEvent": [
+          1,
+          0,
+          0
+        ],
+        "remove_ContactModifyEvent": [
+          1,
+          0,
+          0
+        ],
+        "remove_ContactModifyEventCCD": [
           1,
           0,
           0
@@ -42916,6 +44062,11 @@
           0,
           0
         ],
+        "get_jobOptions": [
+          1,
+          0,
+          0
+        ],
         "get_linearSleepTolerance": [
           1,
           0,
@@ -43042,6 +44193,11 @@
           0
         ],
         "set_gravity": [
+          1,
+          0,
+          0
+        ],
+        "set_jobOptions": [
           1,
           0,
           0
@@ -56472,6 +57628,11 @@
           0,
           0
         ],
+        "OverlapCollider": [
+          2,
+          0,
+          0
+        ],
         "OverlapPoint": [
           1,
           0,
@@ -57036,6 +58197,31 @@
           0
         ],
         "get_surfaceHit": [
+          1,
+          0,
+          0
+        ],
+        "set_iterationsUsed": [
+          1,
+          0,
+          0
+        ],
+        "set_position": [
+          1,
+          0,
+          0
+        ],
+        "set_remainingVelocity": [
+          1,
+          0,
+          0
+        ],
+        "set_slideHit": [
+          1,
+          0,
+          0
+        ],
+        "set_surfaceHit": [
           1,
           0,
           0
@@ -58720,12 +59906,36 @@
         0
       ],
       "members": {
+        "GetAllSubsystemDescriptors": [
+          1,
+          0,
+          0
+        ],
+        "GetInstances": [
+          1,
+          0,
+          0
+        ],
         "GetSubsystemDescriptors": [
           1,
           0,
           0
         ],
         "GetSubsystems": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "SubsystemsImplementation.SubsystemDescriptorStore": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "RegisterDescriptor": [
           1,
           0,
           0
@@ -58746,6 +59956,20 @@
         ]
       }
     },
+    "SubsystemsImplementation.SubsystemDescriptorWithProvider`2": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "Create": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "SubsystemsImplementation.SubsystemWithProvider": {
       "totals": [
         4,
@@ -58753,6 +59977,11 @@
         0
       ],
       "members": {
+        "Destroy": [
+          1,
+          0,
+          0
+        ],
         "Start": [
           1,
           0,
@@ -66545,10 +67774,25 @@
           1,
           1
         ],
+        "Equals": [
+          1,
+          0,
+          0
+        ],
+        "GetHashCode": [
+          1,
+          0,
+          0
+        ],
         "GetValueOrDefault": [
           2,
           1,
           1
+        ],
+        "ToString": [
+          1,
+          0,
+          0
         ],
         "get_HasValue": [
           1,
@@ -89182,6 +90426,85 @@
           0
         ],
         "get_originPanel": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "UIElements.PanelInputConfiguration": {
+      "totals": [
+        15,
+        0,
+        0
+      ],
+      "members": {
+        "get_autoCreatePanelComponents": [
+          1,
+          0,
+          0
+        ],
+        "get_defaultEventCameraIsMainCamera": [
+          1,
+          0,
+          0
+        ],
+        "get_eventCameras": [
+          1,
+          0,
+          0
+        ],
+        "get_interactionLayers": [
+          1,
+          0,
+          0
+        ],
+        "get_maxInteractionDistance": [
+          1,
+          0,
+          0
+        ],
+        "get_panelInputRedirection": [
+          1,
+          0,
+          0
+        ],
+        "get_processWorldSpaceInput": [
+          1,
+          0,
+          0
+        ],
+        "set_autoCreatePanelComponents": [
+          1,
+          0,
+          0
+        ],
+        "set_defaultEventCameraIsMainCamera": [
+          1,
+          0,
+          0
+        ],
+        "set_eventCameras": [
+          1,
+          0,
+          0
+        ],
+        "set_interactionLayers": [
+          1,
+          0,
+          0
+        ],
+        "set_maxInteractionDistance": [
+          1,
+          0,
+          0
+        ],
+        "set_panelInputRedirection": [
+          1,
+          0,
+          0
+        ],
+        "set_processWorldSpaceInput": [
           1,
           0,
           0
@@ -129203,6 +130526,25 @@
         ]
       }
     },
+    "XR.Hands.Processing.IXRHandProcessor": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "ProcessJoints": [
+          1,
+          0,
+          0
+        ],
+        "get_callbackOrder": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "XR.Hands.Processing.XRHandProcessingUtility": {
       "totals": [
         6,
@@ -129735,6 +131077,11 @@
           0,
           0
         ],
+        "TryGetAimState": [
+          1,
+          0,
+          0
+        ],
         "TryGetCommonGestures": [
           1,
           0,
@@ -129742,6 +131089,16 @@
         ],
         "TryGetHand": [
           2,
+          0,
+          0
+        ],
+        "TryGetMeshData": [
+          1,
+          0,
+          0
+        ],
+        "TryUpdateHands": [
+          1,
           0,
           0
         ],
@@ -129761,6 +131118,11 @@
           0
         ],
         "get_handSubsystemConfiguration": [
+          1,
+          0,
+          0
+        ],
+        "get_jointsInLayout": [
           1,
           0,
           0
@@ -129786,6 +131148,50 @@
           0
         ],
         "get_updateSuccessFlags": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.Hands.XRHandSubsystemDescriptor": {
+      "totals": [
+        8,
+        0,
+        0
+      ],
+      "members": {
+        "get_supportsAimActivateValue": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsAimPose": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsGraspValue": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsGripPose": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsPinchPose": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsPinchValue": [
+          1,
+          0,
+          0
+        ],
+        "get_supportsPokePose": [
           1,
           0,
           0
@@ -130246,6 +131652,16 @@
           1,
           0,
           0
+        ],
+        "set_interactableObject": [
+          1,
+          0,
+          0
+        ],
+        "set_interactorObject": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -130555,6 +131971,53 @@
         ]
       }
     },
+    "XR.Interaction.Toolkit.Attachment.IAttachPointVelocityProvider": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "GetAttachPointAngularVelocity": [
+          1,
+          0,
+          0
+        ],
+        "GetAttachPointVelocity": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.Interaction.Toolkit.Attachment.IAttachPointVelocityTracker": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "UpdateAttachPointVelocityData": [
+          2,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.Interaction.Toolkit.Attachment.IFarAttachProvider": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "get_farAttachMode": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "XR.Interaction.Toolkit.Attachment.IInteractionAttachController": {
       "totals": [
         11,
@@ -130562,7 +132025,57 @@
         0
       ],
       "members": {
+        "ApplyLocalPositionOffset": [
+          1,
+          0,
+          0
+        ],
+        "ApplyLocalRotationOffset": [
+          1,
+          0,
+          0
+        ],
+        "DoUpdate": [
+          1,
+          0,
+          0
+        ],
+        "GetOrCreateAnchorTransform": [
+          1,
+          0,
+          0
+        ],
+        "MoveTo": [
+          1,
+          0,
+          0
+        ],
+        "ResetOffset": [
+          1,
+          0,
+          0
+        ],
         "get_hasOffset": [
+          1,
+          0,
+          0
+        ],
+        "get_motionStabilizationMode": [
+          1,
+          0,
+          0
+        ],
+        "get_transformToFollow": [
+          1,
+          0,
+          0
+        ],
+        "set_motionStabilizationMode": [
+          1,
+          0,
+          0
+        ],
+        "set_transformToFollow": [
           1,
           0,
           0
@@ -130705,6 +132218,16 @@
           0
         ],
         "get_interactorObject": [
+          1,
+          0,
+          0
+        ],
+        "set_interactableObject": [
+          1,
+          0,
+          0
+        ],
+        "set_interactorObject": [
           1,
           0,
           0
@@ -131492,6 +133015,49 @@
         ]
       }
     },
+    "XR.Interaction.Toolkit.Gaze.IXRAimAssist": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "GetAssistedVelocity": [
+          2,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.Interaction.Toolkit.Gaze.IXROverridesGazeAutoSelect": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "get_gazeTimeToSelect": [
+          1,
+          0,
+          0
+        ],
+        "get_overrideGazeTimeToSelect": [
+          1,
+          0,
+          0
+        ],
+        "get_overrideTimeToAutoDeselectGaze": [
+          1,
+          0,
+          0
+        ],
+        "get_timeToAutoDeselectGaze": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "XR.Interaction.Toolkit.Gaze.XRGazeAssistance": {
       "totals": [
         19,
@@ -131499,6 +133065,31 @@
         0
       ],
       "members": {
+        "GetAssistedVelocity": [
+          2,
+          0,
+          0
+        ],
+        "get_aimAssistMaxSpeedPercent": [
+          1,
+          0,
+          0
+        ],
+        "get_aimAssistPercent": [
+          1,
+          0,
+          0
+        ],
+        "get_aimAssistRequiredAngle": [
+          1,
+          0,
+          0
+        ],
+        "get_aimAssistRequiredSpeed": [
+          1,
+          0,
+          0
+        ],
         "get_fallbackDivergence": [
           1,
           0,
@@ -131515,6 +133106,26 @@
           0
         ],
         "get_rayInteractors": [
+          1,
+          0,
+          0
+        ],
+        "set_aimAssistMaxSpeedPercent": [
+          1,
+          0,
+          0
+        ],
+        "set_aimAssistPercent": [
+          1,
+          0,
+          0
+        ],
+        "set_aimAssistRequiredAngle": [
+          1,
+          0,
+          0
+        ],
+        "set_aimAssistRequiredSpeed": [
           1,
           0,
           0
@@ -131617,6 +133228,35 @@
           0
         ],
         "get_manager": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.Interaction.Toolkit.IXRParentInteractableLink": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "get_autoFindParentInteractableInHierarchy": [
+          1,
+          0,
+          0
+        ],
+        "get_parentInteractable": [
+          1,
+          0,
+          0
+        ],
+        "set_autoFindParentInteractableInHierarchy": [
+          1,
+          0,
+          0
+        ],
+        "set_parentInteractable": [
           1,
           0,
           0
@@ -132157,6 +133797,16 @@
         0
       ],
       "members": {
+        "OnActivated": [
+          1,
+          0,
+          0
+        ],
+        "OnDeactivated": [
+          1,
+          0,
+          0
+        ],
         "get_activated": [
           1,
           0,
@@ -132304,12 +133954,47 @@
           0,
           0
         ],
+        "OnRegistered": [
+          1,
+          0,
+          0
+        ],
+        "OnUnregistered": [
+          1,
+          0,
+          0
+        ],
+        "add_registered": [
+          1,
+          0,
+          0
+        ],
+        "add_unregistered": [
+          1,
+          0,
+          0
+        ],
         "get_colliders": [
           1,
           0,
           0
         ],
+        "get_interactionLayers": [
+          1,
+          0,
+          0
+        ],
         "get_transform": [
+          1,
+          0,
+          0
+        ],
+        "remove_registered": [
+          1,
+          0,
+          0
+        ],
+        "remove_unregistered": [
           1,
           0,
           0
@@ -132416,6 +134101,11 @@
           0,
           0
         ],
+        "GetCustomReticle": [
+          1,
+          0,
+          0
+        ],
         "GetDistance": [
           1,
           0,
@@ -132466,6 +134156,16 @@
           0,
           0
         ],
+        "add_registered": [
+          1,
+          0,
+          0
+        ],
+        "add_unregistered": [
+          1,
+          0,
+          0
+        ],
         "get_activated": [
           1,
           0,
@@ -132482,6 +134182,11 @@
           0
         ],
         "get_allowGazeSelect": [
+          1,
+          0,
+          0
+        ],
+        "get_autoFindParentInteractableInHierarchy": [
           1,
           0,
           0
@@ -132581,6 +134286,11 @@
           0,
           0
         ],
+        "get_interactionLayers": [
+          1,
+          0,
+          0
+        ],
         "get_interactionManager": [
           1,
           0,
@@ -132646,6 +134356,11 @@
           0,
           0
         ],
+        "get_parentInteractable": [
+          1,
+          0,
+          0
+        ],
         "get_selectEntered": [
           1,
           0,
@@ -132657,6 +134372,11 @@
           0
         ],
         "get_selectFilters": [
+          1,
+          0,
+          0
+        ],
+        "get_selectMode": [
           1,
           0,
           0
@@ -132681,6 +134401,21 @@
           0,
           0
         ],
+        "remove_registered": [
+          1,
+          0,
+          0
+        ],
+        "remove_unregistered": [
+          1,
+          0,
+          0
+        ],
+        "set_activated": [
+          1,
+          0,
+          0
+        ],
         "set_allowGazeAssistance": [
           1,
           0,
@@ -132696,12 +134431,47 @@
           0,
           0
         ],
+        "set_autoFindParentInteractableInHierarchy": [
+          1,
+          0,
+          0
+        ],
         "set_customReticle": [
           1,
           0,
           0
         ],
+        "set_deactivated": [
+          1,
+          0,
+          0
+        ],
         "set_distanceCalculationMode": [
+          1,
+          0,
+          0
+        ],
+        "set_firstFocusEntered": [
+          1,
+          0,
+          0
+        ],
+        "set_firstHoverEntered": [
+          1,
+          0,
+          0
+        ],
+        "set_firstSelectEntered": [
+          1,
+          0,
+          0
+        ],
+        "set_focusEntered": [
+          1,
+          0,
+          0
+        ],
+        "set_focusExited": [
           1,
           0,
           0
@@ -132721,7 +134491,37 @@
           0,
           0
         ],
+        "set_hoverEntered": [
+          1,
+          0,
+          0
+        ],
+        "set_hoverExited": [
+          1,
+          0,
+          0
+        ],
+        "set_interactionLayers": [
+          1,
+          0,
+          0
+        ],
         "set_interactionManager": [
+          1,
+          0,
+          0
+        ],
+        "set_lastFocusExited": [
+          1,
+          0,
+          0
+        ],
+        "set_lastHoverExited": [
+          1,
+          0,
+          0
+        ],
+        "set_lastSelectExited": [
           1,
           0,
           0
@@ -132732,6 +134532,26 @@
           0
         ],
         "set_overrideTimeToAutoDeselectGaze": [
+          1,
+          0,
+          0
+        ],
+        "set_parentInteractable": [
+          1,
+          0,
+          0
+        ],
+        "set_selectEntered": [
+          1,
+          0,
+          0
+        ],
+        "set_selectExited": [
+          1,
+          0,
+          0
+        ],
+        "set_selectMode": [
           1,
           0,
           0
@@ -132799,6 +134619,11 @@
           0,
           0
         ],
+        "GetAttachTransform": [
+          1,
+          0,
+          0
+        ],
         "GetMultipleGrabTransformerAt": [
           1,
           0,
@@ -132835,6 +134660,11 @@
           0
         ],
         "MoveSingleGrabTransformerTo": [
+          1,
+          0,
+          0
+        ],
+        "ProcessInteractable": [
           1,
           0,
           0
@@ -132884,6 +134714,11 @@
           0,
           0
         ],
+        "get_farAttachMode": [
+          1,
+          0,
+          0
+        ],
         "get_forceGravityOnDetach": [
           1,
           0,
@@ -132925,6 +134760,26 @@
           0
         ],
         "get_multipleGrabTransformersCount": [
+          1,
+          0,
+          0
+        ],
+        "get_predictedVisualsTransform": [
+          1,
+          0,
+          0
+        ],
+        "get_reinitializeDynamicAttachEverySingleGrab": [
+          1,
+          0,
+          0
+        ],
+        "get_retainTransformParent": [
+          1,
+          0,
+          0
+        ],
+        "get_secondaryAttachTransform": [
           1,
           0,
           0
@@ -133034,6 +134889,11 @@
           0,
           0
         ],
+        "get_unparentTransformOnGrab": [
+          1,
+          0,
+          0
+        ],
         "get_useDynamicAttach": [
           1,
           0,
@@ -133074,6 +134934,11 @@
           0,
           0
         ],
+        "set_farAttachMode": [
+          1,
+          0,
+          0
+        ],
         "set_forceGravityOnDetach": [
           1,
           0,
@@ -133110,6 +134975,26 @@
           0
         ],
         "set_movementType": [
+          1,
+          0,
+          0
+        ],
+        "set_predictedVisualsTransform": [
+          1,
+          0,
+          0
+        ],
+        "set_reinitializeDynamicAttachEverySingleGrab": [
+          1,
+          0,
+          0
+        ],
+        "set_retainTransformParent": [
+          1,
+          0,
+          0
+        ],
+        "set_secondaryAttachTransform": [
           1,
           0,
           0
@@ -133214,6 +135099,11 @@
           0,
           0
         ],
+        "set_unparentTransformOnGrab": [
+          1,
+          0,
+          0
+        ],
         "set_useDynamicAttach": [
           1,
           0,
@@ -133248,6 +135138,16 @@
           0,
           0
         ],
+        "add_registered": [
+          1,
+          0,
+          0
+        ],
+        "add_unregistered": [
+          1,
+          0,
+          0
+        ],
         "get_disableSnapColliderWhenSelected": [
           1,
           0,
@@ -133278,6 +135178,16 @@
           0,
           0
         ],
+        "remove_registered": [
+          1,
+          0,
+          0
+        ],
+        "remove_unregistered": [
+          1,
+          0,
+          0
+        ],
         "set_disableSnapColliderWhenSelected": [
           1,
           0,
@@ -133304,6 +135214,93 @@
           0
         ],
         "set_snapToCollider": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.Interaction.Toolkit.InteractionLayerMask": {
+      "totals": [
+        9,
+        0,
+        0
+      ],
+      "members": {
+        "LayerToName": [
+          1,
+          0,
+          0
+        ],
+        "NameToLayer": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.Interaction.Toolkit.Interactors.Casters.ICurveInteractionCaster": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        "TryGetColliderTargets": [
+          1,
+          0,
+          0
+        ],
+        "get_lastSamplePoint": [
+          1,
+          0,
+          0
+        ],
+        "get_raycastMask": [
+          1,
+          0,
+          0
+        ],
+        "get_samplePoints": [
+          1,
+          0,
+          0
+        ],
+        "set_raycastMask": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.Interaction.Toolkit.Interactors.Casters.IInteractionCaster": {
+      "totals": [
+        5,
+        0,
+        0
+      ],
+      "members": {
+        "TryGetColliderTargets": [
+          1,
+          0,
+          0
+        ],
+        "get_castOrigin": [
+          1,
+          0,
+          0
+        ],
+        "get_effectiveCastOrigin": [
+          1,
+          0,
+          0
+        ],
+        "get_isInitialized": [
+          1,
+          0,
+          0
+        ],
+        "set_castOrigin": [
           1,
           0,
           0
@@ -133341,6 +135338,16 @@
         0
       ],
       "members": {
+        "OnRegisteringAsGroupMember": [
+          1,
+          0,
+          0
+        ],
+        "OnRegisteringAsNonGroupMember": [
+          1,
+          0,
+          0
+        ],
         "get_containingGroup": [
           1,
           0,
@@ -133370,6 +135377,16 @@
           0,
           0
         ],
+        "get_hoverEntered": [
+          1,
+          0,
+          0
+        ],
+        "get_hoverExited": [
+          1,
+          0,
+          0
+        ],
         "get_interactablesHovered": [
           1,
           0,
@@ -133389,12 +135406,72 @@
         0
       ],
       "members": {
+        "AddGroupMember": [
+          1,
+          0,
+          0
+        ],
+        "ClearGroupMembers": [
+          1,
+          0,
+          0
+        ],
         "ContainsGroupMember": [
           1,
           0,
           0
         ],
         "GetGroupMembers": [
+          1,
+          0,
+          0
+        ],
+        "HasDependencyOnGroup": [
+          1,
+          0,
+          0
+        ],
+        "MoveGroupMemberTo": [
+          1,
+          0,
+          0
+        ],
+        "OnBeforeUnregistered": [
+          1,
+          0,
+          0
+        ],
+        "OnFocusEntering": [
+          1,
+          0,
+          0
+        ],
+        "OnFocusExiting": [
+          1,
+          0,
+          0
+        ],
+        "OnRegistered": [
+          1,
+          0,
+          0
+        ],
+        "OnUnregistered": [
+          1,
+          0,
+          0
+        ],
+        "RemoveGroupMember": [
+          1,
+          0,
+          0
+        ],
+        "add_registered": [
+          1,
+          0,
+          0
+        ],
+        "add_unregistered": [
           1,
           0,
           0
@@ -133413,6 +135490,74 @@
           1,
           0,
           0
+        ],
+        "get_groupName": [
+          1,
+          0,
+          0
+        ],
+        "remove_registered": [
+          1,
+          0,
+          0
+        ],
+        "remove_unregistered": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.Interaction.Toolkit.Interactors.IXRInteractionOverrideGroup": {
+      "totals": [
+        7,
+        0,
+        0
+      ],
+      "members": {
+        "AddInteractionOverrideForGroupMember": [
+          1,
+          0,
+          0
+        ],
+        "ClearInteractionOverridesForGroupMember": [
+          1,
+          0,
+          0
+        ],
+        "GetInteractionOverridesForGroupMember": [
+          1,
+          0,
+          0
+        ],
+        "GroupMemberIsPartOfOverrideChain": [
+          1,
+          0,
+          0
+        ],
+        "RemoveInteractionOverrideForGroupMember": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.Interaction.Toolkit.Interactors.IXRInteractionStrengthInteractor": {
+      "totals": [
+        3,
+        0,
+        0
+      ],
+      "members": {
+        "GetInteractionStrength": [
+          1,
+          0,
+          0
+        ],
+        "get_largestInteractionStrength": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -133428,7 +135573,62 @@
           0,
           0
         ],
+        "GetValidTargets": [
+          1,
+          0,
+          0
+        ],
+        "OnRegistered": [
+          1,
+          0,
+          0
+        ],
+        "OnUnregistered": [
+          1,
+          0,
+          0
+        ],
+        "PreprocessInteractor": [
+          1,
+          0,
+          0
+        ],
+        "ProcessInteractor": [
+          1,
+          0,
+          0
+        ],
+        "add_registered": [
+          1,
+          0,
+          0
+        ],
+        "add_unregistered": [
+          1,
+          0,
+          0
+        ],
+        "get_handedness": [
+          1,
+          0,
+          0
+        ],
+        "get_interactionLayers": [
+          1,
+          0,
+          0
+        ],
         "get_transform": [
+          1,
+          0,
+          0
+        ],
+        "remove_registered": [
+          1,
+          0,
+          0
+        ],
+        "remove_unregistered": [
           1,
           0,
           0
@@ -133442,7 +135642,22 @@
         0
       ],
       "members": {
+        "GetOrCreateRayOrigin": [
+          1,
+          0,
+          0
+        ],
+        "SetRayOrigin": [
+          1,
+          0,
+          0
+        ],
         "get_rayEndPoint": [
+          1,
+          0,
+          0
+        ],
+        "get_rayEndTransform": [
           1,
           0,
           0
@@ -133514,6 +135729,35 @@
           1,
           0,
           0
+        ],
+        "get_selectEntered": [
+          1,
+          0,
+          0
+        ],
+        "get_selectExited": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.Interaction.Toolkit.Interactors.IXRTargetPriorityInteractor": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "get_targetPriorityMode": [
+          1,
+          0,
+          0
+        ],
+        "get_targetsForSelection": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -133524,6 +135768,41 @@
         0
       ],
       "members": {
+        "GetValidTargets": [
+          1,
+          0,
+          0
+        ],
+        "PreprocessInteractor": [
+          1,
+          0,
+          0
+        ],
+        "TryGetCurrentUIRaycastResult": [
+          1,
+          0,
+          0
+        ],
+        "TryGetCurveEndNormal": [
+          1,
+          0,
+          0
+        ],
+        "TryGetCurveEndPoint": [
+          1,
+          0,
+          0
+        ],
+        "TryGetUIModel": [
+          1,
+          0,
+          0
+        ],
+        "UpdateUIModel": [
+          1,
+          0,
+          0
+        ],
         "get_blockUIOnInteractableSelection": [
           1,
           0,
@@ -133629,6 +135908,11 @@
           0,
           0
         ],
+        "set_farInteractionCaster": [
+          1,
+          0,
+          0
+        ],
         "set_interactionAttachController": [
           1,
           0,
@@ -133639,7 +135923,22 @@
           0,
           0
         ],
+        "set_nearInteractionCaster": [
+          1,
+          0,
+          0
+        ],
         "set_sortNearTargetsAfterTargetFilter": [
+          1,
+          0,
+          0
+        ],
+        "set_uiHoverEntered": [
+          1,
+          0,
+          0
+        ],
+        "set_uiHoverExited": [
           1,
           0,
           0
@@ -133692,6 +135991,16 @@
         0
       ],
       "members": {
+        "TryGetCurveEndNormal": [
+          1,
+          0,
+          0
+        ],
+        "TryGetCurveEndPoint": [
+          1,
+          0,
+          0
+        ],
         "get_curveOrigin": [
           1,
           0,
@@ -133708,6 +136017,11 @@
           0
         ],
         "get_lastSamplePoint": [
+          1,
+          0,
+          0
+        ],
+        "get_samplePoints": [
           1,
           0,
           0
@@ -133888,6 +136202,16 @@
         0
       ],
       "members": {
+        "PreprocessInteractor": [
+          1,
+          0,
+          0
+        ],
+        "ProcessInteractor": [
+          1,
+          0,
+          0
+        ],
         "get_activateInput": [
           1,
           0,
@@ -133898,12 +136222,22 @@
           0,
           0
         ],
+        "get_isSelectActive": [
+          1,
+          0,
+          0
+        ],
         "get_selectActionTrigger": [
           1,
           0,
           0
         ],
         "get_selectInput": [
+          1,
+          0,
+          0
+        ],
+        "get_targetPriorityMode": [
           1,
           0,
           0
@@ -133924,6 +136258,11 @@
           0
         ],
         "set_selectInput": [
+          1,
+          0,
+          0
+        ],
+        "set_targetPriorityMode": [
           1,
           0,
           0
@@ -133957,7 +136296,17 @@
           0,
           0
         ],
+        "GetInteractionStrength": [
+          1,
+          0,
+          0
+        ],
         "GetLocalAttachPoseOnSelect": [
+          1,
+          0,
+          0
+        ],
+        "GetValidTargets": [
           1,
           0,
           0
@@ -133972,7 +136321,22 @@
           0,
           0
         ],
+        "PreprocessInteractor": [
+          1,
+          0,
+          0
+        ],
         "ProcessInteractor": [
+          1,
+          0,
+          0
+        ],
+        "add_registered": [
+          1,
+          0,
+          0
+        ],
+        "add_unregistered": [
           1,
           0,
           0
@@ -133992,6 +136356,11 @@
           0,
           0
         ],
+        "get_autoFindParentInteractableInHierarchy": [
+          1,
+          0,
+          0
+        ],
         "get_containingGroup": [
           1,
           0,
@@ -134003,6 +136372,11 @@
           0
         ],
         "get_firstInteractableSelected": [
+          1,
+          0,
+          0
+        ],
+        "get_handedness": [
           1,
           0,
           0
@@ -134042,6 +136416,11 @@
           0,
           0
         ],
+        "get_interactionLayers": [
+          1,
+          0,
+          0
+        ],
         "get_interactionManager": [
           1,
           0,
@@ -134062,6 +136441,16 @@
           0,
           0
         ],
+        "get_largestInteractionStrength": [
+          1,
+          0,
+          0
+        ],
+        "get_parentInteractable": [
+          1,
+          0,
+          0
+        ],
         "get_selectEntered": [
           1,
           0,
@@ -134073,6 +136462,11 @@
           0
         ],
         "get_selectFilters": [
+          1,
+          0,
+          0
+        ],
+        "get_selectedInteractableMovementTypeOverride": [
           1,
           0,
           0
@@ -134102,6 +136496,26 @@
           0,
           0
         ],
+        "get_targetPriorityMode": [
+          1,
+          0,
+          0
+        ],
+        "get_targetsForSelection": [
+          1,
+          0,
+          0
+        ],
+        "remove_registered": [
+          1,
+          0,
+          0
+        ],
+        "remove_unregistered": [
+          1,
+          0,
+          0
+        ],
         "set_allowHover": [
           1,
           0,
@@ -134117,7 +136531,32 @@
           0,
           0
         ],
+        "set_autoFindParentInteractableInHierarchy": [
+          1,
+          0,
+          0
+        ],
         "set_disableVisualsWhenBlockedInGroup": [
+          1,
+          0,
+          0
+        ],
+        "set_handedness": [
+          1,
+          0,
+          0
+        ],
+        "set_hoverEntered": [
+          1,
+          0,
+          0
+        ],
+        "set_hoverExited": [
+          1,
+          0,
+          0
+        ],
+        "set_interactionLayers": [
           1,
           0,
           0
@@ -134128,6 +136567,21 @@
           0
         ],
         "set_keepSelectedTargetValid": [
+          1,
+          0,
+          0
+        ],
+        "set_parentInteractable": [
+          1,
+          0,
+          0
+        ],
+        "set_selectEntered": [
+          1,
+          0,
+          0
+        ],
+        "set_selectExited": [
           1,
           0,
           0
@@ -134156,6 +136610,16 @@
           1,
           0,
           0
+        ],
+        "set_targetPriorityMode": [
+          1,
+          0,
+          0
+        ],
+        "set_targetsForSelection": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -134172,6 +136636,26 @@
           0
         ],
         "GetGroupMembers": [
+          1,
+          0,
+          0
+        ],
+        "OnFocusEntering": [
+          1,
+          0,
+          0
+        ],
+        "OnFocusExiting": [
+          1,
+          0,
+          0
+        ],
+        "add_registered": [
+          1,
+          0,
+          0
+        ],
+        "add_unregistered": [
           1,
           0,
           0
@@ -134196,7 +136680,22 @@
           0,
           0
         ],
+        "get_groupName": [
+          1,
+          0,
+          0
+        ],
         "get_interactionManager": [
+          1,
+          0,
+          0
+        ],
+        "remove_registered": [
+          1,
+          0,
+          0
+        ],
+        "remove_unregistered": [
           1,
           0,
           0
@@ -134229,6 +136728,41 @@
         0
       ],
       "members": {
+        "GetAttachPointAngularVelocity": [
+          1,
+          0,
+          0
+        ],
+        "GetAttachPointVelocity": [
+          1,
+          0,
+          0
+        ],
+        "GetValidTargets": [
+          1,
+          0,
+          0
+        ],
+        "PreprocessInteractor": [
+          1,
+          0,
+          0
+        ],
+        "ProcessInteractor": [
+          1,
+          0,
+          0
+        ],
+        "TryGetUIModel": [
+          1,
+          0,
+          0
+        ],
+        "UpdateUIModel": [
+          1,
+          0,
+          0
+        ],
         "get_clickUIOnDown": [
           1,
           0,
@@ -134323,6 +136857,16 @@
           1,
           0,
           0
+        ],
+        "set_uiHoverEntered": [
+          1,
+          0,
+          0
+        ],
+        "set_uiHoverExited": [
+          1,
+          0,
+          0
         ]
       }
     },
@@ -134343,12 +136887,47 @@
           0,
           0
         ],
+        "GetValidTargets": [
+          1,
+          0,
+          0
+        ],
+        "IsOverUIGameObject": [
+          1,
+          0,
+          0
+        ],
+        "PreprocessInteractor": [
+          1,
+          0,
+          0
+        ],
+        "ProcessInteractor": [
+          1,
+          0,
+          0
+        ],
         "TryGetCurrent3DRaycastHit": [
           2,
           0,
           0
         ],
+        "TryGetCurrentUIRaycastResult": [
+          2,
+          0,
+          0
+        ],
         "TryGetHitInfo": [
+          1,
+          0,
+          0
+        ],
+        "TryGetUIModel": [
+          1,
+          0,
+          0
+        ],
+        "UpdateUIModel": [
           1,
           0,
           0
@@ -134753,6 +137332,16 @@
           0,
           0
         ],
+        "set_uiHoverEntered": [
+          1,
+          0,
+          0
+        ],
+        "set_uiHoverExited": [
+          1,
+          0,
+          0
+        ],
         "set_uiPressInput": [
           1,
           0,
@@ -134818,6 +137407,11 @@
           0
         ],
         "get_recycleDelayTime": [
+          1,
+          0,
+          0
+        ],
+        "get_selectedInteractableMovementTypeOverride": [
           1,
           0,
           0
@@ -134906,6 +137500,11 @@
           0,
           0
         ],
+        "get_climbSettingsOverride": [
+          1,
+          0,
+          0
+        ],
         "get_climbTransform": [
           1,
           0,
@@ -134927,6 +137526,11 @@
           0
         ],
         "set_climbProvider": [
+          1,
+          0,
+          0
+        ],
+        "set_climbSettingsOverride": [
           1,
           0,
           0
@@ -136627,6 +139231,87 @@
         ]
       }
     },
+    "XR.Interaction.Toolkit.UI.IUIHoverInteractor": {
+      "totals": [
+        4,
+        0,
+        0
+      ],
+      "members": {
+        "OnUIHoverEntered": [
+          1,
+          0,
+          0
+        ],
+        "OnUIHoverExited": [
+          1,
+          0,
+          0
+        ],
+        "get_uiHoverEntered": [
+          1,
+          0,
+          0
+        ],
+        "get_uiHoverExited": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.Interaction.Toolkit.UI.IUIInteractor": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "TryGetUIModel": [
+          1,
+          0,
+          0
+        ],
+        "UpdateUIModel": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.Interaction.Toolkit.UI.IUIInteractorRegistrationHandler": {
+      "totals": [
+        2,
+        0,
+        0
+      ],
+      "members": {
+        "OnRegistered": [
+          1,
+          0,
+          0
+        ],
+        "OnUnregistered": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "XR.Interaction.Toolkit.UI.IUIModelUpdater": {
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "members": {
+        "UpdateUIModel": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
     "XR.Interaction.Toolkit.UI.LazyFollow": {
       "totals": [
         31,
@@ -136916,7 +139601,52 @@
           0,
           0
         ],
+        "get_uiDocument": [
+          1,
+          0,
+          0
+        ],
         "get_uiObject": [
+          1,
+          0,
+          0
+        ],
+        "get_uiSystem": [
+          1,
+          0,
+          0
+        ],
+        "get_visualElement": [
+          1,
+          0,
+          0
+        ],
+        "set_deviceModel": [
+          1,
+          0,
+          0
+        ],
+        "set_interactorObject": [
+          1,
+          0,
+          0
+        ],
+        "set_uiDocument": [
+          1,
+          0,
+          0
+        ],
+        "set_uiObject": [
+          1,
+          0,
+          0
+        ],
+        "set_uiSystem": [
+          1,
+          0,
+          0
+        ],
+        "set_visualElement": [
           1,
           0,
           0

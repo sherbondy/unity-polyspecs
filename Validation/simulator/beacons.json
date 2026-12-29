@@ -1,0 +1,168 @@
+{
+  "label": "beacons",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.beacons",
+  "packageSha256": "bf7110f7f9124ee03149e91dbddb0fdb03e00ed7a1198aadab0f6afec0f831e2",
+  "scriptSha256": "28c094e1e4d64e2068da1be3a2c2a2e670875e71834ec9830f687112a543c752",
+  "packageBytes": 1398314,
+  "signatureVerified": true,
+  "meshCount": 0,
+  "triangles": 0,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 7,
+  "scripts": 2,
+  "methods": 96,
+  "diagnostics": [
+    "PS003"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "BeaconsClient ready | 7 objects | 0 meshes | 96 methods | NDK",
+    "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
+    "60 frames | 7 objects",
+    "Beacons | 109 checks, 272 measurements PASS"
+  ],
+  "usage": {
+    "id": "a505ff8e4e8a82c4e5aacffb270266ab94dba9d2cd049b6965edfbe0a1e94fe6",
+    "slots": 170,
+    "methods": 96,
+    "bits": "/9//////7////////////wF478Dh/v3//7d/8v9//+DTAg==",
+    "siteDeclarations": 170,
+    "reached": 145,
+    "emittedMethods": 96,
+    "entered": 79,
+    "enteredPublicDeclarations": 15
+  },
+  "beacons": {
+    "source": [
+      "7c4540d5c90edd43e4076761a437c0e223dcc2c7bb55bad475c5b40237bda181",
+      "a84f208b4a0cf5964b458eedc3618433cd6520933d0a98b6cc00cb120256d1e6",
+      "940c35cf5d9fa3edc9dbaa3597577162e7b8c26e588eb624b945bdda86f1ab95",
+      "dec579a0ca1b678fbc181f781c24f32a09310c5a58569c5a4ef20b41d60940c7",
+      "470d66c48946f30bd6d08e50fc5c2d2b060e3ff6ee2a2bec33cbdeac26a80a2c",
+      "74dfe5f58a3fc6e8f5d0dfdc89d23656f234acb1832d94b82fd12731a0475a29"
+    ],
+    "desktop": "EAAAAG0AAAARAAAAIgAAADMAAABEAAAAVQAAAGYAAAB3AAAAiAAAAJkAAACqAAAAuwAAAMwAAADdAAAA7gAAAP8AAAAQAQAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAKBAAAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAQACAG0QAAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAABAAIAbRAAAAAAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAQEAA+NVFAACAPwAAAAAAAABAAACAPwAAgD8AAAAAAACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAQAAjJUcAAIA/AAAAAAAAAAAAAIA/AACAPwAAAAAAAAAAAACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAKBAAMCRRQAAgD8AAIA/AAAAQAAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAwEAAb0hHAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAABAAACAPwAAgD8AAAAAAADgQAAKQkcAAAAAAACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAEAAAIA/AACAPwAAgD8AAABBAEA8RwAAAAAAAAAAAAAAAAAAgD8AAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAIA/AAAAQAAAgD8AAIA/AACAPwAAAEEAQDxHAAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAgD8AAABAAACAPwAAgD8AAIA/AAAQQQDwuUUAAAAAAAAAAAAAAEAAAIA/AACAPwAAAAAAAIA/AACAPwAAAAAAAIA/AACAPwAAAEAAAIA/AAAAQAAAgD8AADBBAOdgRwAAgD8AAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAQAAAgD8AAABAAAAAQAAAQEEALqdGAACAPwAAAAAAAABAAACAPwAAgD8AAAAAAACAPwAAgD8AAAAAAACAPwAAgD8AAABAAACAPwAAQEAAAABAAABgQQAINkcAAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAAEAAAIA/AABAQAAAQEAAAHBBAEBwRQAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAEAAAEBAAABAQAAAcEEALiVHAAAAAAAAAAA=",
+    "desktopSha256": "7fd6e63b6942c0011fe4b442f09cbe4e8b2c39d4dfb40ab79b06e0eeb2ff41b5",
+    "lens": "EAAAAG0AAAARAAAAIgAAADMAAABEAAAAVQAAAGYAAAB3AAAAiAAAAJkAAACqAAAAuwAAAMwAAADdAAAA7gAAAP8AAAAQAQAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAKBAAAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAQACAG0QAAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAABAAIAbRAAAAAAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAQEAA+NVFAACAPwAAAAAAAABAAACAPwAAgD8AAAAAAACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAACAQAAjJUcAAIA/AAAAAAAAAAAAAIA/AACAPwAAAAAAAAAAAACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAKBAAMCRRQAAgD8AAIA/AAAAQAAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAwEAAb0hHAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAABAAACAPwAAgD8AAAAAAADgQAAKQkcAAAAAAACAPwAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAEAAAIA/AACAPwAAgD8AAABBAEA8RwAAAAAAAAAAAAAAAAAAgD8AAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAIA/AAAAQAAAgD8AAIA/AACAPwAAAEEAQDxHAAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAgD8AAABAAACAPwAAgD8AAIA/AAAQQQDwuUUAAAAAAAAAAAAAAEAAAIA/AACAPwAAAAAAAIA/AACAPwAAAAAAAIA/AACAPwAAAEAAAIA/AAAAQAAAgD8AADBBAOdgRwAAgD8AAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAQAAAgD8AAABAAAAAQAAAQEEALqdGAACAPwAAAAAAAABAAACAPwAAgD8AAAAAAACAPwAAgD8AAAAAAACAPwAAgD8AAABAAACAPwAAQEAAAABAAABgQQAINkcAAIA/AAAAAAAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAAEAAAIA/AABAQAAAQEAAAHBBAEBwRQAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAEAAAEBAAABAQAAAcEEALiVHAAAAAAAAAAA=",
+    "lensSha256": "7fd6e63b6942c0011fe4b442f09cbe4e8b2c39d4dfb40ab79b06e0eeb2ff41b5",
+    "summary": [
+      {
+        "stage": "Idle",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Left hand",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Two hands",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Left controller connected",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Pose without flag",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Right controller connected",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Tracking flag",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Left hand fallback",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "No right input",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Disabled manager",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Reactivation",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Mixed input",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Suspend",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Resume",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Remove",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "Unsubscribe",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

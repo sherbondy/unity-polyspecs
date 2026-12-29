@@ -296,7 +296,9 @@ assert(get('/controls/index.html').includes('/assets/updraft.js'));
 {
     const page=get('/trails/index.html');
     assert(page.includes('data-trail-study')&&page.includes('src="/assets/ribbon-flight.js"'));
-    assert(get('/index.html').includes('href="/animation/#compare-a-jump" aria-label="Compare a jump in Unity and Lens Studio"'));
+    assert(get('/index.html').includes('href="/hands/#trace-a-poke" aria-label="Trace a poke in Unity and Lens Studio"'));
+    assert(routes.get('/hands/').has('trace-a-poke')&&get('/hands/index.html').includes('data-poke'));
+    assert(routes.get('/animation/').has('compare-a-jump')&&get('/animation/index.html').includes('data-movement'));
     assert(routes.get('/playables/').has('inspect-a-timeline')&&get('/playables/index.html').includes('data-timeline'));
     assert(routes.get('/numerics/').has('follow-the-flock')&&routes.get('/physics-core-2d/').has('compare-pinball'));
     const pane=get('/projects/index.html');
@@ -1022,6 +1024,12 @@ for(const [key,slug,methods] of listing){
 }
 for(const hook of hooks)assert(routes.get('/bindings/').has('message-'+hook),hook);
 for(const [type,name,end] of [
+    ['InputForUI.Event','From','/Event.cs#L141'],
+    ['InputForUI.PointerEvent','eventSource','/PointerEvent.cs#L227'],
+    ['InputForUI.EventProvider','Dispatch','/EventProvider.cs#L84'],
+    ['UIElements.PointerDeviceState','GetTrackedState','/PointerDeviceState.cs#L317'],
+    ['UIElements.WorldSpaceInput','PickDocument3D','/WorldSpaceInput.cs#L279'],
+    ['SubsystemsImplementation.SubsystemDescriptorWithProvider\x602','Create','/SubsystemDescriptorWithProvider.cs#L32'],
     ['UIElements.UQueryState\x601+Enumerator','Current','/UQuery.cs#L452'],
     ['UIElements.UQueryState\x601+Enumerator','Dispose','/UQuery.cs#L470'],
     ['TextCore.Text.TextSettings','nativeTextSettings','/TextSettings.cs#L468'],
@@ -1165,13 +1173,14 @@ for(const [i,row] of exportsCompared.rows.entries()){
 }
 const qualityProfiles=json('/reports/rendering-profiles.json').rows;
 assert.equal(qualityProfiles.length,samples.length*2);
+const xriSettings=new Set(['Beacon Atlas','Cloud Post','Field Notes','Glowbrook','Hand Lab','Pocket Rail']);
 const litSamples=new Set(['Beacon Atlas','Breakwater','Cloud Post','Hand Lab','Lantern Trail','Orbit Foundry',
     'Port Shift','Prism Relay','Signal Garden','Stride Sync','Updraft']);
 for(const quality of ['Mobile','PC']){
     const rows=qualityProfiles.filter(r=>r.quality===quality);
     assert.deepEqual(rows.map(r=>r.scene).sort(),samples.map(s=>s.name).sort());
     for(const row of rows){
-        const expected=[...(row.scene==='Ferry Desk'?['PS146']:[]),...(row.scene==='Beacon Atlas'?['PS334']:[]),...(row.scene==='Echo Keys'?['PS369']:[]),...(quality==='PC'?['PS329']:[])];
+        const expected=[...(xriSettings.has(row.scene)?['PS325']:[]),...(row.scene==='Ferry Desk'?['PS146']:[]),...(row.scene==='Beacon Atlas'?['PS334']:[]),...(row.scene==='Echo Keys'?['PS369']:[]),...(quality==='PC'?['PS329']:[])];
         if(litSamples.has(row.scene))expected.push('PS452');
         assert.deepEqual(row.warnings,expected);
         assert.deepEqual(row.errors,expected.length?['PS304']:[]);

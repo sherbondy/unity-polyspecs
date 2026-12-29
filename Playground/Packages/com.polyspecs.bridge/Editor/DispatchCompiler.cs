@@ -95,9 +95,20 @@ namespace PolySpecs.Editor
                 callbacks[owner]=bound;
                 var map=t.GetInterfaceMap(contract);
                 for(int i=0;i<map.InterfaceMethods.Length;i++){
-                    var slot=map.InterfaceMethods[i].Name;
+                    var declared=map.InterfaceMethods[i];
                     var method=map.TargetMethods[i];
                     if(!ScriptBody(method.DeclaringType))continue;
+                    // Engine messages can have overloads even though they
+                    // share an interface name. Never let reflection order
+                    // decide which explicit implementation receives a call.
+                    var slot=declared.Name;
+                    var overloads=map.InterfaceMethods.Where(m=>m.Name==declared.Name).ToArray();
+                    if(overloads.Length>1){
+                        int size=declared.GetParameters().Length;
+                        if(overloads.Count(m=>m.GetParameters().Length==size)==1)slot+="#"+size;
+                        else slot=Declaration(declared)??throw new NotSupportedException(
+                            "Missing callback signature "+owner+"."+slot);
+                    }
                     if(bound[slot]!=null)throw new NotSupportedException("Ambiguous callback "+owner+"."+slot);
                     bound[slot]=Id(method);
                 }
@@ -133,6 +144,59 @@ namespace PolySpecs.Editor
             table[service][TypeKey(t)]=entries;
         }
 
+        // Providers supplied as managed code use Unity's own descriptor,
+        // initialization, proxy and lifecycle implementations. Keep the
+        // engine registry at the boundary, alongside native XR/AR services.
+        void ObserveSubsystem(Type t)
+        {
+            if(!typeof(UnityEngine.SubsystemsImplementation.SubsystemDescriptorWithProvider).IsAssignableFrom(t)&&
+               !typeof(UnityEngine.SubsystemsImplementation.SubsystemWithProvider).IsAssignableFrom(t)&&
+               !typeof(UnityEngine.SubsystemsImplementation.SubsystemProvider).IsAssignableFrom(t))return;
+            var module=typeof(UnityEngine.SubsystemsImplementation.SubsystemProvider).Assembly;
+            if(t.Assembly==module)return;
+            var key=TypeKey(t);
+            var map=types["$subsystems"] as JObject;
+            if(map==null)types["$subsystems"]=map=new JObject();
+            if(map[key]!=null)return;
+            var api=new JObject();
+            map[key]=api;
+            UsesCollections=true;
+            // A project may add intermediate, non-generic base classes.
+            // Retain the closed engine base(s) from the actual ancestry.
+            Type[] Bases(Type derived)
+            {
+                var path=new List<Type>();
+                for(var parent=derived.BaseType;parent!=null&&parent!=typeof(object);parent=parent.BaseType)
+                    if(parent.Assembly==module)path.Add(parent);
+                return path.ToArray();
+            }
+            var path=Bases(t);
+            IncludeImplementation(path);
+            void Route(string name,MethodInfo entry)
+            {
+                if(entry==null||entry.IsAbstract||entry.ContainsGenericParameters||entry.GetMethodBody()==null)
+                    throw new NotSupportedException("Expected a managed subsystem implementation for "+key+"."+name);
+                api[name]=Id(entry);
+            }
+            if(typeof(ISubsystemDescriptor).IsAssignableFrom(t)){
+                foreach(var entry in t.GetInterfaceMap(typeof(ISubsystemDescriptor)).TargetMethods)
+                    Route(entry.Name.Split('.').Last(),entry);
+                var closed=path.FirstOrDefault(p=>p.IsGenericType&&
+                    p.GetGenericTypeDefinition()==typeof(UnityEngine.SubsystemsImplementation.SubsystemDescriptorWithProvider<,>));
+                if(closed==null)
+                    throw new NotSupportedException("Expected a closed descriptor and service type for "+key);
+                Route("validate",closed.GetMethod("ThrowIfInvalid",Instance));
+                var args=closed.GetGenericArguments();
+                var owner=args[0];
+                IncludeImplementation(Bases(owner));
+                IncludeImplementation(Bases(args[1]));
+                Observe(owner);
+            }
+            if(typeof(ISubsystem).IsAssignableFrom(t))
+                foreach(var entry in t.GetInterfaceMap(typeof(ISubsystem)).TargetMethods)
+                    Route(entry.Name.Split('.').Last(),entry);
+        }
+
         internal bool Observe(Type t)
         {
             t=PlayerType(t);
@@ -141,6 +205,7 @@ namespace PolySpecs.Editor
             if((!Compiles(t)&&!(NumericData(t)&&runtimeSources.Contains(t)))||t.IsInterface||t.IsAbstract||t.IsEnum||t.IsPrimitive||
                 typeof(Delegate).IsAssignableFrom(t)||t.ContainsGenericParameters)return false;
             if(!receivers.Add(t))return true;
+            ObserveSubsystem(t);
             var key=TypeKey(t);
             var bases=new List<string>();
             for(var type=t.BaseType;type!=null&&type!=typeof(object)&&type!=typeof(ValueType);type=type.BaseType)
@@ -342,7 +407,7 @@ namespace PolySpecs.Editor
                 forwarded.Add(method);
                 return Id(method).ToString();
             }
-            if(!Compiles(method.DeclaringType)){
+            if(!Compiles(method.DeclaringType)&&!providerBodies.Contains((method.DeclaringType,method.Name))){
                 // A method group can refer to a public, allow-listed Unity
                 // binding. A ref/out argument is already a managed reference
                 // slot, so the forwarder must pass it straight through. Avoid
@@ -626,26 +691,33 @@ namespace PolySpecs.Editor
             var genericContracts=new Dictionary<Type,bool>();
             bool VacantGeneric(Type t)
             {
-                if(!t.IsInterface||!t.IsConstructedGenericType||!scripts.Contains(t.Assembly)||!Empty(t))return false;
+                if(!t.IsInterface||!t.IsConstructedGenericType||
+                    (!scripts.Contains(t.Assembly)&&!PlayerHelper(t))||!Empty(t))return false;
+                // Optional services in mixed assemblies can have a handler
+                // for one closed contract but no handler for another. Check
+                // the requested type, including variance, in both images.
+                if(genericContracts.TryGetValue(t,out var result))return result;
                 var definition=t.GetGenericTypeDefinition();
-                if(genericContracts.TryGetValue(definition,out var result))return result;
-                var sourceDefinition=EditorType(t).GetGenericTypeDefinition();
+                var source=EditorType(t);
+                var sourceDefinition=source.GetGenericTypeDefinition();
                 try{
-                    foreach(var module in scripts.Select(Player).Distinct()){
+                    foreach(var module in scripts.Select(Player).Append(Player(t.Assembly)).Distinct()){
                         foreach(var candidate in module.GetTypes()){
                             if(candidate.IsAbstract)continue;
                             foreach(var i in candidate.GetInterfaces()){
                                 if(!i.IsGenericType)continue;
                                 var d=i.GetGenericTypeDefinition();
-                                if(d==definition||d==sourceDefinition)return genericContracts[definition]=false;
+                                if(d!=definition&&d!=sourceDefinition)continue;
+                                if(i.ContainsGenericParameters||t.IsAssignableFrom(i)||source.IsAssignableFrom(i))
+                                    return genericContracts[t]=false;
                             }
                         }
                     }
                 }catch(Exception ex)when(ex is TypeLoadException or ReflectionTypeLoadException or
                     System.IO.FileNotFoundException or System.IO.FileLoadException or NotSupportedException){
-                    return genericContracts[definition]=false;
+                    return genericContracts[t]=false;
                 }
-                return genericContracts[definition]=true;
+                return genericContracts[t]=true;
             }
             // A public framework interface may also be implemented by the
             // player. Enumerate the same modules as a reflected collection,

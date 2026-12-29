@@ -68,6 +68,41 @@ test('XR station callback verification rejects stripped or misdirected movement'
     assert.throws(()=>stationCallbacks(scene,'02'),/Unexpected implementation .*ComputeDesiredMove/);
 });
 
+test('Station movement follows both virtual slots in ContinuousMoveProvider.Update',()=>{
+    const type='XR.Interaction.Toolkit.Samples.StarterAssets.DynamicMoveProvider';
+    const base='XR.Interaction.Toolkit.Locomotion.Movement.ContinuousMoveProvider';
+    const grab='XR.Interaction.Toolkit.Transformers.XRGeneralGrabTransformer';
+    const exit='XR.Content.Animation.AnimationEventActionFinished';
+    const symbol=type+'.ComputeDesiredMove';
+    const scene={
+        symbols:[base+'.Update',symbol,base+'.MoveRig'],
+        nodes:[{active:true,scripts:[{type,enabled:true}]}],
+        types:{[type]:{Update:0,$provider:{}},$bases:{[type]:[base]},$dispatch:[{[type]:1},{[type]:2}]}
+    };
+    for(const [owner,members] of [[grab,['get_registrationMode','OnLink','Process','OnGrab','OnGrabCountChanged']],[exit,['OnStateExit']]]){
+        scene.types[owner]={};
+        for(const member of members)scene.types[owner]['$'+member]=scene.symbols.push(owner+'.'+member)-1;
+    }
+    const lines=scene.symbols.map(()=>'function(R,a){return a[1]},');
+    lines[0]='function(R,a){r1=R.run(R.method(0,r2),[r2,r1]);R.run(R.method(1,r2),[r2,r1]);},';
+    const inspect=(s=scene,l=lines)=>stationCallbacks(s,'02',l.join('\n'));
+    assert.equal(inspect()[symbol],1);
+    for(const breakLink of [
+        s=>delete s.types[type].Update,s=>s.types[type].Update=1,
+        s=>s.nodes[0].scripts[0].enabled=false,s=>s.types.$bases[type]=[],
+        s=>delete s.types.$dispatch[0][type],
+        s=>s.types.$dispatch.reverse(),s=>s.types.$dispatch[1][type]=1,
+        s=>s.symbols[1]=base+'.ComputeDesiredMove',s=>s.symbols[2]=type+'.MoveRig',
+        (_,l)=>l[0]=l[0].replace('r1=R.run','R.run'),
+        (_,l)=>l[0]=l[0].replace('0,r2','0,r7'),(_,l)=>l[1]='',(_,l)=>l.pop()
+    ]){
+        const copy=structuredClone(scene),program=lines.slice();
+        copy.types[type].$ComputeDesiredMove=1;
+        breakLink(copy,program);
+        assert.throws(()=>inspect(copy,program));
+    }
+});
+
 const sessions=[
     ['01',12,v=>v[2][4]=0],
     ['02',16,v=>v[2][4]=v[1][4]],
@@ -81,6 +116,14 @@ for(const [id,n,wrongOutcome] of sessions){
         const r=read('station'+id);
         const q=verifyStation(r);
         assert.equal(q.checks,n);
+        if(id==='01')refuse(r,verifyStation,[
+            (_,c)=>c.checks[0][4][0]=[],(_,c)=>c.checks[0][4][1]=[2],
+            (_,c)=>c.checks[0][4][2]=[2],(_,c)=>c.checks[0][4][3]=[],
+            (_,c)=>c.checks[3][4][1]=[2],(_,c)=>c.checks[4][4][3]=[1],
+            (_,c)=>c.checks[8][4][2]=[],(_,c)=>c.checks[8][4][3]=[2],
+            (_,c)=>c.checks[11][4][2]=1,(_,c)=>c.checks[11][4][0]=[],
+            (_,c)=>c.checks[4][2]--
+        ]);
         if(id==='03')refuse(r,verifyStation,[
             (_,c)=>c.checks[1][4]=0,(_,c)=>c.checks[4][4]=2,(_,c)=>c.checks[8][4]=1
         ]);

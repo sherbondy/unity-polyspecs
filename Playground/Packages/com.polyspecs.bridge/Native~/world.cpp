@@ -1,5 +1,7 @@
 #include "world.hpp"
 #include <PxPhysicsAPI.h>
+#include <PxImmediateMode.h>
+#include <geomutils/GuContactPoint.h>
 #ifdef POLYSPECS_VEHICLES
 #include <vehicle/PxVehicleNoDrive.h>
 #include <vehicle/PxVehicleUpdate.h>
@@ -169,8 +171,34 @@ struct Listener final : PxSimulationEventCallback {
     std::vector<Event> events;
     std::vector<PxU32> broken;
     bool overflow=false;
+    // Detailed callback data is optional. The ordinary contact packet stays
+    // unchanged and never pays for a velocity stream or retained manifold.
+    struct Motion {
+        PxVec3 linear[2]={PxVec3(0),PxVec3(0)};
+        PxVec3 angular[2]={PxVec3(0),PxVec3(0)};
+    };
+    struct Detail {
+        PxU32 group;
+        bool point;
+        float face;
+    };
+    bool detailed=false;
+    std::vector<Motion> motions;
+    std::vector<Detail> details;
+    static float triangle(const PxShape* shape,PxU32 internal) {
+        if(internal==~PxU32(0)||shape->getGeometryType()!=PxGeometryType::eTRIANGLEMESH)return -1;
+        PxTriangleMeshGeometry g;
+        if(!shape->getTriangleMeshGeometry(g)||internal>=g.triangleMesh->getNbTriangles())return -1;
+        const auto* remap=g.triangleMesh->getTrianglesRemap();
+        return float(remap?remap[internal]:internal);
+    }
+    void release(){
+        decltype(events){}.swap(events);decltype(broken){}.swap(broken);
+        decltype(motions){}.swap(motions);decltype(details){}.swap(details);
+        overflow=false;
+    }
     void clear() {
-        events.clear();broken.clear();overflow=false;
+        events.clear();broken.clear();motions.clear();details.clear();overflow=false;
     }
     void add(const PxShape* a,const PxShape* b,PxU32 phase,const PxContactPairPoint* contact=nullptr) noexcept {
         if(events.size()>=maxEvents){overflow=true;return;}
@@ -179,6 +207,14 @@ struct Listener final : PxSimulationEventCallback {
             if(contact){
                 hit.point=contact->position;hit.normal=contact->normal;
                 hit.impulse=contact->impulse;hit.separation=contact->separation;
+            }
+            if(detailed){
+                float face=-1;
+                if(contact){
+                    face=triangle(b,contact->internalFaceIndex1);
+                    if(face<0)face=triangle(a,contact->internalFaceIndex0);
+                }
+                details.push_back({phase>=3?0u:PxU32(motions.size()),contact!=nullptr,face});
             }
             events.push_back(hit);
         }catch(...){overflow=true;}
@@ -190,13 +226,46 @@ struct Listener final : PxSimulationEventCallback {
             add(p.triggerShape,p.otherShape,p.status==PxPairFlag::eNOTIFY_TOUCH_FOUND?3:4);
         }
     }
-    void onContact(const PxContactPairHeader&, const PxContactPair* pairs,PxU32 count) override {
-        PxContactPairPoint contacts[32];
-        for(PxU32 i=0;i<count;i++){
+    void onContact(const PxContactPairHeader& header, const PxContactPair* pairs,PxU32 count) override {
+        if(!count||overflow)return;
+        if(header.flags&(PxContactPairHeaderFlag::eREMOVED_ACTOR_0|PxContactPairHeaderFlag::eREMOVED_ACTOR_1))return;
+        // A shape pair may carry up to 255 points after CCD passes.
+        PxContactPairPoint contacts[256];
+        PxContactPairExtraDataIterator data(header.extraDataStreamSize?header.extraDataStream:
+            reinterpret_cast<const PxU8*>(&header),header.extraDataStreamSize);
+        bool hasData=detailed&&data.nextItemSet();
+        if(detailed){
+            if(motions.size()>=maxEvents){overflow=true;return;}
+            try{motions.emplace_back();}catch(...){overflow=true;return;}
+        }
+        for(PxU32 i=0;i<count;++i){
+            // The first pass of a header may not include every shape in a
+            // compound. A new velocity sample can start with a later CCD pair.
+            while(hasData&&data.contactPairIndex<=i){
+                if(const auto* speed=data.preSolverVelocity){
+                    if(i){
+                        if(motions.size()>=maxEvents){overflow=true;return;}
+                        try{motions.emplace_back();}catch(...){overflow=true;return;}
+                    }
+                    for(int k=0;k<2;++k){
+                        // PhysX 4.1 can release the CCD island before generating
+                        // the touch report. Its velocity stream is then zero.
+                        // onContact runs before the simulation buffer swap, so
+                        // a swept pair can read both incoming body velocities
+                        // here. Keep the per-pass stream for discrete pairs.
+                        const auto* actor=header.actors[k];
+                        const auto* incoming=(pairs[i].events&PxPairFlag::eNOTIFY_TOUCH_CCD)&&actor?
+                            actor->is<PxRigidBody>():nullptr;
+                        motions.back().linear[k]=incoming?incoming->getLinearVelocity():speed->linearVelocity[k];
+                        motions.back().angular[k]=incoming?incoming->getAngularVelocity():speed->angularVelocity[k];
+                    }
+                }
+                hasData=data.nextItemSet();
+            }
             const auto& p=pairs[i];
             if(p.flags & (PxContactPairFlag::eREMOVED_SHAPE_0|PxContactPairFlag::eREMOVED_SHAPE_1))continue;
             if(p.events & (PxPairFlag::eNOTIFY_TOUCH_FOUND|PxPairFlag::eNOTIFY_TOUCH_PERSISTS|PxPairFlag::eNOTIFY_TOUCH_CCD)){
-                const auto n=p.extractContacts(contacts,32);
+                const auto n=p.extractContacts(contacts,256);
                 const PxU32 phase=(p.events&PxPairFlag::eNOTIFY_TOUCH_PERSISTS)?1:0;
                 for(PxU32 j=0;j<n;j++)add(p.shapes[0],p.shapes[1],phase,&contacts[j]);
                 if(!n)add(p.shapes[0],p.shapes[1],phase);
@@ -221,6 +290,7 @@ std::uint64_t pairId(PxU32 a,PxU32 b) {
 }
 struct Filter {
     PxU32 contactPairs=0;
+    bool detailed=false;
     struct Rule {PxU32 include,exclude;int priority;};
     std::unordered_set<std::uint64_t> ignored;
     std::unordered_map<PxU32,Rule> rules;
@@ -245,7 +315,7 @@ PxFilterFlags filter(PxFilterObjectAttributes a,PxFilterData fa,PxFilterObjectAt
         PxPairFlags& pair,const void* config,PxU32 configBytes) {
     const Filter* rules=nullptr;
     if(config&&configBytes==sizeof(rules))std::memcpy(&rules,config,sizeof(rules));
-    if(!rules||!rules->accepts(fa,fb))return PxFilterFlag::eSUPPRESS;
+    if(!rules||((fa.word2|fb.word2)&16u)||!rules->accepts(fa,fb))return PxFilterFlag::eSUPPRESS;
     if(PxFilterObjectIsTrigger(a)||PxFilterObjectIsTrigger(b)) {
         pair=PxPairFlag::eTRIGGER_DEFAULT;
         return PxFilterFlag::eDEFAULT;
@@ -256,11 +326,16 @@ PxFilterFlags filter(PxFilterObjectAttributes a,PxFilterData fa,PxFilterObjectAt
     if(passive&&!(rules->contactPairs&(staticA||staticB?2u:1u)))return PxFilterFlag::eSUPPRESS;
     pair=(passive?PxPairFlag::eDETECT_DISCRETE_CONTACT:PxPairFlag::eCONTACT_DEFAULT)|PxPairFlag::eNOTIFY_TOUCH_FOUND|PxPairFlag::eNOTIFY_TOUCH_PERSISTS|
         PxPairFlag::eNOTIFY_TOUCH_LOST|PxPairFlag::eNOTIFY_CONTACT_POINTS;
-    if((staticA&&fb.word2)||(staticB&&fa.word2)||(fa.word2==2&&fb.word2)||(fb.word2==2&&fa.word2))
+    if(rules->detailed)pair|=PxPairFlag::ePRE_SOLVER_VELOCITY;
+    if((fa.word2|fb.word2)&8u)pair|=PxPairFlag::eMODIFY_CONTACTS;
+    const auto ccdA=fa.word2&3u,ccdB=fb.word2&3u;
+    if((staticA&&ccdB)||(staticB&&ccdA)||(ccdA==2&&ccdB)||(ccdB==2&&ccdA))
         pair|=PxPairFlag::eDETECT_CCD_CONTACT|PxPairFlag::eNOTIFY_TOUCH_CCD;
     return PxFilterFlag::eDEFAULT;
 }
 
+#include "character.inl"
+#include "modify.inl"
 #include "chain.inl"
 struct Actor {
     Handle<PxRigidActor> actor;
@@ -274,7 +349,26 @@ struct Actor {
     float mass=1;
     PxU32 customization=0,rotationLocks=0;
     PxVec3 com=PxVec3(0),inertia=PxVec3(1);
-    PxQuat inertiaFrame=PxQuat(PxIdentity);
+    PxQuat inertiaFrame=PxQuat(PxIdentity),automaticFrame=PxQuat(PxIdentity);
+    // A zero inverse moment prevents new force-driven acceleration along
+    // the locked axis. Existing spin, velocity changes, and contact impulses
+    // can still leave a component there. Project after integration in the
+    // new principal frame, and keep the result for the following step.
+    void projectSpin(const PxQuat& pose,const PxQuat& local) {
+        if(!rotationLocks||kinematic||body->isSleeping())return;
+        const auto omega=body->getAngularVelocity();
+        if(omega.isZero())return;
+        if(rotationLocks==112){
+            body->setAngularVelocity(PxVec3(0),false);
+            return;
+        }
+        const auto basis=pose*local;
+        auto locked=basis.rotateInv(omega);
+        if(!(rotationLocks&16))locked.x=0;
+        if(!(rotationLocks&32))locked.y=0;
+        if(!(rotationLocks&64))locked.z=0;
+        if(!locked.isZero())body->setAngularVelocity(omega-basis.rotate(locked),false);
+    }
     void updateMass(){
         auto* body=moving();
         if(!dirty||!body)return;
@@ -292,6 +386,10 @@ struct Actor {
             body->setMassSpaceInertiaTensor(PxVec3(1));
             body->setCMassLocalPose(PxTransform(center?*center:PxVec3(0)));
         }
+        // A custom tensor can coexist with a computed centre. Keep the
+        // intermediate axes so the script side can use the same frame
+        // when converting a queued load before the next solver step.
+        automaticFrame=body->getCMassLocalPose().q;
         if(customization&2){
             body->setMassSpaceInertiaTensor(inertia);
             body->setCMassLocalPose(PxTransform(body->getCMassLocalPose().p,inertiaFrame));
@@ -299,7 +397,7 @@ struct Actor {
         // Unity freezes rotation by assigning infinite inertia in the
         // principal frame. PhysX encodes that with zero tensor entries.
         // PxRigidDynamicLockFlags instead suppresses world-space axes.
-        if(rotationLocks){
+        if(rotationLocks&&!(customization&4)){
             auto tensor=body->getMassSpaceInertiaTensor();
             if(rotationLocks&16)tensor.x=0;
             if(rotationLocks&32)tensor.y=0;
@@ -323,6 +421,7 @@ struct World::State {
     Lease service;
     std::unordered_map<PxU32,Surface> surfaces;
     size_t meshWords=0,heightWords=0;
+    std::unique_ptr<CharacterQuery> character;
 
     // One sample per source vertex, row-major in Unity's [z,x] order.
     // Bits 0..14 hold the unscaled elevation. Bit 15 removes both faces
@@ -363,7 +462,7 @@ struct World::State {
         const PxU32 id=r.id(),kind=r.index(5,4),nv=r.index(131072,3),nt=r.index(131072);
         require(kind==4?nt>0:nt==0 && nv>=4,BadShape);
         const size_t required=3*(nv+nt);
-        require(r.data.size()==4*required && !surfaces.count(id));
+        require((r.data.size()==4*required||r.data.size()==4*(required+1))&&!surfaces.count(id));
         require(surfaces.size()<maxMeshes && required<=maxMeshWords-meshWords,Limit);
         std::vector<PxVec3> points;
         points.reserve(nv);
@@ -371,11 +470,33 @@ struct World::State {
         std::vector<PxU32> indices;
         indices.reserve(3*nt);
         for(PxU32 i=0;i<3*nt;i++)indices.push_back(r.index(nv-1));
-        r.end();
+        const auto flags=r.data.empty()?30u:r.index(30);
+        require(!(flags&1u));r.end();
         Surface result;
         std::lock_guard guard(service->cooker);
         auto& insert=service->physics->getPhysicsInsertionCallback();
         if(kind==4) {
+            // The cooker belongs to the process. Keep every alternate
+            // configuration inside the lock and restore it on every exit.
+            struct Defaults {
+                PxCooking& cooker;
+                PxCookingParams params;
+                ~Defaults(){cooker.setParams(params);}
+            } saved{*service->cooking,service->cooking->getParams()};
+            auto params=saved.params;
+            const bool faster=flags&2u,clean=flags&4u,weld=flags&8u,fastTree=flags&16u;
+            if(!faster)params.meshPreprocessParams|=PxMeshPreprocessingFlag::eDISABLE_ACTIVE_EDGES_PRECOMPUTE;
+            if(!clean)params.meshPreprocessParams|=PxMeshPreprocessingFlag::eDISABLE_CLEAN_MESH;
+            if(clean&&weld){
+                params.meshPreprocessParams|=PxMeshPreprocessingFlag::eWELD_VERTICES;
+                params.meshWeldTolerance=1e-6f;
+            }
+            if(!fastTree){
+                params.midphaseDesc.setToDefault(PxMeshMidPhase::eBVH33);
+                params.midphaseDesc.mBVH33Desc.meshCookingHint=faster?PxMeshCookingHint::eSIM_PERFORMANCE:
+                    PxMeshCookingHint::eCOOKING_PERFORMANCE;
+            }
+            service->cooking->setParams(params);
             PxTriangleMeshDesc d;
             d.points.data=points.data();d.points.count=nv;d.points.stride=sizeof(PxVec3);
             d.triangles.data=indices.data();d.triangles.count=nt;d.triangles.stride=3*sizeof(PxU32);
@@ -400,6 +521,9 @@ struct World::State {
         auto it=surfaces.find(id);
         require(it!=surfaces.end(),Missing);
         const auto& surface=it->second;
+        // Drop query-only references before testing ownership. A detached
+        // mesh ID can then be reused safely on the next Move.
+        character.reset();
         const auto count=surface.field?surface.field->getReferenceCount():
             surface.mesh?surface.mesh->getReferenceCount():surface.hull->getReferenceCount();
         if(count!=1){w.number(0);return;}
@@ -489,12 +613,14 @@ struct World::State {
     }
     void sweep(Reader& r,Writer& w) {
         const auto a=geometry(r),b=geometry(r);
-        const auto direction=r.vector(-1.001f,1.001f);
+        const auto direction=r.vector();
         const auto distance=r.number(0,1e8f);
-        const auto flags=r.index(3);
+        const auto flags=r.index(7);
         r.end();w.room(9);
         require(!concave(a.geometry.getType()),Unsupported);
-        require(direction.isNormalized());
+        // Array overloads in Unity 6.7 pass the original direction through.
+        // Keep the unit-vector contract for all ordinary queries.
+        require(flags&4 ? direction.magnitudeSquared()>0 : direction.isNormalized());
         PxHitFlags query=PxHitFlag::eDEFAULT;
         if(flags&1)query|=PxHitFlag::eMESH_BOTH_SIDES;
         if(flags&2)query|=PxHitFlag::ePRECISE_SWEEP;
@@ -559,8 +685,75 @@ struct World::State {
     }
 
 
+
+    // Geometry snapshots never borrow managed memory or create scene actors.
+    // PhysX owns the temporary manifold until the immediate call returns.
+    // Pages are aligned as required by PxCacheAllocator and reused across
+    // pairs. A new PxCache keeps results independent of pair ordering.
+    struct Manifolds final: PxCacheAllocator {
+        struct alignas(16) Word { PxU8 bytes[16]; };
+        std::vector<std::vector<Word>> pages;
+        size_t used=0;
+        PxU8* allocateCacheData(PxU32 n) override {
+            if(used==pages.size())pages.emplace_back();
+            auto& page=pages[used++];
+            page.resize((size_t(n)+15)/16);
+            return reinterpret_cast<PxU8*>(page.data());
+        }
+    };
+    struct Points final: immediate::PxContactRecorder {
+        struct Point { PxVec3 normal,position; float separation; };
+        // One PxGenerateContacts pair uses one Gu::ContactBuffer.
+        std::array<Point,64> values;
+        PxU32 count=0;
+        bool overflow=false;
+        bool recordContacts(const Gu::ContactPoint* contacts,PxU32 n,PxU32 index) override {
+            if(index!=0||n>values.size()-count){overflow=true;return false;}
+            for(PxU32 i=0;i<n;++i){
+                const auto& c=contacts[i];
+                values[count++]={c.normal,c.point,c.separation};
+            }
+            return true;
+        }
+    };
+    Shape snapshot(Reader& r) {
+        auto item=geometry(r);
+        const auto axis=r.rotation();
+        switch(item.geometry.getType()){
+            case PxGeometryType::eCONVEXMESH:item.geometry.convexMesh().scale.rotation=axis;break;
+            case PxGeometryType::eTRIANGLEMESH:item.geometry.triangleMesh().scale.rotation=axis;break;
+            default:break;
+        }
+        return item;
+    }
+    void generate(Reader& r,Writer& w) {
+        const auto pairs=r.index(32,1);
+        const float distance=r.number(0,1e5f);
+        require(r.data.size()==pairs*32*sizeof(float));
+        Manifolds scratch;
+        Points points;
+        for(PxU32 i=0;i<pairs;++i){
+            const auto a=snapshot(r),b=snapshot(r);
+            require(!concave(a.geometry.getType())||!concave(b.geometry.getType()),Unsupported);
+            const auto *first=&a.geometry.any(), *second=&b.geometry.any();
+            PxCache cache;
+            points.count=0;scratch.used=0;
+            const bool ok=immediate::PxGenerateContacts(&first,&second,&a.pose,&b.pose,&cache,1,
+                points,PxMax(distance,1.e-7f),.01f,1.f,scratch);
+            require(ok&&!points.overflow,Simulation);
+            w.room(1+7*points.count);
+            w.number(float(points.count));
+            for(PxU32 j=0;j<points.count;++j){
+                const auto& p=points.values[j];
+                w.vector(p.normal);w.vector(p.position);w.number(p.separation);
+            }
+        }
+        r.end();
+    }
+
     Filter filters;
     Listener listener;
+    Modifier modifier;
     Handle<PxScene> scene;
     std::unordered_map<PxU32,Actor> actors;
 #include "chain-actions.inl"
@@ -610,11 +803,15 @@ struct World::State {
         PxSceneDesc desc(service->physics->getTolerancesScale());
         desc.cpuDispatcher=&service->dispatcher;
         desc.simulationEventCallback=&listener;
+        desc.contactModifyCallback=&modifier;
+        desc.ccdContactModifyCallback=&modifier;
         desc.gravity=r.vector();
         desc.bounceThresholdVelocity=r.number(.0001f,1e6f);
         const auto flags=r.index(383),friction=r.index(2);
+        const bool detailed=!r.data.empty()&&r.index(1);
         r.end();
         filters.contactPairs=(flags>>5)&3;
+        listener.detailed=filters.detailed=detailed;
         if(flags&128)desc.broadPhaseType=PxBroadPhaseType::eSAP;
         if(flags&256)desc.broadPhaseType=PxBroadPhaseType::eMBP;
         const Filter* rules=&filters;
@@ -648,7 +845,10 @@ struct World::State {
         const auto sleep=r.number(0);
         const auto positionIterations=r.index(255,1),velocityIterations=r.index(255,1);
         const auto mass=r.number(.000001f);
-        const auto custom=r.index(3);
+        // Bit 2 keeps the supplied tensor unmasked on versions that
+        // apply rotation constraints after manual mass configuration.
+        const auto custom=r.index(7);
+        require(custom<=3||custom==7);
         const auto com=r.vector(),inertia=r.vector(0);
         const auto frame=r.rotation();
         r.end();
@@ -745,7 +945,8 @@ struct World::State {
         actors.erase(it);
     }
     void setShape(Reader& r) {
-        const PxU32 id=r.id(),parent=r.id(),trigger=r.index(1),layer=r.index(31),mask=r.mask(),ccd=r.index(3);
+        const PxU32 id=r.id(),parent=r.id(),trigger=r.index(1),layer=r.index(31),mask=r.mask(),ccd=r.index(27);
+        require(!(ccd&4u));
         const PxU32 include=r.mask(),exclude=r.mask();
         const int priority=int(r.number(-16777215.f,16777215.f));
         const float offset=r.number(.000001f,1e5f);
@@ -764,7 +965,11 @@ struct World::State {
         mat->setFlag(PxMaterialFlag::eIMPROVED_PATCH_FRICTION,improvedFriction);
         mat->setFlag(PxMaterialFlag::eDISABLE_STRONG_FRICTION,a.constrained);
         const auto mode=trigger?PxShapeFlag::eTRIGGER_SHAPE:PxShapeFlag::eSIMULATION_SHAPE;
-        Handle<PxShape> shape(checked(service->physics->createShape(g.geometry.any(),*mat,true,mode|PxShapeFlag::eSCENE_QUERY_SHAPE)));
+        // Keep mass properties when Rigidbody.detectCollisions is false.
+        // Query flags and the pair filter independently exclude this shape.
+        PxShapeFlags flags=mode;
+        if(!(ccd&16u))flags|=PxShapeFlag::eSCENE_QUERY_SHAPE;
+        Handle<PxShape> shape(checked(service->physics->createShape(g.geometry.any(),*mat,true,flags)));
         shape->userData=handle(id);
         shape->setSimulationFilterData(PxFilterData(1u<<layer,mask,ccd,id));
 #ifdef POLYSPECS_VEHICLES
@@ -820,7 +1025,7 @@ struct World::State {
         }
         if(!a.kinematic&&(flags&16))body->putToSleep();
     }
-    void step(Reader& r,Writer& w) {
+    void step(Reader& r,Writer& w,const ContactSink* sink) {
         require(scene!=nullptr);
         const float dt=r.number(0,1);
         const auto gravity=r.vector();
@@ -836,18 +1041,24 @@ struct World::State {
 #ifdef POLYSPECS_VEHICLES
             vehicles.step(dt,gravity);
 #endif
+            struct Scope {
+                Modifier& modifier;
+                ~Scope(){modifier.sink=nullptr;}
+            } scope{modifier};
+            modifier.failed=false;modifier.sink=sink;
             scene->simulate(dt);
             PxU32 error=0;
-            require(scene->fetchResults(true,&error)&&!error,Simulation);
+            require(scene->fetchResults(true,&error)&&!error&&!modifier.failed,Simulation);
         }
         require(!listener.overflow,Limit);
         w.number(float(dynamics));w.number(float(listener.events.size()));w.number(float(listener.broken.size()));
         for(auto& [id,a]:actors)if(auto* b=a.body){
             w.number(float(id));
-            w.pose(b->getGlobalPose());
+            const auto pose=b->getGlobalPose(),frame=b->getCMassLocalPose();
+            if(dt>0)a.projectSpin(pose.q,frame.q);
+            w.pose(pose);
             w.vector(b->getLinearVelocity());w.vector(b->getAngularVelocity());
             w.number(b->isSleeping()?1.f:0.f);
-            const auto frame=b->getCMassLocalPose();
             w.vector(frame.p);w.vector(b->getMassSpaceInertiaTensor());w.rotation(frame.q);
         }
     }
@@ -861,6 +1072,18 @@ struct World::State {
         for(PxU32 id:listener.broken)w.number(float(id));
     }
 
+    void contactDetails(Reader& r,Writer& w) {
+        r.end();
+        require(listener.detailed&&listener.details.size()==listener.events.size()&&!listener.overflow);
+        w.room(listener.details.size()*15);
+        const Listener::Motion silent;
+        for(const auto& item:listener.details){
+            require(item.group<=listener.motions.size());
+            const auto& m=item.group?listener.motions[item.group-1]:silent;
+            w.number(float(item.group));w.number(item.point?1.f:0.f);w.number(item.face);
+            for(int i=0;i<2;++i){w.vector(m.linear[i]);w.vector(m.angular[i]);}
+        }
+    }
     void ignore(Reader& r){
         const auto id=r.id(),other=r.id();
         const bool disable=r.index(1)!=0;
@@ -878,11 +1101,13 @@ struct World::State {
     }
     void mass(Reader& r,Writer& w){
         auto& a=get(r.id());
-        r.end();w.room(10);
+        const bool axes=!r.data.empty()&&r.index(1);
+        r.end();w.room(axes?14:10);
         require(a.moving()!=nullptr);
         a.updateMass();
         const auto center=a.moving()->getCMassLocalPose();
         w.vector(center.p);w.vector(a.moving()->getMassSpaceInertiaTensor());w.rotation(center.q);
+        if(axes)w.rotation(a.automaticFrame);
     }
     void joint(Reader& r) {
         const JointSetup s(r);
@@ -930,7 +1155,7 @@ struct World::State {
             w.number(angle);w.number(speed);
         }
     }
-    void dispatch(Reader& r,Writer& w) {
+    void dispatch(Reader& r,Writer& w,const ContactSink* sink) {
         switch(r.index()) {
             case 0:r.end();w.number(412);break;
             case 1:upload(r);break;
@@ -941,6 +1166,7 @@ struct World::State {
             case 6:retireMesh(r,w);break;
             case 7:uploadHeightField(r);break;
             case 8:raycast(r,w);break;
+            case 9:generate(r,w);break;
             case 10:initialize(r);break;
             case 11:setActor(r);break;
             case 12:setShape(r);break;
@@ -955,8 +1181,14 @@ struct World::State {
             }
             case 18:patchFriction(r);break;
             case 19:rebuildRegions(r);break;
-            case 20:step(r,w);break;
+            case 20:step(r,w,sink);break;
             case 21:contacts(r,w);break;
+            case 22:contactDetails(r,w);break;
+            case 23:r.end();listener.release();decltype(modifier.buffer){}.swap(modifier.buffer);break;
+            case 24:
+                if(!character)character=std::make_unique<CharacterQuery>(*service->physics,service->dispatcher);
+                character->move(r,w,[this](Reader& input){return geometry(input);});
+                break;
             case 50:createChain(r);break;
             case 51:attachChain(r,w);break;
             case 55:changeDrive(r);break;
@@ -986,7 +1218,10 @@ struct World::State {
 
 World::World()=default;
 World::~World()=default;
-int World::execute(std::span<const std::uint8_t> input,std::span<std::uint8_t> output) noexcept {
+int World::execute(std::span<const std::uint8_t> input,std::span<std::uint8_t> output,const ContactSink* sink) noexcept {
+    if(active)return Simulation;
+    struct Scope {bool& busy;~Scope(){busy=false;}} scope{active};
+    active=true;
     if(input.size()%4 || output.size()%4 || input.empty() || input.size()>maxHeightPacket) return BadMessage;
     try {
         Reader r{input};Writer w{output};
@@ -994,7 +1229,7 @@ int World::execute(std::span<const std::uint8_t> input,std::span<std::uint8_t> o
         if(input.size()==4 && r.index()==99){state.reset();return 0;}
         r.data=input;
         if(!state)state=std::make_unique<State>();
-        state->dispatch(r,w);
+        state->dispatch(r,w,sink);
         return static_cast<int>((output.size()-w.data.size())/4);
     } catch (Error code) {
         return code;

@@ -133,6 +133,10 @@ function polyScene(doc,program,adapter={},native=null) {
         // An enabled sibling must not enter the phase that enabled it.
         // This applies to existing scripts as well as AddComponent.
         const limit=activation;
+        // XRI's UI module runs before the interaction manager. A ray's
+        // cached UI result and the C# callbacks must see the same frame.
+        let managerOrder=name==='Update'&&hooks.$xrUI&&hooks.$xrRegistry?
+            doc.xr?.interactionOrder??-105:undefined;
         const batch=!!(spatialReads&&physics.world3D&&physical.size>=128);
         if(batch)S.spatialRead=true;
         try{
@@ -141,8 +145,14 @@ function polyScene(doc,program,adapter={},native=null) {
                 // virtual input device before the EventSystem reads it.
                 if(eventOrder!==undefined&&s.$order>=eventOrder){
                     if(batch){S.spatialRead=false;physics.endRead()}
-                    deliverInput();
+                    deliverInput(managerOrder!==undefined);
                     eventOrder=undefined;
+                    if(batch)S.spatialRead=true;
+                }
+                if(managerOrder!==undefined&&s.$order>=managerOrder){
+                    if(batch){S.spatialRead=false;physics.endRead()}
+                    deliverInteractions();
+                    managerOrder=undefined;
                     if(batch)S.spatialRead=true;
                 }
                 if(!s.$running||s.$activation>limit||!active(s.$node))continue;
@@ -158,7 +168,11 @@ function polyScene(doc,program,adapter={},native=null) {
             }
             if(eventOrder!==undefined){
                 if(batch){S.spatialRead=false;physics.endRead()}
-                deliverInput();
+                deliverInput(managerOrder!==undefined);
+            }
+            if(managerOrder!==undefined){
+                if(batch){S.spatialRead=false;physics.endRead()}
+                deliverInteractions();
             }
         }finally{
             if(batch){S.spatialRead=false;physics.endRead()}
@@ -526,6 +540,10 @@ function polyScene(doc,program,adapter={},native=null) {
         if(type==='SceneManagement.Scene')return S.scenes?.invalid()||{$type:type,handle:0};
         if(type==='RenderingLayerMask'||type==='LayerMask')return 0;
         if(S.xrDevices?.supports(type))return S.xrDevices.zero(type);
+        if(S.contactEvents&&(type==='ContactPairHeader'||type==='ContactPair'||type==='ContactPairPoint'||
+            type==='ModifiableContactPair'||type==='ModifiableMassProperties'))
+            return S.contactEvents.zero(type);
+        if(S.immediatePhysics&&type.startsWith('LowLevelPhysics.'))return S.immediatePhysics.zero(type);
         if(S.physicsCommands?.supports(type))return S.physicsCommands.zero(type);
         if(type==='TagHandle')return {$type:type,$struct:true,m_TagIndex:0};
         if(S.terrain?.foliage&&(type==='TreeInstance'||type==='DetailInstanceTransform'))return S.terrain.foliage.initial(type);
@@ -586,8 +604,14 @@ function polyScene(doc,program,adapter={},native=null) {
             collider:null,otherCollider:null,rigidbody:null,otherRigidbody:null,enabled:0,separation:0,
             normalImpulse:0,tangentImpulse:0,friction:0,bounciness:0};
         if(type==='RaycastHit2D')return {$type:type,$struct:true,normal:v2(),point:v2(),centroid:v2(),distance:0,fraction:0,transform:null,rigidbody:null,collider:null};
-        if(type==='PhysicsScene'||type==='SceneManagement.LoadSceneParameters'||type==='SceneManagement.CreateSceneParameters'||
-            type==='PhysicsScene2D'||type==='ContactFilter2D'||type.startsWith('Rigidbody2D+Slide')||type==='ColliderDistance2D')return {$type:type,$struct:true};
+        // default(T) zeroes fields even for types with a custom constructor.
+        if(type==='Rigidbody2D+SlideResults')return {$type:type,$struct:true,remainingVelocity:v2(),position:v2(),
+            iterationsUsed:0,slideHit:zero('RaycastHit2D'),surfaceHit:zero('RaycastHit2D')};
+        if(type==='Rigidbody2D+SlideMovement')return {$type:type,$struct:true,surfaceUp:v2(),surfaceAnchor:v2(),
+            gravity:v2(),startPosition:v2(),selectedCollider:null};
+        if(type==='ColliderDistance2D')return {$type:type,$struct:true,pointA:v2(),pointB:v2(),normal:v2()};
+        if(type==='PhysicsSceneLoadScope'||type==='PhysicsScene'||type==='SceneManagement.LoadSceneParameters'||type==='SceneManagement.CreateSceneParameters'||
+            type==='PhysicsScene2D'||type==='ContactFilter2D'||type==='PhysicsJobOptions2D')return {$type:type,$struct:true};
         if(type==='JointMotor')return {$type:type,$struct:true,targetVelocity:0,force:0,freeSpin:0};
         if(type==='JointLimits')return {$type:type,$struct:true,min:0,max:0,bounciness:0,bounceMinVelocity:0,contactDistance:0};
         if(type==='WheelFrictionCurve')return {$type:type,$struct:true,extremumSlip:0,extremumValue:0,asymptoteSlip:0,asymptoteValue:0,stiffness:0};
@@ -763,6 +787,7 @@ function polyScene(doc,program,adapter={},native=null) {
     S.release=target=>{
         const x=get(target),id=hooks.$dispose?.[x?.$type];
         if(Number.isInteger(id))return run(id,[S.receiver(x)]);
+        if(x?.$type==='PhysicsSceneLoadScope')return S.scenePhysics.scope('Dispose',x,[]);
         if(x?.$guiScope)return S.imgui.call('GUI+Scope','Dispose',x,[]);
         if(x?.$type==='XR.ARSubsystems.TrackableChanges`1')return S.ar.records.call(x.$type,'Dispose',target,[]);
         if(x?.$type==='HumanPoseHandler')return S.muscles.call(x.$type,'Dispose',x,[]);
@@ -799,7 +824,8 @@ function polyScene(doc,program,adapter={},native=null) {
     };
     function matches(obj,type){
         if(obj==null)return false;
-        if(type==='System.Object'||S.boxes?.matches(obj,type)||S.ar?.matches(obj,type))return true;
+        if(type==='System.Object'||S.boxes?.matches(obj,type)||S.ar?.matches(obj,type)||
+            S.spatial?.provider?.matches(obj,type))return true;
         if(typeof obj==='string')return type==='System.String'||type==='System.IComparable'||type==='System.IEnumerable';
         if(typeof obj==='boolean')return type==='System.Boolean'||type==='System.ValueType';
         if(typeof obj==='number')return type==='System.ValueType'||type===(Number.isInteger(obj)?'System.Int32':'System.Double');
@@ -808,7 +834,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(obj.$type==='CustomRenderTexture'&&(type==='RenderTexture'||type==='Texture'))return true;
         if(type==='System.IDisposable'&&(obj.$type==='HumanPoseHandler'||S.tasks?.owns(obj)||S.scheduling?.owns(obj.$type)))return true;
         return type==='AsyncOperation'&&(obj.$type==='ResourceRequest'||obj.$bundleRequest||obj.$instantiation)||
-            type==='Profiling.Sampler'&&obj.$type==='Profiling.CustomSampler'||type==='AsyncInstantiateOperation'&&obj.$instantiation||S.requests?.matches(obj,type)||S.actions?.matches(obj,type)||obj.$guiScope&&(type==='GUI+Scope'||type==='System.IDisposable')||type==='System.IDisposable'&&(obj.$enumerator||obj.$pairs||obj.$buffer&&obj.owns||obj.$type==='Unity.Profiling.ProfilerMarker+AutoScope'||obj.$type==='Rendering.CommandBuffer'||obj.$type==='Jobs.TransformAccessArray'||obj.$type==='Mesh+MeshDataArray')||obj.$type===type||hooks.$contracts?.[type]?.includes(obj.$type)||S.directors?.matches(obj,type)||hooks.$bases?.[obj.$type]?.includes(type)}
+            type==='Profiling.Sampler'&&obj.$type==='Profiling.CustomSampler'||type==='AsyncInstantiateOperation'&&obj.$instantiation||S.requests?.matches(obj,type)||S.actions?.matches(obj,type)||obj.$guiScope&&(type==='GUI+Scope'||type==='System.IDisposable')||type==='System.IDisposable'&&(obj.$type==='PhysicsSceneLoadScope'||obj.$enumerator||obj.$pairs||obj.$buffer&&obj.owns||obj.$type==='Unity.Profiling.ProfilerMarker+AutoScope'||obj.$type==='Rendering.CommandBuffer'||obj.$type==='Jobs.TransformAccessArray'||obj.$type==='Mesh+MeshDataArray')||obj.$type===type||hooks.$contracts?.[type]?.includes(obj.$type)||S.directors?.matches(obj,type)||hooks.$bases?.[obj.$type]?.includes(type)}
     function as(obj,type){return obj==null?null:matches(obj,type)||obj.$joint3D&&physics.joints3D.matches(obj,type)||obj.$joint&&physics.planar.joints.matches(obj,type)||obj.shape&&(obj.shape.d2?'Collider2D':'Collider')===type||obj.$node&&component(obj.$node,type)===obj?obj:null}
     function enumName(type,value){
         const raw=get(value),table=hooks.$enums?.[type];
@@ -924,11 +950,15 @@ function polyScene(doc,program,adapter={},native=null) {
     if(typeof polyUI!=='undefined'&&doc.ui)S.ui=polyUI(M,S);
     if(doc.panelData)S.panelData=polyPanelData(M,S);
     if(typeof polyToolkit!=='undefined'&&doc.toolkit)S.toolkit=polyToolkit(M,S);
+    if(typeof polyPanelWorld==='function'&&(doc.toolkit||doc.xr?.toolkit!=null||doc.panelWorld))
+        S.panelSpace=polyPanelWorld(M,S);
     if(typeof polyVisibility==='function'&&doc.hasDisplay)S.visibility=polyVisibility(M,S);
     if(doc.inputManager)S.legacy=polyLegacyInput(M,S);
     if(typeof polyScreenPad==='function'&&doc.panelInput)S.panel=polyScreenPad(M,S);
     if(typeof polyActions!=='undefined'&&doc.input)S.actions=polyActions(M,S);
     if((doc.scenePhysics||doc.queries2D)&&typeof polyScenePhysics==='function')S.scenePhysics=polyScenePhysics(S);
+    if(doc.contactEvents)S.contactEvents=polyContactEvents(M,S);
+    if(doc.immediatePhysics)S.immediatePhysics=polyImmediatePhysics(M,S);
     if(doc.physicsCommands)S.physicsCommands=polyPhysicsCommands(M,S);
     if(doc.scenes&&typeof polyScenes==='function'){
         S.scenes=polyScenes(M,S);
@@ -996,6 +1026,33 @@ function polyScene(doc,program,adapter={},native=null) {
         afterHost.set(host,entries);
     };
     Object.assign(S,{assignFields,afterFields});
+    // Unity fills inline [Serializable] classes in place when a field
+    // initializer has already supplied the concrete instance. Other
+    // components may be holding it before the first Awake. Managed
+    // references instead belong to the host's own identity table.
+    function inlineInstance(schema,type,prior){
+        return !!schema&&prior?.$type===type&&!prior.$asset&&!prior.$node&&
+            !prior.$struct&&!hooks.$structs?.[type]&&!managedRefs.has(prior);
+    }
+    // A serialized array reuses both storage and elements when its
+    // initializer has the right size. Resizing replaces all the elements.
+    // List<T> also retains its identity when its backing store changes.
+    function inlineSequence(prior,count){
+        if(!Array.isArray(prior))return new Array(count);
+        if(prior.length===count)return prior;
+        const list=S.boxes?.name(prior).startsWith('System.Collections.Generic.List`1')||S.collections?.isList(prior);
+        if(!list){
+            const resized=new Array(count);
+            S.boxes?.inherit(prior,resized);
+            if(integerArrays.has(prior))integerArrays.set(resized,integerArrays.get(prior));
+            return resized;
+        }
+        const capacity=Math.max(prior.$capacity??prior.length,count);
+        prior.length=0;
+        prior.length=count;
+        prior.$capacity=capacity;
+        return prior;
+    }
     function copyFields(source,destination,fields,remap,capturing=false){
         const visited=new Map();
         let graph=null;
@@ -1009,8 +1066,8 @@ function polyScene(doc,program,adapter={},native=null) {
             const schema=item.$type&&hooks.$data?.[item.$type];
             if(item.$type&&!schema&&!item.$struct&&!item.signals)return item;
             if(Array.isArray(item)&&!schema){
-                const list=[];visited.set(item,list);
-                for(const entry of item)list.push(value(entry,depth+1));
+                const list=inlineSequence(capturing?null:prior,item.length);visited.set(item,list);
+                for(let i=0;i<item.length;i++)list[i]=value(item[i],depth+1,list[i]);
                 if(S.rectArrays)S.rectArrays.inherit(item,list);
                 if(integerArrays.has(item))integerArrays.set(list,integerArrays.get(item));
                 return list;
@@ -1034,13 +1091,14 @@ function polyScene(doc,program,adapter={},native=null) {
                 }));
                 return {$type:item.$type,signals:{Invoke:list},key:'Invoke'};
             }
-            const result=allocate(item.$type);visited.set(item,result);
+            const reuse=!capturing&&!managedRefs.has(item)&&inlineInstance(schema,item.$type,prior);
+            const result=reuse?prior:allocate(item.$type);visited.set(item,result);
             if(schema){
                 if(!item.$captured&&schema.$before!=null)run(schema.$before,[item]);
                 if(capturing)result.$captured=true;
                 result.$type=item.$type;
                 if(item.$struct)result.$struct=true;
-                if(!capturing&&schema.ctor!=null)run(schema.ctor,[result]);
+                if(!capturing&&!reuse&&schema.ctor!=null)run(schema.ctor,[result]);
             }
             if(managedRefs.has(item)){
                 managedRefs.add(result);
@@ -1190,10 +1248,15 @@ function polyScene(doc,program,adapter={},native=null) {
         if(value.$sprite!==undefined)return S.visual.sprites[value.$sprite]||null;
         if(value.$texture)return S.visual.texture(value.$texture);
         if(value.$sound!==undefined)return S.sounds?S.sounds.clips[value.$sound]||null:value.$sound;
-        if(Array.isArray(value))return value.map(x=>decode(x,remap,refs));
-        const result=allocate(value.$type);
+        if(Array.isArray(value)){
+            const list=inlineSequence(prior,value.length);
+            for(let i=0;i<value.length;i++)list[i]=decode(value[i],remap,refs,list[i]);
+            return list;
+        }
         const schema=value.$type&&hooks.$data?.[value.$type];
-        if(schema?.ctor!=null){
+        const reuse=inlineInstance(schema,value.$type,prior);
+        const result=reuse?prior:allocate(value.$type);
+        if(!reuse&&schema?.ctor!=null){
             result.$type=value.$type;
             run(schema.ctor,[result]);
         }
@@ -1545,7 +1608,7 @@ function polyScene(doc,program,adapter={},native=null) {
             if(!n.raw.rect&&!n.rect)return null;
             type='Transform';
         }
-        if(type==='EventSystems.BaseRaycaster')return n.casters?.[0]||n.raycaster||null;
+        if(type==='EventSystems.BaseRaycaster')return n.casters?.[0]||n.raycaster||n.scripts.find(c=>c.$caster&&!c.$dead)||null;
         if(type==='EventSystems.PhysicsRaycaster')return n.casters?.find(c=>c.eventMask!==undefined)||null;
         if(type==='UI.Shadow')return n.ui?.effects?.[0]||null;
         if(type==='UI.LayoutGroup')return n.layout?.group||null;
@@ -1571,7 +1634,7 @@ function polyScene(doc,program,adapter={},native=null) {
             return hit?hit.component:null;
         }
         if(!type)return null;
-        if(type==='XR.Interaction.Toolkit.Locomotion.LocomotionProvider')return n.motion?.find(c=>c.locomotionState!==undefined)||null;
+        if(n.motion&&type==='XR.Interaction.Toolkit.Locomotion.LocomotionProvider')return n.motion.find(c=>c.locomotionState!==undefined)||null;
         if(type==='XR.Interaction.Toolkit.Locomotion.Teleportation.BaseTeleportationInteractable')return n.target?.config.teleport?n.target:null;
         if(type==='Animations.IConstraint')return n.constraints?.[0]||null;
         if(S.interaction&&S.interaction.component(n,type))return S.interaction.component(n,type);
@@ -1824,6 +1887,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.actions)S.actions.attach(n,raw);
         if(S.ui)S.ui.attach(n,raw);
         if(raw.responses)S.affordances.attach(n,raw.responses);
+        if(raw.panelConfiguration)S.panelSpace.attach(n,raw.panelConfiguration);
+        if(raw.toolkitManager)S.panelSpace?.watch(n);
         if(raw.document)S.toolkit.attach(n,raw);
         if(raw.scripts)for(const record of raw.scripts)addBehaviour(n,record);
         if(S.reserveIdentities)S.reserveIdentities(n);
@@ -1842,6 +1907,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(s.$order||record.sequence)ordered++;
         n.scripts.push(s);
         const table=hooks[type];
+        if(table?.$provider)S.locomotion.register(s,table.$provider);
+        if((table?.$casterType||table?.$trackedCaster)&&S.ui?.raycasters)S.ui.raycasters.register(s,table);
         if(table)for(const key of Object.keys(phases))if(table[key]!==undefined)addScript(phases[key],s);
         return s;
     }
@@ -1915,6 +1982,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(S.rig)S.rig.hydrate(n,remap);
         if(n.ar&&S.ar)S.ar.hydrate(n,remap);
         if(S.ui)S.ui.hydrate(n,remap);
+        if(n.panelConfiguration)S.panelSpace.hydrate(n,remap);
         if(n.document)S.toolkit.hydrate(n);
         if(n.triggers)n.triggers.forEach((c,i)=>{
             const events=n.raw.triggers[i].events;
@@ -2320,8 +2388,17 @@ function polyScene(doc,program,adapter={},native=null) {
         return on;
     }
     function activateComponents(n,on,defer,only=null){
+        // A passive preview owns geometry only. No script, XRI registry,
+        // physics solver or playback lifecycle runs until a real host opens it.
+        if(adapter.layoutOnly)return on;
         if(doc.viewHistory&&n.projection&&(!only||only===n.components.Camera))
             S.cameras.activate(n,!!(on&&n.components.Camera?.$enabled));
+        if(on&&n.joints3D&&!only)
+            for(const joint of n.joints3D)if(!joint.$dead)physics.joints3D.calibrate(joint,false,true);
+        // A tracking-acquired callback can activate an entire rig after
+        // the normal pose pass. Position the parent before enabling its
+        // children so an interactor never stores a world pose as local.
+        if(on&&n.poseDriver&&S.spatial)S.rig.drive(n.poseDriver);
         if(on&&n.pointer)S.interaction.awake(n.pointer);
         if(on&&n.reticleVisual)S.rig.awake(n.reticleVisual);
         if(on&&S.interaction&&(n.pointer||n.target||n.manager||n.interactionGroup||n.snapVolume))S.interaction.activate(n);
@@ -2356,6 +2433,19 @@ function polyScene(doc,program,adapter={},native=null) {
         // one activation wave. Both directions visit the children before
         // their parent. Scene load and Instantiate use separate queues.
         const enabling=active(root),queue=enabling&&ordered?[]:null;
+        // Reactivating recreates the physics actors at their current
+        // transforms. Publish the entire subtree before any OnEnable
+        // handler queries a sibling. Leave other bodies unsynchronized.
+        if(enabling&&S.physical.size){
+            const bodies=[];
+            function collect(n){
+                if(n.dead||!n.active)return;
+                if(S.physical.has(n))bodies.push(n);
+                for(const child of childNodes(n))if(child.parent===n.id)collect(child);
+            }
+            collect(root);
+            if(bodies.length)physics.prime(bodies);
+        }
         function visit(n){
             if(n.dead)return;
             for(const child of childNodes(n))if(child.parent===n.id)visit(child);
@@ -2441,6 +2531,8 @@ function polyScene(doc,program,adapter={},native=null) {
         if(detach&&(s.$node.target===s||s.$node.pointer===s||s.$node.manager===s||s.$node.targetFilter===s))S.interaction.detach(s);
         if(S.scheduling)S.scheduling.release(s);
         if(s.$awake)invoke(s,'OnDestroy');
+        if(s.$provider)S.locomotion.providers.delete(s);
+        if(s.$caster)S.ui?.raycasters?.unregister(s);
         s.$dead=true;
         stopTasks(s);stopRoutines(s);
         if(s.$order||s.$record.sequence)ordered--;
@@ -2589,6 +2681,7 @@ function polyScene(doc,program,adapter={},native=null) {
         if(n.shapes&&S.composites)S.composites.detach(n);
         if(n.tilemap)S.tiles.release(n.tilemap);
         if(n.fx)(n.fx.graph?S.graphs:S.particles).release(n);
+        if(n.panelConfiguration||n.raw.toolkitManager||n.document)S.panelSpace?.release(n);
         if(n.document)S.toolkit.release(n);
         screens.delete(n);
         if(S.layout&&n.ui)S.layout.mark(map[n.parent]);
@@ -2981,14 +3074,18 @@ function polyScene(doc,program,adapter={},native=null) {
         time.realtimeSinceStartup+=task.elapsed;
         finishTick(task.dt,task.realDelta+task.elapsed);
     }
-    function deliverInput(){
-        if(S.interaction)S.interaction.buttons();
-        if(S.rig)S.rig.assist();
-        if(S.toolkit)S.toolkit.tick();
-        if(S.ui)S.ui.tick();
+    function deliverInteractions(){
         if(S.interaction)S.interaction.tick();
         if(S.affordances)S.affordances.tick();
         if(S.locomotion)S.locomotion.tick();
+    }
+    function deliverInput(deferManager=false){
+        if(S.interaction)S.interaction.buttons();
+        if(S.rig)S.rig.assist();
+        if(S.toolkit)S.toolkit.tick();
+        if(S.panelSpace)S.panelSpace.begin();
+        if(S.ui)S.ui.tick();
+        if(!deferManager)deliverInteractions();
         if(input.down) {
             for(const n of nodes)hook(n,'OnLensTap',[input.point]);
             const hit=map[input.target];
@@ -3119,8 +3216,11 @@ function polyScene(doc,program,adapter={},native=null) {
         // Raw Lens input is already available before simulation. For an
         // Input System project, gather samples now and deliver interactions
         // once its queued and projected controls have been updated.
+        // The XR manager evaluates its Dynamic pass after PhysX has
+        // delivered trigger enter/exit, including scenes without actions.
+        const xrUpdate=!!hooks.$xrRegistry;
         if(S.actions)S.actions.capture();
-        else deliverInput();
+        else if(!xrUpdate)deliverInput();
         for(const task of tasks.filter(t=>!t.invoke&&t.at<=time.time)){
             if(task.canceled)continue;
             if(task.repeat>0)task.at=Math.max(time.time,task.at+task.repeat);
@@ -3180,9 +3280,9 @@ function polyScene(doc,program,adapter={},native=null) {
         // UI dispatch is an Update participant. A click can enable a
         // behaviour, but that behaviour must not run Update in the wave
         // which accepted the click, even without an explicit EventSystem.
-        const order=eventModule?(eventModule.$node.raw.events?.order??-1000):
-            S.actions&&S.ui?-Infinity:undefined;
-        if(S.actions&&order===undefined)deliverInput();
+        const order=hooks.$xrUI&&xrUpdate?Math.min(eventModule?.$node.raw.events?.order??-200,doc.xr?.uiOrder??-200):
+            eventModule?(eventModule.$node.raw.events?.order??-1000):S.actions&&S.ui?-Infinity:undefined;
+        if((S.actions||xrUpdate)&&order===undefined)deliverInput();
         if(S.core2D)S.core2D.$tween(Math.max(0,accumulator),time.fixedDeltaTime);
         if(S.nav)S.nav.tick(frame);
         const update=function* (){
@@ -3192,6 +3292,7 @@ function polyScene(doc,program,adapter={},native=null) {
             }
             if(S.post)S.post.tick();
             yield* phase('Update',order);
+            if(S.toolkit)S.toolkit.finishLayout();
             if(S.comfort)S.comfort.tick();
             if(routines.size||tasks.length)yield* resume('update');
             S.awaits?.phase('update');

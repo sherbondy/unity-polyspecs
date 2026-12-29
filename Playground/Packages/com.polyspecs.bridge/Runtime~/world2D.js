@@ -505,14 +505,35 @@ function polyWorld2D(M,S,api,steps={native:0,script:0}){
         box.x=p.x;box.y=p.y;box.c=q.c;box.s=q.s;
         const lo=box.min,hi=box.max;
         lo.x=lo.y=Infinity;hi.x=hi.y=-Infinity;
+        // Passive contacts bypass Box2D's dynamic tree. Index the actual
+        // cooked fixtures (including skin and decomposed fan pieces) so a
+        // player touching one tile does not construct every possible pair.
+        // Slot replacement invalidates the index on a geometry edit, and
+        // region() rebuilds it when the owning body's transform changes.
+        const entries=api.polygons&&fixtures.length>12?[]:null;
         for(const f of fixtures){
             f.GetShape().ComputeAABB(scratch,xf,0);
+            if(entries){
+                const a=scratch.lowerBound,b=scratch.upperBound;
+                entries.push({fixture:f,ordinal:entries.length,min:v2(a.x,a.y),max:v2(b.x,b.y),
+                    center:v2((a.x+b.x)*.5,(a.y+b.y)*.5)});
+            }
             lo.x=Math.min(lo.x,scratch.lowerBound.x);lo.y=Math.min(lo.y,scratch.lowerBound.y);
             hi.x=Math.max(hi.x,scratch.upperBound.x);hi.y=Math.max(hi.y,scratch.upperBound.y);
         }
+        if(entries)box.index=api.polygons.bounds(entries);
         // TestOverlap accepts two touching support points within 10 epsilon.
         lo.x-=1.2e-6;lo.y-=1.2e-6;hi.x+=1.2e-6;hi.y+=1.2e-6;
         return box;
+    }
+    function nearby(box,target){
+        if(!box.index)return box.slot.fixtures;
+        const hits=[];
+        api.polygons.each(box.index,t=>api.polygons.overlap(t,target,1.2e-6),t=>hits.push(t));
+        // Traversal order is spatial. Contact and callback order must stay
+        // in fixture order even after rotation or a tile replacement.
+        hits.sort((a,b)=>a.ordinal-b.ordinal);
+        return hits.map(x=>x.fixture);
     }
     function passive(shapes,solids,sensors){
         const boxes=[];
@@ -520,11 +541,15 @@ function polyWorld2D(M,S,api,steps={native:0,script:0}){
             const slot=owners.get(b.source)?.slots.get(b.source);
             if(slot?.fixtures.length)boxes.push(region(slot));
         }
-        api.candidates(boxes,({slot:left},{slot:right})=>{
+        api.candidates(boxes,(firstBox,secondBox)=>{
+            const left=firstBox.slot,right=secondBox.slot;
             const a=left.shape,b=right.shape,sensor=a.source.trigger||b.source.trigger;
             if(!sensor&&(!solids||!a.owner?.body.fullKinematic&&!b.owner?.body.fullKinematic))return;
             if(!api.allowed(a,b))return;
-            for(const fa of left.fixtures)for(const fb of right.fixtures){
+            const firsts=nearby(firstBox,secondBox);
+            if(!firsts.length)return;
+            const seconds=nearby(secondBox,firstBox);
+            for(const fa of firsts)for(const fb of seconds){
                 const xa=fa.GetBody().GetTransform(),xb=fb.GetBody().GetTransform();
                 if(sensor){
                     if(!B.b2TestOverlap(fa.GetShape(),0,fb.GetShape(),0,xa,xb))continue;

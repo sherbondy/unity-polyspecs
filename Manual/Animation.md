@@ -61,6 +61,21 @@ Use one unambiguous method per name. Receivers can take no argument, or one `int
 
 `clip.events` returns copies. Assign the edited array back or use `AddEvent`. Clip edits affect every player sharing that clip. Instantiate a copy if only one character should hear the new cue. Literal method names help the exporter keep the right callbacks. Building names at runtime may keep additional methods and increase the package size.
 
+## Animate a hitbox
+
+A crouch can change the visible sprite and the shape used by physics in the same clip. Put the **Animator**, **Sprite Renderer** and **Capsule Collider 2D** on the character. In **Window / Animation / Animation**, key the sprite, the capsule’s **Size Y** and **Offset Y**. To keep the bottom of a vertical capsule still, lower the offset by half the height you remove. Leave **Size X** unkeyed to preserve the width.
+
+| Shape | Examples of properties you can key |
+| --- | --- |
+| 2D box and capsule | Offset and size, one axis at a time |
+| 2D circle | Offset and radius |
+| 3D box | Center and size |
+| 3D sphere and capsule | Center and radius, plus height on a capsule |
+
+Key the collider on its actual child path. Use a single component of each animated type there. The bridge applies continuous curves through the corresponding Unity property. Enable and trigger flags use discrete values. If a script also writes a property in the same frame, check the last writer in the exported scene.
+
+[Wicket](../Validation/simulator/wicket.json) checks the selected sprite, 2D shapes and a child’s 3D colliders across clip boundaries. The [2D platformer](Projects.md#run-the-2d-platformer) records an enemy’s capsule while the player jumps and collects tokens. For a missed hit, compare the collider size and offset with the sprite on the same update, then inspect the [physics step](Physics.md).
+
 ## Interrupt a transition
 
 Suppose a character is blending from idle into a run when a hit arrives. Select the idle-to-run transition in the Animator. Set [Interruption Source](https://docs.unity3d.com/6000.0/Documentation/Manual/class-Transition.html) to **Current State Then Next State** if the hit transition from idle should take priority over one from run. Check **Ordered Interruption** and the order of the arrows leaving each state.

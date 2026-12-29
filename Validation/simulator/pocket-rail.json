@@ -4,24 +4,25 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.rail",
-  "packageSha256": "2eb2f4e6131ca52e5ab2a125c1a15e2ba276e0086b8ba4519271ca51c9485573",
-  "scriptSha256": "e645618360a485a039e30f2f2a4b01c52378ea97679a31d17ae080afb2bc976e",
-  "packageBytes": 1097969,
+  "packageSha256": "15f36538ab5b8b0f3a8e03b2d20fd7d2076f716dcaa83144e466cceb9e752303",
+  "scriptSha256": "3595fe61a1674ac01d9717812dfb4d7573efdc4cc62007954b354ffb44244a8b",
+  "packageBytes": 3053095,
   "signatureVerified": true,
   "meshCount": 45,
   "triangles": 4226,
   "textures": 1,
-  "nativeBytes": 25064,
+  "nativeBytes": 2318824,
   "objects": 74,
-  "scripts": 6,
-  "methods": 31,
+  "scripts": 8,
+  "methods": 911,
   "diagnostics": [
+    "PS325",
     "PS329"
   ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Pocket Rail ready | 74 objects | 28 meshes | 31 methods | NDK",
+    "Pocket Rail ready | 74 objects | 28 meshes | 911 methods | NDK | PhysX 4.1.2",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 74 objects"
   ]

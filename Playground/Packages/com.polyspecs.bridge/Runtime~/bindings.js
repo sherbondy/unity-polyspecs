@@ -1,6 +1,54 @@
 function polyBindings(M,S) {
     const {v,v2,v3,q,vec,ar,color,copy,mul,scale,add,sub,div,rotate,inv,product,euler,angles,unit,deg,rad,clamp,len}=M;
     const {input,time,map,nodes,doc,component,world,active}=S;
+    // Each player owns a descriptor registry. Factories, initialization and
+    // service lifetimes run in the compiled SubsystemsModule methods.
+    const providers=doc.types?.$subsystems;
+    S.subsystem=(method,name,args)=>{
+        const x=args[0];
+        if(S.spatial?.provider?.owns(x))return S.spatial.call(x.$type,name,x,args.slice(1));
+        return S.run(method,args);
+    };
+    let registered,standalone;
+    function providerCall(name,a){
+        if(name==='RegisterDescriptor'){
+            if(!a)throw S.exception('Expected a subsystem descriptor','System.ArgumentNullException');
+            const api=providers?.[a.$type];
+            if(api?.validate==null)throw S.exception('Expected a registered player descriptor','System.ArgumentException');
+            S.run(api.validate,[a]);
+            const id=S.run(api.get_id,[a]);
+            registered??=new Map();
+            if(registered.has(id))S.adapter.log?.('Replacing subsystem descriptor '+id);
+            registered.set(id,a);
+            return;
+        }
+        if(name==='FindStandaloneSubsystemByDescriptor')return standalone?.get(a)||null;
+        if(name==='AddStandaloneSubsystem'){
+            standalone??=new Map();
+            const key=a['<subsystemDescriptor>k__BackingField'];
+            if(!key)throw S.exception('Subsystem initialization missing a descriptor','System.InvalidOperationException');
+            standalone.set(key,a);
+            return;
+        }
+        if(name==='RemoveStandaloneSubsystem'){
+            const key=a['<subsystemDescriptor>k__BackingField'];
+            return +(standalone?.get(key)===a&&standalone.delete(key));
+        }
+    }
+    function findSubsystems(generic,out,descriptors){
+        if(!out)throw S.exception('Expected a destination list','System.ArgumentNullException');
+        const any=!generic||generic==='ISubsystem'||generic==='ISubsystemDescriptor'||
+            generic==='SubsystemsImplementation.SubsystemWithProvider'||
+            generic==='SubsystemsImplementation.SubsystemDescriptorWithProvider';
+        const hands=any||generic==='XR.Hands.XRHandSubsystem'||generic==='XR.Hands.XRHandSubsystemDescriptor';
+        const ar=any||generic?.startsWith('XR.ARSubsystems.');
+        if(hands&&S.spatial?.provider)S.spatial.provider.discover(out,descriptors);
+        else S.collections.call('System.Collections.Generic.List`1','Clear',out,[]);
+        if(ar)S.ar?.modules(any?null:generic,out,descriptors,true);
+        const services=descriptors?registered:standalone;
+        if(services)for(const item of services.values())
+            if(any||S.matches(item,generic))S.collections.addList(out,item);
+    }
     // Project tags are independent of which scenes are currently loaded.
     const tags=doc.tags||['Untagged','Respawn','Finish','EditorOnly','MainCamera','Player','GameController'];
     const tagIds=new Map(tags.map((name,i)=>[name,i]));
@@ -106,6 +154,7 @@ function polyBindings(M,S) {
         return ++serial;
     }
     const identities=new WeakMap(),resources=Object.create(null),emptyArrays=new Map();
+    const componentCache=new Map();
     const index=doc.resourceIndex?polyResourceIndex(S,resources,lookup,identity):null;
     if(index)S.resources=index;
     if(doc.orderedEntities)S.reserveIdentities=node=>{
@@ -404,7 +453,28 @@ function polyBindings(M,S) {
             }
             return v2((point?w.p.x:0)+c*u.x-s*u.y,(point?w.p.y:0)+s*u.x+c*u.y);
         }
-        const center=()=>project(b.com||v2(),false);
+        const localCenter=()=>b.kinematic?v2():b.com||v2();
+        const center=()=>project(localCenter(),false);
+        function changeType(type){
+            if(type===(b.bodyType??+!!b.kinematic))return;
+            b.bodyType=type;b.kinematic=type!==0;
+            b.sleep=false;b.totalForce=null;b.totalTorque=0;
+            if(type===2){b.velocity=v();b.angular=v();return}
+            if(type===0){
+                // Box2D places static and kinematic centers at the origin.
+                // Going dynamic restores the mass data. Preserve velocity
+                // at the pivot when the center moves away from that origin.
+                if(b.massDirty&&full)full.refreshMass(n);
+                const shift=project(localCenter(),false,false);
+                b.velocity.x-=b.angular.z*shift.y;
+                b.velocity.y+=b.angular.z*shift.x;
+            }
+        }
+        function setLocks(mask){
+            if(b.constraints===mask)return;
+            b.constraints=mask;
+            S.physics.constrain(n,b);
+        }
         const degrees=u=>typeof u==='number'?u:angles(u).z;
         const full=S.physics.planar;
         // A script can edit several colliders before reading a body. Cook
@@ -413,7 +483,9 @@ function polyBindings(M,S) {
             name==='get_inertia'||name.startsWith('Add')||name.endsWith('PointVelocity')))full.refreshMass(n);
         switch(name){
             case 'get_isKinematic':return +(b.bodyType===1);
-            case 'set_isKinematic':b.bodyType=a?1:0;b.kinematic=!!a;return;
+            case 'set_isKinematic':return changeType(a?1:0);
+            case 'set_bodyType':return changeType(a);
+            case 'set_constraints':return setLocks(a);
             case 'get_rotation':{
                 const raw=rotation*deg;
                 return b.angle==null?raw:raw+360*Math.round((b.angle-raw)/360);
@@ -433,13 +505,14 @@ function polyBindings(M,S) {
             case 'AddForce':case 'AddRelativeForce':{
                 if(b.kinematic)return;
                 const f=name==='AddRelativeForce'?project(a,false,false):a;
+                if(f.x||f.y)b.sleep=false;
                 // The Transform can lag an explicitly assigned body pose until
                 // publication. Both force modes use the current physics frame.
                 if(p===1)return body(n,'AddForce',[f,p]);
                 b.totalForce=v2((b.totalForce?.x||0)+f.x,(b.totalForce?.y||0)+f.y);
                 return;
             }
-            case 'get_centerOfMass':return copy(b.com||v2());
+            case 'get_centerOfMass':return copy(localCenter());
             case 'set_centerOfMass':b.com=b.customCom=copy(a);return;
             case 'get_worldCenterOfMass':return center();
             case 'get_inertia':return b.inertia||0;
@@ -458,7 +531,7 @@ function polyBindings(M,S) {
                 }
                 return;
             case 'get_fixedAngle':case 'get_freezeRotation':return +!!(b.constraints&4);
-            case 'set_fixedAngle':case 'set_freezeRotation':b.constraints=a?b.constraints|4:b.constraints&~4;return;
+            case 'set_fixedAngle':case 'set_freezeRotation':return setLocks(a?b.constraints|4:b.constraints&~4);
             case 'get_collisionDetectionMode':return +!!b.continuous;
             case 'set_collisionDetectionMode':b.continuous=!!a;return;
             case 'get_sleepMode':return b.sleepMode??1;
@@ -471,7 +544,7 @@ function polyBindings(M,S) {
             case 'set_useFullKinematicContacts':b.fullKinematic=!!a;return;
             case 'IsSleeping':return +!!(b.sleep??b.asleep??(b.sleepMode===2));
             case 'IsAwake':return +!(b.sleep??b.asleep??(b.sleepMode===2));
-            case 'Sleep':b.sleep=true;b.velocity=v();b.angular=v();return;
+            case 'Sleep':b.sleep=true;b.velocity=v();b.angular=v();b.totalForce=null;b.totalTorque=0;return;
             case 'WakeUp':b.sleep=false;return;
             case 'GetPoint':case 'GetVector':return project(a,true,name==='GetPoint');
             case 'GetRelativePoint':case 'GetRelativeVector':return project(a,false,name==='GetRelativePoint');
@@ -493,6 +566,7 @@ function polyBindings(M,S) {
                     const k=center();
                     torque=(p.x-k.x)*a.y-(p.y-k.y)*a.x;
                 }
+                if(torque)b.sleep=false;
                 const impulse=(name==='AddTorque'?p:mode)===1;
                 if(!impulse)b.totalTorque=(b.totalTorque||0)+torque;
                 else if(b.inertia>0&&!(b.constraints&4))b.angular.z+=torque/b.inertia;
@@ -517,7 +591,7 @@ function polyBindings(M,S) {
                 rotation:b.savedInertiaRotation?q(...b.savedInertiaRotation):b.customInertia&&b.inertiaRotation?copy(b.inertiaRotation):q()
             };
         }
-        function refreshMass(){
+        function refreshMass(lock=false){
             if(b.kinematic||b.customCom&&b.customInertia)return;
             const saved=b.authoredMass;
             if(b.customCom&&saved)b.com=copy(saved.center);
@@ -526,26 +600,22 @@ function polyBindings(M,S) {
                 b.inertia=copy(saved.tensor);b.inertiaRotation=copy(saved.rotation);
             }
             b.massDirty=false;
-            if(full)full.mass(n);
+            if(full)full.mass(n,lock);
         }
         if(b.massDirty&&(/^(get_|set_)(centerOfMass|worldCenterOfMass|isKinematic|inertiaTensor|inertiaTensorRotation|automaticInertiaTensor|automaticCenterOfMass)$/.test(name)||
-            name==='AddTorque'||name==='AddForceAtPosition'||name==='GetPointVelocity'))refreshMass();
-        const bodyVector=local=>rotate(current.q,local);
+            name==='AddTorque'||name==='AddRelativeTorque'||name==='AddForceAtPosition'||name==='AddExplosionForce'||
+            name==='GetAccumulatedTorque'||name==='GetPointVelocity'))refreshMass();
+        const bodyVector=local=>full?full.relative(current.q,local):rotate(current.q,local);
         function setLocks(mask){
             const removed=b.constraints&~mask&112;
             b.constraints=mask;
-            if(removed&&!b.customInertia)refreshMass();
+            if(doc.physicsVersion>=67&&full)refreshMass(!!mask);
+            else if(removed&&!b.customInertia)refreshMass();
+            if(mask&14&&!(b.customCom&&b.customInertia))p.anchor(n);
             p.constrain(n,b);
         }
         function accumulated(angular){
-            const step=a>0?a:time.fixedDeltaTime,i=+angular;
-            const f=key=>b.forces?.[key+i]||v();
-            const effect=add(f(6),scale(f(4),1/step));
-            const direct=add(f(0),scale(f(2),1/step));
-            // A locked tensor is singular. Unity reports the accumulated
-            // angular acceleration in that case (verified in RigidTrials).
-            if(angular&&(b.constraints&112))return add(p.angular(n,direct,-1),effect);
-            return add(direct,angular?p.angular(n,effect,1):scale(effect,b.mass));
+            return full?full.accumulated(n,angular,a>0?a:time.fixedDeltaTime):v();
         }
         function at(force,point,mode){
             body(n,'AddForce',[force,mode]);
@@ -564,8 +634,13 @@ function polyBindings(M,S) {
         }
         switch(name){
             case 'Move':spatialBody(n,'MovePosition',[a]);spatialBody(n,'MoveRotation',[c]);return;
-            case 'MovePosition':if(full&&b.kinematic){b.motionPosition=copy(a);return}break;
-            case 'MoveRotation':if(full&&b.kinematic){b.motionRotation=copy(a);return}break;
+            case 'MovePosition':if(full&&b.kinematic){b.sleeping=false;b.motionPosition=copy(a);return}break;
+            case 'MoveRotation':
+                if(full&&b.kinematic){b.sleeping=false;b.motionRotation=copy(a);return}
+                // Dynamic MoveRotation uses the same pose write as rotation.
+            case 'set_rotation':
+                if(full&&doc.physicsVersion>=67)return full.orientation(n,a);
+                break;
             case 'PublishTransform':return p.publish(n);
             case 'get_maxLinearVelocity':return b.maxLinearVelocity??1e16;
             case 'set_maxLinearVelocity':b.maxLinearVelocity=Math.max(0,a);return;
@@ -575,7 +650,10 @@ function polyBindings(M,S) {
             case 'get_freezeRotation':return +((b.constraints&112)===112);
             case 'set_freezeRotation':return setLocks(a?(b.constraints|112):(b.constraints&~112));
             case 'set_constraints':return setLocks(a);
-            case 'set_angularVelocity':b.angular=p.angular(n,copy(a));return;
+            case 'set_angularVelocity':
+                // Explicit writes use the published Transform. A pending
+                // Rigidbody rotation takes effect on the next simulation.
+                b.angular=p.angular(n,copy(a),0,S.world(n).q);return;
             case 'set_velocity':case 'set_linearVelocity':
                 body(n,name,args);
                 if(b.constraints&2)b.velocity.x=0;
@@ -595,9 +673,24 @@ function polyBindings(M,S) {
             case 'get_excludeLayers':return b.exclude||0;
             case 'set_excludeLayers':b.exclude=a;return;
             case 'set_isKinematic':
-                if(b.kinematic!==!!a){b.kinematic=!!a;refreshMass()}
+                if(b.kinematic!==!!a){
+                    b.kinematic=!!a;b.forces=b.motionPosition=b.motionRotation=null;
+                    // The native actor update can be coalesced when a body
+                    // is suspended and resumed before a simulation step.
+                    if(a){b.velocity=v();b.angular=v();b.sleeping=true;b.sleepChange=null}
+                    else {b.sleeping=false;b.sleepChange=32}
+                    refreshMass();
+                }
                 return;
-            case 'set_mass':b.mass=Math.max(.0001,a);refreshMass();return;
+            case 'set_mass':{
+                const value=Math.max(.0001,a);
+                if(value!==b.mass){
+                    b.mass=value;
+                    // Mass does not rebuild an explicitly authored tensor.
+                    if(!b.customInertia)refreshMass();
+                }
+                return;
+            }
             case 'get_centerOfMass':return copy(b.com||v());
             case 'get_worldCenterOfMass':return center();
             case 'set_centerOfMass':
@@ -620,13 +713,14 @@ function polyBindings(M,S) {
                 return;
             case 'get_automaticInertiaTensor':return +!b.customInertia;
             case 'set_automaticInertiaTensor':case 'ResetInertiaTensor':
+                if(name==='ResetInertiaTensor'&&!b.customInertia&&!b.massDirty)return;
                 rememberMass();b.customInertia=name!=='ResetInertiaTensor'&&!a;
                 refreshMass();return;
             case 'IsSleeping':return +!!b.sleeping;
             case 'Sleep':b.sleeping=true;b.sleepChange=16;b.velocity=v();b.angular=v();b.forces=null;return;
             case 'WakeUp':b.sleeping=false;b.sleepChange=32;return;
             case 'GetPointVelocity':case 'GetRelativePointVelocity':{
-                const point=name==='GetPointVelocity'?a:add(world(n).p,bodyVector(a));
+                const point=name==='GetPointVelocity'?a:add(current.p,bodyVector(a));
                 return add(b.velocity,M.cross(b.angular,sub(point,center())));
             }
             case 'GetAccumulatedForce':return accumulated(false);
@@ -637,14 +731,21 @@ function polyBindings(M,S) {
             }
             case 'AddForceAtPosition':return at(a,c,d);
             case 'AddExplosionForce':{
-                const closest=nearest(c,false),distance=len(sub(closest,c));
+                // Falloff uses the original source. Shift only the apparent
+                // origin used to choose the point and direction of the lift.
+                const closest=nearest(c,true),distance=len(sub(closest,c));
                 if(d>0&&distance>=d)return;
-                const point=distance>1e-7?closest:center();
-                const direction=unit(sub(point,sub(c,v(0,args[3]||0,0))));
+                const origin=args[3]?sub(c,v(0,args[3],0)):c;
+                const contact=args[3]?nearest(origin,true):closest;
+                const delta=sub(contact,origin),inside=len(delta)<1e-7;
+                const point=inside?center():contact;
+                const direction=inside?sub(point,origin):unit(delta);
                 return at(scale(direction,a*(d>0?1-distance/d:1)),point,args[4]);
             }
             case 'ClosestPointOnBounds':return nearest(a,true);
             case 'SetDensity':{
+                // This obsolete method has an empty body in Unity 6.7.
+                if(doc.physicsVersion>=67)return;
                 let volume=0;
                 for(const box of p.all(false,-1,p.domain(n,false))){
                     if(box.owner!==n||box.source.trigger)continue;
@@ -711,12 +812,13 @@ function polyBindings(M,S) {
                 const force=xyz?v(a,args[1],args[2]):typeof a==='number'?v(0,0,a):v3(a);
                 let m=xyz?args[3]:mode;
                 if(!b.d2&&b.kinematic)return;
-                if(!b.d2&&name==='AddTorque'&&(b.constraints&112)){
+                if(!b.d2&&!(doc.physicsVersion>=67)&&name==='AddTorque'&&(b.constraints&112)){
                     if(m===2)m=1;
                     if(m===5)m=0;
                 }
                 if(!b.d2&&len(force)>0){b.sleeping=false;b.sleepChange=null}
-                if(!b.d2&&S.physics.world3D)return S.physics.world3D.force(b,name==='AddRelativeForce'?rotate(world(n).q,force):force,m,name==='AddTorque');
+                const applied=name==='AddRelativeForce'?rotate(S.physics.pose(n,b.d2).q,force):force;
+                if(!b.d2&&S.physics.world3D)return S.physics.spatial(n).force(n,applied,m,name==='AddTorque');
                 if(!b.d2&&name==='AddTorque'){
                     const p=S.physics;
                     const delta=m===2||m===5?p.angular(n,force):b.inertia?p.angular(n,force,-1):scale(force,1/b.mass);
@@ -725,7 +827,7 @@ function polyBindings(M,S) {
                 }
                 const factor=(m===1||m===2?1:time.fixedDeltaTime)/(m===2||m===5?1:b.mass);
                 const k=name==='AddTorque'?'angular':'velocity';
-                b[k]=add(b[k],scale(name==='AddRelativeForce'?rotate(world(n).q,force):force,factor));return;
+                b[k]=add(b[k],scale(applied,factor));return;
             }
             default:throw Error('Body.'+name);
         }
@@ -1129,13 +1231,25 @@ function polyBindings(M,S) {
             return S.send(n,name,a,second?null:b,(second?b:c)!==1);
         if(S.imgui&&(type==='Event'||type.startsWith('GUI')))return S.imgui.call(type,name,x,args);
         if(type==='System.Guid')return S.guids.call(name,target,args);
+        if(type==='SubsystemManager'){
+            if(name==='GetSubsystemDescriptors'||name==='GetAllSubsystemDescriptors'||name==='GetSubsystems'||name==='GetInstances')
+                return findSubsystems(generic,a,name==='GetSubsystemDescriptors'||name==='GetAllSubsystemDescriptors');
+            return providerCall(name,a);
+        }
+        if(type==='SubsystemsImplementation.SubsystemDescriptorStore')return providerCall(name,a);
+        if(providers&&(type==='ISubsystem'||type==='ISubsystemDescriptor'||type.startsWith('SubsystemsImplementation.Subsystem'))){
+            if(S.spatial?.provider?.owns(x))return S.spatial.provider.call(x,name,args);
+            const entry=providers[x?.$type]?.[name];
+            if(entry!=null)return S.run(entry,[x,...args]);
+        }
         if(S.ar){
-            if(type==='SubsystemManager'&&generic?.startsWith('XR.ARSubsystems.'))
-                return S.ar.modules(generic,a,name==='GetSubsystemDescriptors');
-            if(x?.subsystemDescriptor&&x.manager?.subsystem===x&&
+            if(x?.subsystemDescriptor&&x.manager&&
                 (type==='ISubsystem'||type.startsWith('SubsystemsImplementation.SubsystemWithProvider')))
                 return S.ar.service(x,name,args);
-            if(x?.id&&x.$type?.startsWith('XR.ARSubsystems.')&&name==='get_id')return x.id;
+            if(x?.id&&x.$type?.startsWith('XR.ARSubsystems.')){
+                if(name==='get_id')return x.id;
+                if(name==='Create')return S.ar.create(x);
+            }
             if(type.startsWith('XR.ARFoundation.')||type.startsWith('XR.ARSubsystems.')||
                 type.startsWith('Unity.XR.CoreUtils.Collections.ReadOnlyList')||
                 type==='Unity.XR.CoreUtils.XROrigin'&&name==='get_TrackablesParent')
@@ -1296,6 +1410,8 @@ function polyBindings(M,S) {
         }
         if(S.localization&&type.startsWith('Unity.Localization.'))return S.localization.call(type,name,target,args,generic);
         if(S.panelData&&S.panelData.handles(type,name))return S.panelData.call(type,name,target,args,generic,param);
+        if(type.startsWith('InputForUI.')||type==='UIElements.WorldSpaceInput'||type==='UIElements.PointerDeviceState'||
+            type==='UIElements.PanelInputConfiguration')return S.panelSpace.call(type,name,target,args,param,second);
         if(type.startsWith('UIElements.'))return S.toolkit.call(type,name,target,args,generic,param,second);
         if(type.startsWith('Pool.'))return S.collections.pool(type,name,x,args,generic);
         if(type.startsWith('System.Collections.')&&!type.endsWith('Exception')||type==='System.Linq.Enumerable')return S.collections.call(type,name,target,args,generic,param,second);
@@ -1417,6 +1533,9 @@ function polyBindings(M,S) {
             if(name==='get_name')return valid?doc.name:'';
             return +valid;
         }
+        if(S.spatial?.provider&&(x?.$type==='XR.Hands.XRHandSubsystem'||x?.$type==='XR.Hands.XRHandSubsystemDescriptor')&&
+           (type.startsWith('SubsystemsImplementation.Subsystem')||type==='ISubsystemDescriptor'||type==='ISubsystem'))
+            return S.spatial.provider.call(x,name,args);
         if(type==='SubsystemsImplementation.SubsystemWithProvider'||type==='ISubsystem'){
             if(name==='get_running')return +!!x?.running;
             if(S.spatial&&x===S.spatial.subsystem&&(name==='Start'||name==='Stop'))return S.spatial.setRunning(name==='Start');
@@ -1749,15 +1868,16 @@ function polyBindings(M,S) {
             return S.ui.navigation.call(type,name,x,args);
         }
         if(type.startsWith('EventSystems.')){
+            if(type.endsWith('Handler')&&name.startsWith('On')&&S.ui)return S.ui.execute(x,name,a);
             if(type==='EventSystems.PointerEventData'&&name==='.ctor')
-                return {$type:type,system:a,used:0,pointerId:-1,position:v2(),delta:v2(),pressPosition:v2(),scrollDelta:v2(),
+                return Object.assign(x||{$type:type},{system:a,used:0,hovered:[],pointerId:-1,position:v2(),delta:v2(),pressPosition:v2(),scrollDelta:v2(),
                     button:0,clickCount:0,clickTime:0,dragging:0,eligibleForClick:0,useDragThreshold:1,displayIndex:0,
                     pointerEnter:null,pointerPress:null,rawPointerPress:null,lastPress:null,pointerDrag:null,pointerClick:null,
-                    pointerCurrentRaycast:S.zero('EventSystems.RaycastResult'),pointerPressRaycast:S.zero('EventSystems.RaycastResult')};
+                    pointerCurrentRaycast:S.zero('EventSystems.RaycastResult'),pointerPressRaycast:S.zero('EventSystems.RaycastResult')});
             if(type==='EventSystems.RaycastResult'&&name==='Clear'){
                 Object.assign(x,S.zero(type));x.worldNormal=v(0,1);return;
             }
-            if(name==='.ctor')return {$type:type,system:a,moveVector:v2(),moveDir:4,used:0};
+            if(name==='.ctor')return Object.assign(x||{$type:type},{system:a,moveVector:v2(),moveDir:4,used:0});
             if(name==='Reset'){x.used=0;return}
             if(name==='Use'){x.used=1;return}
             if(name==='IsPointerMoving')return +(x.delta.x!==0||x.delta.y!==0);
@@ -1785,8 +1905,12 @@ function polyBindings(M,S) {
         if(S.spatial&&(type==='XR.InputDevice'||type==='XR.InputDevices'||type==='SubsystemManager'||type.startsWith('XR.Hands.')||type==='PolySpecs.SpatialInput'||type==='PolySpecs.SpatialPointer'||type==='PolySpecs.SpecsSurface'||type==='PolySpecs.SpecsHands'))
             return S.spatial.call(type,name,x,args);
         if(type==='XR.Interaction.Toolkit.Utilities.ComponentLocatorUtility`1'){
-            let value=null;
-            for(const item of S.nodes)if(!item.dead&&S.active(item)&&(value=component(item,generic)))break;
+            if(name==='SetComponentCache'){componentCache.set(generic,a);return}
+            let value=componentCache.get(generic);
+            if(value?.$dead||value?.$node?.dead)value=null;
+            if(name==='get_componentCache')return value||null;
+            if(!value)for(const item of S.nodes)if(!item.dead&&S.active(item)&&(value=component(item,generic)))break;
+            componentCache.set(generic,value||null);
             S.write(a,value);return +!!value;
         }
         if(type==='XR.Interaction.Toolkit.Utilities.BurstMathUtility'&&name==='OrthogonalLookRotation'){
@@ -1835,7 +1959,13 @@ function polyBindings(M,S) {
         // Static overlap overloads use the world of the source collider,
         // including the version with an explicit position and angle.
         if(type==='PhysicsScene2D'&&name==='OverlapCollider'&&!x)type='Physics2D';
+        if(S.contactEvents&&(type==='ContactPairHeader'||type==='ContactPair'||type==='ContactPairPoint'||type==='ModifiableContactPair'||
+            type==='Physics'&&(name==='add_ContactEvent'||name==='remove_ContactEvent'||name.includes('ContactModify'))))
+            return S.contactEvents.call(type,name,target,args);
+        if(S.immediatePhysics&&(type.startsWith('LowLevelPhysics.')||type==='Collider'&&(name==='get_GeometryHolder'||name==='GetGeometry')))
+            return S.immediatePhysics.call(type,name,target,args,generic);
         if(S.physicsCommands?.supports(type))return S.physicsCommands.call(type,name,target,args);
+        if(type==='PhysicsSceneLoadScope')return S.scenePhysics.scope(name,target,args);
         if(S.scenePhysics&&(type.startsWith('PhysicsScene')||name==='get_defaultPhysicsScene'))
             return S.scenePhysics.call(type,name,x,args,second||0,call);
         if(S.queries2D&&S.queries2D.handles(type,name,args)){
@@ -2381,6 +2511,8 @@ function polyBindings(M,S) {
                 if(name==='set_autoSimulation'){settings.simulationMode=a?0:2;return}
                 if(name==='get_improvedPatchFriction')return +!!(settings.flags&16);
                 if(name==='set_improvedPatchFriction'){settings.flags=a?settings.flags|16:settings.flags&~16;return}
+                if(name==='BakeMesh')return S.cooking.bake(a,b,c);
+                if(name==='get_generateOnTriggerStayEvents')return +settings.generateOnTriggerStayEvents;
                 if(['invokeCollisionCallbacks','reuseCollisionCallbacks'].includes(name.slice(4))){
                     if(name.startsWith('get_'))return +settings[name.slice(4)];
                     settings[name.slice(4)]=!!a;return;
@@ -2397,6 +2529,8 @@ function polyBindings(M,S) {
                 }
             }
             if(two){
+                if(name==='get_jobOptions')return {$type:'PhysicsJobOptions2D',$struct:true,...doc.jobOptions2D};
+                if(name==='set_jobOptions'){doc.jobOptions2D=copy(a);return}
                 if(name==='Simulate')return S.physics.simulate(a,b);
                 if(name==='GetLayerCollisionMask'||name==='SetLayerCollisionMask')return p.layerMask(a,b);
                 if(name==='get_queriesStartInColliders')return +(doc.queriesStartInColliders!==false);
@@ -2688,6 +2822,8 @@ function polyBindings(M,S) {
                 case 'set_layerOverridePriority':raw.priority=a;if(raw.d2)S.physics.refilter();return;
                 case 'get_contactOffset':return raw.offset3D??S.physics.spatialSettings.contactOffset;
                 case 'set_contactOffset':raw.offset3D=Math.max(.000001,a);return;
+                case 'get_hasModifiableContacts':return +!!raw.modify;
+                case 'set_hasModifiableContacts':raw.modify=!!a;return;
                 case 'get_providesContacts':return +!!raw.provides;
                 case 'set_providesContacts':raw.provides=!!a;return;
                 case 'get_edgeRadius':return raw.edge||0;
@@ -2717,6 +2853,8 @@ function polyBindings(M,S) {
                 case 'get_shapeCount':return !raw.enabled||raw.merged||raw.empty||!S.active(n)?0:raw.paths?S.physics.shape(n,raw).count:1;
                 case 'Raycast':return writeHit(b,S.physics.castCollider(x,a,c));
                 case 'get_convex':return +!!raw.convex;
+                case 'get_cookingOptions':return raw.cookingOptions??30;
+                case 'set_cookingOptions':
                 case 'set_convex':case 'get_sharedMesh':case 'set_sharedMesh':return S.cooking.call(raw,name,a);
                 case 'ClosestPointOnBounds':{
                     const box=bounds(n,raw);
@@ -2843,6 +2981,13 @@ function polyBindings(M,S) {
                 if(generic==='Renderer')return null;
                 if(generic==='EventSystems.EventSystem')return S.ui.navigation.create(n);
                 if(generic==='InputSystem.UI.InputSystemUIInputModule')return S.ui.navigation.modules.create(n);
+                if(generic==='XR.Interaction.Toolkit.Interactables.XRInteractableSnapVolume')
+                    return S.rig.addVolume(n,generic);
+                if(generic==='XR.Interaction.Toolkit.Inputs.Haptics.HapticImpulsePlayer'){
+                    const player=n.hapticPlayer=S.attach(n,generic);
+                    player.amplitudeMultiplier=1;
+                    return player;
+                }
                 if(generic==='XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster'){
                     if(!n.ui?.canvas)S.canvasUpdates.add(n,'Canvas');
                     return S.interaction.tracked(n);
@@ -3178,9 +3323,11 @@ function polyBindings(M,S) {
                 case 'get_colliderEntityId':return x.collider?S.entityId(x.collider):{$type:'EntityId',$struct:true,[S.doc.entityBits===64?'m_rawData':'m_Data']:0};
                 case 'get_articulationBody':return x.collider?component(S.physics.attached(x.collider),'ArticulationBody'):null;
                 case 'get_colliderInstanceID':return x.collider?identity(x.collider):0;
+                case 'get_textureCoord':case 'get_textureCoord2':
+                    return x.uvAt?x.uvAt(x.barycentricCoordinate,name==='get_textureCoord2'):copy(x[name.slice(4)]);
                 case 'get_lightmapCoord':{
                     if(!x.collider)throw S.exception('RaycastHit has no collider','System.NullReferenceException');
-                    const uv=x.textureCoord2,owner=x.transform?.$node,st=owner?.lightmapST||owner?.raw.lightmapST;
+                    const uv=x.uvAt?x.uvAt(x.barycentricCoordinate,true):x.textureCoord2,owner=x.transform?.$node,st=owner?.lightmapST||owner?.raw.lightmapST;
                     return st?v2(uv.x*st[0]+st[2],uv.y*st[1]+st[3]):copy(uv);
                 }
             }

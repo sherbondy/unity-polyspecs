@@ -54,6 +54,20 @@ namespace PolySpecs.XR.Editor
             return scene.ManagedSettings(property,typeof(TValue),path,fields);
         }
 
+        static void ConfigureAim(PolySpecs.Editor.ScriptCompiler scripts)
+        {
+            if(scripts.types["$assist"]!=null)return;
+            var gaze=typeof(UnityEngine.XR.Interaction.Toolkit.Gaze.XRGazeAssistance);
+            var assist=new JObject();
+            scripts.RequireCallbacks(typeof(UnityEngine.XR.Interaction.Toolkit.Gaze.IXRAimAssist));
+            scripts.IncludeProviderMethods(gaze,"GetAssistedVelocity","GetAssistedVelocityInternal",
+                "set_aimAssistRequiredAngle","get_aimAssistRequiredAngle","set_aimAssistRequiredSpeed","get_aimAssistRequiredSpeed",
+                "set_aimAssistPercent","get_aimAssistPercent","set_aimAssistMaxSpeedPercent","get_aimAssistMaxSpeedPercent");
+            foreach(var m in gaze.GetMethods().Where(m=>m.Name=="GetAssistedVelocity"))
+                assist["#"+m.GetParameters().Length]=scripts.ProviderMethod(m);
+            scripts.types["$assist"]=assist;
+        }
+
         static void ConfigureTransformers(SceneCompiler scene)
         {
             var xr=Xr(scene);
@@ -93,9 +107,158 @@ namespace PolySpecs.XR.Editor
                 if(field?.GetSetMethod(true)==null)throw new NotSupportedException("Missing socket property "+name+".");
                 config[name]=scripts.RegisterCallback(field.GetSetMethod(true));
             }
+            foreach(var name in new[]{"AddSingleGrabTransformer","RemoveSingleGrabTransformer"})
+                config[name]=scripts.RegisterCallback(typeof(XRGrabInteractable).GetMethod(name));
             xr["socketTransformer"]=config;
         }
 
+        // Use the package's own registration lists, parent graph, pooled
+        // arguments, waitlists and callbacks. The Lens provides the components
+        // and their input samples. Registration and queries both see the
+        // same managed collections, including changes inside an event.
+        static void ConfigureManagers(SceneCompiler scene)
+        {
+            var scripts=scene.scripts;
+            var host=typeof(XRInteractionManager);
+            var assembly=host.Assembly;
+            Type X(string name)=>assembly.GetType("UnityEngine.XR.Interaction.Toolkit."+name,true);
+            scripts.IncludePackageData(host);
+            scripts.IncludeImplementation(typeof(Unity.XR.CoreUtils.ListExtensions));
+            scripts.IncludePackageData(X("Utilities.Registration.RegistrationList`1"));
+            scripts.IncludePackageData(typeof(Unity.XR.CoreUtils.Collections.HashSetList<IXRInteractor>));
+            foreach(var key in new[]{"BaseInteraction","HoverEnter","HoverExit","SelectEnter","SelectExit","FocusEnter","FocusExit"})
+                scripts.IncludeRecordConstructor(X(key+"EventArgs"));
+            var labels=new[]{
+                "RegisterWithWaitlist","UnregisterFromWaitlist","UnregisterFromWaitList","RegisterWaitlistItems",
+                "RegisterInteractionGroup","UnregisterInteractionGroup","GetInteractionGroups","GetInteractionGroup",
+                "RegisterInteractor","UnregisterInteractor","RegisterInteractable","UnregisterInteractable",
+                "RegisterSnapVolume","UnregisterSnapVolume","OnRegistered","OnUnregistered","CancelInteractorFocus",
+                "RegisterParentRelationship","UnregisterParentRelationship","GetParentRelationships",
+                "RegisterInheritedParentRelationship","UnregisterInheritedParentRelationship",
+                "RegisterInheritedParentRelationships","UnregisterInheritedParentRelationships",
+                "IsRegistered","GetRegisteredInteractors","GetRegisteredInteractables",
+                "GetRegisteredInteractionGroups","GetRegisteredSnapVolumes","TryGetInteractableForCollider",
+                "IsColliderRegisteredToInteractable","IsColliderRegisteredSnapVolume","IsHandSelecting",
+                "GetValidTargets","RemoveAllUnregistered","RegisterColliderMappingInternal",
+                "UnregisterColliderMappingInternal","UpdateInteractableColliderMappings","FlushRegistration",
+                "RegisterColliderMapping","UnregisterColliderMapping",
+                "PruneRelationships","SortInteractableProcessing","get_logInteractionPreventedWarnings",
+                "set_logInteractionPreventedWarnings","get_activeInteractionManagers",
+                "add_interactionGroupRegistered","remove_interactionGroupRegistered",
+                "add_interactionGroupUnregistered","remove_interactionGroupUnregistered",
+                "add_interactorRegistered","remove_interactorRegistered","add_interactorUnregistered","remove_interactorUnregistered",
+                "add_interactableRegistered","remove_interactableRegistered","add_interactableUnregistered","remove_interactableUnregistered",
+                "add_interactableColliderMappingsChanged","remove_interactableColliderMappingsChanged",
+                "add_snapVolumeRegistered","remove_snapVolumeRegistered","add_snapVolumeUnregistered","remove_snapVolumeUnregistered"
+            };
+            scripts.IncludeProviderMethods(host,labels);
+            scripts.IncludeProviderMethods(host,"IsHighestPriorityTarget",
+                "InteractorSelectValidTargets","ClearPriorityForSelectionMap");
+            var group=typeof(XRInteractionGroup);
+            scripts.IncludeRecordConstructor(group.GetNestedType("GroupMemberAndOverridesPair",
+                System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Public));
+            scripts.IncludeProviderMethods(group,"Awake","set_hasRegisteredStartingMembers",
+                "get_startingGroupMembers","set_startingGroupMembers",
+                "AddStartingInteractionOverride","RemoveStartingInteractionOverride","AddGroupMember",
+                "MoveGroupMemberTo","RemoveGroupMember","ClearGroupMembers","ContainsGroupMember",
+                "GetGroupMembers","HasDependencyOnGroup","AddInteractionOverrideForGroupMember",
+                "GroupMemberIsPartOfOverrideChain","RemoveInteractionOverrideForGroupMember",
+                "ClearInteractionOverridesForGroupMember","GetInteractionOverridesForGroupMember",
+                "ValidateAddGroupMember","GroupMemberIsOrContainsInteractor","RegisterAsGroupMember",
+                "RegisterAsNonGroupMember","ReRegisterGroupMemberWithInteractionManager",
+                "TryGetStartingGroupMemberAndOverridesPair","RemoveMissingMembersFromStartingOverridesMap");
+            scripts.IncludeProviderMethods(typeof(XRBaseInteractor),"get_isPerformingManualInteraction",
+                "StartManualInteraction","EndManualInteraction");
+            scripts.IncludeProviderMethods(typeof(XRBaseInteractable),"add_collidersChanged","remove_collidersChanged",
+                "RefreshColliders","RegisterCollider","UnregisterCollider");
+            scripts.IncludeProviderMethods(typeof(InteractionLayerMask),"get_value","set_value","op_Implicit",
+                "OnBeforeSerialize","OnAfterDeserialize","GetMask");
+            void Link(){
+                if(scripts.types["$xrRegistry"]!=null)return;
+                Xr(scene);
+                scripts.types["$xrRegistry"]=RegistryCallbacks(scripts);
+            }
+            scripts.RetainProviderOnUse(host,Link,labels);
+            void Priority(){
+                Link();
+                if(scripts.types["$xrPriority"]==null)scripts.types["$xrPriority"]=PriorityCallbacks(scripts);
+            }
+            scripts.RetainProviderOnUse(host,Priority,"IsHighestPriorityTarget");
+            foreach(var role in new[]{typeof(IXRTargetPriorityInteractor),typeof(XRBaseInteractor),typeof(XRBaseInputInteractor)})
+                scripts.RetainProviderOnUse(role,Priority,"get_targetPriorityMode","set_targetPriorityMode",
+                    "get_targetsForSelection","set_targetsForSelection");
+            foreach(var role in new[]{typeof(IXRInteractor),typeof(XRBaseInteractor),typeof(IXRInteractable),
+                typeof(XRBaseInteractable),typeof(IXRInteractionGroup),typeof(XRInteractionGroup),typeof(XRInteractableSnapVolume)})
+                scripts.RetainProviderOnUse(role,Link,"add_registered","add_unregistered","remove_registered","remove_unregistered");
+            scripts.RetainProviderOnUse(typeof(InteractionLayerMask),()=>Xr(scene),"NameToLayer","LayerToName");
+        }
+
+        static JObject RegistryCallbacks(ScriptCompiler scripts)
+        {
+            var host=typeof(XRInteractionManager);
+            const System.Reflection.BindingFlags find=System.Reflection.BindingFlags.Instance|
+                System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.Public|
+                System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.DeclaredOnly;
+            var config=new JObject{{"init",scripts.ProviderInitializer(host)}};
+            foreach(var label in new[]{"get_activeInteractionManagers","RegisterWaitlistItems","FlushRegistration",
+                "PruneRelationships","SortInteractableProcessing","RegisterInheritedParentRelationships",
+                "UnregisterInheritedParentRelationships","UpdateInteractableColliderMappings"})
+                config[label]=scripts.ProviderMethod(host.GetMethod(label,find));
+            void Link(string role,string kind,Type target)
+            {
+                var group=new JObject();
+                foreach(var op in new[]{"Register","Unregister"}){
+                    var name=op+kind;
+                    group[op]=scripts.ProviderMethod(host.GetMethod(name,find,null,new[]{target},null));
+                    var wait=op=="Register"?"RegisterWithWaitlist":
+                        target==typeof(IXRInteractor)?"UnregisterFromWaitList":"UnregisterFromWaitlist";
+                    group[op+"Wait"]=scripts.ProviderMethod(host.GetMethod(wait,find,null,new[]{target},null));
+                }
+                config[role]=group;
+            }
+            Link("pointer","Interactor",typeof(IXRInteractor));
+            Link("target","Interactable",typeof(IXRInteractable));
+            Link("interactionGroup","InteractionGroup",typeof(IXRInteractionGroup));
+            Link("snapVolume","SnapVolume",typeof(XRInteractableSnapVolume));
+            config["manager"]=scripts.ManagedGetter(typeof(BaseRegistrationEventArgs),"manager");
+            config["colliderEvent"]=scripts.ProviderMethod(typeof(CollidersChangedEventArgs).GetConstructor(find,null,Type.EmptyTypes,null));
+            return config;
+        }
+
+
+        // The serialized order is only an initial condition. Games can move
+        // members, nest groups and change the override graph at run time.
+        static JObject GroupCallbacks(ScriptCompiler scripts)
+        {
+            var host=typeof(XRInteractionGroup);
+            const System.Reflection.BindingFlags find=System.Reflection.BindingFlags.Instance|
+                System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic|
+                System.Reflection.BindingFlags.DeclaredOnly;
+            var config=new JObject{{"init",scripts.ProviderInitializer(host)}};
+            foreach(var name in new[]{"Awake","AddStartingInteractionOverride","GetGroupMembers",
+                "GetInteractionOverridesForGroupMember","ContainsGroupMember","HasDependencyOnGroup",
+                "AddGroupMember","RemoveGroupMember","MoveGroupMemberTo","ClearGroupMembers",
+                "AddInteractionOverrideForGroupMember","ClearInteractionOverridesForGroupMember",
+                "RemoveInteractionOverrideForGroupMember","GroupMemberIsPartOfOverrideChain"})
+                config[name]=scripts.ProviderMethod(host.GetMethod(name,find));
+            var list=host.GetField("m_GroupMembers",find).FieldType;
+            config["flush"]=scripts.ProviderMethod(list.GetMethod("Flush",find));
+            return config;
+        }
+
+        static JObject PriorityCallbacks(ScriptCompiler scripts)
+        {
+            var host=typeof(XRInteractionManager);
+            const System.Reflection.BindingFlags find=System.Reflection.BindingFlags.Instance|
+                System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic|
+                System.Reflection.BindingFlags.DeclaredOnly;
+            var config=new JObject();
+            config["InteractorSelectValidTargets"]=scripts.ProviderMethod(host.GetMethod(
+                "InteractorSelectValidTargets",find,null,new[]{typeof(IXRSelectInteractor),
+                    typeof(System.Collections.Generic.List<IXRInteractable>)},null));
+            config["ClearPriorityForSelectionMap"]=scripts.ProviderMethod(host.GetMethod("ClearPriorityForSelectionMap",find));
+            return config;
+        }
         static JObject Xr(SceneCompiler scene)
         {
             if(scene.data["xr"]==null)scene.data["xr"]=new JObject{{"hands",true}};
@@ -113,6 +276,13 @@ namespace PolySpecs.XR.Editor
                     policies["manual"]=Read("m_InteractionManagerRegistrationMode")==1;
                 }
                 xr["registration"]=policies;
+                var layers=Resources.Load<ScriptableObject>("InteractionLayerSettings");
+                if(layers){
+                    using var names=new UnityEditor.SerializedObject(layers);
+                    var labels=names.FindProperty("m_LayerNames");
+                    if(labels!=null)xr["layers"]=new JArray(Enumerable.Range(0,labels.arraySize)
+                        .Select(i=>labels.GetArrayElementAtIndex(i).stringValue));
+                }
             }
             return xr;
         }
@@ -150,10 +320,15 @@ namespace PolySpecs.XR.Editor
             bool grab=x is XRGrabInteractable;
             var ids=new HashSet<int>();
             var surfaces=new JArray();
-            IEnumerable<Collider> colliders=x.colliders.Count>0?x.colliders:x.GetComponentsInChildren<Collider>(true).Where(c=>c.GetComponentInParent<XRBaseInteractable>(true)==x);
+            // XRBaseInteractable.Awake discovers non-trigger shapes only.
+            // A trigger can be an interactable surface when explicitly listed.
+            bool discover=x.colliders.Count==0;
+            IEnumerable<Collider> colliders=discover
+                ?x.GetComponentsInChildren<Collider>(true).Where(c=>!c.isTrigger)
+                :x.colliders;
             foreach(var collider in colliders)
                 if(collider&&scene.Id(collider.transform)!=0&&
-                    !(collider.TryGetComponent<XRInteractableSnapVolume>(out var volume)&&volume.snapCollider==collider))
+                    (!discover||!collider.TryGetComponent<XRInteractableSnapVolume>(out var volume)||volume.snapCollider!=collider))
                 {
                     ids.Add(scene.Id(collider.transform));
                     if(scene.Standalone)surfaces.Add(scene.Reference(collider,path+".colliders"));
@@ -168,6 +343,8 @@ namespace PolySpecs.XR.Editor
             var value=new JObject{
                 {"type",TypeKey(x.GetType())},{"enabled",x.enabled},{"grab",grab},{"layers",x.interactionLayers.value},
                 {"manager",scene.Id(x.interactionManager?x.interactionManager.transform:null)},
+                {"autoParent",x.autoFindParentInteractableInHierarchy},
+                {"parent",x.parentInteractable is Component owner?scene.Id(owner.transform):0},
                 {"distanceMode",(int)x.distanceCalculationMode},{"surfaces",surfaces},
                 {"focus",(int)x.focusMode},{"multiple",x.selectMode==InteractableSelectMode.Multiple},{"colliders",new JArray(ids.OrderBy(i=>i))},
                 {"events",Signals(scene,path,x,("hoverEntered",x.hoverEntered),("hoverExited",x.hoverExited),("selectEntered",x.selectEntered),
@@ -176,6 +353,7 @@ namespace PolySpecs.XR.Editor
                     ("firstFocusEntered",x.firstFocusEntered),("lastFocusExited",x.lastFocusExited),
                     ("focusEntered",x.focusEntered),("focusExited",x.focusExited),("activated",x.activated),("deactivated",x.deactivated))}
             };
+            if(scene.Standalone&&discover&&!panelCollider)value["discoverColliders"]=true;
             FilterLists(scene,value,path,x.startingHoverFilters,x.startingSelectFilters,x.startingInteractionStrengthFilters);
             value["allowGazeInteraction"]=x.allowGazeInteraction;
             value["allowGazeSelect"]=x.allowGazeSelect;
@@ -188,7 +366,18 @@ namespace PolySpecs.XR.Editor
             // Use the same target for the manager, authored fields and C# hooks.
             var root=typeof(XRBaseInteractable);
             var custom=x.GetType().Assembly!=root.Assembly;
-            if(custom&&scene.Standalone){
+            if((grab||custom)&&scene.Standalone){
+                // The manager owns the shared selection lists. The player's
+                // XRGrabInteractable owns its constructor, serialized fields,
+                // attachment pool, transformers and every update phase.
+                if(grab){
+                    ConfigureTransformers(scene);
+                    ConfigureAim(scene.scripts);
+                    value["managedGrab"]=true;
+                    scene.data["curves"]=true;
+                    if(!x.TryGetComponent<Rigidbody>(out _))
+                        scene.Report.Error("PS403",path,"XRGrabInteractable requires a Rigidbody on the same GameObject.");
+                }
                 var boundary=x.GetType().BaseType;
                 while(boundary!=null&&boundary.Assembly!=root.Assembly)boundary=boundary.BaseType;
                 if(boundary!=root&&boundary!=typeof(XRSimpleInteractable)&&boundary!=typeof(XRGrabInteractable)){
@@ -196,7 +385,7 @@ namespace PolySpecs.XR.Editor
                 }else{
                     Xr(scene)["custom"]=true;
                     value["custom"]=true;
-                    scene.CaptureScript(x,boundary,node,path,"ProcessInteractable","IsHoverableBy","IsSelectableBy",
+                    scene.CaptureScript(x,grab?root:boundary,node,path,"ProcessInteractable","IsHoverableBy","IsSelectableBy",
                         "GetDistance","GetDistanceSqrToInteractor",
                         "GetAttachTransform","OnHoverEntering","OnHoverEntered","OnHoverExiting","OnHoverExited",
                         "OnSelectEntering","OnSelectEntered","OnSelectExiting","OnSelectExited",
@@ -212,7 +401,7 @@ namespace PolySpecs.XR.Editor
                 scene.Report.Warn("PS401",path,x.GetType().Name+" maps to a simple interactable. Custom interaction logic requires Unity.");
             var filter=x.GetComponentsInChildren<XRPokeFilter>(true).OrderByDescending(p=>p.enabled).FirstOrDefault(p=>
                 (p.pokeInteractable?p.pokeInteractable==x:p.GetComponentInParent<XRBaseInteractable>(true)==x));
-            if(filter){
+            if(filter&&!scene.Standalone){
                 var data=filter.pokeConfiguration?.Value;
                 value["filterId"]=scene.Id(filter.transform);
                 if(data==null||!filter.pokeCollider&&!panelCollider)scene.Report.Warn("PS427",path,"Assign the XR Poke Filter collider and threshold data before exporting.");
@@ -223,15 +412,6 @@ namespace PolySpecs.XR.Editor
             }
             if(x is XRGrabInteractable g)
             {
-                if(scene.Standalone){
-                    ConfigureTransformers(scene);
-                    JArray TransformList(IEnumerable<XRBaseGrabTransformer> items)=>new JArray(
-                        (items??Enumerable.Empty<XRBaseGrabTransformer>()).Select(t=>t?scene.Reference(t,path):null));
-                    value["single"]=TransformList(g.startingSingleGrabTransformers);
-                    value["multi"]=TransformList(g.startingMultipleGrabTransformers);
-                    value["onObject"]=TransformList(g.GetComponents<XRBaseGrabTransformer>());
-                    value["addDefaults"]=g.addDefaultGrabTransformers;
-                }
                 value["position"]=g.trackPosition;value["rotation"]=g.trackRotation;
                 value["trackScale"]=g.trackScale;
                 value["dynamic"]=g.useDynamicAttach;value["attach"]=scene.Id(g.attachTransform);
@@ -240,41 +420,19 @@ namespace PolySpecs.XR.Editor
                 value["reinitialize"]=g.reinitializeDynamicAttachEverySingleGrab;
                 value["throw"]=g.throwOnDetach;value["velocityScale"]=g.throwVelocityScale;
                 value["forceGravity"]=g.forceGravityOnDetach;value["farAttach"]=(int)g.farAttachMode;
-                if(scene.Standalone){
-                    scene.data["curves"]=true;
-                    value["motion"]=new JObject{
-                        {"movementType",(int)g.movementType},
-                        {"attachEaseInTime",g.attachEaseInTime},
-                        {"velocityDamping",g.velocityDamping},
-                        {"velocityScale",g.velocityScale},
-                        {"angularVelocityDamping",g.angularVelocityDamping},
-                        {"angularVelocityScale",g.angularVelocityScale},
-                        {"smoothPositionAmount",g.smoothPositionAmount},
-                        {"tightenPosition",g.tightenPosition},
-                        {"smoothRotationAmount",g.smoothRotationAmount},
-                        {"tightenRotation",g.tightenRotation},
-                        {"smoothScaleAmount",g.smoothScaleAmount},
-                        {"tightenScale",g.tightenScale},
-                        {"throwSmoothingDuration",g.throwSmoothingDuration},
-                        {"throwVelocityScale",g.throwVelocityScale},
-                        {"throwAngularVelocityScale",g.throwAngularVelocityScale},
-                        {"maxLinearVelocityDelta",g.maxLinearVelocityDelta},
-                        {"maxAngularVelocityDelta",g.maxAngularVelocityDelta},
-                        {"matchAttachPosition",g.matchAttachPosition},
-                        {"matchAttachRotation",g.matchAttachRotation},
-                        {"snapToColliderVolume",g.snapToColliderVolume},
-                        {"smoothPosition",g.smoothPosition},
-                        {"smoothRotation",g.smoothRotation},
-                        {"smoothScale",g.smoothScale},
-                        {"limitLinearVelocity",g.limitLinearVelocity},
-                        {"limitAngularVelocity",g.limitAngularVelocity},
-                        {"throwSmoothingCurve",g.throwSmoothingCurve!=null?CurveData.Curve(g.throwSmoothingCurve):null}
-                    };
-                    if(!g.TryGetComponent<Rigidbody>(out _))
-                        scene.Report.Warn("PS403",path,"Add a Rigidbody for fixed-step grab motion. A transform without a body follows the target directly.");
-                }
             }
             node["interactable"]=value;
+        }
+        static void CaptureInput(XRBaseInputInteractor input,JObject settings,JObject node,SceneCompiler scene,string path)
+        {
+            var xr=Xr(scene);
+            xr["custom"]=true;
+            xr["filterLists"]=true;
+            settings["managedInput"]=settings["custom"]=true;
+            scene.CaptureScript(input,typeof(XRBaseInteractor),node,path,
+                "PreprocessInteractor","ProcessInteractor","GetValidTargets","CanHover","CanSelect","get_isSelectActive",
+                "OnRegistered","OnUnregistered","OnSelectEntering","OnSelectEntered","OnSelectExiting","OnSelectExited",
+                "OnHoverEntering","OnHoverEntered","OnHoverExiting","OnHoverExited","GetAttachTransform");
         }
         static void Interactor(XRBaseInteractor interactor,JObject node,SceneCompiler scene,string path)
         {
@@ -287,6 +445,13 @@ namespace PolySpecs.XR.Editor
                 FilterLists(scene,settings,path,interactor.startingHoverFilters,interactor.startingSelectFilters);
                 settings["manager"]=scene.Id(interactor.interactionManager?interactor.interactionManager.transform:null);
                 settings["createAttach"]=!(interactor is SpecsInteractor);
+                settings["handedness"]=(int)interactor.handedness;
+                settings["priority"]=(int)interactor.targetPriorityMode;
+                settings["inputInteractor"]=interactor is XRBaseInputInteractor;
+                if((int)interactor.targetPriorityMode!=0&&scene.scripts.types["$xrPriority"]==null)
+                    scene.scripts.types["$xrPriority"]=PriorityCallbacks(scene.scripts);
+                settings["autoParent"]=interactor.autoFindParentInteractableInHierarchy;
+                if(interactor.parentInteractable is Component owner)settings["parent"]=scene.Id(owner.transform);
                 settings["disableVisualsWhenBlockedInGroup"]=interactor.disableVisualsWhenBlockedInGroup;
                 settings["rayAttach"]=interactor is XRRayInteractor&&!(interactor is XRGazeInteractor);
                 if(interactor.startingSelectedInteractable)
@@ -377,6 +542,7 @@ namespace PolySpecs.XR.Editor
                        mode==2&&!reader.inputActionReference||mode==3&&reader.GetObjectReference()==null)return;
                     settings[role]=scene.Reader(reader,path+"."+role);
                 }
+                settings["uiInteractor"]=interactor is IUIInteractor;
                 if(interactor is XRBaseInputInteractor input){
                     settings["hoverActivate"]=input.allowHoveredActivate;
                     settings["selectActionTrigger"]=(int)input.selectActionTrigger;
@@ -384,11 +550,20 @@ namespace PolySpecs.XR.Editor
                 }
                 if(interactor is NearFarInteractor nearFar){
                     Casters(nearFar,settings,scene,path);
+                    if(scene.Standalone){
+                        settings["managedRay"]=true;
+                        CaptureInput(nearFar,settings,node,scene,path);
+                    }
                     Button("uiPressInput",nearFar.uiPressInput);
                     Axis("uiScrollInput",nearFar.uiScrollInput);
                     HoverEvents(nearFar.uiHoverEntered,nearFar.uiHoverExited);
                 }
                 if(interactor is XRDirectInteractor direct){
+                    if(scene.Standalone){
+                        settings["managedDirect"]=true;
+                        settings["closestOnly"]=false;
+                        CaptureInput(direct,settings,node,scene,path);
+                    }
                     settings["ui"]=false;
                     settings["nearOrder"]=2;
                     settings["mask"]=direct.physicsLayerMask.value;
@@ -400,6 +575,10 @@ namespace PolySpecs.XR.Editor
                 }
                 if(interactor is XRRayInteractor ray){
                     Rig(scene);
+                    if(scene.Standalone){
+                        settings["managedRay"]=true;
+                        CaptureInput(ray,settings,node,scene,path);
+                    }
                     settings["lineType"]=(int)ray.lineType;
                     settings["referenceFrame"]=scene.Id(ray.referenceFrame);
                     if(ray.rayOriginTransform&&ray.rayOriginTransform!=ray.transform)settings["rayOrigin"]=scene.Id(ray.rayOriginTransform);
@@ -415,7 +594,7 @@ namespace PolySpecs.XR.Editor
                     settings["timeToAutoDeselect"]=ray.timeToAutoDeselect;
                     if(ray is XRGazeInteractor){
                         settings["gaze"]=true;settings["source"]=-1;
-                        settings["keep"]=false;
+                        if(!scene.Standalone)settings["keep"]=false;
                     }
                     Button("uiPressInput",ray.uiPressInput);
                     Axis("uiScrollInput",ray.uiScrollInput);
@@ -441,6 +620,14 @@ namespace PolySpecs.XR.Editor
                     HoverEvents(ray.uiHoverEntered,ray.uiHoverExited);
                 }
                 if(interactor is XRPokeInteractor poke){
+                    if(scene.Standalone){
+                        Xr(scene)["custom"]=true;
+                        Xr(scene)["filterLists"]=true;
+                        settings["managedPoke"]=settings["custom"]=true;
+                        scene.CaptureScript(poke,typeof(XRBaseInteractor),node,path,
+                            "PreprocessInteractor","ProcessInteractor","GetValidTargets",
+                            "OnHoverEntering","OnHoverExited","GetAttachTransform");
+                    }
                     settings["nativePoke"]=true;settings["ui"]=poke.enableUIInteraction;
                     settings["clickDown"]=poke.clickUIOnDown;settings["mask"]=poke.physicsLayerMask.value;
                     settings["triggers"]=(int)poke.physicsTriggerInteraction;
@@ -461,6 +648,12 @@ namespace PolySpecs.XR.Editor
 
         public bool Capture(Component component,JObject node,SceneCompiler scene,string path)
         {
+            if(scene.Standalone&&scene.scripts.types["$xrRegistry"]==null&&
+                component is XRInteractionManager or XRBaseInteractor or XRBaseInteractable or
+                    XRInteractableSnapVolume or XRInteractionGroup){
+                Xr(scene);
+                scene.scripts.types["$xrRegistry"]=RegistryCallbacks(scene.scripts);
+            }
             if(scene.Live&&CaptureLiveVisual(component,node,scene))return true;
             if(CaptureHaptics(component,node,scene,path))return true;
             if(CaptureAffordance(component,node,scene,path))return true;
@@ -493,11 +686,24 @@ namespace PolySpecs.XR.Editor
             {
                 Xr(scene)["toolkit"]=((Behaviour)component).enabled;
                 node["toolkitManager"]=true;
+                if(scene.Standalone){
+                    var compiler=scene.scripts;
+                    compiler.IncludeImplementation(component.GetType());
+                    var handler=component.GetType().Assembly.GetType("UnityEngine.XR.Interaction.Toolkit.UI.XRUIToolkitHandler",true);
+                    compiler.types["$xrPanelReset"]=compiler.RegisterCallback(handler.GetMethod("HandlePointerUpdate"));
+                    if(compiler.types["$xrRegistry"]==null)
+                        compiler.types["$xrRegistry"]=RegistryCallbacks(compiler);
+                    scene.data["ui"]=true;
+                    scene.CaptureScript((MonoBehaviour)component,typeof(MonoBehaviour),node,path);
+                }
                 return true;
             }
             if(component is TrackedDeviceGraphicRaycaster caster)
             {
                 Xr(scene);node["trackedRaycaster"]=caster.enabled;
+                if(scene.Standalone)
+                    scene.CaptureScript(caster,typeof(UnityEngine.EventSystems.BaseRaycaster),node,path,
+                        "Raycast","get_eventCamera","get_sortOrderPriority","get_renderOrderPriority");
                 node["trackedSettings"]=new JObject{
                     {"ignoreReversedGraphics",caster.ignoreReversedGraphics},
                     {"checkFor2DOcclusion",caster.checkFor2DOcclusion},
@@ -510,15 +716,29 @@ namespace PolySpecs.XR.Editor
             }
             if(component is XRUIInputModule module){
                 Xr(scene)["uiInput"]=module.enabled&&module.enableXRInput;
-                Xr(scene)["trackedScrollDeltaMultiplier"]=module.trackedScrollDeltaMultiplier;return true;
+                if(scene.Standalone){
+                    Xr(scene)["uiOrder"]=XRInteractionUpdateOrder.k_UIInputModule;
+                    Xr(scene)["interactionOrder"]=XRInteractionUpdateOrder.k_InteractionManager;
+                }
+                Xr(scene)["trackedScrollDeltaMultiplier"]=module.trackedScrollDeltaMultiplier;
+                if(scene.Standalone){
+                    Xr(scene)["module"]=true;
+                    scene.data["ui"]=true;
+                    if(scene.scripts.types["$xrUI"]==null)
+                        scene.scripts.types["$xrUI"]=UIProviders(scene.scripts);
+                    scene.CaptureScript(module,typeof(UnityEngine.EventSystems.BaseInputModule),node,path);
+                }
+                return true;
             }
             if(component is XRPokeFilter filter){
                 Xr(scene);
+                if(scene.Standalone){
+                    Xr(scene)["filterLists"]=true;
+                    scene.CaptureScript(filter,typeof(MonoBehaviour),node,path);
+                    return true;
+                }
                 node["pokeProvider"]=new JObject{{"enabled",filter.enabled},{"type",TypeKey(filter.GetType())},
                     {"collider",scene.Reference(filter.pokeCollider,path)},{"owner",scene.Reference(filter.pokeInteractable,path)}};
-                if(scene.Standalone)
-                    node["pokeProvider"]["profile"]=Settings(scene,filter.pokeConfiguration,path+".pokeConfiguration",
-                        "pokeDirection","interactionDepthOffset","enablePokeAngleThreshold","pokeAngleThreshold");
                 return true;
             }
             if(component is SpecsPokeDriver)return true;

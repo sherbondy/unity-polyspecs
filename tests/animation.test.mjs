@@ -242,3 +242,78 @@ test('Animated renderer properties preserve untouched components and indexed ove
     render('SetPropertyBlock',null,1);
     assert.deepEqual([...part[1].uv],[2.5,.5,.75,0]);
 });
+
+test('Zero-phase cuts wait for a crossing, carry unused time and restore collider defaults on child paths',()=>{
+    const track=(id,key,...values)=>({id,key:'collider:f:'+key,values});
+    const clips=[{name:'Wind',time:.125,loop:false,events:[],tracks:[
+        track(1,'CapsuleCollider2D:offset.y',0,.5),
+        track(1,'CapsuleCollider2D:size.x',1,.25),
+        track(2,'BoxCollider:center.z',.3,.7),
+        track(2,'SphereCollider:radius',.25,1),
+        {id:1,key:'collider:d:CapsuleCollider2D:isTrigger',values:[0,1],times:[0,.0625]}
+    ]},{name:'Open',time:.5,events:[],tracks:[track(2,'BoxCollider:size.y',2,3)]}];
+    const states=clips.map(({name},i)=>({name,full:'Gate.'+name,speed:1,motion:i,write:true,
+        transitions:i?[]:[{exit:0,duration:0,fixed:true,offset:0,to:1,conditions:[]}]}));
+    const s=polyScene({v:1,animation:true,world2D:{},nodes:[
+        {id:1,animator:{clips,parameters:[],layers:[{name:'Gate',states,initial:0,weight:1,any:[]}]},
+            shapes:[{d2:true,kind:'CapsuleCollider2D',capsule:1,size:[1,1.5,1],center:[.4,-.13,0]}]},
+        {id:2,parent:1,shapes:[{kind:'BoxCollider',size:[1,2,1],center:[0,0,.2]},
+            {kind:'SphereCollider',sphere:true,size:[1,1,1]}]}
+    ]},[]);
+    const a=(name,...args)=>s.call('Animator',name,s.map[1].animator,args);
+    const arch=s.component(s.map[1],'CapsuleCollider2D');
+    const ball=s.component(s.map[2],'SphereCollider'),box=s.component(s.map[2],'BoxCollider');
+    const get=(c,name)=>s.call(c.$type,'get_'+name,c,[]);
+    const close=(x,y)=>assert(Math.abs(x-y)<1e-6,x+' vs '+y);
+    s.call('BoxCollider','set_center',box,[polyMath().v(.2,.6,.4)]);
+    s.call('SphereCollider','set_radius',ball,[3]);
+    a('Update',.0625);
+    assert.equal(a('GetCurrentAnimatorStateInfo',0).shortNameHash,a('StringToHash','Wind'));
+    close(get(arch,'offset').x,.4);close(get(arch,'offset').y,.25);
+    close(get(arch,'size').x,.625);close(get(arch,'size').y,1.5);
+    assert.equal(get(arch,'isTrigger'),1);
+    close(get(box,'center').z,.5);close(get(box,'center').y,.6);
+    close(get(ball,'radius'),.625);
+    a('Update',.125);
+    const info=a('GetCurrentAnimatorStateInfo',0);
+    assert.equal(info.shortNameHash,a('StringToHash','Open'));
+    close(info.normalizedTime,.125);
+    close(get(arch,'offset').y,-.13);
+    assert.equal(get(arch,'isTrigger'),0);
+    close(get(ball,'radius'),.5);
+    close(get(box,'center').z,.2);close(get(box,'center').x,.2);
+    close(get(box,'size').y,2.125);
+    s.physics.close();
+});
+
+test('Discrete state tracks cross the right side of a fractional key without shifting earlier samples',()=>{
+    // First selected phase in Unity 6.7 relative to key / frames,
+    // measured in Single increments. The two sides of each turn matter.
+    for(const [frames,fps,duration,intervals] of [
+        [16,12,1.33333337,[0,0,0,0,0,0,-1,0,0,0,-1,0,0,-1,-2]],
+        [16,8,2,Array(15).fill(0)],
+        [20,12,1.66666675,[-2,-2,-1,-2,-1,-1,-2,-2,0,-1,0,-1,-1,-2,-2,-2,-3,0,0]]
+    ]){
+        const clip={name:'Frame',time:duration,loop:false,events:[],tracks:[
+            {id:1,key:'collider:d:BoxCollider:isTrigger',values:Array.from({length:frames},(_,i)=>i&1),
+                times:Array.from({length:frames},(_,i)=>Math.fround(i/fps))}
+        ]};
+        const states=[{name:'Frame',full:'Gate.Frame',speed:1,motion:0,write:true,transitions:[]}];
+        const s=polyScene({v:1,animation:true,nodes:[{id:1,shapes:[{kind:'BoxCollider',size:[1,1,1]}],
+            animator:{clips:[clip],parameters:[],layers:[{name:'Gate',states,initial:0,weight:1,any:[]}]}}]},[]);
+        const bits=new Uint32Array(1),value=new Float32Array(bits.buffer);
+        const box=s.component(s.map[1],'BoxCollider'),a=(name,...args)=>s.call('Animator',name,s.map[1].animator,args);
+        for(let key=1;key<frames;key++){
+            value[0]=key/frames;
+            const first=bits[0]+intervals[key-1];
+            for(const step of [1,-1,0]){
+                bits[0]=first+step;
+                a('Play','Gate.Frame',0,value[0]);
+                a('Update',0);
+                assert.equal(+s.call('BoxCollider','get_isTrigger',box,[]),
+                    (key-(step<0?1:0))&1,frames+' frames, key '+key+', step '+step);
+            }
+        }
+        s.physics.close();
+    }
+});

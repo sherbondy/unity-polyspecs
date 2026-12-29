@@ -23,7 +23,7 @@ test('A player trial has a unique code path and a local report folder',()=>{
 
 test('Signed player comparisons can be checked without their source games',async()=>{
     const all=indexTrials(catalog);
-    assert.equal(all.size,57);
+    assert.equal(all.size,95);
     for(const [label,t] of all){
         const record=JSON.parse(read('simulator/'+label+'.json'));
         assert.equal(record.label,label);

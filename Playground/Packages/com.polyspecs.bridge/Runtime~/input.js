@@ -7,7 +7,7 @@ function polyActions(M,S){
     let paths=null,events=null;
     const tracked=[false,false,false];
     let allocated=0;
-    const settings=Object.assign({$type:'InputSystem.InputSettings',flags:Object.create(null),updateMode:1,backgroundBehavior:0,
+    const settings=Object.assign({$type:'InputSystem.InputSettings',flags:Object.create(null),updateMode:1,backgroundBehavior:0,scrollDeltaBehavior:0,
         maxEventBytesPerUpdate:5*1024*1024,maxQueuedEventsPerUpdate:1000,
         defaultDeadzoneMin:.125,defaultDeadzoneMax:.925,defaultButtonPressPoint:.5,buttonReleaseThreshold:.75,
         defaultHoldTime:.4,defaultTapTime:.2,defaultSlowTapTime:.5,multiTapDelayTime:.75,tapRadius:5,shortcutKeysConsumeInput:false,shortcutKeysUseActionPriority:false},S.doc.inputSettings);

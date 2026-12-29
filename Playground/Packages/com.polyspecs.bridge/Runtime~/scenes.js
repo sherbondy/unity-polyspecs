@@ -44,10 +44,10 @@ function polyScenes(M,S){
         const index=preparing.indexOf(scene);
         if(index>=0)preparing.splice(index,1);
     }
-    function make(entry,mode=0,scene=prepare(entry)){
+    function make(entry,mode=0,scene=prepare(entry),shared=null){
         unstash(scene);
         scene.loaded=true;
-        if(mode)S.scenePhysics.open(scene,mode);
+        if(mode||shared)S.scenePhysics.open(scene,mode,shared);
         loaded.push(scene);
         S.lightmaps?.append(scene);
         S.lightProbes?.load(scene);
@@ -162,6 +162,7 @@ function polyScenes(M,S){
         const op={$type:'AsyncOperation',progress:0,isDone:0,priority:0,allowSceneActivation:1,entry,additive,async,remove,destination,physics:mode?.localPhysicsMode||0};
         if(remove)destination.unloading=true;
         else{
+            op.sharedWorld=S.scenePhysics?.capture(op.physics);
             op.scene=prepare(entry);
             preparing.push(op.scene);
         }
@@ -183,6 +184,7 @@ function polyScenes(M,S){
         const index=queue.indexOf(op);
         if(index<0||!op.scene)return false;
         queue.splice(index,1);
+        S.scenePhysics?.drop(op.sharedWorld);op.sharedWorld=null;
         unstash(op.scene);
         op.isDone=1;op.progress=1;
         S.broadcast(op.completed,[op]);
@@ -213,6 +215,7 @@ function polyScenes(M,S){
                 n+Number(node.prefab||root(node)?.destination===persistent),0);
             try{S.requireCapacity(incoming.length,resident)}
             catch(error){
+                S.scenePhysics?.drop(op.sharedWorld);op.sharedWorld=null;
                 unstash(op.scene);
                 if(!op.address)throw error;
                 op.failed=error;op.progress=op.isDone=1;
@@ -228,7 +231,8 @@ function polyScenes(M,S){
                 S.prune();
                 S.physics.replaceScene();
             }
-            const scene=make(op.entry,op.physics,op.scene);
+            const scene=make(op.entry,op.physics,op.scene,op.sharedWorld);
+            op.sharedWorld=null;
             creating=scene;
             try{
                 yield* S.loadNodes(incoming,remap=>{

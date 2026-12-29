@@ -99,7 +99,7 @@ function polyCollections(M,S) {
         1931,2333,2801,3371,4049,4861,5839,7013,8419,10103,12143,14591,17519,
         21023,25229,30293,36353,43627,52361,62851,75431,90523,108631,130363,156437,187751,
         225307,270371,324449,389357,467237,560689,672827,807403,968897,1162687];
-    const vacant={},mapViews=new WeakMap();
+    const vacant={},mapViews=new WeakMap(),lists=new WeakSet();
     function nextCapacity(n){
         for(const capacity of capacities)if(capacity>=n)return capacity;
         // Automatic growth can request more than the public element
@@ -307,6 +307,7 @@ function polyCollections(M,S) {
         if(typeof source==='number'&&(source<0||source>1000000))throw S.exception('Collection capacity out of range','System.ArgumentOutOfRangeException');
         if(kind==='List'){
             const list=input.map(copy);
+            lists.add(list);
             if(typeof source==='number'&&source>0)list.$capacity=source;
             else if(input.length&&enumerable(source))list.$capacity=grown(0,input.length,true);
             return list;
@@ -729,6 +730,7 @@ function polyCollections(M,S) {
             if(x?.$type&&S.doc.types?.$bases?.[x.$type]?.includes(type)){
                 if(Array.isArray(collection)&&!Array.isArray(x))
                     throw S.exception('Expected list storage for '+x.$type,'System.InvalidOperationException');
+                if(lists.has(collection))lists.add(x);
                 Object.assign(x,collection);
                 return x;
             }
@@ -1056,7 +1058,8 @@ function polyCollections(M,S) {
                     return order.map(i=>list[i]);
                 }};
             }
-            case 'ToList':case 'ToArray':return items(a).map(copy);
+            case 'ToList':return create('List',a,true);
+            case 'ToArray':return items(a).map(copy);
             case 'ToHashSet':return create('HashSet',a,false,keyType,cmp);
         }
         const source=items(a);
@@ -1102,5 +1105,5 @@ function polyCollections(M,S) {
         }
         throw Error('Missing sequence operation '+name);
     }
-    return {call,create,view,restore,equalSets,hashSet,items,equal,key,pool,readOnly,tryGetValue,sequence,addList,appendList,appendGrid,readList,listElement,containsGrid,readMap,listCursor,countEnds,pushEnd,takeEnd};
+    return {call,create,isList:x=>lists.has(x),view,restore,equalSets,hashSet,items,equal,key,pool,readOnly,tryGetValue,sequence,addList,appendList,appendGrid,readList,listElement,containsGrid,readMap,listCursor,countEnds,pushEnd,takeEnd};
 }

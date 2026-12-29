@@ -1,0 +1,39 @@
+.poke .fl-head select{border:1px solid var(--bound);border-radius:7px;background:var(--paper);font:inherit;font-size:.88rem;color:var(--text);padding:.43rem .62rem;max-width:100%}
+.pk-board{display:grid;grid-template-columns:1.28fr 1fr;border-block:1px solid var(--bound)}
+.pk-stage{display:grid;place-items:center;background:radial-gradient(#91bdd41c 1px,transparent 1.1px) 0 0/19px 19px,#101821;min-width:0}
+.pk-stage svg{display:block;width:100%;height:auto;color:#b5c6cf}
+.pk-target{stroke:#adbdcc;fill:#283444;stroke-width:1.5}
+[data-over=true] .pk-target{fill:#20443e;stroke:#78f6cb}
+[data-pressed=true] .pk-target{fill:#5dc99d;stroke:#baffed}
+.pk-events{color:var(--text);padding:1rem;align-self:center;line-height:1.5}
+.pk-events>div{display:grid;grid-template-columns:minmax(5.62rem,2fr) 1.1fr .75fr .99fr;align-items:center;font-size:.8rem;text-align:center;gap:.22rem}
+.pk-events>div:first-child{color:var(--dim);font-size:.77rem;padding-bottom:.38rem}
+.pk-events>div+div{padding-block:.67rem;border-top:1px solid var(--bound)}
+.pk-events>div:last-child{padding-bottom:.24rem}
+.pk-events>div>:first-child{display:flex;align-items:center;gap:.4rem;text-align:left}
+.pk-events i{width:.68rem;height:.68rem;display:inline-block;border-radius:50%}
+.pk-player{border:2px solid #7babff}
+.pk-lens{background:var(--mint)}
+[data-mode=light] .pk-lens{background:#198866}
+[data-mode=light] .pk-player{border-color:#4472bd}
+.pk-events b{font:500 1rem var(--mono);color:var(--dim);line-height:1.6;border-radius:6px}
+.pk-events b[data-fired]{background:color-mix(in srgb,var(--mint) 13%,var(--paper));color:var(--text)}
+.poke .fl-foot{gap:.47rem;justify-content:start}
+.poke .fl-foot button{color:var(--body);font-size:.83rem}
+.poke .fl-foot [aria-pressed=true]{color:var(--link);border-color:var(--link)}
+.poke p[role=status]{border-top:1px solid var(--bound);background:var(--paper);padding:.9rem 1rem;font-size:.91rem;min-height:4.7rem}
+@container(max-width:39rem){
+    .pk-board{grid-template-columns:auto}
+    .pk-stage svg{max-width:24rem}
+    .pk-events{padding:.69rem 1rem}
+    .pk-events>div+div{padding-block:.34rem}
+    .poke .fl-foot{margin:.8rem .7rem;gap:.42rem}
+    .poke .fl-foot button{padding:.3rem .6rem}
+}
+@container(max-width:20rem){
+    .pk-events{padding:.68rem}
+    .poke .fl-foot{gap:.3rem;justify-content:space-between}
+    .poke .fl-foot button{padding:.4rem .35rem;font-size:.78rem}
+    .pk-stage svg text{font-size:15px}
+    .pk-events>div{grid-template-columns:5.1rem 1.15fr .55fr 1fr;font-size:.78rem}
+}

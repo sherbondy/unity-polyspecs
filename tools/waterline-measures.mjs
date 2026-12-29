@@ -4,7 +4,7 @@ const sections=Array.from({length:8},(_,i)=>[
     ['Reflection '+(i+1),75],['Source '+(i+1),52]
 ]).flat().concat(Array.from({length:8},(_,i)=>['Sky '+(i+1),i===7?242:71]));
 
-export const {capture:captureWaterline,verify:verifyWaterline}=pairedValues({
+export const {capture:captureWaterline,verify:verifyWaterline,checkLayout}=pairedValues({
     title:'Waterline',stages:sections,checks:153,methods:18,
     sources:['Players/Waterline/Runtime/WaterlineTrial.cs','Players/Waterline/Editor/WaterlineExport.cs','Players/Waterline/Editor/WaterProfile.cs'],
     accept:(a,b,i,k)=>{

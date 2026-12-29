@@ -1,4 +1,38 @@
 {
+  "Bascule": {
+    "sections": 34,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.interaction.toolkit": "3.7.0"
+    }
+  },
+  "Beacons": {
+    "sections": 16,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.interaction.toolkit": "3.7.0",
+      "xr.hands": "1.10.0"
+    }
+  },
+  "Berth": {
+    "sections": 20,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.interaction.toolkit": "3.7.0"
+    }
+  },
   "Canopy": {
     "sections": 10,
     "hz": 30,
@@ -20,6 +54,15 @@
       150
     ]
   },
+  "Deflector": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
   "Dockyard": {
     "sections": 6,
     "hz": 60,
@@ -27,6 +70,26 @@
       800,
       600
     ]
+  },
+  "Dredge": {
+    "sections": 11,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Excursion": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "ai.navigation": "2.0.17"
+    }
   },
   "Flare": {
     "sections": 5,
@@ -36,14 +99,192 @@
       600
     ]
   },
+  "Flywheel": {
+    "sections": 68,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Belfry": {
+    "sections": 22,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.interaction.toolkit": "3.7.0"
+    }
+  },
+  "Gauntlet": {
+    "sections": 14,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.interaction.toolkit": "3.7.0",
+      "xr.hands": "1.10.0"
+    }
+  },
+  "Gimbal": {
+    "sections": 16,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.interaction.toolkit": "3.7.0",
+      "xr.hands": "1.10.0"
+    }
+  },
+  "Harbour": {
+    "sections": 9,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Inkwell": {
+    "sections": 29,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.interaction.toolkit": "3.7.0"
+    }
+  },
+  "Iris": {
+    "sections": 59,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.interaction.toolkit": "3.7.0"
+    }
+  },
+  "Junction": {
+    "sections": 15,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.interaction.toolkit": "3.7.0"
+    }
+  },
   "Keel": {
     "sections": 70,
     "hz": 60
+  },
+  "Kestrel": {
+    "sections": 24,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.interaction.toolkit": "3.7.0"
+    }
+  },
+  "Keycap": {
+    "sections": 79,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.interaction.toolkit": "3.7.0"
+    }
+  },
+  "Keystone": {
+    "sections": 75,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.interaction.toolkit": "3.7.0"
+    }
+  },
+  "Sightline": {
+    "sections": 21,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Mooring": {
+    "sections": 18,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.interaction.toolkit": "3.7.0"
+    }
   },
   "Overlook": {
     "sections": 28,
     "hz": 60,
     "foreground": true
+  },
+  "Paver": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Pines": {
+    "packages": {
+      "cinemachine": "6.7.0",
+      "render-pipelines.universal": "17.7.0",
+      "2d.tilemap": "1.0.0",
+      "2d.sprite": "1.0.0",
+      "2d.pixel-perfect": "6.0.0",
+      "2d.tilemap.extras": "10.0.2",
+      "learn.iet-framework": "5.0.4"
+    },
+    "sections": 40,
+    "hz": 30,
+    "window": [
+      1024,
+      768
+    ],
+    "timing": [
+      160,
+      160
+    ]
+  },
+  "Portage": {
+    "sections": 19,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
   },
   "Printshop": {
     "sections": 8,
@@ -53,6 +294,26 @@
       360
     ],
     "foreground": true
+  },
+  "Prism": {
+    "sections": 46,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.interaction.toolkit": "3.7.0"
+    }
+  },
+  "Quarry": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
   },
   "Ravine": {
     "sections": 5,
@@ -66,6 +327,24 @@
       240
     ]
   },
+  "Rivet": {
+    "sections": 16,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Sconce": {
+    "sections": 29,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
   "Scoreboard": {
     "sections": 109,
     "hz": 60,
@@ -73,6 +352,65 @@
       640,
       360
     ]
+  },
+  "Scree": {
+    "sections": 13,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Searchlight": {
+    "sections": 28,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.interaction.toolkit": "3.7.0"
+    }
+  },
+  "Signet": {
+    "sections": 8,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.interaction.toolkit": "3.7.0",
+      "xr.hands": "1.10.0"
+    }
+  },
+  "Sonar": {
+    "sections": 14,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Sounding": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Spinner": {
+    "sections": 14,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
   },
   "Starlane": {
     "sections": 63,
@@ -91,6 +429,26 @@
     "sections": 60,
     "hz": 50
   },
+  "Switchboard": {
+    "sections": 12,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Thimble": {
+    "sections": 30,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.interaction.toolkit": "3.7.0"
+    }
+  },
   "Tincture": {
     "sections": 27,
     "hz": 60,
@@ -98,6 +456,26 @@
       800,
       600
     ]
+  },
+  "Towline": {
+    "sections": 14,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {
+      "xr.interaction.toolkit": "3.7.0"
+    }
+  },
+  "Tumbler": {
+    "sections": 6,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
   },
   "Typeset": {
     "sections": 9,
@@ -111,6 +489,24 @@
   "Waterline": {
     "sections": 24,
     "hz": 60
+  },
+  "Wicket": {
+    "sections": 19,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
+  },
+  "Winch": {
+    "sections": 10,
+    "hz": 30,
+    "window": [
+      800,
+      600
+    ],
+    "packages": {}
   },
   "Windbreak": {
     "sections": 124,

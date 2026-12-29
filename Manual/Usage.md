@@ -35,17 +35,17 @@ Select an example to inspect a name with no recorded call. Examples come from th
 
 | Area | Observed | Share | Example without a recorded call |
 | --- | ---: | ---: | --- |
-| UI Toolkit | 293 / 400 | 73.3% | [UIElements.StyleEnum.op_Implicit](https://polyspecs.dev/usage/?replay=none&member=UIElements.StyleEnum%601.op_Implicit#explore-member-names) |
-| Input System | 252 / 320 | 78.8% | [InputSystem.InputSystem.remove_onActionChange](https://polyspecs.dev/usage/?replay=none&member=InputSystem.InputSystem.remove_onActionChange#explore-member-names) |
-| XR | 117 / 202 | 57.9% | [XR.InputDevices.remove_deviceConnected](https://polyspecs.dev/usage/?replay=none&member=XR.InputDevices.remove_deviceConnected#explore-member-names) |
+| UI Toolkit | 294 / 400 | 73.5% | [UIElements.StyleEnum.op_Implicit](https://polyspecs.dev/usage/?replay=none&member=UIElements.StyleEnum%601.op_Implicit#explore-member-names) |
+| Input System | 253 / 320 | 79.1% | [InputSystem.InputSystem.remove_onActionChange](https://polyspecs.dev/usage/?replay=none&member=InputSystem.InputSystem.remove_onActionChange#explore-member-names) |
+| XR | 136 / 202 | 67.3% | [XR.Interaction.Toolkit.Inputs.Simulation.SimulatedDeviceLifecycleManager.get_deviceMode](https://polyspecs.dev/usage/?replay=none&member=XR.Interaction.Toolkit.Inputs.Simulation.SimulatedDeviceLifecycleManager.get_deviceMode#explore-member-names) |
 | Unity Mathematics | 176 / 176 | 100.0% | All observed |
-| Collections and jobs | 137 / 212 | 64.6% | [Unity.Collections.NativeList.set_Item](https://polyspecs.dev/usage/?replay=none&member=Unity.Collections.NativeList%601.set_Item#explore-member-names) |
+| Collections and jobs | 138 / 212 | 65.1% | [Unity.Collections.NativeList.set_Item](https://polyspecs.dev/usage/?replay=none&member=Unity.Collections.NativeList%601.set_Item#explore-member-names) |
 | Rendering | 59 / 152 | 38.8% | [Rendering.CoreUtils.CreateEngineMaterial](https://polyspecs.dev/usage/?replay=none&member=Rendering.CoreUtils.CreateEngineMaterial#explore-member-names) |
 | uGUI and events | 130 / 138 | 94.2% | [Events.UnityAction.Invoke](https://polyspecs.dev/usage/?replay=none&member=Events.UnityAction%603.Invoke#explore-member-names) |
-| Navigation | 58 / 83 | 69.9% | [AI.NavMeshLinkInstance.Remove](https://polyspecs.dev/usage/?replay=none&member=AI.NavMeshLinkInstance.Remove#explore-member-names) |
+| Navigation | 70 / 83 | 84.3% | [AI.NavMeshLinkInstance.Remove](https://polyspecs.dev/usage/?replay=none&member=AI.NavMeshLinkInstance.Remove#explore-member-names) |
 | Playables and Timeline | 44 / 66 | 66.7% | [Playables.ScriptPlayable.op_Implicit](https://polyspecs.dev/usage/?replay=none&member=Playables.ScriptPlayable%601.op_Implicit#explore-member-names) |
 | TextMesh Pro | 38 / 40 | 95.0% | [TMPro.TMP_Text.ForceMeshUpdate](https://polyspecs.dev/usage/?replay=none&member=TMPro.TMP_Text.ForceMeshUpdate#explore-member-names) |
-| Core and other APIs | 1,277 / 1,747 | 73.1% | [Gizmos.set_color](https://polyspecs.dev/usage/?replay=none&member=Gizmos.set_color#explore-member-names) |
+| Core and other APIs | 1,331 / 1,747 | 76.2% | [Gizmos.set_color](https://polyspecs.dev/usage/?replay=none&member=Gizmos.set_color#explore-member-names) |
 
 ## Follow a compiled call
 
@@ -69,7 +69,7 @@ Open a namespace such as [UnityEngine.Networking](https://polyspecs.dev/bindings
 
 The type summary includes all its public method declarations, even those reached through managed code or missing from the binding list. It excludes fields, inherited declarations and members that Unity marks obsolete with a compile error. Deprecated members that still compile can appear. **No matching public declaration** means the installed player profile did not supply an exact match. An alias or an inherited member can still work. Check the owning type, the selected player target and the build report.
 
-Choose a **Test set** to see which methods ran under that Unity version. The default [Unity 6.7 LTS inventory](../Validation/bindings67.json) includes 228 focused engine tests and 194 [package replays](Packages.md#check-dependency-coverage). The [Unity 6.2 set](../Validation/api-surface.json) has a different mix of tests. A change in the counts alone cannot establish a regression or a fix.
+Choose a **Test set** to see which methods ran under that Unity version. The default [Unity 6.7 LTS inventory](../Validation/bindings67.json) includes 266 focused engine tests and 194 [package replays](Packages.md#check-dependency-coverage). The [Unity 6.2 set](../Validation/api-surface.json) has a different mix of tests. A change in the counts alone cannot establish a regression or a fix.
 
 For example, open [UnityWebRequest](https://polyspecs.dev/bindings/unityengine-networking/?evidence=1#type-networking-unitywebrequest), find **method** and check the read and write counts. A call with an invalid argument can reach a method, throw the expected exception and tell you nothing about a valid upload. Compare [observed HTTP outcomes](Requests.md#read-the-coverage-report) and verify the actual operation.
 

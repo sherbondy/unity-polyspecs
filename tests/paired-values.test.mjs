@@ -111,6 +111,20 @@ test('completion is independent of byte comparison, stage ordering and signed so
     const ok=record();
     capture(lines(data),ok,home);
     assert(verify(ok).every(s=>s.missed===0&&s.equal===24));
+    const validated=pairedValues({title,stages,checks:2,methods:2,calls:3,
+        sources:['Players/Flare/Runtime/FlareTrial.cs'],accept:(a,b)=>a===b});
+    const coverage=structuredClone(ok);
+    const bitmap=(...bytes)=>Buffer.from(bytes).toString('base64');
+    coverage.usage={slots:5,methods:6,bits:bitmap(0x35,0x04),reached:3,entered:2};
+    validated.verify(coverage);
+    const rejects=(fields,message)=>assert.throws(
+        ()=>validated.verify({...coverage,usage:{...coverage.usage,...fields}}),message);
+    rejects({bits:bitmap(0x35,0x84)},/padding/);
+    rejects({bits:bitmap(0x35)},/length/);
+    rejects({reached:4},/declaration count/);
+    rejects({entered:3},/entries differ/);
+    rejects({reached:2,bits:bitmap(0x34,0x04)},/reached 2 declarations/);
+    rejects({entered:1,bits:bitmap(0x35,0)},/entered 1 methods/);
     const reordered=lines(data);
     [reordered[1],reordered[2]]=[reordered[2],reordered[1]];
     assert.throws(()=>capture(reordered,record(),home),/expected next byte/);

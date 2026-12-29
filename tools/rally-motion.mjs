@@ -32,6 +32,17 @@ const run=(ref,step,record)=>{
         const p=position(c);
         s.spatial.update({slot:0,x:.5,y:.5,held,ray:[0,0,-18,p.x,p.y,p.z+18]});
     }
+    // Unity's capture calls SetDrive between physics steps. XRI selects in
+    // Dynamic Update, after that frame's FixedUpdates. Dispatch the real
+    // ray in a zero-time frame and verify the motor before advancing physics.
+    function press(control,gear){
+        const clock=s.time.fixedTime,before=sample();
+        command(control,true);
+        app.tick(1,0);
+        assert.equal(s.time.fixedTime,clock);
+        assert.deepEqual(sample(),before);
+        assert.equal(g.direction,gear);
+    }
     function sample(){
         const {p,q}=world(g.chassis);
         return {chassis:p,front:position(g.front),rear:position(g.rear),angle:Math.atan2(q.z,q.w)*360/Math.PI,
@@ -48,7 +59,7 @@ const run=(ref,step,record)=>{
     // The runtime includes a zero-time FixedUpdate on its first frame.
     app.tick(ref.settle-1,1/hz);
     const poses=record?[sample()]:[],drivePath=record?[frame()]:[],brakePath=[];
-    command(g.drive,true);
+    press(g.drive,1);
     for(let i=1;i<=step;i++){
         app.tick(1,1/hz);
         if(i===1)command(g.drive,false);
@@ -56,7 +67,7 @@ const run=(ref,step,record)=>{
     }
     assert.equal(g.direction,1);
     const inZone=!!g.inZone,brake=sample();
-    command(g.brake,true);
+    press(g.brake,0);
     let arrival=0;
     for(let i=1;i<=ref.brake;i++){
         app.tick(1,1/hz);

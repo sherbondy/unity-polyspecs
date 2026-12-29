@@ -8,7 +8,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SDK = 'com.polyspecs.bridge'
-UPSTREAM = {'Ridgeline': 'ridgeline', 'Ravine': 'ravine', 'Crosswire': 'crosswire', 'Starlane': 'starlane', 'Canopy': 'canopy', 'Tincture': 'tincture', 'Switchback': 'switchback', 'Waterline': 'waterline', 'Cutscene': 'cutscene', 'Routes': 'routes', 'Sentry': 'sentry', 'Strands': 'animation-jobs'}
+UPSTREAM = {'Pines': 'pines', 'Ridgeline': 'ridgeline', 'Ravine': 'ravine', 'Crosswire': 'crosswire', 'Starlane': 'starlane', 'Canopy': 'canopy', 'Tincture': 'tincture', 'Switchback': 'switchback', 'Waterline': 'waterline', 'Cutscene': 'cutscene', 'Routes': 'routes', 'Sentry': 'sentry', 'Strands': 'animation-jobs'}
 EXTRA = {
     'Cutscene': {'timeline': '6.7.0', 'shadergraph': '17.7.0', 'render-pipelines.universal': '17.7.0'},
     'Routes': {'ai.navigation': '2.0.17', 'shadergraph': '17.7.0'},
@@ -31,13 +31,18 @@ EXTRA = {
     'Windbreak': {},
     'Waterline': {'render-pipelines.universal': '17.7.0'},
 }
-LOCAL = ('Scribe', 'Gauge', 'Menus', 'WindTunnel', 'Cadence', 'Hoist', 'Overlook', 'Alloy', 'Keel', 'Windbreak', 'Flare', 'Typeset', 'Printshop', 'Scoreboard', 'Dockyard')
+LEGACY = ('Scribe', 'Gauge', 'Menus', 'WindTunnel', 'Cadence', 'Hoist', 'Alloy')
 
 
 # New player labs share the same recorder and signed trace. Keep the
 # two transports independent from the comparator and its expected results.
 PLAYERS = ROOT / 'Validation/Players'
 PROBES = json.loads((PLAYERS / 'probes.json').read_bytes())
+
+
+# A self-contained probe brings its own recorder profile. Sources from
+# other packages must still be staged explicitly, with an upstream check.
+LOCAL = LEGACY + tuple(name for name in PROBES if name not in UPSTREAM)
 
 
 def probe_source(name, filename):
@@ -77,8 +82,8 @@ def input_root(name):
     return ROOT / 'Validation'
 
 
-def package(sdk):
-    bridge = ROOT / 'Playground/Packages' / SDK
+def package(sdk, identifier=SDK):
+    bridge = ROOT / 'Playground/Packages' / identifier
     if not sdk:
         return bridge
     # Resolve the exact archive listed by the SDK, even when previous releases
@@ -87,8 +92,8 @@ def package(sdk):
     records = json.loads((sdk / 'packages.json').read_bytes())
     if isinstance(records, dict):
         records = records['packages']
-    item, = [row for row in records if row['name'] == SDK]
-    filename = SDK + '-' + version + '.tgz'
+    item, = [row for row in records if row['name'] == identifier]
+    filename = identifier + '-' + version + '.tgz'
     archive = sdk.resolve() / filename
     if (item['version'] != version or item['file'] != filename or archive.is_symlink()
             or not archive.is_file() or archive.stat().st_size != item['bytes']
@@ -102,7 +107,11 @@ def manifest(name, sdk):
     deps = {k: v for k, v in base.items() if k.startswith('com.unity.modules.') or
             k in ('com.unity.inputsystem', 'com.unity.pipeline', 'com.unity.ugui')}
     deps[SDK] = 'file:' + str(package(sdk))
-    additional = EXTRA.get(name, {'nuget.newtonsoft-json': '3.2.2'})
+    additional = PROBES.get(name, {}).get('packages')
+    if additional is None:
+        additional = EXTRA.get(name, {'nuget.newtonsoft-json': '3.2.2'})
+    if 'xr.interaction.toolkit' in additional:
+        deps['com.polyspecs.xr'] = 'file:' + str(package(sdk, 'com.polyspecs.xr'))
     deps.update({'com.unity.' + k: v for k, v in additional.items()})
     return {'dependencies': deps}
 
@@ -146,7 +155,7 @@ def build(name, parent, source=None, sdk=None):
     if name not in UPSTREAM and name not in LOCAL:
         raise ValueError('Unknown test project.')
     if (name in UPSTREAM) != (source is not None):
-        raise ValueError('Supply --source only for Canopy, Crosswire, Cutscene, Ravine, Ridgeline, Routes, Sentry, Starlane, Strands, Switchback, Tincture or Waterline.')
+        raise ValueError('Supply --source only for Canopy, Crosswire, Cutscene, Pines, Ravine, Ridgeline, Routes, Sentry, Starlane, Strands, Switchback, Tincture or Waterline.')
     config = manifest(name, sdk)
     validation = input_root(name)
     stage = None

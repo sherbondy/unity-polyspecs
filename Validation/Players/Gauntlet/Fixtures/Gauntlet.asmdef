@@ -1,0 +1,10 @@
+{
+  "name": "Gauntlet",
+  "references": [
+    "PolySpecs",
+    "PolySpecs.XR",
+    "Unity.XR.Hands",
+    "Unity.Collections",
+    "Unity.InputSystem"
+  ]
+}

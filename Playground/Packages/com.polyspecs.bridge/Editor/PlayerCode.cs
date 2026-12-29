@@ -509,6 +509,25 @@ namespace PolySpecs.Editor
                 throw new NotSupportedException("Type is absent from the Unity player build: "+type.FullName);
         }
 
+        // ldtoken can start in a host binding even when reflection is
+        // backed by a separately compiled player image. Tokens belong to
+        // one module. Resolve the declared field on the actual owner so
+        // conditional declarations cannot redirect a handle by row number.
+        internal FieldInfo DeclaredField(FieldInfo source,Type owner)
+        {
+            if(source.DeclaringType==owner)return source;
+            const BindingFlags flags=BindingFlags.DeclaredOnly|BindingFlags.Public|BindingFlags.NonPublic|
+                BindingFlags.Instance|BindingFlags.Static;
+            FieldInfo match=null;
+            foreach(var field in owner.GetFields(flags)){
+                if(field.Name!=source.Name||field.IsStatic!=source.IsStatic||
+                   !SameClosedType(field.FieldType,source.FieldType))continue;
+                if(match!=null)throw new NotSupportedException("Ambiguous player field: "+owner.FullName+"."+source.Name);
+                match=field;
+            }
+            return match??throw new NotSupportedException("No matching player field: "+owner.FullName+"."+source.Name);
+        }
+
         readonly Dictionary<FieldInfo,bool> playerFields = new Dictionary<FieldInfo,bool>();
         // Serialized values come from Editor objects. Only overlay a value if
         // its declaration is also serialized by the compiled player. This

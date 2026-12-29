@@ -77,7 +77,7 @@ function polyPhysics(M,S) {
         return item.placed={p:add(parent.pose.p,M.rotate(rotation,sub(item.pose.p,parent.transform.p))),
             q:product(rotation,item.pose.q),s:item.pose.s,shear:item.pose.shear};
     }
-    function assign(n,key,value){
+    function assign(n,key,value,canonical=false){
         const two=!!n.body.d2;
         if(!uses(two))return key==='p'?S.move(n,value):S.turn(n,value);
         const item=record(n,two);
@@ -87,12 +87,25 @@ function polyPhysics(M,S) {
             if(key==='p')n.body.moveTo=null;
             else n.body.turnTo=null;
         }
-        item.pose={...item.pose,[key]:key==='p'?M.copy(value):M.qnorm(value)};
+        item.pose={...item.pose,[key]:canonical?value:key==='p'?M.copy(value):M.qnorm(value)};
         if(!two&&S.spatialRead)moved(n);
+    }
+    // Position constraints refer to the centre of mass of the published
+    // Transform. Direct body setters write the simulation pose first, so
+    // preserve that distinction until a publish or automatic mass refresh.
+    function anchor(n){
+        const b=n.body,mask=b.constraints&14;
+        if(!mask||b.d2||b.kinematic||!(S.doc.physicsVersion>=67)||!uses(false))return;
+        const item=record(n,false),from=item.transform,to=item.pose;
+        if(from===to)return;
+        const center=b.com||v(),start=add(from.p,M.rotate(from.q,center)),arm=M.rotate(to.q,center);
+        const p=v(mask&2?start.x-arm.x:to.p.x,mask&4?start.y-arm.y:to.p.y,mask&8?start.z-arm.z:to.p.z);
+        item.pose={...to,p};
     }
     function publish(n){
         const two=!!n.body.d2;
         if(!uses(two))return;
+        if(!two)anchor(n);
         const item=record(n,two),current=item.pose;
         S.move(n,current.p);S.turn(n,current.q);capture(n,two,true);
         for(const child of S.physical)if(child!==n&&owner(child,two)===n)capture(child,two,true);
@@ -151,7 +164,7 @@ function polyPhysics(M,S) {
             sx:s.x,sy:s.y,sz:s.z,x:o.x,y:o.y,z:o.z});
         return b;
     }
-    function all(two,mask=-1,key=queryKey,reuse=null){
+    function all(two,mask=-1,key=queryKey,reuse=null,retainMassShapes=false){
         return S.readSpace(()=>{
             const out=[];
             for(const n of S.physical)if(n.shapes&&(mask&(1<<n.layer))&&S.active(n))
@@ -167,7 +180,7 @@ function polyPhysics(M,S) {
                             c.frictionCombine=m.frictionCombine;c.bounceCombine=m.bounceCombine;
                         }
                     }
-                    if(!b.owner||b.owner.body.simulated!==false&&b.owner.body.detect!==false)out.push(b);
+                    if(!b.owner||b.owner.body.simulated!==false&&(retainMassShapes||b.owner.body.detect!==false))out.push(b);
                 }
             return out;
         });
@@ -226,13 +239,14 @@ function polyPhysics(M,S) {
     function invMass(n){return n&&!n.body.kinematic?1/Math.max(.0001,n.body.mass):0}
     function velocity(n){return n?n.body.velocity:v()}
     let reusable=null,reusable2D=null;
-    function notify(a,b,phase,normal,relative,point,contacts,enabled=true,sensor=a.source.trigger||b.source.trigger) {
+    function notify(a,b,phase,normal,relative,point,contacts,enabled=true,sensor=a.source.trigger||b.source.trigger,motion=null,flip=false) {
         if(a.d2&&(!captured(a,b)||!((a.source.callbacks??-1)&(1<<b.n.layer))))return;
         const two=a.d2?'2D':'';
         const c=b.source.component;
         const targets=a.owner&&a.owner!==a.n?[a.n,a.owner]:[a.n];
         const target=b.owner||b.n;
         if(sensor){
+            if(!a.d2&&phase==='Stay'&&!spatialSettings.generateOnTriggerStayEvents)return;
             for(const n of targets)S.hook(n,'OnTrigger'+phase+two,[c],true);
         }else{
             if(!a.d2&&!spatialSettings.invokeCollisionCallbacks)return;
@@ -252,6 +266,22 @@ function polyPhysics(M,S) {
                 if(contacts){
                     payload.contactCount=contacts.length;
                     payload.contacts=contacts.map(hit=>({...other,collider:c,rigidbody:payload.rigidbody,normal:payload.normal,relativeVelocity:payload.relativeVelocity,...hit}));
+                }
+            }
+            if(!a.d2){
+                const self=a.owner||a.n;
+                payload.thisGameObject=S.component(self,'GameObject');
+                payload.thisTransform=S.component(self,'Transform');
+                payload.thisCollider=a.source.component;
+                payload.thisRigidbody=S.component(a.owner,'Rigidbody');
+                payload.thisBody=payload.thisRigidbody||payload.thisArticulationBody;
+                payload.body=payload.rigidbody||payload.articulationBody;
+                if(S.doc.contactEvents?.motion){
+                    const i=flip?2:0,j=2-i;
+                    payload.thisLinearVelocity=motion?.[i]||v();
+                    payload.thisAngularVelocity=motion?.[i+1]||v();
+                    payload.linearVelocity=motion?.[j]||v();
+                    payload.angularVelocity=motion?.[j+1]||v();
                 }
             }
             if(!a.d2&&contacts){
@@ -342,16 +372,19 @@ function polyPhysics(M,S) {
         }
     }
     function moments(b){
-        const a=b.inertia||v(1,1,1),mask=b.constraints;
+        const a=b.inertia||v(1,1,1);
+        // With both mass properties authored Unity leaves the effective
+        // tensor intact. The spin constraint still applies after integration.
+        const mask=S.doc.physicsVersion>=67&&b.customCom&&b.customInertia?0:b.constraints;
         return v(mask&16?0:a.x,mask&32?0:a.y,mask&64?0:a.z);
     }
     // Rotate into principal axes before applying inertia, inverse inertia,
     // or projecting velocities. Linear constraints stay in world space.
-    function angular(n,vector,power=0){
+    function angular(n,vector,power=0,orientation=null){
         const b=n.body,mask=b.constraints;
         if(!power&&!(mask&112))return vector;
         if((mask&112)===112)return v();
-        const r=product(S.world(n).q,b.inertiaRotation||q());
+        const r=product(orientation||pose(n,false).q,b.inertiaRotation||q());
         const p=M.rotate(M.inv(r),vector);
         if(!power){
             if(mask&16)p.x=0;
@@ -445,7 +478,7 @@ function polyPhysics(M,S) {
                 if(ia)respond(a.owner,normal,hit.penetration*ia/sum,impulse*ia);
                 if(ib)respond(b.owner,normal,-hit.penetration*ib/sum,-impulse*ib);
             }
-            const incoming=a.d2?scale(rel,-1):rel;
+            const incoming=scale(rel,-1);
             const key=a.n.instance+'_'+a.source.index+'_'+b.n.instance+'_'+b.source.index;
             if(current[key])return;
             current[key]={a,b,normal,point:hit.point,relative:incoming};
@@ -556,7 +589,7 @@ function polyPhysics(M,S) {
             w.owner&&c.$joint.connectedBody?.$node===w.owner);
         return !blocked(a,b)&&!blocked(b,a);
     }
-    const spatialSettings={invokeCollisionCallbacks:true,reuseCollisionCallbacks:true,flags:0,contactOffset:.01,iterations:6,velocityIterations:1,sleepThreshold:.005,
+    const spatialSettings={generateOnTriggerStayEvents:true,invokeCollisionCallbacks:true,reuseCollisionCallbacks:true,flags:0,contactOffset:.01,iterations:6,velocityIterations:1,sleepThreshold:.005,
         simulationMode:0,maxAngularVelocity:7,depenetration:10,bounceThreshold:2,autoSyncTransforms:!!S.doc.sync3D,...S.doc.world3D};
     const wheels=S.doc.wheels?polyWheels(M,S):null;
     const joints3D=S.doc.joints3D?polyJoints3D(M,S):null;
@@ -577,7 +610,7 @@ function polyPhysics(M,S) {
     }
     function scope(key){
         return {owns:(n,two)=>domain(n,two)===key,
-            all:(two,mask,reuse)=>all(two,mask,key,reuse),remember:(two,bodies)=>{
+            all:(two,mask,reuse,retainMassShapes)=>all(two,mask,key,reuse,retainMassShapes),remember:(two,bodies)=>{
                 remember(two,key,bodies);
                 // Keep the published body pose as the interpolation endpoint.
                 // A contact callback can teleport this body or its parent
@@ -590,7 +623,7 @@ function polyPhysics(M,S) {
         if(!S.doc.world3D||!S.native?.openPhysics3D)return null;
         let world=spatialWorlds.get(key);
         if(!world){
-            world=polyWorld3D(M,S,{...scope(key),owner,allowed,notify,assign,pose,
+            world=polyWorld3D(M,S,{...scope(key),key,owner,allowed,notify,assign,pose,
                 settings:spatialSettings,articulations:articulations?.solver(),wheels:wheels?.solver(),joints3D:joints3D?.solver(),meshHit:G.surfaces?.meshHit});
             spatialWorlds.set(key,world);
         }
@@ -604,10 +637,16 @@ function polyPhysics(M,S) {
         spatialWorlds.clear();planarWorlds.clear();
         S.core2D?.$close();
     }
-    function release(key){
+    function releaseResults(key){
+        spatialWorlds.get(key)?.releaseResults();
+    }
+    function release(key,dimensions=3){
         clearQueries();
-        spatialWorlds.get(key)?.close();
-        spatialWorlds.delete(key);planarWorlds.delete(key);
+        if(dimensions&2){
+            spatialWorlds.get(key)?.close();
+            spatialWorlds.delete(key);
+        }
+        if(dimensions&1)planarWorlds.delete(key);
     }
     function prune(){
         clearQueries();
@@ -626,7 +665,7 @@ function polyPhysics(M,S) {
         let local=planarWorlds.get(key);
         if(!local){
             const settings=key?{...simulation,subStepCount:0,subStepLostTime:0}:simulation;
-            const world=S.doc.world2D?polyWorld2D(M,S,{...scope(key),owner,allowed,notify,candidates,layers2D,ignored,combineMaterial,simulation:settings},steps):null;
+            const world=S.doc.world2D?polyWorld2D(M,S,{...scope(key),owner,allowed,notify,candidates,layers2D,ignored,combineMaterial,polygons:G.polygons,simulation:settings},steps):null;
             local={world,settings};
             planarWorlds.set(key,local);
         }
@@ -740,7 +779,10 @@ function polyPhysics(M,S) {
     function step(dt){
         for(const [n,snapshot] of smooth){
             if(domain(n,!!n.body?.d2))continue;
-            snapshot.before=S.active(n)?S.world(n):null;
+            // A direct Rigidbody2D pose assignment in FixedUpdate is a
+            // teleport before this step. Interpolate from that staged
+            // position. MovePosition and MoveRotation are still targets.
+            snapshot.before=S.active(n)?(n.body.d2&&uses(true)?capture(n,true).pose:S.world(n)):null;
             snapshot.after=null;
         }
         fixedSimulation(dt);
@@ -1084,9 +1126,12 @@ function polyPhysics(M,S) {
         const b=shape(n,source);
         return !b.empty&&(!b.owner||b.owner.body.simulated!==false)&&!!G.contact(G.sphere(v(point.x,point.y),0,true),b);
     }
-    function placed(c,position,rotation){
+    function placed(c,position,rotation,scale){
+        // ClosestPointCommand scales the offset from its supplied pivot.
+        // The collider's cooked geometry keeps the scene dimensions. Direct
+        // queries also inherit the hierarchy's shear for the center.
         const w=S.physicsWorld(c.$node);
-        return G.build({p:position,q:rotation,s:w.s,shear:w.shear},c.shape);
+        return G.build({p:position,q:rotation,s:w.s,centerScale:scale,shear:scale?null:w.shear},c.shape);
     }
     function penetration(a,b){
         if(a.empty||b.empty)return null;
@@ -1111,6 +1156,6 @@ function polyPhysics(M,S) {
         const live=c=>domain(c.n,true)===queryKey;
         return [...local.world.pairs()].filter(p=>live(p.a)&&live(p.b));
     }
-    return {indexed,subset,layerPair,moved,domain,query,spatial,substeps,release,close,retire,prune,clearQueries,endRead,interpolate,pose,assign,sync,prime,publish,moments,angular,constrain,world3D,articulations,wheels,joints3D,destroy,track,present,smooth,prepare,local,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,disableShape,detach2D,deactivate2D,retireActor,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,replaceScene,get planar(){return planar},owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
+    return {indexed,subset,layerPair,moved,domain,query,spatial,substeps,releaseResults,release,close,retire,prune,clearQueries,endRead,interpolate,pose,assign,sync,prime,publish,anchor,moments,angular,constrain,world3D,articulations,wheels,joints3D,destroy,track,present,smooth,prepare,local,simulate3D,spatialSettings,ignore,ignores,layer,layerMask,canContact,contactMask,captured,disableShape,detach2D,deactivate2D,retireActor,refilter,surfaceMaterial,pairs2D,allowed,step,simulation,simulate,replaceScene,get planar(){return planar},owner,material,coefficients,combineMaterial,shape,overlapPoint,raycast,cast,sweeps,overlap,overlapCapsule,placed,castCollider,penetration,all,attached,attached2D,closest,contact:G.contact,
         clearance:G.clearance,capsule:G.build};
 }

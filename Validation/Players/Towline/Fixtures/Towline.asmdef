@@ -1,0 +1,8 @@
+{
+  "name": "Towline",
+  "references": [
+    "Unity.XR.CoreUtils",
+    "Unity.XR.Interaction.Toolkit",
+    "Unity.InputSystem"
+  ]
+}

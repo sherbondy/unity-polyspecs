@@ -25,7 +25,7 @@ function polyGeometry(M,S){
         const localCenter=offset?rotate(M.inv(w.shear.q),offset):null;
         const center=source.bodyPaths?M.copy(w.p):add(w.p,source.tileChanges?
             (bodyRotation?rotate(bodyRotation,source.center):source.center):
-            offset&&w.q===w.shear.q?offset:rotate(rot,localCenter||mul(source.center,w.s)));
+            offset&&w.q===w.shear.q?offset:rotate(rot,localCenter||mul(source.center,w.centerScale||w.s)));
         if(d2){center.z=0;half.z=0}
         if(source.paths)return polygons.build(w,source,axis,center);
         let h,r=0,span=0,a=center,b=center,dir=null;
@@ -227,5 +227,5 @@ function polyGeometry(M,S){
         const normal=scale(delta,1/k);
         return {distance:k-a.r-(b.round?b.r:0),normal,point:b.round?at(t,normal,b.r):t};
     }
-    return {build,sphere,closest,contact,ray,clearance,surfaces,projected,boxPoint,linePair};
+    return {build,sphere,closest,contact,ray,clearance,surfaces,polygons,projected,boxPoint,linePair};
 }

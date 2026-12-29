@@ -53,8 +53,11 @@ function validateOutcomes(id,v){
     switch(id){
         case '01':
             for(const i of [0,4,8]){
-                assert(v[i]>0);
-                assert.deepEqual(v.slice(i+1,i+4),i===0?[0,1,0]:[1,0,0]);
+                // Hover is measured before the pinch. During a near selection
+                // XR's NearFarInteractor no longer casts against the held control.
+                assert.deepEqual(v[i],i===8?[[2],[],[2],[]]:[[2],[],[],[2]]);
+                assert.deepEqual(v.slice(i+1,i+3),i===0?[0,1]:[1,0]);
+                assert.deepEqual(v[i+3],[[2],[],0]);
             }
             break;
         case '02':
@@ -165,11 +168,45 @@ function contracts(id){
     return slots;
 }
 
-export function stationCallbacks(scene,id){
+// ContinuousMoveProvider.Update is linked as managed code. Check both
+// virtual calls on this receiver in their actual order. A retained method
+// name alone cannot show whether the player will reach the override.
+function movement(scene,type,program){
+    const base='XR.Interaction.Toolkit.Locomotion.Movement.ContinuousMoveProvider';
+    const receiver=scene.types[type],update=receiver?.Update;
+    const message='Missing station callback '+type+'.ComputeDesiredMove';
+    assert(Number.isSafeInteger(update)&&update>=0&&scene.symbols[update]===base+'.Update',message);
+    assert(scene.types.$bases?.[type]?.includes(base),message);
+    assert(scene.nodes?.some(n=>n.active&&n.scripts?.some(s=>s.enabled&&s.type===type)),message);
+    assert(typeof program==='string'&&program.trim(),message);
+    const lines=program.trim().split(/\r?\n/);
+    assert.equal(lines.length,scene.symbols.length,'Incomplete station program');
+    const body=lines[update];
+    const calls=[...body.matchAll(/(?:(r\d+)=)?R\.run\(R\.method\((\d+),(r\d+)\),\[\3,(r\d+)\]\)/g)];
+    assert.equal(calls.length,2,message);
+    assert(calls[0][1]&&!calls[1][1],'Unexpected movement dispatch order');
+    const [compute,move]=calls.map(m=>scene.types.$dispatch?.[Number(m[2])]?.[type]);
+    for(const n of [compute,move]){
+        assert(Number.isSafeInteger(n)&&n>=0&&n<lines.length,message);
+        assert(lines[n].includes('function(R,a){'),'Missing station method body');
+    }
+    assert.equal(scene.symbols[move],base+'.MoveRig','Unexpected implementation for '+type+'.MoveRig');
+    return compute;
+}
+
+export function stationProgram(dir,id){
+    const scene=read(join(dir,'scene.json')),program=text(join(dir,'methods.js'));
+    assert(text(join(dir,'Project/Assets/Bridge.js')).includes(program.trim()),'Station program differs from Lens source');
+    return stationCallbacks(scene,id,program);
+}
+
+export function stationCallbacks(scene,id,program){
     const result={};
     for(const [slot,body] of Object.entries(contracts(id))){
         const index=slot.lastIndexOf('.');
-        const n=scene.types[slot.slice(0,index)]?.['$'+slot.slice(index+1)];
+        const type=slot.slice(0,index),member=slot.slice(index+1),receiver=scene.types[type];
+        const n=member==='ComputeDesiredMove'&&(receiver?.$provider||receiver?.Update!==undefined)?
+            movement(scene,type,program):receiver?.['$'+member];
         assert(Number.isSafeInteger(n)&&n>=0&&n<scene.symbols.length,'Missing station callback '+slot);
         assert.equal(scene.symbols[n],body,'Unexpected implementation for '+slot);
         result[slot]=n;
@@ -213,6 +250,8 @@ export function verifyStation(proof){
         assert(value!=null);
         return value;
     });
+    if(id==='01')assert.deepEqual(checks.map(row=>row[2]),
+        [15,31,48,53,65,81,98,103,115,131,148,153]);
     validateOutcomes(id,values);
     const last='Station '+id+' | '+checks.length+' checks, '+n+' frames PASS';
     assert.equal(proof.checkpoints.filter(v=>v===last).length,1);
@@ -247,7 +286,7 @@ export function captureStation(lines,proof,folder){
         assert(us.length>0&&us.length<=70);
         microseconds.push(...us);
     }
-    proof.comparison={sources:sources(id),rate:30,checks,microseconds,input,callbacks:stationCallbacks(scene,id)};
+    proof.comparison={sources:sources(id),rate:30,checks,microseconds,input,callbacks:stationProgram(dir,id)};
     return verifyStation(proof);
 }
 

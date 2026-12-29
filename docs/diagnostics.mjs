@@ -236,6 +236,7 @@ PS492:'Compare the probe field in Unity and Preview. Move across the edges of th
 PS490:'For timed runs, choose Standalone and set frameTestSeconds to 15–3600 seconds. Use 600 for a ten-minute run or zero to leave timing off.',
 PS495:'Use a single-sample 2D Custom Render Texture up to 1,024 pixels per edge. Use the standard update vertex function and one color target. Check the Blend, BlendOp and ColorMask settings. Remove Stencil, GrabPass and UsePass. Check the named shader pass in the build report.',
 PS494:'For Physics Core 2D, enable the native backend in the build options. The Unity.U2D.Physics module requires it.',
+PS488:'PolySpecs assigns a controller-only interaction rig to the empty hand slot for that side. Set an explicit hand root in XR Input Modality Manager to preserve separate controller and hand rigs.',
 PS487:'Use one built-in XR Target Filter per GameObject. Restore each evaluator and weight curve. Choose Distance, Angle Gaze or Last Selected. Custom filters and evaluators require Unity.',
 PS486:'The game uses computed keys or enumerates local assets. Check the included assets and SPK size. Specify Addressable keys to narrow the catalog.',
 PS484:'Leave httpForcedVersion at NotForced for direct requests. For a required version, check the negotiated connection with connectionVersion on your same-origin endpoint.',

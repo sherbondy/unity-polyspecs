@@ -1,0 +1,8 @@
+{
+  "name": "Pines",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "Unity.Cinemachine"
+  ]
+}

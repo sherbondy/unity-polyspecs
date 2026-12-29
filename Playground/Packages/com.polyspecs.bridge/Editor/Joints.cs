@@ -207,6 +207,17 @@ namespace PolySpecs.Editor
 
         void SelectSolver2D()
         {
+            // The Lens steps Box2D serially. Preserve the project's requested
+            // worker settings and value semantics even without worker threads.
+            if(scripts.UsesJobOptions2D){
+                var options2D=Physics2D.jobOptions;
+                var values=new JObject();
+                const System.Reflection.BindingFlags members=System.Reflection.BindingFlags.Instance|
+                    System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic;
+                foreach(var field in typeof(PhysicsJobOptions2D).GetFields(members))
+                    values[field.Name]=JToken.FromObject(field.GetValue(options2D));
+                data["jobOptions2D"]=values;
+            }
             // Inspect after the script and prefab queues have drained. AddComponent
             // can be the only place a body or constraint enters a scene.
             bool joints=joints2D||scripts.CreatesEnding("Joint2D")||program.Contains("Joint2D\"");

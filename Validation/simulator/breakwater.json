@@ -4,17 +4,17 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.breakwater",
-  "packageSha256": "f05e48f546658cfd9b6cec838d7b53056f450a46bbeaa5bcbf7bba90d0c2e7c6",
-  "scriptSha256": "fafbb89f86d0696d33eae652672716f25266ed17183e25072a1641ed5bb0a051",
-  "packageBytes": 1639987,
+  "packageSha256": "dd58d7d522059f4fcfbaddae69c43bdc70541a7c4e125b768371ec0a3197a12b",
+  "scriptSha256": "036f5059092339cc5858d7d8962acc5ae51606cd4a4fdba4b32da555633b0988",
+  "packageBytes": 2913752,
   "signatureVerified": true,
   "meshCount": 38,
   "triangles": 9974,
   "textures": 4,
-  "nativeBytes": 25064,
+  "nativeBytes": 2318824,
   "objects": 105,
   "scripts": 9,
-  "methods": 32,
+  "methods": 419,
   "diagnostics": [
     "PS329",
     "PS452"
@@ -22,7 +22,7 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Breakwater ready | 105 objects | 25 meshes | 32 methods | NDK",
+    "Breakwater ready | 105 objects | 25 meshes | 419 methods | NDK | PhysX 4.1.2",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 105 objects"
   ]

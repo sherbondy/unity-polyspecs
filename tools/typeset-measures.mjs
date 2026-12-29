@@ -1,6 +1,6 @@
 import {pairedValues} from './paired-values.mjs';
 
-export const {capture:captureTypeset,verify:verifyTypeset}=pairedValues({
+export const {capture:captureTypeset,verify:verifyTypeset,checkLayout}=pairedValues({
     title:'Typeset',stages:[
         ['Edit and undo',77],
         ['Word selection',126],

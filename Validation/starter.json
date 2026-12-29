@@ -1,22 +1,22 @@
 {
-  "file": "polyspecs-arcade-0.69.0.zip",
-  "sha256": "cb2d3d60ae274e4a0e98da856f81ddf48228fc31f81821d6367bad16d78e25c4",
-  "bytes": 16788487,
+  "file": "polyspecs-arcade-0.70.0.zip",
+  "sha256": "70a2c2ca60c9c5522cc1127b13395a0fb0412f8054bfcfd4c05be48303494541",
+  "bytes": 17062364,
   "unity": "6000.7.1f1",
   "packages": [
     {
       "name": "com.polyspecs.bridge",
-      "version": "0.69.0",
+      "version": "0.70.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.samples",
-      "version": "0.69.0",
+      "version": "0.70.0",
       "source": "Embedded"
     },
     {
       "name": "com.polyspecs.xr",
-      "version": "0.69.0",
+      "version": "0.70.0",
       "source": "Embedded"
     }
   ],
@@ -24,7 +24,7 @@
     {
       "scene": "Orbit Foundry",
       "objects": 174,
-      "methods": 147,
+      "methods": 697,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -37,7 +37,7 @@
     {
       "scene": "Lantern Trail",
       "objects": 408,
-      "methods": 32,
+      "methods": 367,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -50,12 +50,13 @@
     {
       "scene": "Cloud Post",
       "objects": 138,
-      "methods": 33,
+      "methods": 913,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 2,
+      "diagnostics": 3,
       "codes": [
+        "PS325",
         "PS329",
         "PS452"
       ]
@@ -63,7 +64,7 @@
     {
       "scene": "Signal Garden",
       "objects": 241,
-      "methods": 41,
+      "methods": 469,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -76,7 +77,7 @@
     {
       "scene": "Tidepool",
       "objects": 89,
-      "methods": 34,
+      "methods": 369,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -101,12 +102,13 @@
     {
       "scene": "Hand Lab",
       "objects": 247,
-      "methods": 41,
+      "methods": 1085,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 2,
+      "diagnostics": 3,
       "codes": [
+        "PS325",
         "PS329",
         "PS452"
       ]
@@ -114,12 +116,13 @@
     {
       "scene": "Beacon Atlas",
       "objects": 170,
-      "methods": 32,
+      "methods": 912,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 3,
+      "diagnostics": 4,
       "codes": [
+        "PS325",
         "PS334",
         "PS329",
         "PS452"
@@ -128,7 +131,7 @@
     {
       "scene": "Port Shift",
       "objects": 105,
-      "methods": 32,
+      "methods": 367,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -141,7 +144,7 @@
     {
       "scene": "Dusk Rally",
       "objects": 121,
-      "methods": 35,
+      "methods": 370,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -177,43 +180,46 @@
     {
       "scene": "Pocket Rail",
       "objects": 74,
-      "methods": 31,
+      "methods": 911,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 1,
+      "diagnostics": 2,
       "codes": [
+        "PS325",
         "PS329"
       ]
     },
     {
       "scene": "Glowbrook",
       "objects": 90,
-      "methods": 39,
+      "methods": 919,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 1,
+      "diagnostics": 2,
       "codes": [
+        "PS325",
         "PS329"
       ]
     },
     {
       "scene": "Field Notes",
       "objects": 125,
-      "methods": 36,
+      "methods": 916,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
-      "diagnostics": 1,
+      "diagnostics": 2,
       "codes": [
+        "PS325",
         "PS329"
       ]
     },
     {
       "scene": "Updraft",
       "objects": 94,
-      "methods": 31,
+      "methods": 366,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -226,7 +232,7 @@
     {
       "scene": "Breakwater",
       "objects": 105,
-      "methods": 32,
+      "methods": 419,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -252,7 +258,7 @@
     {
       "scene": "Stride Sync",
       "objects": 112,
-      "methods": 23,
+      "methods": 358,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -265,7 +271,7 @@
     {
       "scene": "Wind Chimes",
       "objects": 74,
-      "methods": 29,
+      "methods": 364,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -277,7 +283,7 @@
     {
       "scene": "Echo Keys",
       "objects": 85,
-      "methods": 36,
+      "methods": 371,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -290,7 +296,7 @@
     {
       "scene": "Lightwell",
       "objects": 140,
-      "methods": 42,
+      "methods": 376,
       "profile": "PC",
       "missingScripts": 0,
       "brokenComponentReferences": 0,
@@ -302,6 +308,6 @@
   ],
   "exported": "Orbit Foundry",
   "simulation": "kit-starter.json",
-  "packageBytes": 1623393,
-  "packageSha256": "796317d9e4050b1611d78a751780fb1f747c8e072ab76b3dd05f92da4db1b521"
+  "packageBytes": 2939027,
+  "packageSha256": "f3c5bd14e66f8a2413561f388dcb7aafd702b4d03661fd57e9f7be6c6f973d39"
 }

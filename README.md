@@ -59,9 +59,11 @@ For sound, [crossfade two clips](Manual/Playables.md#crossfade-two-sounds) or [c
 
 For a puzzle game, [play Lightwell](Manual/Lightwell.md). Connect three stars by turning paths with a ray or fingertip. See how a queue walks the board, a set prevents loops and a stack handles undo.
 
-For a 2D game, [compare movement against Unity](Manual/Physics.md#inspect-the-2d-measurements). Check contact order, choose a solver and inspect a recorded pose at any of 11 steps.
+[Run Unity’s 2D platformer](Manual/Projects.md#run-the-2d-platformer) to compare a jump, pickups and respawn. [Animate a hitbox](Manual/Animation.md#animate-a-hitbox) or [compare movement against Unity](Manual/Physics.md#inspect-the-2d-measurements). Check contact order, choose a solver and inspect a recorded pose at any of 11 steps.
 
 For projectiles and streamers, [inspect Ribbon Flight](Manual/RibbonFlight.md). Replay a saved particle trail, join a line of particles and read the mesh data in C#.
+
+[Trace a poke](https://polyspecs.dev/hands/#trace-a-poke) from hover to release. Compare [world-space uGUI](Manual/Rig.md) and [UI Toolkit](Manual/Toolkit.md#poke-a-world-space-document) with tracked hands.
 
 [Try Unity’s XR Interaction Toolkit Examples](Manual/Stations.md). Insert a peg, carry a prize with the claw or unlock a door. Inspect the [hand paths](https://polyspecs.dev/xr-examples/#follow-the-hands) alongside each result.
 

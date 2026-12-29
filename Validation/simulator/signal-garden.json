@@ -4,17 +4,17 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.garden",
-  "packageSha256": "1b72e48219dce2bc34d7b3389e408cacb36e56333c91e5f5b52938dae8b09edb",
-  "scriptSha256": "73572df132fff85d857e41b7c49060b53166520f6cab33f71225fd9324e1c1a5",
-  "packageBytes": 1431753,
+  "packageSha256": "f4d8ab5e1f8c792b6abe7cfe1e7eba924f368aacb9556bda72768dfb65a920f2",
+  "scriptSha256": "67a4b64052d161c60deb77a9c8bf1e79a027f376a525a518cec7eef92cc18f8e",
+  "packageBytes": 2734033,
   "signatureVerified": true,
   "meshCount": 11,
   "triangles": 1400,
   "textures": 2,
-  "nativeBytes": 219616,
+  "nativeBytes": 2513376,
   "objects": 241,
   "scripts": 7,
-  "methods": 41,
+  "methods": 469,
   "diagnostics": [
     "PS329",
     "PS452"
@@ -22,7 +22,7 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Signal Garden ready | 241 objects | 4 meshes | 41 methods | NDK",
+    "Signal Garden ready | 241 objects | 4 meshes | 469 methods | NDK | PhysX 4.1.2",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 241 objects"
   ]

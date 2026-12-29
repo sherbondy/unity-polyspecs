@@ -4,10 +4,27 @@ import {createHash} from 'node:crypto';
 import {mkdtempSync,mkdirSync,realpathSync,readFileSync,writeFileSync,rmSync,symlinkSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {measurements,playerFolder,playerFlags,recordPlayer} from '../tools/record-player.mjs';
+import {checkProfile,measurements,playerFolder,playerFlags,recordPlayer} from '../tools/record-player.mjs';
 
 const profiles=JSON.parse(readFileSync(new URL('../Validation/Players/probes.json',import.meta.url)));
 const hash=b=>createHash('sha256').update(b).digest('hex');
+test('Desktop preflight checks per-stage limits, including valid files captured with a different layout',async()=>{
+    for(const name of Object.keys(profiles)){
+        const key=name.toLowerCase();
+        const raw=JSON.parse(readFileSync(new URL('../Validation/simulator/'+key+'.json',import.meta.url)));
+        const bytes=Buffer.from(raw[key].desktop,'base64');
+        await checkProfile(name,bytes);
+        const changed=Buffer.from(bytes);
+        changed.writeUInt32LE(bytes.readUInt32LE(4)+1,4);
+        await assert.rejects(checkProfile(name,changed),/check count/);
+        changed.writeUInt32LE(bytes.readUInt32LE(4),4);
+        changed.writeUInt32LE(bytes.readUInt32LE(8)+1,8);
+        await assert.rejects(checkProfile(name,changed),/section 0 end/);
+        await assert.rejects(checkProfile(name,bytes.subarray(4)),/byte count/);
+    }
+    await assert.rejects(checkProfile('../other',Buffer.alloc(0)),/Unknown player/);
+});
+
 function series(n){
     const b=Buffer.alloc(8+n*8);
     b.writeUInt32LE(n);b.writeUInt32LE(11,4);

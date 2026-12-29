@@ -1,5 +1,8 @@
 using System;
 using System.IO;
+using System.Linq;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.InputSystem.Utilities;
 using NUnit.Framework;
 using PolySpecs.Editor;
 
@@ -7,6 +10,39 @@ namespace PolySpecs.Checks.Editor
 {
     public sealed class PreparedPlayerChecks
     {
+        public static IDisposable Listen(IObservable<InputEventPtr> events,IObserver<InputEventPtr> observer)
+        {
+            return events.ForDevice<UnityEngine.InputSystem.Keyboard>().Take(3).Subscribe(observer);
+        }
+
+        public static UnityEngine.InputSystem.InputActionAsset CreateActions()
+        {
+            return UnityEngine.ScriptableObject.CreateInstance<UnityEngine.InputSystem.InputActionAsset>();
+        }
+
+        [Test] public void InputEventOperatorsKeepTheBoxedDeviceStreamAndManagedSubscriber()
+        {
+            var report=new BuildReport();
+            var compiler=new ScriptCompiler(report);
+            compiler.RegisterCallback(typeof(PreparedPlayerChecks).GetMethod(nameof(Listen)));
+            var body=compiler.Compile();
+            Assert.IsFalse(report.Failed,string.Join("\n",report.issues.Select(i=>i.message)));
+            StringAssert.Contains("R.call(\"InputSystem.LowLevel.InputEventListener\",\"Subscribe\"",body);
+            StringAssert.Contains("R.overridden(",body);
+            StringAssert.Contains("InputSystem.Utilities.Observable.Take",compiler.symbols.ToString());
+            StringAssert.Contains("InputSystem.Utilities.Observable.ForDevice",compiler.symbols.ToString());
+        }
+
+        [Test] public void ConstructingInputActionAssetsRetainsActionSetupAndBindingDetails()
+        {
+            var report=new BuildReport();
+            var compiler=new ScriptCompiler(report);
+            compiler.RegisterCallback(typeof(PreparedPlayerChecks).GetMethod(nameof(CreateActions)));
+            compiler.Compile();
+            Assert.IsFalse(report.Failed,string.Join("\n",report.issues.Select(i=>i.message)));
+            Assert.IsTrue(compiler.UsesInput&&compiler.UsesActionSetup&&compiler.UsesBindingDetails);
+        }
+
         [Test] public void InterfaceSignaturesShareImagesAcrossIntermediatePackages()
         {
             // A game implements a contract that accepts a parameter from the

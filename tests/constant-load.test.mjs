@@ -84,3 +84,96 @@ test('Adding, cloning and removing a force keeps its body and vector values inde
     destroy(rb);
     assert(!n.body);
 });
+
+test('Queued forces keep their acceleration and impulse when mass or inertia changes before Simulate',native,()=>{
+    for(const mode of [0,1,2,5])run(true,(s,node,c,call)=>{
+        const impulse=mode===1||mode===2,delta=mode===2||mode===5?4:2;
+        const dv=impulse?delta:delta*.02;
+        call('AddForce',v(4,0,0),mode);
+        call('AddTorque',v(0,4,0),mode);
+        call('set_mass',3);
+        call('set_inertiaTensor',v(4,4,4));
+        for(const dt of [.02,.1]){
+            const a=impulse?delta/dt:delta;
+            close(call('GetAccumulatedForce',dt),3*a,0,0,.0001);
+            close(call('GetAccumulatedTorque',dt),0,4*a,0,.0001);
+        }
+        s.physics.simulate3D(.02);
+        close(call('get_linearVelocity'),dv,0,0);
+        close(call('get_angularVelocity'),0,dv,0);
+        close(call('GetAccumulatedForce'),0,0,0);
+        close(call('GetAccumulatedTorque'),0,0,0);
+    });
+});
+
+test('Suspending a body clears velocities, pending loads and cancelled kinematic targets before the next step',native,()=>{
+    run(true,(s,node,c,call)=>{
+        call('set_linearVelocity',v(1,2,3));
+        call('set_angularVelocity',v(.1,-.2,.3));
+        call('AddForce',v(1,0,0),1);
+        call('AddTorque',v(2,1,-1),0);
+        call('set_isKinematic',true);
+        close(call('get_linearVelocity'),0,0,0);
+        close(call('get_angularVelocity'),0,0,0);
+        assert.equal(call('IsSleeping'),1);
+        call('MovePosition',v(4,5,6));
+        assert.equal(call('IsSleeping'),0);
+        call('set_isKinematic',false);
+        close(call('GetAccumulatedForce'),0,0,0);
+        close(call('GetAccumulatedTorque'),0,0,0);
+        s.physics.simulate3D(.02);
+        assert.equal(call('IsSleeping'),0);
+        close(call('get_position'),0,0,0);
+        close(call('get_angularVelocity'),0,0,0);
+    });
+});
+
+test('A direct spin write uses published axes while a velocity change integrates before the lock is projected',native,()=>{
+    run(true,(s,node,c,call)=>{
+        call('set_rotation',{x:0,y:0,z:0,w:1});
+        call('set_constraints',16);
+        call('set_angularVelocity',v(1,2,3));
+        close(call('get_angularVelocity'),1,2,0);
+        call('set_angularVelocity',v());
+        call('set_constraints',32);
+        call('AddTorque',v(.7,.1,1.4),2);
+        close(call('GetAccumulatedTorque',.02),35,5,70);
+        for(let i=0;i<3;i++){
+            s.physics.simulate3D(.02);
+            close(call('get_angularVelocity'),.70279819,.000049,1.39859748);
+        }
+    });
+});
+
+test('Publishing a locked pose preserves the previous world centre on locked position axes',native,()=>{
+    for(const explicit of [true,false])run(true,(s,node,c,call)=>{
+        call('set_centerOfMass',v(.1,.2,.15));
+        call('set_position',v(1,2,3));
+        call('set_rotation',{x:0,y:0,z:0,w:1});
+        call('set_constraints',6);
+        close(call('get_worldCenterOfMass'),1.1,2.2,3.15);
+        if(explicit)call('PublishTransform');
+        else s.physics.simulate3D(.02);
+        close(call('get_worldCenterOfMass'),.15,.2,3.15);
+        close(call('get_position'),.05,0,3);
+        call('set_constraints',0);
+        call('set_position',v(4,5,6));
+        call('PublishTransform');
+        close(call('get_worldCenterOfMass'),4.1,5.2,6.15);
+    });
+});
+
+test('Automatic and authored mass properties expose different moments on a locked axis',native,()=>{
+    for(const manual of [true,false])run(true,(s,node,c,call)=>{
+        if(manual)call('set_centerOfMass',v());
+        call('set_rotation',{x:0,y:0,z:0,w:1});
+        call('set_inertiaTensor',v(1,2,3));
+        call('set_constraints',32);
+        close(call('get_inertiaTensor'),1,manual?2:0,3);
+        call('AddTorque',v(1,1,1));
+        if(manual)close(call('GetAccumulatedTorque'),1,1,1);
+        else close(call('GetAccumulatedTorque'),1,0,1/3);
+        s.physics.simulate3D(.02);
+        assert(Math.abs(call('get_angularVelocity').y)<.00001);
+    });
+});

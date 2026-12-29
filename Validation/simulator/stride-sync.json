@@ -4,17 +4,17 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.stride",
-  "packageSha256": "d89a35d84c7849155b633d20011b83eda3d1004f3fc558348b34e3bc4f56afd6",
-  "scriptSha256": "46410e376663d1fdd58d0e23bd71bdd2b7f91956fc70e9291911815014e7f239",
-  "packageBytes": 1515662,
+  "packageSha256": "6dc2e2d67c558a5002eba292e208f2e69e34d776b58d5321ca2a8d08ae70cbce",
+  "scriptSha256": "f9b4cc450bc7e93f6ece4edd86318552a22043472f6224744ea76b1badcecbb6",
+  "packageBytes": 2787618,
   "signatureVerified": true,
   "meshCount": 43,
   "triangles": 10942,
   "textures": 2,
-  "nativeBytes": 25064,
+  "nativeBytes": 2318824,
   "objects": 112,
   "scripts": 7,
-  "methods": 23,
+  "methods": 358,
   "diagnostics": [
     "PS329",
     "PS452"
@@ -22,7 +22,7 @@
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Stride Sync ready | 112 objects | 35 meshes | 23 methods | NDK",
+    "Stride Sync ready | 112 objects | 35 meshes | 358 methods | NDK | PhysX 4.1.2",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 112 objects"
   ]

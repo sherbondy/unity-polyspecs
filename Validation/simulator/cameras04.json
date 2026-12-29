@@ -4,14 +4,14 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.cameras04",
-  "packageSha256": "3ef9e3322030f8f39b3fa4e0717f3a34d4389d42350aa7474e3ed343ef66955c",
-  "scriptSha256": "21ff0373b1c5ffa3731b365f8785b0b42b5cb2c24eb87c449e472434eb246640",
-  "packageBytes": 3680556,
+  "packageSha256": "5ec33864c49564b6083f59899ebfa44bc9f411b469f8445b38c20fafea33719a",
+  "scriptSha256": "b832a8906358657f80332eee60d9d9e1a45e193170a5e971a49550922da042ab",
+  "packageBytes": 3782933,
   "signatureVerified": true,
   "meshCount": 5,
   "triangles": 1882,
   "textures": 33,
-  "nativeBytes": 2213720,
+  "nativeBytes": 2318824,
   "objects": 43,
   "scripts": 15,
   "methods": 470,
@@ -33,7 +33,7 @@
     "Course | 60 frames captured"
   ],
   "usage": {
-    "id": "b33172bb6cb6158e498acb4bc8f486148138dedb24fcfb566847c7a7fb85fe63",
+    "id": "c425e07659ffe9ce021367aa35c3e37c5c6912837393a25ce3eccb6e8a636427",
     "slots": 720,
     "methods": 470,
     "bits": "v//9/w/v//////7f///3D/zf/3nvf4328/////////v/Dz5+/rw3//sDB/c/JAD+fwPwuvgHAPz//5nzyPh+f4QH9j/+/2AGDkYaAQcAQGcAAAAAAAAAAAAAe/cf7lt+V+V3Hc//87/3/7tj/b/gZ76HQfw37P8/2eP+f/97cM7/B/z/6Bj+/5OQ7/8PGJgo/AePPAQ=",
@@ -175,9 +175,9 @@
               "z": 9.494937896728516
             },
             "rotation": {
-              "x": -0.003649812890216708,
+              "x": -0.0036498247645795345,
               "y": 0.9665681719779968,
-              "z": -0.013779728673398495,
+              "z": -0.013779773376882076,
               "w": -0.25601327419281006
             }
           }
@@ -215,10 +215,10 @@
               "z": 9.494937896728516
             },
             "rotation": {
-              "x": -0.004341985564678907,
+              "x": -0.004342036321759224,
               "y": 0.9617651700973511,
-              "z": -0.01527338195592165,
-              "w": -0.27341488003730774
+              "z": -0.01527356542646885,
+              "w": -0.2734149098396301
             }
           }
         ],
@@ -255,10 +255,10 @@
               "z": 9.494937896728516
             },
             "rotation": {
-              "x": -0.005409698002040386,
+              "x": -0.005409759934991598,
               "y": 0.9543487429618835,
-              "z": -0.01731630228459835,
-              "w": -0.29814326763153076
+              "z": -0.01731649413704872,
+              "w": -0.2981433570384979
             }
           }
         ],
@@ -278,7 +278,7 @@
       "matched": 3,
       "peaks": {
         "metres": 0,
-        "degrees": 0.005846902993556201,
+        "degrees": 0.005846552412908787,
         "size": 0,
         "fov": 0,
         "clip": 0,

@@ -32,6 +32,16 @@ try{
             var current=EditorSceneManager.OpenScene(path);
             var r=LensBuild.Analyze(new PolySpecs.Editor.BuildOptions{packageId="dev.polyspecs.tests.profilecheck",warningsAsErrors=true});
             if(current.isDirty)throw new Exception("Analysis changed "+current.name);
+            // A typed Resources lookup is intentional on these six scenes.
+            // Check the retained asset here too, since the quality profile
+            // can change the set of reachable renderer dependencies.
+            var runtime=r.issues.Where(i=>i.code=="PS325").ToArray();
+            bool usesSettings=current.name is "Cloud Post" or "Hand Lab" or "Beacon Atlas" or
+                "Pocket Rail" or "Glowbrook" or "Field Notes";
+            if(runtime.Length!=(usesSettings?1:0)||usesSettings&&(
+                runtime[0].path!="Resources/XR.Interaction.Toolkit.XRInteractionRuntimeSettings"||
+                !runtime[0].message.StartsWith("A runtime path retains 1 matching Resources entries.",StringComparison.Ordinal)))
+                throw new Exception("Check XRI runtime settings in "+current.name+" ("+quality+").");
             var warnings=r.issues.Where(x=>x.severity=="warning").Select(x=>x.code).ToArray();
             var errors=r.issues.Where(x=>x.severity=="error").Select(x=>x.code).ToArray();
             rows.Add(new{scene=current.name,quality,pipeline,r.rendererFeatures,warnings,errors,r.methods,r.objects});

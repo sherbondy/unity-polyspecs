@@ -28,7 +28,17 @@ function polyXRReaders(M,S){
         }
         const scalar=name==='ReadValue'||name==='TryReadValue';
         let value=scalar?def(x.valueType):0,valid=false;
-        if(mode===4){
+        const hand=x.$tracked;
+        if(hand&&x.button&&mode===2&&!x.inputActionReferencePerformed&&
+           !(scalar&&x.inputActionReferenceValue)){
+            const slot=S.spatial.slots[hand.config.source];
+            const active=slot?.Tracked&&!slot.Canceled;
+            const held=active&&(slot.Held||slot.Down);
+            value=scalar?(active?slot.Strength??+!!held:0):
+                name==='ReadWasPerformedThisFrame'?+!!(active&&slot.Down):
+                name==='ReadWasCompletedThisFrame'?+!!slot?.Up:+!!held;
+            valid=!!active;
+        }else if(mode===4){
             if(x.next&&now()>=x.next.frame){
                 const next=x.next;x.next=null;
                 x.manualPerformed=next.performed;x.manualValue=next.value;

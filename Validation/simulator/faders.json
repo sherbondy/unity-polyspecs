@@ -4,9 +4,9 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.tests.faders",
-  "packageSha256": "522aaf0a95968703a338682ad840e0445cc4dd3eaa4b9a3fad029aa06d222182",
-  "scriptSha256": "da500a17964d3b0d7ff86e604f4667e6a6e01a3a725a25061b4ce3f4368f0eaa",
-  "packageBytes": 1104452,
+  "packageSha256": "18d60c6713eb1eac641624058b84290238376be9e4c52a4b223eab27b4b4dc15",
+  "scriptSha256": "d0c3a1621e2cc39d4de174fb5d4481bac63a930a68a41ee73738ebf09b6e75d6",
+  "packageBytes": 1148238,
   "signatureVerified": true,
   "meshCount": 4,
   "triangles": 8,
@@ -25,7 +25,7 @@
     "Faders | 30 checks, 189 measurements PASS"
   ],
   "usage": {
-    "id": "3e06dce8f3f21096f5ee9c6151adbd02676e2e6171f6aee08355ffada1eb99b3",
+    "id": "5e4ad31dee06f41737725d7dda2750771a095a08900703e4e69e560faeb0b0dc",
     "slots": 115,
     "methods": 15,
     "bits": "//////////+P/////2f+vwM=",

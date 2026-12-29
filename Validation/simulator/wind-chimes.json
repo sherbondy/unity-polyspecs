@@ -4,24 +4,24 @@
   "unity": "6000.7.1f1",
   "mode": "Standalone",
   "packageId": "dev.polyspecs.chimes",
-  "packageSha256": "7d2c4222c965b929d43684edc229ea61a22c0aad90dfd780501ea539adff38bf",
-  "scriptSha256": "902c02592e89170f130bdcae3fca3824d9c131ff72ba36c75596fe138e9c98a8",
-  "packageBytes": 1450057,
+  "packageSha256": "7d40513b8ae57197c57780f4d0d45d1f59c5b341ff05ae49561aeb543b0aecc0",
+  "scriptSha256": "27195711d854b34778d892e5ebfb7b2e1feab529fcb666671d17ef470a6e3c90",
+  "packageBytes": 2699269,
   "signatureVerified": true,
   "meshCount": 13,
   "triangles": 4720,
   "textures": 3,
-  "nativeBytes": 440872,
+  "nativeBytes": 2734632,
   "objects": 74,
   "scripts": 7,
-  "methods": 29,
+  "methods": 364,
   "diagnostics": [
     "PS329"
   ],
   "warningCount": 0,
   "errors": 0,
   "checkpoints": [
-    "Wind Chimes ready | 74 objects | 6 meshes | 29 methods | NDK",
+    "Wind Chimes ready | 74 objects | 6 meshes | 364 methods | NDK | PhysX 4.1.2",
     "XR tracking ready | 2 hands | 21 landmarks + 5 estimates | world attachments | camera parent | anatomical joint frames",
     "60 frames | 74 objects"
   ]

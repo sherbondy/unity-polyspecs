@@ -1,6 +1,6 @@
 import {pairedValues} from './paired-values.mjs';
 
-export const {capture:captureWindbreak,verify:verifyWindbreak}=pairedValues({
+export const {capture:captureWindbreak,verify:verifyWindbreak,checkLayout}=pairedValues({
     title:'Windbreak',stages:[
         ['Imported settings',7],
         ['Tree source',5],

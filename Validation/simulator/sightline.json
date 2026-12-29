@@ -1,0 +1,202 @@
+{
+  "label": "sightline",
+  "runner": "Lens Studio Simulator",
+  "unity": "6000.7.1f1",
+  "mode": "Standalone",
+  "packageId": "dev.polyspecs.tests.sightline",
+  "packageSha256": "7f8fa1d4dc3727865b93c4245de52ad0ec37e12da826394bd58f614de946089f",
+  "scriptSha256": "1bb036dc553d87efbf7031d8b0ab80ab08400f24b3e1536be770ef9cf8cc8b2d",
+  "packageBytes": 999903,
+  "signatureVerified": true,
+  "meshCount": 1,
+  "triangles": 2,
+  "textures": 1,
+  "nativeBytes": 25064,
+  "objects": 5,
+  "scripts": 1,
+  "methods": 20,
+  "diagnostics": [
+    "PS110"
+  ],
+  "warningCount": 0,
+  "errors": 0,
+  "checkpoints": [
+    "SightlineClient ready | 5 objects | 1 meshes | 20 methods | NDK",
+    "60 frames | 8 objects",
+    "Sightline | 147 checks, 357 measurements PASS"
+  ],
+  "usage": {
+    "id": "00ffea220497aa3303ff544be24a7885cf513e7cbb954c63289f0fc201be97f3",
+    "slots": 72,
+    "methods": 20,
+    "bits": "/////////3/+//8P",
+    "siteDeclarations": 72,
+    "reached": 70,
+    "emittedMethods": 20,
+    "entered": 20,
+    "enteredPublicDeclarations": 14
+  },
+  "sightline": {
+    "source": [
+      "e411696441ea62b3cfed74f52f9549de0efc1088eb2be076f619ac575cec6753",
+      "d76dfe7538c2db6920b2a3bc1a31a1ea87a143f58a5a6f2cbdc821a5d799694a",
+      "094288b7f9b771dbfc77a6f7c8fc9e7466481d96cb98e66062b7450a014ebd13",
+      "56d179dea5b417c025dee07da5c79111c1dff67569d1977d2d51106d2614e827",
+      "6d515d19332a0f7a8f8cecfc0f7b2f463ce64d12a8da200ba17a69ee2e3dca7a",
+      "c6f81dec44ea28cbf169160ae64e1d0ec0910c1606e1798b93e26f1bc9bb55e4"
+    ],
+    "desktop": "FQAAAJMAAAARAAAAIgAAADMAAABEAAAAVQAAAGYAAAB3AAAAiAAAAJkAAACqAAAAuwAAAMwAAADdAAAA7gAAAP8AAAAQAQAAIQEAADIBAABDAQAAVAEAAGUBAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAEAAAEBAAABAQAAAgD8AAIA/AACAQAAAAEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABAAACAPwAAQEAAAEBAAACAPwAAgD8AAIBAAAAAQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABAAABAQAAAQEAAAIA/AACAPwAAgEAAAABAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAQAAAQEAAAIA/AABAQAAAgD8AAIA/AACAwAAAAEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAABAAACAPwAAgD8AAABAAACAPwAAgD8AAIDAAAAAQAAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAAAAAAIA/AAAAAAAAAEAAAAAAAAAAQAAAgD8AAIA/AACAPwAAgMAAAABAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AACAwAAAAEAAAIA/AACAPwAAAAAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAABAAAAAQAAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAEAAAIA/AABAQAAAQEAAAIA/AACAPwAAAEAAAABAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAQEAAAEBAAAAAQAAAgD8AAIA/AAAAQAAAAEAAAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABAAACAPwAAQEAAAEBAAACAPwAAgD8AAABAAAAAQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABAAABAQAAAQEAAAIA/AACAPwAA6EEAAABAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAQEAAAEBAAAAAQAAAAAAAAIA/AADoQQAAAEAAAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAAAAAAOhBAAAAQAAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAEBAAABAQAAAAEAAAAAAAACAPwAA6EEAAABAAACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAAAAAAIA/AACAPwAAAAAAAAAAAADoQQAAAEAAAIA/AACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAQAAAQEAAAEBAAACAPwAAgD8AAOhBAAAAQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAEAAAIA/AABAQAAAQEAAAIA/AACAPwAA6EEAAABAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAQAAAgD8AAEBAAABAQAAAgD8AAIA/AADoQQAAAEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABAAACAPwAAQEAAAEBAAACAPwAAgD8AAOhBAAAAQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAEAAAIA/AACAPwAAAEAAAIA/AACAPwAA6EEAAABAAACAPwAAgD8AAIA/AAAAAAAAgD8=",
+    "desktopSha256": "70d52893e8bdd45f6795db55fc8cbd3c010c95cfb3624e989f195bb30deeb600",
+    "lens": "FQAAAJMAAAARAAAAIgAAADMAAABEAAAAVQAAAGYAAAB3AAAAiAAAAJkAAACqAAAAuwAAAMwAAADdAAAA7gAAAP8AAAAQAQAAIQEAADIBAABDAQAAVAEAAGUBAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAEAAAEBAAABAQAAAgD8AAIA/AACAQAAAAEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABAAACAPwAAQEAAAEBAAACAPwAAgD8AAIBAAAAAQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABAAABAQAAAQEAAAIA/AACAPwAAgEAAAABAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAQAAAQEAAAIA/AABAQAAAgD8AAIA/AACAwAAAAEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAABAAACAPwAAgD8AAABAAACAPwAAgD8AAIDAAAAAQAAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAAAAAAIA/AAAAAAAAAEAAAAAAAAAAQAAAgD8AAIA/AACAPwAAgMAAAABAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AACAwAAAAEAAAIA/AACAPwAAAAAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAABAAAAAQAAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAEAAAIA/AABAQAAAQEAAAIA/AACAPwAAAEAAAABAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAQEAAAEBAAAAAQAAAgD8AAIA/AAAAQAAAAEAAAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABAAACAPwAAQEAAAEBAAACAPwAAgD8AAABAAAAAQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABAAABAQAAAQEAAAIA/AACAPwAA6EEAAABAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AACAPwAAQEAAAEBAAAAAQAAAAAAAAIA/AADoQQAAAEAAAIA/AACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAAAAAAOhBAAAAQAAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAACAPwAAgD8AAEBAAABAQAAAAEAAAAAAAACAPwAA6EEAAABAAACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAAAAAAIA/AACAPwAAAAAAAAAAAADoQQAAAEAAAIA/AACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAQAAAQEAAAEBAAACAPwAAgD8AAOhBAAAAQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAAEAAAIA/AABAQAAAQEAAAIA/AACAPwAA6EEAAABAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAQAAAgD8AAEBAAABAQAAAgD8AAIA/AADoQQAAAEAAAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAABAAACAPwAAQEAAAEBAAACAPwAAgD8AAOhBAAAAQAAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAEAAAIA/AACAPwAAAEAAAIA/AACAPwAA6EEAAABAAACAPwAAgD8AAIA/AAAAAAAAgD8=",
+    "lensSha256": "70d52893e8bdd45f6795db55fc8cbd3c010c95cfb3624e989f195bb30deeb600",
+    "summary": [
+      {
+        "stage": "authored graphic and two dynamic casters",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "render priority tiebreaker",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "lower render priority",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "override differs from base",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "mask camera",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "reject UI target",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "disable remaining caster",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "restore canvas with changed order",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "restore physics and custom",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "explicit data filter suppresses custom",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "reparent and read root",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "detach and change parent order",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "destroy custom component",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "destroy derived physics component",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "recreate camera caster",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "disable camera caster",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "re-enable and restore custom",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "custom wins sort order",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "clone with nondefault mask",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "verify cloned settings",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      },
+      {
+        "stage": "clear cloned mask",
+        "count": 17,
+        "equal": 17,
+        "peak": 0,
+        "missed": 0
+      }
+    ]
+  }
+}

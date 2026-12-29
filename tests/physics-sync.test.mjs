@@ -141,6 +141,33 @@ test('Unity 6.7 actor removal distinguishes pooled 3D motion from a recreated 2D
     }
 });
 
+test('Reactivating a pooled rig publishes moved child shapes before the next query, without a scene-wide sync',()=>{
+    for(const two of [false,true]){
+        const block=()=>({enabled:true,d2:two,center:[0,0,0],size:[1,1,1]});
+        const s=polyScene({v:1,physicsVersion:67,sync3D:false,world2D:{simulationMode:2,autoSyncTransforms:false},nodes:[
+            {id:1,p:[1,0,0]},
+            {id:2,p:[1,0,0],parent:1,body:{d2:two,gravity:0,kinematic:true,bodyType:1}},
+            {id:3,p:[1,0,0],parent:2,shapes:[block()]},
+            {id:4,p:[8,0,0],shapes:[block()]}
+        ]},[]);
+        const x=i=>s.physics.shape(s.map[i],s.map[i].shapes[0]).center.x;
+        const active=on=>s.call('GameObject','SetActive',s.map[1].components.GameObject,[on]);
+        near(x(3),3,'original position');
+        s.move(s.map[4],v(20,0,0));
+        active(0);
+        s.move(s.map[1],v(-5,0,0));
+        active(1);
+        near(x(3),-3,'reactivated shape');
+        near(x(4),8,'unrelated shape');
+        s.move(s.map[1],v(6,0,0));
+        active(1);
+        near(x(3),-3,'no-op activation');
+        s.call(two?'Physics2D':'Physics','SyncTransforms',null,[]);
+        near(x(3),8,'explicit synchronization');
+        near(x(4),20,'other shape synchronized');
+    }
+});
+
 test('Two planar actors in one hierarchy publish independent world poses across edits and reparenting',()=>{
     for(const autoSyncTransforms of [false,true]){
         const d2={mass:1,d2:true,gravity:0,angularDrag:0,drag:0};

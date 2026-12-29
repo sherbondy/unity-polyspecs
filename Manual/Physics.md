@@ -18,6 +18,61 @@ Pass `-polyPhysics3D PhysX` on the [command line](Build.md) or set `BuildOptions
 
 If stacked bodies or joint chains drift from a desktop build, compare the same fixed timestep and initial poses first. Then enable [Unity build callbacks](Build.md#use-unity-build-callbacks). Physics registration order can affect how the solver resolves simultaneous contacts. Compare the first step that diverges.
 
+## Change a collision before the bounce
+
+For an impact sound or score, start with `OnCollisionEnter`. For read-only contact batches, set `providesContacts` on the colliders you need and subscribe to `Physics.ContactEvent`. To change the response itself, turn on `hasModifiableContacts` and subscribe to the modification callbacks. Leave native libraries enabled and choose **Adaptive** or **PhysX**.
+
+This plate caps the impulse at each contact. Put the script on a single BoxCollider with no other scripts managing its contact flag. Drop a Rigidbody onto the plate and compare outgoing velocity with the component enabled and disabled.
+
+```csharp
+using Unity.Collections;
+using UnityEngine;
+
+[RequireComponent(typeof(BoxCollider))]
+public sealed class SoftLanding : MonoBehaviour
+{
+    BoxCollider plate;
+    EntityId id;
+    bool previous;
+
+    void OnEnable()
+    {
+        plate = GetComponent<BoxCollider>();
+        id = plate.GetEntityId();
+        previous = plate.hasModifiableContacts;
+        plate.hasModifiableContacts = true;
+        Physics.ContactModifyEvent += Limit;
+        Physics.ContactModifyEventCCD += Limit;
+    }
+
+    void OnDisable()
+    {
+        Physics.ContactModifyEvent -= Limit;
+        Physics.ContactModifyEventCCD -= Limit;
+        if (plate) plate.hasModifiableContacts = previous;
+    }
+
+    void Limit(PhysicsScene scene, NativeArray<ModifiableContactPair> pairs)
+    {
+        for (int i = 0; i < pairs.Length; ++i)
+        {
+            var pair = pairs[i];
+            if (pair.colliderEntityId != id && pair.otherColliderEntityId != id)
+                continue;
+            for (int j = 0; j < pair.contactCount; ++j)
+                pair.SetMaxImpulse(j, 1f);
+        }
+    }
+}
+```
+
+Both events cover all participating pairs. Check both collider IDs. Do scene lookups before simulation and keep modification callbacks free of object mutations. Unity can run the callbacks on worker threads. A modifiable pair refers to a live contact only during its callback. For `ContactEvent`, finish reading the contact buffer before the next simulation of that physics scene. Copy the values you need for later.
+
+- [Read contacts](../Validation/simulator/tumbler.json) follows a pressure plate, filtered colliders and contact jobs. Inspect the [collection loop](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Tumbler/Runtime/TumblerTrial.cs) for a read-only job.
+- [Modify contacts](../Validation/simulator/deflector.json) covers ignoring points, impulse limits, friction, bounce, target velocity and mass scaling. The [test component](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Players/Deflector/Runtime/DeflectorTrial.cs) also handles continuous collisions.
+- [Generate contacts directly](../Validation/simulator/quarry.json) compares primitive shape pairs in both orders. `ImmediatePhysics.GenerateContacts` uses explicit geometry and poses. It needs no scene step. Use each pair’s returned count to advance through the results. The low-level capsule axis is local X.
+- [Isolate a scene](../Validation/simulator/harbour.json) uses `PhysicsSceneLoadScope` to share a 3D physics world across loads. Dispose the scope before starting another one. Keep local physics worlds separate when you compare steps.
+
 ## Time a crane release
 
 Open [Port Shift](Arcade.md) from the starter project. Aim at **Drop** and pinch, or touch the button with your index finger. The trolley moves along the rail. Its hinge lets the hook swing. A fixed joint holds the crate until release. Land on docks 01, 03 and 02 in that order.
@@ -99,6 +154,8 @@ The [native comparison](../Validation/simulator/lanes-physx.json) and [compact c
 
 ### Check mass properties
 
+Compare [3D forces and impulses](../Validation/simulator/flywheel.json) and [2D forces, sleep and coordinate conversion](../Validation/simulator/spinner.json) with the same fixed time step. Include the transition between dynamic and kinematic motion. For a fixed joint, also check [anchor alignment and connection frames](../Validation/simulator/winch.json).
+
 Record `centerOfMass`, `worldCenterOfMass`, `inertiaTensor` and `inertiaTensorRotation` before and after changing a body. When the pivot is offset, compare the body’s position separately from the center used for force and torque. Inspect `automaticCenterOfMass` and `automaticInertiaTensor` after editing a collider. A manually assigned value and a reset can lead to different states.
 
 The [mass comparison](../Validation/simulator/mass.json) runs eight combinations of automatic settings and body mode, including repeated writes. Use the [C# client](https://github.com/sherbondy/unity-polyspecs/blob/main/Validation/Runtime/MassTrial.cs) to reproduce its sequence.
@@ -111,7 +168,7 @@ The [mass comparison](../Validation/simulator/mass.json) runs eight combinations
 2. Try slow steps and a long stride. Retest with a low ceiling, with a descending start, and on both sides of the slope limit. The controller needs head clearance as well as room to place its foot.
 3. Compare the stopping position and the `Sides`, `Above` and `Below` flags. Check the controller’s layer overrides when a wall only blocks one direction.
 
-The [movement trial](../Validation/simulator/steps.json) replays 1,904 moves across 88 configurations with a 2 mm position tolerance and exact flags, plus eight filtering checks. This portable controller runs even when rigidbodies use PhysX. Exact tangencies, simultaneous contacts and unusual capsule scales can differ. Check the first move where the path diverges.
+The [native controller comparison](../Validation/simulator/scree.json) records movement and `OnControllerColliderHit` callbacks. The native path needs a positive skin width, a capsule with a nonzero central segment and obstacles supported by the native query. Other configurations can use the portable sweep. The [portable movement trial](../Validation/simulator/steps.json) replays 1,904 moves across 88 configurations with a 2 mm position tolerance and exact flags, plus eight filtering checks. Test exact tangencies, simultaneous contacts and unusual capsule scales separately.
 
 ### Query a moving collider
 
@@ -153,7 +210,7 @@ The [Hoist controller](https://github.com/sherbondy/unity-polyspecs/blob/main/Va
 ### Boundaries of the 3D bridge
 
 - The native solver handles dynamic and kinematic bodies, compound shapes, continuous collision detection, collision and trigger callbacks, and selected drives, limits and break events for FixedJoint, HingeJoint, SpringJoint, CharacterJoint and ConfigurableJoint. Hinge limit contact distance is retained for readback. Test bounce and restitution close to a limit.
-- [Cloth](Cloth.md) uses a separate native solver with its own list of spheres and capsules. For WheelCollider, see [vehicle setup](Multiplayer.md#set-up-a-vehicle). CharacterController still uses the portable mover. The query layer can use portable triangle tests for round shapes against concave surfaces.
+- [Cloth](Cloth.md) uses a separate native solver with its own list of spheres and capsules. For WheelCollider, see [vehicle setup](Multiplayer.md#set-up-a-vehicle). CharacterController uses native movement with PhysX for compatible capsules and a portable sweep for other configurations. The query layer can use portable triangle tests for round shapes against concave surfaces.
 - Each native world has fixed limits of 16,384 actors, 65,536 shapes, 2,048 joint slots and 2,048 cooked meshes. Mesh storage and packet sizes also have limits. Profile dense compound bodies. Rebuild a small representative subset before importing an entire environment.
 
 ## Choose a 2D solver
@@ -240,7 +297,7 @@ The [replay recording](../Validation/rally-motion.json) comes from the translate
 
 If you rebuild the sample with **Tools / PolySpecs / Samples**, record Unity again on that saved scene. Recreating a hierarchy can give the physics objects different local file IDs and change the order in which Unity resolves contacts. In one test, two independently generated copies disagreed on the braking zone at one step in Unity itself.
 
-The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. The largest tire position gap was 0.006 mm for the loaded course and 2.721 mm for its clone. The [crane comparison](../Validation/installed-port.json) matched the guide color, first contact step and score for all 240 drops in each setup. The crate landed within 1 mm of Unity on 239 drops in the loaded course and 229 in its clone.
+The [installed package comparison](../Validation/installed-rally.json) uses the newly generated course for both sides. Each setup matched Unity at all 91 braking times and all 484 wheel contact checks. The largest tire position gap was 0.003 mm for the loaded course and 2.721 mm for its clone. The [crane comparison](../Validation/installed-port.json) matched the guide color, first contact step and score for all 240 drops in each setup. The crate landed within 1 mm of Unity on 239 drops in the loaded course and 229 in its clone.
 
 ### Wire a wheel motor
 
@@ -308,6 +365,8 @@ public static class Sight
 The [batch recording](../Validation/simulator/batchqueries.json) also exercises sphere, capsule and box casts and the three overlap commands. Each query uses its physics scene, layer mask and trigger policy. A Lens completes the batch on the calling thread. Reuse persistent buffers in a hot loop and dispose them when the owner is destroyed. A job handle here does not imply worker threads.
 
 ## Reuse a 2D query buffer
+
+For overlap and sweep results in Unity collections, compare the [native buffer test](../Validation/simulator/sonar.json). When debugging an empty contact list, inspect which colliders produced a pair and whether the filter kept it. See [2D contact buffers](../Validation/simulator/dredge.json) and [normal, layer and depth filters](../Validation/simulator/rivet.json).
 
 Use the [Physics2D overlap](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Physics2D.OverlapCircle.html) overload that accepts a contact filter and an array. Allocate the array once. Only entries below the returned count belong to this query.
 
@@ -392,6 +451,8 @@ The planar module uses a modified [Box2D TypeScript port](https://github.com/lus
 For generated footprints, start with `Collider2D.GetShapes`, `CustomCollider2D` or `Collider2D.CreateMesh`. Check holes and coincident vertices on complex outlines. A matching silhouette can have a different triangle order. For automatic tiling, compare both `SpriteRenderer.size` and the collider after edits. See the [tiling replay](../Validation/simulator/tiling.json) and [editable mesh guide](Rendering.md#change-a-mesh-at-runtime).
 
 ## Use a 3D mesh surface
+
+For a runtime mesh, call `Physics.BakeMesh(mesh.GetEntityId(), convex, options)` after setting the vertices and indices. Use the same convex flag and cooking options on the MeshCollider. A mesh edit invalidates cached variants. Reassign `sharedMesh` to update an existing collider. The [mesh comparison](../Validation/simulator/paver.json) checks cooking settings, triangle hits, interpolated values and reassignment.
 
 Use a [TerrainCollider](Terrain.md) for an editable heightmap. Share the TerrainData with the visible tile and test the holes independently. If the grid is larger than 129 samples per side, collision uses fewer triangles than the height data can describe.
 

@@ -216,9 +216,9 @@ function polyMath(native=null,version=0) {
     // Transform composes each local matrix from the child upwards. In a
     // rotated, non-uniform hierarchy the result can contain shear. Retain
     // the three columns until the caller asks for a scale or a matrix.
-    function transformBasis(r,s){
+    function transformBasis(r,s,physical=false){
         const x=f32(r.x),y=f32(r.y),z=f32(r.z),w=f32(r.w);
-        const diag=(a,b)=>f32(1-2*f32(f32(a*a)+f32(b*b)));
+        const diag=(a,b)=>physical?f32(f32(1-f32(2*a*a))-f32(2*b*b)):f32(1-2*f32(f32(a*a)+f32(b*b)));
         const off=(a,b,c)=>2*f32(f32(a*b)+f32(c*w));
         const a=s?f32(s.x):1,b=s?f32(s.y):1,c=s?f32(s.z):1;
         return [v(f32(diag(y,z)*a),f32(off(x,y,z)*a),f32(off(x,z,-y)*a)),
@@ -459,10 +459,10 @@ function polyMath(native=null,version=0) {
         const u=rotate(inv(a),up);
         return canonicalRotation(product(a,axisAngle(Math.atan2(-u.x,u.y)*deg,v(0,0,1))));
     }
-    function slerp(a,b,t,linear,unclamped=false) {
+    function slerp(a,b,t,linear,unclamped=false,linearThreshold=.95) {
         const d=qdot32(a,b),sign=d<0?-1:1;
         // Unity uses a normalized linear blend for nearly parallel quaternions.
-        linear=linear||Math.abs(d)>.95;
+        linear=linear||Math.abs(d)>linearThreshold;
         const theta=Math.acos(clamp(Math.abs(d))),k=Math.sin(theta);
         if(!unclamped)t=clamp(t);
         const u=linear||k<1e-6?1-t:Math.sin((1-t)*theta)/k;
